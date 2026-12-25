@@ -3,6 +3,8 @@
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::counter::CounterKind;
+use crate::effect::Players;
+use crate::filter::Filter;
 
 impl Trigger {
     /// "Whenever a [kind] counter is put on [subject]", once for each counter, or with `None`
@@ -34,5 +36,18 @@ impl Trigger {
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     pub const fn counters_put_on_any(kind: Option<CounterKind>, permanents: Subject) -> Trigger {
         Trigger::of(TriggerEvent::CountersPutOnAny(kind), permanents).batched()
+    }
+
+    /// "Whenever [whose] put one or more counters on a permanent or player"
+    /// ([`TriggerEvent::CountersPutAnywhere`]), counters of any kind: All Will Be One's. "That
+    /// much" is [`crate::Amount::Carried`], the counters put on that permanent or player at one
+    /// time ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs.
+    /// However, it can trigger repeatedly if one event contains multiple occurrences."
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn counters_put_anywhere(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::CountersPutAnywhere, Subject::A(Filter::Any))
+            .batched()
+            .whose(whose)
     }
 }

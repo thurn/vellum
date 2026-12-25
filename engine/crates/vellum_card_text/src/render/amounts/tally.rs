@@ -168,6 +168,10 @@ impl Ctx {
                 format!("the number of creatures that were exiled under {whose} control {when}")
             }
             Tally::CardsPutIntoExile => self.exiled_amount(players, when),
+            Tally::CountersRemoved(kind) => format!(
+                "the number of {} counters removed from permanents {who} controlled {when}",
+                kind.name()
+            ),
             Tally::CreaturesLeft => self.left_amount("creatures", players, when),
             Tally::CardsDiscarded => format!("the number of cards {who} discarded {when}"),
             Tally::ExhaustActivations => {

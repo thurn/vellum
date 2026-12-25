@@ -609,8 +609,19 @@ impl Ctx {
             let permanent = permanents.indefinite(Kind::Permanent);
             return Some(format!("{counters} from {permanent}"));
         }
-        let permanents = permanents.plural(Kind::Permanent);
-        Some(format!("{counters} from among {permanents}"))
+        let other = if chosen.other { "other " } else { "" };
+        // "From among other artifacts, creatures, and planeswalkers": the kinds are listed with
+        // "and", since the counters may come from several of them.
+        let permanents = if let Filter::Types(types) = chosen.filter
+            && let kinds = super::words::types(types)
+            && kinds.len() > 1
+        {
+            let kinds: Vec<String> = kinds.iter().map(|kind| format!("{kind}s")).collect();
+            list(&kinds, "and")
+        } else {
+            permanents.plural(Kind::Permanent)
+        };
+        Some(format!("{counters} from among {other}{permanents}"))
     }
 
     /// What a cost that taps a number of permanents taps: "two untapped creatures and/or

@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   form of mana ability from being left out of the options. Guard:
   `a_treasure_creature_can_still_be_sacrificed_at_priority` in
   `engine/crates/vellum_rules_tests/tests/all/own_color_mana.rs`.
+
 - **A protected player was not asked whether to draw instead.** A player with
   protection from a creature that Sokrates, Athenian Teacher had given its
   ability was never asked which prevention applied to its damage (see CR 616.1):
@@ -37,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   effect to have an object to show. Guard:
   `a_protected_player_chooses_between_protection_and_drawing` in
   `engine/crates/vellum_rules_tests/tests/all/granted_prevention.rs`.
+
 - **A creature that returned itself had no toughness afterwards.** Riders of the
   Mark returned itself to hand and created no Soldier tokens. A departed
   source's last-known information was kept only while its ability was waiting or
@@ -51,6 +53,17 @@ was not found and fixed in the same session. Newest first.
   `until_instruction` now refreshes them first. Guard: the debug assertion that
   found it, run by the card's scenario in the same file; no type says whether
   the layers are fresh.
+
+- **Two sources with wither at once triggered "one or more counters" twice.**
+  Two creatures with wither or infect that dealt damage to one creature at the
+  same time made "whenever one or more counters are put on" it trigger for each
+  of them. Each source's damage put its counters as an event of its own. Damage
+  dealt at one time now keeps its counters until all of it is dealt (`begin` and
+  `finish` in `engine/crates/vellum_rules/src/zones/counters/at_once.rs`), and
+  poison counters go the same way. Guard:
+  `the_wither_of_two_sources_at_once_triggers_once` and
+  `the_poison_of_two_sources_at_once_triggers_once` in
+  `engine/crates/vellum_rules_tests/tests/all/counters_anywhere.rs`.
 
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren

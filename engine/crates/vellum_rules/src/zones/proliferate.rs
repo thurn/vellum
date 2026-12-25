@@ -5,18 +5,21 @@
 //!
 //! Implements: CR 701.34a
 
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Prompt, Purpose, Stop};
+use crate::card::{Act, Prompt, Purpose, Stop};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::CounterAction;
+use crate::replacement;
+use crate::replacement::event::{CounterAction, EventKind};
 use crate::resolution::Resolution;
+use crate::stack::trigger;
 use crate::state::CounterKind;
 
 use super::counters;
@@ -35,10 +38,27 @@ const KINDS: usize = 8;
 /// replacement effects of counters apply), and then each chosen player, in seat order. The
 /// outcome is the permanents chosen.
 ///
+/// Where a replacement effect has them proliferate twice instead
+/// ([`replacement::times_proliferating`]), the whole is done again, with choices of its own, and
+/// the outcome is what either time chose.
+///
 /// [CR 701.34a]: https://yawgatog.com/resources/magic-rules/#R70134a
 #[cold]
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let player = run.you();
+    let times = replacement::times_proliferating(run.game(), player)?.to_u64();
+    let mut chosen = Bitboard::EMPTY;
+    for _ in 0..times {
+        chosen |= once(run)?;
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// Proliferates one time, and returns the permanents chosen. Then the abilities that trigger on
+/// proliferating do ([`Act::Proliferates`]), also when nothing was chosen, since "any number"
+/// (see CR 701.34a) may be none.
+fn once<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Bitboard<L::Slot>, Stop> {
     let (game, resolution) = run.resolving();
     let (permanents, players) = choose(game, resolution)?;
     let mut left = game.state.permanents_in(permanents);
@@ -67,15 +87,31 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
     if let Some(together) = together {
         together.finish(game.state, game.table)?;
     }
+    // A player's counters of several kinds are put at once too.
+    counters::at_once::begin(game.table, game.sink);
+    let given = give_players(game, players, resolution.controller());
+    counters::at_once::finish(game, given)?;
+    if game.table.listens_anywhere().hears(EventKind::Acted) {
+        let player = resolution.controller();
+        trigger::player_acted(game.state, game.table, player, Act::Proliferates)?;
+    }
+    Ok(permanents)
+}
+
+/// Has `by` give each of `players`, in seat order, one more counter of each kind they have.
+fn give_players<L: Layout>(
+    game: &mut Game<'_, L>,
+    players: PlayerSet,
+    by: Seat,
+) -> Result<(), Full> {
     for player in players.in_seat_order() {
         let kinds = kinds::<L>(game.state.player_counters(player).map(|(kind, _)| kind))?;
         for &kind in kinds.as_slice() {
             let kind = CounterKind::ALL[usize::from(kind)];
-            let by = resolution.controller();
             counters::give_player_counters(game, player, by, kind, L::Count::ONE)?;
         }
     }
-    Ok(Outcome::acted_on(game.state, permanents))
+    Ok(())
 }
 
 /// The kinds of counter of `of`, kept apart from the state that holds them, each as its

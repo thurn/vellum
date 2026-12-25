@@ -16,7 +16,8 @@ use crate::table::GameTable;
 impl Count {
     /// The count that keeps `tally`, or `None` for a tally kept as a flag
     /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`],
-    /// [`State::casts_matching`], [`State::buried_matching`]).
+    /// [`State::casts_matching`], [`State::buried_matching`]) or its kind of counter
+    /// ([`State::counters_removed`]).
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<Count> {
         match tally {
@@ -56,6 +57,7 @@ impl Count {
             | Tally::PlayedFromElsewhere
             | Tally::EnteredMatching(_)
             | Tally::PutIntoGraveyard { .. }
+            | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_) => None,
         }
     }
@@ -120,6 +122,7 @@ impl TurnFlag {
             | Tally::EnergyPaidOrLost
             | Tally::CountersPutOnYourPermanents(_)
             | Tally::PutIntoGraveyard { .. }
+            | Tally::CountersRemoved(_)
             | Tally::SpellsCastMatching(_) => None,
         }
     }
@@ -148,6 +151,13 @@ impl<L: Layout> State<L> {
         if span == Span::SinceYourLastTurn {
             let count = Count::CombatDamageSinceOwnTurn;
             return self.counted(t, count, Span::ThisTurn, player).to_i64();
+        }
+        if let Tally::CountersRemoved(kind) = tally {
+            return if span == Span::ThisTurn {
+                self.counters_removed(t, kind, player).to_i64()
+            } else {
+                0
+            };
         }
         match Count::of_tally(tally) {
             Some(count) => self.counted(t, count, span, player).to_i64(),

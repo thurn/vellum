@@ -87,8 +87,26 @@ impl CostPart {
         )
     }
 
+    /// "Remove `count` counters from among other [filter]s you control": as
+    /// [`CostPart::remove_any_counters_among`], but never from the permanent the cost is on, as
+    /// Tekuthal, Inquiry Dominus's "Remove three counters from among other artifacts, creatures,
+    /// and planeswalkers you control".
+    pub const fn remove_any_counters_among_others(count: u8, filter: Filter) -> CostPart {
+        assert!(count >= 2, "one counter comes from one permanent");
+        CostPart::Chosen(
+            CostAction::RemoveCounter(None),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: true,
+                measure: Measure::Count(count),
+            },
+        )
+    }
+
     /// Whether it removes counters from among permanents its player chooses
-    /// ([`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`]).
+    /// ([`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`],
+    /// [`CostPart::remove_any_counters_among_others`]).
     pub const fn removes_counters_among(&self) -> bool {
         matches!(self, CostPart::Chosen(CostAction::RemoveCounter(_), _))
     }

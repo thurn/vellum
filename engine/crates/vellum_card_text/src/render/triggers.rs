@@ -232,6 +232,10 @@ impl Ctx {
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
                 self.counters_put_text(trigger, kind)
             }
+            TriggerEvent::CountersPutAnywhere => format!(
+                "whenever {} one or more counters on a permanent or player",
+                player_verb("put")
+            ),
             TriggerEvent::ControlChanges { from } => self.control_changes_text(trigger, from),
             TriggerEvent::LastCounterRemoved(kind) => {
                 let object = match trigger.subject {
@@ -629,6 +633,7 @@ impl Ctx {
             // "Whenever one or more counters are put on this creature, tap it."
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::CountersPutOnAny(_)
+            | TriggerEvent::CountersPutAnywhere
             // "Whenever a creature deals damage to you, destroy it": the source.
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Player | DamageTaker::PlayerBySource,
@@ -826,6 +831,7 @@ impl Ctx {
             | TriggerEvent::LastCounterRemoved(_)
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::CountersPutOnAny(_)
+            | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::State(_) => String::new(),
         }
     }

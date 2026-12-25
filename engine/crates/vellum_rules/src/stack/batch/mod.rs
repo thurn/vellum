@@ -329,6 +329,10 @@ fn resolve_linear<L: Layout>(
             }
             let source = source.expect("checked above");
             let (keywords, lifelink_controller) = damage::source_abilities(s, t, source);
+            // The damage of a source with infect or wither puts counters, each copy's apart.
+            if keywords.intersects(Keywords::DAMAGE_AS_COUNTERS) && counters::listened(t) {
+                return Ok(BatchOutcome::PeelOne);
+            }
             let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
             let mut k = count;
             if let Some(ap) = affected_players {

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Collects executed events for consumers.
 
-use vellum_card::{AbilityIx, FaceIx, ObjectAbility};
+use vellum_card::{AbilityIx, CounterKind, FaceIx, ObjectAbility};
 
 use super::{Event, Tagged};
 use crate::asking::Asking;
@@ -31,6 +31,26 @@ pub struct OwnEntry<L: Layout = Small> {
     /// What it enters attached to.
     pub attach: Option<Attachment<L::Slot>>,
 }
+
+/// The counters put while damage is dealt at one time, or by one instruction on players, kept
+/// until all of it is done, so that an ability on "one or more counters" triggers once for each
+/// permanent and each player given some ([`Sink::counters_put`]).
+#[derive(Debug, Default)]
+pub struct CountersAtOnce<L: Layout = Small> {
+    /// Each placement on a permanent, with the kind, how many and who put them.
+    pub on_permanents: Vec<Option<PlacedOnPermanent<L>>>,
+    /// Each player given counters, who put them and how many in all.
+    pub on_players: Vec<(Seat, Seat, L::Count)>,
+}
+
+/// One placement of counters on a permanent: it, the kind, how many and who put them, `None` for
+/// its controller.
+type PlacedOnPermanent<L> = (
+    ObjectRef<L>,
+    CounterKind,
+    <L as Layout>::Count,
+    Option<Seat>,
+);
 
 /// The copy effect a permanent of the batch of moves under way enters with ([`Sink::copies`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -178,6 +198,9 @@ pub struct Sink<L: Layout = Small> {
     /// together, as copies of several permanents do. Empty but while they enter, and without
     /// allocating, as `linked` is: tokens of one kind say it in how they enter.
     pub kinds: Vec<OwnEntry<L>>,
+    /// The counters put so far of those that count as put at one time, only while they are being
+    /// put and only in a game with an ability that listens for counters put.
+    pub counters_put: Option<Box<CountersAtOnce<L>>>,
 }
 
 /// The scopes a sink had open, which [`Sink::save_scopes`] took.
@@ -282,6 +305,7 @@ impl<L: Layout> Sink<L> {
             parted: Default::default(),
             added: Bitboard::EMPTY,
             kinds: Vec::new(),
+            counters_put: None,
         }
     }
 

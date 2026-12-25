@@ -508,6 +508,9 @@ pub enum Replaced {
     /// A permanent the filter accepts exploring, read for the controller of the one with the
     /// ability ([`Replacement::scries_before_exploring`]).
     Explore(&'static Filter),
+    /// One of these players proliferating ([`Replacement::multiplies_proliferating`]), "you"
+    /// being the permanent's controller.
+    Proliferate(Players),
     /// The card the ability is on being discarded, from its owner's hand: madness's first
     /// ability ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "If a
     /// player would discard this card, that player discards it, but exiles it instead of

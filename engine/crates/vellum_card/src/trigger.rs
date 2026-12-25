@@ -664,6 +664,12 @@ pub enum TriggerEvent {
     /// "Whenever one or more [kind] counters are put on one or more [subject]"
     /// ([`Trigger::counters_put_on_any`]): once for all the permanents given counters at once.
     CountersPutOnAny(Option<CounterKind>),
+    /// "Whenever [whose] put one or more counters on a permanent or player"
+    /// ([`Trigger::counters_put_anywhere`]): counters of any kind, put on a permanent
+    /// ([`TriggerEvent::CountersPut`]) or got by a player. It triggers once for each permanent
+    /// and each player given counters at one time, whatever kinds they were. The object is the
+    /// permanent, none for a player, and the amount the number of counters.
+    CountersPutAnywhere,
     /// "Whenever [subject] transforms into [name]" (see CR 701.27): the permanent turned over,
     /// and its face up now is the face that has the ability, so it triggers only on the
     /// transform to that face. The object is the permanent. Moonrage Brute's and the Crimson

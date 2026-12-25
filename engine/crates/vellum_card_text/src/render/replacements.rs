@@ -88,6 +88,7 @@ impl Ctx {
                 Replaced::Mill(_)
                 | Replaced::GainLife(_)
                 | Replaced::LoseLife(_)
+                | Replaced::Proliferate(_)
                 | Replaced::CoinFlips { .. },
                 Rewrite::Plus(_) | Rewrite::Multiply(_) | Rewrite::WinFlips,
             )
@@ -313,6 +314,7 @@ impl Ctx {
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
+                | Replaced::Proliferate(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
@@ -487,6 +489,7 @@ impl Ctx {
             | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }
             | Replaced::Explore(_)
+            | Replaced::Proliferate(_)
             | Replaced::DamageToThis => String::new(),
         }
     }

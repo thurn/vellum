@@ -31,6 +31,7 @@ use crate::state::{
     AttackTarget, CombatRole, LethalAssignment, ObjectRef, Pending, State, TurnStep,
 };
 use crate::table::{Capability, GameTable};
+use crate::zones::counters::at_once;
 
 mod amount;
 mod batch;
@@ -425,8 +426,9 @@ fn deal<L: Layout>(
     assigned: &[Assignment<L>],
 ) -> Result<(), Full> {
     // Only a game with a card that triggers on being dealt damage keeps each recipient's total,
-    // and only one with a card that triggers on gaining life, or replaces a gain, keeps each
-    // source's lifelink.
+    // only one with a card that triggers on gaining life, or replaces a gain, keeps each
+    // source's lifelink, and only one with a card that triggers on counters being put keeps the
+    // counters the damage puts.
     if t.listens_anywhere().intersects(KEPT) || t.replaces_any().replaces(ReplacementKind::LifeGain)
     {
         return deal_totalled(s, t, sink, assigned);
@@ -437,10 +439,11 @@ fn deal<L: Layout>(
 /// The events whose triggers [`deal_totalled`] keeps the step's damage for.
 const KEPT: Listens = Listens::event(EventKind::DealtDamage)
     .union(Listens::event(EventKind::LifeGained))
-    .union(Listens::event(EventKind::DealtTotal));
+    .union(Listens::event(EventKind::DealtTotal))
+    .union(Listens::event(EventKind::CountersPut));
 
-/// [`deal`] in a game with a card that triggers on being dealt damage or on gaining life, or that
-/// replaces a life gain: out of line, since it keeps each recipient's total and each lifelink source's damage, which a
+/// [`deal`] in a game with a card that triggers on being dealt damage, on gaining life or on
+/// counters being put, or that replaces a life gain: out of line, since it keeps each recipient's total and each lifelink source's damage, which a
 /// game without one never reads.
 #[cold]
 #[inline(never)]
@@ -458,7 +461,9 @@ fn deal_totalled<L: Layout>(
             .hears(EventKind::DealtTotal)
             .then(SourceTotals::<L>::default),
     };
-    deal_keeping(s, t, sink, assigned, &mut kept)
+    at_once::begin(t, sink);
+    let dealt = deal_keeping(s, t, sink, assigned, &mut kept);
+    at_once::finish(&mut Game::new(s, t, sink), dealt)
 }
 
 /// What [`deal`] keeps of the damage as it deals it, beyond its events: nothing, or each

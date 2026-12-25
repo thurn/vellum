@@ -242,6 +242,10 @@ pub enum ClassifiedTrigger {
     /// placement is the trigger's `batched`, and once for all the permanents given counters
     /// together is its event ([`TriggerEvent::CountersPutOnAny`]).
     CountersPut(Option<CounterKind>),
+    /// A player puts counters on a permanent or a player
+    /// ([`TriggerEvent::CountersPutAnywhere`]). It is indexed under counters put, and the rules
+    /// raise those a player gets as an event of that kind too.
+    CountersPutAnywhere,
     /// A permanent transforms ([`TriggerEvent::Transforms`]): this one, into the face with the
     /// ability, or any the filter accepts.
     Transformed,
@@ -392,6 +396,7 @@ impl ClassifiedTrigger {
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
                 Self::CountersPut(kind)
             }
+            TriggerEvent::CountersPutAnywhere => Self::CountersPutAnywhere,
             TriggerEvent::Transforms => Self::Transformed,
             TriggerEvent::UnlocksDoor => Self::DoorUnlocked { fully: false },
             TriggerEvent::FullyUnlocksRoom => Self::DoorUnlocked { fully: true },
@@ -473,7 +478,7 @@ impl ClassifiedTrigger {
             Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,
             Self::PlayerLost => EventKind::PlayerLost,
-            Self::CountersPut(_) => EventKind::CountersPut,
+            Self::CountersPut(_) | Self::CountersPutAnywhere => EventKind::CountersPut,
             Self::Transformed => EventKind::Transformed,
             Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,

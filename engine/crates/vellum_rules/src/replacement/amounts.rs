@@ -1,7 +1,8 @@
 //! Replacement effects of how many cards a player mills, how much life a player gains or loses,
-//! how a player's coins come up and who scries before a permanent explores.
+//! how a player's coins come up, how many times a player proliferates and who scries before a
+//! permanent explores.
 //!
-//! Implements: none. Applies replacement effects to milling, life totals, flipping coins and exploring.
+//! Implements: none. Applies replacement effects to milling, life totals, coins, proliferating and exploring.
 
 use vellum_card::{Ability, Players, Replaced, Replacement, Rewrite, Span};
 use vellum_kernel::Number;
@@ -221,6 +222,38 @@ where
         crate::coverage::hit(ability);
     }
     Ok(n)
+}
+
+/// How many times `player` proliferates where an instruction has them proliferate once
+/// ([`Replacement::multiplies_proliferating`]). Each effect applies once (see [CR 614.5]): "A
+/// replacement effect doesn’t invoke itself repeatedly; it gets only one opportunity to affect an
+/// event or any modified events that may replace that event." All of them multiply, so their order
+/// changes nothing. One AND in a game with no such card.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[inline]
+pub(crate) fn times_proliferating<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+) -> Result<L::Count, Full> {
+    if !(game.table.replaces_any()).replaces(ReplacementKind::Proliferate) {
+        return Ok(L::Count::ONE);
+    }
+    let pick = |r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Proliferate(players),
+            rewrite: Rewrite::Multiply(times),
+        } => Some((players, times)),
+        _ => None,
+    };
+    changed(
+        game,
+        player,
+        ReplacementKind::Proliferate,
+        pick,
+        L::Count::ONE,
+        |n, times| L::Count::try_from_i64(n.to_i64().checked_mul(times.into())?),
+    )
 }
 
 /// Who scries, and how many cards, before `explorer` explores under the control of `player`

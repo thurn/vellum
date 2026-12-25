@@ -205,6 +205,14 @@ crate::bit_kinds! {
         ///
         /// [CR 701.57b]: https://yawgatog.com/resources/magic-rules/#R70157b
         Discovers,
+        /// A player proliferates ([CR 701.34a]): "To proliferate means to choose any number of
+        /// permanents and/or players that have a counter, then give each one additional counter
+        /// of each kind that permanent or player already has." Raised once the counters are
+        /// given, each time a player proliferates, also when they chose nothing: any number may
+        /// be none. Ezuri, Stalker of Spheres's and Scheming Aspirant's.
+        ///
+        /// [CR 701.34a]: https://yawgatog.com/resources/magic-rules/#R70134a
+        Proliferates,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -239,7 +247,8 @@ impl Act {
             | Act::ExploresLand
             | Act::ExploresNonland
             | Act::ExploresNoCard
-            | Act::Discovers => None,
+            | Act::Discovers
+            | Act::Proliferates => None,
         }
     }
 
@@ -267,6 +276,7 @@ impl Acts {
         .or(Acts::of(Act::ActivatesAbility))
         .or(Acts::of(Act::SolvesCase))
         .or(Acts::of(Act::Discovers))
+        .or(Acts::of(Act::Proliferates))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -345,6 +355,13 @@ impl Trigger {
     /// discovered is [`crate::Amount::Carried`].
     pub const fn discovers(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::Discovers))
+    }
+
+    /// "Whenever [whose] proliferate" ([`Act::Proliferates`]): Ezuri, Stalker of Spheres's. With
+    /// `in_zones(ZoneSet::GRAVEYARD)` on its ability, Voidwing Hybrid's "When you proliferate,
+    /// return this card from your graveyard to your hand".
+    pub const fn proliferates(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Proliferates))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

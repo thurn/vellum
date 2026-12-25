@@ -575,7 +575,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 damage::split::instruction(self, from, parts)?
             }
             Effect::DealDamageFrom { from, to, amount } => {
-                fight::deal_from(self, from, to, amount)?
+                let game = self.game();
+                counters::at_once::begin(game.table, game.sink);
+                let dealt = fight::deal_from(self, from, to, amount);
+                counters::at_once::finish(self.game(), dealt)?
             }
             Effect::Fight(first, second) => fight::instruction(self, first, second)?,
             Effect::ChangeRule { rule, duration } => {

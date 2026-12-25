@@ -122,7 +122,6 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             Chosen {
                 zone: Zone::Battlefield,
                 measure: Measure::Count(_),
-                other: false,
                 ..
             },
         )

@@ -3879,5 +3879,11 @@
     "card": "What Must Be Done",
     "scenario": "generated 6: cast from hand with exclusive partners",
     "gap": "XMage asks for one more choice when the returned card is Summon: Choco/Mog, a Saga creature that enters with a lore counter and two +1/+1 counters, most likely the order of the two counter effects (CR 616.1), which does not change the result and Vellum does not ask. The exporter has no answer to it. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tekuthal, Inquiry Dominus",
+    "scenario": "Tekuthal gets an indestructible counter for three counters of another creature",
+    "gap": "Forge asks its player which permanents the three counters come from while the cost is paid. The scenario records no such choice, because Vellum takes the counters by itself where only one permanent has any, so the harness leaves the ability unpaid."
   }
 ]

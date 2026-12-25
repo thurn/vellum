@@ -643,7 +643,11 @@ pub(super) fn fires<L: Layout>(
             count,
             by,
         } => {
-            let ClassifiedTrigger::CountersPut(wanted) = classified else {
+            let wanted = if let ClassifiedTrigger::CountersPut(wanted) = classified {
+                wanted
+            } else if let ClassifiedTrigger::CountersPutAnywhere = classified {
+                None
+            } else {
                 return Ok(None);
             };
             let info = counters::put(&subject, wanted, (object, kind, count, by), whose, words);
@@ -655,6 +659,13 @@ pub(super) fn fires<L: Layout>(
                 }));
             }
             info
+        }
+        // "On a permanent or player": here a player.
+        MatchedEvent::CountersPutOnPlayer { player, count, by } => {
+            let ClassifiedTrigger::CountersPutAnywhere = classified else {
+                return Ok(None);
+            };
+            whose(by).then(|| info(None, player, count))
         }
         MatchedEvent::Acted {
             act,

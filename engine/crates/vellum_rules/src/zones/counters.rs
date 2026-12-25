@@ -21,6 +21,7 @@ use crate::state::{CounterKind, ObjectRef, State, Zone};
 use crate::table::GameTable;
 
 pub(crate) mod any;
+pub(crate) mod at_once;
 pub(crate) mod distribute;
 pub(crate) mod moved;
 mod noted;
@@ -232,6 +233,7 @@ pub(crate) fn stun_instead_of_untap<L: Layout>(
     let Some(object) = s.current(ObjectRef::from(permanent)) else {
         return Ok(false);
     };
+    note_removed(s, t, slot, CounterKind::Stun, L::Count::ONE)?;
     let layered = s.layers_read_counters(t, slot, CounterKind::Stun);
     let e = s.remove_counters(object, CounterKind::Stun, L::Count::ONE, layered);
     event::settle(s, t, sink, e)?;
@@ -272,9 +274,48 @@ pub(crate) fn remove_from_object<L: Layout>(
     if amount.is_zero() {
         return Ok(());
     }
+    note_removed(game.state, game.table, slot, kind, amount)?;
     let layered = game.state.layers_read_counters(game.table, slot, kind);
     let e = game.state.remove_counters(object, kind, amount, layered);
     game.settle(e)
+}
+
+/// Counts `amount` counters of `kind` about to be removed from the object in `slot` for the
+/// player who controls it, in a game where a card counts the removals of a kind
+/// ([`vellum_card::Tally::CountersRemoved`]). One load of the table in any other.
+#[inline]
+pub(crate) fn note_removed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+    amount: L::Count,
+) -> Result<(), Full> {
+    if t.tallies().removed().is_empty() {
+        return Ok(());
+    }
+    count_removed(s, t, slot, kind, amount)
+}
+
+/// [`note_removed`] in a game that counts some kind. Only a permanent's counters are counted, and
+/// of a stack of tokens those of each token.
+#[cold]
+#[inline(never)]
+fn count_removed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    kind: CounterKind,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let counted = t.tallies().removed().iter().find(|(of, _)| *of == kind);
+    let Some(&(_, place)) = counted.filter(|_| s.object(slot).on_battlefield()) else {
+        return Ok(());
+    };
+    let all = (amount.to_u64().checked_mul(s.multiplicity(slot)))
+        .and_then(L::Count::try_from_u64)
+        .ok_or(Full::here())?;
+    s.count_at(t, place, s.controller(slot), all)
 }
 
 /// [`Effect::AddCounters`](vellum_card::Effect::AddCounters): "Put [count] [kind] counters on
@@ -759,6 +800,11 @@ pub(crate) fn give_player_counters<L: Layout>(
             game.settle(got)?;
         } else {
             game.sink.note(got);
+        }
+        // "Whenever you put one or more counters on a permanent or player" hears the same
+        // counters as put by `by`.
+        if heard.hears(replacement::event::EventKind::CountersPut) {
+            at_once::on_player(game, player, by, count)?;
         }
     }
     Ok(count)

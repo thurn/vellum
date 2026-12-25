@@ -385,6 +385,10 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::CoinFlips;
             }
+            (Replaced::Proliferate(players), Rewrite::Multiply(n)) if n > 1 => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::Proliferate;
+            }
             (Replaced::Explore(_), Rewrite::ScryFirst(n)) if n > 0 => {
                 mask = mask | ReplacementKind::Explore;
             }
@@ -512,6 +516,7 @@ fn kinds(
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::Explore(_)
+                | Replaced::Proliferate(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)

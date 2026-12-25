@@ -165,6 +165,7 @@ pub mod pilots;
 mod played_from_elsewhere;
 pub mod player_counter_triggers;
 pub mod plotting;
+mod proliferating;
 pub mod punisher;
 pub mod references;
 mod remembered_objects;
@@ -334,6 +335,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     equip_costs::BY_CARD,
     emblems::BY_CARD,
     ring_triggers::BY_CARD,
+    proliferating::BY_CARD,
     entering_copies::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
