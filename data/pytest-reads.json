@@ -418,6 +418,7 @@
       "data/oracle-divergences.json",
       "data/oracle-token-names.json",
       "tools/oracles/VellumForgeHarness.java",
+      "tools/tests/fixtures/forge-replays.json",
       "tools/tests/fixtures/scenarios-forge-commander.json",
       "tools/tests/fixtures/scenarios-forge.json"
     ],

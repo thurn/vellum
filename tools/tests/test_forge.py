@@ -3000,3 +3000,29 @@ def test_forge_replays_a_sacrifice_that_made_two_colors_at_once() -> None:
     assert forge.taps(
         spell, [spell, {"action": "Resolve"}], trace, 0, cards, set()
     ) == [{"card": "Ditch", "ability": ": Add {G}{U}", "colors": "U G"}]
+
+
+@pytest.mark.parametrize(
+    "card",
+    [
+        # Miracle is no optional cost of the spell Forge offers.
+        "Sister Repentia",
+        # Forge's script puts the counters without asking the "you may".
+        "Mighty Emergence",
+        # A death trigger takes its target on the way to an advance to the next turn.
+        "Goblin Assault Team",
+        # Forge says "this artifact" where the Oracle text says the card's name.
+        "Omni-Cheese Pizza",
+        # The scenario ends with the spell's target still to be chosen.
+        "Spectacle Mage",
+    ],
+)
+def test_forge_replays_what_vellum_played(
+    card: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    replays = json.loads(
+        (Path(__file__).parent / "fixtures" / "forge-replays.json").read_text()
+    )
+    [scenario] = [s for s in replays if s["card"] == card]
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
+    assert result["status"] == "pass", result

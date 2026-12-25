@@ -915,6 +915,40 @@ public final class VellumForgeHarness {
             return steps.get(next++).getAsJsonObject("pick");
         }
 
+        /**
+         * Drops each "yes" to a "you may" that Forge never asked: its script does what the card
+         * says without asking, as Bloodhall Ooze's counter. A player with priority has resolved
+         * whatever asked, so the answer can't be asked later. The comparisons check what Forge
+         * then did.
+         */
+        void skipUnaskedMay() {
+            for (int i = next; i < steps.size(); i++) {
+                JsonObject step = steps.get(i);
+                if (op(step).equals("assert")) {
+                    continue;
+                }
+                if (!op(step).equals("answer") || !step.get("kind").getAsString().equals("YesNo")
+                        || !step.has("purpose") || step.get("purpose").isJsonNull()
+                        || !step.get("purpose").getAsString().equals("may")
+                        || !step.getAsJsonObject("pick").get("pick").getAsString().equals("Yes")) {
+                    return;
+                }
+                notes.add("Forge never asked: " + step);
+                steps.remove(i--);
+            }
+        }
+
+        /**
+         * Leaves a pending advance in place as a trigger on the way to it takes its targets, as
+         * a death trigger in combat damage does before an advance to the next turn: dropping
+         * it would run the script's next step a turn early.
+         */
+        void playUnlessAdvancing() {
+            if (mode != Mode.ADVANCE) {
+                mode = Mode.PLAY;
+            }
+        }
+
         boolean isPriorityPass(JsonObject step) {
             return op(step).equals("answer")
                     && step.get("kind").getAsString().equals("Priority")
@@ -1091,6 +1125,7 @@ public final class VellumForgeHarness {
 
         List<SpellAbility> priority(Player player) {
             finishTypeSelection();
+            skipUnaskedMay();
             PhaseHandler phases = game.getPhaseHandler();
             boolean active = phases.getPlayerTurn() == player;
             if (System.getenv("VELLUM_FORGE_TRACE") != null) {
@@ -2278,6 +2313,15 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * `text` with the card's reference to itself written as "~": Forge says "Sacrifice this
+         * artifact" where an Oracle text can say the card's name.
+         */
+        static String selfAsTilde(String text, String name) {
+            return text.replace(name, "~")
+                    .replaceAll("[Tt]his (artifact|creature|enchantment|land|permanent)", "~");
+        }
+
+        /**
          * Selects a mana ability activated at priority (CR 605.3b), as Lion's Eye Diamond's.
          */
         SpellAbility manaAbility(Player player, JsonObject step) {
@@ -2287,7 +2331,7 @@ public final class VellumForgeHarness {
             List<String> seen = new ArrayList<>();
             for (SpellAbility sa : card.getManaAbilities()) {
                 seen.add(sa.toString());
-                if (!sa.toString().contains(selector)) {
+                if (!selfAsTilde(sa.toString(), name).contains(selfAsTilde(selector, name))) {
                     continue;
                 }
                 sa.setActivatingPlayer(player);
@@ -2446,6 +2490,10 @@ public final class VellumForgeHarness {
                     GameObject target;
                     if (pick != null) {
                         target = resolvePick(pick, candidates);
+                    } else if (!candidates.isEmpty() && next >= steps.size()) {
+                        // The scenario ends with this target still to be chosen, and compares
+                        // nothing after it.
+                        target = candidates.get(0);
                     } else if (candidates.size() == 1 || (max == 1 && wanted == 1 && sameName(candidates))) {
                         // Vellum asks nothing of one candidate, or of interchangeable ones.
                         target = candidates.get(0);
@@ -5577,7 +5625,7 @@ public final class VellumForgeHarness {
             // it, and the game ran on turn after turn past the step the Advance names.
             Run.Mode advancing = run.mode == Run.Mode.ADVANCE ? run.mode : null;
             if (advancing != null) {
-                run.mode = Run.Mode.PLAY;
+                run.playUnlessAdvancing();
             }
             JsonObject pick = run.take(player, DAMAGE_DIVISION, "divide combat damage");
             if (advancing != null) {
@@ -5633,7 +5681,7 @@ public final class VellumForgeHarness {
             }
             if (scripted && run.isAnswer(run.peekPastAsserts(), player, Set.of("Target", "TargetCount"))) {
                 run.checkAsserts();
-                run.mode = Run.Mode.PLAY;
+                run.playUnlessAdvancing();
                 run.chooseTargets(player, wrapper.getWrappedAbility());
                 return ComputerUtil.playNoStack(wrapper.getActivatingPlayer(), wrapper, getGame(), true);
             }
@@ -5666,10 +5714,15 @@ public final class VellumForgeHarness {
                 if (pick.has("cost")) {
                     String cost = pick.get("cost").getAsString();
                     List<OptionalCostValue> costs = Run.optionalCosts(spell, cost);
-                    if (costs.size() != 1) {
+                    // Miracle is no optional cost: the spell its trigger offers already has
+                    // the miracle cost in place of the mana cost.
+                    boolean miracle = costs.isEmpty() && cost.equals("Miracle");
+                    if (costs.size() != 1 && !miracle) {
                         throw new StepFailed("Forge does not offer one " + cost + " cost for " + spell);
                     }
-                    spell = forge.game.GameActionUtil.addOptionalCosts(spell, costs);
+                    if (!miracle) {
+                        spell = forge.game.GameActionUtil.addOptionalCosts(spell, costs);
+                    }
                 }
                 run.prepare(player, spell);
                 run.taps = pick.getAsJsonArray("taps");
@@ -5748,7 +5801,7 @@ public final class VellumForgeHarness {
                         // only pass run the game on to a later turn.
                         run.stopped = true;
                     }
-                    run.mode = Run.Mode.PLAY;
+                    run.playUnlessAdvancing();
                     // A modal trigger's controller chooses its modes and then their targets as
                     // it is put on the stack, and it is removed if none is chosen (CR 603.3c).
                     if (sa.getApi() == ApiType.Charm && !CharmEffect.makeChoices(sa)) {
@@ -5760,7 +5813,7 @@ public final class VellumForgeHarness {
                     // A copy whose controller may choose new targets (CR 707.10c): the script's
                     // answers, one for each target, as Vellum asks them as the copy is made.
                     run.checkAsserts();
-                    run.mode = Run.Mode.PLAY;
+                    run.playUnlessAdvancing();
                     run.stopped = false;
                     if (sa.isSpell()) {
                         if (!sa.getHostCard().isInZone(ZoneType.Stack)) {
@@ -5903,6 +5956,12 @@ public final class VellumForgeHarness {
             }
         }
 
+        /** Whether `step` ends a search with no card. */
+        private boolean stopsSearching(JsonObject step) {
+            return run.isAnswerFor(step, player, "search")
+                    && step.getAsJsonObject("pick").get("pick").getAsString().equals("Done");
+        }
+
         @Override
         public Card chooseSingleCardForZoneChange(ZoneType destination, List<ZoneType> origin, SpellAbility sa, CardCollection fetchList, DelayedReveal delayedReveal, String selectPrompt, boolean isOptional, Player decider) {
             if (isOptional && searchStopped(sa)) {
@@ -5922,7 +5981,10 @@ public final class VellumForgeHarness {
             }
             // Forge takes a match in a graveyard or a hand for one that must be found, though a card
             // of a stated quality never must (CR 701.23b), so a search for one of each asks.
-            boolean mayStop = isOptional || run.isAnswerFor(run.peekPastAsserts(), player, "search-pair");
+            // Forge also makes a search of a stated quality find one, so where the script stops
+            // without a card (CR 701.23b), it may too.
+            boolean mayStop = isOptional || run.isAnswerFor(run.peekPastAsserts(), player, "search-pair")
+                    || stopsSearching(run.peekPastAsserts());
             List<Card> picked = pickMany(List.copyOf(fetchList), mayStop ? 0 : 1, 1, "move " + selectPrompt);
             if (!mayStop && fetchList.size() == 1 && sa != null && sa.hasParam("OriginAlternative")) {
                 // Forge must find a card that is in the graveyard, where Vellum's player may find none,
