@@ -3879,5 +3879,35 @@
     "card": "What Must Be Done",
     "scenario": "generated 6: cast from hand with exclusive partners",
     "gap": "XMage asks for one more choice when the returned card is Summon: Choco/Mog, a Saga creature that enters with a lore counter and two +1/+1 counters, most likely the order of the two counter effects (CR 616.1), which does not change the result and Vellum does not ask. The exporter has no answer to it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Minas Tirith Garrison",
+    "scenario": "generated 16: attack on the battlefield with filter partners",
+    "gap": "XMage asks for any number of untapped Humans as the attack trigger resolves and the exporter queues no answer, so XMage taps none. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "\u00c9owyn, Lady of Rohan",
+    "scenario": "generated 59: to BeginningOfCombat of turn 3 on the battlefield with a +1/+1 counter on a creature",
+    "gap": "XMage asks first strike or vigilance as a yes or no question and the exporter answers with the keyword's name, which XMage does not read."
+  },
+  {
+    "oracle": "xmage",
+    "card": "\u00c9owyn, Lady of Rohan",
+    "scenario": "generated 104: to BeginningOfCombat of turn 3 and on to the next upkeep on the battlefield with an equipped creature",
+    "gap": "XMage asks first strike or vigilance as a yes or no question and the exporter answers with the keyword's name, which XMage does not read."
+  },
+  {
+    "oracle": "forge",
+    "card": "\u00c9owyn, Lady of Rohan",
+    "scenario": "generated 59: to BeginningOfCombat of turn 3 on the battlefield with a +1/+1 counter on a creature",
+    "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "\u00c9owyn, Lady of Rohan",
+    "scenario": "generated 104: to BeginningOfCombat of turn 3 and on to the next upkeep on the battlefield with an equipped creature",
+    "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
   }
 ]

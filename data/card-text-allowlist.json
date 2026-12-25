@@ -2252,5 +2252,140 @@
     "diff": [
       "Rona, Tolarian Obliterator: whenever a source deals damage to ~ , {+exile a card at random from+} that source's [-controller exiles a card from their-] {+controller's+} hand [-at random-] . if it's a land card , you may [-put-] {+return+} it [-onto-] {+to+} the battlefield under your control . otherwise , you may cast that card without paying its mana cost ."
     ]
+  },
+  "Eagle of Deliverance": {
+    "reason": "wording",
+    "note": "The renderer puts the power condition before the draw; it is still read from the target creature after the counter is put on it.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Éomer of the Riddermark": {
+    "reason": "wording",
+    "note": "A creature you control with power at least the greatest power among all creatures is one with the greatest power on the battlefield.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "least"
+    ]
+  },
+  "Éowyn, Lady of Rohan": {
+    "reason": "wording",
+    "note": "The renderer states the equipped case first; an equipped target gains both keywords and any other target gains the one chosen.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Errand-Rider of Gondor": {
+    "reason": "wording",
+    "note": "The renderer words the pick of one hand card as a choice among them; it is put on the bottom of its owner's library, which is yours.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Gimli, Counter of Kills": {
+    "reason": "wording",
+    "note": "The renderer calls the dead creature's controller \"that player\".",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Gimli, Mournful Avenger": {
+    "reason": "wording",
+    "note": "The third resolution makes a reflexive ability that fights, which the renderer spells out as a condition and \"when you do\".",
+    "missing": [
+      "resolve"
+    ],
+    "extra": [
+      "resolved",
+      "when-done"
+    ]
+  },
+  "Gwaihir the Windlord": {
+    "reason": "wording",
+    "note": "\"If\" and \"as long as\" give the same cost reduction, read as the cost is determined.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
+  },
+  "Landroval, Horizon Witness": {
+    "reason": "wording",
+    "note": "\"You attack a player with two or more creatures\" is two or more creatures you control attacking one player.",
+    "missing": [
+      "control"
+    ],
+    "extra": []
+  },
+  "Minas Tirith Garrison": {
+    "reason": "wording",
+    "note": "Choosing any number of untapped Humans, which may be none, then tapping them and drawing that many is the optional tap and the draw for each.",
+    "missing": [
+      "may",
+      "tapped"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Rangers of Ithilien": {
+    "reason": "wording",
+    "note": "\"Power less than this creature's\" is what \"lesser power\" means.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "less"
+    ]
+  },
+  "Shadowfax, Lord of Horses": {
+    "reason": "wording",
+    "note": "The renderer spells out lesser power and words the put from your hand as a choice; you own every card in your hand.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "control",
+      "less",
+      "owner"
+    ]
+  },
+  "Strider, Ranger of the North": {
+    "reason": "wording",
+    "note": "The renderer reads the power condition of the targeted creature as \"a permanent with\" it.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "The Balrog, Durin's Bane": {
+    "reason": "wording",
+    "note": "The reduction counts the permanents every player sacrificed this turn, as the card's ruling says.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Sauron, the Necromancer": {
+    "reason": "wording",
+    "note": "The renderer folds the copy's exceptions into the token's description and words \"unless it is your Ring-bearer\" as \"if it isn't a Ring-bearer you control\".",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "control",
+      "not",
+      "you"
+    ]
   }
 }
