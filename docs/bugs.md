@@ -89,6 +89,7 @@ was not found and fixed in the same session. Newest first.
   sacrifice questions only of a permanent. Guard:
   `a_hand_activates_beside_a_sacrificed_mana_source`; no type separates a
   permanent's slot from any other object's on this path.
+
 - A new instruction that searched, shuffled and cast a spell would have recorded
   everything it did as one simultaneous event, so a "one or more" ability could
   trigger once where it should trigger twice. `Effect::Bring` holds several
