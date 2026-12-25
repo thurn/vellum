@@ -192,6 +192,7 @@ impl Ability {
                 | Replaced::ThisTransforms
                 | Replaced::ThisTurnedFaceUp
                 | Replaced::BeginTurn
+                | Replaced::ThisUntapsInUntapStep
                 | Replaced::DamageToThis
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
@@ -235,6 +236,7 @@ impl Ability {
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::MaySkipTurnToUntap
+                | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
@@ -429,7 +431,7 @@ impl crate::RuleChange {
                 if let Some(filter) = sources.filter() {
                     filter.walk(visit);
                 }
-                if let crate::TriggerCause::PermanentEntering(filter) = cause {
+                if let Some(filter) = cause.filter() {
                     filter.walk(visit);
                 }
             }
@@ -478,6 +480,7 @@ impl crate::RuleChange {
                 creatures: objects, ..
             }
             | Governed::BlockAnyNumber(objects)
+            | Governed::SpendAnyTypeToActivate(objects)
             | Governed::Counter(objects)
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)
@@ -558,6 +561,7 @@ impl crate::RuleChange {
             | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)
             | Governed::Goaded
+            | Governed::Equip(_)
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)

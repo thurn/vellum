@@ -837,6 +837,7 @@ mod dig;
 mod distinct;
 mod durations;
 mod entrants;
+mod equip;
 mod flanking;
 mod may_pay;
 mod mill;

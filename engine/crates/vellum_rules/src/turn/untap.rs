@@ -3,20 +3,24 @@
 //! Implements: CR 502.3
 
 use vellum_card::{Governed, Objects};
+use vellum_kernel::Number as _;
 use vellum_kernel::rule_changes::RuleKind;
 
 use super::{untap_choice, untap_limit};
 use crate::bitboard::Bitboard;
+use crate::card::Ability;
 use crate::combat;
 use crate::continuous::{layers, rule_change};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::layout::Layout;
 use crate::objects::phasing;
-use crate::replacement::event::{self, EventKind, Sink};
+use crate::replacement::event::{self, EventKind, ReplacementKind, Sink};
 use crate::stack::trigger;
-use crate::state::{ObjectMarks, State};
+use crate::state::{CounterKind, ObjectMarks, State};
 use crate::table::{Capability, GameTable};
+use crate::zones::counters;
 
 /// Untaps the active player's permanents
 /// ([CR 502.3](https://yawgatog.com/resources/magic-rules/#R5023)): "the active player
@@ -61,6 +65,7 @@ pub(super) fn untap_permanents<L: Layout>(
     let untapped = if kept.is_empty()
         && t.rules_of(RuleKind::StaysTapped).is_empty()
         && !t.can(Capability::SkipsUntap)
+        && !t.replaces_any().replaces(ReplacementKind::Untap)
     {
         untap_all::<L, false>(s, t, sink, Bitboard::EMPTY, false)
     } else {
@@ -179,7 +184,103 @@ fn untap_restricted<L: Layout>(
     if stays_tapped {
         skipped |= locked_apart(s, t);
     }
-    untap_all::<L, true>(s, t, sink, skipped, stays_tapped)
+    if !t.replaces_any().replaces(ReplacementKind::Untap) {
+        return untap_all::<L, true>(s, t, sink, skipped, stays_tapped);
+    }
+    let replaced = replaced_untaps(s, t, skipped, stays_tapped);
+    for (slot, _) in &replaced {
+        skipped.insert(*slot);
+    }
+    untap_all::<L, true>(s, t, sink, skipped, stays_tapped)?;
+    for (slot, abilities) in replaced {
+        untap_by_removing(s, t, sink, slot, &abilities)?;
+    }
+    Ok(())
+}
+
+/// The tapped permanents of the active player, but `skipped`, that would untap and have an
+/// ability that replaces it, each with those abilities
+/// ([`vellum_card::Replacement::untaps_by_removing`]): the ones it has now, those an Aura gives it
+/// among them. Found before anything untaps, as the locks are. One with a stun counter is not
+/// among them: its controller chooses which effect applies first (see CR 616.1), and taking the
+/// stun counter off keeps the other counters.
+fn replaced_untaps<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    skipped: Bitboard<L::Slot>,
+    stays_tapped: bool,
+) -> Vec<(L::Slot, Vec<&'static Ability>)> {
+    let active = s.turn().active();
+    (s.battlefield().iter())
+        .filter(|&&slot| {
+            s.controller(slot) == active
+                && s.object(slot).is_tapped()
+                && !skipped.contains(slot)
+                && s.counters_of(slot, CounterKind::Stun).is_zero()
+                && !(stays_tapped && rule_change::static_untap_lock(s, t, slot))
+        })
+        .map(|&slot| (slot, replacing_untap(s, t, slot).collect::<Vec<_>>()))
+        .filter(|(_, abilities)| !abilities.is_empty())
+        .collect()
+}
+
+/// The abilities of the permanent in `slot` that remove a counter instead of untapping it in its
+/// controller's untap step ([`Ability::removes_to_untap`]).
+fn replacing_untap<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    slot: L::Slot,
+) -> impl Iterator<Item = &'static Ability> + 'a {
+    s.abilities(t, slot).filter_map(move |(ability, a)| {
+        (a.removes_to_untap().is_some()
+            && crate::interpret::static_condition_holds(s, t, slot, ability, a))
+        .then_some(a)
+    })
+}
+
+/// Whether the permanent in `slot` has an ability that untaps it only for a counter it lacks, so
+/// that it stays tapped in its controller's untap step.
+#[inline]
+pub(crate) fn lacks_counters_to_untap<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    t.replaces_any().replaces(ReplacementKind::Untap)
+        && replacing_untap(s, t, slot)
+            .filter_map(Ability::removes_to_untap)
+            .any(|kind| s.counters_of(slot, kind).is_zero())
+}
+
+/// "Remove a [kind] counter from it instead. If you do, untap it." of the permanent in `slot`, for
+/// each of `abilities` in turn: the untap that follows one removal is an event that the next ability
+/// replaces again (see [CR 614.5]): "A replacement effect doesn't invoke itself repeatedly; it
+/// gets only one opportunity to affect an event or any modified events that may replace that
+/// event." Without the counter it stays tapped.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+fn untap_by_removing<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    abilities: &[&'static Ability],
+) -> Result<(), Full> {
+    for &ability in abilities {
+        crate::coverage::hit(ability);
+        let Some(kind) = ability.removes_to_untap() else {
+            continue;
+        };
+        if s.counters_of(slot, kind).is_zero() {
+            return Ok(());
+        }
+        let source = s.object_ref(slot);
+        counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, L::Count::ONE)?;
+    }
+    match s.permanent_at(slot) {
+        Some(permanent) => event::untap(s, t, sink, permanent),
+        None => Ok(()),
+    }
 }
 
 /// The active player's permanents that an effect or another permanent keeps tapped in this untap

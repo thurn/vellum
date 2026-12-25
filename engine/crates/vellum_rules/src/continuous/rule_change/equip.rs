@@ -1,0 +1,69 @@
+//! The rule changes about equip abilities ([`Governed::Equip`]): when a player may activate them,
+//! and that the first one of a turn costs {0}.
+//!
+//! Implements: none. It reads the rule changes in force for the activation steps.
+//!
+//! [`Governed::Equip`]: vellum_card::Governed::Equip
+
+use vellum_card::Span;
+use vellum_kernel::Number as _;
+use vellum_kernel::trackers::Count;
+
+use crate::card::Ability;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{RuleKind, State};
+use crate::table::GameTable;
+
+/// Whether a rule change in force lets `player` activate `ability` any time they could cast an
+/// instant, though it says "Activate only as a sorcery" (see CR 702.6a), as "You may activate equip
+/// abilities any time you could cast an instant." does. One test in a game with no such card.
+#[inline]
+pub(crate) fn equips_as_instant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &Ability,
+) -> bool {
+    in_force(s, t, player, RuleKind::EquipAsInstant) && ability.is_equip()
+}
+
+/// Whether `player` pays {0} rather than the cost of `ability`: the first equip ability they
+/// activate during their own turn, under "You may pay {0} rather than pay the equip cost of the
+/// first equip ability you activate during each of your turns." An alternative cost replaces the
+/// whole cost, and what raises the total is added to it (see CR 118.9d). One test in a game with no
+/// such card.
+#[inline]
+pub(crate) fn first_equip_is_free<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &Ability,
+) -> bool {
+    in_force(s, t, player, RuleKind::FirstEquipIsFree)
+        && ability.is_equip()
+        && s.turn().active() == player
+        && (s.counted(t, Count::EquipActivations, Span::ThisTurn, player)).is_zero()
+}
+
+#[inline]
+fn in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, kind: RuleKind) -> bool {
+    let rules = t.rules_of(kind);
+    !rules.is_empty() && !s.rules_for(player).common(rules).is_empty()
+}
+
+/// Counts `ability` if it is an equip ability that `player` begins to activate, in a game a card
+/// of which asks which one was the first of the turn.
+#[inline]
+pub(crate) fn equip_begun<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &Ability,
+) -> Result<(), Full> {
+    if t.rules_of(RuleKind::FirstEquipIsFree).is_empty() || !ability.is_equip() {
+        return Ok(());
+    }
+    s.count(t, Count::EquipActivations, player)
+}

@@ -52,12 +52,12 @@ pub use vellum_kernel::{Misfit, PlayerSet};
 pub use vellum_rules::cant_be_attacked;
 pub use vellum_rules::offered_costs;
 pub use vellum_rules::{
-    AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, Together, activation_mana, apply,
-    apply_decided, assigned_combat_damage, attack_refusal, cant_gain_life, cast_payable,
-    castable_from_exile, castable_from_graveyard, changed_cost_with, check_references,
-    check_state_based_actions, choosing_emerge_sacrifice, choosing_materials,
-    chosen_cost_being_paid, concede, converge_x, cost_alternatives, cost_being_cast,
-    cost_from_exile, cost_in_hand, costs_in_hand_change, crew_power, custom_body,
+    AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, Together,
+    activation_costs_nothing, activation_mana, apply, apply_decided, assigned_combat_damage,
+    attack_refusal, cant_gain_life, cast_payable, castable_from_exile, castable_from_graveyard,
+    changed_cost_with, check_references, check_state_based_actions, choosing_emerge_sacrifice,
+    choosing_materials, chosen_cost_being_paid, concede, converge_x, cost_alternatives,
+    cost_being_cast, cost_from_exile, cost_in_hand, costs_in_hand_change, crew_power, custom_body,
     decision as compute_decision, defender_stops, exact_total_being_paid, flashback_paid,
     forage_objects, granted_flashback, graveyard_life_cost, interchangeable, keeps_unspent_mana,
     land_plays_left, life_cost_for_mana, mana_before_parts, mana_contribution, may_tap_more,

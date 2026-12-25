@@ -44,7 +44,8 @@ pub(crate) fn lent_spec<L: Layout>(t: &GameTable, row: GrantRow<L>) -> Option<&'
 /// Whether a lending effect gives `ability`, one of a donor's.
 fn gives(which: Lends, ability: &Ability) -> bool {
     match ability.kind() {
-        AbilityKind::Activated | AbilityKind::Mana => true,
+        AbilityKind::Activated => true,
+        AbilityKind::Mana => which.mana(),
         AbilityKind::Triggered => which.triggered(),
         AbilityKind::Spell
         | AbilityKind::Static
@@ -331,17 +332,17 @@ impl<L: Layout> State<L> {
     /// them (see [CR 305.6]): "An object with the land card type and a basic land type has the
     /// intrinsic ability “{T}: Add [mana symbol]”". No face lists them, so a permanent that
     /// borrows them gets them as an effect's basic land type gives them, by a keyword. `None` for
-    /// a row that lends no permanent's abilities.
+    /// a row that lends no permanent's abilities, or none that make mana.
     ///
     /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
     #[cold]
     #[inline(never)]
     pub(crate) fn lent_land_mana(&self, t: &GameTable, row: GrantRow<L>) -> Option<Keywords> {
         let lender = row.lender()?;
-        let from = lent_spec(t, row)?.from;
-        let LentFrom::Battlefield(_) = from else {
+        let &Lent { from, which } = lent_spec(t, row)?;
+        if !matches!(from, LentFrom::Battlefield(_)) || !which.mana() {
             return None;
-        };
+        }
         let kinds = self.donors(t, lender, from).fold(0, |kinds, donor| {
             let row = self.derived(donor);
             let printed = if { row.lost } == <L::AbilityMask as AbilityMask>::ALL {

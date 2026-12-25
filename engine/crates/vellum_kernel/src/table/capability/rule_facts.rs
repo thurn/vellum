@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads the facts that rule changes name.
 
-use vellum_card::{Filter, Governed, PlayerRules, RuleChange};
+use vellum_card::{EquipRule, Filter, Governed, PlayerRules, RuleChange};
 
 use super::body::exile_facts;
 use super::{Capabilities, Capability};
@@ -30,7 +30,8 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         Capability::RemembersCastZone,
     );
     found |= Capabilities::when(
-        rule.what.ability_cost().is_some(),
+        rule.what.ability_cost().is_some()
+            || matches!(rule.what, Governed::Equip(EquipRule::FirstIsFree)),
         Capability::AbilityCostReduction,
     );
     // A mana ability whose cost is raised has a price, whatever its card says.

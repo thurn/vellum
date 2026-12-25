@@ -145,6 +145,8 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     {
         return Some(Failure::Limit);
     }
+    // {0} may be paid rather than the whole cost (see CR 118.9).
+    let pays_nothing = rule_change::first_equip_is_free(s, t, player, a);
     if a.cost().does(CostAction::Tap)
         && let Some(reason) = tap_failure(s, slot)
     {
@@ -160,7 +162,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     }
     // CR 118.3: "A player can't pay a cost without having the necessary resources to pay it
     // fully."
-    if a.cost().chooses() {
+    if a.cost().chooses() && !pays_nothing {
         let words = s.ability_words(t, slot, ability);
         if a.takes_x_from_cost() {
             let aimed = TARGETS && a.modes().is_none();
@@ -172,6 +174,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         }
     }
     if a.cost().pays_player_resources_or_chooses()
+        && !pays_nothing
         && !(player_resources_payable(s, t, player, a.cost().parts(), a.least_x())
             && granter_payable(s, t, player, slot, ability, a))
     {
@@ -212,7 +215,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         // player must follow the timing rules for casting a sorcery spell".
         match a.timing() {
             Timing::Sorcery => {
-                sorcery_timing(s, player)
+                (sorcery_timing(s, player) || rule_change::equips_as_instant(s, t, player, a))
                     && (!t.can(Capability::DesignatedAbilities) || at_previous_level(s, slot, a))
             }
             // CR 602.5: "A player can't begin to activate an ability that's prohibited
@@ -427,9 +430,16 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     if cost.is_zero() {
         return true;
     }
+    // What raises a cost that {0} replaced is generic mana, and nothing else is paid.
+    if rule_change::first_equip_is_free(s, t, player, a) {
+        let equip = t.can(Capability::RemembersMana);
+        let paying = mana::Paying::activating(s, t, slot, equip);
+        return (now.funds(s, t))
+            .is_some_and(|funds| funds.pays_for(s, t, cost, Bitboard::EMPTY, paying));
+    }
     let color_rule = activation_payment::has_rule(t)
         && s.object(slot).on_battlefield()
-        && activation_payment::has_colored_symbols(cost);
+        && activation_payment::has_symbols(cost);
     let checks_remaining_costs = color_rule
         || (activation_payment::needs_planner(t) && activation_payment::takes_objects(t, a.cost()));
     let spent = spent_with_granter(s, t, slot, ability, a);

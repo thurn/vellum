@@ -754,12 +754,28 @@ fn activated_cost<L: Layout>(
     let (card, face, ability) = face_ability(t, obs, slot, ability)?;
     let ability = t.def(card).face(face).ability(ability);
     let mut cost = *ability.cost();
+    if costs_nothing(t, obs, slot, ability) {
+        cost = vellum_card::Cost::mana(ManaCost::NONE);
+    }
     cost.mana = activation_mana(t, obs, slot, ability).unwrap_or(cost.mana);
     Some(cost_text(
         &cost,
         ability.exiles_permanent(),
         t.def(card).face_name(face),
     ))
+}
+
+/// Whether the player pays {0} rather than the cost of `ability` of the object in `slot`, as Forge
+/// Anew says of the first equip ability of a turn.
+fn costs_nothing<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    ability: &vellum_card::Ability,
+) -> bool {
+    obs.controller_or_owner(slot).is_some_and(|player| {
+        vellum_engine::activation_costs_nothing(obs.shown(), t, player, ability)
+    })
 }
 
 fn activation_mana<L: Layout>(

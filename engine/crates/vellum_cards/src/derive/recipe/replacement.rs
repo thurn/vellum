@@ -25,7 +25,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         // The opponent's spell or ability has the card's owner discard it.
         Replaced::DiscardedByOpponent => vec![Recipe::DiscardedByOpponent],
-        Replaced::BeginTurn => vec![Recipe::BeginTurnWithTappedSource],
+        Replaced::BeginTurn | Replaced::ThisUntapsInUntapStep => {
+            vec![Recipe::BeginTurnWithTappedSource]
+        }
         Replaced::ThisEnters => vec![Recipe::PlaySource],
         Replaced::Draw(whose, _) | Replaced::DrawOfAny(whose) => {
             players(whose).iter().copied().map(Recipe::Draw).collect()

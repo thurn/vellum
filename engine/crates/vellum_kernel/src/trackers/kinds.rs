@@ -238,6 +238,10 @@ kinds! {
         ///
         /// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
         ExhaustActivations = "exhaust abilities activated this turn" => None,
+        /// The equip abilities the player began to activate this turn, for "the first equip ability
+        /// you activate during each of your turns". Kept only in a game with a
+        /// [`crate::rule_changes::RuleKind::FirstEquipIsFree`] rule, which reads whether it is 0.
+        EquipActivations = "equip abilities activated this turn" => None,
         /// The creatures the player controlled that were exiled from the battlefield this turn,
         /// tokens included. A description by card type alone "means a permanent of that card
         /// type or subtype on the battlefield" (see [CR 109.2]). Vren, the Relentless's "the

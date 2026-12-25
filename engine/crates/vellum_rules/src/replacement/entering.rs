@@ -316,6 +316,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Instead
             | Rewrite::Dredge(_)
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
@@ -473,6 +474,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
@@ -648,6 +650,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary

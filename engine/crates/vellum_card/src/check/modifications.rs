@@ -78,7 +78,7 @@ impl Scope<'_> {
         {
             return Err(malformed);
         }
-        if let crate::TriggerCause::PermanentEntering(filter) = cause {
+        if let Some(filter) = cause.filter() {
             return self.filter(filter);
         }
         Ok(())
@@ -426,9 +426,9 @@ impl Scope<'_> {
                     self.filter(filter)
                 }
                 crate::LentFrom::Battlefield(filter) => match lent.which {
-                    crate::Lends::Activated | crate::Lends::ActivatedOnceEachTurn => {
-                        self.filter(filter)
-                    }
+                    crate::Lends::Activated
+                    | crate::Lends::ActivatedNonMana
+                    | crate::Lends::ActivatedOnceEachTurn => self.filter(filter),
                     crate::Lends::ActivatedAndTriggered => Err(Malformed::NotYet(
                         "triggered abilities lent from permanents on the battlefield",
                     )),

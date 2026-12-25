@@ -219,6 +219,7 @@ fn decision_of<L: Layout>(
             slot,
             ability,
             remaining,
+            ..
         } => mana::mana_price_decision(s, t, sink, slot, ability, remaining),
         // The question is about the land entering.
         Pending::EnterChoosing {
@@ -704,10 +705,12 @@ pub(super) fn perform_machine<L: Layout>(
             slot,
             ability,
             remaining,
+            x: announced,
         } => {
             let option = d.candidates.option(c).expect("a payment");
             act(s, &mut x.events, d.player, None);
-            let done = mana::pay_mana_price(s, t, &mut x.events, slot, ability, remaining, option);
+            let left = (remaining, announced);
+            let done = mana::pay_mana_price(s, t, &mut x.events, slot, ability, left, option);
             x.events.leave();
             done
         }

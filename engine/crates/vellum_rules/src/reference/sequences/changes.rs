@@ -13,7 +13,7 @@ use vellum_kernel::UnsignedNumber as _;
 use super::Activation;
 use super::production::{reference_could_produce, reference_exiled_colors};
 
-#[derive(Default)]
+#[derive(Default, PartialEq, Eq)]
 pub(in crate::reference) struct ReferenceChanges {
     terms: Vec<(u8, u8, bool)>,
     type_produced: u8,
@@ -183,7 +183,7 @@ pub(in crate::reference) fn intrinsic_activations(
 }
 
 /// Reads an activation with only a tap or self-sacrifice cost, or whose whole cost is mana with
-/// a limit on its use: without one, the search would have no bound on how often it activates it.
+/// a limit on its use, with `x` announced for its {X}: without a limit, the search would have no bound on how often it activates it.
 pub(in crate::reference) fn activation_on<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -191,6 +191,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     a: &crate::card::Ability,
     changes: &ReferenceChanges,
     words: Words,
+    x: u8,
 ) -> Option<Activation> {
     let tapped = a.cost().does(CostAction::Tap);
     // A mana price with {Q} (see CR 107.6): the caller reads it only of a tapped source.
@@ -235,6 +236,8 @@ pub(in crate::reference) fn activation_on<L: Layout>(
             n
         } else if let Some(removed) = removed {
             u8::try_from(removed).ok()?
+        } else if let Amount::X = term.amount {
+            x
         } else {
             crate::interpret::amount_through(s, t, slot, term.amount, Some(words)).ok()?
         };
@@ -257,10 +260,9 @@ pub(in crate::reference) fn activation_on<L: Layout>(
         }
     }
     let mut price =
-        crate::continuous::ability_cost::reduced_mana(s, t, s.controller(slot), slot, a);
-    if crate::reference::reference_spends_as_any_color(s, t, s.controller(slot), slot) {
-        price = price.as_any_color();
-    }
+        crate::continuous::ability_cost::reduced_mana_at(s, t, s.controller(slot), slot, a, x);
+    price = crate::reference::reference_spends_to_activate(s, t, s.controller(slot), slot)
+        .matched(price);
     let unchanged = ReferenceChanges::default();
     changed_activation(
         price,

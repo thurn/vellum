@@ -19,6 +19,17 @@ pub enum TriggerCause {
     ///
     /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
     PermanentEntering(&'static Filter),
+    /// "If a legendary permanent or an artifact entering or leaving the battlefield causes a
+    /// triggered ability ... to trigger": [`TriggerCause::PermanentEntering`], or a permanent the
+    /// filter accepts leaving the battlefield for any zone, read as it last existed there
+    /// ([CR 603.10a]): "Some zone-change triggers look back in time. These are
+    /// leaves-the-battlefield abilities". The ability need not say "leaves": one that triggers
+    /// when a creature dies, when a permanent is put into exile from the battlefield, or when a
+    /// card is put into a graveyard from there is caused by that permanent leaving. "Whenever
+    /// you sacrifice an artifact" is caused by the sacrifice. Gandalf the White.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    PermanentEnteringOrLeaving(&'static Filter),
     /// "If a creature dying causes a triggered ability ... to trigger": any player's creature,
     /// as it last existed on the battlefield ([CR 603.10a]): "Some zone-change triggers look
     /// back in time. These are leaves-the-battlefield abilities". An ability that triggers
@@ -49,7 +60,7 @@ pub enum TriggerCause {
 /// triggered, determine how many times it should trigger, then that ability triggers that
 /// many times." `sources` says whose abilities, read for the controller of the permanent
 /// that says it ("this"), and `cause` which triggers: any, or those a permanent
-/// entering the battlefield, a creature dying or a creature attacking caused
+/// entering or leaving the battlefield, a creature dying or a creature attacking caused
 /// ([`TriggerCause`]). Each static ability that says it adds one, so two make an ability
 /// trigger three times. A delayed triggered ability is not one its source has, so it is left alone. Made with
 /// [`super::When::AsUsual`] for "you", as Katara, the Fearless, Starfield Vocalist, Traveling
@@ -91,15 +102,29 @@ impl TriggerSources {
     }
 }
 
-impl super::Governed {
-    /// Whether it asks if a creature dying caused an ability to trigger
-    /// ([`TriggerCause::CreatureDying`]).
+impl TriggerCause {
+    /// The filter its permanents must pass, if it has one.
     #[must_use]
-    pub const fn asks_of_dying(&self) -> bool {
+    pub const fn filter(&self) -> Option<&'static Filter> {
+        match self {
+            TriggerCause::PermanentEntering(filter)
+            | TriggerCause::PermanentEnteringOrLeaving(filter) => Some(filter),
+            TriggerCause::Any | TriggerCause::CreatureDying | TriggerCause::CreatureAttacking => {
+                None
+            }
+        }
+    }
+}
+
+impl super::Governed {
+    /// Whether it asks if a permanent leaving the battlefield caused an ability to trigger
+    /// ([`TriggerCause::CreatureDying`], [`TriggerCause::PermanentEnteringOrLeaving`]).
+    #[must_use]
+    pub const fn asks_of_leaving(&self) -> bool {
         matches!(
             self,
             super::Governed::TriggersAgain {
-                cause: TriggerCause::CreatureDying,
+                cause: TriggerCause::CreatureDying | TriggerCause::PermanentEnteringOrLeaving(_),
                 ..
             }
         )

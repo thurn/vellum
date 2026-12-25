@@ -4,6 +4,7 @@
 mod again;
 mod clauses;
 mod costs;
+mod equip;
 mod joined;
 mod requirements;
 mod spend;
@@ -527,6 +528,13 @@ impl Ctx {
                     "{who} may spend mana as though it were mana of any color to activate abilities of {permanents}"
                 );
             }
+            Governed::SpendAnyTypeToActivate(objects) => {
+                return format!(
+                    "mana of any type can be spent to activate {}'s abilities",
+                    self.objects(objects)
+                );
+            }
+            Governed::Equip(rule) => return equip::says(rule, &who),
             Governed::MustBlock(_)
             | Governed::MustBeBlocked(_)
             | Governed::BeBlocked(_)
@@ -708,6 +716,8 @@ impl Ctx {
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::SpendAnyTypeToCast(_)
+            | Governed::SpendAnyTypeToActivate(_)
+            | Governed::Equip(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::PlayFromExile { .. }
             | Governed::LegendRule(_)

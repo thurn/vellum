@@ -81,7 +81,13 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 slot,
                 ability,
                 remaining,
-            } => (24_isize, slot, ability, remaining).hash(state),
+                x,
+            } => {
+                (24_isize, slot, ability, remaining).hash(state);
+                if *x != 0 {
+                    x.hash(state);
+                }
+            }
             Self::Outlet {
                 slot,
                 ability,

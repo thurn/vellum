@@ -123,9 +123,9 @@ impl Capability {
         found |= Capabilities::when(grants_rule, Capability::GrantsRule);
         let grants_look = (face.grants.iter()).any(crate::listener::is_look_at_top);
         found |= Capabilities::when(grants_look, Capability::GrantsLibraryLook);
-        let dying_again = (face.abilities.iter().chain(face.grants))
-            .any(|a| a.rule().is_some_and(|rule| rule.what.asks_of_dying()));
-        found |= Capabilities::when(dying_again, Capability::CreaturesDyingAgain);
+        let leaving_again = (face.abilities.iter().chain(face.grants))
+            .any(|a| a.rule().is_some_and(|rule| rule.what.asks_of_leaving()));
+        found |= Capabilities::when(leaving_again, Capability::LeavingCausesAgain);
         let gives_triggers = (0..face.grants.len()).any(|i| {
             face.grants[i].trigger().is_some() && crate::listener::given_by_exception(face, i)
         });
@@ -433,6 +433,10 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
             crate::table::outlet_part(a).is_some_and(crate::table::OutletCost::takes_cards),
             Capability::CardOutlet,
         );
+    }
+    // X is announced as the activation begins.
+    if crate::table::announces_x(a) {
+        found |= Capability::ManaReplacementOrder.bit();
     }
     // Which cards to reveal is asked as the activation runs, as an order of replacements is. The
     // cards are in the hand as the mana is made, so a cost pays its mana before it discards.

@@ -14,7 +14,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::state::{State, TriggerInfo, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Matches each "one or more cards are put into exile from [zones]"
 /// listener against all the cards of the batch that go to exile from the zones it names, before
@@ -78,6 +78,14 @@ pub(super) fn match_batched_exiles<L: Layout>(
                     })
             };
             let names_batch = super::ability(t, &of).names_exiled_batch();
+            // Of all it is about, any permanent may be what an effect asks of the cause.
+            let mut caused = Caused::Otherwise;
+            if t.can(Capability::LeavingCausesAgain) {
+                let left = (exiled.clone())
+                    .filter(|&(slot, from)| from == Zone::Battlefield && matching(s, slot, from));
+                let left = left.map(|(slot, _)| (slot, Zone::Exile));
+                caused = Caused::leaving_together(trigger, left);
+            }
             for (slot, from) in exiled.clone() {
                 if !matching(s, slot, from) {
                     continue;
@@ -95,14 +103,8 @@ pub(super) fn match_batched_exiles<L: Layout>(
                     // is forgotten at the next priority.
                     info = s.carry_arriving(info, cards)?;
                 }
-                let triggered = super::zone_batch::queue_batched_zone_trigger(
-                    s,
-                    t,
-                    of,
-                    info,
-                    words,
-                    Caused::Otherwise,
-                )?;
+                let triggered =
+                    super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
                 if triggered && let Some(permanent) = s.permanent(object) {
                     s.record_last_known(permanent)?;
                 }

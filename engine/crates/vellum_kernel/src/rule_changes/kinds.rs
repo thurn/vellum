@@ -46,6 +46,8 @@ impl RuleKind {
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
                 | RuleKind::CantBeAttackedWithPlaneswalkers
+                | RuleKind::EquipAsInstant
+                | RuleKind::FirstEquipIsFree
         )
     }
 

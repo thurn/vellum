@@ -58,7 +58,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
         Capability::ReadsDepartedHost,
-        Capability::CreaturesDyingAgain,
+        Capability::LeavingCausesAgain,
         Capability::LorePutBy,
         Capability::ReadsDamagedPlayers,
         Capability::RemembersModes,
@@ -100,10 +100,10 @@ pub(crate) fn match_look_back<L: Layout>(
         if t.can(Capability::SharingTargets) {
             keep_sharing_targets(s, t, leaving.clone().map(to))?;
         }
-        if t.can(Capability::CreaturesDyingAgain)
+        if t.can(Capability::LeavingCausesAgain)
             && t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
         {
-            keep_dying_creatures(s, leaving.clone().map(to))?;
+            keep_causes(s, t, leaving.clone().map(to))?;
         }
         if t.can(Capability::RemembersModes) {
             super::unchosen::keep_sources(s, t, leaving.clone().map(to))?;
@@ -251,7 +251,7 @@ fn match_batched_leaving<L: Layout>(
             if trigger.event == TriggerEvent::DiesTotalingPower {
                 let dying = leaving.clone().filter(|&one| is_one(s, one));
                 let dying = dying.map(|(slot, ..)| slot);
-                if let Some((info, caused)) = super::total_power::of_dying(s, t, trigger, dying)? {
+                if let Some((info, caused)) = super::total_power::of_dying(s, t, dying)? {
                     super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
                 }
                 return Ok(());
@@ -263,19 +263,13 @@ fn match_batched_leaving<L: Layout>(
                 let player = s.controller(slot);
                 let object = s.object_ref(slot);
                 let info = TriggerInfo::new(Some(object), player, L::Count::ZERO);
-                // Of all it is about, one creature dying is enough to cause it.
-                let mut caused = Caused::leaving(trigger, object, to);
-                if t.can(Capability::CreaturesDyingAgain)
-                    && let Some((slot, to, _)) = leaving.clone().find(|&one| {
-                        one.1 == Zone::Graveyard
-                            && s.derived(one.0)
-                                .types
-                                .contains(vellum_card::Types::CREATURE)
-                            && is_one(s, one)
-                    })
-                {
-                    caused = Caused::leaving(trigger, s.object_ref(slot), to);
-                }
+                // Of all it is about, any one may be what an effect asks of the cause.
+                let caused = if t.can(Capability::LeavingCausesAgain) {
+                    let matching = leaving.clone().filter(|&one| is_one(s, one));
+                    Caused::leaving_together(trigger, matching.map(|(slot, to, _)| (slot, to)))
+                } else {
+                    Caused::leaving(trigger, object, to)
+                };
                 if super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)? {
                     if let Some(permanent) = s.permanent(object) {
                         s.record_last_known(permanent)?;
@@ -471,20 +465,22 @@ fn keep_hosts<L: Layout>(
     Ok(())
 }
 
-/// Keeps what each creature about to die was, for an ability that triggers once it is in the
-/// graveyard and an effect that asks whether a creature dying caused that
-/// ([`vellum_card::TriggerCause::CreatureDying`]). The Masamune's ruling: "Look at each creature
-/// as it exists on the battlefield, taking into account continuous effects".
+/// Keeps what each creature about to die was, and each permanent about to go to a graveyard that an
+/// effect asks about, for an ability that triggers once it is there and an effect that asks
+/// whether it dying caused that ([`vellum_card::Governed::asks_of_leaving`]). The Masamune's
+/// ruling: "Look at each creature as it exists on the battlefield, taking into account continuous
+/// effects".
 #[cold]
 #[inline(never)]
-fn keep_dying_creatures<L: Layout>(
+fn keep_causes<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
     for (slot, to) in leaving {
         if to == Zone::Graveyard
             && let Some(permanent) = s.permanent_at(slot)
-            && s.derived(slot).types.contains(vellum_card::Types::CREATURE)
+            && Caused::dying(slot).is_asked_about(s, t)
         {
             s.record_last_known(permanent)?;
         }

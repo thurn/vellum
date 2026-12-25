@@ -385,6 +385,9 @@ fn kinds(
             // mask the layers fold over permanents: the game's table says whether any card has
             // it ([`crate::table::Capability::Dredge`]).
             (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(n)) if n > 0 => {}
+            (Replaced::ThisUntapsInUntapStep, Rewrite::RemoveCounterToUntap(_)) => {
+                mask = mask | ReplacementKind::Untap;
+            }
             (Replaced::BeginTurn, Rewrite::MaySkipTurnToUntap) => {
                 mask = mask | ReplacementKind::BeginTurn;
             }
@@ -492,6 +495,7 @@ fn kinds(
                 | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::BeginTurn
+                | Replaced::ThisUntapsInUntapStep
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
@@ -521,6 +525,7 @@ fn kinds(
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::MaySkipTurnToUntap
+                | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
                 | Rewrite::Also
                 | Rewrite::Dredge(_)
@@ -546,6 +551,10 @@ fn kinds(
                 | Rewrite::MayCreateCopiesOf(_),
             ) => return Err(Unreplaced::Rewrite),
         }
+    }
+    // An Aura gives the ability to the creature it enchants, whose untap step reads it there.
+    if (def.faces.iter()).any(|face| (face.grants.iter()).any(|a| a.removes_to_untap().is_some())) {
+        mask = mask | ReplacementKind::Untap;
     }
     Ok(mask)
 }

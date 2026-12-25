@@ -69,24 +69,27 @@ pub(super) fn begin_priced<L: Layout>(
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
     let player = s.controller(slot);
-    let price = mana_price(s, t, player, slot, printed);
+    let x = super::announced::ask(s, t, sink, player, slot, (ability, printed))?;
+    let price = mana_price(s, t, player, slot, printed, x);
     // Activating it is the acknowledgment that {0} takes (see CR 118.5).
     if price.is_zero() {
-        return activate_paid(s, t, sink, permanent, ability, printed);
+        return activate_paid(s, t, sink, permanent, ability, printed, x);
     }
     let paying = ColorForLife::Price {
         slot,
         ability,
         cost: price,
+        x,
     };
     let Some(paid) = special::before(s, t, paying)? else {
         return Ok(());
     };
-    pay_price(s, t, sink, permanent, ability, paid.left_of(price))
+    pay_price(s, t, sink, permanent, ability, paid.left_of(price), x)
 }
 
 /// Pays `price`, what is left of the mana cost of the mana ability `ability` of `permanent` once
 /// some of its symbols may have been paid with life, by the one payment plan there is, or asks how.
+/// `x` is the X announced for it, which `price` counts already.
 pub(crate) fn pay_price<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -94,12 +97,13 @@ pub(crate) fn pay_price<L: Layout>(
     permanent: Permanent<L>,
     ability: ObjectAbility,
     price: ManaCost,
+    x: u8,
 ) -> Result<(), Full> {
     let slot = permanent.slot();
     let player = s.controller(slot);
     let printed = priced_ability(s, t, slot, ability);
     if price.is_zero() {
-        return activate_paid(s, t, sink, permanent, ability, printed);
+        return activate_paid(s, t, sink, permanent, ability, printed, x);
     }
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
@@ -114,13 +118,14 @@ pub(crate) fn pay_price<L: Layout>(
             && !crate::turn::stops::asks_payment(s, player)
         {
             super::pay(s, t, sink, player, price, exclude, plan, paying)?;
-            return activate_paid(s, t, sink, permanent, ability, printed);
+            return activate_paid(s, t, sink, permanent, ability, printed, x);
         }
     }
     s.ask(Pending::ManaPrice {
         slot,
         ability,
         remaining: price,
+        x,
     });
     Ok(())
 }
@@ -178,7 +183,7 @@ pub(crate) fn pay_mana_price<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     ability: ObjectAbility,
-    remaining: ManaCost,
+    (remaining, x): (ManaCost, u8),
     option: Opt<L>,
 ) -> Result<(), Full> {
     let player = s.controller(slot);
@@ -202,12 +207,13 @@ pub(crate) fn pay_mana_price<L: Layout>(
         let permanent = s
             .permanent_at(slot)
             .expect("the mana source being activated");
-        activate_paid(s, t, sink, permanent, ability, printed)
+        activate_paid(s, t, sink, permanent, ability, printed, x)
     } else {
         s.ask(Pending::ManaPrice {
             slot,
             ability,
             remaining,
+            x,
         });
         Ok(())
     }

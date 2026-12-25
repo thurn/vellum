@@ -206,9 +206,12 @@ fn pick<L: Layout>(
 }
 
 /// Whether the priority action `option`, or the payment of the raised price `s` waits for,
-/// activates an ability that asks as it runs: which cards to reveal ([`activate`]), or how many
-/// counters to remove ([`super::counted::ask`]).
+/// activates an ability that asks as it runs: which cards to reveal ([`activate`]), how many
+/// counters to remove ([`super::counted::ask`]), or for its X ([`super::announced`]).
 pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>>) -> bool {
+    if super::announced::asks(s, t, option) {
+        return true;
+    }
     let ((&Pending::ManaPrice { slot, ability, .. }, _)
     | (_, Some(Opt::Activate { slot, ability }))) = (s.pending(), option)
     else {

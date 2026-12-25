@@ -185,6 +185,7 @@ pub(super) fn beside<L: Layout>(
             t.def(card).face(face).cost_parts(costs, t.keyed_grants()),
             x,
         ),
+        StackItem::Activated { .. } if c.pays_nothing() => 0,
         StackItem::Activated { .. } => entry.ability_in(t).map_or(0, |a| life(a.cost().parts(), x)),
         StackItem::Triggered { .. } => 0,
     };

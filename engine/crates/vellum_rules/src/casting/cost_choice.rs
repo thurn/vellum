@@ -345,7 +345,10 @@ pub(super) fn least_ability_cost<L: Layout>(
 /// Whether the spell or ability being cast by `c` still has its choice of costs to make.
 #[inline]
 pub(super) fn pending<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> bool {
-    t.can(Capability::CostChoices) && c.cost_choice().is_none() && !of_entry(t, top(s)).is_empty()
+    t.can(Capability::CostChoices)
+        && c.cost_choice().is_none()
+        && !c.pays_nothing()
+        && !of_entry(t, top(s)).is_empty()
 }
 
 /// Makes the choice of costs where it has one answer, and otherwise asks it

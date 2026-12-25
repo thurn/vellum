@@ -85,6 +85,21 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
             which: Lends::Activated,
             ..*lent
         }))),
+        // Permanents that a neighbouring filter accepts, and their mana abilities too.
+        M::Lend(lent) if !lent.which.mana() => {
+            add(M::Lend(leak(Lent {
+                which: Lends::Activated,
+                ..*lent
+            })));
+            if let LentFrom::Battlefield(filter) = lent.from {
+                for (_, filter) in super::filters(filter) {
+                    add(M::Lend(leak(Lent {
+                        from: LentFrom::Battlefield(filter),
+                        ..*lent
+                    })));
+                }
+            }
+        }
         // Permanents that a neighbouring filter accepts: with the lender's own name, say.
         M::Lend(lent) => {
             if let LentFrom::Battlefield(filter) = lent.from {
@@ -232,6 +247,15 @@ pub(super) fn counter_rewrites(
                     Kind::PlacedCounter,
                     name,
                     Rewrite::PreventAndAddCounters(other),
+                );
+            }
+        }
+        Rewrite::RemoveCounterToUntap(kind) => {
+            for (name, other) in operands::counters(kind) {
+                push(
+                    Kind::PlacedCounter,
+                    name,
+                    Rewrite::RemoveCounterToUntap(other),
                 );
             }
         }

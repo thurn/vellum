@@ -19,7 +19,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{RuleKind, State, Zone};
-use crate::table::{GameTable, counted_removal, removed_counter};
+use crate::table::{GameTable, MOST_X_IN_PAYMENT, announces_x, counted_removal, removed_counter};
 
 use super::{UNITS, controls, reference_pays, spendable};
 use crate::mana::Paying;
@@ -285,7 +285,7 @@ fn activations<L: Layout>(
             // One that removes as many as its controller says, without {T}, is a permanent of its
             // own too, activated for all its counters at once.
             if counted_removal(a).is_some() && !taps_source {
-                permanents.push(vec![activation_on(s, t, slot, a, &changes, words)?]);
+                permanents.push(vec![activation_on(s, t, slot, a, &changes, words, 0)?]);
                 continue;
             }
             // A cost that removes counters can be paid only while the source has that many (see
@@ -304,81 +304,96 @@ fn activations<L: Layout>(
                     if n > UNITS as u64 {
                         return None;
                     }
-                    let once = activation_on(s, t, slot, a, &changes, words)?;
+                    let once = activation_on(s, t, slot, a, &changes, words, 0)?;
                     for _ in 0..n {
                         permanents.push(vec![once.clone()]);
                     }
                     continue;
                 }
             }
-            let mut activation = activation_on(s, t, slot, a, &changes, words)?;
-            if counting {
-                activation.source = source;
-                activation.sacrifices = sacrifices_source;
-                if sacrifices_source {
-                    gone.push((source, slot));
-                }
-                for term in a.product() {
-                    if !matches!(term.amount, vellum_card::Amount::Fixed(_))
-                        && counted_removal(a).is_none()
-                    {
-                        counted.push((source, slot, ability, term.amount));
+            // One activation for each X the cost has a use for, of which a payment makes one.
+            let most = u64::from(MOST_X_IN_PAYMENT).min(needed.total(0));
+            // An effect that changes what it makes has more ways to than this search holds.
+            if announces_x(a) && changes != ReferenceChanges::default() {
+                return None;
+            }
+            let xs = if announces_x(a) {
+                1..=u8::try_from(most).ok()?
+            } else {
+                0..=0
+            };
+            for x in xs {
+                let mut activation = activation_on(s, t, slot, a, &changes, words, x)?;
+                if counting {
+                    activation.source = source;
+                    activation.sacrifices = sacrifices_source;
+                    if sacrifices_source && x <= 1 {
+                        gone.push((source, slot));
+                    }
+                    for term in a.product() {
+                        if !matches!(
+                            term.amount,
+                            vellum_card::Amount::Fixed(_) | vellum_card::Amount::X
+                        ) && counted_removal(a).is_none()
+                        {
+                            counted.push((source, slot, ability, term.amount));
+                        }
                     }
                 }
-            }
-            activation.life = life_part(cost);
-            activation.energy = energy_part(cost);
-            if activation.life != 0 {
-                // A mana ability that damages its controller takes life this search does not
-                // count, and a payment that exiles cards instead takes none.
-                if deals_damage(s, t, player) || !t.rules_of(RuleKind::PayLife).is_empty() {
-                    return None;
+                activation.life = life_part(cost);
+                activation.energy = energy_part(cost);
+                if activation.life != 0 {
+                    // A mana ability that damages its controller takes life this search does not
+                    // count, and a payment that exiles cards instead takes none.
+                    if deals_damage(s, t, player) || !t.rules_of(RuleKind::PayLife).is_empty() {
+                        return None;
+                    }
+                    if !crate::continuous::rule_change::life_can_change(s, t, player) {
+                        continue;
+                    }
                 }
-                if !crate::continuous::rule_change::life_can_change(s, t, player) {
+                let bare = cost.parts().iter().all(|p| matches!(p, CostPart::Life(_)));
+                // A cost of mana, life or both with no limit may be paid any number of times. Each
+                // is a permanent of its own here: as many as the player's life allows for one that
+                // costs life alone, and otherwise one for each symbol, or generic mana, of the cost
+                // and each symbol of a price another ability asks once, as the others' mana could
+                // have paid what its own does.
+                if bare && !limited {
+                    let uses = if cost.mana.is_zero() {
+                        let life = vellum_kernel::Number::to_i64(s.player(player).life());
+                        life.max(0).unsigned_abs() / u64::from(activation.life.max(1))
+                    } else {
+                        needed.total(0) + price_symbols(s, t, player)
+                    };
+                    let uses = usize::try_from(uses).ok()?;
+                    if uses > UNITS {
+                        return None;
+                    }
+                    permanents.extend(std::iter::repeat_n(vec![activation], uses));
                     continue;
                 }
-            }
-            let bare = cost.parts().iter().all(|p| matches!(p, CostPart::Life(_)));
-            // A cost of mana, life or both with no limit may be paid any number of times. Each
-            // is a permanent of its own here: as many as the player's life allows for one that
-            // costs life alone, and otherwise one for each symbol, or generic mana, of the cost
-            // and each symbol of a price another ability asks once, as the others' mana could
-            // have paid what its own does.
-            if bare && !limited {
-                let uses = if cost.mana.is_zero() {
-                    let life = vellum_kernel::Number::to_i64(s.player(player).life());
-                    life.max(0).unsigned_abs() / u64::from(activation.life.max(1))
+                // A cost of mana alone leaves the permanent's other abilities: another permanent
+                // here, once, as its limit says (see CR 602.5b).
+                if bare {
+                    let copies = s.multiplicity(slot);
+                    if copies > UNITS as u64 {
+                        return None;
+                    }
+                    for _ in 0..copies {
+                        permanents.push(vec![activation.clone()]);
+                    }
+                    continue;
+                }
+                if taps_source && !sacrifices_source {
+                    taps.push(activation);
+                } else if matches!(cost.parts(), [CostPart::This(_)])
+                    && sacrifices_source
+                    && !activation.is_priced()
+                {
+                    sacrifices.push(activation);
                 } else {
-                    needed.total(0) + price_symbols(s, t, player)
-                };
-                let uses = usize::try_from(uses).ok()?;
-                if uses > UNITS {
-                    return None;
+                    options.push(activation);
                 }
-                permanents.extend(std::iter::repeat_n(vec![activation], uses));
-                continue;
-            }
-            // A cost of mana alone leaves the permanent's other abilities: another permanent
-            // here, once, as its limit says (see CR 602.5b).
-            if bare {
-                let copies = s.multiplicity(slot);
-                if copies > UNITS as u64 {
-                    return None;
-                }
-                for _ in 0..copies {
-                    permanents.push(vec![activation.clone()]);
-                }
-                continue;
-            }
-            if taps_source && !sacrifices_source {
-                taps.push(activation);
-            } else if matches!(cost.parts(), [CostPart::This(_)])
-                && sacrifices_source
-                && !activation.is_priced()
-            {
-                sacrifices.push(activation);
-            } else {
-                options.push(activation);
             }
         }
         // Sacrifice moves the permanent away (see CR 701.21a: "To sacrifice a permanent, its
@@ -447,8 +462,12 @@ fn counting<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
                 a.kind() == AbilityKind::Mana
                     && !a.cost().mana.is_zero()
                     && counted_removal(a).is_none()
-                    && (a.product().iter())
-                        .any(|term| !matches!(term.amount, vellum_card::Amount::Fixed(_)))
+                    && (a.product().iter()).any(|term| {
+                        !matches!(
+                            term.amount,
+                            vellum_card::Amount::Fixed(_) | vellum_card::Amount::X
+                        )
+                    })
             })
     })
 }

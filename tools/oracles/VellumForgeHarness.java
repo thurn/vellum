@@ -2424,6 +2424,16 @@ public final class VellumForgeHarness {
             List<SpellAbility> matches = starting.size() == 1 ? starting : offered.stream()
                     .filter(sa -> sa.toString().contains(selector))
                     .toList();
+            // "You may pay {0} rather than pay the equip cost": Forge offers the ability once with
+            // each cost. Vellum tapped nothing for the free one, so its step names no taps.
+            if (matches.size() > 1 && (!step.has("taps") || step.getAsJsonArray("taps").isEmpty())) {
+                List<SpellAbility> free = matches.stream()
+                        .filter(sa -> sa.getPayCosts() != null && sa.getPayCosts().getTotalMana().isZero())
+                        .toList();
+                if (free.size() == 1) {
+                    matches = free;
+                }
+            }
             // Forge builds a description from its own script, whose wording may be older than
             // the Oracle text the selector comes from ("Exile all cards from target player's
             // graveyard" for "Exile target player's graveyard"). A card with one activated

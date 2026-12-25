@@ -55,6 +55,12 @@ impl Ctx {
                     .indefinite(Kind::Permanent);
                 format!("{entering} entering")
             }
+            TriggerCause::PermanentEnteringOrLeaving(filter) => {
+                let moving = self
+                    .noun(*filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!("{moving} entering or leaving the battlefield")
+            }
             TriggerCause::CreatureDying => "a creature dying".to_owned(),
             TriggerCause::CreatureAttacking => "a creature attacking".to_owned(),
         };

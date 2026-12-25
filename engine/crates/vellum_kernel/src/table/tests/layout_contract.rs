@@ -420,6 +420,7 @@ fn turn_trackers() {
         Count::CardsLeftGraveyard,
         Count::CoinsFlipped,
         Count::ExhaustActivations,
+        Count::EquipActivations,
         Count::CreaturesExiled,
         Count::EnteredKinds,
         Count::EnteredKindsAgain,

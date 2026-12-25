@@ -446,7 +446,7 @@ pub(super) fn plans<L: Layout>(
 ) -> Result<Plans<L>, Full> {
     let entry = top(s);
     let paying = owed::paying(s, t, c);
-    if let Some(payment) = ActivationPayment::of_entry(s, t, entry, *cost, c.cost_choice()) {
+    if let Some(payment) = ActivationPayment::of_entry(s, t, entry, *cost, c) {
         return payment.plans(s, t, sink, cost, greedy);
     }
     let exclude = spent_by_entry(s, t, entry);
@@ -469,7 +469,7 @@ pub(super) fn manual_decision<L: Layout>(
     let entry = top(s);
     let list = if activation_payment::needs_planner(t) {
         let printed = total_cost(s, t, entry, c)?;
-        if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed, c.cost_choice()) {
+        if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed, c) {
             payment.manual_options(s, t, printed, remaining)?
         } else {
             options(s, t, entry, c, remaining)?
@@ -507,7 +507,7 @@ pub(super) fn perform_manual<L: Layout>(
     let mut matched = remaining;
     if activation_payment::needs_planner(t) {
         let printed = total_cost(s, t, entry, &c)?;
-        if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed, c.cost_choice()) {
+        if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed, &c) {
             if !matches!(option, mana::ManualOption::Pool(_)) {
                 mana::manual_float(s, t, sink, c.player, option)?;
                 return advance(s, t, sink, c);

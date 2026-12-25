@@ -1958,5 +1958,12 @@
     "scenario": "generated 67: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "Restless Vinestalk says it is still a land, so a creature type it already had stays beside Plant. XMage replaces it with Plant."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bewitching Leechcraft",
+    "scenario": "Two Bewitching Leechcrafts each take a counter before the creature untaps",
+    "cr": "CR 614.5 (https://yawgatog.com/resources/magic-rules/#R6145): \"A replacement effect doesn't invoke itself repeatedly; it gets only one opportunity to affect an event or any modified events that may replace that event.\"",
+    "reason": "Forge applies the ability of only one of the two Auras: it removes one counter and untaps the creature without asking the other ability about that untap. The untap that follows the first removal is a modified event, which the second ability has not had its one opportunity to replace, so it takes a second counter, as in Vellum and XMage."
   }
 ]

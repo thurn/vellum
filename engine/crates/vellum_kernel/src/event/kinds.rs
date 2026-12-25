@@ -393,6 +393,10 @@ vellum_card::bit_kinds! {
         LifeGainPlus,
         /// A permanent exploring (`vellum_card`'s `Replaced::Explore`).
         Explore,
+        /// The untap of the permanent with the ability in its controller's untap step (`vellum_card`'s
+        /// `Replaced::ThisUntapsInUntapStep`). A card that gives a permanent the ability has it too,
+        /// so it says only whether the game may have one.
+        Untap,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

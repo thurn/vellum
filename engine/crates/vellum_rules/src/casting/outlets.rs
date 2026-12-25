@@ -93,7 +93,7 @@ fn casting_keeps<L: Layout>(
         if let Some(other) = PermanentCost::of_entry(t, entry, c.cost_choice()) {
             return other.payable(after, t, cost, spent, paying);
         }
-        if let Some(payment) = ActivationPayment::of_entry(after, t, entry, cost, c.cost_choice()) {
+        if let Some(payment) = ActivationPayment::of_entry(after, t, entry, cost, &c) {
             return payment.payable(after, t, cost);
         }
         mana::payable(after, t, entry.controller(), cost, spent, paying)
@@ -455,7 +455,7 @@ pub(super) fn take<L: Layout>(
     // A mana ability of a permanent an outlet could sacrifice: its mana floats.
     let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
     mana::manual_pay(s, t, sink, c.player, ManaCost::NONE, option, paying)?;
-    if ActivationPayment::of_entry(s, t, top(s), cost, c.cost_choice()).is_some() {
+    if ActivationPayment::of_entry(s, t, top(s), cost, &c).is_some() {
         crate::continuous::layers::refresh(s, t, sink)?;
     }
     c.step = CastStep::PlanAfterMana { cost };

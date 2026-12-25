@@ -126,18 +126,18 @@ pub(super) fn priced_ability<L: Layout>(
         .expect("the mana ability being activated")
 }
 
+/// The mana that activating the mana ability `a` of the permanent in `slot` costs `player`, with
+/// `x` announced for the {X} it may have ([`super::announced`]).
 pub(super) fn mana_price<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     a: &Ability,
+    x: u8,
 ) -> ManaCost {
-    let mut price = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
-    if crate::continuous::rule_change::spends_as_any_color(s, t, player, slot) {
-        price = price.as_any_color();
-    }
-    price
+    let price = crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, x);
+    crate::continuous::rule_change::spends_to_activate(s, t, player, slot).matched(price)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -157,7 +157,8 @@ fn is_mana_priced_now<L: Layout>(
     {
         return false;
     }
-    let price = mana_price(s, t, player, slot, a);
+    // An X may be 0.
+    let price = mana_price(s, t, player, slot, a, 0);
     funds
         .get_or_init(|| Funds::of(s, t, player).ok())
         .as_ref()
@@ -355,13 +356,14 @@ pub(crate) fn begin_instant<L: Layout>(
             || is_life_price(printed)
             || is_energy_price(printed))
     {
-        return activate_product(s, t, sink, permanent, ability, printed);
+        return activate_product(s, t, sink, permanent, ability, printed, 0);
     }
     activate_unpriced(s, t, sink, permanent, ability, printed)
 }
 
 /// Goes on with an activation at priority once the mana of its cost is paid: pays the rest of its
-/// cost and adds its mana. An outlet and an instant-only ability ask what they ask without one.
+/// cost and adds its mana, with `x` announced for the ability. An outlet and an instant-only
+/// ability ask what they ask without one.
 pub(super) fn activate_paid<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -369,11 +371,12 @@ pub(super) fn activate_paid<L: Layout>(
     permanent: Permanent<L>,
     ability: ObjectAbility,
     printed: &'static Ability,
+    x: u8,
 ) -> Result<(), Full> {
     if is_outlet_mana(printed) || is_instant_mana(printed) || reveal_mana(printed).is_some() {
         activate_unpriced(s, t, sink, permanent, ability, printed)
     } else {
-        activate_product(s, t, sink, permanent, ability, printed)
+        activate_product(s, t, sink, permanent, ability, printed, x)
     }
 }
 
@@ -395,7 +398,7 @@ fn activate_unpriced<L: Layout>(
         return super::reveal::activate(s, t, sink, permanent, (ability, printed), reveals);
     }
     if is_tap_product(printed, true) {
-        return activate_product(s, t, sink, permanent, ability, printed);
+        return activate_product(s, t, sink, permanent, ability, printed, 0);
     }
     let (kinds, consume) = (printed.produces().colors, is_consumed(printed));
     if kinds.is_power_of_two() {

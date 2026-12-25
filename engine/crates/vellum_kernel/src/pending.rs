@@ -345,11 +345,13 @@ pub enum Pending<L: Layout = Small> {
     },
     /// The controller of the permanent in `slot` activates its mana-priced mana ability
     /// `ability` at priority and pays the remaining mana cost `remaining` of its price, by a
-    /// payment plan or under manual payment one source at a time.
+    /// payment plan or under manual payment one source at a time. `x` is the X announced for the
+    /// ability, already counted in `remaining`, and 0 for a cost with no {X}.
     ManaPrice {
         slot: L::Slot,
         ability: vellum_card::ObjectAbility,
         remaining: ManaCost,
+        x: u8,
     },
     /// A land being played that enters only if its controller pays a cost
     /// ([`vellum_card::Rewrite::EntersUnless`]) asks them to pay it: playing a land is a special

@@ -93,16 +93,19 @@ impl<L: Layout> Relayout for Pending<L> {
                     tapped: p.tapped,
                     restricted: p.restricted.map(|mana| mana.relayout()),
                     marks: p.marks,
+                    x: p.x,
                 }),
             }),
             &Pending::ManaPrice {
                 slot: s,
                 ability,
                 remaining,
+                x,
             } => Pending::ManaPrice {
                 slot: slot(s),
                 ability,
                 remaining,
+                x,
             },
             &Pending::Companion { chooser } => Pending::Companion { chooser },
             &Pending::CompanionPayment { player, remaining } => {

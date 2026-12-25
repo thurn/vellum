@@ -36,7 +36,7 @@ mod payability;
 mod picks;
 mod reductions;
 mod x_range;
-pub use activations::activation_mana;
+pub use activations::{activation_costs_nothing, activation_mana};
 pub(super) use activations::{
     activation_mana_at, lock_activation_changes, lock_aimed_reduction, lock_reduction,
 };

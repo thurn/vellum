@@ -3,8 +3,8 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 use vellum_card::{
-    AbilitySources, Assigns, CostPart, Filter, Governed, GraveyardGrant, Group, Named, Objects,
-    Players, RuleChange, SpellCost, TriggerCause, TriggerSources, When,
+    AbilitySources, Assigns, CostPart, EquipRule, Filter, Governed, GraveyardGrant, Group, Named,
+    Objects, Players, RuleChange, SpellCost, TriggerSources, When,
 };
 use vellum_card::{TurnStep, Zone};
 
@@ -282,12 +282,7 @@ impl RuleKind {
             // "If a triggered ability of an Ally you control triggers, ...": each filter is of a
             // permanent, read for the controller of the one that says it.
             (Governed::TriggersAgain { sources, cause, .. }, When::AsUsual) => {
-                let entering = match cause {
-                    TriggerCause::PermanentEntering(filter) => Some(filter),
-                    TriggerCause::Any
-                    | TriggerCause::CreatureDying
-                    | TriggerCause::CreatureAttacking => None,
-                };
+                let permanents = cause.filter();
                 // "Another creature you control of the chosen type": the type that the permanent
                 // that says it chose.
                 let sources_read = if let TriggerSources::Permanents(filter) = sources {
@@ -297,7 +292,7 @@ impl RuleKind {
                         .filter()
                         .is_none_or(|&filter| of_a_permanent(filter))
                 };
-                if !sources_read || !entering.is_none_or(|&filter| of_a_permanent(filter)) {
+                if !sources_read || !permanents.is_none_or(|&filter| of_a_permanent(filter)) {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::TriggersAgain)
@@ -485,8 +480,15 @@ impl RuleKind {
                 Governed::TakeStep(TurnStep::Untap | TurnStep::Upkeep | TurnStep::Draw),
                 When::Never,
             ) => for_players(RuleKind::SkipStep),
-            (Governed::SpendAsAnyColor(_), When::AsUsual) => {
-                for_controller(RuleKind::SpendAsAnyColor)
+            (
+                Governed::SpendAsAnyColor(_) | Governed::SpendAnyTypeToActivate(Objects::This),
+                When::AsUsual,
+            ) => for_controller(RuleKind::SpendAsAnyColor),
+            (Governed::Equip(EquipRule::Timing), When::AsInstant) => {
+                for_controller(RuleKind::EquipAsInstant)
+            }
+            (Governed::Equip(EquipRule::FirstIsFree), When::AsUsual) => {
+                for_controller(RuleKind::FirstEquipIsFree)
             }
             (Governed::SpendAnyTypeToCast(spells), When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
@@ -590,6 +592,8 @@ impl RuleKind {
                 | Governed::CastOnceFromGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::SpendAnyTypeToCast(_)
+                | Governed::SpendAnyTypeToActivate(_)
+                | Governed::Equip(_)
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::PlayFromExile { .. }
                 | Governed::LegendRule(_)

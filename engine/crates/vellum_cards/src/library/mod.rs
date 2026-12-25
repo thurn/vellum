@@ -140,6 +140,7 @@ mod modal_rules;
 pub mod modal_triggers;
 pub mod modified;
 pub mod mounted;
+pub mod moved_and_equipped;
 pub mod multiplayer;
 pub mod names_and_origins;
 mod no_abilities;
@@ -385,6 +386,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     modified::BY_CARD,
     mounted::BY_CARD,
     remembered_objects::BY_CARD,
+    moved_and_equipped::BY_CARD,
     multiplayer::BY_CARD,
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,

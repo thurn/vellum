@@ -90,6 +90,7 @@ impl Scope<'_> {
                 | Rewrite::Dredge(_)
                 | Rewrite::Choose(..)
                 | Rewrite::MaySkipTurnToUntap
+                | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)

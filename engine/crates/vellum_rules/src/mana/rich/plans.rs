@@ -15,6 +15,7 @@ use std::collections::BTreeSet;
 use super::super::colors::pay_hybrids;
 use super::super::limits::ExhaustUse;
 use super::super::units::symbol_kinds;
+use super::converted::Asked;
 use super::extra::Priced;
 use super::prune::{
     Exerted, Spare, beyond_need, counters_removed, generic_only, is_wasteful_beside,
@@ -242,15 +243,28 @@ fn run_search<L: Layout>(
     let free = Free::of(sources, need)?;
     let init_pool = s.player(player).mana().amounts();
     let mut options = Vec::new();
+    let mut asked = None;
     for (ei, extra) in sources.extras.iter().enumerate() {
         if is_free(sources, ei) {
             continue;
         }
         for (ai, act) in extra.activations.iter().enumerate() {
-            if beyond_need(act, need) {
+            if beyond_need(act, need)
+                || (act.x > 0
+                    && !asked
+                        .get_or_insert_with(|| Asked::of(&sources.extras, cost))
+                        .uses(act))
+            {
                 continue;
             }
             act.each_made_split(&mut |made, restricted_made| {
+                if act.x > 0
+                    && !asked
+                        .as_ref()
+                        .is_some_and(|asked| asked.uses_made(act, &made))
+                {
+                    return Ok(true);
+                }
                 options.push(Priced {
                     extra: u16::try_from(ei).expect("fits u16"),
                     activation: ai,
@@ -738,6 +752,9 @@ pub(super) fn pays_dfs<L: Layout>(
         let exchanges = exchanges(extra);
         for act in extra.activations.iter().filter(|act| !act.fewer) {
             if !act.price.is_zero() && !pool.pays(act.price) {
+                continue;
+            }
+            if act.x > 0 && !Asked::of(extras, cost).uses(act) {
                 continue;
             }
             let left = budget.less(act.toll, exchanges);

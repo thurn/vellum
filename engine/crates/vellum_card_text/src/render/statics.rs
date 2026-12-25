@@ -103,7 +103,9 @@ impl Ctx {
         if condition == Some(Condition::TurnOf(Players::You))
             && matches!(
                 rule.what,
-                Governed::SpellCosts { nth: None, .. } | Governed::CastFromGraveyard { .. }
+                Governed::SpellCosts { nth: None, .. }
+                    | Governed::CastFromGraveyard { .. }
+                    | Governed::Equip(_)
             )
             && rule.players == Players::You
         {

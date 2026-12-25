@@ -16,7 +16,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, counted_removal, has_price, is_energy_price, is_life_price,
+    Capability, GameTable, announces_x, counted_removal, has_price, is_energy_price, is_life_price,
     is_outlet_mana, removed_counter,
 };
 
@@ -56,7 +56,7 @@ pub(super) fn can_activate<L: Layout>(
     let d = s.derived(slot);
     if a.kind() != AbilityKind::Mana
         || !(is_raised(s, t, player, slot, a) || (has_price(a) && is_outlet_mana(a)))
-        || a.cost().mana.x != 0
+        || (a.cost().mana.x != 0 && !announces_x(a))
         || (a.cost().does(CostAction::Tap) && !can_tap(s, player, slot, d))
         || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
         || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) < n.into())
@@ -70,7 +70,7 @@ pub(super) fn can_activate<L: Layout>(
     if is_outlet_mana(a) && !can_pay(s, t, player, slot, ability, a) {
         return false;
     }
-    let price = mana_price(s, t, player, slot, a);
+    let price = mana_price(s, t, player, slot, a, 0);
     let exclude = kept_from_price(s, t, player, slot, ability, a);
     (funds.get_or_init(|| Funds::of(s, t, player).ok()).as_ref())
         .is_some_and(|f| super::price::pays(s, t, f, player, price, exclude, a))

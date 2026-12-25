@@ -99,6 +99,7 @@ impl Governed {
             | Governed::UntapDuringUntapStepOf { objects, .. }
             | Governed::BlockAnyNumber(objects)
             | Governed::Attack(objects)
+            | Governed::SpendAnyTypeToActivate(objects)
             | Governed::Counter(objects)
             | Governed::MustBlock(objects)
             | Governed::MustBeBlocked(objects)
@@ -184,6 +185,7 @@ impl Governed {
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayFromExile { .. }
             | Governed::SpendAnyTypeToCast(_)
+            | Governed::Equip(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::SpendAsAnyColor(_) => None,
         }

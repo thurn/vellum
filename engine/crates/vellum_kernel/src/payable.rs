@@ -373,8 +373,9 @@ fn is_paid_apart(a: &Ability) -> bool {
 
 /// Whether the engine pays the cost of this ability. A mana ability is paid by the mana
 /// solver, which taps its source, sacrifices or exiles it with optional {T}, pays a mana price
-/// without {X} and taps it, optionally sacrificing it too, removes counters from it with
-/// optional {T} ([`removed_counter`], [`crate::table::counted_removal`]), pays a mana price and untaps it
+/// and taps it, optionally sacrificing it too, with an {X} only where it says how much mana the
+/// ability adds ([`crate::table::announces_x`]), removes counters from it with optional {T}
+/// ([`removed_counter`], [`crate::table::counted_removal`]), pays a mana price and untaps it
 /// ([`is_untap_with_mana_price`]), pays a mana price and sacrifices or exiles it
 /// ([`is_consumed_with_mana_price`]), pays a mana price alone, as often as its limit allows
 /// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), pays energy with {T}

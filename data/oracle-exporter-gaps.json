@@ -3807,5 +3807,17 @@
     "card": "Spelunking",
     "scenario": "generated 15: cast from hand with filter partners",
     "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forge Anew",
+    "scenario": "Forge Anew equips for {0} once, and at instant speed, during your turn",
+    "gap": "XMage asks whether to pay {0} for the first equip ability, and without an answer pays the printed cost. Vellum pays {0} without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wizard's Rockets",
+    "scenario": "Wizard's Rockets pays for a spell of two other colors",
+    "gap": "Vellum's payment activates the artifact by itself with an X of 2 and no recorded answers. XMage asks for the X and the colors in the middle of the payment, and the exporter has no answer to these extra choices."
   }
 ]

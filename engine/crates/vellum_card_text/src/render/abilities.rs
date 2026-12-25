@@ -121,13 +121,17 @@ impl Ctx {
                     return enchant;
                 }
                 // The gift, the first instruction, is said by the keyword's line.
-                if let Some((_, false)) = ability.gift()
+                let mut clauses = if let Some((_, false)) = ability.gift()
                     && let Behavior::Data(Effect::Sequence([_, rest @ ..])) = ability.body()
                 {
                     self.effect(&Effect::Sequence(rest))
                 } else {
                     self.body(ability.body())
+                };
+                if ability.refuses_copies() {
+                    clauses.insert(0, "This spell can't be copied".to_owned());
                 }
+                clauses
             }
             AbilityKind::Activated => {
                 let cost = self.cost_text(ability.cost());

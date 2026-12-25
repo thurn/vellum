@@ -116,7 +116,7 @@ pub(crate) fn instruction<L: Layout>(
         let original = run.state().stack()[place].clone();
         if place < 64 && abilities & (1 << place) != 0 {
             // "This ability can't be copied": it was a legal target all the same.
-            if !(original.ability_in(run.game().table)).is_some_and(Ability::refuses_copies) {
+            if !refuses_copies(run.game().table, &original) {
                 let modes = run.state().entry_modes(&original);
                 let shares = run.state().stack_shares(place);
                 copies.make_ability(run, &original, modes, &shares)?;
@@ -129,6 +129,10 @@ pub(crate) fn instruction<L: Layout>(
         else {
             continue;
         };
+        // "This spell can't be copied", which is said of it on the stack alone.
+        if refuses_copies(run.game().table, &original) {
+            continue;
+        }
         let what = run.state().copiable(slot);
         let modes = if run.game().table.can(crate::table::Capability::ModalSpells) {
             run.state().spell_modes(slot)
@@ -142,7 +146,9 @@ pub(crate) fn instruction<L: Layout>(
         };
         copies.make(run, &original, what, modes, &shares, &mut made)?;
     }
-    if let Some(row) = departed {
+    if let Some(row) = departed
+        && !refuses_copies(run.game().table, &row.entry)
+    {
         if row.entry.spell().is_none() {
             copies.make_ability(run, &row.entry, row.modes, &row.damage_shares)?;
             return Ok(Outcome::acted_on(run.state(), made));
@@ -157,6 +163,12 @@ pub(crate) fn instruction<L: Layout>(
         )?;
     }
     Ok(Outcome::acted_on(run.state(), made))
+}
+
+/// Whether the spell or ability `entry` says that it can't be copied
+/// ([`Ability::cant_be_copied`]).
+fn refuses_copies<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
+    entry.ability_in(t).is_some_and(Ability::refuses_copies)
 }
 
 /// What `spells` names that has left the stack, as it last existed there, for an [`instruction`]

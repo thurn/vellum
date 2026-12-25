@@ -3,6 +3,7 @@
 //! Implements: none. Estimates which costs a player may still face.
 
 use crate::card::{Ability, AbilityKind, CostAction, Face, ManaCost, Rewrite, Timing, Types};
+use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, Table};
@@ -63,11 +64,13 @@ pub(super) fn later_costs<L: Layout>(
         }
     }
     for (slot, a, taps) in activations(s, t, player) {
+        // {0} may be paid instead.
+        if rule_change::first_equip_is_free(s, t, player, a) {
+            continue;
+        }
         let mut cost =
             crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a).with_x(0);
-        if crate::continuous::rule_change::spends_as_any_color(s, t, player, slot) {
-            cost = cost.as_any_color();
-        }
+        cost = rule_change::spends_to_activate(s, t, player, slot).matched(cost);
         add(Later { cost, taps });
     }
     later
@@ -305,6 +308,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::MaySkipTurnToUntap
+            | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::Madness
@@ -359,12 +363,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     let land_drop = sorcery
         && u32::from(s.player(player).lands_played())
             < crate::continuous::land_plays::land_plays(s, t, player)
-        && !crate::continuous::rule_change::prohibits_play_from_zone(
-            s,
-            t,
-            player,
-            vellum_card::Zone::Hand,
-        );
+        && !rule_change::prohibits_play_from_zone(s, t, player, vellum_card::Zone::Hand);
     // A transforming card's back face is never cast: "A double-faced spell is cast with its
     // front face up by default" (see [CR 712.8](https://yawgatog.com/resources/magic-rules/#R7128)).
     // A land is played, not cast (see [CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051)).
@@ -376,7 +375,8 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     let activatable = |a: &Ability| match a.timing() {
         Timing::Instant => true,
         Timing::YourTurn => s.turn().active() == player,
-        Timing::Sorcery | Timing::AsInstant => sorcery,
+        Timing::Sorcery => sorcery || rule_change::equips_as_instant(s, t, player, a),
+        Timing::AsInstant => sorcery,
         // A special action, which makes no mana (see CR 116.2f).
         Timing::AsCastable => false,
     };
@@ -444,11 +444,11 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         }
         ahead
     });
-    for (slot, a, taps) in activations(s, t, player).filter(|&(_, a, _)| activatable(a)) {
+    let free = |a: &Ability| rule_change::first_equip_is_free(s, t, player, a);
+    for (slot, a, taps) in activations(s, t, player).filter(|&(_, a, _)| activatable(a) && !free(a))
+    {
         let mut cost = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
-        if crate::continuous::rule_change::spends_as_any_color(s, t, player, slot) {
-            cost = cost.as_any_color();
-        }
+        cost = rule_change::spends_to_activate(s, t, player, slot).matched(cost);
         ahead.add(cost, taps);
     }
     ahead

@@ -690,10 +690,16 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantPayment { spells, keyword } => granted_payment_neighbours(spells, keyword),
         G::LifeForMana(color) => life_for_mana_neighbours(color),
         G::GrantEmerge { spells } => granted_emerge_neighbours(spells),
+        // Which of the two rules an equip ability is under, and when, has no other meaning.
+        // Another object than the one that says it is a rule no card has.
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
         // own neighbours change what it goads. Umbra armor: the rules read it only of the Aura
         // itself, and its condition has its own neighbours.
-        G::Goaded | G::UmbraArmor(_) | G::BeAttackedWithPlaneswalkers => Vec::new(),
+        G::Equip(_)
+        | G::SpendAnyTypeToActivate(_)
+        | G::Goaded
+        | G::UmbraArmor(_)
+        | G::BeAttackedWithPlaneswalkers => Vec::new(),
         G::PreventDamage { combat_only } => vec![(
             format!("combat damage only {}", !combat_only),
             G::PreventDamage {

@@ -675,21 +675,35 @@ impl Ability {
         }
     }
 
-    /// "This ability can't be copied", of an activated or triggered ability: an effect that copies
+    /// "This ability can't be copied", of an activated or triggered ability, and "This spell can't
+    /// be copied", of a spell's ability: an effect that copies
     /// it makes no copy ([CR 101.2]): "When a rule or effect allows or directs something to
     /// happen, and another effect states that it can't happen, the “can't” effect takes
-    /// precedence." It is still a legal target of an effect that copies abilities. Gogo, Master
-    /// of Mimicry.
+    /// precedence." It is still a legal target of an effect that copies abilities or spells. The
+    /// card with such a spell can be copied in any other zone. Gogo, Master of Mimicry, and
+    /// Display of Power.
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     #[must_use]
     pub const fn cant_be_copied(self) -> Ability {
         assert!(
-            matches!(self.kind, AbilityKind::Activated | AbilityKind::Triggered),
-            "only an activated or triggered ability goes on the stack, where one is copied"
+            matches!(
+                self.kind,
+                AbilityKind::Activated | AbilityKind::Triggered | AbilityKind::Spell
+            ),
+            "only a spell, an activated or a triggered ability is on the stack, where it is copied"
         );
         Ability {
             flags: self.flags | CANT_BE_COPIED,
+            ..self
+        }
+    }
+
+    /// This ability without [`Ability::cant_be_copied`].
+    #[must_use]
+    pub const fn copyable(self) -> Ability {
+        Ability {
+            flags: self.flags & !CANT_BE_COPIED,
             ..self
         }
     }
