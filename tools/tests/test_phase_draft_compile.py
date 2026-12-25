@@ -252,3 +252,55 @@ def test_a_target_may_be_compared_with_what_is_read_as_it_is_chosen() -> None:
         ],
         [],
     )
+
+
+def test_check_crates_uses_lib_without_test_profile_and_streams_stderr(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    seen: dict[str, object] = {}
+
+    class FakePopen:
+        def __init__(
+            self,
+            args: list[str],
+            *,
+            cwd: Path,
+            env: dict[str, str],
+            stdout: int,
+            stderr: int,
+            text: bool,
+        ) -> None:
+            seen["args"] = args
+            seen["cwd"] = cwd
+            seen["env"] = env
+            self.stderr = iter(
+                [
+                    "    Checking cards_1993 v0.1.0\n",
+                    "error[E0308]: mismatched types\n",
+                    "  --> cards_1993/lea/foo.rs:1:1\n",
+                ]
+            )
+            self.returncode = 1
+
+        def __enter__(self) -> FakePopen:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+    monkeypatch.setattr(draft_compile.subprocess, "Popen", FakePopen)
+    errors = draft_compile.check_crates(tmp_path, ["cards_1993"])
+    args = seen["args"]
+    assert isinstance(args, list)
+    assert "--lib" in args
+    assert "--profile" not in args
+    assert "test" not in args
+    env = seen["env"]
+    assert isinstance(env, dict)
+    assert env["CARGO_INCREMENTAL"] == "0"
+    assert errors == ["error[E0308]: mismatched types --> cards_1993/lea/foo.rs:1:1"]
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "Checking cards_1993 v0.1.0" in captured.err

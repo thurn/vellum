@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 from typing import cast
 
@@ -26,6 +28,7 @@ from . import (
     card_recall,
     card_store,
     draft,
+    paths,
     phase_coverage,
     set_groups,
 )
@@ -64,21 +67,40 @@ def mirror(root: Path, crates: list[str]) -> Path:
 
 
 def check_crates(root: Path, crates: list[str]) -> list[str]:
-    """The errors cargo reports for the card crates `crates`."""
+    """The errors cargo reports for the card crates `crates`.
+
+    Checks only each crate's library (`--lib`, default dev profile) so Cargo does not build
+    `[dev-dependencies]` (`vellum_workspace_hack` and every workspace crate it pulls in) or
+    compile each card crate a second time as a `--test` target. Streams Cargo's stderr to
+    `sys.stderr` so Ignite's output-idle watchdog sees progress and any build-directory lock
+    wait, and disables incremental artifacts for the throwaway mirror.
+    """
     packages = [argument for crate in crates for argument in ("-p", crate)]
-    result = card_check.command(
-        ["cargo", "check", "--locked", "--keep-going", "--profile", "test", *packages],
+    args = ["cargo", "check", "--locked", "--keep-going", "--lib", *packages]
+    env = {**paths.run_env(), "CARGO_INCREMENTAL": "0"}
+    lines: list[str] = []
+    with subprocess.Popen(
+        args,
         cwd=root / "engine",
-    )
-    if result.returncode == 0:
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    ) as process:
+        stderr = process.stderr
+        assert stderr is not None
+        for line in stderr:
+            sys.stderr.write(line)
+            sys.stderr.flush()
+            lines.append(line.rstrip("\n"))
+    if process.returncode == 0:
         return []
-    lines = result.stderr.splitlines()
     errors = [
         " ".join(line.strip() for line in lines[i : i + 2])
         for i, line in enumerate(lines)
         if line.startswith("error")
     ]
-    return errors or [card_check.first_error(result.stderr)]
+    return errors or [card_check.first_error("\n".join(lines))]
 
 
 def escalated(path: Path) -> set[str]:
@@ -114,6 +136,11 @@ def problems(root: Path) -> list[str]:
             chosen.append((record, proposal))
             paths_of.append(path)
     crates = sorted({groups.group_of(record) for record, _ in chosen})
+    print(
+        f"drafted {len(chosen)} cards across {len(crates)} crates",
+        file=sys.stderr,
+        flush=True,
+    )
     into = mirror(root, crates)
     for path, text in zip(paths_of, driver.texts(chosen), strict=True):
         path = into / path.relative_to(root)

@@ -149,6 +149,7 @@ schedule_hours = 24
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
+grows = true
 needs = ["python-env"]
 list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-compile"
