@@ -405,9 +405,7 @@ def _resolving_abilities(
     """
     name = cast(str, top["name"])
     abilities = [
-        a
-        for a in cards.abilities(name)
-        if (a["kind"] == "Spell") == bool(top["spell"])
+        a for a in cards.abilities(name) if (a["kind"] == "Spell") == bool(top["spell"])
     ]
     if top["spell"] or any(a["kind"] == "Triggered" for a in abilities):
         return abilities
