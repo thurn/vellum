@@ -109,4 +109,4 @@ def test_a_solved_activated_ability_is_marked() -> None:
 def test_a_solve_condition_nothing_reads_is_refused() -> None:
     entry = copy.deepcopy(CARDS["case of the shattered pact"])
     entry["solve_condition"] = {"type": "NoSuchKind"}
-    assert "card.solve_condition.type" in refusals(entry)
+    assert "card.solve_condition:NoSuchKind" in refusals(entry)

@@ -96,7 +96,7 @@ def one(field: str, node: Json, line: str, build: Build) -> list[Ability]:
 
 def level_up(value: object, build: Build) -> Ability:
     """ "Level up [cost]" (CR 702.87a)."""
-    cost = mana_cost(value)
+    cost: str = mana_cost(value)
     lines = [line for line in build.oracle_lines if line.startswith("Level up ")]
     if len(lines) != 1:
         raise Unsupported("LevelUp: not one Oracle line", "keyword:LevelUp.line")
