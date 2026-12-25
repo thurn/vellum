@@ -4,7 +4,7 @@
 use super::checked;
 use crate::ability::Ability;
 use crate::check::{Checked, Malformed};
-use crate::continuous::ChosenKind;
+use crate::continuous::{ChosenKind, Replacement};
 use crate::counter::CounterKind;
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{
@@ -116,6 +116,20 @@ fn a_prevention_rider_names_a_reflexive_ability() {
     assert_eq!(checked(REFLEXIVE), Ok(()));
     assert_eq!(checked(ENTERS), Err(Malformed::PreventionRider));
     assert_eq!(checked(&[SHIELD]), Err(Malformed::PreventionRider));
+}
+
+#[test]
+fn a_prevention_that_removes_counters_names_a_reflexive_ability() {
+    const REMOVES: Ability = Ability::replacing(&Replacement::prevents_damage_removing_counters(
+        CounterKind::PlusOne,
+        1,
+    ));
+    const REFLEXIVE: &[Ability] = &[
+        REMOVES,
+        Ability::triggered(&Trigger::REFLEXIVE).effect(&draw(you(), 1)),
+    ];
+    assert_eq!(checked(REFLEXIVE), Ok(()));
+    assert_eq!(checked(&[REMOVES]), Err(Malformed::PreventionRider));
 }
 
 #[test]

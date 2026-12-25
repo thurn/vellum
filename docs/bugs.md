@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When two creatures fought and an ability of the second prevented the damage to
+  it and changed its counters, the counters changed before the second creature
+  dealt its own damage, so it could lose or gain a keyword too early. The fight
+  finished the prevention effects of each half on its own. It now keeps them for
+  both halves, as every other damage dealt at once does. Guard: the scenario
+  "Magma Pummeler loses its counters after both halves of a fight"; no type says
+  which damage is dealt at the same time.
+
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
   cost kept only how many of its symbols were Phyrexian, and took the first

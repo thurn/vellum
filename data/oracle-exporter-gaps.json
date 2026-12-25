@@ -5003,5 +5003,11 @@
     "card": "Keldon Flamesage",
     "scenario": "attacking exiles a cheap instant from the top cards and casts it free",
     "gap": "XMage asks its own choice of which card to exile and cast; the script's yes and free-cast answers do not match it, so the run stops at a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaya, Geist Hunter",
+    "scenario": "Kaya's \u22122 and Anointed Procession each double the tokens once",
+    "gap": "XMage asks which of the two equivalent token replacement effects to apply first (\"Missing CHOICE def\"); Vellum omits that choice because either order gives the same result."
   }
 ]

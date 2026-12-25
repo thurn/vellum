@@ -32,6 +32,29 @@ impl Ctx {
                 "{this} enters with {counters} on it for each creature that convoked it"
             );
         }
+        // Hamlet Vanguard's "two +1/+1 counters on it for each other nontoken Human you control".
+        if let Amount::Times(times, &Amount::Count(objects)) = n {
+            let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));
+            let each = self.one_of_counted(*objects);
+            return format!("{this} enters with {counters} on it for each {each}");
+        }
+        // Investigator's Journal's "the greatest number of creatures a player controls": each
+        // player counts their own, so the count's "you" is that player.
+        if let Amount::Most(
+            Players::EachPlayer,
+            &Amount::Count(&Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(&[Filter::Types(types), Filter::Whose(&Players::You)]),
+            }),
+        ) = n
+        {
+            let kind = Kind::Permanent;
+            let several = self.noun(Filter::Types(types), kind).plural(kind);
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to the greatest number \
+                 of {several} a player controls"
+            );
+        }
         if let Amount::Count(objects) = n {
             let each = self.one_of_counted(*objects);
             return format!(

@@ -51,7 +51,8 @@ pub(crate) struct Damage<L: Layout> {
     /// shields won’t be reduced by damage that can’t be prevented." Two prevention effects
     /// here have an additional effect, which applies even to a permanent dealt damage that
     /// can't be prevented: a shield counter's, which removes a shield counter
-    /// ([`Change::ShieldCounter`]), and [`Change::PreventForCounters`], which puts counters. So
+    /// ([`Change::ShieldCounter`]), [`Change::PreventForCounters`], which puts counters, and
+    /// [`Change::PreventForRemoval`], which removes them. So
     /// do [`Change::PreventForMill`], which mills cards, and [`Change::PreventForDraw`], which has
     /// two players draw.
     ///
@@ -233,6 +234,14 @@ enum Change {
     /// dealt to ([`prevented`]). With `prevents` unset the damage can't be prevented, and only
     /// the counters are put (see CR 615.12).
     PreventForCounters { kind: CounterKind, prevents: bool },
+    /// Prevents all of it, and up to that many counters of the first of `removes` come off the
+    /// permanent it would be dealt to, whose reflexive ability at the second triggers for the
+    /// number removed ([`prevented`]). With `prevents` unset the damage can't be prevented, and
+    /// the counters are removed all the same (see CR 615.12).
+    PreventForRemoval {
+        removes: (CounterKind, AbilityIx),
+        prevents: bool,
+    },
     /// Prevents all of it, and the reflexive ability at this place of the same face triggers for
     /// that amount ([`prevented`]). It applies only to damage that can be prevented.
     PreventForTrigger { then: AbilityIx },
@@ -323,6 +332,12 @@ fn replaced<L: Layout>(
             Change::PreventForCounters { kind, prevents } => {
                 if let (Recipient::Permanent(on), Key::Ability(_, ability)) = (p.to, c.key) {
                     counters.add(on, ability, kind, p.amount)?;
+                }
+                left(prevents)
+            }
+            Change::PreventForRemoval { removes, prevents } => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.remove(game, (by, ability), removes, (p.amount, p.combat))?;
                 }
                 left(prevents)
             }

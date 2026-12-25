@@ -469,7 +469,9 @@ fn kinds(
             }
             (
                 Replaced::DamageToThis,
-                Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_),
+                Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndRemoveCounters(..)
+                | Rewrite::PreventAndTrigger(_),
             )
             | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty) => {
                 mask = mask | ReplacementKind::Damage;
@@ -603,6 +605,7 @@ fn kinds(
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndRemoveCounters(..)
                 | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndBothDrawHalf

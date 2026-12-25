@@ -123,6 +123,24 @@ fn a_lasting_replacement_of_counters_adds_to_them() {
     assert_eq!(checked(COMBAT), Err(Malformed::WhileSource));
 }
 
+/// "Until end of turn, if one or more tokens would be created under your control, twice that many
+/// of those tokens are created instead": a multiplier of every token, and no addition, which a game
+/// would not know to ask the order of.
+#[test]
+fn a_lasting_replacement_of_tokens_multiplies_them() {
+    const TWICE: Replacement = Replacement::tokens_created(Players::You, Rewrite::Multiply(2));
+    const MORE: Replacement = Replacement::tokens_created(Players::You, Rewrite::Plus(1));
+    const SOME: Replacement = Replacement::multiplies_tokens_of(Types::CREATURE, Players::You, 2);
+    const YOURS: &[Ability] =
+        &[Ability::spell().effect(&replace_until(&TWICE, Duration::EndOfTurn))];
+    const PLUS: &[Ability] = &[Ability::spell().effect(&replace_until(&MORE, Duration::EndOfTurn))];
+    const TYPED: &[Ability] =
+        &[Ability::spell().effect(&replace_until(&SOME, Duration::EndOfTurn))];
+    assert_eq!(checked(YOURS), Ok(()));
+    assert!(matches!(checked(PLUS), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(TYPED), Err(Malformed::NotYet(_))));
+}
+
 /// "If a creature an opponent controls would die this turn, exile it instead" is about permanents,
 /// which alone have a controller: a filter that forgets to say so would exile a countered spell.
 #[test]

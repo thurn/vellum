@@ -1,11 +1,13 @@
-//! Replacements of a zone change, or of counters being put, that a resolved spell or ability
-//! started, in the Effects store (see [CR 614.1a]): "Effects that use the word 'instead' are replacement effects." Unlike an
+//! Replacements of a zone change, of counters being put or of token creation that a resolved
+//! spell or ability started, in the Effects store (see [CR 614.1a]): "Effects that use the word 'instead' are replacement effects." Unlike an
 //! [`super::Payload::Move`], which is on one object, each is one entry on a player and applies to
-//! whatever its filter accepts for them as it would move or be given counters.
+//! whatever its filter accepts for them as it would move or be given counters, or to the tokens
+//! that would be created under their control.
 //!
 //! [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
 //!
-//! Implements: none. Stores and reads the effects, which the rules apply to moves and counters.
+//! Implements: none. Stores and reads the effects, which the rules apply to moves, counters
+//! and tokens.
 
 use vellum_card::{ColorChanges, FaceAbility, FaceIx};
 
@@ -46,8 +48,8 @@ impl<L: Layout> State<L> {
         self.effects.kinds.0 & Kinds::REPLACING != 0
     }
 
-    /// The replacements of zone changes and counters in force that resolved spells and abilities started, in
-    /// the order they began. With none, one AND.
+    /// The replacements of zone changes, counters and token creation in force that resolved
+    /// spells and abilities started, in the order they began. With none, one AND.
     #[inline]
     pub fn lasting_replacements(&self) -> impl Iterator<Item = LastingReplacementAt<L>> + '_ {
         (self.effects.of(Kinds::REPLACING).iter()).filter_map(|e| match (e.affected, e.payload) {

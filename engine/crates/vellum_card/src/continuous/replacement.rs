@@ -148,10 +148,8 @@ impl Replacement {
     /// for that spell". The amount may also count the cards exiled with it, which as it
     /// enters are the cards exiled to pay the cost of the spell that became it (Murktide
     /// Regent's "for each instant and sorcery card exiled with it"; see [CR 607.2q]). The
-    /// amount is [`Amount::Fixed`], [`Amount::X`], [`Amount::Count`] of
-    /// [`crate::Objects::ExiledWithThis`] (directly or through [`crate::Objects::Matching`]) or
-    /// of permanents on the battlefield, [`Amount::Tally`] of lands that entered this turn, or
-    /// the mana spent to cast it: the card table refuses any other.
+    /// amount can also count permanents before this one enters, multiply that count
+    /// ([`Amount::Times`]), or take the greatest count across players ([`Amount::Most`]).
     ///
     /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
@@ -706,6 +704,10 @@ pub enum Rewrite {
     ///
     /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
     PreventAndAddCounters(CounterKind),
+    /// While this permanent has a counter of this kind, prevent all the damage and remove
+    /// that many such counters. If any were removed, the reflexive ability at this index
+    /// carries the number removed, even if less than the damage (see [`Amount::Carried`]).
+    PreventAndRemoveCounters(CounterKind, AbilityIx),
     /// Prevents all of the damage ([`Replaced::DamageToThis`]), and the ability of the face at this
     /// place, one written with [`crate::Trigger::REFLEXIVE`], triggers and carries the amount
     /// prevented ([`Amount::Carried`]): "When damage is prevented this way, this creature deals

@@ -1,9 +1,9 @@
-//! Replacements of a zone change or of counters being put that a resolved spell or ability
+//! Replacements of a zone change, of counters being put or of token creation that a resolved spell or ability
 //! started, for as long as it said: "if a card would be put into your graveyard from anywhere
 //! this turn, exile it instead."
 //!
 //! Implements: none. Starts them, and finds those that its parent module applies to a move.
-//! [`super::counters`] applies those of counters.
+//! [`super::counters`] applies those of counters, and [`super::tokens`] those of tokens.
 
 use vellum_card::{Duration, Replaced, Replacement, Rewrite, Words};
 

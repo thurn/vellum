@@ -26,6 +26,16 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to this creature while it has a counter on it, prevent
+    /// that damage and remove that many counters from it." The ability at `then` triggers
+    /// when one or more are removed this way ([`Rewrite::PreventAndRemoveCounters`]).
+    pub const fn prevents_damage_removing_counters(kind: CounterKind, then: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAndRemoveCounters(kind, AbilityIx::new(then)),
+        }
+    }
+
     /// "If damage would be dealt to [this permanent], prevent that damage. When damage is prevented
     /// this way, [effect]" ([`Rewrite::PreventAndTrigger`]), `then` being the place on the face of
     /// the [`crate::Trigger::REFLEXIVE`] ability with that effect. (Phyrexian Vindicator)
