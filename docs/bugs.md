@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A protected player was not asked whether to draw instead.** A player with
+  protection from a creature that Sokrates, Athenian Teacher had given its
+  ability was never asked which prevention applied to its damage (see CR 616.1):
+  the protection was applied first and nobody drew. The choice offers effects by
+  an object to show, protection had none, and an effect without one is applied
+  first. It is now shown by what gives it. No type requires a new prevention
+  effect to have an object to show. Guard:
+  `a_protected_player_chooses_between_protection_and_drawing` in
+  `engine/crates/vellum_rules_tests/tests/all/granted_prevention.rs`.
+
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
   Estate's mana for Vampire spells could not pay for it, and cost changes for
