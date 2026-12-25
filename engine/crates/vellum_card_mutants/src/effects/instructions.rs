@@ -589,14 +589,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::PutOneOfEachTriggeredCounterKind(o) => {
             objects_of(o, Effect::PutOneOfEachTriggeredCounterKind, &mut add);
         }
-        Effect::AddCounterKinds { objects, kinds } => {
-            objects_of(objects, |objects| Effect::AddCounterKinds { objects, kinds }, &mut add);
-            if let Some(&(kind, count)) = kinds.first() {
-                let count = vellum_card::Amount::Fixed(count);
-                let first = Effect::AddCounters { objects, kind, count };
-                add(Kind::PlacedCounter, "only the first kind".to_owned(), first);
-            }
-        }
+        Effect::AddCounterKinds { objects, kinds } => counters::kinds(objects, kinds, &mut add),
         Effect::AddCountersUpTo { .. } | Effect::EntersWithAdditional { .. } => {
             counters::up_to_and_entering(*effect, &mut add);
         }

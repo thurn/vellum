@@ -259,6 +259,29 @@ pub(super) fn counters_of(from: Objects, to: Objects, add: &mut impl FnMut(Kind,
     }
 }
 
+/// "Put a +1/+1 counter and a trample counter on [objects]" on other objects, or with only the
+/// first kind.
+pub(super) fn kinds(
+    objects: Objects,
+    kinds: &'static [(CounterKind, u8)],
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    objects_of(
+        objects,
+        |objects| Effect::AddCounterKinds { objects, kinds },
+        add,
+    );
+    if let Some(&(kind, count)) = kinds.first() {
+        let count = Amount::Fixed(count);
+        let first = Effect::AddCounters {
+            objects,
+            kind,
+            count,
+        };
+        add(Kind::PlacedCounter, "only the first kind".to_owned(), first);
+    }
+}
+
 /// "Put a +1/+1 counter on it and a +1/+1 counter on this creature" with either object another
 /// or left out, another number, or another kind.
 pub(super) fn to_both(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
