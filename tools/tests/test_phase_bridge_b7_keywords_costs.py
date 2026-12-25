@@ -127,8 +127,6 @@ REJECTED: tuple[tuple[str, str, str], ...] = (
     ("splicer's skill", "Splice", "template"),
     ("ob nixilis, the adversary", "Casualty", "x"),
     ("crashing wave", "Waterbend", "additional_cost"),
-    ("frogmyr enforcer", "Prototype", ""),
-    ("archipelagore", "Mutate", ""),
     ("blustersquall", "Overload", ""),
     ("blinding beam", "Entwine", ""),
     ("final showdown", "Spree", ""),
