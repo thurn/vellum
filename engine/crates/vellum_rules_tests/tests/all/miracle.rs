@@ -319,6 +319,22 @@ fn the_position_shown_at_the_question_counts_the_card_drawn() {
     assert_eq!(i64::from(shown.derived(scholar).power), i64::from(hand));
 }
 
+/// An agent asks of that position whether the card could be cast for its miracle cost, which
+/// reads the rule changes in force. The scholar is what the draw makes out of date.
+#[test]
+fn the_position_shown_at_the_question_answers_whether_the_miracle_cost_is_payable() {
+    for (lands, payable) in [(1, false), (2, true)] {
+        let mut g = setup(lands);
+        let them = g.them;
+        g.give(them, SCHOLAR.name, Zone::Battlefield);
+        g.give(them, TAX.name, Zone::Battlefield);
+        let card = g.on_top(them, MIRACLE.name);
+        to_miracle_question(&mut g);
+        let shown = crate::facade::view(&g.s, &g.t, &mut g.x);
+        assert_eq!(miracle_payable(shown, &g.t, them, card), payable);
+    }
+}
+
 #[test]
 fn a_card_the_drawing_effect_puts_back_is_not_cast() {
     let mut g = setup(1);

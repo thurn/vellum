@@ -372,6 +372,13 @@ was not found and fixed in the same session. Newest first.
     three replays behind that position, such as `resolve::replay_to_question`,
     now recompute them.
 
+    The same stale position stopped a game between two decks of drafted cards,
+    so all 46 cards were refused: there `GreedyAgent` asked whether a card just
+    drawn could be cast for its miracle cost (`miracle_payable`), which reads
+    the rule changes in force. Guard: the assertion in `State::rules_for`, and
+    `the_position_shown_at_the_question_answers_whether_the_miracle_cost_is_payable`
+    in `engine/crates/vellum_rules_tests/tests/all/miracle.rs`.
+
   - Troubling Tribbles copies itself each upkeep, and each token took a slot of
     its own until the 2,048 of the `Large` layout ran out. A token with any rule
     change was refused a shared slot. `can_stack` now allows "This creature
