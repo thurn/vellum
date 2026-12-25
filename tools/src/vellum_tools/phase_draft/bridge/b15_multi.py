@@ -199,7 +199,7 @@ def choose_several(previous: Choice) -> Choice:
     """Objects chosen as the ability resolves, up to the number `multi_target` gives."""
 
     def choose(kind: str, code: Node, build: Build) -> Reader | None:
-        found = previous(kind, code, build)
+        found: Reader | None = previous(kind, code, build)
         if found is None or kind not in ("Bounce", "ChangeZone"):
             return found
 
