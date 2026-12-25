@@ -352,3 +352,99 @@ fn a_claim_ends_an_old_run_whose_lease_was_replaced_and_leases_again() {
         "the claim answers with a lease or a reason"
     );
 }
+
+/// When a cloud rescue is interrupted and then yields because the fleet host came back online,
+/// abandoning its open run must release the lease without marking the sweep stalled, so the
+/// host resumes it urgently on the same pin instead of dropping behind other due sweeps.
+#[test]
+fn an_interrupted_rescue_yields_to_returning_host_without_stalling_or_repinning() {
+    let mut db = cygnus_gone_silent();
+    let noon = at(2. * 86_400. + 6. * 3600.);
+    let pin = "a".repeat(40);
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params![pin, noon.to_string()],
+    )
+    .unwrap();
+    let mut upkeep = Upkeep::new(None).unwrap().with_local_offset(|| -480);
+    upkeep.pass(&mut db, noon).unwrap();
+    let ticket: TicketId = rescues(&db)[0].1.parse().unwrap();
+    let claim = serde_json::to_vec(&AuditRequest::Nightly {
+        ticket: ticket.clone(),
+    })
+    .unwrap();
+    let writer = Writer {
+        machine: "cloud-s1".parse().unwrap(),
+        actor: "s1".into(),
+    };
+    let send = |db: &mut rusqlite::Connection, now| {
+        let reply = audit_work::handle(db, &writer, Some(&ticket), &claim, now);
+        assert_eq!(
+            reply.status,
+            200,
+            "{}",
+            String::from_utf8_lossy(&reply.body)
+        );
+        serde_json::from_slice::<AuditReply>(&reply.body).unwrap()
+    };
+    let first = send(&mut db, noon)
+        .assigned
+        .expect("the cloud leases the sweep");
+
+    // Two hours later, after the cloud command was stopped without a report, cygnus is back
+    // online and master has moved on.
+    let back = noon.plus_seconds(audits::rescue::LEASE_S);
+    let newer = "b".repeat(40);
+    db.execute(
+        "INSERT INTO promoted_commits(commit_sha,prefix_sha,promoted_at) VALUES (?1,?1,?2)",
+        rusqlite::params![newer, back.to_string()],
+    )
+    .unwrap();
+    cygnus_seen(&db, back);
+    let reply = send(&mut db, back);
+    assert!(reply.declined.is_some(), "the cloud yields to cygnus");
+
+    let finished: bool = db
+        .query_row(
+            "SELECT finished_at IS NOT NULL FROM audit_runs WHERE id=?1",
+            [first.id],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(finished, "yielding abandons the open rescue run");
+
+    let row = tip_coverage::native::active(&db)
+        .unwrap()
+        .into_iter()
+        .find(|r| r.schedule.family == PORTABLE)
+        .unwrap();
+    assert_eq!(row.attempt, 0, "the lease is released");
+    assert!(
+        !row.stalled,
+        "an interrupted rescue does not stall the sweep"
+    );
+    assert!(row.urgent(back), "the overdue sweep keeps urgent priority");
+    assert_eq!(
+        row.target.as_ref().map(ignite_core::ids::Commit::as_str),
+        Some(pin.as_str())
+    );
+
+    let resume = back.plus_seconds(ignite_core::tipround::native::RETRY_S);
+    let turn = tip_coverage::native::apply(
+        &mut db,
+        &"m-cygnus".parse().unwrap(),
+        &Request::Claim {
+            master: newer.parse().unwrap(),
+            yielding: Some(BENCH.into()),
+        },
+        resume,
+    )
+    .unwrap()
+    .job
+    .expect("cygnus resumes the rescued sweep");
+    assert_eq!(turn.schedule.family, PORTABLE);
+    assert_eq!(
+        turn.target.as_ref().map(ignite_core::ids::Commit::as_str),
+        Some(pin.as_str())
+    );
+}

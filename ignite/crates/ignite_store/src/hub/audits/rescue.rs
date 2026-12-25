@@ -72,6 +72,7 @@ pub(super) fn claim(
         return declined("the cloud pool is off".into());
     }
     if fleet_settings::platform_active(conn, *platform, now)? {
+        abandon(conn, ticket, now)?;
         return declined(format!(
             "a fleet {platform} machine is active again and runs the {family} sweep itself"
         ));
