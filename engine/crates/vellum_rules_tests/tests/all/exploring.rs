@@ -2,12 +2,14 @@
 //! has ceased to exist explores as. No oracle plays these cards.
 
 use vellum_card::Subject;
+use vellum_card::effect::build::{destroy, explore, modify, target};
 use vellum_card::prelude::*;
 
 use super::LAND;
 use super::cast::{Game, cast};
+use crate::facade::card::{AbilityIx, ObjectAbility};
 use crate::facade::ids::Slot;
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// A 1/1 token with "When this creature enters, it explores."
 static SCOUT: CardDef = card(
@@ -55,15 +57,62 @@ static WATCHER: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &MUSTER, &WATCHER]);
-const DECK: &Decklist = &[(56, "Test Land"), (2, "Test Muster"), (2, "Test Watcher")];
+/// A free instant: "Destroy target creature."
+static SMITE: CardDef = card(
+    "Test Smite",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::permanent(Filter::Types(Types::CREATURE)))
+            .effect(&destroy(target()))])],
+);
+
+/// A free instant: "Gain control of target creature until end of turn."
+static THEFT: CardDef = card(
+    "Test Theft",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::permanent(Filter::Types(Types::CREATURE)))
+            .effect(&modify(
+                target(),
+                &[Modification::Control],
+                Duration::EndOfTurn,
+            ))])],
+);
+
+/// A 1/1 creature with "Sacrifice this creature: It explores."
+static MARTYR: CardDef = card(
+    "Test Martyr",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::activated(Cost::of_parts(&[CostPart::SACRIFICE]))
+            .effect(&explore(Objects::This))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &MUSTER, &WATCHER, &SMITE, &MARTYR, &THEFT]);
+const DECK: &Decklist = &[
+    (50, "Test Land"),
+    (2, "Test Muster"),
+    (2, "Test Watcher"),
+    (2, "Test Smite"),
+    (2, "Test Martyr"),
+    (2, "Test Theft"),
+];
 
 /// A game in which you have a Test Watcher, and lands alone are left in your library.
 fn game() -> Game {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
     let me = g.me;
     g.give(me, WATCHER.name, Zone::Battlefield);
-    for name in [WATCHER.name, MUSTER.name] {
+    for name in [WATCHER.name, MUSTER.name, SMITE.name, MARTYR.name] {
         g.give(me, name, Zone::Exile);
     }
     g
@@ -108,14 +157,51 @@ fn resolve_all(g: &mut Game) {
 fn a_token_that_has_left_explores_as_a_creature_you_controlled() {
     let mut g = game();
     let before = life(&g);
-    let token = muster(&mut g);
-    g.s.move_object(
-        &mut crate::facade::replacement::event::Sink::off(),
-        token,
-        Zone::Graveyard,
-        crate::facade::zone::Place::Top,
-    )
-    .unwrap();
+    muster(&mut g);
+    let me = g.me;
+    let smite = g.give(me, SMITE.name, Zone::Hand);
+    g.pick(cast(smite));
+    resolve_all(&mut g);
+    assert_eq!(life(&g), before + 110);
+}
+
+/// An opponent takes the token with its ability on the stack, and it dies: they last controlled
+/// it, so they explore, and it is a creature an opponent of yours controlled.
+#[test]
+fn a_creature_taken_before_it_died_explores_for_who_took_it() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    // Only lands are left for them to reveal, as for you.
+    for name in [WATCHER.name, MUSTER.name, SMITE.name, MARTYR.name] {
+        for _ in 0..2 {
+            g.give(them, name, Zone::Exile);
+        }
+    }
+    let before = life(&g);
+    muster(&mut g);
+    // You pass, and they take the token; then you kill it.
+    g.choose(Choice(0));
+    let theft = g.give(them, THEFT.name, Zone::Hand);
+    g.pick(cast(theft));
+    g.pass_both();
+    let smite = g.give(me, SMITE.name, Zone::Hand);
+    g.pick(cast(smite));
+    resolve_all(&mut g);
+    assert_eq!(life(&g), before + 200);
+}
+
+/// A creature sacrificed to pay for its own explore had left before the ability was on the stack
+/// to ask for its last-known information.
+#[test]
+fn a_creature_sacrificed_for_its_own_explore_explores() {
+    let mut g = game();
+    let before = life(&g);
+    let me = g.me;
+    let martyr = g.give(me, MARTYR.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: martyr,
+        ability: ObjectAbility::Own(AbilityIx::new(0)),
+    });
     resolve_all(&mut g);
     assert_eq!(life(&g), before + 110);
 }

@@ -10,22 +10,21 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TriggerBatch as _;
 
+use super::kept;
 use super::subject::MatchSubject;
 use super::times::Caused;
 use super::{ability, enqueue_caused, of_permanent, other_zones};
-use crate::bitboard::Bitboard;
-use crate::card::{Ability, Trigger, TriggerEvent, Words};
+use crate::card::{Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue as _};
+use crate::layout::Layout;
 use crate::replacement::event::{EventKind, Listens, Reason};
 use crate::state::{
     AbilityRef, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
-use vellum_card::{Amount, Node, Objects, Players};
 
 /// Matches abilities that look back in time and keeps the last-known information of
-/// departing permanents their effects read.
+/// departing permanents their effects read ([`kept`]).
 ///
 /// `leaving_graveyards` are the cards of the batch that leave a graveyard, each with the zone it
 /// goes to and why, read only in a game with an ability that triggers on one
@@ -63,6 +62,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsDamagedPlayers,
         Capability::RemembersModes,
         Capability::ReadsTappedSource,
+        Capability::ExploresAfterLeaving,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -82,45 +82,7 @@ pub(crate) fn match_look_back<L: Layout>(
                 match_leaving_graveyards(s, t, leaving_graveyards)?;
             }
         }
-        if t.can(Capability::CopiesPermanentSource) {
-            keep_copy_sources(s, t, leaving.clone().map(to))?;
-        }
-        if t.can(Capability::ReadsTriggeringController) {
-            keep_triggering_objects(s, t, leaving.clone().map(to))?;
-        }
-        if t.can(Capability::ReadsPaid) {
-            keep_paid_objects(s, leaving.clone().map(to))?;
-        }
-        if t.can_either(Capability::ReadsSourceStats, Capability::LorePutBy) {
-            keep_source_stats(s, leaving.clone().map(to))?;
-        }
-        if t.can(Capability::ReadsDepartedHost) {
-            keep_hosts(s, t, leaving.clone().map(to))?;
-        }
-        if t.can(Capability::SharingTargets) {
-            keep_sharing_targets(s, t, leaving.clone().map(to))?;
-        }
-        if t.can(Capability::CreaturesDyingAgain)
-            && t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
-        {
-            keep_dying_creatures(s, leaving.clone().map(to))?;
-        }
-        if t.can(Capability::RemembersModes) {
-            super::unchosen::keep_sources(s, t, leaving.clone().map(to))?;
-        }
-        if t.can_any([
-            Capability::ReadsSaddled,
-            Capability::ReadsSuspected,
-            Capability::RemembersCast,
-            Capability::RemembersCastZone,
-            Capability::ReadsCrewedBy,
-            Capability::ReadsCrewerKinds,
-            Capability::ReadsDamagedPlayers,
-            Capability::AttackedThisCombat,
-            Capability::ReadsTappedSource,
-        ]) {
-            keep_marked_sources(s, t, leaving.map(to))?;
-        }
+        kept::keep(s, t, leaving.map(to))?;
     }
     Ok(())
 }
@@ -287,310 +249,6 @@ fn match_batched_leaving<L: Layout>(
         })?;
     }
     Ok(())
-}
-
-/// Keeps the departing source of an ability that can make a token copy of it. The row is
-/// taken after matching leaves triggers, while all permanents in the batch are still
-/// present (see [CR 608.2h]): "the effect uses the object's last known information."
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[cold]
-#[inline(never)]
-fn keep_copy_sources<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
-) -> Result<(), Full> {
-    for (slot, _) in leaving {
-        let Some(permanent) = s.permanent_at(slot) else {
-            continue;
-        };
-        let source = Some(permanent.into());
-        let waiting = s
-            .triggers()
-            .iter()
-            .map(|pending| &pending.of)
-            .chain(s.delayed().iter().map(|delayed| &delayed.of))
-            .any(|of| of.source == source && ability(t, of).copies_permanent_source());
-        if waiting
-            || s.stack().iter().any(|entry| {
-                entry.source() == source
-                    && entry
-                        .ability_in(t)
-                        .is_some_and(Ability::copies_permanent_source)
-            })
-        {
-            s.record_last_known(permanent)?;
-        }
-    }
-    Ok(())
-}
-
-/// Keeps the last-known information of each departing permanent that a waiting trigger or an
-/// ability on the stack triggered on, when that ability names the permanent's controller or
-/// reads its power, toughness or counters (see [CR 608.2h]): "if it's no longer in that zone ... the
-/// effect uses the object's last known information." The monarch's "Whenever a creature deals
-/// combat damage to the monarch, its controller becomes the monarch" (see [CR 726.2]) still
-/// finds that controller after the creature dies before the ability resolves, and evolve still
-/// compares the size of a creature that left (see CR 702.100a).
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-/// [CR 726.2]: https://yawgatog.com/resources/magic-rules/#R7262
-#[cold]
-#[inline(never)]
-fn keep_triggering_objects<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
-) -> Result<(), Full> {
-    for (slot, _) in leaving {
-        let Some(permanent) = s.permanent_at(slot) else {
-            continue;
-        };
-        let object = Some(permanent.into());
-        let waiting = s.triggers().iter().any(|pending| {
-            pending.info.object == object && reads_triggering_object(ability(t, &pending.of))
-        });
-        if waiting
-            || s.stack().iter().any(|entry| {
-                entry.info().is_some_and(|info| info.object == object)
-                    && entry.ability_in(t).is_some_and(reads_triggering_object)
-            })
-        {
-            s.record_last_known(permanent)?;
-        }
-    }
-    Ok(())
-}
-
-/// Keeps the last-known information of each departing permanent an ability on the stack
-/// names as what its cost took (see [CR 608.2h]): "if it's no longer in that zone ... the effect
-/// uses the object's last known information." Station's charge counters are still the tapped
-/// creature's power after it dies in response.
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[cold]
-#[inline(never)]
-fn keep_paid_objects<L: Layout>(
-    s: &mut State<L>,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
-) -> Result<(), Full> {
-    for (slot, _) in leaving {
-        let Some(permanent) = s.permanent_at(slot) else {
-            continue;
-        };
-        let object = Some(permanent.into());
-        if s.stack().iter().any(|entry| entry.paid() == object) {
-            s.record_last_known(permanent)?;
-        }
-    }
-    Ok(())
-}
-
-/// Keeps the last-known information of a departing source whose ability is waiting or on the
-/// stack, in a game where an ability reads its source's power, toughness or counters, or what
-/// its source was attached to.
-/// An upkeep trigger can still be waiting when the legend rule puts its source into the
-/// graveyard. See [CR 608.2h]: "if it's no longer in that zone ... the effect uses the object's
-/// last known information."
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[cold]
-#[inline(never)]
-fn keep_source_stats<L: Layout>(
-    s: &mut State<L>,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
-) -> Result<(), Full> {
-    for (slot, _) in leaving {
-        let Some(permanent) = s.permanent_at(slot) else {
-            continue;
-        };
-        let source = Some(permanent.into());
-        if s.stack().iter().any(|entry| entry.source() == source)
-            || s.triggers()
-                .iter()
-                .any(|pending| pending.of.source == source)
-        {
-            s.record_last_known(permanent)?;
-        }
-    }
-    Ok(())
-}
-
-/// Keeps the last-known information of each departing permanent that the source of an ability
-/// waiting or on the stack is attached to, or was as that source left, when the ability names
-/// it (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last
-/// known information." An Aura's "enchanted creature deals damage equal to its power" still
-/// finds the creature destroyed in response. A source that is still on the battlefield
-/// remembers which permanent it was ([`State::remember_host`]), since the move detaches it.
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[cold]
-#[inline(never)]
-fn keep_hosts<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
-) -> Result<(), Full> {
-    for (slot, _) in leaving {
-        let Some(permanent) = s.permanent_at(slot) else {
-            continue;
-        };
-        let host: ObjectRef<L> = permanent.into();
-        let on_host = |source: &ObjectRef<L>| {
-            if s.is_current(*source) {
-                s.object(source.slot).attached_to() == Some(slot)
-            } else {
-                (s.last_known(*source)).is_some_and(|row| row.attached_to() == Some(host))
-            }
-        };
-        let mut named = false;
-        let mut attached = Bitboard::<L::Slot>::EMPTY;
-        let waiting = (s.triggers().iter())
-            .filter_map(|pending| Some((pending.of.source?, Some(ability(t, &pending.of)))));
-        let stacked =
-            (s.stack().iter()).filter_map(|entry| Some((entry.source()?, entry.ability_in(t))));
-        for (source, ability) in waiting.chain(stacked) {
-            if on_host(&source) && ability.is_some_and(Ability::names_attached) {
-                named = true;
-                if s.is_current(source) {
-                    attached.insert(source.slot);
-                }
-            }
-        }
-        if named {
-            s.record_last_known(permanent)?;
-            for i in 0..s.battlefield().len() {
-                let source = s.battlefield()[i];
-                if attached.contains(source) {
-                    s.remember_host(source, host)?;
-                }
-            }
-        }
-    }
-    Ok(())
-}
-
-/// Keeps what each creature about to die was, for an ability that triggers once it is in the
-/// graveyard and an effect that asks whether a creature dying caused that
-/// ([`vellum_card::TriggerCause::CreatureDying`]). The Masamune's ruling: "Look at each creature
-/// as it exists on the battlefield, taking into account continuous effects".
-#[cold]
-#[inline(never)]
-fn keep_dying_creatures<L: Layout>(
-    s: &mut State<L>,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
-) -> Result<(), Full> {
-    for (slot, to) in leaving {
-        if to == Zone::Graveyard
-            && let Some(permanent) = s.permanent_at(slot)
-            && s.derived(slot).types.contains(vellum_card::Types::CREATURE)
-        {
-            s.record_last_known(permanent)?;
-        }
-    }
-    Ok(())
-}
-
-/// Keeps the last-known information of each departing target of an ability on the stack whose
-/// targets must share a creature type ([`vellum_card::TargetSpec::sharing`]) or have different
-/// controllers ([`vellum_card::TargetSpec::different`]): the other target is legal while it has
-/// a type this one had as it left, or another controller (see CR 608.2b).
-#[cold]
-#[inline(never)]
-fn keep_sharing_targets<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
-) -> Result<(), Full> {
-    for (slot, _) in leaving {
-        let Some(permanent) = s.permanent_at(slot) else {
-            continue;
-        };
-        let object = Some(permanent.into());
-        if s.stack().iter().any(|entry| {
-            entry.targets.iter().any(|target| {
-                target.as_object() == object
-                    && crate::casting::target_spec(s, t, entry, target.spec()).is_some_and(|spec| {
-                        spec.sharing.is_some()
-                            || spec.different == Some(vellum_card::Quality::Controller)
-                    })
-            })
-        }) {
-            s.record_last_known(permanent)?;
-        }
-    }
-    Ok(())
-}
-
-/// Keeps the last-known information of each departing permanent that was tapped, saddled,
-/// suspected, crewed this turn
-/// or cast, attacked this combat, or dealt combat damage to a player this turn, and is the source of an ability waiting
-/// or on the stack, which asks that of it once it has left, or how many creatures crewed it
-/// ([`vellum_card::Amount::CrewersThisTurn`]) and of what kinds
-/// ([`vellum_card::Condition::CrewedThisTurnBy`]), or whom it damaged
-/// ([`vellum_card::Players::DealtCombatDamageByThisThisTurn`]):
-/// "When this creature enters, if you cast it, ..." still does what it says if the creature is
-/// destroyed in response (see CR 608.2h). Caustic
-/// Bronco's ruling: "If Caustic Bronco isn't on the battlefield as its triggered ability
-/// resolves, use whether it was saddled or not before it left the battlefield". A permanent
-/// that was none of these needs no row: having none says so.
-#[cold]
-#[inline(never)]
-fn keep_marked_sources<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    leaving: impl Iterator<Item = (L::Slot, Zone)>,
-) -> Result<(), Full> {
-    let tapped = t.can(Capability::ReadsTappedSource);
-    for (slot, _) in leaving {
-        let Some(permanent) = s.permanent_at(slot) else {
-            continue;
-        };
-        if !s.was_cast(slot)
-            && s.cast_from(slot).is_none()
-            && s.crewers(slot) == 0
-            && s.crewer_kinds(slot) == L::Count::ZERO
-            && s.combat_damaged(slot).is_empty()
-            && !(tapped && s.object(slot).is_tapped())
-            && !s.marks(slot).intersects(
-                vellum_kernel::memos::ObjectMarks::SADDLED
-                    .union(vellum_kernel::memos::ObjectMarks::SUSPECTED)
-                    .union(vellum_kernel::memos::ObjectMarks::ATTACKED_THIS_COMBAT),
-            )
-        {
-            continue;
-        }
-        let source = Some(permanent.into());
-        if s.stack().iter().any(|entry| entry.source() == source)
-            || s.triggers()
-                .iter()
-                .any(|pending| pending.of.source == source)
-        {
-            s.record_last_known(permanent)?;
-        }
-    }
-    Ok(())
-}
-
-/// Whether `ability` names the controller of the object it triggered on, as telling it to
-/// endure does, or reads its power, toughness, mana value or counters.
-fn reads_triggering_object(ability: &Ability) -> bool {
-    let mut reads = ability.endures(Objects::TriggeredOn);
-    ability.walk(&mut |node| {
-        reads |= matches!(
-            node,
-            Node::Players(Players::ControllerOf(Objects::TriggeredOn))
-                | Node::Amount(
-                    Amount::Power(Objects::TriggeredOn)
-                        | Amount::Toughness(Objects::TriggeredOn)
-                        | Amount::ManaValue(Objects::TriggeredOn)
-                        | Amount::AllCounters(Objects::TriggeredOn)
-                        | Amount::Counters(Objects::TriggeredOn, _)
-                )
-        );
-    });
-    reads
 }
 
 /// The kinds of event a permanent leaving the battlefield for `to` because of `reason` is part

@@ -148,6 +148,41 @@ const EXPLORES: &[Scenario] = &[
         stack(0),
         ME.pt(DIVER, 2, 4),
     ]),
+    // Player 0 takes the creature with its ability on the stack and kills it: player 0 last
+    // controlled it, so it is player 0 who explores, and whose creature explored.
+    opposing(
+        "Merfolk Cave-Diver triggers for a creature taken before it died and explored",
+        &[
+            DIVER,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+        ],
+        &[GIANT, PLAINS],
+    )
+    .interaction(&[WALKER, names::CAUGHT_RED_HANDED, names::SHOCK])
+    .hand(P0, &[names::CAUGHT_RED_HANDED, names::SHOCK])
+    .library(P0, &[ISLAND, PLAINS])
+    .actions(&[
+        THEM.casts(WALKER),
+        Resolve,
+        THEM.passes(),
+        ME.casts(names::CAUGHT_RED_HANDED),
+        ME.targets(WALKER),
+        Resolve,
+        THEM.passes(),
+        ME.casts(names::SHOCK),
+        ME.targets(WALKER),
+        Resolve,
+        Resolve,
+        ME.has(Zone::Hand, ISLAND, 1),
+        THEM.library_top(&[GIANT]),
+        THEM.has(Zone::Graveyard, WALKER, 1),
+        ME.pt(DIVER, 3, 4),
+    ]),
 ];
 
 /// "Explores a land card" and "explores a nonland card" each trigger for what was revealed, and

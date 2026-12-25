@@ -43,6 +43,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::ReadsSourceStats.bit() | Capability::ReadsDepartedHost.bit();
     }
+    if ability.explores(Objects::This) || ability.explores(Objects::TriggeredOn) {
+        found |= Capability::ExploresAfterLeaving.bit();
+    }
     if (ability.trigger()).is_some_and(reads_damage_source) {
         found |= Capability::DamageTriggersReadSource.bit();
     }

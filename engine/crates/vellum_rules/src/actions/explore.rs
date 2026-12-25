@@ -32,8 +32,10 @@ use crate::zones::counters::{self, Putter};
 /// revealed, so it gets the counter. [CR 701.44c](https://yawgatog.com/resources/magic-rules/#R70144c):
 /// "If a permanent is no longer on the battlefield as an effect instructs it to explore,
 /// its last known information is used to determine which object explored and who
-/// controlled it." Where nothing kept who last controlled a permanent that has left, that is
-/// taken to be the controller of what is resolving, as it is for one "you control".
+/// controlled it." A permanent with such an ability waiting, delayed or on the stack keeps that
+/// information as it leaves (`stack::trigger`). One that left before a reflexive or delayed
+/// ability was made to have it explore kept none, and is taken to be the resolving
+/// controller's.
 ///
 /// Effects that have its controller scry first do so before anything is revealed
 /// ([`amounts::scries_before_exploring`]), and an ability that triggers on exploring

@@ -15,6 +15,14 @@ was not found and fixed in the same session. Newest first.
   covers a card not yet cast. No type stops a new filter from reading the face.
   Guard: the Tomb scenarios in
   `engine/crates/vellum_cards/src/library/locked_and_returned.rs`.
+- **A creature that changed control and died explored for the wrong player.**
+  With its "it explores" ability on the stack, the ability's controller explored
+  instead of the player who last controlled the creature (see CR 701.44c).
+  Last-known information is kept only for abilities that ask for it, and nothing
+  asked for explore, so `explore` fell back to the ability's controller. Guard:
+  `a_creature_taken_before_it_died_explores_for_who_took_it` in
+  `engine/crates/vellum_rules_tests/tests/all/exploring.rs`; no type stops a new
+  instruction from reading a row that nothing keeps.
 
 - **A face-down permanent offered to turn face up at X = 0 could not be paid for
   with mana kept for costs that contain {X}.** The engine panicked with "a cost

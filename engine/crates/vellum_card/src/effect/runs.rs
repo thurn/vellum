@@ -198,6 +198,21 @@ impl Ability {
         matches!(self.body(), Behavior::Data(effect) if endures(effect))
     }
 
+    /// Whether the ability's effect, or one of its modes, has `objects` explore
+    /// ([`Effect::Explore`]), so who last controlled a permanent that has left explores.
+    pub fn explores(&self, objects: Objects) -> bool {
+        let explores = |effect: &Effect| {
+            effect.any(
+                &|instruction| matches!(instruction, Effect::Explore(these) if *these == objects),
+            )
+        };
+        if let Some(modal) = self.modes() {
+            return modal.shared.is_some_and(explores)
+                || modal.modes.iter().any(|mode| explores(mode.effect));
+        }
+        matches!(self.body(), Behavior::Data(effect) if explores(effect))
+    }
+
     fn runs_effect(&self, is: &dyn Fn(&Effect) -> bool) -> bool {
         matches!(self.body(), Behavior::Data(effect) if effect.runs(is))
     }

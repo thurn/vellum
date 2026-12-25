@@ -814,8 +814,7 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Filter::AttackedThisCombat`]), so each attacker declared is marked until
         /// the combat phase ends ([`crate::memos::ObjectMarks::ATTACKED_THIS_COMBAT`]).
         AttackedThisCombat = 203,
-        /// A card asks whether a permanent is suspected ([`vellum_card::Filter::Suspected`]), so a
-        /// suspected source of a waiting ability is remembered as it leaves.
+        /// [`vellum_card::Filter::Suspected`]: a suspected source that leaves is remembered.
         ReadsSuspected = 205,
         /// A cost collects evidence ([`vellum_card::CostPart::evidence`]): views count graveyards.
         CollectsEvidence = 206,
@@ -843,6 +842,8 @@ vellum_card::bit_kinds! {
         Compleated = 214,
         /// A card asks what is in a block with a creature, so that is kept as one leaves.
         ReadsBlocks = 215,
+        /// An ability has its permanent explore ([`vellum_card::Ability::explores`]).
+        ExploresAfterLeaving = 216,
     }
     numbers below Capabilities::BITS;
 }
