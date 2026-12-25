@@ -50,53 +50,28 @@ pub mod scenarios {
     /// Each player's own Rioter is exiled from their graveyard by tapping an Ally that is not the
     /// attacker. The attack offers only the card its controller owns, and it costs mana: the {R}
     /// that firebending added and two Swamps.
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "firebending pays for the Ally you own, and the opponent's exiled Ally is not offered",
-    )
-    .interaction(&[KATARA, YUE])
-    .battlefield(P0, &[RIOTER, KATARA, YUE, Card::Swamp, Card::Swamp])
-    .graveyard(P0, &[RIOTER])
-    .graveyard(P1, &[KATARA])
-    .actions(&[
-        ME.activates(RIOTER, 1),
-        ME.targets(RIOTER),
-        ME.picks(YUE),
-        Resolve,
-        ME.has(Zone::Exile, RIOTER, 1),
-        ME.activates(RIOTER, 1),
-        ME.picks(KATARA),
-        Resolve,
-        THEM.has(Zone::Exile, KATARA, 1),
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(RIOTER),
-        // The cast goes on the stack first, so that firebending resolves before it.
-        ME.answers(
-            DecisionKind::TriggerOrder,
-            Pick::Trigger {
-                card: RIOTER,
-                ability: 2,
-            },
-        ),
-        Resolve,
-        ME.mana(ManaColor::Red, 1),
-        Resolve,
-        ME.deciding(DecisionKind::CastOffer, 2),
-        ME.chooses(DecisionKind::CastOffer, RIOTER),
-        Resolve,
-        ME.controls(RIOTER, 2),
-        ME.has_cards(Zone::Exile, 0),
-        THEM.has(Zone::Exile, KATARA, 1),
-    ]),
-    Scenario::new("does not offer a non-Ally spell you own exiled with this creature")
-        .battlefield(P0, &[RIOTER, Card::Island, Card::Island])
-        .graveyard(P0, &[Prop::Vanilla])
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "firebending pays for the Ally you own, and the opponent's exiled Ally is not offered",
+        )
+        .interaction(&[KATARA, YUE])
+        .battlefield(P0, &[RIOTER, KATARA, YUE, Card::Swamp, Card::Swamp])
+        .graveyard(P0, &[RIOTER])
+        .graveyard(P1, &[KATARA])
         .actions(&[
             ME.activates(RIOTER, 1),
-            ME.has(Zone::Exile, Prop::Vanilla, 1),
-            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.targets(RIOTER),
+            ME.picks(YUE),
+            Resolve,
+            ME.has(Zone::Exile, RIOTER, 1),
+            ME.activates(RIOTER, 1),
+            ME.picks(KATARA),
+            Resolve,
+            THEM.has(Zone::Exile, KATARA, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(RIOTER),
+            // The cast goes on the stack first, so that firebending resolves before it.
             ME.answers(
                 DecisionKind::TriggerOrder,
                 Pick::Trigger {
@@ -107,6 +82,33 @@ pub mod scenarios {
             Resolve,
             ME.mana(ManaColor::Red, 1),
             Resolve,
-            ME.has(Zone::Exile, Prop::Vanilla, 1),
-        ])];
+            ME.deciding(DecisionKind::CastOffer, 2),
+            ME.chooses(DecisionKind::CastOffer, RIOTER),
+            Resolve,
+            ME.controls(RIOTER, 2),
+            ME.has_cards(Zone::Exile, 0),
+            THEM.has(Zone::Exile, KATARA, 1),
+        ]),
+        Scenario::new("does not offer a non-Ally spell you own exiled with this creature")
+            .battlefield(P0, &[RIOTER, Card::Island, Card::Island])
+            .graveyard(P0, &[Prop::Vanilla])
+            .actions(&[
+                ME.activates(RIOTER, 1),
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(RIOTER),
+                ME.answers(
+                    DecisionKind::TriggerOrder,
+                    Pick::Trigger {
+                        card: RIOTER,
+                        ability: 2,
+                    },
+                ),
+                Resolve,
+                ME.mana(ManaColor::Red, 1),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+            ]),
+    ];
 }
