@@ -647,6 +647,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn => false,
         Filter::Not(filter) | Filter::EquippedWith(filter) => read_when(*filter, settled),

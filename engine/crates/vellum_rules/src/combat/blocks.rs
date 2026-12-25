@@ -12,7 +12,10 @@ use crate::replacement::event::{Event, EventKind, Sink};
 use crate::stack::trigger;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
+use vellum_card::Words;
 use vellum_kernel::bitboard::Bitboard;
+use vellum_kernel::filter::Evaluate as _;
+use vellum_kernel::memos::Met;
 
 /// Finishes the block declaration, and says what was declared: each blocker and the creature it
 /// blocks, in the order the blockers entered the battlefield, as one group ([CR 509.1]: "First, the
@@ -92,11 +95,35 @@ fn block_declaration_rules<L: Layout>(
         banding::spread_blocks(s)?;
         layers::refresh(s, t, sink)?;
     }
+    if !t.tallies().met().is_empty() {
+        note_block_kinds(s, t)?;
+    }
     if t.listens_anywhere().hears(EventKind::Block) {
         match_blocks(s, t)?;
     }
     if t.listens_anywhere().hears(EventKind::Blocked) {
         raise_blocked_pairs(s, t)?;
+    }
+    Ok(())
+}
+
+/// Has each creature in a declared block remember which of the kinds of creature a card asks about
+/// the other one was ([`vellum_card::Filter::BlockedOrBlockedByMatchingThisTurn`]), once banding
+/// has spread the blocks. What a creature is counts as the blocks are declared: it may leave or
+/// change afterward.
+#[cold]
+#[inline(never)]
+fn note_block_kinds<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    for i in 0..s.battlefield().len() {
+        let blocker = s.battlefield()[i];
+        for attacker in s.object(blocker).blocked_attackers().iter() {
+            for (slot, other) in [(blocker, attacker), (attacker, blocker)] {
+                s.note_met(t, slot, &|s, met, you| {
+                    matches!(met, Met::Blocked(filter)
+                        if filter.matches(s, t, other, you, &Words::NONE))
+                })?;
+            }
+        }
     }
     Ok(())
 }

@@ -400,9 +400,9 @@ fn keep_marked_sources<L: Layout>(
 }
 
 /// Whether `ability` names the controller of the object it triggered on, as telling it to
-/// endure does, or reads its power, toughness, mana value or counters.
+/// endure does, copies it, or reads its power, toughness, mana value or counters.
 fn reads_triggering_object(ability: &Ability) -> bool {
-    let mut reads = ability.endures(Objects::TriggeredOn);
+    let mut reads = ability.endures(Objects::TriggeredOn) || ability.copies_triggered_on();
     ability.walk(&mut |node| {
         reads |= matches!(
             node,

@@ -85,6 +85,7 @@ impl<L: Layout> State<L> {
                 | Memo::WasBlockedBy(_)
                 | Memo::PutIntoGraveyardThisTurn
                 | Memo::CombatDamaged(_)
+                | Memo::Met(..)
                 | Memo::CostAttackedPlayer(_)
                 | Memo::CostAttackedPlaneswalker(_)
                 | Memo::PairedWith(_)

@@ -32,6 +32,9 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)

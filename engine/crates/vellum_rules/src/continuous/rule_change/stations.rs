@@ -108,6 +108,9 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::WithCounter(_)
         | Filter::Commander
         | Filter::Named(_)

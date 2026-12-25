@@ -136,6 +136,7 @@ mod mana_riders;
 mod mana_sources;
 pub mod mana_triggers;
 pub mod memory;
+pub mod met_this_turn;
 mod modal_rules;
 pub mod modal_triggers;
 pub mod modified;
@@ -374,6 +375,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked::BY_CARD,
     locked_and_returned::BY_CARD,
     memory::BY_CARD,
+    met_this_turn::BY_CARD,
     mana::BY_CARD,
     mana_priced_riders::BY_CARD,
     mana_riders::BY_CARD,

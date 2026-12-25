@@ -102,6 +102,23 @@ impl Scope<'_> {
         }
     }
 
+    /// Checks what a permanent met this turn ([`Filter::DealtDamageByMatchingThisTurn`],
+    /// [`Filter::BlockedOrBlockedByMatchingThisTurn`]). It is read as the damage is dealt or the
+    /// blocks are declared, with no resolution and no value for X.
+    const fn met(self, other: &Filter) -> Checked {
+        if other.needs_a_resolution()
+            || other.compares_names()
+            || other.chosen_values() > 0
+            || other.stat_values() > 0
+        {
+            Err(Malformed::NotYet(
+                "an earlier source of damage or block that only a resolution could describe",
+            ))
+        } else {
+            self.filter(other)
+        }
+    }
+
     /// [`Scope::filter`] where the reader passes the ability's source, which
     /// [`Filter::CrewedOrSaddledThisThisTurn`] asks about: a target, or the objects a resolving
     /// ability names. The players the source damaged
@@ -172,6 +189,8 @@ impl Scope<'_> {
             | Filter::InCombatWith(_, objects) => self.objects(objects),
             Filter::SharesNameWithAnother(other) => self.compared_names(other),
             Filter::EquippedWith(equipment) => self.attached_equipment(equipment),
+            Filter::DealtDamageByMatchingThisTurn(other)
+            | Filter::BlockedOrBlockedByMatchingThisTurn(other) => self.met(other),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
             // Only amplify's entering choice passes the source it compares with.
@@ -207,6 +226,7 @@ impl Scope<'_> {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)

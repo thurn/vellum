@@ -79,6 +79,9 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::HasDealtDamage
         | Filter::WithCounter(_)
         | Filter::Commander

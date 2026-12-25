@@ -14,6 +14,7 @@ use vellum_card::{
     StatValue, Subtype, Supertypes, TargetKind, TargetSpec, TriggerEvent, Types, Zone,
 };
 
+mod met;
 mod subject;
 pub(super) use subject::subject_only_flips;
 
@@ -368,6 +369,8 @@ fn parts_with(
         Filter::Targets { what, only } => targets_filter_parts(what, only, scope, rebuild, valid),
         Filter::SharesNameWithAnother(other) => shared_names::parts(other, rebuild, valid),
         Filter::EquippedWith(equipment) => modified::equipment_parts(equipment, rebuild, valid),
+        Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_) => met::parts(filter, rebuild, valid),
         _ => leaf_parts(filter, scope)
             .into_iter()
             .filter(|(_, changed)| valid(rebuild(*changed)))
@@ -503,6 +506,9 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::FaceDown
@@ -773,6 +779,7 @@ fn not_parts(
                 | Filter::DealtDamageThisTurn
                 | Filter::HasDealtDamage
                 | Filter::DealtDamageAsSourceThisTurn
+                | Filter::DealtCombatDamageToYouThisTurn
                 | Filter::AttackedThisCombat
                 | Filter::AttackedThisTurn
                 | Filter::FaceDown

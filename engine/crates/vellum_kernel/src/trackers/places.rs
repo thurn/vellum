@@ -21,6 +21,7 @@ use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
+use crate::memos::Met;
 use crate::rule_changes::{RuleId, Rules};
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -128,6 +129,9 @@ pub struct Tallies {
     /// The filters of the creatures the cards of the game ask whether one crewed them this turn
     /// ([`Tallies::crewer_filters`]).
     crewer_filters: Vec<&'static Filter>,
+    /// What the cards of the game ask about the objects a permanent met this turn
+    /// ([`Tallies::met`]).
+    met: Vec<Met>,
     /// Whether some card asks what left the battlefield or went to a graveyard this turn
     /// ([`Tallies::notes_departures`]).
     departures: bool,
@@ -162,6 +166,8 @@ pub(crate) struct HistoryFilters {
     pub(crate) death: Vec<&'static Filter>,
     /// The kinds of creature that crewed the Vehicle that asks.
     pub(crate) crewer: Vec<&'static Filter>,
+    /// The kinds of object that damaged a permanent or were in a block with it.
+    pub(crate) met: Vec<Met>,
     /// What tallies of the objects put into graveyards count, at most [`BURIED_FILTER_PLACES`].
     pub(crate) buried: Vec<Buried>,
     /// Whether some card asks whether another permanent entered.
@@ -203,6 +209,7 @@ impl Tallies {
         sacrifice_filters: Vec::new(),
         death_filters: Vec::new(),
         crewer_filters: Vec::new(),
+        met: Vec::new(),
         departures: false,
         ranks_entries: false,
         first_casts: false,
@@ -236,6 +243,7 @@ impl Tallies {
         tallies.sacrifice_filters = history.sacrifice;
         tallies.death_filters = history.death;
         tallies.crewer_filters = history.crewer;
+        tallies.met = history.met;
         tallies.ranks_entries = history.ranks_entries;
         tallies.first_casts = history.first_casts;
         tallies.ranks_casts = history.ranks_casts;
@@ -478,6 +486,14 @@ impl Tallies {
     #[inline]
     pub fn crewer_filters(&self) -> &[&'static Filter] {
         &self.crewer_filters
+    }
+
+    /// What the cards of the game ask about the objects that damaged a permanent this turn or
+    /// were in a block with it, each once. A question's position is its number in
+    /// [`crate::Memo::Met`].
+    #[inline]
+    pub fn met(&self) -> &[Met] {
+        &self.met
     }
 
     /// Whether a card of the game asks whether another permanent entered, so that each

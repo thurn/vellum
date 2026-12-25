@@ -271,6 +271,9 @@ impl Evaluate for Filter {
             | Filter::Saddled
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::DealtDamageByMatchingThisTurn(_)
+            | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+            | Filter::DealtCombatDamageToYouThisTurn
             | Filter::HasFlashback
             | Filter::HasDisguise
             | Filter::HasAdventure
@@ -492,6 +495,9 @@ fn matches_printed(
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
@@ -624,6 +630,9 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)

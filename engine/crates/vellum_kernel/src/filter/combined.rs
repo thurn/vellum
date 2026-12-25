@@ -11,7 +11,7 @@ use super::{Evaluate, Filter, is_for};
 use crate::definition::Definition;
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
-use crate::memos::LinkKind;
+use crate::memos::{LinkKind, Met};
 use crate::object::{AbilityMask as _, AttackTarget, Object};
 use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
@@ -142,6 +142,11 @@ pub(super) fn combined<L: Layout>(
         // The record names the object by its incarnation, so it is no longer of an object that
         // left (see CR 400.7).
         Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(s.object_ref(slot)),
+        // The kinds were read as the damage was dealt and as the blocks were declared, for each
+        // player as "you".
+        Filter::DealtDamageByMatchingThisTurn(by) => s.has_met(t, slot, Met::DamagedBy(by), you),
+        Filter::BlockedOrBlockedByMatchingThisTurn(by) => s.has_met(t, slot, Met::Blocked(by), you),
+        Filter::DealtCombatDamageToYouThisTurn => s.combat_damaged(slot).contains(you),
         // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
@@ -499,6 +504,9 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)

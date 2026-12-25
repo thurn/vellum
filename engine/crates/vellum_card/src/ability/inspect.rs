@@ -102,6 +102,14 @@ impl Ability {
         }))
     }
 
+    /// Whether the effect creates a token copy of the object this ability triggered on
+    /// ([`Objects::TriggeredOn`]).
+    pub fn copies_triggered_on(&self) -> bool {
+        matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(instruction, Effect::CreateCopies { of: Objects::TriggeredOn, .. })
+        }))
+    }
+
     /// Whether the effect creates a token copy of an object this ability carries
     /// ([`Objects::Carried`]).
     pub fn copies_carried(&self) -> bool {

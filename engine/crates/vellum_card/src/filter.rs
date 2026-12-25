@@ -348,6 +348,32 @@ pub enum Filter {
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     DealtDamageByThisThisTurn,
+    /// "Dealt damage this turn by [a permanent]": a permanent to which a source the filter
+    /// accepts dealt damage this turn, combat damage or any other ([CR 120.1]): "An object that
+    /// deals damage is the source of that damage." The source is read as it deals the damage, and
+    /// "you" in its filter is the player this filter is read for, so "a Spider you controlled"
+    /// is a Spider that player controlled then, even if it has left since. Damage that was
+    /// prevented was not dealt (see CR 615.6). Shelob, Child of Ungoliant.
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    DealtDamageByMatchingThisTurn(&'static Filter),
+    /// "That blocked or was blocked by [a creature] this turn": a creature declared as a blocker
+    /// this turn for one the filter accepts, or an attacker for which such a creature was
+    /// declared ([CR 509.1h]): "An attacking creature with one or more creatures declared as
+    /// blockers for it becomes a blocked creature". The other creature is read as the blocks are
+    /// declared, and may have left or changed since. It stays true after combat until the turn
+    /// ends, as long as the creature is the same object. You Cannot Pass!
+    ///
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    BlockedOrBlockedByMatchingThisTurn(&'static Filter),
+    /// "That dealt combat damage to you this turn": a permanent that dealt combat damage this
+    /// turn to the player this filter is read for ([CR 510.2]): "all combat damage that’s been
+    /// assigned is dealt simultaneously." Damage to a planeswalker or battle is not dealt to the
+    /// player. One that left and returned is a new object that has dealt none (see CR 400.7).
+    /// Witch-king of Angmar.
+    ///
+    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    DealtCombatDamageToYouThisTurn,
     /// A blocking creature ([CR 509.1g]): "Each chosen creature still controlled by the
     /// defending player becomes a blocking creature. ... It remains a blocking creature until
     /// it's removed from combat or the combat phase ends, whichever comes first."
@@ -570,6 +596,7 @@ pub enum Filter {
 }
 
 mod cast;
+mod chosen;
 mod colors;
 mod combat_side;
 mod crewed;

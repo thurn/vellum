@@ -94,7 +94,7 @@ impl<L: Layout> Memo<L> {
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
             // Somebody knew the face-down card: at least its controller (see CR 708.5).
             Memo::FaceDownUnder(knew) => !knew.is_empty(),
-            Memo::CombatDamaged(players) => !players.is_empty(),
+            Memo::CombatDamaged(players) | Memo::Met(players, _) => !players.is_empty(),
             // The card of the permanent it was under left a card or a token in its slot.
             Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
             // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).
@@ -122,7 +122,8 @@ impl<L: Layout> Memo<L> {
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::TargetedBy(a), Memo::TargetedBy(b)) => a == b,
-            (Memo::Resolutions(a, _), Memo::Resolutions(b, _)) => a == b,
+            (Memo::Resolutions(a, _), Memo::Resolutions(b, _))
+            | (Memo::Met(_, a), Memo::Met(_, b)) => a == b,
             (Memo::CastFromGraveyard(a), Memo::CastFromGraveyard(b)) => a == b,
             (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
             | (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
@@ -188,6 +189,7 @@ impl<L: Layout> Memo<L> {
             Memo::WasBlockedBy(link) => Memo::WasBlockedBy(link.relayout()),
             Memo::PutIntoGraveyardThisTurn => Memo::PutIntoGraveyardThisTurn,
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
+            Memo::Met(players, number) => Memo::Met(players, number),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
             Memo::Mounted(link) => Memo::Mounted(link.relayout()),
             Memo::Modes(picks) => Memo::Modes(picks),

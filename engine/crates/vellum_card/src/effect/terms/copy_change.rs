@@ -28,8 +28,20 @@ pub enum CopyChange {
     ///
     /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
     AddCardTypes(Types),
-    /// "Except it's a [creature type]", its only creature type
-    /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a)). Ardyn, the Usurper.
+    /// "Except it's [card types] ... and it loses all other card types" ([CR 205.1a]): "the new
+    /// card type(s) replaces any existing card types." The copy keeps the original's supertypes,
+    /// and only those of its subtypes that correlate with the new card types: "If an object’s card
+    /// type is removed, the subtypes correlated with that card type will remain if they are also
+    /// the subtypes of a card type the object currently has; otherwise, they are also removed". A
+    /// change that sets or adds a subtype comes after this one. Shelob, Child of Ungoliant.
+    ///
+    /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
+    SetCardTypes(Types),
+    /// "Except it's a [creature type]", its only creature type, or "it's a Food artifact", its
+    /// only artifact type ([CR 205.1a]): "the new subtype(s) replaces any existing subtypes from
+    /// the appropriate set". Ardyn, the Usurper.
+    ///
+    /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
     CreatureType(Subtype),
     /// "Except its name is [name]" ([CR 707.9b]): "Some copy effects modify a characteristic as
     /// part of the copying process. The final set of values for that characteristic becomes

@@ -289,8 +289,8 @@ impl<L: Layout> Copiable<L> {
     ///   add values already present.
     /// - [`CopyChange::WithoutSupertypes`] and [`CopyChange::WithSupertypes`] say nothing new
     ///   unless a later exception changed supertypes.
-    /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`], [`CopyChange::CreatureType`] and
-    ///   [`CopyChange::Colors`] set a value, and the last
+    /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`], [`CopyChange::CreatureType`],
+    ///   [`CopyChange::SetCardTypes`] and [`CopyChange::Colors`] set a value, and the last
     ///   exception to set it wins ([CR 707.9b]): "The final set of values for that
     ///   characteristic becomes part of the copiable values of the copy." Setting it again to
     ///   the same value only changes nothing if the earlier exception is the last one, so no
@@ -314,9 +314,10 @@ impl<L: Layout> Copiable<L> {
             | CopyChange::AddCardTypes(_)
             | CopyChange::WithoutManaCost
             | CopyChange::AddKeywords(_) => true,
-            CopyChange::PowerToughness(..) | CopyChange::Name(_) | CopyChange::CreatureType(_) => {
-                last
-            }
+            CopyChange::PowerToughness(..)
+            | CopyChange::Name(_)
+            | CopyChange::CreatureType(_)
+            | CopyChange::SetCardTypes(_) => last,
             CopyChange::Colors(_) => last && self.read.at(place) == read,
             CopyChange::AddColors(_) => self.read.at(place) == read,
         })
@@ -429,6 +430,7 @@ impl<L: Layout> Copiable<L> {
                         | CopyChange::CreatureType(_)
                         | CopyChange::AddSubtype(_)
                         | CopyChange::AddCardTypes(_)
+                        | CopyChange::SetCardTypes(_)
                         | CopyChange::Name(_)
                         | CopyChange::WithoutManaCost
                         | CopyChange::AddKeywords(_) => None,
@@ -670,6 +672,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
+                | CopyChange::SetCardTypes(_)
                 | CopyChange::CreatureType(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)

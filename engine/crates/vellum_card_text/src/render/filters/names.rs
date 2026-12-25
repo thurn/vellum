@@ -5,6 +5,7 @@ use super::Kind;
 use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::render::Ctx;
+use crate::render::conditions::without_you;
 use crate::target::TargetKind;
 
 impl Ctx {
@@ -39,6 +40,16 @@ impl Ctx {
             noun.indefinite(kind)
         } else {
             format!("another {}", noun.singular(kind))
+        }
+    }
+
+    /// What a permanent met earlier in the turn: "a legendary creature", and "a Spider you
+    /// controlled" of one that was yours then, and may no longer be.
+    pub(super) fn met_earlier(&mut self, other: Filter) -> String {
+        let kind = Kind::Permanent;
+        match without_you(other) {
+            Some(yours) => format!("{} you controlled", self.noun(yours, kind).indefinite(kind)),
+            None => self.noun(other, kind).indefinite(kind),
         }
     }
 }

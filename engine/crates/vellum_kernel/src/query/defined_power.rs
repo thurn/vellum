@@ -783,7 +783,11 @@ fn depends_on_you(filter: Filter) -> bool {
         }
         // What a spell targets is read for its controller, and an Aura "you control" is one
         // of the reader's.
-        Filter::Targets { .. } | Filter::EnchantedByYou => true,
+        Filter::Targets { .. }
+        | Filter::EnchantedByYou
+        | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::DealtCombatDamageToYouThisTurn => true,
         Filter::All(fs) | Filter::AnyOf(fs) => fs.iter().any(|&f| depends_on_you(f)),
         Filter::Any
         | Filter::Types(_)

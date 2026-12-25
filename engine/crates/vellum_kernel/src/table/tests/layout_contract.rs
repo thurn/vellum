@@ -223,6 +223,7 @@ fn numbers() {
         (Memo::PhyrexianLife(1), 75),
         (Memo::WasBlocking(link), 76),
         (Memo::WasBlockedBy(link), 77),
+        (Memo::Met(PlayerSet::only(Seat::P0), 0), 78),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
