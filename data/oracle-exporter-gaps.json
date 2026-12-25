@@ -3470,5 +3470,11 @@
     "card": "Say Its Name",
     "scenario": "Say Its Name finds Altanak in the hand",
     "gap": "XMage does not ask which zones to search as one numbered choice, so the script's answer to Vellum's zone question does not drive it and Altanak stays in the hand. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Buried in the Garden",
+    "scenario": "generated 11: play a land after enchanting another land from hand",
+    "gap": "XMage asks which color of mana Buried in the Garden adds when the enchanted land is tapped for mana (six unused choices of White), and the exporter emits no choice for it."
   }
 ]
