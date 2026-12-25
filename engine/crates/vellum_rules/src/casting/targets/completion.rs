@@ -11,7 +11,7 @@
 //! Implements: none. Searches the choices the parent module's rules allow.
 
 use crate::card::{SpecIx, TargetSpec, Words};
-use crate::continuous::spell_cost::TargetPrices;
+use crate::continuous::spell_cost::{Raise, TargetPrices};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -65,7 +65,7 @@ struct Group<L: Layout> {
     members: Vec<(Target<L>, u64)>,
     size: u64,
     /// What the spell costs more, at the least, with one of them chosen.
-    raise: i64,
+    raise: Raise,
 }
 
 impl<L: Layout> Group<L> {
@@ -97,9 +97,9 @@ pub(super) struct Completions<'a, 'p, L: Layout> {
     candidates: Vec<Vec<Candidate<L>>>,
     classes: Vec<Class>,
     /// Whether the cost is payable with a raise, asked by the caller's own check.
-    payable: &'p mut dyn FnMut(i64) -> Result<bool, Full>,
+    payable: &'p mut dyn FnMut(Raise) -> Result<bool, Full>,
     /// What `payable` said of each raise it was asked.
-    asked: Vec<(i64, bool)>,
+    asked: Vec<(Raise, bool)>,
     /// What [`Completions::after`] said of a target of a class, chosen for these specs before.
     tried: Vec<(usize, Vec<usize>, bool)>,
 }
@@ -113,7 +113,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
         prices: TargetPrices<'a, L>,
         needs: Vec<Need>,
         (you, itself, x, source, words): Chooser<L>,
-        payable: &'p mut dyn FnMut(i64) -> Result<bool, Full>,
+        payable: &'p mut dyn FnMut(Raise) -> Result<bool, Full>,
     ) -> Self {
         let sets: Vec<_> = needs
             .iter()
@@ -148,7 +148,12 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
 
     /// Whether some choice is payable with nothing chosen yet.
     pub(super) fn any(&mut self) -> Result<bool, Full> {
-        self.fill(0, &mut Vec::new())
+        self.from(&mut Vec::new())
+    }
+
+    /// Whether some choice is payable after `chosen`.
+    pub(super) fn from(&mut self, chosen: &mut Vec<Target<L>>) -> Result<bool, Full> {
+        self.fill(0, chosen)
     }
 
     /// Whether some choice is payable once `target` is chosen after `chosen`.
@@ -188,7 +193,7 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
             })
     }
 
-    fn pays(&mut self, raise: i64) -> Result<bool, Full> {
+    fn pays(&mut self, raise: Raise) -> Result<bool, Full> {
         if let Some(&(_, pays)) = self.asked.iter().find(|(asked, _)| *asked == raise) {
             return Ok(pays);
         }

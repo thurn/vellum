@@ -13,6 +13,7 @@ from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
 from . import xmage_commander
 from .xmage_commander import PLAYERS
 from .xmage_automatic import AutomaticTake
+from .xmage_combat_costs import attack_costs, block_costs
 from .casting_facts import GRANTED_HARMONIZE
 from .payment_trace import mana_taps
 from .xmage_java import REPEATED, Faces, java_string
@@ -491,11 +492,6 @@ def cast_targets(
     return answers
 
 
-ATTACK_COST: re.Pattern[str] = re.compile(
-    r"can't attack you unless their controller pays", re.I
-)
-
-
 class Combat:
     def __init__(self, faces: Faces) -> None:
         self.faces = faces
@@ -507,21 +503,12 @@ class Combat:
         self.required: dict[int, dict[str, str]] = {}
         self.trampled: set[int] = set()
 
-    def attack_costs(self, export: Exporter, defender: str) -> int:
-        """How many permanents the defending player starts with that make attacking them cost
-        something, as "Creatures can't attack you unless their controller pays {2} for each
-        creature they control that's attacking you." does."""
-        seat = next(s for s in range(len(PLAYERS)) if export.player(s) == defender)
+    def attack_costs(self, export: Exporter, seat: int, planeswalker: bool) -> int:
+        """How many costs XMage asks about for a creature attacking the player in `seat`, or a
+        `planeswalker` they control."""
         players = cast(list[Json], export.setup.get("players", []))
-        if seat >= len(players):
-            return 0
-        return sum(
-            1
-            for permanent in cast(list[Json], players[seat].get("battlefield", []))
-            if ATTACK_COST.search(
-                self.faces.oracle.get(cast(str, permanent["card"]), "")
-            )
-        )
+        field = players[seat].get("battlefield", []) if seat < len(players) else []
+        return attack_costs(self.faces.oracle, cast(list[Json], field), planeswalker)
 
     def has_banding(self, card: str) -> bool:
         return bool(re.search(r"^Banding\b", self.faces.oracle.get(card, ""), re.M))
@@ -628,17 +615,17 @@ class Combat:
         export.emit(
             f"attack({export.turn(p.turn)}, {who}, {java_string(p.object_name(card))}, {defender});"
         )
-        if defender in PLAYERS:
-            # XMage asks whether to pay a cost to attack a player once for each attacker and
-            # each permanent that makes one, then pays it from the sources it chooses.
-            costs = self.attack_costs(export, defender)
-            if costs and export.payments.asks_mana_type(who):
-                raise Unsupported(
-                    "an attack cost paid from sources XMage chooses, one of which asks "
-                    "for a mana type"
-                )
-            for _ in range(costs):
-                export.emit(f"setChoice({who}, true);")
+        seats = [s for s in range(len(PLAYERS)) if export.player(s) == defender]
+        # A planeswalker is named instead, and is the other player's in a game of two.
+        seat = seats[0] if seats else int(action["player"] == 0)
+        costs = self.attack_costs(export, seat, planeswalker=not seats)
+        if costs and export.payments.asks_mana_type(who):
+            raise Unsupported(
+                "an attack cost paid from sources XMage chooses, one of which asks "
+                "for a mana type"
+            )
+        for _ in range(costs):
+            export.emit(f"setChoice({who}, true);")
 
         if any(
             later.turn == p.turn
@@ -718,6 +705,8 @@ class Combat:
             export.emit(
                 f"block({export.turn(p.turn)}, {who}, {java_string(blocker)}, {java_string(blocked)});"
             )
+        for _ in range(block_costs(self.faces.oracle, attackers)):
+            export.emit(f"setChoice({who}, true);")
         later = export.trace[export.index + 1 :]
         amount = queued_amount(self.faces, attacker, card, p, later)
         if amount is not None:

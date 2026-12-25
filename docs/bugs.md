@@ -192,6 +192,18 @@ was not found and fixed in the same session. Newest first.
   `each_card_of_a_graveyard_pays_for_one_part_on_seeded_boards`, which play such
   a cost to its end every way it can be paid.
 
+- **A modal spell could be offered a mode whose only target cost too much.**
+  While Icefall Regent taxed spells that targeted it, a "destroy target
+  creature" mode was offered to a player who could not pay the {2}, and then no
+  target was. The check of what targets cost read only spells that are not
+  modal, and tried each target of "up to two target creatures" alone, so two
+  taxed targets could be announced with the mana for one. Modes, numbers of
+  targets, X, Phyrexian payments, spliced cards and choices of costs are now
+  offered only where some legal targets leave the whole cost payable
+  (`casting::targets::costs`). Guard: `target_life.rs` in
+  `engine/crates/vellum_rules_tests/tests/all/`. No type can say that a later
+  question will have an answer.
+
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from
   red in response dealt no damage and still exiled its Equipment. The check on

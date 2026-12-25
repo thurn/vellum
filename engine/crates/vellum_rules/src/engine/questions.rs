@@ -220,6 +220,9 @@ fn decision_of<L: Layout>(
         Pending::PayingToAttack { remaining } => {
             combat::attack_cost::decision(s, t, sink, remaining)
         }
+        Pending::PayingToBlock { remaining, .. } => {
+            combat::block_cost::decision(s, t, sink, remaining)
+        }
         Pending::DeclareBlockers { blocker, .. } => combat::block_decision(s, t, blocker),
         Pending::CombatDamage {
             source, ref lethal, ..
@@ -547,6 +550,13 @@ pub(super) fn perform_machine<L: Layout>(
             let done = special::perform(s, t, &mut x.events, paying, option);
             x.events.leave();
             done
+        }
+        Pending::PayingToBlock { remaining, done } => {
+            let option = d.candidates.option(c).expect("a payment");
+            act(s, &mut x.events, d.player, None);
+            let paid = combat::block_cost::pay(s, t, &mut x.events, remaining, done, option);
+            x.events.leave();
+            paid
         }
         Pending::Exert { attacker } => {
             let yes = d.candidates.option(c) == Some(Opt::Yes);

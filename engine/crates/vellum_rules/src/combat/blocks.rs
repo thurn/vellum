@@ -3,7 +3,8 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring blockers.
 
-use super::{banding, defenders};
+use super::{banding, block_cost, defenders};
+use crate::PlayerSet;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{Event, EventKind, Sink};
@@ -21,6 +22,9 @@ use vellum_kernel::bitboard::Bitboard;
 /// With more than one defending player, each declares in turn (see CR 802.4): finishing one
 /// player's declaration opens the next one's, and only the last finishes the declaration.
 ///
+/// Any cost to block is paid first ([`block_cost`]), before the next defending player declares
+/// (see [CR 509.1d]).
+///
 /// When [`Capability::CombatRequirements`] is set, banding spreads declared blocks to other band
 /// members here (see [CR 702.22h]), after the declaration has been checked against requirements
 /// and restrictions ([CR 509.1b], [CR 509.1c]).
@@ -28,6 +32,7 @@ use vellum_kernel::bitboard::Bitboard;
 /// [CR 509.1]: https://yawgatog.com/resources/magic-rules/#R5091
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+/// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
 /// [CR 509.1i]: https://yawgatog.com/resources/magic-rules/#R5091i
 /// [CR 702.22h]: https://yawgatog.com/resources/magic-rules/#R70222h
 pub fn finish_blocks<L: Layout>(
@@ -36,6 +41,20 @@ pub fn finish_blocks<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let done = defenders::done(s);
+    if t.can(Capability::CombatRequirements) && !block_cost::pay_or_ask(s, t, sink, done)? {
+        return Ok(());
+    }
+    next_declaration(s, t, sink, done)
+}
+
+/// The rest of [`finish_blocks`], once the player whose declaration ended has paid for it, those
+/// in `done` having declared before: the next player's declaration, if any is left.
+pub(super) fn next_declaration<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    done: PlayerSet,
+) -> Result<(), Full> {
     s.settle_question();
     if s.defending_players().count() > 1 && defenders::ask_next(s, t, done) {
         return Ok(());

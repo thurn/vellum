@@ -441,6 +441,10 @@ pub enum Malformed {
     /// works on the stack, for its caster and every spell (strive's, [`crate::Ability::strive`]):
     /// its colored increase is added only to the spell's own total cost.
     Strive,
+    /// A [`crate::SpellCost::Life`] of no life, outside a static ability, or for spells whose
+    /// filter accepts one with no target ([`Filter::needs_a_target`](crate::Filter)): the life
+    /// is checked as targets are chosen.
+    TargetLife,
     /// A [`crate::SpellCost::LessMana`] with an {X}, hybrid or Phyrexian symbol, whose choice
     /// as the reduction applies (see CR 118.7e) no player is asked.
     ReductionSymbols,

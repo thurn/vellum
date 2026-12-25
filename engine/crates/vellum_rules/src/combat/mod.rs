@@ -31,6 +31,7 @@ pub(crate) mod attacks_others;
 pub(crate) mod attacks_player;
 mod banding;
 pub(crate) mod battles;
+pub(crate) mod block_cost;
 mod blocks;
 pub mod damage;
 pub(super) mod defenders;
@@ -50,7 +51,8 @@ pub(crate) use assignment::{division_decision, exact_decision, settle_damage, se
 use blocks::blocks_declared;
 pub use blocks::finish_blocks;
 pub use defenders::blocking_player;
-pub(crate) use departed::{pass_over, settle_attack, settle_blocks, settle_choice, settle_payment};
+pub(crate) use departed::{pass_over, settle_attack, settle_block_payment, settle_blocks};
+pub(crate) use departed::{settle_choice, settle_payment};
 use finish::finish_attack;
 pub(crate) use prune::prune;
 pub use unattackable::cant_be_attacked;

@@ -73,6 +73,7 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::ArrangePiles { group } => (21_isize, group).hash(state),
             Self::ManaType(choice) => (22_isize, choice).hash(state),
             Self::PayingToAttack { remaining } => (23_isize, remaining).hash(state),
+            Self::PayingToBlock { remaining, done } => (35_isize, remaining, done).hash(state),
             Self::ManaPrice {
                 slot,
                 ability,

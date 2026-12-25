@@ -1,6 +1,6 @@
-//! The combat requirements, restrictions and costs to attack a game's cards may say, and the
-//! shapes of them the combat declarations can check (see [CR 508.1c], see [CR 508.1d], see
-//! [CR 509.1b], see [CR 509.1c]).
+//! The combat requirements, restrictions, and costs to attack and to block, a game's cards may
+//! say, and the shapes of them the combat declarations can check (see [CR 508.1c], see
+//! [CR 508.1d], see [CR 509.1b], see [CR 509.1c]).
 //!
 //! [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
@@ -102,7 +102,17 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             Ok(RuleKind::CombatLimit)
         }
-        Governed::AttackCost(_) => for_controller(rule, RuleKind::AttackCost),
+        Governed::AttackCost(_) | Governed::AttackCostWithPlaneswalkers(_) => {
+            for_controller(rule, RuleKind::AttackCost)
+        }
+        // Generic mana alone: no symbol of it could be paid with life ([`Governed::LifeForMana`]),
+        // which the payment for blockers doesn't ask.
+        Governed::BlockCost(cost)
+            if matches!(rule.players, Players::EachPlayer)
+                && cost == vellum_card::ManaCost::generic(cost.generic) =>
+        {
+            Ok(RuleKind::BlockCost)
+        }
         // Of a blocker and an attacker an effect names as it resolves, never of a static
         // ability's ([`super::number`]).
         Governed::BlocksIfAble { .. } => for_controller(rule, RuleKind::BlocksIfAble),
@@ -119,13 +129,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         } if filter.needs_a_resolution() || filter.reads_source_power() => Err(Unchecked::Filter),
         Governed::AssignsCombatDamage { .. } => for_controller(rule, RuleKind::AssignsCombatDamage),
         // About other creatures than a check finds it on, a restriction on nothing, or a
-        // limit for some players only.
+        // limit or a cost to block for some players only.
         Governed::MustBlock(_)
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksOthersIfAble(_)
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
+        | Governed::BlockCost(_)
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }
         | Governed::EnterFromZone { .. }

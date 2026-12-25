@@ -7,14 +7,16 @@
 //!
 //! Implements: none. Reference enumeration for the declaration of blockers.
 
+use super::super::payment::reference_payment;
 use super::MAX_CREATURES_PER_SIDE;
-use crate::card::{Keywords, Types};
+use crate::card::{Keywords, ManaCost, Types};
 use crate::combat;
 use crate::continuous::combat_rules::{
-    blocker_bounds, blocks_only_allows, combat_rules_for, combat_rules_on,
+    add_checked, block_cost, blocker_bounds, blocks_only_allows, combat_rules_for, combat_rules_on,
 };
 use crate::continuous::rule_change;
 use crate::layout::Layout;
+use crate::mana::Paying;
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
@@ -47,6 +49,11 @@ pub(super) struct BlockEnv<L: Layout> {
     pub(super) attackers: Vec<RefAttacker<L>>,
     pub(super) blockers: Vec<RefBlocker<L>>,
     limit: usize,
+    /// The most creatures the player can pay to block with, `usize::MAX` while blocking costs
+    /// nothing (see [CR 509.1d]).
+    ///
+    /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+    paid_for: usize,
 }
 
 impl<L: Layout> BlockEnv<L> {
@@ -110,6 +117,22 @@ impl<L: Layout> BlockEnv<L> {
             })
             .min()
             .unwrap_or(u8::MAX) as usize;
+
+        let per = block_cost(s, t, defender).ok()?;
+        let paid_for = if per.is_zero() {
+            usize::MAX
+        } else {
+            let (mut most, mut total) = (0, ManaCost::NONE);
+            while most <= MAX_CREATURES_PER_SIDE {
+                total = add_checked(total, per).ok()?;
+                let nothing = crate::bitboard::Bitboard::EMPTY;
+                if !reference_payment(s, t, defender, total, Paying::NOTHING, nothing, &[])? {
+                    break;
+                }
+                most += 1;
+            }
+            most
+        };
 
         let mut blockers = Vec::new();
         let mut total_defending_creatures = 0usize;
@@ -196,6 +219,7 @@ impl<L: Layout> BlockEnv<L> {
             attackers,
             blockers,
             limit,
+            paid_for,
         })
     }
 
@@ -249,9 +273,12 @@ impl<L: Layout> BlockEnv<L> {
                 }
             }
         }
-        if total_blockers > self.limit || (total_blockers == 1 && sole_alone) {
+        if total_blockers > self.limit.min(self.paid_for) || (total_blockers == 1 && sole_alone) {
             return;
         }
+        // "That player is not required to pay that cost" (see CR 509.1c), so while blocking
+        // costs something no requirement counts.
+        let required = self.paid_for == usize::MAX;
         let mut obeyed = 0usize;
         for (b, mask) in self.blockers.iter().zip(current) {
             if b.already_blocking || *mask != 0 {
@@ -274,6 +301,9 @@ impl<L: Layout> BlockEnv<L> {
             if count >= 1 {
                 obeyed += atk.mbb;
             }
+        }
+        if !required {
+            obeyed = 0;
         }
         match *best {
             None => {

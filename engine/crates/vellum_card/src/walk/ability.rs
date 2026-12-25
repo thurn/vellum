@@ -533,6 +533,8 @@ impl crate::RuleChange {
             | Governed::Goaded
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
+            | Governed::AttackCostWithPlaneswalkers(_)
+            | Governed::BlockCost(_)
             | Governed::MaximumHandSize(crate::HandSize::Plus(_) | crate::HandSize::Set(_))
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_) => {}

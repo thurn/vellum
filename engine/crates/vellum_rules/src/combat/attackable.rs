@@ -186,6 +186,15 @@ pub(super) fn may_join<L: Layout>(
         .is_none_or(|target| !bars(s, barred, target))
 }
 
+/// What the creature in `slot` may attack, whatever that costs.
+pub(super) fn targets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    targets_of(s, t, barred(s, t, slot))
+}
+
 /// What a creature that `barred` describes may attack.
 fn targets_of<L: Layout>(
     s: &State<L>,
@@ -198,8 +207,9 @@ fn targets_of<L: Layout>(
 }
 
 /// Whether the creature in `slot` is barred from some player and owes a cost to attack each
-/// target it has left. With one defending player it never does: at most a battle, which costs
-/// nothing to attack, is left to a creature barred from that player.
+/// target it has left, a planeswalker that a cost names among them. With one defending player it
+/// never does: at most a battle, which costs nothing to attack, is left to a creature barred from
+/// that player.
 pub(super) fn always_pays<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -213,10 +223,8 @@ pub(super) fn always_pays<L: Layout>(
         return Ok(false);
     }
     for &opt in targets_of::<L>(s, t, barred)?.as_slice() {
-        let Opt::AttackPlayer(player) = opt else {
-            return Ok(false);
-        };
-        if combat_rules::attack_cost(s, t, player)?.is_zero() {
+        let target = attack_cost::target_of(s, opt);
+        if combat_rules::attack_cost_of(s, t, target)?.is_zero() {
             return Ok(false);
         }
     }
@@ -224,11 +232,11 @@ pub(super) fn always_pays<L: Layout>(
 }
 
 /// Whether the active player can pay for the creature in `slot`, one that [`always_pays`], to
-/// attack some player it may, with the creatures attacking already.
+/// attack some target it may, with the creatures attacking already.
 #[cold]
 #[inline(never)]
 pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<bool, Full> {
     let mut targets = targets_of::<L>(s, t, barred(s, t, slot))?;
-    attack_cost::keep_players_payable_for(s, t, slot, &mut targets)?;
+    attack_cost::keep_targets_payable_for(s, t, slot, &mut targets)?;
     Ok(!targets.as_slice().is_empty())
 }

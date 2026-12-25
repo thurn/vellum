@@ -163,6 +163,13 @@ pub enum RuleKind {
     ///
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     AttackCost,
+    /// Creatures can't block unless their controller, one of the players this applies to, pays a
+    /// cost for each (see [CR 509.1d]): "If any of the chosen creatures require paying costs to
+    /// block, the defending player determines the total cost to block." A rule of every player,
+    /// kept with the other players' rules.
+    ///
+    /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+    BlockCost,
     /// Each attacker assigned to this blocker must pass its filter (see [CR 509.1b]).
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b

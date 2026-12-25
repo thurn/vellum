@@ -141,7 +141,7 @@ fn take_back<L: Layout>(
 ) -> Result<(), Full> {
     let place = s.stack().len() - 1;
     match c.kind {
-        CastKind::Spell { .. } => {
+        CastKind::Spell(_) => {
             let spell = top(s).spell().and_then(|spell| s.spell(spell));
             let spell = spell.expect("the spell being cast");
             super::unstack(s, t, sink, spell, c.from)?;

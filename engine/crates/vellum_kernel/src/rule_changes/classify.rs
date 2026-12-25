@@ -402,7 +402,9 @@ impl RuleKind {
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::CombatLimit { .. }
-                | Governed::AttackCost(_),
+                | Governed::AttackCost(_)
+                | Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::BlockCost(_),
                 _,
             ) => of_combat(rule),
             (

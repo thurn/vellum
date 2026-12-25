@@ -3082,5 +3082,11 @@
     "card": "Cursed Wombat",
     "scenario": "Cursed Wombat's once-each-turn limit is kept for each permanent",
     "gap": "XMage's test player stops after it casts Faithful Watchdog and runs none of the commands that follow, so the script cannot resolve the trigger that the Watchdog gets as it enters."
+  },
+  {
+    "oracle": "forge",
+    "card": "Archangel of Tithes",
+    "scenario": "Gold Myr taps to pay for its own block",
+    "gap": "The harness pays Forge's costs to block through its AI, which never taps the card a cost is paid for, so Gold Myr can't pay for its own block. XMage plays the scenario."
   }
 ]

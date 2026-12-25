@@ -4,214 +4,19 @@
 //! reference (`crate::facade::reference::verify_all_paths`) on seeded boards.
 
 use super::Game;
-use crate::facade::card::{
-    Ability, CardDef, Cost, CostPart, Face, Keywords, ManaColor, ManaCost, ManaSet, Objects,
-    Players, RuleChange, Types,
-};
+use crate::facade::card::{Keywords, ManaCost, Types};
 use crate::facade::profile::{Breakpoint, Payment};
 use crate::facade::reference::verify_all_paths;
 use crate::facade::state::{AttackTarget, Pending};
 use crate::facade::{
-    Candidates, CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Opt, Profile,
-    Replay, Step, TurnStep, apply, next,
+    Candidates, Choice, Decision, DecisionKind, Decklist, GameTable, Opt, Profile, Replay, Step,
+    TurnStep, apply, next,
 };
-use vellum_card::{Filter, Governed, When};
 use vellum_kernel::format::Format;
 
-static ATTACK_COST: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::AttackCost(ManaCost::generic(2)),
-    when: When::AsUsual,
-};
-/// "Creatures can't attack you unless their controller pays {U} for each of those creatures."
-static BLUE_ATTACK_COST: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::AttackCost(ManaCost::new(0, [0, 1, 0, 0, 0, 0])),
-    when: When::AsUsual,
-};
-/// "For each {U} in a cost, you may pay 2 life rather than pay that mana."
-static LIFE_FOR_BLUE: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::LifeForMana(ManaColor::Blue),
-    when: When::AsUsual,
-};
-static MUST_ATTACK: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::MustAttack(Objects::This),
-    when: When::AsUsual,
-};
-static ALONE: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::Alone {
-        attack: true,
-        block: true,
-        creatures: Objects::This,
-    },
-    when: When::AsUsual,
-};
+mod cards;
 
-/// Blue mana, which the lands and the mana creatures make.
-const BLUE: ManaSet = ManaSet {
-    colors: 1 << 1,
-    amount: 1,
-};
-/// Red mana, which the second kind of land makes.
-const RED: ManaSet = ManaSet {
-    colors: 1 << 3,
-    amount: 1,
-};
-
-macro_rules! card {
-    ($ident:ident, $name:literal, $types:expr, $pt:expr, $keywords:expr, $abilities:expr) => {
-        static $ident: CardDef = CardDef {
-            name: $name,
-            shape: vellum_card::definition::Shape::Single,
-            faces: &[Face {
-                types: $types,
-                power: $pt,
-                toughness: $pt,
-                keywords: $keywords,
-                abilities: $abilities,
-                has_mana_cost: true,
-                ..Face::EMPTY
-            }],
-            tokens: &[],
-        };
-    };
-}
-
-card!(
-    TOLL,
-    "Toll",
-    Types::ENCHANTMENT,
-    None,
-    Keywords::NONE,
-    &[Ability::rule_change(&ATTACK_COST)]
-);
-card!(
-    MOAT,
-    "Moat Toll",
-    Types::ENCHANTMENT,
-    None,
-    Keywords::NONE,
-    &[Ability::rule_change(&BLUE_ATTACK_COST)]
-);
-card!(
-    PACT,
-    "Pact",
-    Types::ENCHANTMENT,
-    None,
-    Keywords::NONE,
-    &[Ability::rule_change(&LIFE_FOR_BLUE)]
-);
-card!(
-    ISLE,
-    "Isle",
-    Types::LAND,
-    None,
-    Keywords::NONE,
-    &[Ability::tap_for_mana(BLUE)]
-);
-card!(
-    PEAK,
-    "Peak",
-    Types::LAND,
-    None,
-    Keywords::NONE,
-    &[Ability::tap_for_mana(RED)]
-);
-card!(
-    PLAIN,
-    "Plain",
-    Types::CREATURE,
-    Some(2),
-    Keywords::NONE,
-    &[]
-);
-card!(
-    DORK,
-    "Dork",
-    Types::CREATURE,
-    Some(1),
-    Keywords::NONE,
-    &[Ability::tap_for_mana(BLUE)]
-);
-card!(
-    DRIVEN,
-    "Driven",
-    Types::CREATURE,
-    Some(1),
-    Keywords::NONE,
-    &[
-        Ability::tap_for_mana(BLUE),
-        Ability::rule_change(&MUST_ATTACK)
-    ]
-);
-card!(
-    WATCHER,
-    "Watcher",
-    Types::CREATURE,
-    Some(1),
-    Keywords::VIGILANCE,
-    &[Ability::tap_for_mana(BLUE)]
-);
-card!(
-    RECKLESS,
-    "Reckless",
-    Types::CREATURE,
-    Some(2),
-    Keywords::NONE,
-    &[Ability::rule_change(&MUST_ATTACK)]
-);
-card!(
-    SHY,
-    "Shy",
-    Types::CREATURE,
-    Some(2),
-    Keywords::NONE,
-    &[Ability::rule_change(&ALONE)]
-);
-
-card!(
-    BANDER,
-    "Bander",
-    Types::CREATURE,
-    Some(1),
-    Keywords::BANDING,
-    &[]
-);
-
-static WALKER: CardDef = CardDef {
-    name: "Walker",
-    shape: vellum_card::definition::Shape::Single,
-    faces: &[Face {
-        types: Types::PLANESWALKER,
-        loyalty: Some(3),
-        has_mana_cost: true,
-        ..Face::EMPTY
-    }],
-    tokens: &[],
-};
-
-// "Sacrifice an artifact: Add {C}{C}.", an outlet: a mana ability whose cost is another
-// permanent the player chooses.
-card!(
-    FORGE,
-    "Forge",
-    Types::ARTIFACT,
-    None,
-    Keywords::NONE,
-    &[Ability::mana(
-        Cost::of_parts(&[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))]),
-        ManaSet::of(ManaColor::Colorless, 2),
-    )]
-);
-card!(BAUBLE, "Bauble", Types::ARTIFACT, None, Keywords::NONE, &[]);
-
-static CARDS: CardTable = CardTable::new(&[
-    &TOLL, &ISLE, &PEAK, &PLAIN, &DORK, &WATCHER, &RECKLESS, &SHY, &WALKER, &FORGE, &BAUBLE,
-    &BANDER, &DRIVEN, &MOAT, &PACT,
-]);
+use cards::CARDS;
 
 const DECK: &Decklist = &[
     (2, "Toll"),
@@ -430,6 +235,37 @@ fn a_creature_can_join_a_band_attacking_the_player_only_if_both_attacks_are_paya
     }
 }
 
+/// With {3} to attack the player and {1} to attack their planeswalker, three lands pay for a
+/// creature that can't attack alone and another only if both attack the planeswalker, so the
+/// first one isn't offered the player: Done and the other creature would then both be illegal.
+#[test]
+fn a_creature_that_needs_company_keeps_a_target_that_leaves_mana_for_it() {
+    let deck: &Decklist = &[
+        (1, "Shy"),
+        (1, "Plain"),
+        (8, "Isle"),
+        (1, "Toll"),
+        (1, "Gate"),
+        (1, "Walker"),
+    ];
+    let mut g = game_of(deck, 4);
+    let shy = g.put(g.attacker, "Shy");
+    let plain = g.put(g.attacker, "Plain");
+    for _ in 0..3 {
+        g.put(g.attacker, "Isle");
+    }
+    for name in ["Toll", "Gate", "Walker"] {
+        g.put(g.defender(), name);
+    }
+    let d = to_attackers(&mut g);
+    choose(&mut g, &d, Opt::attack(shy));
+    // The planeswalker is the one target, applied without asking, and then the declaration
+    // needs the other creature.
+    g.finish_combat();
+    assert!(tapped(&g, shy) && tapped(&g, plain));
+    assert_eq!(g.life(g.defender()), 20);
+}
+
 fn pick_large(
     s: &mut crate::facade::State<crate::facade::Large>,
     t: &GameTable,
@@ -626,7 +462,13 @@ fn no_attacker_is_offered_whose_cost_cannot_be_paid_on_200_seeded_boards() {
     let mut declared = 0;
     for seed in 0..200u64 {
         let mut rng = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(1);
-        let mut g = game(seed);
+        // Half the boards may also have a cost that names planeswalkers.
+        let gates = seed % 2 == 1;
+        let mut g = if gates {
+            game_of(&[DECK, &[(2, "Gate")]].concat(), seed)
+        } else {
+            game(seed)
+        };
         let (active, defender) = (g.attacker, g.defender());
         let mut counts = [0usize; CREATURES.len()];
         for _ in 0..=next_rng(&mut rng) % 4 {
@@ -645,6 +487,11 @@ fn no_attacker_is_offered_whose_cost_cannot_be_paid_on_200_seeded_boards() {
         }
         if next_rng(&mut rng).is_multiple_of(3) {
             g.put(defender, "Walker");
+        }
+        if gates {
+            for _ in 0..next_rng(&mut rng) % 3 {
+                g.put(defender, "Gate");
+            }
         }
         // A board with one pick asks nothing: Done for a lone creature that can't attack alone
         // or has no mana for the cost, or the one creature that must attack a planeswalker.
@@ -709,20 +556,24 @@ fn no_attacker_is_offered_whose_cost_cannot_be_paid_on_200_seeded_boards() {
     );
 }
 
-/// Every creature attacking the player was paid for: {2} a Toll each, from mana that no
-/// attacker without vigilance made.
+/// Every creature attacking at a cost was paid for: {2} a Toll for each that attacks the player,
+/// and {1} a Gate for each that attacks the player or a planeswalker, from mana that no attacker
+/// without vigilance made.
 fn assert_paid_for(g: &Game, active: crate::facade::ids::Seat, seed: u64) {
-    let tolls =
-        g.s.battlefield()
-            .iter()
-            .filter(|&&slot| g.s.definition_name(&g.t, slot) == "Toll");
-    let paying = g.s.battlefield().iter().filter(|&&slot| {
-        matches!(
-            g.s.object(slot).attack_target(),
-            Some(AttackTarget::Player(_))
-        )
-    });
-    let owed = 2 * tolls.count() * paying.count();
+    let named = |name| {
+        (g.s.battlefield().iter())
+            .filter(|&&slot| g.s.definition_name(&g.t, slot) == name)
+            .count()
+    };
+    let target = |&&slot: &&crate::facade::ids::Slot| g.s.object(slot).attack_target();
+    let attacked = (g.s.battlefield().iter()).filter_map(|slot| target(&slot));
+    let owed: usize = attacked
+        .map(|target| match target {
+            AttackTarget::Player(_) => 2 * named("Toll") + named("Gate"),
+            AttackTarget::Planeswalker(_) => named("Gate"),
+            AttackTarget::Battle(_) | AttackTarget::Removed => 0,
+        })
+        .sum();
     let spent = g.s.battlefield().iter().filter(|&&slot| {
         let d = g.s.derived(slot);
         d.controller == active

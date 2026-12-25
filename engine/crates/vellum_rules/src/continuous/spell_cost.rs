@@ -32,7 +32,7 @@ use chosen::has_chosen_value;
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
 use own::own_changes;
 use raises::targeted;
-pub(crate) use raises::{TargetPrices, targets_only_raise};
+pub(crate) use raises::{Raise, TargetPrices, targets_only_raise};
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
@@ -308,12 +308,28 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::Less(_)
                     | SpellCost::AtLeast(_)
                     | SpellCost::LessMana(_)
-                    | SpellCost::PerExtraTarget(_) => 0,
+                    | SpellCost::PerExtraTarget(_)
+                    | SpellCost::Life(_) => 0,
                 };
                 changes.add(change, by);
             }
         }
         Ok(changes.apply(cost))
+    }
+}
+
+/// Whether `change` takes mana off a cost, rather than adding to what the spell takes.
+fn is_reduction(change: SpellCost) -> bool {
+    match change {
+        SpellCost::Less(_)
+        | SpellCost::LessBy(_)
+        | SpellCost::LessMana(_)
+        | SpellCost::LessManaForEach(_) => true,
+        SpellCost::More(_)
+        | SpellCost::MoreBy(_)
+        | SpellCost::AtLeast(_)
+        | SpellCost::PerExtraTarget(_)
+        | SpellCost::Life(_) => false,
     }
 }
 
@@ -343,15 +359,10 @@ fn last_drop_in_filter(
             };
             let drops = |x: &u64| {
                 let (before, after) = (accepts(whole, face, x - 1), accepts(whole, face, *x));
-                match change {
-                    SpellCost::Less(_)
-                    | SpellCost::LessBy(_)
-                    | SpellCost::LessMana(_)
-                    | SpellCost::LessManaForEach(_) => !before && after,
-                    SpellCost::More(_)
-                    | SpellCost::MoreBy(_)
-                    | SpellCost::AtLeast(_)
-                    | SpellCost::PerExtraTarget(_) => before && !after,
+                if is_reduction(change) {
+                    !before && after
+                } else {
+                    before && !after
                 }
             };
             (changes.iter())
@@ -485,7 +496,8 @@ fn count_of<L: Layout>(
         | SpellCost::Less(_)
         | SpellCost::AtLeast(_)
         | SpellCost::LessMana(_)
-        | SpellCost::PerExtraTarget(_) => Ok(0),
+        | SpellCost::PerExtraTarget(_)
+        | SpellCost::Life(_) => Ok(0),
     }
 }
 

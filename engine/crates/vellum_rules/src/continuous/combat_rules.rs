@@ -19,7 +19,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{RuleKind, Rules, State};
+use crate::state::{AttackTarget, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 pub use blocked_by::blocker_bounds;
 pub(crate) use blocked_by::refuses_blocker;
@@ -263,9 +263,9 @@ pub(crate) fn blocks_only_allows<L: Layout>(
         })
 }
 
-/// The combat rules in force for `player` ([`RuleKind::CombatLimit`] and
-/// [`RuleKind::AttackCost`]): how many creatures may attack or block each combat, and what
-/// attacking `player` costs (see [CR 508.1c], see [CR 508.1h]): "If any of the chosen creatures
+/// The combat rules in force for `player` ([`RuleKind::CombatLimit`], [`RuleKind::AttackCost`]
+/// and [`RuleKind::BlockCost`]): how many creatures may attack or block each combat, what
+/// blocking costs and what attacking `player` costs (see [CR 508.1c], see [CR 508.1h]): "If any of the chosen creatures
 /// require paying costs to attack, or if any optional costs to attack were chosen, the active
 /// player determines the total cost to attack." They are kept current with the other rules
 /// for players ([`State::rules_for`]). One test in a game whose cards have no combat rule.
@@ -286,7 +286,8 @@ pub fn combat_rules_for<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) ->
 fn combat_player_rules<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Rules {
     let kinds = t
         .rules_of(RuleKind::CombatLimit)
-        .union(t.rules_of(RuleKind::AttackCost));
+        .union(t.rules_of(RuleKind::AttackCost))
+        .union(t.rules_of(RuleKind::BlockCost));
     s.rules_for(player).common(kinds)
 }
 
@@ -311,12 +312,80 @@ pub(crate) fn attack_cost<L: Layout>(
     if in_force.is_empty() {
         return Ok(ManaCost::NONE);
     }
-    attack_cost_of_makers(s, t, defending, in_force)
+    attack_cost_of_makers(s, t, defending, in_force, false)
+}
+
+/// Whether some card of the game makes attacking a planeswalker cost something
+/// ([`Governed::AttackCostWithPlaneswalkers`]).
+#[inline]
+pub(crate) fn planeswalkers_may_cost(t: &GameTable) -> bool {
+    t.rules_of(RuleKind::AttackCost)
+        .iter()
+        .any(|id| matches!(t.rule(id).what, Governed::AttackCostWithPlaneswalkers(_)))
+}
+
+/// What one creature attacking a planeswalker that `defending` controls costs its controller:
+/// the sum of the costs that name planeswalkers too, as "Creatures can't attack you or
+/// planeswalkers you control unless their controller pays {1} for each of those creatures."
+/// does. Each of them is also part of what attacking `defending` costs ([`attack_cost`]), so
+/// attacking the planeswalker never costs more.
+pub(crate) fn planeswalker_attack_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    defending: Seat,
+) -> Result<ManaCost, Full> {
+    if !planeswalkers_may_cost(t) {
+        return Ok(ManaCost::NONE);
+    }
+    let in_force = combat_rules_for(s, t, defending).common(t.rules_of(RuleKind::AttackCost));
+    attack_cost_of_makers(s, t, defending, in_force, true)
+}
+
+/// What one creature attacking `target` costs its controller: a battle nothing, and neither does
+/// what has left the battlefield.
+pub(crate) fn attack_cost_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    target: AttackTarget<L>,
+) -> Result<ManaCost, Full> {
+    match target {
+        AttackTarget::Player(player) => attack_cost(s, t, player),
+        AttackTarget::Planeswalker(slot) => planeswalker_attack_cost(s, t, s.controller(slot)),
+        AttackTarget::Battle(_) | AttackTarget::Removed => Ok(ManaCost::NONE),
+    }
+}
+
+/// What one creature blocking costs `player` ([`RuleKind::BlockCost`]), as "As long as this
+/// creature is attacking, creatures can't block unless their controller pays {1} for each of
+/// those creatures." says: the sum over every permanent that makes such a change now, whoever
+/// controls it, so two of them cost {2} a creature (see [CR 509.1d]): "If any of the chosen
+/// creatures require paying costs to block, the defending player determines the total cost to
+/// block." Zero, after one test, in a game whose cards have no combat rule. [`Full`] if the sum
+/// has more of a symbol than a cost holds.
+///
+/// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+#[inline]
+pub(crate) fn block_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Result<ManaCost, Full> {
+    let in_force = combat_rules_for(s, t, player).common(t.rules_of(RuleKind::BlockCost));
+    if in_force.is_empty() {
+        return Ok(ManaCost::NONE);
+    }
+    cost_of_makers(s, t, in_force, |_, what| {
+        let Governed::BlockCost(cost) = what else {
+            unreachable!("a rule change of the kind that makes blocking cost mana");
+        };
+        cost
+    })
 }
 
 /// [`attack_cost`] while a cost to attack `defending` is in force: the permanents that make
 /// one of `in_force` for them, each counted once for each such rule it makes. A rule change
-/// is numbered once for the game, so the permanents are counted, not the rules.
+/// is numbered once for the game, so the permanents are counted, not the rules. With
+/// `planeswalkers`, only the costs that attacking a planeswalker of `defending` has.
 #[cold]
 #[inline(never)]
 fn attack_cost_of_makers<L: Layout>(
@@ -324,19 +393,40 @@ fn attack_cost_of_makers<L: Layout>(
     t: &GameTable,
     defending: Seat,
     in_force: Rules,
+    planeswalkers: bool,
+) -> Result<ManaCost, Full> {
+    cost_of_makers(s, t, in_force, |controller, what| {
+        // The card table accepts attack costs only for the controller of the ability.
+        if controller != defending {
+            ManaCost::NONE
+        } else if let Governed::AttackCostWithPlaneswalkers(cost) = what {
+            cost
+        } else if let Governed::AttackCost(cost) = what
+            && !planeswalkers
+        {
+            cost
+        } else {
+            ManaCost::NONE
+        }
+    })
+}
+
+/// The sum, over each permanent that makes one of `in_force` now, of what `cost` says that rule
+/// change adds for the permanent's controller.
+fn cost_of_makers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    in_force: Rules,
+    cost: impl Fn(Seat, Governed) -> ManaCost,
 ) -> Result<ManaCost, Full> {
     let lost = s.any_abilities_lost();
     let mut total = ManaCost::NONE;
     for (maker, d) in s.permanents_with_derived() {
-        // The card table accepts attack costs only for the controller of the ability.
-        if d.controller != defending {
-            continue;
-        }
         for id in object_rules(s, t, maker).common(in_force).iter() {
-            let rule = t.rule(id);
-            let Governed::AttackCost(cost) = rule.what else {
-                unreachable!("a rule change of the kind that makes attacking cost mana");
-            };
+            let cost = cost(d.controller, t.rule(id).what);
+            if cost.is_zero() {
+                continue;
+            }
             if (!lost || maker_of(s, t, maker, id).is_some())
                 && own_condition_holds(s, t, maker, id)
             {

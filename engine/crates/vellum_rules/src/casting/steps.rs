@@ -14,7 +14,9 @@ use crate::layout::{Layout, Number as _, UnsignedNumber as _};
 use crate::mana;
 use crate::profile::Payment;
 use crate::replacement::event::{self, Event, EventKind, Reason, Sink};
-use crate::state::{CastKind, CastStep, Casting, Pending, StackEntry, StackItem, State, Zone};
+use crate::state::{
+    CastKind, CastStep, Casting, Pending, SpellCast, StackEntry, StackItem, State, Zone,
+};
 use crate::table::{Capability, GameTable};
 
 use super::costs::{spent_by_entry, total_cost, x_range_start};
@@ -199,10 +201,7 @@ pub(crate) fn begin_cast<L: Layout>(
     let free = resolving.is_some_and(|offered| offered.terms.free)
         || permission.is_some_and(|p| p.terms.waives_mana_cost())
         || costs.is_free();
-    let kind = CastKind::Spell {
-        free,
-        resolving: resolving.is_some(),
-    };
+    let kind = CastKind::Spell(SpellCast::new(free, resolving.is_some()));
     let mut c = Casting {
         from,
         ..Casting::new(player, kind, announcing(s, t, free))
@@ -416,6 +415,9 @@ pub(super) fn finish_announcing<L: Layout>(
         if c.kind == CastKind::Activation && t.can(Capability::AbilityCostReduction) {
             super::costs::lock_aimed_reduction(s, t, &mut c)?;
         }
+        if super::targets::costs::priced(t) {
+            c.target_life = super::targets::costs::life_added(s, t, &c)?;
+        }
         return begin_payment(s, t, sink, c);
     }
     let event = ability_event(top(s));
@@ -552,7 +554,7 @@ pub(super) fn after_mana<L: Layout>(
     c: Casting<L>,
 ) -> Result<(), Full> {
     match c.kind {
-        CastKind::Spell { .. } => parts::pay(s, t, sink, c, 0),
+        CastKind::Spell(_) => parts::pay(s, t, sink, c, 0),
         CastKind::Activation if parts::mana_before_parts(s, t) => parts::pay(s, t, sink, c, 0),
         CastKind::Activation => {
             parts::pay_removing_source(s, t, sink)?;

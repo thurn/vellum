@@ -79,6 +79,8 @@ impl Governed {
             | Governed::Goaded
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
+            | Governed::AttackCostWithPlaneswalkers(_)
+            | Governed::BlockCost(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_)

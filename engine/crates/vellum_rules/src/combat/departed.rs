@@ -10,7 +10,7 @@
 //! [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
 
 use super::attack_cost::attacking;
-use super::{attack_choices, attack_decision, block_decision, blocks_declared};
+use super::{attack_choices, attack_decision, block_cost, block_decision, blocks_declared};
 use super::{blocking_player, can_declare_attackers, defenders};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -182,6 +182,34 @@ pub(crate) fn settle_payment<L: Layout>(
     } else if crate::engine::decision(s, t, sink)?.is_empty() {
         withdraw(s, attacking(s));
         s.settle_question();
+    }
+    Ok(())
+}
+
+/// Goes on with paying the cost to block, `done` being the defending players who declared before
+/// the one paying. The total was locked in, so one who can still pay goes on. One who left pays
+/// nothing, and the next player declares. One who can no longer pay makes the declaration again
+/// (see CR 509.1). With no attacker left there is nothing to block, and nothing more is paid.
+pub(crate) fn settle_block_payment<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    remaining: vellum_card::ManaCost<L::Mana>,
+    done: PlayerSet,
+    payer_left: bool,
+) -> Result<(), Full> {
+    if payer_left {
+        return settle_blocks(s, t, sink, None, done);
+    }
+    if attacking(s).is_empty() {
+        return super::blocks::next_declaration(s, t, sink, done);
+    }
+    let Some(player) = blocking_player(s) else {
+        return blocks_declared(s, t, sink);
+    };
+    if block_cost::decision(s, t, sink, remaining)?.is_empty() {
+        withdraw_blocks(s, player);
+        return settle_blocks(s, t, sink, None, done);
     }
     Ok(())
 }

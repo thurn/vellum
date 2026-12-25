@@ -17,6 +17,7 @@ mod evidence_strive;
 mod less_for_each;
 mod mana_spent;
 mod taken;
+mod target_life;
 mod unless_tap;
 mod waterbend;
 pub use convoke::{CONVOKE, CONVOKED, DELVE_AND_CONVOKE};
@@ -625,6 +626,7 @@ pub const LESS_BY_ITS_OWN_TARGET: &[Scenario] = &[
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::THIRST_FOR_DISCOVERY, SCENARIOS),
+    (target_life::TERROR, target_life::LIFE_FOR_TARGETS),
     (less_for_each::ELUGE, less_for_each::FIRST_SPELL),
     (names::THRILL_OF_POSSIBILITY, DISCARD_TO_CAST),
     (names::VILLAGE_RITES, SACRIFICE_TO_CAST),

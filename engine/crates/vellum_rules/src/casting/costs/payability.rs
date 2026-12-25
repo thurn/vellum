@@ -16,6 +16,7 @@ use super::super::color_for_life;
 use super::super::convoke;
 use super::super::mana_payment::PermanentCost;
 use super::super::owed;
+use super::super::target_life;
 use super::spent_by_entry;
 
 /// What the payability of a cost for the entry being cast reads, found once for the many
@@ -46,7 +47,7 @@ impl<L: Layout> Payability<L> {
     }
 
     /// Whether the player casting `c` can pay `cost`, counting the creatures and artifacts
-    /// convoke and improvise may tap.
+    /// convoke and improvise may tap, and the life its targets add ([`target_life`]).
     #[inline]
     pub(in crate::casting) fn covers(
         &self,
@@ -65,6 +66,9 @@ impl<L: Layout> Payability<L> {
             if cost.phyrexian() > 0 {
                 return self.covers_paying_life(s, t, c, entry, cost);
             }
+        }
+        if !target_life::covers(s, t, entry, c, 0) {
+            return Ok(false);
         }
         if super::super::parts::forbids_mana(t, entry) {
             return convoke::entry_pays(s, t, c, entry, cost);
@@ -103,7 +107,7 @@ impl<L: Layout> Payability<L> {
             if let Some(spell) = entry.spell() {
                 paid = super::with_any_mana(s, t, spell, paid)?;
             }
-            if self.covers(s, t, c, entry, paid)? {
+            if target_life::covers(s, t, entry, c, 2 * life) && self.covers(s, t, c, entry, paid)? {
                 return Ok(true);
             }
         }

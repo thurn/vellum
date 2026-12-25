@@ -15,7 +15,7 @@
 //! Implements: CR 702.111b
 
 use super::attack_cost::{self, AttackCosts, AttackSource};
-use super::{attackable, attacks_others, attacks_player};
+use super::{attackable, attacks_others, attacks_player, block_cost};
 use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
@@ -87,7 +87,7 @@ pub(super) fn attack_options<L: Layout>(
             match costs {
                 None => kept = attackers,
                 Some(costs) => {
-                    let paying = attack_cost::attacking_the_player(s, declared)
+                    let paying = attack_cost::attacking_at_a_cost(s, t, declared)
                         + u64::from(costs.new_attackers_pay());
                     for &slot in s
                         .battlefield()
@@ -138,7 +138,7 @@ pub(super) fn attack_options<L: Layout>(
             declared,
             chosen,
             limit,
-            paying: costs.map_or(0, |_| attack_cost::attacking_the_player(s, declared)),
+            paying: costs.map_or(0, |_| attack_cost::attacking_at_a_cost(s, t, declared)),
             eligible: eligible_attackers::<L, false>(s, t)
                 .filter(|&slot| !always_pay.contains(slot))
                 .map(rules)
@@ -188,7 +188,7 @@ pub(super) fn attack_options<L: Layout>(
                     Some(costs) => {
                         let extra = if costs.new_attackers_pay() { mult } else { 0 };
                         let paying =
-                            attack_cost::attacking_the_player(s, declared).saturating_add(extra);
+                            attack_cost::attacking_at_a_cost(s, t, declared).saturating_add(extra);
                         let mut with_all = declared;
                         with_all.insert(slot);
                         costs.pays(s, t, paying, with_all)?
@@ -205,6 +205,10 @@ pub(super) fn attack_options<L: Layout>(
         banding::append_attack_options(s, t, kept, list, |slot, first| {
             if !attackable::may_join(s, t, slot, first) {
                 return Ok(false);
+            }
+            // Targets of different costs: the creature was offered at the cheapest one's.
+            if costs.is_some_and(AttackCosts::differ) {
+                return attack_cost::pays_to_join(s, t, slot, first);
             }
             let Some(costs) = costs.filter(|costs| !costs.new_attackers_pay()) else {
                 return Ok(true);
@@ -223,7 +227,7 @@ pub(super) fn attack_options<L: Layout>(
             costs.pays(
                 s,
                 t,
-                attack_cost::attacking_the_player(s, declared) + 1,
+                attack_cost::attacking_at_a_cost(s, t, declared) + 1,
                 attackers,
             )
         })?;
@@ -271,7 +275,8 @@ pub(super) fn block_targets<L: Layout>(
 }
 
 /// Checks whether to open `player`'s block declaration using the same ordinary eligibility
-/// check as the declaration without walking the whole battlefield for each defender.
+/// check as the declaration without walking the whole battlefield for each defender. A player
+/// who can't pay for even one creature to block is not asked.
 #[cold]
 pub(super) fn can_declare_blockers<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     let attackers = s
@@ -280,7 +285,7 @@ pub(super) fn can_declare_blockers<L: Layout>(s: &State<L>, t: &GameTable, playe
         .copied()
         .filter(|&slot| is_blockable(s.object(slot).attack_target()))
         .collect();
-    blockers_against(s, t, player, attackers).next().is_some()
+    blockers_against(s, t, player, attackers).next().is_some() && block_cost::most(s, t, player) > 0
 }
 
 fn is_blockable<L: Layout>(target: Option<AttackTarget<L>>) -> bool {
@@ -324,7 +329,8 @@ fn attack_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> usize {
         .unwrap_or(usize::MAX)
 }
 
-/// The maximum number of blockers `player` may declare this combat ([CR 509.1b]).
+/// The maximum number of blockers `player` may declare this combat ([CR 509.1b]): no more than
+/// any restriction allows, nor than they can pay a cost to block for ([`block_cost::most`]).
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 #[cold]
@@ -342,6 +348,7 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
         })
         .min()
         .unwrap_or(u8::MAX)
+        .min(block_cost::most(s, t, player))
 }
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements, if it
@@ -383,7 +390,7 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[cold]
 #[inline(never)]
-fn cant_attack_alone<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+pub(super) fn cant_attack_alone<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let rules = combat_rules_on(s, t, slot).common(t.rules_of(RuleKind::Alone));
     rules
         .iter()
@@ -483,15 +490,15 @@ impl<S: SlotId> AttackBoard<S> {
 }
 
 /// [`AttackBoard::best`] with a cost to attack in force: `chosen` and `attackers` are the creatures
-/// declared with the candidate, of which `paying` attack the defending player and so pay.
+/// declared with the candidate, of which `paying` attack at a cost.
 ///
-/// With no planeswalker to attack instead, every requirement is waived, so the question is
+/// With no free target to attack instead, every requirement is waived, so the question is
 /// only whether a legal completion can be paid for. Adding an attacker never makes one cheaper,
 /// so the declaration itself is the completion to test, or with one more attacker if its one
 /// creature can't attack alone.
 ///
-/// With a planeswalker, creatures declared from now on attack it for free, but those that
-/// will tap take their mana from what pays for the creatures already attacking the player.
+/// With a free target, creatures declared from now on attack it, but those that will tap take
+/// their mana from what pays for the creatures already attacking at a cost.
 /// The search counts such creatures by the mana they would take away. The rest are added
 /// as freely as with no cost.
 #[cold]

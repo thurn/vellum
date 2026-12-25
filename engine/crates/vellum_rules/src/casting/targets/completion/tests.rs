@@ -125,7 +125,7 @@ fn search(permanents: &[(usize, &CardDef)], x: u64, most: i64) -> (bool, usize) 
         x,
         &mut |raise| {
             asked += 1;
-            Ok(raise <= most)
+            Ok(raise.mana <= most)
         },
     )
     .expect("room for the search");

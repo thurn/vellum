@@ -103,6 +103,7 @@ impl Scope<'_> {
         self.amount(amount)
     }
 
+    #[allow(clippy::too_many_lines)] // One check per kind of rule a card may change.
     pub(super) const fn rule(self, rule: &RuleChange) -> Checked {
         if !super::valid_rule(Some(rule)) {
             return Err(Malformed::Rules);
@@ -184,6 +185,9 @@ impl Scope<'_> {
                 Err(Malformed::Strive)
             };
         }
+        if !self.target_life_checked(rule.what) {
+            return Err(Malformed::TargetLife);
+        }
         if let Governed::SpellCosts {
             change: SpellCost::LessMana(mana) | SpellCost::LessManaForEach((mana, _)),
             ..
@@ -216,6 +220,22 @@ impl Scope<'_> {
         matches!(what, Governed::UntapAtMost { limit: 0, .. })
             || (matches!(what, Governed::CastFromLibraryTopOnceEachTurn { .. })
                 && !matches!(self.ability.kind(), crate::AbilityKind::Static))
+    }
+
+    /// Whether a cost of life for what a spell targets ([`SpellCost::Life`]) is some life, said by
+    /// a static ability of spells that have a target. True of any other change.
+    const fn target_life_checked(self, what: Governed) -> bool {
+        let Governed::SpellCosts {
+            spells,
+            change: SpellCost::Life(life),
+            ..
+        } = what
+        else {
+            return true;
+        };
+        life > 0
+            && spells.needs_a_target()
+            && matches!(self.ability.kind(), crate::AbilityKind::Static)
     }
 
     const fn check_cast_limits(self, filter: &Filter) -> Checked {

@@ -20,6 +20,7 @@ use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, add_mode_costs, base_spell_cost, fit_cost};
 use super::steps::top;
+use super::targets::costs as target_costs;
 use super::targets::{Itself, distinct, enough_candidates, paid, printed_on};
 
 /// The step after announcing X and Phyrexian payments, if any: the modes of a modal spell
@@ -217,7 +218,7 @@ pub(super) fn can_choose<L: Layout>(
 }
 
 /// Whether `costs` pays `face`'s entwine cost ([`CastingOption::Entwine`]).
-fn entwines(face: &Face, costs: Castings) -> bool {
+pub(super) fn entwines(face: &Face, costs: Castings) -> bool {
     !costs.is_empty()
         && costs
             .listed(face)
@@ -225,7 +226,7 @@ fn entwines(face: &Face, costs: Castings) -> bool {
 }
 
 /// The number of modes of `modal`, as many as a spell can choose.
-fn every_mode(modal: &Modal) -> u8 {
+pub(super) fn every_mode(modal: &Modal) -> u8 {
     u8::try_from(modal.modes.len())
         .unwrap_or(u8::MAX)
         .min(ModePicks::MAX_PICKS)
@@ -434,7 +435,27 @@ fn payable_on_stack<L: Layout>(
             x,
             cost,
         )?;
-        payability.covers(s, t, c, entry, fit_cost::<L>(cost)?)
+        let cost = fit_cost::<L>(cost)?;
+        Ok(payability.covers(s, t, c, entry, cost)?
+            && (!target_costs::priced(t)
+                || target_costs::modes_payable(
+                    s,
+                    t,
+                    modal,
+                    picks,
+                    face,
+                    c.player,
+                    Itself::top(entry),
+                    x,
+                    &mut |raise| {
+                        let c = &Casting {
+                            target_life: raise.life,
+                            ..*c
+                        };
+                        let cost = target_costs::raised(cost, raise.mana);
+                        payability.covers(s, t, c, entry, cost)
+                    },
+                )?))
     };
     let offered = payable_modes(modal, picks, legal, min, &mut pays)?;
     let most = if modal.escalates() {
@@ -447,8 +468,8 @@ fn payable_on_stack<L: Layout>(
 
 /// The most modes that can be chosen with `picks` among them and the rest among `offered`, as
 /// far as the caster can pay escalate's cost for each beyond the first
-/// (see CR 702.120a). Every mode adds the
-/// same cost, so which modes are tried doesn't matter.
+/// (see CR 702.120a). Every mode adds the same cost for escalate, but the targets of one may cost
+/// more than those of another, so a mode that is too dear is passed over for the next.
 #[cold]
 #[inline(never)]
 fn most_escalated(
@@ -458,13 +479,16 @@ fn most_escalated(
     pays: &mut impl FnMut(ModePicks) -> Result<bool, Full>,
 ) -> Result<u8, Full> {
     let mut picks = picks;
-    while let left @ 1.. = unpicked(modal, picks, offered) {
+    let mut left = unpicked(modal, picks, offered);
+    while left != 0 {
         let index = u8::try_from(left.trailing_zeros()).expect("the index of a bit in a byte");
         let more = picks.with(ModeIx::new(index));
-        if !pays(more)? {
-            break;
+        if pays(more)? {
+            picks = more;
+            left = unpicked(modal, picks, left);
+        } else {
+            left &= !(1 << index);
         }
-        picks = more;
     }
     Ok(picks.len())
 }
@@ -505,6 +529,12 @@ pub(super) fn decision<L: Layout>(
     let costed = t.can(Capability::CostedModes) && modal.has_mode_costs();
     let (legal, affordable) = if costed {
         payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?
+    } else if target_costs::priced(t) && entry.spell().is_some() {
+        // Each mode offered leaves targets the caster can pay for.
+        let offered = payable_modes(modal, picks, legal, min_choose, |picks| {
+            target_costs::leaves_priced_targets(s, t, c, entry, Some(picks))
+        })?;
+        (offered, u8::MAX)
     } else {
         (unpicked(modal, picks, legal), u8::MAX)
     };

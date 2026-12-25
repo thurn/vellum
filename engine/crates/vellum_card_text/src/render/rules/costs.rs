@@ -108,6 +108,7 @@ impl Ctx {
                 )
             }
             SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
+            SpellCost::Life(n) => format!("{plural} cost an additional {n} life to cast"),
         }
     }
 
@@ -200,6 +201,7 @@ impl Ctx {
             }
             SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
             SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
+            SpellCost::Life(n) => format!("{one} an additional {n} life to cast"),
         }
     }
 
@@ -372,6 +374,7 @@ impl Ctx {
                 "this spell costs {} more to cast for each target beyond the first",
                 super::super::words::mana_text(*cost)
             ),
+            SpellCost::Life(n) => format!("this spell costs an additional {n} life to cast"),
         }
     }
 

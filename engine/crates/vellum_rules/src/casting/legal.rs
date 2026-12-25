@@ -9,6 +9,7 @@ use std::cell::OnceCell;
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, Face, FaceIx, Keywords, ManaCost, Types};
 use crate::continuous::rule_change::{self, prohibits_cast};
+use crate::continuous::spell_cost::Raise;
 use crate::decision::{Candidates, OPTIONS, Opt, Refusal};
 use crate::engine::collapse;
 use crate::fixed::Full;
@@ -101,6 +102,9 @@ pub(super) struct Situation<L: Layout = Small, const TARGETS: bool = true> {
     restricted: OnceCell<Option<L::Queue<mana::Restricted<L>, { mana::RESTRICTED }>>>,
     spell_costs: OnceCell<rule_change::SpellCosts<L>>,
     probe: rule_change::CastProbe,
+    /// The life that the targets being tried add to the spell's cost ([`super::target_life`]):
+    /// 0 but within [`refused_on_face`]'s check of them.
+    target_life: std::cell::Cell<u8>,
 }
 
 impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
@@ -112,6 +116,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
             restricted: OnceCell::new(),
             spell_costs: OnceCell::new(),
             probe: rule_change::CastProbe::new(),
+            target_life: std::cell::Cell::new(0),
         }
     }
 
@@ -293,6 +298,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 cost,
                 Bitboard::EMPTY,
                 life,
+                now.target_life.get(),
             )
         } else {
             parts::spell_payable(s, t, player, slot, face, costs)
@@ -305,7 +311,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 return Some(Refusal::Cost);
             }
         }
-        None
+        now.lacks_target_life(s, t, slot, face, costs, life)
+            .then_some(Refusal::Cost)
     };
     let cost_refusal = |x, base: ManaCost<u64>| {
         let cost = now.apply_spell_cost(s, t, slot, face, costs, x, base);
@@ -326,7 +333,23 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     };
     let base = |x| {
         let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
-        super::cost_choice::least_spell_cost(s, t, player, slot, face, base, x)
+        super::cost_choice::least_spell_cost(
+            s,
+            t,
+            player,
+            slot,
+            face,
+            base,
+            x,
+            now.target_life.get(),
+        )
+    };
+    // The same with what the targets being tried add to the cost.
+    let raised_refusal = |x, raise: Raise| {
+        now.target_life.set(raise.life);
+        let refusal = cost_refusal(x, target_costs::raised(base(x), raise.mana));
+        now.target_life.set(0);
+        refusal
     };
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).
@@ -355,7 +378,24 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             now,
             Itself::casting(slot, face_index, costs),
             modal,
-            |picks| cost_refusal(0, super::costs::add_mode_costs(base(0), modal, picks)),
+            |picks| {
+                let with_modes = super::costs::add_mode_costs(base(0), modal, picks);
+                cost_refusal(0, with_modes).or_else(|| {
+                    let pays = |raise: Raise| {
+                        now.target_life.set(raise.life);
+                        let refusal = cost_refusal(0, target_costs::raised(with_modes, raise.mana));
+                        now.target_life.set(0);
+                        refusal.is_none()
+                    };
+                    (TARGETS && target_costs::priced(t))
+                        .then(|| {
+                            payment::modes_refused(
+                                s, t, now, slot, face_index, face, costs, picks, pays,
+                            )
+                        })
+                        .flatten()
+                })
+            },
         );
     }
     if TARGETS
@@ -370,9 +410,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             Itself::casting(slot, face_index, costs),
         )
     {
-        return targets.refusal(least, &now.probe, |x, raise| {
-            cost_refusal(x, target_costs::raised(base(x), raise))
-        });
+        return targets.refusal(least, &now.probe, raised_refusal);
     }
     // A spell that costs less for some targets may be payable with those alone, which the check
     // of its targets below finds.
@@ -404,7 +442,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         || (target_costs::priced(t)
             && !target_costs::some_payable(s, t, ability, face, player, itself, 0, &mut |raise| {
                 let x = u64::from(least.unwrap_or(0));
-                Ok(cost_refusal(x, target_costs::raised(base(x), raise)).is_none())
+                Ok(raised_refusal(x, raise).is_none())
             })
             .unwrap_or(true)))
     .then_some(Refusal::Target)

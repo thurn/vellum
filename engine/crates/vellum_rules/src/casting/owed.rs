@@ -102,21 +102,24 @@ fn mana_first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> 
     !matches!(entry.item, StackItem::Activated { .. }) || parts::mana_before_parts(s, t)
 }
 
-/// The life the choices of the casting `c` add to what `entry` takes: 2 for each symbol
-/// paid with life, and the life of the alternative it chose of a choice of costs.
+/// The life the choices of the casting `c` add to what `entry` takes: 2 for each symbol paid
+/// with life, the life its targets add, and the life of the alternative it chose of a choice of
+/// costs.
 #[cold]
 #[inline(never)]
 fn chosen<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> u16 {
     let choice = (c.cost_choice())
         .and_then(|i| cost_choice::of_entry(t, entry).get(usize::from(i)))
         .map_or(0, |cost| of_cost(t, cost, 0));
-    choice.saturating_add(2 * c.symbols_for_life())
+    choice
+        .saturating_add(2 * c.symbols_for_life())
+        .saturating_add(c.target_life.into())
 }
 
 /// The life the cost of the spell or ability `entry` takes beside the symbols of a color that `c`
 /// may still choose to pay with life ([`super::color_for_life`]), whatever the game's mana
 /// abilities take: its parts, the alternative chosen of a choice of costs, the Phyrexian symbols
-/// chosen, and what a permission to cast it asks.
+/// chosen, what its targets add, and what a permission to cast it asks.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -155,11 +158,12 @@ pub(super) fn beside<L: Layout>(
     } else {
         2 * u64::from(c.phyrexian_life())
     };
-    u64::from(parts) + u64::from(choice) + asked + symbols
+    u64::from(parts) + u64::from(choice) + asked + symbols + u64::from(c.target_life)
 }
 
 /// The life that casting `face` of the card in `slot` with the options `costs` takes beside any
-/// symbols paid with life: [`beside`] before the spell is on the stack.
+/// symbols paid with life: [`beside`] before the spell is on the stack, where the targets being
+/// tried add `life`.
 #[cold]
 #[inline(never)]
 pub(super) fn beside_cast<L: Layout>(
@@ -169,8 +173,9 @@ pub(super) fn beside_cast<L: Layout>(
     slot: L::Slot,
     face: &Face,
     costs: Castings,
+    life_added: u8,
 ) -> u64 {
-    let choice = cost_choice::life_of_least(s, t, player, slot, face.additional_cost);
+    let choice = cost_choice::life_of_least(s, t, player, slot, face.additional_cost, life_added);
     let parts = life(face.cost_parts(costs, t.keyed_grants()), 0);
     let for_mana = if costs.is_free()
         && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
@@ -181,7 +186,16 @@ pub(super) fn beside_cast<L: Layout>(
         0
     };
     let asked = super::graveyard::graveyard_life_cost(s, t, player, slot).unwrap_or(0);
-    u64::from(parts) + u64::from(choice) + u64::from(for_mana) + u64::from(asked)
+    [
+        parts,
+        choice,
+        for_mana.into(),
+        asked.into(),
+        life_added.into(),
+    ]
+    .into_iter()
+    .map(u64::from)
+    .sum()
 }
 
 /// The payment of the mana of the spell or ability on top of the stack, which `c` is casting.

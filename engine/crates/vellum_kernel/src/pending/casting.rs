@@ -10,20 +10,61 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Number, Small};
 
 /// What a [`Casting`] puts on the stack, which decides the steps it takes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CastKind {
-    /// A spell being cast. `free`: cast without paying its mana cost (see [CR 118.9]).
-    /// `resolving`: cast during the resolution of another spell or ability, so no player
-    /// receives priority after it is cast (see [CR 608.2g]).
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
-    /// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
-    Spell { free: bool, resolving: bool },
+    /// A spell being cast.
+    Spell(SpellCast),
     /// An activated ability being activated (see CR 602.2).
     Activation,
     /// A triggered ability being put on the stack: targets only, no costs and no change of
     /// priority (see CR 603.3d).
     Trigger,
+}
+
+/// How a spell is cast. "Free" is without paying its mana cost (see [CR 118.9]). "Resolving" is
+/// during the resolution of another spell or ability, so no player receives priority after it is
+/// cast (see [CR 608.2g]). One value of the two together takes no byte of its own in a
+/// [`CastKind`].
+///
+/// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+/// [CR 608.2g]: https://yawgatog.com/resources/magic-rules/#R6082g
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SpellCast {
+    Paid,
+    Free,
+    Resolving,
+    FreeResolving,
+}
+
+impl SpellCast {
+    /// The cast that is free or not, and during a resolution or not.
+    pub const fn new(free: bool, resolving: bool) -> SpellCast {
+        match (free, resolving) {
+            (false, false) => SpellCast::Paid,
+            (true, false) => SpellCast::Free,
+            (false, true) => SpellCast::Resolving,
+            (true, true) => SpellCast::FreeResolving,
+        }
+    }
+
+    const fn free(self) -> bool {
+        matches!(self, SpellCast::Free | SpellCast::FreeResolving)
+    }
+
+    const fn resolving(self) -> bool {
+        matches!(self, SpellCast::Resolving | SpellCast::FreeResolving)
+    }
+}
+
+// The hash of the form with a field for each of the two, which the benchmark pins read.
+impl std::hash::Hash for CastKind {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        match self {
+            CastKind::Spell(cast) => (0_isize, cast.free(), cast.resolving()).hash(h),
+            CastKind::Activation => 1_isize.hash(h),
+            CastKind::Trigger => 2_isize.hash(h),
+        }
+    }
 }
 
 /// A spell being cast or an ability being activated.
@@ -57,6 +98,13 @@ pub struct Casting<L: Layout = Small> {
     /// ([`Casting::phyrexian_life`]) in bits 0 and 1, and how many of a color
     /// ([`Casting::life_for`]) in bits 2 to 7. One byte, as `packed` is.
     pub life_symbols: u8,
+    /// The life the spell's targets add to its cost ([`vellum_card::SpellCost::Life`]), as "Spells
+    /// your opponents cast that target this creature cost an additional 3 life to cast." says,
+    /// kept once all of them are chosen (see [CR 601.2f]): "Then the resulting total cost becomes
+    /// “locked in.”"
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    pub target_life: u8,
     /// Times a repeatable additional cost is paid: replicate or multikicker, as
     /// [`CastStep::Replicate`] chose (see CR 702.56a and see CR 702.33c). For an ability, which
     /// has no such cost, it holds [`Casting::activation_increase`] instead, as
@@ -102,6 +150,10 @@ impl<L: Layout> std::hash::Hash for Casting<L> {
         if let Some((color, symbols)) = self.life_for() {
             (color, symbols).hash(h);
         }
+        if self.target_life != 0 {
+            // The count alone could be another casting's Phyrexian symbols.
+            (b't', self.target_life).hash(h);
+        }
         if !self.replicates.is_zero() {
             self.replicates.hash(h);
         }
@@ -128,6 +180,7 @@ impl<L: Layout> Casting<L> {
             from: Zone::Nowhere,
             packed: 0,
             life_symbols: 0,
+            target_life: 0,
             replicates: L::Count::ZERO,
             activation_reduction: L::Mana::ZERO,
         }
@@ -140,7 +193,7 @@ impl<L: Layout> Casting<L> {
     pub fn activation_increase(&self) -> L::Count {
         match self.kind {
             CastKind::Activation => self.replicates,
-            CastKind::Spell { .. } | CastKind::Trigger => L::Count::ZERO,
+            CastKind::Spell(_) | CastKind::Trigger => L::Count::ZERO,
         }
     }
 
@@ -276,18 +329,12 @@ impl<L: Layout> Casting<L> {
 
     /// Whether this is a spell cast without paying its mana cost (see CR 118.9).
     pub fn free(&self) -> bool {
-        matches!(self.kind, CastKind::Spell { free: true, .. })
+        matches!(self.kind, CastKind::Spell(cast) if cast.free())
     }
 
     /// Whether this is a spell cast during another's resolution (see CR 608.2g).
     pub fn resolving(&self) -> bool {
-        matches!(
-            self.kind,
-            CastKind::Spell {
-                resolving: true,
-                ..
-            }
-        )
+        matches!(self.kind, CastKind::Spell(cast) if cast.resolving())
     }
 
     /// Whether this puts a triggered ability on the stack (see CR 603.3d).

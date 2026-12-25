@@ -8,7 +8,7 @@
 //! does read the same inputs as that search: the rules about each creature and player
 //! (`combat_rules_on`, `combat_rules_for`), whether one creature can block another
 //! (`combat::can_block`, `rule_change::cant_block`, `blocks_only_allows`), and the cost to attack
-//! (`attack_cost`). When the game's cards have priced mana abilities or change what a mana
+//! (`attack_cost`) and to block (`block_cost`). When the game's cards have priced mana abilities or change what a mana
 //! ability produces, [`reference_payment`] checks every sequence of mana abilities.
 //! `tests/rules.rs` tests the underlying combat rules directly.
 //!
@@ -26,7 +26,7 @@ use crate::card::ManaCost;
 use crate::card::{Keywords, Types};
 use crate::combat;
 use crate::continuous::combat_rules::{
-    add_checked, attack_cost, combat_rules_for, combat_rules_on, defender_stops,
+    add_checked, attack_cost, attack_cost_of, combat_rules_for, combat_rules_on, defender_stops,
 };
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Opt};
@@ -182,7 +182,7 @@ fn enumerate_attacks<L: Layout>(
     let prices = Prices::of(s, t, already)?;
     let choices: Vec<Vec<ManaCost>> = (eligible.iter())
         .map(|&slot| prices.choices(s, t, slot))
-        .collect();
+        .collect::<Option<_>>()?;
     let paid_for = |mask: usize, chosen: &[L::Slot]| -> Option<bool> {
         let added = (choices.iter().enumerate()).filter(|&(i, _)| (mask & (1 << i)) != 0);
         for total in prices.totals(added.map(|(_, choices)| choices))? {
@@ -201,7 +201,8 @@ fn enumerate_attacks<L: Layout>(
     };
     // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
-        if !prices.choices(s, t, slot).iter().any(|cost| cost.is_zero()) {
+        let free = |costs: Vec<ManaCost>| costs.iter().any(|cost| cost.is_zero());
+        if !prices.choices(s, t, slot).is_some_and(free) {
             return 0;
         }
         let on = combat_rules_on(s, t, slot);
@@ -255,7 +256,7 @@ struct Prices {
     /// What one creature attacking each defending player costs: each player's cost applies only
     /// to the creatures attacking that player (see CR 802.3a).
     players: Vec<(Seat, ManaCost)>,
-    /// What the creatures attacking already owe for the player each attacks.
+    /// What the creatures attacking already owe for what each attacks.
     owed: ManaCost,
 }
 
@@ -268,10 +269,8 @@ impl Prices {
             .collect::<Option<_>>()?;
         let mut owed = ManaCost::NONE;
         for &slot in already {
-            if let Some(AttackTarget::Player(player)) = s.object(slot).attack_target()
-                && let Some(&(_, cost)) = players.iter().find(|&&(p, _)| p == player)
-            {
-                owed = add_checked(owed, cost).ok()?;
+            if let Some(target) = s.object(slot).attack_target() {
+                owed = add_checked(owed, attack_cost_of(s, t, target).ok()?).ok()?;
             }
         }
         Some(Prices { players, owed })
@@ -279,32 +278,45 @@ impl Prices {
 
     /// Each different cost the creature in `slot` can owe by attacking something it may: only
     /// nothing if it may attack a planeswalker, a battle or a player for free. The players it
-    /// can't attack, nor their planeswalkers, are left out (see CR 508.1c).
-    fn choices<L: Layout>(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> Vec<ManaCost> {
+    /// can't attack, nor their planeswalkers, are left out (see CR 508.1c). `None` where a cost
+    /// can't be said.
+    fn choices<L: Layout>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+    ) -> Option<Vec<ManaCost>> {
         let barred = combat::attackable::barred(s, t, slot);
         let may_attack =
             |player| s.defending_players().contains(player) && !barred.players.contains(player);
-        let free_permanent = s.permanents_with_derived().any(|(slot, d)| {
-            if d.types.contains(Types::BATTLE) {
-                combat::battles::attackable(s, slot)
-                    && !(s.protector(slot)).is_some_and(|player| barred.protectors.contains(player))
-            } else {
-                d.types.contains(Types::PLANESWALKER)
-                    && may_attack(d.controller)
-                    && !combat::cant_be_attacked(s, t, slot)
-            }
-        });
         let mut costs: Vec<ManaCost> = Vec::new();
+        for (slot, d) in s.permanents_with_derived() {
+            if d.types.contains(Types::BATTLE) {
+                if combat::battles::attackable(s, slot)
+                    && !(s.protector(slot)).is_some_and(|player| barred.protectors.contains(player))
+                {
+                    costs.push(ManaCost::NONE);
+                }
+            } else if d.types.contains(Types::PLANESWALKER)
+                && may_attack(d.controller)
+                && !combat::cant_be_attacked(s, t, slot)
+            {
+                let cost = attack_cost_of(s, t, AttackTarget::Planeswalker(slot)).ok()?;
+                if !costs.contains(&cost) {
+                    costs.push(cost);
+                }
+            }
+        }
         for &(_, cost) in self.players.iter().filter(|&&(p, _)| may_attack(p)) {
             if !costs.contains(&cost) {
                 costs.push(cost);
             }
         }
-        if free_permanent || costs.iter().any(|cost| cost.is_zero()) {
+        Some(if costs.iter().any(|cost| cost.is_zero()) {
             vec![ManaCost::NONE]
         } else {
             costs
-        }
+        })
     }
 
     /// Every total the creatures attacking already and those added can owe, `added` holding the
@@ -507,7 +519,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                     let mut sink = crate::replacement::event::Sink::default();
                     combat::attack(&mut next, t, &mut sink, opt).expect("apply attack");
                     // Aims the attacker at the last target offered: a planeswalker if the
-                    // defending player controls one, which costs nothing to attack.
+                    // defending player controls one, which never costs more to attack.
                     if let Pending::DeclareAttackers {
                         attacker: Some(aiming),
                         ..

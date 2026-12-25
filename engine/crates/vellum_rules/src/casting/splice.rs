@@ -42,6 +42,7 @@ use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, total_cost};
 use super::steps::top;
+use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable};
 
 /// The card spliced onto the spell in `slot` `n`th, counting from 0, if there is one.
@@ -100,7 +101,7 @@ pub(crate) fn text_may_ask<L: Layout>(s: &State<L>, t: &GameTable, entry: &Stack
 /// as there are. Not one whose text can't have its targets chosen ([CR 702.47b]): "You can’t
 /// choose to use a splice ability if you can’t make the required choices (targets, etc.) for
 /// that card’s rules text." And not one whose cost can't be paid with the spell's and the
-/// cards' already spliced (see CR 601.2f), so the casting can always be completed. A card
+/// cards' already spliced, and with what some legal targets of them all add (see CR 601.2f), so the casting can always be completed. A card
 /// whose text is modal is never offered: its modes would be chosen apart from the spell's.
 ///
 /// [CR 702.47a]: https://yawgatog.com/resources/magic-rules/#R70247a
@@ -118,7 +119,7 @@ fn candidates<L: Layout>(
     let StackItem::Spell { object, .. } = entry.item else {
         return Ok(Bitboard::EMPTY);
     };
-    if !matches!(c.kind, CastKind::Spell { .. }) || entry.ability_in(t).is_none() {
+    if !matches!(c.kind, CastKind::Spell(_)) || entry.ability_in(t).is_none() {
         return Ok(Bitboard::EMPTY);
     }
     let player = c.player;
@@ -154,7 +155,9 @@ fn candidates<L: Layout>(
         trial.remember(object.slot, Memo::Spliced(card))?;
         let trial_entry = top(&trial);
         let cost = total_cost(&trial, t, trial_entry, c)?;
-        if Payability::of(&trial, t, trial_entry).covers(&trial, t, c, trial_entry, cost)? {
+        if Payability::of(&trial, t, trial_entry).covers(&trial, t, c, trial_entry, cost)?
+            && target_costs::leaves_targets(&trial, t, c, trial_entry)?
+        {
             found.insert(slot);
         }
     }
@@ -287,6 +290,17 @@ pub(crate) fn target_spec<L: Layout>(
         left -= targets.len();
     }
     None
+}
+
+/// The target specs of each card spliced onto the spell `entry`, in the order they were spliced.
+pub(super) fn spliced_targets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> impl Iterator<Item = &'static [TargetSpec]> {
+    (entry.spell().into_iter())
+        .flat_map(|spell| spliced(s, spell.slot))
+        .filter_map(|card| text_of::<L>(t, card).map(|(text, _)| text.targets()))
 }
 
 /// Whether `target`, a target of a card spliced onto the spell `entry`, is still legal as the

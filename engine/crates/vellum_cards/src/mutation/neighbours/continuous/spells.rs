@@ -41,6 +41,7 @@ pub(super) fn untap_limit_neighbours(permanents: Filter, limit: u8) -> Neighbour
 /// The neighbours of a change to what spells cost: its number one higher and one lower, or
 /// its amount's neighbours, and its filter's. Of a change to only the nth spell, the next one,
 /// and every spell.
+#[allow(clippy::too_many_lines)] // One arm per kind of change.
 pub(super) fn spell_cost_neighbours(
     spells: Filter,
     change: SpellCost,
@@ -95,10 +96,11 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
-        SpellCost::More(n) | SpellCost::Less(n) | SpellCost::AtLeast(n) => {
+        SpellCost::More(n) | SpellCost::Less(n) | SpellCost::AtLeast(n) | SpellCost::Life(n) => {
             let build: fn(u8) -> SpellCost = match change {
                 SpellCost::More(_) => SpellCost::More,
                 SpellCost::Less(_) => SpellCost::Less,
+                SpellCost::Life(_) => SpellCost::Life,
                 SpellCost::AtLeast(_)
                 | SpellCost::LessBy(_)
                 | SpellCost::LessMana(_)
@@ -107,6 +109,8 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::PerExtraTarget(_) => SpellCost::AtLeast,
             };
             costs::unsigned(n)
+                // The card table refuses a cost of no life.
+                .filter(|&n| n > 0 || !matches!(change, SpellCost::Life(_)))
                 .map(|n| {
                     (
                         n.to_string(),

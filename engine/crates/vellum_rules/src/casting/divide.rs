@@ -191,6 +191,10 @@ pub(super) fn target_count_decision<L: Layout>(
     if t.can(Capability::SelfCostReduction) && most > min {
         most = super::strive::payable_most(s, t, entry, c, min, most)?;
     }
+    // So does any spell where its targets change its cost.
+    if super::targets::costs::priced(t) && most > min {
+        most = super::targets::costs::payable_most(s, t, c, entry, min, most)?;
+    }
     let mut list: L::Queue<Opt<L>, { crate::decision::OPTIONS }> = Default::default();
     for n in min..=most {
         list.push(Opt::Number(L::Count::from(n)))?;

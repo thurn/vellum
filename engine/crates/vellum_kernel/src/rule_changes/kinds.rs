@@ -34,6 +34,7 @@ impl RuleKind {
                 | RuleKind::SpendAnyTypeToCast
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
+                | RuleKind::BlockCost
                 | RuleKind::AttacksOthers
                 | RuleKind::MaximumHandSize
                 | RuleKind::ExtraLandPlays
@@ -54,8 +55,16 @@ impl RuleKind {
         )
     }
 
+    /// Whether a change of this kind makes attacking or blocking cost something. Each permanent
+    /// that makes one adds its cost, so its condition is kept for the declarations, which count
+    /// only the permanents whose condition holds.
+    #[inline]
+    pub(super) const fn costs_in_combat(self) -> bool {
+        matches!(self, RuleKind::AttackCost | RuleKind::BlockCost)
+    }
+
     /// Whether a change of this kind is a combat requirement or restriction, or a cost to
-    /// attack, which the declarations of attackers and blockers read (see [CR 508.1c], see
+    /// attack or block, which the declarations of attackers and blockers read (see [CR 508.1c], see
     /// [CR 508.1d], see [CR 509.1b], see [CR 509.1c]).
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
@@ -80,6 +89,7 @@ impl RuleKind {
                 | RuleKind::Alone
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
+                | RuleKind::BlockCost
                 | RuleKind::AttacksOthers
                 | RuleKind::CantBeAttacked
         )
