@@ -3,23 +3,49 @@
 use super::Filter;
 
 impl Filter {
-    /// The zone a spell is cast from, as "spells you cast from your graveyard" asks, itself or
-    /// in a conjunction: [`Filter::InZone`] in the `spells` of a [`crate::Governed::SpellCosts`],
-    /// which means the caster's own zone.
-    pub const fn cast_zone(&self) -> Option<crate::Zone> {
-        if let Filter::InZone(zone) = self {
-            return Some(*zone);
-        }
-        if let Filter::All(filters) = self {
-            let mut i = 0;
-            while i < filters.len() {
-                if let Some(zone) = filters[i].cast_zone() {
-                    return Some(zone);
-                }
-                i += 1;
+    /// Visits each zone a spell may be cast from to pass this, as "spells you cast from your
+    /// graveyard" asks: [`Filter::InZone`] in the `spells` of a [`crate::Governed::SpellCosts`],
+    /// itself, in a conjunction, or as one of the alternatives of "from graveyards or from
+    /// exile". `visit` gets the zone and whether it may be any player's. A zone alone means the
+    /// caster's own. Beside [`Filter::Owned`] of [`crate::Players::EachPlayer`] it is any
+    /// player's, as in "from graveyards".
+    pub fn for_each_cast_zone(&self, visit: &mut dyn FnMut(crate::Zone, bool)) {
+        fn walk(filter: &Filter, anyones: bool, visit: &mut dyn FnMut(crate::Zone, bool)) {
+            if let Filter::InZone(zone) = filter {
+                visit(*zone, anyones);
+            } else if let Filter::All(filters) = filter {
+                let anyones = anyones || filters.iter().any(Filter::is_owned_by_anyone);
+                filters.iter().for_each(|f| walk(f, anyones, visit));
+            } else if let Filter::AnyOf(filters) = filter {
+                filters.iter().for_each(|f| walk(f, anyones, visit));
             }
         }
-        None
+        walk(self, false, visit);
+    }
+
+    /// Whether this asks for the zone a spell is cast from ([`Filter::for_each_cast_zone`]).
+    pub fn asks_cast_zone(&self) -> bool {
+        let mut asks = false;
+        self.for_each_cast_zone(&mut |_, _| asks = true);
+        asks
+    }
+
+    /// Whether this says only which zones a spell is cast from, and nothing of the spell.
+    pub fn is_cast_zone(&self) -> bool {
+        if let Filter::All(filters) = self {
+            self.asks_cast_zone()
+                && (filters.iter()).all(|f| f.is_cast_zone() || f.is_owned_by_anyone())
+        } else if let Filter::AnyOf(filters) = self {
+            !filters.is_empty() && filters.iter().all(Filter::is_cast_zone)
+        } else {
+            matches!(self, Filter::InZone(_))
+        }
+    }
+
+    /// Whether this is [`Filter::Owned`] of each player, which makes the zone beside it any
+    /// player's ([`Filter::for_each_cast_zone`]).
+    pub const fn is_owned_by_anyone(&self) -> bool {
+        matches!(self, Filter::Owned(crate::Players::EachPlayer))
     }
 
     /// Whether every spell this accepts has a target: it is [`Filter::Targets`], or a conjunction

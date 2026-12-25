@@ -4,14 +4,14 @@
 
 use crate::card::{Face, Words};
 use crate::filter::Filter;
-use vellum_card::{Stat, StatValue};
+use vellum_card::{Players, Stat, StatValue};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
 pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
     match filter {
         // The zone a spell is cast from is no characteristic of it: `spell_cost` reads it
-        // beside the rest of the filter ([`Filter::cast_zone`]).
-        Filter::Any | Filter::InZone(_) => true,
+        // beside the rest of the filter ([`Filter::for_each_cast_zone`]).
+        Filter::Any | Filter::InZone(_) | Filter::Owned(Players::EachPlayer) => true,
         Filter::Types(types) => face.types.intersects(types),
         Filter::Supertypes(supertypes) => face.supertypes.intersects(supertypes),
         // A rule in force is known by its card, not by the permanent whose text says it, and

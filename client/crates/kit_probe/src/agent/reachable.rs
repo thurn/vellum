@@ -6,8 +6,8 @@ use super::fault::{Context, Fault, Rule};
 use super::press::pressable;
 use kit_frame::frame::{Frame, Place, Role, StateBits};
 use kit_scene::hit::{
-    Overlaps, Scratch, bounds, covering, has_free_rect_in, hit, hit_with_overlaps, is_within,
-    painted_over, press_area, visible_bounds,
+    Overlaps, Scratch, bounds, covering, has_free_rect_in, has_press_square, hit,
+    hit_with_overlaps, is_within, painted_over, press_area, visible_bounds,
 };
 use kit_ui::input::{Rect, Size};
 
@@ -28,7 +28,9 @@ pub struct ReachableReuse<'a> {
 /// through but which would cover the element's look (`hit::painted_over`). Every interactive card
 /// at rest has an uncovered area at least the profile's target size square where a hit test
 /// returns it, or is uncovered and at least that large with the press margin around it
-/// (`hit::press_area`), as a card drawn 36 points wide on a touch layout is pressed over 40.
+/// (`hit::press_area`), as a card drawn 36 points wide on a touch layout is pressed over 40. A
+/// card with something over part of it is measured with the margin beside the rest of it
+/// (`hit::has_press_square`).
 /// Cards are judged only on a frame where nothing on the table moves: a card passing over another
 /// covers it for a moment, which leaves no card out of reach. A control that only a moving or held
 /// card covers is likewise left unjudged for that frame. A hand card the pointer has up out
@@ -159,7 +161,10 @@ fn reachable_card(
     let with_margin = known_free
         || press_area(frame, overlaps, index)
             .is_some_and(|area| area.width >= width && area.height >= height);
-    if with_margin || has_free_rect_in(frame, overlaps, index, min, scratch) {
+    if with_margin
+        || has_free_rect_in(frame, overlaps, index, min, scratch)
+        || has_press_square(frame, overlaps, index, min.width)
+    {
         return None;
     }
     let subject = subject(frame, index);

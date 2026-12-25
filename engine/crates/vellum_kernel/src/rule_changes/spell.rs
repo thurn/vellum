@@ -107,15 +107,22 @@ fn of_cast_prohibition(filter: Filter) -> bool {
     }
 }
 
-/// Whether a filter asks for the zone a spell is cast from ([`Filter::cast_zone`]), itself or
-/// in a conjunction, and otherwise only for what the spell is by its own characteristics.
+/// Whether a filter asks for the zones a spell is cast from ([`Filter::is_cast_zone`]), itself or
+/// in a conjunction, and otherwise only for what the spell is by its own characteristics. The
+/// zones and the characteristics are read apart, so an alternative may not mix them.
 pub(super) fn of_cast_zone_and_characteristics(filter: Filter) -> bool {
+    if filter.is_cast_zone() {
+        return true;
+    }
     if let Filter::All(filters) = filter {
-        filter.cast_zone().is_some()
-            && (filters.iter())
-                .all(|&f| of_cast_zone_and_characteristics(f) || of_a_spells_characteristics(f))
+        filter.asks_cast_zone()
+            && (filters.iter()).all(|&f| {
+                f.is_owned_by_anyone()
+                    || of_cast_zone_and_characteristics(f)
+                    || of_a_spells_characteristics(f)
+            })
     } else {
-        matches!(filter, Filter::InZone(_))
+        false
     }
 }
 

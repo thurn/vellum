@@ -29,6 +29,7 @@ was not found and fixed in the same session. Newest first.
   `a_stack_of_powerstone_tokens_makes_one_mana_for_each_token` test in
   `engine/crates/vellum_cards/tests/million_tokens.rs`, and the reference check
   that random games run.
+
 - **A mana ability could exile the card being cast from the graveyard.** With a
   source that says "{T}, Exile a card from your graveyard: Add one mana", or one
   that forages, a flashback spell was offered as though that source could exile
@@ -7064,3 +7065,17 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_session/src/checkpoint.rs`). Guard:
   `a_card_exiled_from_a_hand_until_a_permanent_leaves_returns_there_after_recovery`
   in `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
+
+- A spell that lowers the cost of the spells its caster casts later in the turn
+  took that discount off its own cost too, in a game where some other spell has
+  a "This spell costs less to cast" ability. The readers of a spell's own cost
+  changes accepted any ability that works on the stack, and the spell ability
+  that starts such a rule change as it resolves is one. They now ask
+  `Ability::is_static_on_the_stack`. Guard:
+  `a_discount_that_a_mode_starts_is_for_later_spells_only` in
+  `engine/crates/vellum_rules_tests/tests/all/reduced_costs.rs`.
+
+- When a mode of an activated or triggered ability started two rule changes, the
+  game numbered only the first, so the second had no number to be found by.
+  `Ability::try_for_each_rule` now visits the instructions of every mode. The
+  same test guards it.

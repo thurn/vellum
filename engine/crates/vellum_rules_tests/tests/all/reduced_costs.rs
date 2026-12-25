@@ -3,11 +3,11 @@
 //! and what is paid.
 
 use vellum_card::definition::card;
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{change_rule, gain_life, sequence, you};
 use vellum_card::{
     Ability, AbilityCost, AbilitySources, Amount, CardDef, CastingKind, CastingOption, Condition,
-    Cost, CostPart, CostedAbilities, Effect, Face, FaceIx, Filter, ObjectAbility, Objects, Players,
-    RuleChange, SpellCost, Types, mana,
+    Cost, CostPart, CostedAbilities, Duration, Effect, Face, FaceIx, Filter, Modal, Mode,
+    ObjectAbility, Objects, Players, RuleChange, SpellCost, Types, mana,
 };
 
 use super::cast::{BEAR, Game, ISLAND, index_of};
@@ -49,6 +49,33 @@ static UNBARGAINED: CardDef = card(
                 .only_if(&Condition::Not(&Condition::Paid(CastingKind::Bargain))),
             Ability::spell().effect(&gain_life(you(), 1)),
         ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static LATER_LESS: RuleChange =
+    RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::Less(2));
+static LATER_FLOOR: RuleChange =
+    RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::AtLeast(1));
+
+/// {2}{U} Sorcery. Choose one — You gain 1 life; or spells you cast this turn cost {2} less to
+/// cast, and each that would cost less than one mana costs one mana.
+static LATER_DISCOUNT: CardDef = card(
+    "Test Later Discount",
+    &[Face {
+        cost: mana("{2}{U}"),
+        types: Types::SORCERY,
+        abilities: &[Ability::modal(&Modal::choose_one(&[
+            Mode::new(&gain_life(you(), 1), &[]),
+            Mode::new(
+                &sequence(&[
+                    change_rule(&LATER_LESS, Duration::EndOfTurn),
+                    change_rule(&LATER_FLOOR, Duration::EndOfTurn),
+                ]),
+                &[],
+            ),
+        ]))],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -164,6 +191,7 @@ static CARDS: CardTable = CardTable::new(&[
     &BEAR,
     &BARGAINED,
     &UNBARGAINED,
+    &LATER_DISCOUNT,
     &RELIC,
     &LEADER,
     &ZEALOT,
@@ -175,6 +203,7 @@ const DECK: &Decklist = &[
     (4, BEAR.name),
     (4, BARGAINED.name),
     (4, UNBARGAINED.name),
+    (4, LATER_DISCOUNT.name),
     (4, RELIC.name),
     (4, LEADER.name),
     (4, ZEALOT.name),
@@ -230,6 +259,19 @@ fn a_spell_that_costs_less_unless_bargained_is_offered_without_it_alone() {
     assert_eq!(offered(&mut g, spell), [true, false]);
     let (mut g, spell) = with_spell(3, &UNBARGAINED);
     assert_eq!(offered(&mut g, spell), [true, true]);
+}
+
+/// A discount that a mode gives later spells starts as the spell resolves, so it takes nothing
+/// off that spell's own cost, in a game whose other spells do lower their own. The game numbers
+/// each rule change of the mode, not only the first.
+#[test]
+fn a_discount_that_a_mode_starts_is_for_later_spells_only() {
+    let (mut g, spell) = with_spell(2, &LATER_DISCOUNT);
+    assert!(!offered(&mut g, spell)[0]);
+    let (mut g, spell) = with_spell(3, &LATER_DISCOUNT);
+    assert!(offered(&mut g, spell)[0]);
+    assert!(g.t.rule_id(&LATER_LESS).is_some());
+    assert!(g.t.rule_id(&LATER_FLOOR).is_some());
 }
 
 /// The total cost is locked in (see CR 601.2f) before any of it is paid: sacrificing the

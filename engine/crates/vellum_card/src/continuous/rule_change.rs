@@ -185,7 +185,8 @@ pub enum Governed {
     /// determined in rule 601.2b), plus all additional costs and cost increases, and minus
     /// all cost reductions." Made with [`When::AsUsual`]: the spells are cast when they
     /// always may be. A [`Filter::InZone`] in `spells` is the zone the spell is cast from, as
-    /// "Spells you cast from your graveyard cost {2} less to cast." says.
+    /// "Spells you cast from your graveyard cost {2} less to cast." says. For whose zone it is, see
+    /// [`Filter::for_each_cast_zone`].
     ///
     /// With `nth`, it changes only the cost of the nth of those spells each player casts in a
     /// turn, counting the ones cast before the permanent that says it arrived: "The first

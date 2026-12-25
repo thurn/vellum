@@ -485,15 +485,23 @@ impl Ctx {
     }
 
     /// Where the caster casts the spells `spells` accepts from, after "you cast": "from exile",
-    /// "from your graveyard", or nothing where it asks for no zone ([`Filter::cast_zone`]).
+    /// "from your graveyard", "from graveyards or from exile", or nothing where it asks for no
+    /// zone ([`Filter::for_each_cast_zone`]).
     pub(in crate::render) fn cast_from(&mut self, spells: Filter, players: Players) -> String {
-        match spells.cast_zone() {
-            None => String::new(),
-            Some(crate::Zone::Exile) => "from exile".to_owned(),
-            Some(zone) => {
-                let whose = self.possessive(players);
-                format!("from {whose} {}", super::super::filters::zone_name(zone))
-            }
-        }
+        let mut zones = Vec::new();
+        spells.for_each_cast_zone(&mut |zone, anyones| zones.push((zone, anyones)));
+        let zones: Vec<String> = (zones.into_iter())
+            .map(|(zone, anyones)| {
+                let name = super::super::filters::zone_name(zone);
+                if zone == crate::Zone::Exile {
+                    "from exile".to_owned()
+                } else if anyones {
+                    format!("from {}", super::super::words::plural(name))
+                } else {
+                    format!("from {} {name}", self.possessive(players))
+                }
+            })
+            .collect();
+        zones.join(" or ")
     }
 }

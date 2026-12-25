@@ -3241,5 +3241,24 @@
     "card": "Archangel of Tithes",
     "scenario": "Gold Myr taps to pay for its own block",
     "gap": "The harness pays Forge's costs to block through its AI, which never taps the card a cost is paid for, so Gold Myr can't pay for its own block. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roxanne, Starfall Savant",
+    "scenario": "generated 23: cast from hand with filter partners",
+    "gap": "The exporter scripts a color for each mana that the Meteorites and Roxanne add. XMage's test player settles those colors as it pays without asking, so the scripted answers are left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roxanne, Starfall Savant",
+    "scenario": "generated 27: create Meteorite and spend its mana from hand",
+    "gap": "The exporter scripts a color for each mana that the Meteorites and Roxanne add. XMage's test player settles those colors as it pays without asking, so the scripted answers are left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aven Interrupter",
+    "scenario": "A spell Aven Interrupter exiled is cast by its owner for {2} on a later turn",
+    "failure": "Can't find ability to activate command: Cast Wetland Sambar",
+    "gap": "XMage lists the cast of a plotted card as \"Cast <card> using Plot\". The exporter adds those words only for a card plotted with its own plot ability, not for one that Aven Interrupter plotted. Forge plays the scenario."
   }
 ]

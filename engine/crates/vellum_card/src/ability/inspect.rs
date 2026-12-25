@@ -8,7 +8,7 @@ use crate::target::{Takes, TargetKind};
 
 impl Ability {
     /// Visits the rule change named by this ability and any additional changes its
-    /// instructions start, in order.
+    /// instructions start, in order, those of its modes too.
     pub fn try_for_each_rule<E>(
         &self,
         mut visit: impl FnMut(&'static RuleChange) -> Result<(), E>,
@@ -17,7 +17,7 @@ impl Ability {
             return Ok(());
         };
         visit(first)?;
-        if let Behavior::Data(effect) = self.body() {
+        for effect in self.data_effects() {
             effect.try_for_each_started_rule(|rule| {
                 if core::ptr::eq(rule, first) {
                     Ok(())
@@ -27,6 +27,14 @@ impl Ability {
             })?;
         }
         Ok(())
+    }
+
+    /// Whether this is a static ability of a spell, as "This spell costs {1} less to cast" is.
+    /// A spell ability is on the stack too, but the rule change it starts as it resolves
+    /// ([`crate::Effect::ChangeRule`]) does nothing to the spell being cast.
+    pub const fn is_static_on_the_stack(&self) -> bool {
+        matches!(self.kind(), super::AbilityKind::Static)
+            && self.zones().contains(crate::Zone::Stack)
     }
 
     /// Whether resolving this may ask a player to choose: what its effect data says

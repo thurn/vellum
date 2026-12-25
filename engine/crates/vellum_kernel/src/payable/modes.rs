@@ -112,13 +112,10 @@ pub(super) fn check_modes(
         // A target spec must have room for its choices. Forbidding empty specs also
         // bounds the number of specs by the number of targets.
         // A mode that starts a rule change starts the ability's own, which only the one such
-        // mode of an activated or triggered ability can be (`Ability::activated_modal`,
+        // mode of an ability can be (`Ability::modal`, `Ability::activated_modal`,
         // `Ability::choosing`).
         let foreign_rule = mode.effect.starts().is_some_and(|rule| {
-            !matches!(
-                ability.kind(),
-                AbilityKind::Activated | AbilityKind::Triggered
-            ) || !ability.rule().is_some_and(|own| std::ptr::eq(own, rule))
+            !ability.rule().is_some_and(|own| std::ptr::eq(own, rule))
                 || modal
                     .modes
                     .iter()

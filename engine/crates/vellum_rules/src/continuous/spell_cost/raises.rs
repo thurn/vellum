@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Adds up the spell-cost rule changes that read what a spell targets.
 
-use vellum_card::{Castings, Face, Filter, Governed, Players, Recipients, SpellCost, Zone};
+use vellum_card::{Castings, Face, Filter, Governed, Players, Recipients, SpellCost};
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::RuleKind;
 
@@ -107,7 +107,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             for ability in face.abilities {
                 if let Some(rule) = ability.rule()
                     && let Governed::SpellCosts { spells, change, .. } = rule.what
-                    && ability.zones().contains(Zone::Stack)
+                    && ability.is_static_on_the_stack()
                     && may_apply(spells, &rule.players, player)
                     && own::condition_holds(s, t, spell, player, face, costs, ability)
                 {

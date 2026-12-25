@@ -7,7 +7,8 @@ use kit_frame::frame::{Frame, Resolved, Role};
 use kit_ui::input::{Rect, Size};
 
 use super::{
-    Overlaps, bounds, catches_anywhere, intersection, is_within, redirect, visible_bounds,
+    CELL, Overlaps, bounds, catches_anywhere, hit_with_overlaps, intersection, is_within, redirect,
+    visible_bounds,
 };
 
 /// How far outside a card, in logical points, a press still reaches it where nothing else
@@ -30,6 +31,47 @@ fn reached_everywhere(frame: &Frame, index: u32, rect: Rect) -> bool {
             frame
                 .pick(point, catches_anywhere)
                 .is_some_and(|at| is_within(frame, redirect(frame, point, at), index))
+        })
+    })
+}
+
+/// Whether a square `side` points wide fits over card `index` and its margin so that every press
+/// in it reaches the card, though something else covers part of the card. [`press_area`] measures
+/// no margin for such a card, but a press beside the uncovered part still reaches it
+/// (`near_card`): a card 39.8 points wide under the edge of a stack item is pressed over 40.
+/// Only a card too small for the hit test's grid to say so itself is tried, at each half point.
+/// `overlaps` must have been built from `frame`.
+#[must_use]
+pub fn has_press_square(frame: &Frame, overlaps: &Overlaps, index: u32, side: f32) -> bool {
+    /// How far apart, in logical points, the squares tried and the presses in each stand.
+    const SHIFT: f32 = 0.5;
+    const APART: f32 = 5.0;
+    let element = &frame.resolved[index as usize];
+    if element.role != Role::Card || !catches_anywhere(element) {
+        return false;
+    }
+    let Some(rect) = visible_bounds(element) else {
+        return false;
+    };
+    let spare = Vec2::new(rect.width, rect.height) + 2.0 * PRESS_MARGIN - side;
+    if spare.min_element() < 0.0 || rect.width.min(rect.height) >= side + 2.0 * CELL {
+        return false;
+    }
+    let steps = |length: f32, step: f32| (length / step).ceil() as u32;
+    let across = steps(side, APART);
+    let reaches = |corner: Vec2| {
+        (0..=across).all(|row| {
+            (0..=across).all(|column| {
+                let point = corner + Vec2::new(column as f32, row as f32) * (side / across as f32);
+                hit_with_overlaps(frame, overlaps, point)
+                    .is_some_and(|at| is_within(frame, at, index))
+            })
+        })
+    };
+    (0..=steps(spare.x, SHIFT)).any(|right| {
+        (0..=steps(spare.y, SHIFT)).any(|down| {
+            let shift = (Vec2::new(right as f32, down as f32) * SHIFT).min(spare);
+            reaches(Vec2::new(rect.x, rect.y) - PRESS_MARGIN + shift)
         })
     })
 }
