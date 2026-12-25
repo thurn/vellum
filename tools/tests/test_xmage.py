@@ -4874,9 +4874,13 @@ def test_a_silent_take_of_identical_cards_is_queued(costs: int, picks: str) -> N
         face_down=[],
         creatures=[0, 0],
     )
-    arranged: card_facts.Json = {"purpose": "arrange", "pick": {"card": "Island"}}
+    arranged: card_facts.Json = {
+        "player": 0,
+        "purpose": "arrange",
+        "pick": {"card": "Island"},
+    }
     after = replace(before, stack=[], forced=[arranged])
     writer.trace = [before, before, after]
     writer.index = 2
-    xmage_forced.identical_kicked_take(writer, after)
+    xmage_forced.identical_take(writer, after)
     assert writer.lines == [f'addTarget(playerA, "{picks}");']

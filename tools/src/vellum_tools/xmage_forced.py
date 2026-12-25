@@ -192,49 +192,50 @@ def refuse_forced_hand_pick(exporter: Exporter, p: Position) -> None:
         raise Unsupported("a pick for hand among identical cards Vellum did not ask")
 
 
-def identical_kicked_take(exporter: Exporter, p: Position) -> None:
-    """Queues the hand pick of a dig that takes one card, or more if kicked (Consult the Star
-    Charts), and bottoms the rest at random, where the cards looked at are identical. Vellum
-    then takes without asking, and the trace shows only the others being arranged. XMage
-    still asks for the cards as one target list.
+def identical_take(exporter: Exporter, p: Position) -> None:
+    """Queues the hand pick of a dig whose cards looked at are identical. Vellum then takes
+    without asking, and XMage still asks for the cards as one target list. Two shapes are
+    read: a dig that puts the rest back in any order, where the trace shows every card
+    looked at being arranged (Arcane Investigator), and one that takes more if kicked and
+    bottoms the rest at random, where it shows only the rest (Consult the Star Charts).
     """
     i = exporter.index
     if not i or exporter.actions[i - 1]["action"] != "Resolve":
         return
     stack = exporter.trace[i - 1].stack
-    if not stack:
+    if not stack or not p.forced:
         return
     source = cast(str, stack[-1]["name"])
     dig = exporter.cards.instruction(source, "Dig")
-    if dig is None or dig.get("rest") != "Random":
+    if dig is None or dig.get("top") or exporter.cards.looks_twice(source):
+        return
+    if any(a.get("purpose") != "arrange" for a in p.forced):
+        return
+    names = {cast("str | None", cast(Json, a["pick"]).get("card")) for a in p.forced}
+    name = names.pop()
+    if names or name is None:
         return
     taken = dig.get("take")
-    instead = re.search(
-        r"If this spell was kicked, put (two|three) of those cards into your hand instead",
-        exporter.cards.oracle.get(source, ""),
-    )
-    if not isinstance(taken, dict) or instead is None:
-        return
-    left = {
-        cast("str | None", cast(Json, a["pick"]).get("card"))
-        for a in p.forced
-        if a.get("purpose") == "arrange"
-    }
-    if len(left) != 1 or any(a.get("purpose") != "arrange" for a in p.forced):
-        return
-    name = left.pop()
-    if name is None:
-        return
-    cast_of = next(
-        a
-        for a in reversed(exporter.actions[:i])
-        if a["action"] == "Cast" and a["card"] == source
-    )
-    kicker = exporter.cards.casting_bit(source, "Kicker")
-    kicked = kicker is not None and cast(int, cast_of["costs"]) & (1 << kicker)
-    count = cast(int, taken["instead" if kicked else "base"])
-    who = exporter.player(cast(int, cast_of["player"]))
-    queue_take(exporter, who, [name] * count)
+    if isinstance(taken, int):
+        if dig.get("rest") != "Any" or len(p.forced) != dig.get("count"):
+            return
+        count = taken
+    else:
+        instead = re.search(
+            r"If this spell was kicked, put (two|three) of those cards into your hand",
+            exporter.cards.oracle.get(source, ""),
+        )
+        if dig.get("rest") != "Random" or not isinstance(taken, dict) or not instead:
+            return
+        spell = next(
+            a
+            for a in reversed(exporter.actions[:i])
+            if a["action"] == "Cast" and a["card"] == source
+        )
+        kicker = exporter.cards.casting_bit(source, "Kicker")
+        kicked = kicker is not None and cast(int, spell["costs"]) & (1 << kicker)
+        count = cast(int, taken["instead" if kicked else "base"])
+    queue_take(exporter, exporter.player(p.forced[0]["player"]), [name] * count)
 
 
 def refuse_merged_triggers(p: Position) -> None:
