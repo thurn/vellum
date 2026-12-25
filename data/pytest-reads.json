@@ -921,6 +921,7 @@
     ],
     "tools/tests/test_phase_bridge_b5_arrival.py": [
       "data/card-store.tsv",
+      "data/catalogs.json",
       "data/set-groups.json",
       "tools/src/vellum_tools/draft.py",
       "tools/tests/fixtures/phase-bridge-b5-arrival.json"
