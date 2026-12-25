@@ -3,9 +3,11 @@
 
 use super::super::Ctx;
 use super::super::words::{color_words, keywords, list, types, with_article};
+use crate::Subtype;
 use crate::characteristics::Types;
 use crate::continuous::Modification;
-use crate::effect::{Amount, Objects};
+use crate::effect::{Amount, Effect, Objects};
+use crate::filter::Filter;
 
 impl Ctx {
     /// "Becomes a 3/2 Human Faerie Rogue": the creature type that replaces the old ones
@@ -77,7 +79,8 @@ impl Ctx {
                 && self
                     .face
                     .is_some_and(|face| face.types.contains(Types::LAND))
-            || self.targets_a_land(objects);
+            || self.targets_a_land(objects)
+            || objects == Objects::Those && self.chooses_a_cave();
         let mut granted = None;
         let mut creature = None;
         let mut base = None;
@@ -221,5 +224,24 @@ impl Ctx {
             return false;
         };
         self.target_phrase(spec).starts_with("target land")
+    }
+
+    /// Whether an ability of the face has its controller choose a Cave, the land that is then
+    /// called "it".
+    fn chooses_a_cave(&self) -> bool {
+        let cave = |effect: &Effect| {
+            matches!(
+                effect,
+                Effect::Choose {
+                    among: Objects::All { filter: Filter::All(all), .. },
+                    ..
+                } if all.contains(&Filter::Subtype(Subtype::Cave))
+            )
+        };
+        let abilities = self.face.into_iter().flat_map(|face| face.abilities);
+        abilities
+            .filter_map(crate::Ability::modes)
+            .flat_map(|modal| modal.modes)
+            .any(|mode| mode.effect.any(&cave))
     }
 }

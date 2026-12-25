@@ -98,6 +98,7 @@ mod rules;
 mod several_targets;
 mod shared_subject;
 mod statics;
+mod taken;
 mod this_way;
 mod top_cards;
 mod triggers;
@@ -260,6 +261,9 @@ struct Ctx {
     /// What the instruction before did to the cards it acted on, when a condition after it
     /// may say "[a card] was [done] this way" of them: "milled".
     done_this_way: Option<&'static str>,
+    /// Whether the card revealed before is the top card of your own library, which is put into
+    /// your hand or graveyard rather than returned to its owner's.
+    revealed_yours: bool,
     /// The players the last [`crate::Effect::SacrificeChosen`] named, among whom are those "who
     /// can't" ([`Players::Unable`]).
     sacrificers: Option<Players>,
@@ -488,6 +492,7 @@ impl Ctx {
             carried_the_tokens: false,
             put_from_hand: None,
             done_this_way: None,
+            revealed_yours: false,
             sacrificers: None,
             unpaid: None,
             attached_said: None,
@@ -552,6 +557,7 @@ impl Ctx {
         self.exiled_one = false;
         self.linked_this_way = false;
         self.done_this_way = None;
+        self.revealed_yours = false;
         self.sacrificers = None;
         self.unpaid = None;
         self.paid_this_way = None;

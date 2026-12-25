@@ -488,3 +488,22 @@ def test_two_oracle_phrasings_of_one_instruction_use_the_same_words(
     diff = Diff(lines=[], causes=[], pairs=[(oracle, rendered)])
     found = card_words.difference(diff)
     assert (found.missing, found.extra, found.order) == ([], [], "")
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "at the beginning of each player's end step , draw a card .",
+            "at the beginning of each end step , draw a card .",
+        ),
+        (
+            "target creature gets -5/-5 . descend 4 — that creature gets -10/-10 instead if x .",
+            "target creature gets -5/-5 . it gets -10/-10 instead if x .",
+        ),
+    ],
+)
+def test_each_players_step_and_a_later_descend_are_phrasing(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

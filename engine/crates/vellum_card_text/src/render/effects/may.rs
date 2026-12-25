@@ -75,10 +75,23 @@ impl Ctx {
     fn may_have_base_pt_become(&mut self, effect: &Effect) -> Option<String> {
         let Effect::Modify {
             objects,
-            modifications: [Modification::SetBasePt(power, toughness)],
+            modifications,
             duration: Duration::EndOfTurn,
         } = *effect
         else {
+            return None;
+        };
+        // "You may have this creature's base power become equal to that creature's power".
+        if let [Modification::SetBasePower(power)] = modifications
+            && !matches!(**power, Amount::Fixed(_) | Amount::X)
+        {
+            let who = self.objects(objects);
+            let amount = self.amount(**power);
+            return Some(format!(
+                "you may have {who}'s base power become equal to {amount} until end of turn"
+            ));
+        }
+        let [Modification::SetBasePt(power, toughness)] = modifications else {
             return None;
         };
         if **power != **toughness || matches!(**power, Amount::Fixed(_) | Amount::X) {

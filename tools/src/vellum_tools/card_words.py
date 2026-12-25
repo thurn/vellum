@@ -117,6 +117,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"\. ?void ?— ?", ". "),
     # Likewise delirium on a spell's second paragraph. An ability word has no rules meaning.
     (r"\. ?delirium ?— ?", ". "),
+    # And descend, which a spell's later sentence may begin with.
+    (r"\. ?descend \d ?— ?", ". "),
     (r"(\ba spell was warped this turn, .*?\. )otherwise,", r"\1instead"),
     # A permanent remembers only that it was cast, whoever cast it, and Oracle text says so
     # either way of the permanent that just entered.
@@ -230,6 +232,8 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"turn\b",
         "costs {1} less to cast for each 1 life your opponent have lost thi turn",
     ),
+    # A step of every player's turn is "each player's end step" or "each end step".
+    (r"\beach player's end step\b", "each end step"),
     # Without teams, each other player is an opponent.
     (r"\bfor each other player\b", "for each opponent"),
     # Every opponent is not the same as one of them ("target opponent", "an opponent"). The two

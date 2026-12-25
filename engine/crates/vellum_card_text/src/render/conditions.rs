@@ -597,6 +597,11 @@ impl Ctx {
     fn compare_fixed(&mut self, left: Amount, comparison: Comparison, n: u8) -> Option<String> {
         let many = how_many(comparison, n);
         match left {
+            // "The number of other Caves you control plus ... is three or greater".
+            Amount::Sum(..) if comparison == Comparison::AtLeast => {
+                let sum = self.amount(left);
+                Some(format!("{sum} is {} or greater", super::words::number(n)))
+            }
             // "If seven or more {E} was paid this way".
             Amount::CountersPaid => Some(format!("{many} {{E}} was paid this way")),
             // "Max speed" is speed 4 ([CR 702.179e]).

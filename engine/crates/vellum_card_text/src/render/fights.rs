@@ -36,9 +36,11 @@ impl Ctx {
             return None;
         };
         let paid = matches!(condition, Condition::Paid(_));
+        let entered =
+            matches!(condition, Condition::EnteredThisTurn(Objects::Target(of)) if of == countered);
         let (first, second, fights) =
             if let Effect::Fight(Objects::Target(first), Objects::Target(second)) = last
-                && paid
+                && (paid || entered)
                 && count == 1
             {
                 (first, second, true)
@@ -48,6 +50,7 @@ impl Ctx {
                 amount: Amount::Power(Objects::Target(power)),
             } = last
                 && !paid
+                && !entered
                 && power == first
             {
                 (first, second, false)
@@ -63,12 +66,14 @@ impl Ctx {
         let condition = self.condition(condition);
         let choose = format!("choose {one} and {other}");
         if fights {
+            let counter = format!("put a {} counter on", kind.name());
             return Some(vec![
                 choose,
-                format!(
-                    "put a {} counter on the creature you control if {condition}",
-                    kind.name()
-                ),
+                if entered {
+                    format!("if the creature you control entered this turn, {counter} it")
+                } else {
+                    format!("{counter} the creature you control if {condition}")
+                },
                 "then those creatures fight each other".to_owned(),
             ]);
         }

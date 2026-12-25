@@ -5,7 +5,8 @@
 use super::Ctx;
 use super::conditions::kind_of;
 use super::filters::Kind;
-use crate::continuous::Governed;
+use super::words::{keywords, list};
+use crate::continuous::{Governed, Modification};
 use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
 
@@ -18,6 +19,39 @@ impl Ctx {
     ) -> Option<(String, usize)> {
         self.umbra_armor_otherwise(abilities)
             .or_else(|| self.attached_or_otherwise(abilities))
+            .or_else(|| self.attached_by_turn(abilities))
+    }
+
+    /// "Equipped creature has deathtouch during your turn. Otherwise, it has reach.": two
+    /// static abilities that give keywords under opposite conditions on whose turn it is.
+    fn attached_by_turn(&mut self, abilities: &[crate::Ability]) -> Option<(String, usize)> {
+        let [yours, others, ..] = abilities else {
+            return None;
+        };
+        let (first, second) = (yours.layer()?, others.layer()?);
+        let your_turn = Condition::TurnOf(Players::You);
+        let ([Modification::AddKeywords(has)], [Modification::AddKeywords(otherwise)]) =
+            (first.modifications, second.modifications)
+        else {
+            return None;
+        };
+        if first.affected != Objects::AttachedTo
+            || second.affected != Objects::AttachedTo
+            || first.condition != Some(your_turn)
+            || !matches!(second.condition, Some(Condition::Not(c)) if *c == your_turn)
+        {
+            return None;
+        }
+        let who = self.objects(Objects::AttachedTo);
+        let has = list(&keywords(*has), "and");
+        let otherwise = list(&keywords(*otherwise), "and");
+        Some((
+            super::abilities::sentences(&[
+                format!("{who} has {has} during your turn"),
+                format!("otherwise, it has {otherwise}"),
+            ]),
+            2,
+        ))
     }
 
     /// "As long as another player controls enchanted creature, it can't attack or block.

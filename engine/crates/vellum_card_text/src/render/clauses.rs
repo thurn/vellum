@@ -236,6 +236,31 @@ impl Ctx {
         clause
     }
 
+    /// "Return target creature to its owner's hand. If it was tapped, create a Map token.": the
+    /// creature is asked about while it is still on the battlefield, so both branches return it.
+    pub(super) fn tapped_before_return(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let Condition::Is(target @ Objects::Target(_), Filter::Tapped) = condition else {
+            return None;
+        };
+        let &Effect::Sequence([first @ Effect::ReturnToHand(moved), rest]) = then else {
+            return None;
+        };
+        let Some(&Effect::ReturnToHand(also)) = otherwise else {
+            return None;
+        };
+        if *moved != target || also != target {
+            return None;
+        }
+        let mut clauses = self.effect(first);
+        clauses.push(format!("if it was tapped, {}", self.effect(rest).join(" ")));
+        Some(clauses)
+    }
+
     /// A conditional instruction, followed by its alternative when it has one.
     pub(super) fn conditional(
         &mut self,
@@ -383,6 +408,7 @@ impl Ctx {
             .or_else(|| self.chosen_and_acted_on(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
             .or_else(|| self.fight_named_before(effects))
+            .or_else(|| self.taken_by_attacker(effects))
             .or_else(|| self.if_you_did_not(effects))
             .or_else(|| self.any_number_tapped(effects))
             .or_else(|| self.any_number_sacrificed_then_sought(effects))

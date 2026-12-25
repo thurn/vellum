@@ -316,6 +316,10 @@ impl Ctx {
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
         self.note_returned(objects);
+        // "If it's a creature card, put it into your hand": the card revealed from your library.
+        if objects == Objects::Those && self.revealed_yours {
+            return vec![self.acts(("put", "puts"), objects, " into your hand")];
+        }
         if let Some(said) = self.return_several_to_hand(objects) {
             return vec![said];
         }
@@ -486,7 +490,11 @@ impl Ctx {
 
     /// "Put target card into its owner's graveyard".
     pub(super) fn put_into_graveyard(&mut self, objects: Objects) -> Vec<String> {
-        let to = owners(self.is_plural(objects), "graveyard");
+        let to = if objects == Objects::Those && self.revealed_yours {
+            "your graveyard".to_owned()
+        } else {
+            owners(self.is_plural(objects), "graveyard")
+        };
         vec![self.acts(("put", "puts"), objects, &format!(" into {to}"))]
     }
 
