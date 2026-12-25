@@ -701,7 +701,11 @@ impl Ctx {
                     filter: Filter::Any,
                 } = *objects
                 {
-                    let cards = if n == 1 { "card" } else { "cards" };
+                    let cards = if n == 1 && comparison == Comparison::Equal {
+                        "card"
+                    } else {
+                        "cards"
+                    };
                     return Some(format!("that player has {many} {cards} in hand"));
                 }
                 let things = self.tallied(*objects);
