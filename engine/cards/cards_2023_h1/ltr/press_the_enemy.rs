@@ -10,10 +10,8 @@
 
 use crate::prelude::*;
 
-static SPELL_KIND: Filter = Filter::AnyOf(&[
-    Filter::Types(Types::INSTANT),
-    Filter::Types(Types::SORCERY),
-]);
+static SPELL_KIND: Filter =
+    Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]);
 
 pub static CARD: CardDef = Printed::PressTheEnemy
     .abilities(&[Ability::spell()
