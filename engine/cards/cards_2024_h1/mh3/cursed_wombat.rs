@@ -33,36 +33,36 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const WOMBAT: &str = Card::CursedWombat;
-    const WATCHDOG: &str = Card::FaithfulWatchdog;
+    const VAMPIRE: &str = Card::DreamdrinkerVampire;
 
-    // The Watchdog uses its once-each-turn ability as it enters. The Wombat's own
+    // The Vampire uses its once-each-turn ability first. The Wombat's own
     // ability must still be unused afterwards.
-    pub const SCENARIOS: &[Scenario] =
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Cursed Wombat's once-each-turn limit is kept for each permanent",
+    )
+    .interaction(&[VAMPIRE])
+    .battlefield(
+        P0,
         &[
-            Scenario::new("Cursed Wombat's once-each-turn limit is kept for each permanent")
-                .interaction(&[WATCHDOG])
-                .battlefield(
-                    P0,
-                    &[
-                        WOMBAT,
-                        Card::Forest,
-                        Card::Forest,
-                        Card::Forest,
-                        Card::Plains,
-                        Card::Swamp,
-                        Card::Swamp,
-                    ],
-                )
-                .hand(P0, &[WATCHDOG])
-                .actions(&[
-                    ME.casts(WATCHDOG),
-                    Resolve,
-                    Resolve,
-                    ME.counters(WATCHDOG, CounterKind::PlusOne, 4),
-                    ME.activates(WOMBAT, 0),
-                    Resolve,
-                    Resolve,
-                    ME.counters(WOMBAT, CounterKind::PlusOne, 3),
-                ]),
-        ];
+            WOMBAT,
+            VAMPIRE,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+        ],
+    )
+    .actions(&[
+        ME.activates(VAMPIRE, 0),
+        Resolve,
+        Resolve,
+        Resolve,
+        ME.counters(VAMPIRE, CounterKind::PlusOne, 2),
+        ME.activates(WOMBAT, 0),
+        Resolve,
+        Resolve,
+        ME.counters(WOMBAT, CounterKind::PlusOne, 3),
+    ])];
 }
