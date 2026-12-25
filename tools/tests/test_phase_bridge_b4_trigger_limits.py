@@ -47,8 +47,8 @@ def test_the_first_life_gain_each_turn_reads_as_a_first_time_trigger() -> None:
 def test_attended_healers_trigger_and_limit_read_without_a_stored_token() -> None:
     node, build = trigger("attended healer")
     [ability] = triggers.abilities(node, build)
-    # The test gives the build no store tokens, so the sentence defines the Cleric.
-    assert "create_tokens(you(), &CLERIC, 1)" in ability.expression()
+    # The test gives the build no store tokens, so the sentence defines the Cat.
+    assert "create_tokens(you(), &CAT, 1)" in ability.expression()
     assert "unprinted_token(" in build.statics[0]
 
 
