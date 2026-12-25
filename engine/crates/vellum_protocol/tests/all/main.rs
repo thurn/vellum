@@ -139,8 +139,8 @@ fn a_prompt_view_with_plain_strings_reads_as_literals() {
 /// as it was announced.
 #[test]
 fn a_script_names_what_was_beheld_to_cast_a_spell() {
-    use vellum_protocol::script::{Act, Fact, Script, Step, Subject};
     use vellum_protocol::protocol::{ObjectId, PaidCost, StackItem};
+    use vellum_protocol::script::{Act, Fact, Script, Step, Subject};
 
     let item = StackItem::Spell {
         slot: ObjectId(7),
