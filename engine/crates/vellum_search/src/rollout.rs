@@ -337,6 +337,14 @@ pub(crate) fn best<L: Layout>(
     d: &Decision<L>,
     mut score: impl FnMut(Candidate<L>) -> Option<i32>,
 ) -> Choice {
+    best_of(d, &mut score)
+}
+
+/// [`best`], compiled once for each layout and not for each of its many callers' closures.
+fn best_of<L: Layout>(
+    d: &Decision<L>,
+    score: &mut dyn FnMut(Candidate<L>) -> Option<i32>,
+) -> Choice {
     let mut top = (0, i32::MIN);
     let mut consider = |i: usize, c: Candidate<L>| {
         if let Some(s) = score(c)
@@ -390,7 +398,7 @@ fn search_cast<L: Layout>(
 fn beyond_library<L: Layout>(obs: Observation<'_, L>, d: &Decision<L>) -> Option<Choice> {
     let mut beyond = false;
     let mut first: Option<usize> = None;
-    for_each(d, |i, c| {
+    for_each(d, &mut |i, c| {
         let Some(slot) = c.object() else {
             return;
         };
@@ -472,9 +480,9 @@ impl Pick<'_, '_> {
         mut score: impl FnMut(Candidate<L>) -> Option<i32>,
     ) -> Choice {
         match self {
-            Pick::Best => best(d, score),
-            Pick::Soft(soft) => soft.choose(d, score),
-            Pick::Scores(scores) => best(d, |candidate| {
+            Pick::Best => best_of(d, &mut score),
+            Pick::Soft(soft) => soft.choose(d, &mut score),
+            Pick::Scores(scores) => best_of(d, &mut |candidate| {
                 let value = score(candidate);
                 scores.push(value);
                 value
@@ -500,8 +508,9 @@ impl Pick<'_, '_> {
     }
 }
 
-/// Calls `f` with each candidate of `d` and its index.
-fn for_each<L: Layout>(d: &Decision<L>, mut f: impl FnMut(usize, Candidate<L>)) {
+/// Calls `f` with each candidate of `d` and its index. Takes a `dyn` closure, since the policy
+/// scores candidates in over a hundred places and would compile these four loops for each.
+fn for_each<L: Layout>(d: &Decision<L>, f: &mut dyn FnMut(usize, Candidate<L>)) {
     match &d.candidates {
         Candidates::Objects(_) => (d.object_candidates())
             .enumerate()

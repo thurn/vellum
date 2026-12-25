@@ -27,6 +27,7 @@ use crate::object::Object;
 use crate::rule_changes::Rules;
 use crate::static_ability::Inputs;
 use crate::table::{FaceFacts, GameTable};
+use vellum_card::OneAtATime;
 use additions::{Addition, AdditionList};
 
 /// An object's copiable values: what a copy of it would have, and what it has itself before any
@@ -413,7 +414,7 @@ impl<L: Layout> Copiable<L> {
     ) -> impl Iterator<Item = (L::Card, FaceIx, GrantIx)> + '_ {
         let additions = self.additions;
         let count = additions.len();
-        (0..count)
+        OneAtATime((0..count)
             .filter_map(move |i| additions.as_ref()[i])
             .flat_map(move |addition| {
                 addition
@@ -433,7 +434,7 @@ impl<L: Layout> Copiable<L> {
                         | CopyChange::WithoutManaCost
                         | CopyChange::AddKeywords(_) => None,
                     })
-            })
+            }))
     }
 
     /// The faces whose every ability these values have besides those of the face that is up:
@@ -444,10 +445,10 @@ impl<L: Layout> Copiable<L> {
         let _ = t;
         let additions = self.additions;
         let count = additions.len();
-        (0..count)
+        OneAtATime((0..count)
             .filter_map(move |i| additions.as_ref()[i])
             .filter(|addition| addition.is_every_ability())
-            .map(|addition| (addition.card(), addition.face()))
+            .map(|addition| (addition.card(), addition.face())))
     }
 
     /// Merged faces with whether each lost its power or toughness CDA when it was copied

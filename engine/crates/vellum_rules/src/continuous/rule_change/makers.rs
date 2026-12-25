@@ -9,6 +9,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::GameTable;
+use vellum_card::OneAtATime;
 use vellum_kernel::memos::AbilityKey;
 
 /// The rule changes of `kind`, which let players play cards from another zone, in force for
@@ -49,7 +50,7 @@ pub(crate) fn makers<L: Layout>(
 ) -> impl Iterator<Item = (L::Slot, RuleId, Seat)> {
     let of_kind = t.rules_of(kind);
     let lost = s.any_abilities_lost();
-    s.permanents_with_derived().flat_map(move |(maker, d)| {
+    OneAtATime(s.permanents_with_derived().flat_map(move |(maker, d)| {
         let made = object_rules(s, t, maker).common(of_kind);
         made.iter()
             .filter(move |&id| {
@@ -57,7 +58,7 @@ pub(crate) fn makers<L: Layout>(
                     && own_condition_holds(s, t, maker, id)
             })
             .map(move |id| (maker, id, d.controller))
-    })
+    }))
 }
 
 /// The first permanent of `player` that makes the rule change `id`, of `kind`, by an ability it has

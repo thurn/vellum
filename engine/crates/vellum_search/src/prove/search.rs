@@ -37,6 +37,7 @@
 //! - **Move ordering.** Try more relevant cards first and pass last. Break ties by card
 //!   index so that dealing hidden cards into different slots does not reorder the search.
 
+use vellum_engine::sorting;
 use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -551,12 +552,12 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                 true
             });
         }
-        order.sort_by_key(|&c| self.rank(s, d, c, role));
+        sorting::by_key(order, |&c| self.rank(s, d, c, role));
         if matches!(self.order, Order::SaveLife(_)) && d.kind == DecisionKind::Priority {
             // After the first play, try waiting for the draw. Draw before
             // playing a land so we can spend its mana before losing it.
             let wait = self.first.is_some() && s.turn().number() < self.last_turn;
-            order.sort_by_key(|&c| match d.candidates.option(c) {
+            sorting::by_key(order, |&c| match d.candidates.option(c) {
                 Some(Opt::Pass) if wait => 0,
                 Some(Opt::PlayLand(_)) => 2,
                 Some(Opt::Pass) => 3,
@@ -580,7 +581,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         let library_goal = self.t.win_goal(self.me).contains(Quantities::OWN_LIBRARY);
         if self.picks.is_empty() {
             if library_goal {
-                order.sort_by_key(|&c| {
+                sorting::by_key(order, |&c| {
                     let Some(Opt::Cast { slot, face, costs }) = d.candidates.option(c) else {
                         return true;
                     };
@@ -601,7 +602,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
                         ManaFace::Plain { .. }
                     )
             });
-        order.sort_by_key(|&c| {
+        sorting::by_key(order, |&c| {
             let option = d.candidates.option(c);
             let picked = option
                 .and_then(|o| o.object_named(s))

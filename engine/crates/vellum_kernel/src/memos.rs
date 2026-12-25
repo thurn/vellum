@@ -35,6 +35,7 @@ use crate::relayout::{Relayout, queue, slot};
 use crate::state::{State, Zone};
 use crate::store::{Duration, Ended, Store};
 use crate::table::GameTable;
+use vellum_card::OneAtATime;
 
 mod combat;
 mod control;
@@ -314,14 +315,16 @@ impl<L: Layout> MemosOf<'_, L> {
     #[inline]
     pub fn iter(&self) -> impl Iterator<Item = Memo<L>> + '_ {
         let (slot, viewer) = (self.slot, self.viewer);
-        self.entries
+        let of_object = self
+            .entries
             .iter()
             .filter(move |e| e.slot == slot)
             .map(|e| e.memo)
             .filter(move |memo| match (viewer, memo) {
                 (Some(viewer), Memo::SecretChoice { by, .. }) => *by == viewer,
                 _ => true,
-            })
+            });
+        OneAtATime(of_object)
     }
 
     /// Whether the object remembers a cost of this kind paid for its spell.

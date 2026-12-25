@@ -1,6 +1,7 @@
 //! Propose turn continuations with the opponent passing, then test the same
 //! observation-based policies in fresh worlds before changing the real move.
 
+use vellum_engine::sorting;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -89,7 +90,7 @@ fn search<L: Layout>(
     let mut scoring_rng = SplitMix64::new(seeds.next_u64());
     let proposal_limit = agent.settings.work / 8;
     let mut roots: Vec<_> = (0..d.len()).map(Choice::at).collect();
-    roots.sort_by_key(|&c| (c != default, d.candidates.option(c) != Some(Opt::Pass)));
+    sorting::by_key(&mut roots, |&c| (c != default, d.candidates.option(c) != Some(Opt::Pass)));
     // Proposals have an eighth of the steps, and so of a deadline's time.
     let sight = agent.settings.family.sight;
     let (learned, wide_roots) = crate::stop::in_part(1, 8, || {
@@ -552,7 +553,7 @@ impl<L: Layout> TurnSearch<'_, L> {
         let scores = self.policy.scores(self.table, shown, d);
         let best = scores.iter().copied().flatten().max().unwrap_or(0);
         let mut order: Vec<_> = (0..d.len()).collect();
-        order.sort_by_key(|&i| std::cmp::Reverse(scores[i]));
+        sorting::by_key(&mut order, |&i| std::cmp::Reverse(scores[i]));
         for i in order.into_iter().take(WIDTH) {
             if !self.room(limit, 3) {
                 break;

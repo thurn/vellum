@@ -20,6 +20,7 @@ use vellum_card::{
     Ability, AbilityKind, Added, Amount, Behavior, CostAction, Filter, Kinds, ManaChange,
     ManaColor, ManaSet, Prompt, Purpose, Tapped, Types, Words,
 };
+use vellum_card::OneAtATime;
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Replaces;
 
@@ -474,7 +475,7 @@ fn active<'a, L: Layout>(
                 source: Some(slot),
             })
         });
-    continuous.chain(abilities)
+    OneAtATime(continuous.chain(abilities))
 }
 
 /// Total additional fixed mana, [`Added::TypeProduced`] triggers, and multipliers contributed by

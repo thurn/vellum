@@ -2,6 +2,7 @@
 //! both players' graveyards, and a choice of cards from two zones of one player, as Doomsday's
 //! search of its caster's library and graveyard.
 
+use vellum_engine::sorting;
 use vellum_card::Subtype;
 use vellum_card_text::{render_card_filter, render_optional_card_filter};
 use vellum_engine::Layout;
@@ -110,7 +111,7 @@ impl Tabs {
             let zone = ORDER.iter().position(|&z| z == lies.zone);
             (lies.player != Side::YOU, zone)
         };
-        piles.sort_by_key(|(lies, _)| rank(lies));
+        sorting::by_key(&mut piles, |(lies, _)| rank(lies));
         Some(Self {
             kind: Kind::Zones,
             active: 0,

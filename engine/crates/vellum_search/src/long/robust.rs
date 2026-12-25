@@ -20,6 +20,7 @@
 //! All the work is counted in engine steps, in the check's own `Scratch::counts`, so a seed
 //! gives the same choice on any machine.
 
+use vellum_engine::sorting;
 use vellum_engine::card::{AbilityKind, ObjectAbility};
 use vellum_engine::profile::Limits;
 use vellum_engine::{
@@ -363,7 +364,7 @@ impl<L: Layout> Check<'_, L> {
             .filter(|&c| self.is_response(s, d, c))
             .collect();
         // The rollout policy's order, the first candidate among equals.
-        tried.sort_by_key(|&c| {
+        sorting::by_key(&mut tried, |&c| {
             std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
         });
         tried.truncate(RESPONSES);
@@ -453,7 +454,7 @@ impl<L: Layout> Check<'_, L> {
                         .is_some_and(|score| score > 0)
             })
             .collect();
-        lands.sort_by_key(|&c| {
+        sorting::by_key(&mut lands, |&c| {
             std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
         });
         for land in lands {

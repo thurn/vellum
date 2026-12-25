@@ -1,6 +1,7 @@
 //! What a view marks on its objects once all of them are drawn: the cards a player may play
 //! from a graveyard or exile, and the library cards that are revealed.
 
+use vellum_engine::sorting;
 use vellum_engine::card::Types;
 use vellum_engine::state::{Duration, RuleKind};
 use vellum_engine::{GameTable, Layout, Observation, SlotId, Zone};
@@ -25,7 +26,7 @@ pub(super) fn finish_objects<L: Layout>(
     obs: Observation<'_, L>,
     objects: &mut [ObjectView],
 ) {
-    objects.sort_by_key(|o| o.slot);
+    sorting::by_key(objects, |o| o.slot);
     if t.looks_at_library_top() {
         mark_revealed_tops(t, obs, objects);
     }

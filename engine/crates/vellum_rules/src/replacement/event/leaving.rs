@@ -12,6 +12,7 @@ use crate::stack::trigger;
 use crate::state::{State, Zone};
 use crate::table::GameTable;
 use crate::zones::piles;
+use vellum_card::OneAtATime;
 
 /// Matches the look-back triggers of the batch `moves`, each of which moves for the reason
 /// `reasons` gives it, before any of them moves.
@@ -26,22 +27,28 @@ pub(super) fn look_back<L: Layout>(
     // still sacrificed when a replacement effect moves it elsewhere. Read from the moves rather
     // than kept in a queue of their own, which every zone move would fill even in a game where
     // nothing looks back.
-    let leaving = moves
-        .iter()
-        .filter(|&&(_, from, _, _, _)| from == Zone::Battlefield)
-        .map(move |&(slot, _, dest, _, _)| (slot, dest, reasons.for_slot(slot)));
+    let leaving = OneAtATime(
+        moves
+            .iter()
+            .filter(|&&(_, from, _, _, _)| from == Zone::Battlefield)
+            .map(move |&(slot, _, dest, _, _)| (slot, dest, reasons.for_slot(slot))),
+    );
     // The cards of the batch leaving a graveyard, each with where it goes and why, which only a
     // game with an ability that triggers on one reads.
-    let leaving_graveyards = moves
-        .iter()
-        .filter(|&&(_, from, _, _, _)| from == Zone::Graveyard)
-        .map(|&(slot, _, dest, _, _)| (slot, dest, reasons.for_slot(slot)));
+    let leaving_graveyards = OneAtATime(
+        moves
+            .iter()
+            .filter(|&&(_, from, _, _, _)| from == Zone::Graveyard)
+            .map(|&(slot, _, dest, _, _)| (slot, dest, reasons.for_slot(slot))),
+    );
     // The objects of the batch going to exile, each with the zone it leaves, which only a game
     // with an ability that triggers on cards put into exile reads.
-    let exiled = moves
-        .iter()
-        .filter(|&&(_, _, dest, _, _)| dest == Zone::Exile)
-        .map(|&(slot, from, _, _, _)| (slot, from));
+    let exiled = OneAtATime(
+        moves
+            .iter()
+            .filter(|&&(_, _, dest, _, _)| dest == Zone::Exile)
+            .map(|&(slot, from, _, _, _)| (slot, from)),
+    );
     trigger::match_look_back(s, t, leaving, leaving_graveyards, &exiled)
 }
 

@@ -5,6 +5,7 @@
 use std::hash::{Hash, Hasher};
 
 use crate::ids::Seat;
+use vellum_card::OneAtATime;
 
 /// A set of players. Like a [`crate::Bitboard`] it is a set and has no order of its own:
 /// the players act in turn order, which the state gives
@@ -121,6 +122,7 @@ impl PlayerSet {
         let from = u16::from(self.0) >> shift;
         let before = u16::from(self.0) & ((1 << shift) - 1);
         let rotated = from | (before << (u32::from(Seat::P5.get()) + 1 - shift));
+        OneAtATime(
         Members(rotated).map(move |i| {
             let seat = i + first.index();
             Seat::ALL[if seat < Seat::MAX {
@@ -128,7 +130,8 @@ impl PlayerSet {
             } else {
                 seat - Seat::MAX
             }]
-        })
+        }),
+        )
     }
 
     /// The first member after `player` in turn order, wrapping around to the first seat, or

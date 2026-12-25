@@ -11,6 +11,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::io::Write as _;
 use std::path::Path;
 use std::time::SystemTime;
 
@@ -233,7 +234,10 @@ pub fn freeze(dir: &Path, name: &str, file: &ReplayFile, ending: Ending) -> Resu
     let failed = |path: &Path, e: &dyn fmt::Display| format!("{}: {e}", path.display());
     std::fs::create_dir_all(dir).map_err(|e| failed(dir, &e))?;
     let mut gz = GzEncoder::new(Vec::new(), Compression::best());
-    serde_json::to_writer(&mut gz, file).expect("a replay serializes");
+    // Written whole, because a writer of another type compiles the serializer of every type in a
+    // replay again.
+    let json = serde_json::to_vec(file).expect("a replay serializes");
+    gz.write_all(&json).expect("gzip writes to memory");
     let bytes = gz.finish().expect("gzip writes to memory");
     std::fs::write(&path, bytes).map_err(|e| failed(&path, &e))?;
     all.insert(name.to_owned(), ending);

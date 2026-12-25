@@ -28,7 +28,7 @@ impl Softmax<'_> {
     pub(super) fn choose<L: Layout>(
         &mut self,
         d: &Decision<L>,
-        mut score: impl FnMut(Candidate<L>) -> Option<i32>,
+        score: &mut dyn FnMut(Candidate<L>) -> Option<i32>,
     ) -> Choice {
         let mut scores = ScoreList::new();
         let mut top = i32::MIN;

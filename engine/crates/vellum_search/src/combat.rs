@@ -9,6 +9,7 @@
 //! weighs again. The engine offers interchangeable creatures as one option (§7.2), so a
 //! plan's creature stands for any of its kind.
 
+use vellum_engine::sorting;
 use crate::bounded::Quantity as _;
 use vellum_engine::card::Types;
 use vellum_engine::layout::Queue;
@@ -397,14 +398,14 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
                 Aim::Player(_) => None,
             })
             .collect();
-        walkers.sort_by_key(|&w| -p.value(w));
+        sorting::by_key(&mut walkers, |&w| -p.value(w));
         let power = |a: L::Slot| s.derived(a).power.quantity_i64().max(0);
         let stack_power = |a: L::Slot| {
             let mult = i64::try_from(s.multiplicity(a)).unwrap_or(i64::MAX);
             power(a).saturating_mul(mult)
         };
         let mut free = attackers.to_vec();
-        free.sort_by_key(|&a| stack_power(a));
+        sorting::by_key(&mut free, |&a| stack_power(a));
         let mut plan = Vec::new();
         for w in walkers {
             let loyalty = s.object(w).counters().loyalty.quantity_i64();
@@ -476,10 +477,10 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
             .view(self.t, Observation::new(s, self.me), self.me, true);
         let power = |a: L::Slot| s.derived(a).power.quantity_i64().max(0);
         let mut attackers = attackers.to_vec();
-        attackers.sort_by_key(|&a| std::cmp::Reverse(power(a)));
+        sorting::by_key(&mut attackers, |&a| std::cmp::Reverse(power(a)));
         let mut free: Vec<(L::Slot, u64)> =
             blockers.iter().map(|&b| (b, s.multiplicity(b))).collect();
-        free.sort_by_key(|&(b, _)| p.value(b));
+        sorting::by_key(&mut free, |&(b, _)| p.value(b));
         let mut through: i64 = attackers
             .iter()
             .map(|&a| {

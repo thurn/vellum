@@ -7,6 +7,7 @@ use crate::cost::{CastingOption, Castings, CostPart, KeyedGrants};
 use crate::definition::{CardDef, FaceIx, Shape};
 use crate::effect::{Condition, CopyException};
 use crate::index::{AbilityIx, GrantIx};
+use crate::iterate::OneAtATime;
 use crate::mana::ManaCost;
 use crate::words::SubtypeWords;
 
@@ -484,11 +485,13 @@ impl Face {
         costs: Castings,
         grants: &'a KeyedGrants,
     ) -> impl Iterator<Item = &'static CostPart> + use<'a> {
-        self.additional_cost.iter().chain(
-            costs
-                .paid(self, grants)
-                .filter(|o| !matches!(o, CastingOption::Reduced { .. }))
-                .flat_map(CastingOption::parts),
+        OneAtATime(
+            self.additional_cost.iter().chain(
+                costs
+                    .paid(self, grants)
+                    .filter(|o| !matches!(o, CastingOption::Reduced { .. }))
+                    .flat_map(CastingOption::parts),
+            ),
         )
     }
 }

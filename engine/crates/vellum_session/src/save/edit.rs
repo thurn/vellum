@@ -2,6 +2,7 @@
 //! owner, zone, deterministic zone index, and card name rather than runtime slot id, so a replay
 //! finds the exact same object and reapplies the edit.
 
+use vellum_engine::sorting;
 use serde::{Deserialize, Serialize};
 use vellum_engine::edit::{Edit, EditError};
 use vellum_engine::ids::{CardId, SlotId};
@@ -119,7 +120,7 @@ impl EditObject {
                         o.zone() == zone && o.owner() == owner
                     })
                     .collect();
-                slots.sort_by_key(|&s| (state.definition_name(table, s), s.index()));
+                sorting::by_key(&mut slots, |&s| (state.definition_name(table, s), s.index()));
                 slots
                     .iter()
                     .position(|&s| s == slot)
@@ -180,7 +181,7 @@ impl EditObject {
                         o.zone() == zone && o.owner() == owner
                     })
                     .collect();
-                slots.sort_by_key(|&s| (state.definition_name(table, s), s.index()));
+                sorting::by_key(&mut slots, |&s| (state.definition_name(table, s), s.index()));
                 slots.get(index).copied()
             }
             Zone::Nowhere => None,

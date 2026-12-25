@@ -5,7 +5,7 @@ use super::{Expert, REMOVAL};
 use crate::bounded::Quantity as _;
 use crate::rollout::best;
 use vellum_card_names::names;
-use vellum_engine::card::{CastingKind, ManaColor, Purpose, Types};
+use vellum_engine::card::{CastingKind, ManaColor, OneAtATime, Purpose, Types};
 use vellum_engine::{Bitboard, Choice, Decision, Layout, Seat, Zone, ZoneKey};
 
 impl<L: Layout> Expert<'_, L> {
@@ -40,10 +40,12 @@ impl<L: Layout> Expert<'_, L> {
 
     pub(super) fn permanents(&self, controller: Seat) -> impl Iterator<Item = L::Slot> + '_ {
         let obs = self.obs();
+        OneAtATime(
         obs.battlefield()
             .iter()
             .copied()
-            .filter(move |&s| obs.controller(s) == controller)
+            .filter(move |&s| obs.controller(s) == controller),
+        )
     }
 
     /// Whether a permanent has one of `types`; false for anything not on the battlefield.
@@ -53,8 +55,10 @@ impl<L: Layout> Expert<'_, L> {
     }
 
     pub(super) fn creatures(&self, controller: Seat) -> impl Iterator<Item = L::Slot> + '_ {
+        OneAtATime(
         self.permanents(controller)
-            .filter(|&s| self.has_type(s, Types::CREATURE))
+            .filter(|&s| self.has_type(s, Types::CREATURE)),
+        )
     }
 
     pub(super) fn tapped(&self, slot: L::Slot) -> bool {

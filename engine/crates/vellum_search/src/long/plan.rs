@@ -12,6 +12,7 @@
 //! a card the agent now knows to be that card. That slot and card are then the real slot found
 //! for the rest of the plan, so a pile picked by card is put in order by the same cards.
 
+use vellum_engine::sorting;
 use crate::bounded::Quantity as _;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -558,7 +559,7 @@ impl<L: Layout> LongSearch<L> {
                 .filter_map(|i| u16::try_from(i).ok().map(Choice))
                 .filter(|&c| threat::is_answer(d, c))
                 .collect();
-            answers.sort_by_key(|&c| {
+            sorting::by_key(&mut answers, |&c| {
                 std::cmp::Reverse(scores.get(usize::from(c.index())).copied().flatten())
             });
             answers

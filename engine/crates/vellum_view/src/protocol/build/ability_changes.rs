@@ -1,5 +1,6 @@
 //! Which abilities a permanent has gained and lost, compared with the face it shows.
 
+use vellum_engine::sorting;
 use vellum_card::{FaceAbility, Modification, Objects};
 use vellum_engine::card::{Face, Keywords};
 use vellum_engine::protection::Protections;
@@ -127,7 +128,7 @@ pub(super) fn of<L: Layout>(
     if !face.is_some_and(prints_ward) && has_granted_ward(t, obs, slot) {
         gain(MarkedAbility::Ward);
     }
-    changes.sort_by_key(|change| (change.lost, change.ability));
+    sorting::by_key(&mut changes, |change| (change.lost, change.ability));
     changes
 }
 

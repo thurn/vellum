@@ -87,20 +87,10 @@ impl<S: SlotId> Bitboard<S> {
     /// Whether `f` holds for some member.
     #[inline]
     pub fn any(self, f: impl Fn(S) -> bool) -> bool {
-        for (i, &w) in self.0.as_ref().iter().enumerate() {
-            let mut word = w;
-            if word == 0 {
-                continue;
-            }
-            let base = i * 64;
-            while word != 0 {
-                let bit = word.trailing_zeros();
-                word &= word - 1;
-                if f(S::from_index(
-                    base + usize::try_from(bit).expect("a bit index fits in usize"),
-                )) {
-                    return true;
-                }
+        let mut rest = self.iter();
+        while let Some(slot) = rest.next() {
+            if f(slot) {
+                return true;
             }
         }
         false
@@ -116,54 +106,27 @@ impl<S: SlotId> Bitboard<S> {
     /// `filter(f).count() >= n` would not.
     #[inline]
     pub fn at_least(self, n: usize, f: impl Fn(S) -> bool) -> bool {
-        if n == 0 {
-            return true;
+        let mut left = n;
+        let mut rest = self.iter();
+        while left > 0 {
+            let Some(slot) = rest.next() else {
+                return false;
+            };
+            left -= usize::from(f(slot));
         }
-        let mut found = 0;
-        for (i, &w) in self.0.as_ref().iter().enumerate() {
-            let mut word = w;
-            if word == 0 {
-                continue;
-            }
-            let base = i * 64;
-            while word != 0 {
-                let bit = word.trailing_zeros();
-                word &= word - 1;
-                if f(S::from_index(
-                    base + usize::try_from(bit).expect("a bit index fits in usize"),
-                )) {
-                    found += 1;
-                    if found >= n {
-                        return true;
-                    }
-                }
-            }
-        }
-        false
+        true
     }
 
     /// The members `f` holds for.
     #[inline]
     #[must_use]
     pub fn filter(self, f: impl Fn(S) -> bool) -> Self {
-        let mut out = Self::EMPTY;
-        for (i, &w) in self.0.as_ref().iter().enumerate() {
-            let mut word = w;
-            if word == 0 {
-                continue;
+        let mut out = self;
+        let mut rest = self.iter();
+        while let Some(slot) = rest.next() {
+            if !f(slot) {
+                out.remove(slot);
             }
-            let mut kept = 0u64;
-            let base = i * 64;
-            while word != 0 {
-                let bit = word.trailing_zeros();
-                word &= word - 1;
-                if f(S::from_index(
-                    base + usize::try_from(bit).expect("a bit index fits in usize"),
-                )) {
-                    kept |= 1u64 << bit;
-                }
-            }
-            out.0.as_mut()[i] = kept;
         }
         out
     }
@@ -171,19 +134,9 @@ impl<S: SlotId> Bitboard<S> {
     /// Runs `f` on each member in ascending slot order, stopping at the first error.
     #[inline]
     pub(crate) fn try_for_each<E>(self, mut f: impl FnMut(S) -> Result<(), E>) -> Result<(), E> {
-        for (i, &w) in self.0.as_ref().iter().enumerate() {
-            let mut word = w;
-            if word == 0 {
-                continue;
-            }
-            let base = i * 64;
-            while word != 0 {
-                let bit = word.trailing_zeros();
-                word &= word - 1;
-                f(S::from_index(
-                    base + usize::try_from(bit).expect("a bit index fits in usize"),
-                ))?;
-            }
+        let mut rest = self.iter();
+        while let Some(slot) = rest.next() {
+            f(slot)?;
         }
         Ok(())
     }
@@ -207,7 +160,7 @@ impl<S: SlotId> Bitboard<S> {
     pub fn any_pair(self, matches: impl Fn(S, S) -> bool) -> bool {
         let mut rest = self.iter();
         while let Some(slot) = rest.next() {
-            if rest.0.any(|other| matches(slot, other)) {
+            if rest.left.any(|other| matches(slot, other)) {
                 return true;
             }
         }
@@ -250,7 +203,10 @@ impl<S: SlotId> Bitboard<S> {
     /// The slots in ascending order, for kernel use.
     #[inline]
     pub(crate) fn iter(self) -> Slots<S> {
-        Slots(self)
+        Slots {
+            left: self,
+            word: 0,
+        }
     }
 
     /// Each word of `self` and `rhs` combined by `f`.
@@ -271,46 +227,30 @@ impl From<Bitboard<Slot>> for Bitboard<crate::ids::LargeSlot> {
 }
 
 /// The slots of a [`Bitboard`], lowest first: the candidate order.
-pub struct Slots<S: SlotId>(Bitboard<S>);
+pub struct Slots<S: SlotId> {
+    left: Bitboard<S>,
+    /// The first word that may have a bit left.
+    word: usize,
+}
 
+/// Only `next` is written here. A loop over words and bits in `fold`, or in
+/// [`Bitboard::filter`] and its like, would be compiled again for each closure passed to it.
 impl<S: SlotId> Iterator for Slots<S> {
     type Item = S;
 
     #[inline]
     fn next(&mut self) -> Option<S> {
-        for (i, word) in self.0.0.as_mut().iter_mut().enumerate() {
+        while let Some(word) = self.left.0.as_mut().get_mut(self.word) {
             if *word != 0 {
                 let bit = word.trailing_zeros();
                 *word &= *word - 1;
                 return Some(S::from_index(
-                    i * 64 + usize::try_from(bit).expect("a bit index fits in usize"),
+                    self.word * 64 + usize::try_from(bit).expect("a bit index fits in usize"),
                 ));
             }
+            self.word += 1;
         }
         None
-    }
-
-    #[inline]
-    fn fold<B, F>(self, mut init: B, mut f: F) -> B
-    where
-        F: FnMut(B, S) -> B,
-    {
-        for (i, &w) in self.0.0.as_ref().iter().enumerate() {
-            let mut word = w;
-            if word == 0 {
-                continue;
-            }
-            let base = i * 64;
-            while word != 0 {
-                let bit = word.trailing_zeros();
-                word &= word - 1;
-                init = f(
-                    init,
-                    S::from_index(base + usize::try_from(bit).expect("a bit index fits in usize")),
-                );
-            }
-        }
-        init
     }
 }
 

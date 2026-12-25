@@ -11,6 +11,7 @@
 //! and then the payment plan where plans differ. What a set of picks comes to is the
 //! engine's to say, so each is played ahead on a copy of the game.
 
+use vellum_engine::sorting;
 use std::collections::BTreeMap;
 
 use vellum_engine::card::{ManaColor, ManaCost, Part, Purpose, Types};
@@ -531,7 +532,7 @@ fn unpaid<L: Layout>(
     let mut in_turn: Vec<_> = roles.iter().collect();
     if rest.colorless_pays_colored() {
         // Colorless mana that may pay a colored symbol pays one that the other mana does not.
-        in_turn.sort_by_key(|role| {
+        sorting::by_key(&mut in_turn, |role| {
             (role.mana).is_some_and(|activation| activation.color == ManaColor::Colorless)
         });
     }
