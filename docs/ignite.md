@@ -1532,9 +1532,16 @@ Rules for trees:
   tree's lock, so a shell's Cargo command waits for it.
 - In a tip round, a listing whose own products are ready first waits for the
   builds that the round's other families have asked for of the directories it
-  reads (`checks/builds_first.rs`). A build that waits for a listing has already
-  reserved its other directories, so every build that shares one waits with it.
-  A landing's listings do not wait.
+  reads (`checks/builds_first.rs`). A landing's listings do not wait.
+- A build that waits for commands to stop reading its outputs reserves nothing
+  meanwhile, neither its directories nor disk room. A build of another product
+  that shares only directories nobody reads goes first, and the waiting build
+  takes its turn once its readers and that build have ended. A request for the
+  waiting build's own product still queues behind it, so that the two can become
+  one command, and a prebuild never goes first. Two builds that share a directory
+  of compiled crates still take turns while they compile, because Cargo locks it.
+  Most `build-outputs` time is this: the second build reuses what the first one
+  compiled.
 - A build first uses its tree's slot or takes an empty one within its limit.
   When it needs to reclaim a slot, it clears the build directories of the oldest
   free tree whose removal makes room under the limit, and records a `clean` tree

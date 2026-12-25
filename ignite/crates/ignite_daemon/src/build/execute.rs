@@ -6,9 +6,30 @@ use std::sync::{Arc, PoisonError};
 use ignite_core::traits::BuildResult;
 
 use super::flight::{FlightGuard, STOP_RECHECK, is_prebuild};
-use super::{BuildManager, Flight, Plan, Request, Usage, lock, programs};
+use super::growth::FlightKey;
+use super::{BuildManager, Flight, Plan, Request, State, Usage, lock, programs};
 use crate::steps::waited::{BuildWait, waiting_with_progress};
 use crate::steps::{Activity, Kind, Waiting};
+
+impl State {
+    /// The build in `plan`'s tree that it has to wait for, because they share an output.
+    ///
+    /// A build that waits for readers lets a build go first that can start now. One of its own
+    /// product waits, so that the two can still become one command, and so does a build that
+    /// is only `guessing` at what the tree will need.
+    fn output_blocker(&self, plan: &Plan, guessing: bool) -> Option<(&FlightKey, &Arc<Flight>)> {
+        let outputs = &plan.product.outputs;
+        let goes_first = |held: &Request, flight: &Flight| {
+            flight.stands_aside()
+                && !guessing
+                && held.product != plan.request.product
+                && self.outputs_free(&plan.path, outputs)
+        };
+        self.flights.iter().find(|((held, _), flight)| {
+            held.tree == plan.request.tree && flight.overlaps(outputs) && !goes_first(held, flight)
+        })
+    }
+}
 
 impl BuildManager {
     /// [`Builds::ensure`], building again whatever failure is remembered when `retry_failure`,
@@ -145,14 +166,10 @@ impl BuildManager {
                     .iter()
                     .filter(|((request, _), _)| request.tree == plan.request.tree)
             };
-            let blocker = in_tree().find(|(_, flight)| {
-                plan.product
-                    .outputs
-                    .iter()
-                    .any(|dir| flight.outputs.iter().any(|held| outputs_overlap(held, dir)))
-            });
+            let guessing = activity.as_deref().is_some_and(is_prebuild);
+            let blocker = state.output_blocker(plan, guessing);
             // Foreground builds still take priority over speculative work.
-            if activity.as_deref().is_none_or(|own| !is_prebuild(own))
+            if !guessing
                 && let Some(((held, _), flight)) = in_tree().find(|entry| {
                     entry.1.guess.is_some()
                         && (compiled || blocker.is_some_and(|busy| busy.0 == entry.0))
@@ -219,14 +236,18 @@ impl BuildManager {
                 return result;
             }
         };
-        let writer = self.writer(plan, cancelled);
-        let _writer = match writer.and_then(|held| programs::before_build(plan).map(|()| held)) {
-            Ok(writer) => writer,
-            Err(error) => {
-                let result = self.failure(
+        let writer = self
+            .writer(plan, &guard, &mut prepared, cancelled)
+            .and_then(|held| match programs::before_build(plan) {
+                Ok(()) => Ok(held),
+                Err(error) => Err(self.failure(
                     &plan.request.product,
                     &format!("{}{error}", super::NOT_STARTED),
-                );
+                )),
+            });
+        let _writer = match writer {
+            Ok(writer) => writer,
+            Err(result) => {
                 if plan.measurement.is_some() {
                     guard.finish_measurement(&result);
                 } else {
@@ -279,7 +300,7 @@ impl BuildManager {
     }
 }
 
-fn record_output_wait(
+pub(super) fn record_output_wait(
     waiting: &mut Option<Waiting>,
     flight: &Flight,
     held: &Request,

@@ -1,8 +1,7 @@
 //! Lets a tip round's builds finish before a listing reads the directories they write.
 //!
 //! A listing holds the products it reads for as long as it runs, and a build that replaces them
-//! waits for it to end. The waiting build has already reserved its other directories, so every
-//! build that shares one waits too. In the first round of release train 37 (December 24, 2026)
+//! waits for it to end. In the first round of release train 37 (December 24, 2026)
 //! the listing of `client-interface` read `client/target/debug` for 230 seconds. The builds of
 //! `client` and `client-tests`, asked for 12 minutes earlier and 37 and 79 seconds long, waited
 //! for it, and then for the next listing.

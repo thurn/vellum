@@ -17,8 +17,12 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
-use super::flight::STOP_RECHECK;
-use super::{BuildManager, Plan, holders, lock};
+use ignite_core::traits::BuildResult;
+
+use super::execute::record_output_wait;
+use super::flight::{FlightGuard, STOP_RECHECK, Turn};
+use super::room::PreparedBuild;
+use super::{BuildManager, NOT_STARTED, Plan, State, holders, lock};
 use crate::steps;
 
 /// How a command uses the output directories it names.
@@ -160,29 +164,96 @@ impl BuildManager {
         }))
     }
 
+    /// Holds the outputs of `plan` for its build, whose slot and room are `prepared`.
+    ///
+    /// While commands read them, the build cannot start, so it gives up what it reserved: its
+    /// flight stands aside and `prepared` is freed. A build of another product that shares only
+    /// the directories nobody reads then goes first. Until it did, the build of a client that
+    /// waited for a reader of the client's programs also held the directory of compiled crates,
+    /// and the engine's tests, which nothing was reading, waited with it.
     pub(super) fn writer(
         &self,
         plan: &Plan,
+        guard: &FlightGuard<'_>,
+        prepared: &mut Option<PreparedBuild>,
         stopped: &dyn Fn() -> bool,
-    ) -> io::Result<Option<OutputLocks>> {
+    ) -> Result<Option<OutputLocks>, BuildResult> {
         if !self.tracks_compiled_outputs(plan) {
             return Ok(None);
         }
-        let files = || self.git.tree_id(&plan.path).ok();
-        let mut waiting = holders::OutputsWait::new(
-            &plan.path,
-            Some(&plan.product.outputs),
-            format!("published products in use in {}", plan.request.tree),
-            &files,
-        );
-        while !stopped() {
-            if let Some(guard) = self.try_writer(&plan.path, &plan.product.outputs)? {
-                return Ok(Some(guard));
+        let failed = |error: &dyn std::fmt::Display| {
+            self.failure(&plan.request.product, &format!("{NOT_STARTED}{error}"))
+        };
+        loop {
+            let taken = self.try_writer(&plan.path, &plan.product.outputs);
+            if let Some(locks) = taken.map_err(|error| failed(&error))? {
+                return Ok(Some(locks));
             }
-            waiting.still_waiting();
+            *prepared = None;
+            guard.stand_aside();
+            if !self.wait_for_turn(plan, guard, stopped) {
+                return Err(failed(&"stopped waiting for published products"));
+            }
+            *prepared = self.prepare_space(plan, guard, stopped)?;
+        }
+    }
+
+    /// Waits until the flight of `guard`, which stands aside, has its outputs reserved again.
+    /// Returns `false` once `stopped`.
+    fn wait_for_turn(
+        &self,
+        plan: &Plan,
+        guard: &FlightGuard<'_>,
+        stopped: &dyn Fn() -> bool,
+    ) -> bool {
+        let files = || self.git.tree_id(&plan.path).ok();
+        let mut readers = None;
+        let mut build = None;
+        while !stopped() {
+            match guard.take_turn(plan) {
+                Turn::Ours => return true,
+                Turn::Build(flight, request) => {
+                    readers = None;
+                    record_output_wait(&mut build, &flight, &request, &plan.request);
+                }
+                Turn::Readers => {
+                    build = None;
+                    readers
+                        .get_or_insert_with(|| {
+                            holders::OutputsWait::new(
+                                &plan.path,
+                                Some(&plan.product.outputs),
+                                format!("published products in use in {}", plan.request.tree),
+                                &files,
+                            )
+                        })
+                        .still_waiting();
+                }
+            }
             std::thread::sleep(STOP_RECHECK);
         }
-        Err(io::Error::other("stopped waiting for published products"))
+        false
+    }
+}
+
+impl State {
+    /// Whether a build could hold `outputs` of the tree at `path` now: no command reads them and
+    /// no build has them. Nothing stays locked. An error counts as not free, and the build that
+    /// asks meets it again when it takes the locks.
+    pub(super) fn outputs_free(&self, path: &Path, outputs: &[String]) -> bool {
+        let free = |suffix: &String| {
+            let name = lock_path(path, suffix)?;
+            let writers = &self.pending.writers;
+            if writers
+                .get(&name)
+                .is_some_and(|held| held.strong_count() > 0)
+            {
+                return Ok(false);
+            }
+            taken(open(path, suffix)?.try_lock())
+        };
+        let whole = || taken(product_lock(path)?.try_lock_shared());
+        whole().unwrap_or(false) && suffixes(outputs).iter().all(|s| free(s).unwrap_or(false))
     }
 }
 

@@ -4025,5 +4025,10 @@
     "label": "The `client-windows-test` family no longer builds `client-windows-build` first. `cargo test` compiles with `[profile.test]` of the root `Cargo.toml` and builds the `vellum.exe` that its tests start, so it reused none of that product. On December 25, 2026 on cygnus the product took 16 to 23 minutes and 937 to 1,015 CPU-seconds of a scheduled sweep's 90-minute turn, and two turns ended while the `vellum_client` suite was still compiling about 630 crates. A sweep whose last attempt made no progress now also gets up to four cores at once, instead of only when it is a day overdue. Running the tests with `--profile dev`, to share the product, was measured and not adopted: 485 crates still compiled, because the tests turn on other features, and one test overflowed its stack. Judge it by the CPU-hours of `client-windows-build` builds in native sweeps, and by how many turns a `client-windows-test` sweep takes.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A build that waits for a check to stop reading its outputs no longer keeps the other directories it shares, so a build of another product goes first. Before, `client-headless` waiting for a reader of `client/target/debug` also reserved `target`, and `rust-tests` waited with it although nothing read what it writes. In the 24 hours to about 11 AM Pacific on December 25, 2026, landings recorded 20.2 hours of `land:build-outputs`. At most 6.1 hours of it were in verbs that also waited that long for readers (`outputs-in-use`), which is the upper bound of the saving. Most of the rest is one landing's own compiles taking turns in one Cargo directory: in ticket `EKF29.4`, `rust-tests` waited 61 minutes over 13 passes behind `engine-bins`, then reused its crates and built in about 40 s each time. Judge it by the hours of `land:build-outputs` in verbs that also record `land:outputs-in-use`.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

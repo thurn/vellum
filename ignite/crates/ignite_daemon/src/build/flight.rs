@@ -11,7 +11,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::traits::BuildResult;
 
 use super::store::Change;
-use super::{BuildManager, Request, State, lock};
+use super::{BuildManager, Plan, Request, State, lock, outputs_overlap};
 use crate::steps::leave::Kept;
 use crate::steps::{Activity, Kind};
 
@@ -34,6 +34,19 @@ pub(super) struct Flight {
     /// The build was ended because nobody wanted it, so its failure says nothing about the
     /// product, and a request that joined it too late builds for itself.
     abandoned: AtomicBool,
+    /// The build waits for commands that read its outputs, so it reserves none of them. It
+    /// changes only under the manager's state lock.
+    aside: AtomicBool,
+}
+
+/// What a build that stands aside finds when it asks for its outputs again.
+pub(super) enum Turn {
+    /// They are free, and reserved for it again.
+    Ours,
+    /// Commands still read them.
+    Readers,
+    /// Another build that shares a directory went first.
+    Build(Arc<Flight>, Request),
 }
 
 impl Kept for Flight {
@@ -65,6 +78,7 @@ impl Flight {
             done: Condvar::new(),
             waiters: AtomicU32::new(0),
             abandoned: AtomicBool::new(false),
+            aside: AtomicBool::new(false),
         }
     }
 
@@ -82,6 +96,17 @@ impl Flight {
             let _ = write!(description, " ({owner})");
         }
         description
+    }
+
+    /// Whether the build waits for readers and lets others have its outputs meanwhile.
+    pub(super) fn stands_aside(&self) -> bool {
+        self.aside.load(Ordering::SeqCst)
+    }
+
+    pub(super) fn overlaps(&self, outputs: &[String]) -> bool {
+        outputs
+            .iter()
+            .any(|dir| self.outputs.iter().any(|held| outputs_overlap(held, dir)))
     }
 
     /// Frees resources for a build the tree's holder actually requested.
@@ -306,6 +331,41 @@ impl<'a> FlightGuard<'a> {
             self.flight.describe(&self.request),
             self.flight.progress.clone(),
         )
+    }
+
+    /// Gives up the reserved outputs and room while commands read the outputs, and wakes the
+    /// builds that wait for them.
+    pub(super) fn stand_aside(&self) {
+        let key = self.key();
+        let mut state = lock(&self.manager.state);
+        state.release_room(&key, false);
+        // Its end frees no space for a build that goes first, which would otherwise wait for
+        // this one while this one waits for it.
+        state.waiting_for_room.insert(key);
+        self.flight.aside.store(true, Ordering::SeqCst);
+        drop(state);
+        self.manager.ended.notify_all();
+    }
+
+    /// Reserves the outputs again if no command reads them and no other build has them.
+    pub(super) fn take_turn(&self, plan: &Plan) -> Turn {
+        let key = self.key();
+        let mut state = lock(&self.manager.state);
+        let ahead = state.flights.iter().find(|(other, flight)| {
+            **other != key
+                && other.0.tree == key.0.tree
+                && !flight.stands_aside()
+                && flight.overlaps(&self.flight.outputs)
+        });
+        if let Some(((request, _), flight)) = ahead {
+            return Turn::Build(Arc::clone(flight), request.clone());
+        }
+        if !state.outputs_free(&plan.path, &plan.product.outputs) {
+            return Turn::Readers;
+        }
+        state.waiting_for_room.remove(&key);
+        self.flight.aside.store(false, Ordering::SeqCst);
+        Turn::Ours
     }
 
     /// Frees the output directories, removes the flight and ends its claim on the tree volume,

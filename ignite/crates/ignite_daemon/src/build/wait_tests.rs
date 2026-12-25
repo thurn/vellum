@@ -368,6 +368,102 @@ fn a_lease_build_does_not_stop_another_guess() {
     assert!(matches!(queued.join().unwrap(), BuildResult::Built { .. }));
 }
 
+/// The build of a client waited for a check that read the client's programs, and kept the
+/// directory of compiled crates it shares with the engine's tests, so their build waited too
+/// although nothing read what it writes. Now that build goes first, and the client's follows it.
+#[test]
+fn a_build_that_waits_for_readers_leaves_its_other_directories_to_builds() {
+    let f = fixture("reader-aside", true);
+    let mut manifest = (*f.manager.settings.manifest.get()).clone();
+    for (product, own) in [
+        ("tests", "app/out"),
+        ("fixed", "lib/out"),
+        ("lint", "app/out"),
+    ] {
+        manifest.products.get_mut(product).unwrap().outputs = names(&["units", own]);
+    }
+    f.manager.settings.manifest.set(manifest);
+    let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+    let steps = Steps::new(clock.clone());
+    let check = || steps.begin(Kind::Verb("land".to_owned()), Work::default());
+    let ensure = |work: &Arc<crate::steps::Activity>, product| {
+        let (manager, work) = (f.manager.clone(), work.clone());
+        thread::spawn(move || {
+            let _entered = work.enter();
+            manager.ensure(&tree(), product, &[])
+        })
+    };
+    let until_said = |work: &Arc<crate::steps::Activity>, part: &str| {
+        while !work.waits().iter().any(|wait| wait.contains(part)) {
+            thread::yield_now();
+        }
+    };
+
+    let reader = hold_outputs(&f.dir, &names(&["app/out"]), Use::Read).unwrap();
+    let (client, engine, also_read) = (check(), check(), check());
+    let waiting = ensure(&client, "tests");
+    until_said(&client, "published products in use");
+
+    // This one replaces what the reader reads, so it cannot start and does not go first.
+    let blocked = ensure(&also_read, "lint");
+    until_waiting(&f.manager, (0, 1));
+    assert!(f.launcher.builds().is_empty());
+
+    let first = ensure(&engine, "fixed");
+    f.launcher.wait_for(|s| s.active == 1);
+    assert_eq!(engine.waited_for("build-outputs"), None);
+
+    // With the reader gone, the client's build still waits for the one that went first.
+    until_said(&client, "the build of fixed in tree-01");
+    drop(reader);
+    clock.advance(12.0);
+    assert_eq!(f.launcher.builds().len(), 1);
+    f.launcher.release_one();
+    assert!(matches!(first.join().unwrap(), BuildResult::Built { .. }));
+
+    for builds in [2, 3] {
+        f.launcher.wait_for(|s| s.builds == builds);
+        assert_eq!(f.launcher.with(|s| s.active), 1);
+        f.launcher.release_one();
+    }
+    for build in [waiting, blocked] {
+        assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+    }
+    assert_eq!(client.waited_for("build-outputs"), Some(12.0));
+}
+
+/// A build that waits for readers holds no room on the volume, and one that went first does not
+/// wait for it to free any: each would otherwise wait for the other.
+#[test]
+fn a_build_that_stands_aside_reserves_nothing() {
+    let f = fixture("reader-aside-room", true);
+    let outputs = names(&["target"]);
+    let reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
+    let steps = Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
+    let work = steps.begin(Kind::Verb("check".to_owned()), Work::default());
+    let build = {
+        let (manager, work) = (f.manager.clone(), work.clone());
+        thread::spawn(move || {
+            let _entered = work.enter();
+            manager.ensure(&tree(), "tests", &[])
+        })
+    };
+    while work.waits().is_empty() {
+        thread::yield_now();
+    }
+    {
+        let state = lock(&f.manager.state);
+        assert!(state.flights.values().all(|flight| flight.stands_aside()));
+        assert!(!state.others_running(None));
+        assert!(state.reservations.is_empty());
+    }
+    drop(reader);
+    f.launcher.wait_for(|s| s.active == 1);
+    assert!(lock(&f.manager.state).others_running(None));
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+}
+
 /// What a build of session `s-1` says it waits for, while a test of `session` that listed its
 /// checks when the tree was at `old` has held the outputs for 49 minutes and the tree is now at
 /// `files`.
