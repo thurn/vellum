@@ -45,7 +45,6 @@ pub mod scenarios {
         .actions(&[
             ME.casts(THRILL),
             ME.yes(),
-            ME.targets(CORPSE),
             Resolve,
             ME.has(Zone::Hand, CORPSE, 1),
             ME.has(Zone::Graveyard, CALL, 1),
