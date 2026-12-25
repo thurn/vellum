@@ -66,7 +66,7 @@ pub(crate) fn play_land<L: Layout>(
         super::graveyard::play_land(s, t, player)?;
     }
     s.count_land_played(player);
-    if t.can(Capability::PlayedFromElsewhere) {
+    if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
         super::note_played(s, t, player, slot, s.object(slot).zone());
     }
     s.give_priority(player);
@@ -751,6 +751,9 @@ pub(crate) fn play_during_resolution<L: Layout>(
     }
     game.state.count_land_played(player);
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
+        super::note_played(s, t, player, slot, s.object(slot).zone());
+    }
     let objects = Bitboard::single(slot);
     if s.object(slot).owner() == Some(player) {
         entry.controller = None;

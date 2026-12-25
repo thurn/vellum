@@ -80,6 +80,7 @@ impl Capability {
                 | Self::SpellsCastThisGame.bit()
                 | Self::NoncreatureSpellsCast.bit()
                 | Self::SpellColorsCast.bit()
+                | Self::NoncreatureSpellTypesCast.bit()
                 | Self::SpellsWarped.bit()
                 | Self::HeldAsCast.bit(),
         ) {

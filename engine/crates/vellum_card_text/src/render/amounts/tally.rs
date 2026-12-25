@@ -145,6 +145,9 @@ impl Ctx {
                 "the number of cards {who} played {when} from anywhere other than {} hand",
                 self.possessive(players)
             ),
+            Tally::PlayedFromExile => {
+                format!("the number of cards {who} played from exile {when}")
+            }
             Tally::ManaSpentOnSpells => {
                 format!("the amount of mana {who} spent to cast spells {when}")
             }

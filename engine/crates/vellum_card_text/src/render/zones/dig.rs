@@ -81,6 +81,7 @@ impl Ctx {
         let reveals = matches!(
             take,
             Taken::OneOfEachType
+                | Taken::OneOfEachCastNoncreatureType
                 | Taken::ExiledOneOfEachType
                 | Taken::MayTakeRevealed(_)
                 | Taken::ChooseRevealed(_)
@@ -134,6 +135,7 @@ impl Ctx {
                 return vec![looks, both];
             }
             Taken::ExiledOneOfEachType => self.exile_one_of_each_type(player),
+            Taken::OneOfEachCastNoncreatureType => self.one_of_each_cast_noncreature_type(player),
             Taken::OneOfEachType => {
                 self.may = true;
                 let pick = self.clause(player, ("put", "puts"), |c| {

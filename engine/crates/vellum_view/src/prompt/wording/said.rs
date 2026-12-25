@@ -458,7 +458,7 @@ impl Holes<'_> {
                     .flatten();
                 Said::picks(named.unwrap_or_else(|| of_them(to, asks, most))).declining()
             }
-            Purpose::TakeByType => Said {
+            Purpose::TakeByType | Purpose::TakeByCastType => Said {
                 subtitle: Msg::prompt_take_by_type_subtitle(),
                 ..Said::picks(Msg::prompt_take_by_type_title(most)).declining()
             },

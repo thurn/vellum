@@ -9,7 +9,12 @@ impl Ctx {
     /// The object a permanent is attached to: "it" for the creature that entered, as in
     /// "whenever a creature you control enters, you may attach this Equipment to it".
     pub(in crate::render) fn attach_host(&mut self, to: Objects) -> String {
-        let entered = |trigger: &Trigger| trigger.event == TriggerEvent::Enters;
+        let entered = |trigger: &Trigger| {
+            matches!(
+                trigger.event,
+                TriggerEvent::Enters | TriggerEvent::EntersFrom(_)
+            )
+        };
         // "Whenever Shagrat attacks, attach up to one target Equipment to it": the trigger
         // has just named this creature.
         let attacking = |trigger: &Trigger| {

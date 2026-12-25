@@ -49,10 +49,8 @@ impl Ctx {
                 format!("{noun} that was attached to {}", self.this)
             }
             Objects::DrawnThisTurn(&players) => {
-                format!(
-                    "a card in {} hand drawn this turn",
-                    self.possessive(players)
-                )
+                let whose = self.possessive(players);
+                format!("a card in {whose} hand drawn this turn")
             }
             Objects::All { zone, filter } => {
                 let kind = Kind::of_zone(zone);
@@ -115,6 +113,7 @@ impl Ctx {
             Objects::Other(_)
             | Objects::RevealedBy(_)
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
             | Objects::Everywhere(_)

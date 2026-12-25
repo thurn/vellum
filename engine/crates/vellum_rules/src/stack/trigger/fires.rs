@@ -125,6 +125,16 @@ pub(super) fn fires<L: Layout>(
                 // enters-the-battlefield triggers that match the event." A spell cast
                 // from exile enters from the stack.
                 EntersTrigger::EntersFrom(zone) if from != zone => None,
+                // A card can only have been in its owner's library, graveyard, or hand (see CR
+                // 400.3: "If an object would go to any library, graveyard, or hand other than its
+                // owner's, it goes to its owner's corresponding zone").
+                EntersTrigger::EntersFrom(zone)
+                    if matches!(zone, Zone::Graveyard | Zone::Library | Zone::Hand)
+                        && trigger.whose != vellum_card::Players::EachPlayer
+                        && !graveyard::owner(s, object, you, true).is_some_and(&whose) =>
+                {
+                    None
+                }
                 EntersTrigger::EntersFromOrCastFrom(zone)
                     if !super::entered::came_from(s, object.slot, from, zone) =>
                 {

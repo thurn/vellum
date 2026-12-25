@@ -227,8 +227,11 @@ impl Scope<'_> {
                 Some(Trigger {
                     event: TriggerEvent::Acts(acts),
                     ..
-                }) if acts.has(crate::Act::Scry)
-                    && acts.within(crate::Acts::of(crate::Act::Scry)) =>
+                }) if (acts.has(crate::Act::Scry) || acts.has(crate::Act::ScryBottom))
+                    && acts.within(
+                        crate::Acts::of(crate::Act::Scry)
+                            .or(crate::Acts::of(crate::Act::ScryBottom)),
+                    ) =>
                 {
                     Ok(())
                 }

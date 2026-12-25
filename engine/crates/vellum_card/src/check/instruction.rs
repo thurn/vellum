@@ -421,6 +421,7 @@ impl Scope<'_> {
                                 | Objects::Pair
                                 | Objects::And(..)
                                 | Objects::LibraryTop { .. }
+                                | Objects::LibraryBottom { .. }
                                 | Objects::Matching(..)
                         )
                     );

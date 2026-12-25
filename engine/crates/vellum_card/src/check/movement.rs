@@ -270,6 +270,7 @@ impl Moved {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
@@ -312,6 +313,7 @@ impl Moved {
             | Objects::ChosenPermanent
             | Objects::Pair
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
@@ -379,6 +381,7 @@ impl super::Scope<'_> {
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
@@ -473,11 +476,13 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             "a look with two picks whose first names a kind of card, or that puts cards on top",
         )),
         // The cards are taken from among those looked at, none kept back for the top.
-        (Taken::ExiledOneOfEachType | Taken::ChooseRevealed(_) | Taken::ChooseLooked(_), _)
-            if *top > 0 =>
-        {
-            Err(Malformed::Dig)
-        }
+        (
+            Taken::ExiledOneOfEachType
+            | Taken::OneOfEachCastNoncreatureType
+            | Taken::ChooseRevealed(_)
+            | Taken::ChooseLooked(_),
+            _,
+        ) if *top > 0 => Err(Malformed::Dig),
         // One card for each of two or more kinds, all to one place where nothing more is asked.
         (Taken::OneOfEach(filter, to), _) => {
             let kinds = matches!(filter, Filter::AnyOf([_, _, ..]));

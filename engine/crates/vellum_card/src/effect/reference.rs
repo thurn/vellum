@@ -145,6 +145,13 @@ pub enum Objects {
         players: &'static Players,
         count: &'static Amount,
     },
+    /// The bottom `count` cards of each named player's library: "that many cards from the
+    /// bottom of your library" (The Temporal Anchor). The amount is read once, as the
+    /// instruction applies (see CR 608.2h), and a library with fewer cards gives them all.
+    LibraryBottom {
+        players: &'static Players,
+        count: &'static Amount,
+    },
     /// The permanents the filter accepts that were attached to this object as it last existed
     /// on the battlefield: "an Equipment that was attached to Zack Fair", read after Zack Fair
     /// was sacrificed for the ability's cost
@@ -313,7 +320,9 @@ impl Objects {
             | Objects::ExceptThoseOf(objects, _)
             | Objects::Matching(objects, _) => objects.names_paid(),
             Objects::And(one, other) => one.names_paid() || other.names_paid(),
-            Objects::LibraryTop { players, count } => players.names_paid() || count.names_paid(),
+            Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
+                players.names_paid() || count.names_paid()
+            }
             Objects::DrawnThisTurn(players) | Objects::RevealedBy(players) => players.names_paid(),
             Objects::This
             | Objects::Target(_)
@@ -555,6 +564,7 @@ impl Objects {
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::RevealedBy(_)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..) => true,

@@ -109,6 +109,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::CarriedYouControl
         | Objects::ExiledWithThis
         | Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)

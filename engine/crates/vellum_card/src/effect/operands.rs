@@ -633,6 +633,7 @@ impl Effect {
                     | Taken::MayCastFreeBelow(_)
                     | Taken::OneOfEach(..)
                     | Taken::OneOfEachType
+                    | Taken::OneOfEachCastNoncreatureType
                     | Taken::ExiledOneOfEachType
                     | Taken::IntoHand(_)
                     | Taken::Alternate { .. }

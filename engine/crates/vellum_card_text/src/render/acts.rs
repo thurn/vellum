@@ -104,6 +104,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
     if acts.has(Act::Scry) {
         verbs.push(if third { "scries" } else { "scry" });
     }
+    if acts.has(Act::ScryBottom) {
+        verbs.push(if third {
+            "chooses to put one or more cards on the bottom of their library while scrying"
+        } else {
+            "choose to put one or more cards on the bottom of your library while scrying"
+        });
+    }
     if acts.has(Act::Surveil) {
         verbs.push(if third { "surveils" } else { "surveil" });
     }

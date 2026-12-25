@@ -444,7 +444,7 @@ fn up_to<L: Layout>(
         Some(match d.prompt.places[0] {
             Place::Hand => 1 + value.max(0),
             // Cards exiled by card type, to be cast or put into the hand afterwards.
-            Place::Exile if d.prompt.purpose == Purpose::TakeByType => 1 + value.max(0),
+            Place::Exile if d.prompt.purpose.takes_by_type() => 1 + value.max(0),
             _ => DRAW_MIN - value,
         })
     } else if p.rules.waste && zone == Zone::Battlefield && obs.controller(slot) != p.me {

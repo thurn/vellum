@@ -38,7 +38,8 @@ pub(crate) fn instruction<L: Layout>(
     // "Two target players each reveal the top card of their library": each reveals their own.
     let each_their_own = matches!(
         named,
-        Objects::LibraryTop { players, .. } if !matches!(players, Players::You)
+        Objects::LibraryTop { players, .. } | Objects::LibraryBottom { players, .. }
+            if !matches!(players, Players::You)
     );
     for &slot in run.in_game_order(cards)?.iter() {
         let owner = (each_their_own).then(|| run.state().object(slot).owner());
@@ -64,6 +65,16 @@ fn note_revealed<L: Layout>(
         let count = run.scene().top_count(*count);
         for player in run.scene().players(*players).in_seat_order() {
             let own: Bitboard<L::Slot> = (run.state().library_cards_from_top(player))
+                .take(count)
+                .collect();
+            run.note_revealed(player, own & cards);
+        }
+        return Ok(());
+    }
+    if let Objects::LibraryBottom { players, count } = named {
+        let count = run.scene().top_count(*count);
+        for player in run.scene().players(*players).in_seat_order() {
+            let own: Bitboard<L::Slot> = (run.state().library_cards_from_bottom(player))
                 .take(count)
                 .collect();
             run.note_revealed(player, own & cards);

@@ -86,6 +86,7 @@ pub(super) fn about_instruction<L: Layout>(
         | Objects::Pair
         | Objects::And(..)
         | Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
         | Objects::ExceptThose(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis

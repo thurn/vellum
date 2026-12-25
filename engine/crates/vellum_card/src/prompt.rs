@@ -167,6 +167,12 @@ impl Purpose {
     pub const SEARCH_HAND_GRAVEYARD: u8 = 3;
     pub const SEARCH_ALL: u8 = 4;
 
+    /// Whether it asks for cards of a reveal, up to one of each card type
+    /// ([`Purpose::TakeByType`], [`Purpose::TakeByCastType`]).
+    pub const fn takes_by_type(self) -> bool {
+        matches!(self, Self::TakeByType | Self::TakeByCastType)
+    }
+
     /// Whether its cards are separated into two piles ([`Purpose::Separate`],
     /// [`Purpose::SeparateRevealed`]).
     pub const fn separates(self) -> bool {

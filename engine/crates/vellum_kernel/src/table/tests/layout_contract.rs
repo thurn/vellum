@@ -50,7 +50,7 @@ fn layout_contract() {
     // the permanent that made the mana, a slot and an incarnation, for an ability that asks which
     // spells were cast with it.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 10);
-    assert_eq!(size_of::<State<Small>>(), 21_264);
+    assert_eq!(size_of::<State<Small>>(), 21_272);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -400,9 +400,10 @@ fn turn_trackers() {
         ),
         (TurnFlag::NonlandLeft, 6, Capability::NonlandLeft),
         (TurnFlag::SpellWarped, 7, Capability::SpellsWarped),
+        (TurnFlag::PlayedFromExile, 8, Capability::PlayedFromExile),
     ];
     for (flag, bit, capability) in flags {
-        assert_eq!(flag as u8, bit, "{flag:?}");
+        assert_eq!(flag as u16, bit, "{flag:?}");
         assert_eq!(flag.capability(), capability, "{flag:?}");
     }
 
@@ -467,7 +468,7 @@ fn turn_trackers() {
     assert_eq!(Count::ALL.len(), counts.len());
     assert_eq!(TALLY_PLACES, 2 * Count::ALL.len());
     assert_eq!(SMALL_PLACES, 5);
-    assert_eq!(size_of::<crate::trackers::Trackers<Small>>(), 112);
+    assert_eq!(size_of::<crate::trackers::Trackers<Small>>(), 120);
 }
 
 /// The kernel's durations by the number their hashes write first, in one byte, so that a

@@ -249,6 +249,8 @@ fn move_hand_cards_in_order<L: Layout>(
 ///   the cards picked move together ([`put::choose_each`]).
 /// - [`Taken::OneOfEachType`]: reveal all the cards, then offer picks that can each count for
 ///   a different card type, with an end available from the first pick.
+/// - [`Taken::OneOfEachCastNoncreatureType`]: the same, restricted to card types among
+///   noncreature spells the player cast this turn.
 /// - [`Taken::ExiledOneOfEachType`]: the same, but the cards picked are exiled and linked to
 ///   the source.
 /// - [`Taken::FaceDown`]: a [`Purpose::Look`] pick for each card to exile face down
@@ -331,12 +333,17 @@ pub fn dig<L: Layout>(
         }
         Taken::OneOfEachType => {
             let (game, resolution) = run.resolving();
-            taken = revealed::take_by_type(game, resolution, player, looked, None)?;
+            taken = revealed::take_by_type(game, resolution, player, looked, None, None)?;
+        }
+        Taken::OneOfEachCastNoncreatureType => {
+            let (game, resolution) = run.resolving();
+            let allowed = game.state.noncreature_types_cast(player);
+            taken = revealed::take_by_type(game, resolution, player, looked, None, Some(allowed))?;
         }
         Taken::ExiledOneOfEachType => {
             let (game, resolution) = run.resolving();
             let source = resolution.needed_source();
-            taken = revealed::take_by_type(game, resolution, player, looked, source)?;
+            taken = revealed::take_by_type(game, resolution, player, looked, source, None)?;
         }
         Taken::FaceDown(n) => {
             let (game, resolution) = run.resolving();

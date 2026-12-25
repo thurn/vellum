@@ -505,41 +505,26 @@ fn sets(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> 
         Objects::LibraryTop {
             players: who,
             count,
+        }
+        | Objects::LibraryBottom {
+            players: who,
+            count,
         } => {
-            let mut out: Neighbours<Objects> = recipients_matching(*who, &|p| {
-                valid(Objects::LibraryTop {
-                    players: leak(p),
-                    count,
-                })
-            })
-            .into_iter()
-            .map(|(name, p)| {
-                (
-                    name,
-                    Objects::LibraryTop {
-                        players: leak(p),
-                        count,
-                    },
-                )
-            })
-            .collect();
+            let make: fn(&'static Players, &'static vellum_card::Amount) -> Objects =
+                if matches!(which, Objects::LibraryTop { .. }) {
+                    |players, count| Objects::LibraryTop { players, count }
+                } else {
+                    |players, count| Objects::LibraryBottom { players, count }
+                };
+            let mut out: Neighbours<Objects> =
+                recipients_matching(*who, &|p| valid(make(leak(p), count)))
+                    .into_iter()
+                    .map(|(name, p)| (name, make(leak(p), count)))
+                    .collect();
             out.extend(
-                amounts_matching(*count, &|c| {
-                    valid(Objects::LibraryTop {
-                        players: who,
-                        count: leak(c),
-                    })
-                })
-                .into_iter()
-                .map(|(name, count)| {
-                    (
-                        name,
-                        Objects::LibraryTop {
-                            players: who,
-                            count: leak(count),
-                        },
-                    )
-                }),
+                amounts_matching(*count, &|c| valid(make(who, leak(c))))
+                    .into_iter()
+                    .map(|(name, count)| (name, make(who, leak(count)))),
             );
             out
         }

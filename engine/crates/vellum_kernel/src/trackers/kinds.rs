@@ -385,7 +385,7 @@ kinds! {
 }
 
 vellum_card::bit_kinds! {
-    /// A fact of a player's turn kept as one bit of a byte, where a count would cost the store
+    /// A fact of a player's turn kept as one bit of a mask, where a count would cost the store
     /// room it does not have: whether it happened, not how often. The turn clears it.
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     pub enum TurnFlag {
@@ -430,9 +430,15 @@ vellum_card::bit_kinds! {
         ///
         /// [CR 702.185c]: https://yawgatog.com/resources/magic-rules/#R702185c
         SpellWarped,
+        /// The player played a land or cast a spell from exile this turn (see [CR 701.18b]: "To
+        /// play a card means to play that card as a land or to cast that card as a spell,
+        /// whichever is appropriate.", see CR 305.1, see CR 601.2a).
+        ///
+        /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
+        PlayedFromExile,
     }
-    /// The flag's bit in a player's byte.
-    pub(crate) const fn bit(self) -> u8;
+    /// The flag's bit in a player's mask.
+    pub(crate) const fn bit(self) -> u16;
 }
 
 impl TurnFlag {
@@ -448,6 +454,7 @@ impl TurnFlag {
             TurnFlag::PlayedFromElsewhere => Capability::PlayedFromElsewhere,
             TurnFlag::NonlandLeft => Capability::NonlandLeft,
             TurnFlag::SpellWarped => Capability::SpellsWarped,
+            TurnFlag::PlayedFromExile => Capability::PlayedFromExile,
         }
     }
 }

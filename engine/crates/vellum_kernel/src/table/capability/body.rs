@@ -35,11 +35,29 @@ fn is_multi_share_divided(instruction: &Effect) -> bool {
     )
 }
 
+/// What a look that takes a card of each type among the spells cast this turn needs kept.
+fn cast_types_read(effect: &Effect) -> Capabilities {
+    let by_cast_type = |instruction: &Effect| {
+        matches!(
+            instruction,
+            Effect::Dig {
+                take: vellum_card::Taken::OneOfEachCastNoncreatureType,
+                ..
+            }
+        )
+    };
+    if effect.any(&by_cast_type) {
+        Capability::NoncreatureSpellTypesCast.bit()
+    } else {
+        Capabilities::NONE
+    }
+}
+
 /// The capabilities needed by the instructions a spell or ability can carry out.
 pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
     match body {
         Behavior::Data(effect) => {
-            let mut found = Capabilities::NONE;
+            let mut found = cast_types_read(effect);
             if effect.any(&|instruction| is_multi_share_divided(instruction)) {
                 found |= Capability::DividesDamage.bit();
             }

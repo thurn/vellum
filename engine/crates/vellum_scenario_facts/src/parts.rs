@@ -139,6 +139,7 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
         Taken::MayCastFreeBelow(amount) => Value::from(format!("MayCastFreeBelow {amount:?}")),
         Taken::OneOfEachType => Value::from("OneOfEachType"),
+        Taken::OneOfEachCastNoncreatureType => Value::from("OneOfEachCastNoncreatureType"),
         Taken::ExiledOneOfEachType => Value::from("ExiledOneOfEachType"),
         Taken::IntoHand(amount) => Value::from(format!("{amount:?}")),
         Taken::Alternate { .. } => Value::from("Alternate"),

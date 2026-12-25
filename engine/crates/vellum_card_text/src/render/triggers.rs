@@ -658,6 +658,8 @@ impl Ctx {
                 let place = super::filters::zone_name(zone);
                 if zone == crate::Zone::Exile {
                     format!("enters from {place}")
+                } else if trigger.whose != Players::EachPlayer {
+                    format!("enters from {} {place}", self.possessive(trigger.whose))
                 } else {
                     format!("enters from a {place}")
                 }

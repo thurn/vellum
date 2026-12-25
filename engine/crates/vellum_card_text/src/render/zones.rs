@@ -180,7 +180,8 @@ impl Ctx {
             let cards = self.objects(objects);
             self.plural = true;
             format!("exile {cards}")
-        } else if let Objects::LibraryTop { players, .. } = objects
+        } else if let Objects::LibraryTop { players, .. } | Objects::LibraryBottom { players, .. } =
+            objects
             && (self.group.is_some() || *players != Players::ThatPlayer)
         {
             let clause = self.clause(*players, ("exile", "exiles"), |c| c.objects(objects));

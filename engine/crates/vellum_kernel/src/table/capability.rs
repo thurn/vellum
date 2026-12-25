@@ -44,14 +44,11 @@ vellum_card::bit_kinds! {
     pub enum Capability {
         /// A card reads whether a permanent entered the battlefield this turn, so that is tracked.
         EnteredThisTurn = 0,
-        /// A card has a loyalty ability, so whether one of a permanent's was activated this turn is
-        /// tracked (see CR 606.3).
+        /// A card has a loyalty ability, so each permanent's use of one is tracked (see CR 606.3).
         LoyaltyActivated = 1,
-        /// A card reads how many spells a player cast this turn
-        /// ([`Amount::SpellsCast`]), so that is counted for each player.
+        /// A card reads how many spells a player cast this turn ([`Amount::SpellsCast`]).
         SpellsCast = 2,
-        /// A card reads how many cards a player drew this turn ([`Amount::CardsDrawn`]), so that
-        /// is counted for each player.
+        /// A card reads how many cards a player drew this turn ([`Amount::CardsDrawn`]).
         CardsDrawn = 3,
         /// A card asks whether a player has drawn the first card of their draw step this turn
         /// ([`Condition::DrewInDrawStep`]), or triggers on or replaces every draw but that one
@@ -67,8 +64,7 @@ vellum_card::bit_kinds! {
         /// A card's static ability reads as the layers apply something no layer writes
         /// ([`Inputs`]), so the recompute finds what the permanents on the battlefield read.
         LayerInputs = 7,
-        /// A card has dredge ([`vellum_card::Replacement::dredge`]), a replacement of draws that
-        /// works from a graveyard, so a draw looks there for one.
+        /// A card has dredge ([`vellum_card::Replacement::dredge`]), so a draw looks in a graveyard.
         Dredge = 8,
         /// A card chooses a value as it enters ([`vellum_card::Replacement::choose_as_enters`]),
         /// may enter as a copy of a permanent it chooses
@@ -855,6 +851,10 @@ vellum_card::bit_kinds! {
         LeavesOneLoyalty = 222,
         /// [`Condition::AttackedBattleThisTurn`]: each creature that attacks a battle is marked.
         AttackedBattle = 223,
+        /// A card asks about cards played from exile ([`crate::trackers::TurnFlag::PlayedFromExile`]).
+        PlayedFromExile = 225,
+        /// [`vellum_card::Taken::OneOfEachCastNoncreatureType`]: types cast this turn are kept.
+        NoncreatureSpellTypesCast = 224,
     }
     numbers below Capabilities::BITS;
 }

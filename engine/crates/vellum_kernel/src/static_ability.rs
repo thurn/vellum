@@ -197,6 +197,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::CarriedYouControl
         | Objects::ExiledWithThis
         | Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)

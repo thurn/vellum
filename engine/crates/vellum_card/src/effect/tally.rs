@@ -115,6 +115,9 @@ pub enum Tally {
     /// kept as yes or no. Spider-Man 2099's "if you've played a land or cast a spell this turn
     /// from anywhere other than your hand".
     PlayedFromElsewhere,
+    /// Whether the player played a land or cast a spell from exile: kept as yes or no. Visions of
+    /// Phyrexia's "if you didn't play a card from exile this turn".
+    PlayedFromExile,
     /// The cards that left the player's graveyard, for whatever zone: Essence Anchor's "if a card
     /// left your graveyard this turn". A token is no card ([CR 111.6]): "A token isn't a card".
     ///
@@ -243,6 +246,7 @@ impl Tally {
                 | Tally::SpellsWarped
                 | Tally::DealtDamage
                 | Tally::PlayedFromElsewhere
+                | Tally::PlayedFromExile
         )
     }
 

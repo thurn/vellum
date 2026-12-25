@@ -318,6 +318,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Pair
             | Objects::And(..)
             | Objects::LibraryTop { .. }
+            | Objects::LibraryBottom { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::ExceptThoseOf(..)
@@ -454,6 +455,7 @@ impl<L: Layout> Scene<'_, L> {
                 self.objects(*objects) & !self.those_controlled_by(*players)
             }
             Objects::LibraryTop { players, count } => self.library_top(*players, *count),
+            Objects::LibraryBottom { players, count } => self.library_bottom(*players, *count),
             // "A creature card from among them": the members of the set, as the set says them,
             // that pass the filter.
             Objects::Matching(objects, filter) => self.passing(self.objects(*objects), filter),

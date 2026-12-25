@@ -9,11 +9,12 @@ use crate::play;
 
 use play::{Play, asked, card, cards, position};
 use vellum_cards::names::{
-    COUNTERSPELL, CURRENCY_CONVERTER, FLOODFARM_VERGE, ISLAND, MANA_CRYPT, ORNITHOPTER, OUST,
-    PLAINS, RENT_IS_DUE, REPRIEVE, SEACHROME_COAST, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP,
-    STRIP_MINE, TEFERI_HERO_OF_DOMINARIA, THUNDERTRAP_TRAINER, TUNDRA,
+    COUNTERSPELL, CURRENCY_CONVERTER, FLOODFARM_VERGE, HURKYL_MASTER_WIZARD, ISLAND, MANA_CRYPT,
+    ORNITHOPTER, OUST, PLAINS, RENT_IS_DUE, REPRIEVE, SEACHROME_COAST, SNAPCASTER_MAGE,
+    SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE, TEFERI_HERO_OF_DOMINARIA, THUNDERTRAP_TRAINER,
+    TUNDRA,
 };
-use vellum_engine::card::{Prompt, Purpose, Shape};
+use vellum_engine::card::{Prompt, Purpose, Shape, Types};
 use vellum_engine::{Bitboard, Decision, DecisionKind, Seat, SlotId as _, TurnStep, Zone, ZoneKey};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_session::prompt::{ButtonId, Click, Clicked, Held, ShapeBody};
@@ -451,6 +452,51 @@ fn taking_by_type_flags_the_cards_blocked_by_picks() {
     );
     assert!(matches!(click(&mut held, artifact), Clicked::Changed));
     assert!(blocked(&held).contains(&other));
+}
+
+/// Hurkyl's pick, after an artifact and an instant were cast this turn, counts an artifact
+/// creature as an artifact alone. With it picked, the plain artifact is blocked, because the
+/// engine would refuse it, and the instant can still be picked.
+#[test]
+fn taking_by_cast_type_ignores_the_types_that_were_not_cast() {
+    use vellum_engine::{Layout, OPTIONS, Opt, Scratch, Small};
+
+    const REVEALED: Scenario = Scenario::new("take by cast type")
+        .at(3, P0, TurnStep::End)
+        .permanents(P0, &[Permanent::new(HURKYL_MASTER_WIZARD)])
+        .library(P0, &[ORNITHOPTER, MANA_CRYPT, COUNTERSPELL])
+        .library(P1, &[PLAINS; 6]);
+    let (table, mut state) = position(&REVEALED);
+    state.note_noncreature_types_cast(&table, Seat::P0, Types::ARTIFACT.union(Types::INSTANT));
+    let library: Vec<_> = state.library_cards_from_top(Seat::P0).collect();
+    let mut scratch = Scratch::recording();
+    let mut candidates = <Small as Layout>::Queue::<Opt, OPTIONS>::default();
+    candidates.push(Opt::Done).unwrap();
+    for &slot in &library {
+        state.reveal(&mut scratch.events, Seat::P0, slot);
+        candidates.push(Opt::Object(slot)).unwrap();
+    }
+    let d = Decision::options(
+        Seat::P0,
+        DecisionKind::ChooseUpTo,
+        candidates,
+        Prompt::new(Purpose::TakeByCastType).count(3).most(2),
+    );
+    let view = asked(&table, &state, &d);
+    let mut held = Held::opening(&view, &state, &table, Some(&d)).unwrap();
+    let slot = |name| {
+        let mut named = library.iter();
+        let slot = named.find(|&&slot| state.definition_name(&table, slot) == name);
+        card(ObjectId(slot.unwrap().num()))
+    };
+    let click = |held: &mut Held, on| held.click(&state, &table, Some(&d), Click::On { on });
+    let (creature, artifact) = (slot(ORNITHOPTER), slot(MANA_CRYPT));
+    assert!(matches!(click(&mut held, creature), Clicked::Changed));
+    assert!(matches!(click(&mut held, artifact), Clicked::Same));
+    assert!(matches!(
+        click(&mut held, slot(COUNTERSPELL)),
+        Clicked::Changed
+    ));
 }
 
 /// The human's turn with Teferi, Hero of Dominaria to +1 and seven lands with different

@@ -469,9 +469,8 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             Effect::Exile(Objects::InZoneOf { .. }),
             Effect::ShuffleInto { .. }
         ) | (
-            // "Choose a card name, then target player mills a card". "Target opponent reveals
-            // their hand" is a sentence of its own, as Fertile Imagination says after "Choose a
-            // card type."
+            // "Choose a card name, then target player mills a card". "Target opponent reveals their
+            // hand" is a sentence of its own (Fertile Imagination).
             Effect::ChooseValue { .. },
             Effect::Mill { .. }
                 | Effect::Reveal(
@@ -496,6 +495,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::Pair
                         | Objects::And(..)
                         | Objects::LibraryTop { .. }
+                        | Objects::LibraryBottom { .. }
                         | Objects::Matching(..)
                         | Objects::ExceptThose(_)
                         | Objects::ExceptThoseOf(..)

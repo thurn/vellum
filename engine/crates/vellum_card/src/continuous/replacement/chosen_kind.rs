@@ -238,6 +238,7 @@ impl ChosenKind {
             | Purpose::Fight
             | Purpose::KeepByType
             | Purpose::TakeByType
+            | Purpose::TakeByCastType
             | Purpose::Blight
             | Purpose::Behold
             | Purpose::RemoveCountersAmong

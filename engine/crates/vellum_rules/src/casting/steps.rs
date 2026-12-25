@@ -610,7 +610,7 @@ pub(super) fn finish<L: Layout>(
     if t.can(Capability::TracksSpellCasts) {
         count_spell(s, t, sink, c.from)?;
     }
-    if t.can(Capability::PlayedFromElsewhere)
+    if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile)
         && let Some(spell) = top(s).object().filter(|_| top(s).spell().is_some())
     {
         counts::note_played(s, t, c.player, spell.slot, c.from);

@@ -21,6 +21,11 @@ macro_rules! bitset {
                 $name(self.0 | other.0)
             }
 
+            #[must_use]
+            pub const fn intersection(self, other: $name) -> $name {
+                $name(self.0 & other.0)
+            }
+
             pub fn contains(self, other: $name) -> bool {
                 self.0 & other.0 == other.0
             }

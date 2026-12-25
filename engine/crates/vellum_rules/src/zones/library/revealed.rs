@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Uses the library's ordering and the kernel's reveal and zone moves.
 
-use vellum_card::{DistinctTypes, Filter, Players, prompt};
+use vellum_card::{DistinctTypes, Filter, Players, Types, prompt};
 
 use super::may_take_from_look;
 use crate::actions::reveal;
@@ -84,7 +84,8 @@ pub(super) fn reveal_dig<L: Layout>(
 ///
 /// The cards taken go to the hand. With `exile`, the source of what is resolving, they are
 /// exiled instead and linked to it (see CR 607.2a), so that later instructions name those
-/// still in exile; the cards returned are those that reached exile.
+/// still in exile; the cards returned are those that reached exile. When `allowed` is `Some`,
+/// only card types in that set can be matched.
 ///
 /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
 #[cold]
@@ -95,9 +96,16 @@ pub(super) fn take_by_type<L: Layout>(
     player: Seat,
     revealed: Bitboard<L::Slot>,
     exile: Option<ObjectRef<L>>,
+    allowed: Option<Types>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     reveal_dig(game, player, revealed)?;
-    let types = |game: &Game<'_, L>, slot| game.state.types(game.table, slot);
+    let types = |game: &Game<'_, L>, slot| {
+        let t = game.state.types(game.table, slot);
+        match allowed {
+            Some(allowed) => t.intersection(allowed),
+            None => t,
+        }
+    };
     // Each successful addition grows the matching by one. If no remaining card can extend
     // it, the matching is maximum.
     let count = u16::try_from(revealed.count()).unwrap_or(u16::MAX);
@@ -108,17 +116,19 @@ pub(super) fn take_by_type<L: Layout>(
         .take(usize::from(count))
         .map(|slot| u16::from(maximum.try_add(types(game, slot))))
         .sum();
-    let prompt = Prompt::new(Purpose::TakeByType)
-        .count(count)
-        .most(most)
-        .places(
-            if exile.is_some() {
-                prompt::Place::Exile
-            } else {
-                prompt::Place::Hand
-            },
-            prompt::Place::None,
-        );
+    // The view shows which picks are left by the same types, so the prompt says which they are.
+    let purpose = match allowed {
+        Some(_) => Purpose::TakeByCastType,
+        None => Purpose::TakeByType,
+    };
+    let prompt = Prompt::new(purpose).count(count).most(most).places(
+        if exile.is_some() {
+            prompt::Place::Exile
+        } else {
+            prompt::Place::Hand
+        },
+        prompt::Place::None,
+    );
     let mut taken = Bitboard::EMPTY;
     let mut matching = DistinctTypes::default();
     for _ in 0..most {
