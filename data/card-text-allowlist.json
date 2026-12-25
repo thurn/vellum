@@ -2675,5 +2675,17 @@
     ],
     "extra": [],
     "order": "exile, draw, play, discard, exile, play -> exile, play, draw, discard, exile, play"
+  },
+  "Invasion of Tarkir // Defiant Thundermaw": {
+    "reason": "wording",
+    "note": "Choosing any number of Dragon cards and then revealing them is the card's one reveal, and \"that much\" is the 2 plus the number revealed that the ability carries.",
+    "missing": [
+      "2",
+      "plu",
+      "revealed"
+    ],
+    "extra": [
+      "much"
+    ]
   }
 }

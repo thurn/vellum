@@ -37,7 +37,7 @@ pub static CARD: CardDef = card_with_shape(
                     from: this(),
                     parts: &[
                         (Recipients::target(SpecIx::new(0)), Amount::Fixed(4)),
-                        (Recipients::target(SpecIx::new(1)), Amount::Fixed(1)),
+                        (Recipients::Permanents(nth_target(1)), Amount::Fixed(1)),
                     ],
                 }),
         ]),
