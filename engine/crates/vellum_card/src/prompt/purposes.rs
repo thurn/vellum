@@ -688,4 +688,12 @@ purposes! {
     /// cast this turn ([`crate::Taken::OneOfEachCastNoncreatureType`]). A card counts only for
     /// those types: an artifact creature is an artifact here, never a creature.
     TakeByCastType = "take-by-cast-type" => Pick,
+    /// Which kind of card an opponent is to guess about
+    /// ([`crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses`]), chosen as the ability
+    /// resolves (see CR 608.2d): yes is land and no is nonland.
+    ChooseLandOrNonland = "choose-land-or-nonland" => YesNo,
+    /// An opponent's guess whether the top card of the asker's library is of the chosen kind
+    /// ([`crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses`]). [`Prompt::most`] is 1 when
+    /// the kind is land and 0 when it is nonland.
+    GuessTopCardKind = "guess-top-card-kind" => YesNo,
 }

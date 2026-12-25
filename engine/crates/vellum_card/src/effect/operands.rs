@@ -198,7 +198,8 @@ impl Effect {
             | Effect::Choice(
                 crate::ChoiceEffect::ChooseSecretly { .. }
                 | crate::ChoiceEffect::NoteUnnotedCreatureType
-                | crate::ChoiceEffect::CreateOneOf { .. },
+                | crate::ChoiceEffect::CreateOneOf { .. }
+                | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses,
             )
             | Effect::EndTurn => Operands::NONE,
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => Operands {

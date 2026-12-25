@@ -49,7 +49,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             }
         }
         // It has no field to change.
-        ChoiceEffect::NoteUnnotedCreatureType => {}
+        ChoiceEffect::NoteUnnotedCreatureType
+        | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => {}
         ChoiceEffect::ChooseOneForEachPlayer {
             players,
             among,

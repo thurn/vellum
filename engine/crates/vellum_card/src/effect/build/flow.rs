@@ -344,6 +344,13 @@ pub const fn separate_permanents(whose: Players, among: Filter) -> Effect {
     })
 }
 
+/// [`ChoiceEffect::ChooseLandOrNonlandOpponentGuesses`]: "choose land or nonland. An opponent
+/// guesses whether the top card of your library is the chosen kind. Reveal that card." An
+/// [`if_else`] on [`Condition::Did`] after it reads "if they guessed right".
+pub const fn guess_land_or_nonland() -> Effect {
+    Effect::Choice(ChoiceEffect::ChooseLandOrNonlandOpponentGuesses)
+}
+
 /// [`Effect::ChooseAtRandom`]: one of `among` chosen at random.
 pub const fn choose_at_random(among: Objects) -> Effect {
     Effect::ChooseAtRandom(among)

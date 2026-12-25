@@ -1,6 +1,9 @@
 //! Wording for conditions about who controls a permanent.
 
-use crate::{Comparison, Condition, Effect, Filter, Objects, Players, SpecIx, Zone};
+use crate::{
+    ChoiceEffect, Comparison, Condition, Effect, Filter, Modification, Objects, Players, SpecIx,
+    Zone,
+};
 
 use super::super::filters::Kind;
 use super::super::words::how_many;
@@ -124,6 +127,17 @@ impl Ctx {
         {
             return clause;
         }
+        // The instruction before asked an opponent to guess.
+        if condition == Condition::Did
+            && matches!(
+                previous,
+                Some(Effect::Choice(
+                    ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+                ))
+            )
+        {
+            return "they guessed right".to_owned();
+        }
         // The instruction before moved it out of combat: "If it was attacking".
         if let Condition::Is(objects, Filter::Attacking) = condition
             && let Some(
@@ -149,6 +163,10 @@ impl Ctx {
             && let Some(Effect::Unless { player, .. }) = previous
             && *player != Players::You
         {
+            return "they do".to_owned();
+        }
+        // Another player was given control of something: "If they do, ...".
+        if condition == Condition::Did && gave_control(previous) {
             return "they do".to_owned();
         }
         self.condition(condition)
@@ -291,4 +309,12 @@ pub(super) fn named_together(each: &[&str]) -> Option<String> {
     }
     let names: Vec<String> = parts.iter().map(|(_, name)| name.clone()).collect();
     Some(format!("you control {noun}s named {}", list(&names, "and")))
+}
+
+/// Whether `previous` gave another player control of an object.
+fn gave_control(previous: Option<&Effect>) -> bool {
+    matches!(previous, Some(Effect::Modify { modifications, .. })
+    if modifications.iter().any(|modification| {
+        matches!(modification, Modification::ControlBy(player) if **player != Players::You)
+    }))
 }

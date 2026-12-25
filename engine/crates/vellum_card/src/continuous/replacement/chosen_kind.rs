@@ -179,6 +179,8 @@ impl ChosenKind {
             | Purpose::Mutate
             | Purpose::Miracle
             | Purpose::Explore
+            | Purpose::ChooseLandOrNonland
+            | Purpose::GuessTopCardKind
             | Purpose::PayCounters
             | Purpose::PayAnyCounters
             | Purpose::PayAnyLife

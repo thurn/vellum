@@ -96,4 +96,15 @@ pub enum ChoiceEffect {
         among: Filter,
         chooser: Players,
     },
+    /// "Choose land or nonland. An opponent guesses whether the top card of your library is the
+    /// chosen kind. Reveal that card." The ability's controller chooses a kind as the instruction
+    /// is reached ([CR 608.2d]), then one opponent of their choice answers whether the top card of
+    /// the controller's library is of that kind, and the card is revealed ([CR 701.20a]). The
+    /// instruction did something when the opponent guessed right, so a [`super::Condition::Did`]
+    /// after it reads "if they guessed right". With an empty library no guess is right. Gollum,
+    /// Scheming Guide.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    ChooseLandOrNonlandOpponentGuesses,
 }

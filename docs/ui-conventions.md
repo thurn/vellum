@@ -2298,6 +2298,11 @@ recordings do not show them.
   has taken a free mulligan" under the title, where Arena's opening says "Your
   opponent has taken 1 mulligan and may take another", so the revealed hand
   reads as the mulligan's reveal and not as hidden information shown by mistake.
+- **A guess at the top card.** As Gollum, Scheming Guide's ability resolves, its
+  controller answers "Choose land or nonland" in the bar with the buttons "Land"
+  and "Nonland". The opponent who guesses then reads "Is the top card of their
+  library a land?", or "a nonland card?", with the buttons "Yes" and "No", and
+  the card is then revealed to both.
 - **A hand ability that puts a land onto the battlefield.** A land with an
   ability that puts it from the hand onto the battlefield, such as Talon Gates
   of Madara's {4}, is pressed in the hand as any card with two legal plays is:

@@ -475,6 +475,16 @@ impl<L: Layout> Runner<L> {
                     .map(|&slot| shown.name(table, slot))
                     .collect()
             }
+            // The cards to put back in an order: XMage asks from the bottom up, so its
+            // script needs those Vellum never picks.
+            Step::Decide(d)
+                if d.kind == DecisionKind::ChooseObject && d.prompt.purpose == Purpose::Arrange =>
+            {
+                (0..d.len())
+                    .filter_map(|i| d.candidates.object(Choice::at(i)))
+                    .map(|slot| shown.name(table, slot))
+                    .collect()
+            }
             _ => Vec::new(),
         }
     }

@@ -126,6 +126,19 @@ prompt-put-or-remove-counter =
     .put = Put a { $kind } counter
     .remove = Remove a { $kind } counter
 
+# Composed: no recording shows a player guessing about a card. The controller's two buttons name
+# the kinds, and the guesser's title names the one chosen.
+prompt-choose-land-or-nonland =
+    .title = Choose land or nonland
+    .land = Land
+    .nonland = Nonland
+
+prompt-guess-top-card =
+    .land-title = Is the top card of their library a land?
+    .nonland-title = Is the top card of their library a nonland card?
+    .yes = Yes
+    .no = No
+
 # Arena: RwKoGGUmw2k 23:00.5, gIhJjyoJ0_M 27:44.0 ("Explore", over "Drag the card to put it on
 # top of your library or into your graveyard.", its piles "Library" and "Graveyard").
 prompt-explore =

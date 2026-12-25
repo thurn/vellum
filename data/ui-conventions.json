@@ -4734,6 +4734,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A guess at the top card",
+      "rule": "As Gollum, Scheming Guide's ability resolves, its controller answers \"Choose land or nonland\" in the bar with the buttons \"Land\" and \"Nonland\". The opponent who guesses then reads \"Is the top card of their library a land?\", or \"a nonland card?\", with the buttons \"Yes\" and \"No\", and the card is then revealed to both."
+    },
+    {
+      "kind": "not-seen",
       "name": "A hand ability that puts a land onto the battlefield",
       "rule": "A land with an ability that puts it from the hand onto the battlefield, such as Talon Gates of Madara's {4}, is pressed in the hand as any card with two legal plays is: when Play Land and the ability are both legal, it opens the existing \"Choose One\" chooser listing them, and when only one is legal it is done directly. While the ability is on the stack the card stays in its owner's hand, shown face up to the other seat as a revealed card, and on resolution it flies from the hand onto the battlefield as a land play does. The card's enters ability that phases out up to one target creature uses the existing \"up to one\" target prompt and the phased-out look. No recording shows a land with a hand ability."
     },
