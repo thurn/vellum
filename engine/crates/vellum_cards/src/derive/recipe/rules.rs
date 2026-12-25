@@ -558,6 +558,7 @@ pub(in crate::derive) fn cost_partner(
                 let face = card.front();
                 !face.types.contains(Types::LAND)
                     && face.cost.x == 0
+                    && face.cost.hybrid.is_empty()
                     && face.cast_condition.is_none()
                     && face.additional_cost.is_empty()
                     && !face.subtypes.read(&Words::NONE).contains(Subtype::Aura)

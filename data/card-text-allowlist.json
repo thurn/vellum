@@ -1739,14 +1739,6 @@
     ],
     "extra": []
   },
-  "Imskir Iron-Eater": {
-    "reason": "wording",
-    "note": "\"Imskir\" is the card's short name for itself.",
-    "missing": [
-      "imskir"
-    ],
-    "extra": []
-  },
   "Breathe Your Last": {
     "reason": "wording",
     "note": "The life is gained before the destruction, so the colors are read on the battlefield; nothing can happen between the two instructions of the resolving spell, so the result is the same.",
@@ -1945,9 +1937,7 @@
   "Zoyowa Lava-Tongue": {
     "reason": "wording",
     "note": "The renderer spells out what each opponent \"didn't\" do, as Osseous Sticktwister's Oracle text does; the players damaged are the same ones.",
-    "missing": [
-      "zoyowa"
-    ],
+    "missing": [],
     "extra": [],
     "order": "discard, sacrifice, deal -> discard, sacrifice, deal, discard, sacrifice"
   },

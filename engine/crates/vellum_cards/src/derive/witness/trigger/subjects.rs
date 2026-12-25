@@ -2,8 +2,9 @@
 //! oracle exporters identify generated scenarios by number.
 
 use vellum_card::{
-    Ability, CardDef, CounterKind, DamageTaker, DealtTo, Declared, Face, Filter, Players, Subject,
-    Subtype, TargetKind, TargetSpec, Trigger, TriggerEvent, TurnStep, Types, Zone,
+    Ability, CardDef, CounterKind, DamageTaker, DealtTo, Declared, Face, Filter, Node, Objects,
+    Players, Subject, Subtype, TargetKind, TargetSpec, Trigger, TriggerEvent, TurnStep, Types,
+    Zone,
 };
 use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -55,6 +56,12 @@ pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> V
                     for exclusive in partners::exclusive_subjects(filter) {
                         super::filtered_departure(def, place, face, exclusive, &mut out);
                     }
+                    if t.event == TriggerEvent::Dies {
+                        stolen_dies(def, place, ability, Some(filter), &mut out);
+                    }
+                }
+                (TriggerEvent::Dies, Subject::AttachedTo) => {
+                    stolen_dies(def, place, ability, None, &mut out);
                 }
                 (TriggerEvent::Casts, Subject::A(Filter::Not(part)))
                     if *part == Filter::Types(Types::CREATURE) =>
@@ -214,6 +221,73 @@ fn sacrifices(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec<Op
     opening.permanent(P0, props::GREEN_CREATURE.card);
     opening.cast(def, P0, names::GET_LOST);
     opening.aim(P0, props::GREEN_CREATURE.card);
+    opening.stimuli.push(Stimulus::Keep);
+    out.push(opening);
+}
+
+/// Steal an opponent's creature with Control Magic and destroy it with Get Lost so that a
+/// dies trigger naming `controller_of` or `owner_of` the dying creature sees different players.
+fn stolen_dies(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    filter: Option<Filter>,
+    out: &mut Vec<Opening>,
+) {
+    let mut uses_trigger_player = false;
+    ability.walk(&mut |node| {
+        if matches!(
+            node,
+            Node::Players(
+                Players::ControllerOf(Objects::TriggeredOn)
+                    | Players::OwnerOf(Objects::TriggeredOn)
+            )
+        ) {
+            uses_trigger_player = true;
+        }
+    });
+    if !uses_trigger_player {
+        return;
+    }
+    let is_aura = filter.is_none();
+    let creature = [
+        props::GREEN_CREATURE.card,
+        props::FLIER.card,
+        props::VANILLA.card,
+    ]
+    .into_iter()
+    .find(|&name| {
+        name != def.name
+            && filter.is_none_or(|f| {
+                CARDS
+                    .get(name)
+                    .is_some_and(|c| recipe::matches(f, c, P0, Zone::Battlefield))
+            })
+    });
+    let Some(creature) = creature else {
+        return;
+    };
+    let start_place = if is_aura { Place::Hand } else { place };
+    let mut opening = Opening::new(def, start_place, "destroy a stolen creature");
+    opening.permanent(P1, creature);
+    opening.admit(def, creature);
+    add_mana_for(&mut opening, P0, names::CONTROL_MAGIC, 1);
+    if is_aura {
+        add_mana_for(&mut opening, P0, def.name, 1);
+    }
+    add_mana_for(&mut opening, P0, names::GET_LOST, 1);
+    opening.hand(P0, names::ISLAND);
+    opening.hand(P1, names::ISLAND);
+    opening.cast(def, P0, names::CONTROL_MAGIC);
+    opening.aim(P0, creature);
+    if is_aura {
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::cast(P0, def.name)));
+        opening.aim(P0, creature);
+    }
+    opening.cast(def, P0, names::GET_LOST);
+    opening.aim(P0, creature);
     opening.stimuli.push(Stimulus::Keep);
     out.push(opening);
 }
