@@ -152,7 +152,8 @@ impl Ctx {
         self.condition(condition)
     }
 
-    /// "you control a Wizard", "you control an artifact": at least one permanent you control.
+    /// "you control a Wizard", "you control an artifact": at least one permanent you control. Or
+    /// "an opponent controls a multicolored permanent".
     pub(super) fn controls_one(&mut self, objects: Objects) -> Option<String> {
         let (pool, other) = if let Objects::Other(pool) = objects {
             (*pool, true)
@@ -197,6 +198,14 @@ impl Ctx {
                 .noun(filter, Kind::Permanent)
                 .indefinite(Kind::Permanent);
             Some(format!("any player controls {noun}"))
+        } else if !other {
+            // One among all of them is one that some opponent controls, so "each opponent" of the
+            // count is said as "an opponent".
+            let noun = self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            let noun = noun.strip_suffix(" an opponent controls")?;
+            Some(format!("an opponent controls {noun}"))
         } else {
             None
         }

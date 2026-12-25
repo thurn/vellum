@@ -32,9 +32,11 @@ fn a_game_numbers_the_rule_changes_its_cards_name_once_each() {
 }
 
 /// "This creature can't block" is checked of the creature with the ability, and "target creature
-/// can't block this turn" of the creature a resolving effect names; blocking with other creatures, or a change to when one blocks, is refused.
+/// can't block this turn" of the creature a resolving effect names, and "creatures without flying
+/// can't block this turn" of the creatures a filter accepts, if it reads no value of the object
+/// that says it; blocking with other creatures, or a change to when one blocks, is refused.
 #[test]
-fn only_a_creatures_own_cant_block_is_checked() {
+fn a_ban_on_blocking_is_checked_of_the_creatures_a_reader_can_find() {
     let block = |players, what, when| {
         RuleKind::of(&RuleChange {
             players,
@@ -53,6 +55,20 @@ fn only_a_creatures_own_cant_block_is_checked() {
             When::Never
         ),
         Ok(RuleKind::CantBlock)
+    );
+    let group = |filter| {
+        let zone = vellum_card::Zone::Battlefield;
+        block(Players::You, Objects::All { zone, filter }, When::Never)
+    };
+    assert_eq!(
+        group(Filter::Not(&Filter::Keywords(
+            vellum_card::Keywords::FLYING
+        ))),
+        Ok(RuleKind::CantBlock)
+    );
+    assert_eq!(
+        group(Filter::Chosen(vellum_card::ChosenKind::CreatureType)),
+        Err(Unchecked::Filter)
     );
     assert!(!RuleKind::CantBlock.of_players());
     assert_eq!(

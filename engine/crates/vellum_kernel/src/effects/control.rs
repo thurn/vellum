@@ -24,6 +24,7 @@ use super::{Affects, ContinuousEffect, Effects, Kinds, LayerChange, Payload};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::State;
+use crate::table::GameTable;
 
 /// When a player-controlling effect applies.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -180,16 +181,21 @@ impl<L: Layout> State<L> {
     /// any objects or players end." It ends every effect on `player` too: a rule changed for
     /// them, a shield, an extra turn or a player-controlling effect waiting for their turn,
     /// which no longer has anyone to apply to (see [CR 800.4k]): "If a player who has left the
-    /// game would begin a turn, that turn doesn't begin."
+    /// game would begin a turn, that turn doesn't begin." A ban that they made on a set of creatures
+    /// is kept for them but is of the creatures, so it lasts as long as it says: "creatures can't
+    /// attack this turn" ([`vellum_card::Governed::group_banned_from_combat`]).
     ///
     /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
     /// [CR 800.4k]: https://yawgatog.com/resources/magic-rules/#R8004k
     #[cold]
     #[inline(never)]
-    pub fn end_effects_of_departed(&mut self, player: Seat) {
+    pub fn end_effects_of_departed(&mut self, t: &GameTable, player: Seat) {
         let done = self.effects.end(|e| match (e.affected, e.payload) {
             // What dealt damage this turn did, whoever controlled it: the note ends with the turn.
             (_, Payload::DamageSource(_)) => true,
+            (Affects::Player(p), Payload::Rule(id)) if p == player => {
+                t.rule(id).what.group_banned_from_combat().is_some()
+            }
             (Affects::Player(p), _) if p == player => false,
             // A control of this combat phase stays, to say that it ends with the phase
             // (`State::release_combat_control`).

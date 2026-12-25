@@ -368,7 +368,8 @@ pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
 /// Made by a static ability of its own about itself, or of an Aura or Equipment attached to
 /// it about the creature it is attached to ([`super::combat_rules::attached_ban`]), whose
 /// condition holds; or started on the creature by a resolved effect, "Target creature can't
-/// block this turn." ([`restricted_by_an_effect`]).
+/// block this turn." ([`restricted_by_an_effect`]), or of a set it is in, "Creatures without
+/// flying can't block this turn." ([`super::combat_rules::banned_with_a_group`]).
 ///
 /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
@@ -384,6 +385,7 @@ pub(crate) fn cant_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
             && own_condition_holds(s, t, slot, id)
     }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
         || restricted_by_an_effect(s, slot, of_kind)
+        || super::combat_rules::banned_with_a_group(s, t, slot, of_kind)
 }
 
 /// Whether a card of this game allows a blocker to choose more than one attacker (see CR 509.1a).

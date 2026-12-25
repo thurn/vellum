@@ -29,7 +29,7 @@ mod own;
 mod raises;
 pub(super) mod started;
 use changes::CostChanges;
-use chosen::has_chosen_value;
+use chosen::{accepts_with_chosen, reads_chosen};
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
 use own::own_changes;
 use raises::targeted;
@@ -262,8 +262,8 @@ impl<L: Layout> SpellCosts<L> {
             };
             let applies = if !cast_from_its_zone(s, t, player, spell, spells) {
                 false
-            } else if let Filter::Chosen(_) = spells {
-                has_chosen_value(s, t, *source, spell, face)
+            } else if reads_chosen(t, spells) {
+                accepts_with_chosen(s, t, *source, spell, face, spells, x)
             } else if spells.reads_spell_targets() {
                 let controller = s.derived(*source).controller;
                 targeted(s, t, spells, face, x, *source, controller, chosen(s, spell))
@@ -573,7 +573,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         let Governed::SpellCosts { spells, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
-        if matches!(spells, Filter::Chosen(_))
+        if reads_chosen(t, spells)
             || spells.reads_spell_targets()
             || accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells)
         {
@@ -597,8 +597,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             };
             if filter::is_for(&rule.players, player, d.controller)
                 && would_be_the_nth(s, t, id, player)
-                && (!matches!(spells, Filter::Chosen(_))
-                    || has_chosen_value(s, t, slot, spell, face))
+                && (!reads_chosen(t, spells)
+                    || accepts_with_chosen(s, t, slot, spell, face, spells, x))
                 && (!spells.reads_spell_targets()
                     || targeted(s, t, spells, face, x, slot, d.controller, chosen(s, spell)))
                 && cost_rule_holds(s, t, slot, id, lost)

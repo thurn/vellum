@@ -26,7 +26,7 @@ use crate::definition::{CardDef, Face, FaceIx};
 use crate::effect::Objects;
 use crate::effect::{Amount, Effect, Players};
 use crate::ids::ZoneSet;
-use crate::mana::ManaSet;
+use crate::mana::{ManaColor, ManaSet};
 use crate::trigger::Subject;
 use crate::words::Words;
 
@@ -761,12 +761,19 @@ fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<Ma
             && a.after_mana().is_empty()
     };
     let produces = ability.produces();
+    let colors = run.colors | produces.colors;
+    // "{T}: Add {C}." stays a line of its own beside "{T}: Add one mana of any color.", which
+    // doesn't say {C} ([`mana_set`]).
+    let whole = ManaSet { colors, ..run };
+    if ManaColor::ALL.iter().all(|&color| whole.includes(color)) {
+        return None;
+    }
     (plain(before)
         && plain(ability)
         && before.cost() == ability.cost()
         && run.amount == produces.amount)
         .then_some(ManaSet {
-            colors: run.colors | produces.colors,
+            colors,
             amount: produces.amount,
         })
 }

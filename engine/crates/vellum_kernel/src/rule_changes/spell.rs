@@ -22,6 +22,13 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     {
         return Ok(RuleKind::SpellCost);
     }
+    // "Creature spells of the chosen type cost {2} less": the permanent that makes the change has
+    // the value, so the reader asks each of them (`vellum_rules`' `spell_cost::chosen`).
+    if matches!(what, Governed::SpellCosts { nth: None, .. })
+        && of_chosen_type_and_characteristics(spells)
+    {
+        return Ok(RuleKind::SpellCost);
+    }
     // "Spells that target this creature cost {2} more": what a spell targets is read as its
     // cost is determined, after its targets are chosen (`vellum_rules`' `spell_cost`).
     if matches!(what, Governed::SpellCosts { .. })
@@ -123,6 +130,21 @@ pub(super) fn of_cast_zone_and_characteristics(filter: Filter) -> bool {
             })
     } else {
         false
+    }
+}
+
+/// Whether a filter asks for the creature type chosen for the permanent that says it, itself or
+/// in a conjunction, and otherwise only for what the spell is by its own characteristics. None of
+/// them is its mana value, whose X the reader of a change to what a spell costs tries with no
+/// permanent at hand.
+fn of_chosen_type_and_characteristics(filter: Filter) -> bool {
+    let of_the_type = |f: Filter| f == Filter::Chosen(vellum_card::ChosenKind::CreatureType);
+    if let Filter::All(filters) = filter {
+        filters.iter().any(|&f| of_the_type(f))
+            && (filters.iter())
+                .all(|&f| of_the_type(f) || of_spell_characteristics(f, ManaValues::None))
+    } else {
+        of_the_type(filter)
     }
 }
 

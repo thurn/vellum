@@ -508,3 +508,28 @@ pub const PHASED_OUT_THIEF_LEAVES: &[Scenario] = &[STOCKED
         advance_to(4, TurnStep::PrecombatMain),
         Player(P1).controls(names::GRIZZLY_BEARS, 1),
     ])];
+
+/// A kicked Orim's Chant says that creatures can't attack this turn. Its caster leaving ends no
+/// such effect: only "any effects which give that player control of any objects or players end".
+pub const A_BAN_OUTLASTS_ITS_MAKER: &[Scenario] = &[STOCKED
+    .titled("creatures still can't attack this turn after the player who said so has left")
+    .interaction(&[ADELINE, URZA, REKI])
+    .at(2, P1, TurnStep::Upkeep)
+    .hand(P0, &[names::ORIMS_CHANT])
+    .battlefield(P0, &[names::PLAINS; 2])
+    .battlefield(P1, &[names::GRIZZLY_BEARS])
+    .actions(&[
+        Action::Cast {
+            player: P0,
+            card: names::ORIMS_CHANT,
+            face: FaceIx::FRONT,
+            costs: Castings::only(0),
+        },
+        Player(P0).targets_player(Player(P1)),
+        // It resolves, as nobody can respond.
+        advance_to(2, TurnStep::PrecombatMain),
+        concedes(P0),
+        advance_to(2, TurnStep::PostcombatMain),
+        Player(P1).tapped(names::GRIZZLY_BEARS, 0),
+        Player(P2).life(40),
+    ])];

@@ -59,7 +59,14 @@ impl RuleKind {
                     Err(Unchecked::Filter)
                 }
             }
-            (Governed::CastSpells(filter), when) => of_casting(filter, when, supported_players),
+            // A resolving effect may say it of the player it targets, "Target player can't cast
+            // spells this turn", or of the one an event named.
+            (Governed::CastSpells(filter), when) => of_casting(
+                filter,
+                when,
+                supported_players
+                    || matches!(rule.players, Players::Target(_) | Players::ThatPlayer),
+            ),
             // Each permanent remembers its own use, so once each turn is for "you".
             (
                 Governed::AlternativeCost {
@@ -115,6 +122,20 @@ impl RuleKind {
                 Governed::Block(Objects::This | Objects::AttachedTo | Objects::Target(_)),
                 When::Never,
             ) => for_controller(RuleKind::CantBlock),
+            // "Creatures without flying can't block this turn": the filter is read, for the player
+            // whose spell or ability said it, of each creature as blockers are declared.
+            (
+                Governed::Block(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }),
+                When::Never,
+            ) => {
+                if !of_a_permanent(filter) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::CantBlock)
+            }
             // "This creature can't attack or block." and an Aura's "Enchanted creature can't
             // attack or block.": a ban on attacking that the table also lists with the bans on
             // blocking (`RuleChanges::number`), asked of the creature itself or of the Aura or
