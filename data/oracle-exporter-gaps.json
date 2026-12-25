@@ -3392,5 +3392,17 @@
     "card": "Ojer Taq, Deepest Foundation",
     "scenario": "creature tokens doubled and tripled are six times as many",
     "gap": "XMage asks which of the two token replacement effects to apply first; Vellum omits that choice because either order gives the same result."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pyrotechnic Performer",
+    "scenario": "generated 10: turn Wetland Sambar face up on the battlefield with face-down partner",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pyrotechnic Performer",
+    "scenario": "generated 10: turn Wetland Sambar face up on the battlefield with face-down partner",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the Forge exporter refuses the setup."
   }
 ]
