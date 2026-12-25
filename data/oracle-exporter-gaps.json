@@ -2953,6 +2953,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Orcish Medicine",
+    "scenario": "generated 10: cast with Glorious Anthem for 0/0 token from hand",
+    "gap": "After the answer to which keyword the creature gains, the generated script resolves once more, and Forge, which finished the spell as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
     "card": "Reluctant Role Model",
     "scenario": "generated 36: wait for a step on the battlefield",
     "gap": "After the answer to which counter to put, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
@@ -3977,12 +3983,6 @@
     "gap": "XMage asks for the creature to return as one optional target, and the exporter writes Vellum's yes or no as a choice, so XMage's player has no target to give."
   },
   {
-    "oracle": "forge",
-    "card": "Kaito, Dancing Shadow",
-    "scenario": "After a creature is returned, two loyalty abilities are activated",
-    "gap": "Forge asks which creature to return, if any, in one question, where Vellum asks whether to return one and then which. The harness uses the yes and has no question left for the creature. With one creature to return, Forge plays the ability."
-  },
-  {
     "oracle": "xmage",
     "card": "Invasion of Amonkhet",
     "scenario": "generated 12: play a land on the battlefield",
@@ -3999,5 +3999,11 @@
     "card": "Invasion of Vryn",
     "scenario": "generated 7: activate ability 0 in response to Oust on the battlefield transformed",
     "gap": "The Forge game ends before the script answers the new target of the copied Oust."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kaito, Dancing Shadow",
+    "scenario": "After a creature is returned, two loyalty abilities are activated",
+    "gap": "Forge asks which creature to return, if any, in one question, where Vellum asks whether to return one and then which. The harness uses the yes and has no question left for the creature. With one creature to return, Forge plays the ability."
   }
 ]

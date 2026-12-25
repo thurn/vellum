@@ -455,6 +455,7 @@ impl Ctx {
                 count,
             } => {
                 let subtype = super::words::plural(army.subtype.read(&self.words).name());
+                self.amassed = true;
                 vec![self.clause(player, ("amass", "amasses"), |c| {
                     if matches!(count, Amount::Fixed(_) | Amount::X) {
                         format!("{subtype} {}", c.amount(count))

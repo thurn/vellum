@@ -260,6 +260,8 @@ struct Ctx {
     /// Whether the text just named the one card revealed from the top of a library, so "those"
     /// is "that card": "You lose life equal to that card's mana value."
     revealed_card: bool,
+    /// Whether the text has amassed, so "those" whose power is read is "the amassed Army's".
+    amassed: bool,
     /// Whether the instruction before was a search that exiled the one card it found, so
     /// "for each of those cards" is "the exiled card": "Search your library for a card, exile
     /// it face down, then shuffle. ... you may cast the exiled card".
@@ -512,6 +514,7 @@ impl Ctx {
             carried_cast_spell: false,
             those_named: None,
             revealed_card: false,
+            amassed: false,
             exiled_one: false,
             linked_this_way: false,
             carried_tokens_plural: None,
@@ -584,6 +587,7 @@ impl Ctx {
         self.carried_milled = false;
         self.those_named = None;
         self.revealed_card = false;
+        self.amassed = false;
         self.exiled_one = false;
         self.linked_this_way = false;
         self.done_this_way = None;
