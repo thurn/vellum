@@ -3,12 +3,14 @@
 
 use super::Ctx;
 use crate::TurnPhase;
+use crate::Types;
 use crate::ability::Behavior;
 use crate::continuous::Duration;
 use crate::definition::CardDef;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::filter::Filter;
 use crate::index::AbilityIx;
-use crate::trigger::TriggerEvent;
+use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
     /// A delay that refers to the tokens the previous instruction created.
@@ -324,9 +326,22 @@ impl Ctx {
     /// it"), and "permanent" when no instruction of the face says what it carries.
     pub(super) fn carried_noun(&self) -> &'static str {
         match self.carried_object() {
+            // "Whenever you sacrifice ... another artifact ... a copy of that artifact".
+            Some(Objects::TriggeredOn) if self.has_artifact_sacrifice_trigger() => "artifact",
             Some(Objects::PutOntoBattlefieldWithThis | Objects::TriggeredOn) => "creature",
             Some(_) | None => "permanent",
         }
+    }
+
+    /// Whether the face triggers on this artifact or another one being sacrificed.
+    fn has_artifact_sacrifice_trigger(&self) -> bool {
+        let artifacts = Filter::Types(Types::ARTIFACT);
+        self.face.is_some_and(|face| {
+            (face.abilities.iter().filter_map(crate::Ability::trigger)).any(|trigger| {
+                trigger.event == TriggerEvent::Sacrifices
+                    && matches!(trigger.subject, Subject::ThisOr(filter) if filter == artifacts)
+            })
+        })
     }
 
     /// What the instruction that made the delayed ability being written carries to it.

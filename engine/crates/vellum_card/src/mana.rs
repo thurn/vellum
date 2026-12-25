@@ -17,7 +17,8 @@ pub use monocolored::Monocolored;
 pub use payment::{HybridCounts, SymbolCount};
 pub use restriction::{AlsoPays, ManaRestriction, Rider};
 
-use crate::effect::Amount;
+use crate::characteristics::Colors;
+use crate::effect::{Amount, Quality};
 use crate::filter::Filter;
 
 /// A mana cost: generic mana plus colored and colorless symbols, hybrid symbols, and any {X}.
@@ -563,6 +564,36 @@ impl Term {
         Term::if_exiled(ManaColor::Red),
         Term::if_exiled(ManaColor::Green),
     ];
+
+    /// "For each color among monocolored permanents you control, add one mana of that color.",
+    /// as Tarnation Vista says: the product of its [`crate::Ability::mana_of`]. A monocolored
+    /// permanent has one color, so each term asks for the colors among those of its color
+    /// (CR 105.2a: "A monocolored object is exactly one of the five colors.").
+    pub const EACH_MONOCOLORED_COLOR: [Term; 5] = {
+        use crate::effect::build::{permanents, yours};
+        macro_rules! among {
+            ($mana:ident, $color:expr) => {
+                Term::counted(
+                    ManaColor::$mana,
+                    Amount::Distinct(
+                        Quality::Color,
+                        &permanents(Filter::All(&[
+                            Filter::Colors($color),
+                            Filter::Not(&Filter::Multicolored),
+                            yours(),
+                        ])),
+                    ),
+                )
+            };
+        }
+        [
+            among!(White, Colors::WHITE),
+            among!(Blue, Colors::BLUE),
+            among!(Black, Colors::BLACK),
+            among!(Red, Colors::RED),
+            among!(Green, Colors::GREEN),
+        ]
+    };
 
     /// `amount` mana of colors in the commander's identity ([`Kinds::CommanderIdentity`]).
     pub const fn commander_identity(amount: u8) -> Term {
