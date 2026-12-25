@@ -200,6 +200,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -396,6 +397,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

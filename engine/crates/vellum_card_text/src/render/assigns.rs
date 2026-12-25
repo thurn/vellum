@@ -17,15 +17,28 @@ impl Ctx {
         by: Assigns,
         when: &str,
     ) -> String {
-        let creatures = self.one_at_a_time(creatures);
+        let creatures_text = self.one_at_a_time(creatures);
         match by {
             Assigns::Toughness => format!(
-                "{creatures} assigns combat damage equal to its toughness rather than its power{when}"
+                "{creatures_text} assigns combat damage equal to its toughness rather than its power{when}"
             ),
-            Assigns::Nothing => format!("{creatures} assigns no combat damage{when}"),
-            Assigns::AsThoughUnblocked => format!(
-                "you may have {creatures} assign its combat damage as though it weren't blocked{when}"
-            ),
+            Assigns::Nothing => format!("{creatures_text} assigns no combat damage{when}"),
+            Assigns::AsThoughUnblocked => {
+                if let Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                } = creatures
+                {
+                    let each = self.every_object(Zone::Battlefield, filter, false);
+                    format!(
+                        "for each {each}, you may have that creature assign its combat damage as though it weren't blocked{when}"
+                    )
+                } else {
+                    format!(
+                        "you may have {creatures_text} assign its combat damage as though it weren't blocked{when}"
+                    )
+                }
+            }
         }
     }
 

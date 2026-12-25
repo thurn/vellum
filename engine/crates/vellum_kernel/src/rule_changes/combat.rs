@@ -9,7 +9,7 @@
 //!
 //! Implements: none. Classifies combat rule changes described by card definitions.
 
-use vellum_card::{Assigns, Governed, Objects, Players, RuleChange, When, Zone};
+use vellum_card::{Governed, Objects, Players, RuleChange, When, Zone};
 
 use super::filters::of_a_permanent;
 use super::{RuleKind, Unchecked};
@@ -134,12 +134,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // ability's ([`super::number`]).
         Governed::BlocksIfAble { .. } => for_controller(rule, RuleKind::BlocksIfAble),
         // Of the creature with the ability or the one an effect names as it resolves, or of
-        // the creatures a filter accepts ([`super::number`]); only the creature itself may
-        // choose to assign as though it weren't blocked.
-        Governed::AssignsCombatDamage {
-            creatures,
-            by: Assigns::AsThoughUnblocked,
-        } if creatures != Objects::This => Err(Unchecked::Rule),
+        // the creatures a filter accepts ([`super::number`]).
         Governed::AssignsCombatDamage {
             creatures: Objects::All { filter, .. },
             ..

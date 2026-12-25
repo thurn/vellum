@@ -1,6 +1,6 @@
 //! Neighbours of combat requirements, restrictions and costs to attack.
 
-use vellum_card::{Assigns, BlockedBy, Filter, Governed, ManaCost, Objects};
+use vellum_card::{BlockedBy, Filter, Governed, ManaCost, Objects};
 
 use super::{
     Neighbours, affected, assigns, blocked_by_neighbours, costs, here, leak, objects_of, operands,
@@ -270,13 +270,9 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         }
         G::AssignsCombatDamage { creatures, by } => {
             let mut out = assigns::assigns_neighbours(creatures, by);
-            if by == Assigns::AsThoughUnblocked {
-                operands::fixed_object(creatures);
-            } else {
-                out.extend(affected_combat(creatures, is_static, |creatures| {
-                    G::AssignsCombatDamage { creatures, by }
-                }));
-            }
+            out.extend(affected_combat(creatures, is_static, |creatures| {
+                G::AssignsCombatDamage { creatures, by }
+            }));
             out
         }
         G::BlocksOnly {

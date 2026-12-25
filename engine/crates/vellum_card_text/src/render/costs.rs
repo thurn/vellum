@@ -532,7 +532,6 @@ impl Ctx {
         // "Tap two untapped creatures and/or lands you control": more than one taken from
         // either of two card types.
         if action == CostAction::Tap
-            && !chosen.other
             && matches!(chosen.measure, Measure::Count(2..))
             && let Filter::AnyOf(kinds) = chosen.filter
             && kinds.iter().all(|kind| matches!(kind, Filter::Types(_)))
@@ -651,7 +650,10 @@ impl Ctx {
             })
             .collect();
         let (many, joined) = if n == 1 {
-            ("an".to_owned(), nouns.join(" or "))
+            let one = if chosen.other { "another" } else { "an" };
+            (one.to_owned(), nouns.join(" or "))
+        } else if chosen.other {
+            (format!("{} other", number(n)), nouns.join(" and/or "))
         } else {
             (number(n), nouns.join(" and/or "))
         };

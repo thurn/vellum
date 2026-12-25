@@ -657,6 +657,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SharesColorWithThis
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

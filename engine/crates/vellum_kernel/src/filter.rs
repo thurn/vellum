@@ -26,7 +26,9 @@ pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
 pub(crate) use self::amounts::reads_mana_value_of;
 pub(crate) use self::combined::passes_so_far;
-pub use self::combined::{attacks_one_of, creature_types, targets_match};
+pub use self::combined::{
+    attacks_one_of, creature_types, subtypes_share_creature_type, targets_match,
+};
 use self::combined::{combined, unblocked};
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_none as prints_no_abilities;
@@ -319,6 +321,7 @@ impl Evaluate for Filter {
             | Filter::Targets { .. }
             | Filter::ActivatedThisTurn
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, u64::from(x)),
         }
     }
@@ -616,6 +619,7 @@ fn matches_printed(
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis
+        | Filter::SharesCreatureTypeWithObjects(_)
         // A card that is no spell on the stack targets nothing.
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
@@ -766,6 +770,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

@@ -655,6 +655,7 @@ pub(in crate::derive) fn printed(
             | Filter::SharesColorWith(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

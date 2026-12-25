@@ -7,6 +7,10 @@ use crate::filter::Filter;
 /// Whether `filter` names card types other than creature, so that what it accepts is not
 /// said to die: `Some(true)` for "creature or artifact", `Some(false)` for "creature", and
 /// `None` where it names no card type.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
     match filter {
         Filter::Types(types) => Some(!types.minus(Types::CREATURE).is_empty()),
@@ -49,6 +53,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
@@ -171,6 +176,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

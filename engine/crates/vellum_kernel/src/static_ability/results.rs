@@ -57,6 +57,13 @@ pub trait LayerResults {
     /// The cards in this permanent's controller's graveyard that pass the filter.
     fn own_graveyard_cards(&self, filter: Filter) -> usize;
 
+    /// The greatest number of cards in any opponent's graveyard that pass the filter
+    /// ([`vellum_card::Amount::Most`] over opponents' graveyards). Only the layers' own
+    /// results, which have the game's table, read it.
+    fn most_opposing_graveyard_cards(&self, _filter: Filter) -> usize {
+        unreachable!("opponents' graveyard cards are counted as the layer applies")
+    }
+
     /// The number of cards in exile that this permanent's controller owns and that have `quality`
     /// ([`owned_quality`](super::owned_quality)).
     fn own_exiled_cards(&self, quality: Filter) -> usize;
@@ -116,6 +123,19 @@ pub trait LayerResults {
     /// them.
     fn cast_spell_kind(&self, _players: vellum_card::Players, _filter: &Filter) -> bool {
         unreachable!("what was cast this turn is read as the layer applies")
+    }
+
+    /// Whether a permanent that `filter` accepted entered under one of `players`' control
+    /// this turn, with `another` one that is not the ability's source
+    /// ([`vellum_card::Condition::EnteredThisTurnUnder`]). Only the layers' own results,
+    /// which have the game's table, read it.
+    fn entered_under(
+        &self,
+        _players: vellum_card::Players,
+        _filter: &Filter,
+        _another: bool,
+    ) -> bool {
+        unreachable!("what entered this turn is read as the layer applies")
     }
 }
 

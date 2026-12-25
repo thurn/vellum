@@ -185,6 +185,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Unblocked
@@ -325,6 +326,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

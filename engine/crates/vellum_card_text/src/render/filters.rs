@@ -373,6 +373,17 @@ impl Ctx {
                     format!("that share a card type with {with}"),
                 );
             }
+            Filter::SharesCreatureTypeWithObjects(objects) => {
+                let with = if *objects == Objects::TriggeredOn {
+                    "it".to_owned()
+                } else {
+                    self.objects(*objects)
+                };
+                noun.numbered_suffix(
+                    format!("that shares a creature type with {with}"),
+                    format!("that share a creature type with {with}"),
+                );
+            }
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that was dealt damage this turn".to_owned());
             }

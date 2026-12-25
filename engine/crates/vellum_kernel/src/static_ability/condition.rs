@@ -308,7 +308,14 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::LINKED,
         ),
         (
-            compared(|n| matches!(n, Counted::GraveyardCards(_) | Counted::GraveyardTypes(_))),
+            compared(|n| {
+                matches!(
+                    n,
+                    Counted::GraveyardCards(_)
+                        | Counted::MostOpposingGraveyard(_)
+                        | Counted::GraveyardTypes(_)
+                )
+            }),
             Inputs::GRAVEYARDS,
         ),
         (
@@ -425,10 +432,11 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::Not(condition) => supported(condition),
         Condition::All(conditions) | Condition::Any(conditions) => conditions.iter().all(supported),
         // "As long as you've cast an instant or sorcery spell this turn", noted as each spell
-        // becomes cast.
-        Condition::TurnOf(players) | Condition::CastSpellThisTurn(players, _) => {
-            turn_of(*players).is_some()
-        }
+        // becomes cast. "As long as another Knight entered the battlefield under your control
+        // this turn", noted as each permanent enters.
+        Condition::TurnOf(players)
+        | Condition::CastSpellThisTurn(players, _)
+        | Condition::EnteredThisTurnUnder { players, .. } => turn_of(*players).is_some(),
         Condition::During { turn, .. } => during_supported(*turn),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
@@ -482,7 +490,6 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)
-        | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
@@ -566,6 +573,9 @@ fn read_amount<L: Layout>(
         // A library both players share is each player's.
         Some(Counted::Library) => wide(s.library(results.you()).len()),
         Some(Counted::GraveyardCards(filter)) => wide(results.own_graveyard_cards(filter)),
+        Some(Counted::MostOpposingGraveyard(filter)) => {
+            wide(results.most_opposing_graveyard_cards(filter))
+        }
         Some(Counted::GraveyardTypes(scope)) => {
             i64::try_from(results.graveyard_types(scope)).expect("card types fit in i64")
         }
@@ -696,6 +706,11 @@ pub fn holds<L: Layout>(
         Condition::Any(conditions) => conditions.iter().any(|c| holds(s, at, c, results)),
         Condition::TurnOf(players) => is_turn_of(s, *players, results),
         Condition::CastSpellThisTurn(players, filter) => results.cast_spell_kind(*players, filter),
+        Condition::EnteredThisTurnUnder {
+            players,
+            filter,
+            another,
+        } => results.entered_under(*players, filter, *another),
         Condition::During { turn, point } => during(s, *turn, *point, results),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
@@ -749,7 +764,6 @@ pub fn holds<L: Layout>(
         | Condition::BeenAttackedThisStep(_)
         | Condition::AttackedPlayerThisTurn { .. }
         | Condition::MeldPair(_)
-        | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)

@@ -476,6 +476,7 @@ fn search_pays<L: Layout>(
     // matters, so the search below tries orders of those alone. Each starting state is one way
     // of choosing what those permanents make, kept once.
     let mut used = extra_used.clone();
+    let budget = unlimited::Budget::of(sources);
     let mut starts = BTreeSet::from([(*base, *restricted)]);
     for (i, extra) in sources.extras.iter().enumerate() {
         // Remaining unused activations in this extra class; saturating at 0 means none left.
@@ -490,15 +491,58 @@ fn search_pays<L: Layout>(
                 Ok(true)
             })?;
         }
-        for _ in 0..left {
-            starts = starts
-                .iter()
-                .flat_map(|(start_u, start_r)| {
-                    outcomes.iter().map(move |(made_u, made_r)| {
-                        (add_units(start_u, made_u), add_units(start_r, made_r))
-                    })
+        let kept = if outcomes.len() > 1 {
+            collapse_single_outcomes(outcomes)
+        } else {
+            outcomes
+        };
+        if kept.len() == 1 {
+            let (mu, mr) = kept.into_iter().next().expect("one outcome");
+            let mul = i64::from(left);
+            let scale = |s: &RichSupply| {
+                s.nonempty().fold(RichSupply::NONE, |mut out, (k, n)| {
+                    out.add(k, n.saturating_mul(mul));
+                    out
                 })
+            };
+            let (au, ar) = if left == 1 {
+                (mu, mr)
+            } else {
+                (scale(&mu), scale(&mr))
+            };
+            starts = starts
+                .into_iter()
+                .map(|(su, sr)| (add_units(&su, &au), add_units(&sr, &ar)))
                 .collect();
+        } else {
+            let mut all_free_used = used.clone();
+            for (j, e) in sources.extras.iter().enumerate() {
+                if e.is_free() {
+                    all_free_used[j] = e.count;
+                }
+            }
+            for _ in 0..left {
+                starts = starts
+                    .iter()
+                    .flat_map(|(su, sr)| {
+                        kept.iter()
+                            .map(move |(mu, mr)| (add_units(su, mu), add_units(sr, mr)))
+                    })
+                    .collect();
+                for (su, sr) in &starts {
+                    if split_pays(
+                        su,
+                        sr,
+                        splits,
+                        all_free_used.clone(),
+                        &sources.extras,
+                        budget,
+                        cost,
+                    )? {
+                        return Ok(true);
+                    }
+                }
+            }
         }
         used[i] = extra.count;
     }
@@ -509,13 +553,50 @@ fn search_pays<L: Layout>(
             splits,
             used.clone(),
             &sources.extras,
-            unlimited::Budget::of(sources),
+            budget,
             cost,
         )? {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// Collapses single-unit outcomes by bitwise-ORing their kinds so a mana ability that adds one
+/// mana of any color stays one outcome instead of multiplying `starts`.
+#[cold]
+fn collapse_single_outcomes(
+    outcomes: BTreeSet<(RichSupply, RichSupply)>,
+) -> BTreeSet<(RichSupply, RichSupply)> {
+    let (mut unres_k, mut res_k, mut kept) = (0u8, 0u8, BTreeSet::new());
+    let one_kind = |s: &RichSupply| match (s.nonempty().next(), s.nonempty().nth(1)) {
+        (Some((k, 1)), None) => Some(k),
+        _ => None,
+    };
+    for (u, r) in outcomes {
+        if r == RichSupply::NONE
+            && let Some(k) = one_kind(&u)
+        {
+            unres_k |= k;
+        } else if u == RichSupply::NONE
+            && let Some(k) = one_kind(&r)
+        {
+            res_k |= k;
+        } else {
+            kept.insert((u, r));
+        }
+    }
+    if unres_k != 0 {
+        let mut u = RichSupply::NONE;
+        u.add(unres_k, 1);
+        kept.insert((u, RichSupply::NONE));
+    }
+    if res_k != 0 && (res_k & unres_k) != res_k {
+        let mut r = RichSupply::NONE;
+        r.add(res_k, 1);
+        kept.insert((RichSupply::NONE, r));
+    }
+    kept
 }
 
 /// Whether `cost` needs more mana, or more of one kind for its colored and colorless symbols,

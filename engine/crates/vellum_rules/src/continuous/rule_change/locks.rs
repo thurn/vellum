@@ -333,6 +333,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

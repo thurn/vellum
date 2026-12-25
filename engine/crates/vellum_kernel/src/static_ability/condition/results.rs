@@ -20,6 +20,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         Condition::Is(..)
         | Condition::TurnOf(_)
         | Condition::CastSpellThisTurn(..)
+        | Condition::EnteredThisTurnUnder { .. }
         | Condition::During { .. }
         | Condition::Paired(_)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
@@ -75,7 +76,6 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
         | Condition::AttackedWith(..)
-        | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
@@ -121,6 +121,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             | Amount::Life(_)
             | Amount::StartingLife(_)
             | Amount::Fewest(..)
+            | Amount::Most(..)
             | Amount::UnspentMana(_)
             | Amount::Devotion { .. }
             | Amount::UnlockedDoors(_)
@@ -134,6 +135,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Hand
                 | Counted::Library
                 | Counted::GraveyardCards(_)
+                | Counted::MostOpposingGraveyard(_)
                 | Counted::OwnedInExile(_)
                 | Counted::GraveyardTypes(_)
                 | Counted::Life

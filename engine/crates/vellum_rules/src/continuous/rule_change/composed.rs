@@ -132,6 +132,7 @@ pub(super) fn accepts_composed(
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility

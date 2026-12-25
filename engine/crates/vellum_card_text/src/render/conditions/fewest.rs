@@ -91,3 +91,26 @@ pub(super) fn fewest_has(
     }
     None
 }
+
+/// "An opponent has eight or more cards in their graveyard": the most any of `players` has of
+/// `inner`, held against `n`. `None` for a shape cards don't print, which the caller words
+/// generically.
+pub(super) fn most_has(
+    players: Players,
+    inner: Amount,
+    comparison: Comparison,
+    n: u8,
+) -> Option<String> {
+    let many = how_many(comparison, n);
+    let (who, their) = match players {
+        Players::EachPlayer => ("a player", "their"),
+        Players::EachOpponent => ("an opponent", "their"),
+        _ => return None,
+    };
+    if let Amount::Count(objects) = inner
+        && whole_zone(*objects)? == (Players::You, Zone::Graveyard)
+    {
+        return Some(format!("{who} has {many} cards in {their} graveyard"));
+    }
+    None
+}

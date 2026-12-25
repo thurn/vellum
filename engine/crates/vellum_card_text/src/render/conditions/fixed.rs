@@ -244,6 +244,7 @@ impl Ctx {
                     "{many} mana from {sources} was spent to cast {subject}"
                 ))
             }
+            Amount::Most(players, inner) => super::fewest::most_has(players, *inner, comparison, n),
             // "If no mana was spent to cast it", as Lavinia, Azorius Renegade says, and "if
             // at least four mana was spent to cast it", as Sahagin says.
             Amount::ManaSpent(objects)
@@ -298,7 +299,6 @@ impl Ctx {
             | Amount::ManaSpentFromType { .. }
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
-            | Amount::Most(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }

@@ -598,6 +598,10 @@ fn sequences_pay_with(
         } else {
             makes.into_iter().cloned().collect()
         };
+        if starts.len().saturating_mul(ways.len()) > 1024 {
+            SKIPPED.fetch_add(1, Ordering::Relaxed);
+            return None;
+        }
         starts = starts
             .iter()
             .flat_map(|(start_u, start_r)| {

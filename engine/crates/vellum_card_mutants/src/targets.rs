@@ -622,8 +622,8 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             out
         }
         // Shares none of them.
-        Filter::SharesCardTypeWith(_) => {
-            vec![("shares no card type".to_owned(), Filter::Not(leak(filter)))]
+        Filter::SharesCardTypeWith(_) | Filter::SharesCreatureTypeWithObjects(_) => {
+            vec![("shares no type".to_owned(), Filter::Not(leak(filter)))]
         }
         Filter::SharesCreatureTypeWithThis => vec![(
             "filter types Artifact".to_owned(),

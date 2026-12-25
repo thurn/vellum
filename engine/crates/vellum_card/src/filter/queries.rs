@@ -113,6 +113,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -230,6 +231,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -325,6 +327,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -389,6 +392,7 @@ impl Filter {
         match self {
             Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::OneOf(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
@@ -579,6 +583,7 @@ impl Filter {
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),
             Filter::SameNameAs(objects)
             | Filter::SharesCardTypeWith(objects)
+            | Filter::SharesCreatureTypeWithObjects(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => objects.needs_a_resolution(),

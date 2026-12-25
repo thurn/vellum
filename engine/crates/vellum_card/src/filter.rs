@@ -739,6 +739,12 @@ pub enum Filter {
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     SharesCardTypeWith(&'static crate::Objects),
+    /// Has a creature type in common with one of these objects, which the resolution names
+    /// (see CR 205.3m). Holy Frazzle-Cannon's "each other creature you control that shares a
+    /// creature type with it", of [`crate::Objects::TriggeredOn`]. An object that has left the
+    /// battlefield is read as it was last known (see CR 608.2h). Only the instructions of a
+    /// resolving spell or ability read it ([`Filter::compares_names`]).
+    SharesCreatureTypeWithObjects(&'static crate::Objects),
 }
 
 mod cast;

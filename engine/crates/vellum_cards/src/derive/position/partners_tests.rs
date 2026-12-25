@@ -147,6 +147,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesColorWith(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

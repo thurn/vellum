@@ -95,6 +95,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)

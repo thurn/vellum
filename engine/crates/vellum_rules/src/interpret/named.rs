@@ -203,6 +203,9 @@ impl<L: Layout> Scene<'_, L> {
                 let x = self.types_among(*others);
                 filter.matches_x(self.s, self.t, slot, self.you(), words, x)
             }
+            Filter::SharesCreatureTypeWithObjects(others) => {
+                self.shares_creature_type(slot, *others)
+            }
             Filter::AttachedTo(objects) => self.is_attached_to(*objects, slot),
             Filter::InCombatWith(side, objects) => self.is_in_combat_with(side, *objects, slot),
             // "It" is the ability's source, even one that has left (see CR 113.7a).
@@ -402,5 +405,54 @@ impl<L: Layout> Scene<'_, L> {
             || self
                 .moved(others)
                 .any(|known| same_name(names, known.names(self.t)))
+    }
+
+    /// Whether the object in `slot` has a creature type in common with one of the objects `others`
+    /// names (see CR 205.3m). A target the effect has already moved is read from its saved
+    /// subtypes, and a source or triggering object that has left the battlefield is read from its
+    /// last-known information (see [CR 608.2h]).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    fn shares_creature_type(&self, slot: L::Slot, others: Objects) -> bool {
+        let mine = vellum_kernel::filter::creature_types(self.s, self.t, slot);
+        let live = self.objects(others);
+        let has_live = !live.is_empty();
+        if live.any(|other| {
+            let theirs = vellum_kernel::filter::creature_types(self.s, self.t, other);
+            vellum_kernel::filter::subtypes_share_creature_type(self.t, mine, theirs)
+        }) {
+            return true;
+        }
+        let mut has_moved = false;
+        for known in self.moved(others) {
+            has_moved = true;
+            if let Some(copiable) = known.copiable
+                && vellum_kernel::filter::subtypes_share_creature_type(
+                    self.t,
+                    mine,
+                    copiable.subtypes(self.t),
+                )
+            {
+                return true;
+            }
+        }
+        if !has_live && !has_moved {
+            let departed = if others == Objects::This {
+                self.subject.of.source
+            } else if others == Objects::TriggeredOn {
+                self.subject.info.object
+            } else {
+                None
+            };
+            if let Some(row) = departed.and_then(|object| self.s.last_known(object)) {
+                return vellum_kernel::filter::subtypes_share_creature_type(
+                    self.t,
+                    mine,
+                    row.derived.subtypes,
+                );
+            }
+        }
+        false
     }
 }

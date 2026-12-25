@@ -215,6 +215,7 @@ impl Ctx {
             | Filter::NoAbilities
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::Targets { .. }

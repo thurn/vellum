@@ -41,6 +41,9 @@ pub(super) enum Counted {
     /// "as long as there are no cards in your library".
     Library,
     GraveyardCards(Filter),
+    /// The greatest number of cards that pass the filter in any opponent's graveyard:
+    /// "as long as an opponent has eight or more cards in their graveyard".
+    MostOpposingGraveyard(Filter),
     GraveyardTypes(GraveyardScope),
     /// The number of cards in exile, whoever owns them: "unless there are seven or more cards in
     /// exile".
@@ -103,6 +106,14 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             players: Players::You,
             filter,
         }) if reads_printed(*filter) => Some(Counted::GraveyardCards(*filter)),
+        Amount::Most(
+            Players::EachOpponent,
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::You,
+                filter,
+            }),
+        ) if reads_printed(*filter) => Some(Counted::MostOpposingGraveyard(*filter)),
         Amount::Count(Objects::All {
             zone: Zone::Exile,
             filter: Filter::Any,

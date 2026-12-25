@@ -49,6 +49,7 @@ pub(super) fn asks_turn(condition: &Condition) -> bool {
             Condition::TurnOf(_)
                 | Condition::During { turn: Some(_), .. }
                 | Condition::EnteredThisTurn(Objects::This)
+                | Condition::EnteredThisTurnUnder { .. }
                 | Condition::CastSpellThisTurn(..)
         ) || matches!(
             c,

@@ -188,6 +188,7 @@ impl Scope<'_> {
             } => Err(Malformed::StatValue(*value)),
             Filter::SameNameAs(objects)
             | Filter::SharesCardTypeWith(objects)
+            | Filter::SharesCreatureTypeWithObjects(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => self.objects(objects),

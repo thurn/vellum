@@ -101,6 +101,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility

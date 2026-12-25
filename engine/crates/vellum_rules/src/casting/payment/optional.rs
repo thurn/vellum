@@ -160,6 +160,9 @@ pub(super) fn may_tap<L: Layout>(
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the load check accepts only a number of permanents");
     };
+    let source = (run.resolution().entry.object())
+        .filter(|&object| run.state().is_current(object))
+        .map(|object| object.slot);
     let (game, resolution) = run.resolving();
     let words = resolution.words(game);
     let able: Bitboard<L::Slot> = (game.state.battlefield().iter().copied())
@@ -167,6 +170,7 @@ pub(super) fn may_tap<L: Layout>(
             let s = &*game.state;
             s.controller(slot) == player
                 && !s.object(slot).is_tapped()
+                && !(chosen.other && source == Some(slot))
                 && chosen.filter.matches(s, game.table, slot, player, &words)
         })
         .collect();

@@ -238,7 +238,7 @@ pub(super) fn combined<L: Layout>(
         Filter::InCombatWith(side, Objects::This) => {
             s.in_combat_with_x(s.object_ref(slot), side, x)
         }
-        Filter::InCombatWith(..) => false,
+        Filter::InCombatWith(..) | Filter::SharesCreatureTypeWithObjects(_) => false,
         Filter::NoAbilities => s.has_no_abilities(t, slot),
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
@@ -398,7 +398,15 @@ fn shares_creature_type<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, x
 /// Whether the objects in two slots have a creature type in common (see CR 205.3m), each with
 /// the creature types of the zone it is in.
 fn share_creature_type<L: Layout>(s: &State<L>, t: &GameTable, one: L::Slot, two: L::Slot) -> bool {
-    let (mine, theirs) = (creature_types(s, t, one), creature_types(s, t, two));
+    subtypes_share_creature_type(t, creature_types(s, t, one), creature_types(s, t, two))
+}
+
+/// Whether two sets of subtypes have a creature type in common (see CR 205.3m).
+pub fn subtypes_share_creature_type(
+    t: &GameTable,
+    mine: crate::subtypes::GameSubtypes,
+    theirs: crate::subtypes::GameSubtypes,
+) -> bool {
     (mine.every_creature_type() && theirs.every_creature_type())
         || t.subtypes()
             .creature_types()
@@ -647,6 +655,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

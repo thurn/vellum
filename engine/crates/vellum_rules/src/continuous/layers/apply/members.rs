@@ -326,6 +326,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
+            | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::OneOf(_)
@@ -388,6 +389,28 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         (self.s).cast_spell_kind_for(self.t, self.by.you, players, filter)
     }
 
+    #[cold]
+    fn entered_under(&self, players: vellum_card::Players, filter: &Filter, another: bool) -> bool {
+        let slot = self.s.battlefield()[self.at];
+        let named = if players == vellum_card::Players::You {
+            crate::PlayerSet::only(self.by.you)
+        } else {
+            debug_assert_eq!(
+                players,
+                vellum_card::Players::EachOpponent,
+                "the card table refuses another player in this condition"
+            );
+            self.s.opponents_of(self.by.you)
+        };
+        (self.s.with_departed_actors(players, named).in_seat_order()).any(|player| {
+            let (once, again) = self.s.entry_kind(self.t, filter, player);
+            if !another {
+                return once;
+            }
+            again || once && !self.s.first_to_enter(self.t, slot, player, filter)
+        })
+    }
+
     fn own_hand(&self) -> u32 {
         self.s.hand_size(self.by.you)
     }
@@ -408,6 +431,22 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     fn own_graveyard_cards(&self, filter: Filter) -> usize {
         let (scope, you) = (GraveyardScope::Controller, Some(self.by.you));
         (self.s).graveyard_cards_passing(self.t, scope, you, filter, &self.by.words)
+    }
+
+    #[cold]
+    fn most_opposing_graveyard_cards(&self, filter: Filter) -> usize {
+        (self.s.opponents_of(self.by.you).in_seat_order())
+            .map(|opp| {
+                self.s.graveyard_cards_passing(
+                    self.t,
+                    GraveyardScope::Controller,
+                    Some(opp),
+                    filter,
+                    &self.by.words,
+                )
+            })
+            .max()
+            .unwrap_or(0)
     }
 
     fn own_exiled_cards(&self, quality: Filter) -> usize {

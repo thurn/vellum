@@ -96,6 +96,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)

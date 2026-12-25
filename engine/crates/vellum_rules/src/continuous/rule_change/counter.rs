@@ -70,6 +70,10 @@ pub(crate) fn protects_abilities<L: Layout>(s: &State<L>, t: &GameTable, control
 
 /// Read color from the spell's derived characteristics, including effects that reach the
 /// stack and characteristic-defining abilities such as devoid (see CR 702.114a).
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 fn matches_spell<L: Layout>(
     filter: Filter,
     s: &State<L>,
@@ -127,6 +131,7 @@ fn matches_spell<L: Layout>(
         | Filter::Commander
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)

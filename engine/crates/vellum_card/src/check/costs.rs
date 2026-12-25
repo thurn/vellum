@@ -96,7 +96,6 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                 CostAction::Tap,
                 Chosen {
                     zone: Zone::Battlefield,
-                    other: false,
                     measure: Measure::Count(1..),
                     ..
                 },
@@ -287,7 +286,8 @@ const fn of_a_face(kind: &Filter) -> bool {
         | Filter::Multicolored
         | Filter::ColorCount(_)
         // Its reader passes the card types of the objects the resolution names.
-        | Filter::SharesCardTypeWith(_) => true,
+        | Filter::SharesCardTypeWith(_)
+        | Filter::SharesCreatureTypeWithObjects(_) => true,
         Filter::Not(inner) => of_a_face(inner),
         Filter::All(kinds) | Filter::AnyOf(kinds) => {
             let mut i = 0;

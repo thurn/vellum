@@ -3956,5 +3956,29 @@
     "extra": [
       "another"
     ]
+  },
+  "Expedition Lookout": {
+    "reason": "wording",
+    "note": "Each of the two static rule changes renders its own identical opponent-graveyard condition instead of factoring the shared condition out once at the end.",
+    "missing": [],
+    "extra": [
+      "8"
+    ]
+  },
+  "Invasion of New Capenna // Holy Frazzle-Cannon": {
+    "reason": "wording",
+    "note": "Putting a +1/+1 counter on the attacking creature and then on each other creature you control sharing a creature type with it is two AddCounters sentences instead of one combined sentence.",
+    "missing": [],
+    "extra": [
+      "+1/+1"
+    ]
+  },
+  "Sun-Blessed Guardian // Furnace-Blessed Conqueror": {
+    "reason": "wording",
+    "note": "The delayed sacrifice instruction is placed before adding +1/+1 counters so zero counters do not clear the token register, and the renderer words the counter copy as putting its counters on the token.",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": []
   }
 }
