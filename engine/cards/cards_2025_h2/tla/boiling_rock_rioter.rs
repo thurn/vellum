@@ -87,5 +87,26 @@ pub mod scenarios {
         ME.controls(RIOTER, 2),
         ME.has_cards(Zone::Exile, 0),
         THEM.has(Zone::Exile, KATARA, 1),
-    ])];
+    ]),
+    Scenario::new("does not offer a non-Ally spell you own exiled with this creature")
+        .battlefield(P0, &[RIOTER, Card::Island, Card::Island])
+        .graveyard(P0, &[Prop::Vanilla])
+        .actions(&[
+            ME.activates(RIOTER, 1),
+            ME.has(Zone::Exile, Prop::Vanilla, 1),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RIOTER),
+            ME.answers(
+                DecisionKind::TriggerOrder,
+                Pick::Trigger {
+                    card: RIOTER,
+                    ability: 2,
+                },
+            ),
+            Resolve,
+            ME.mana(ManaColor::Red, 1),
+            Resolve,
+            ME.has(Zone::Exile, Prop::Vanilla, 1),
+        ])];
 }

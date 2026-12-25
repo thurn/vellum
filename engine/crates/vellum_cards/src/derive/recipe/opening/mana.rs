@@ -106,6 +106,7 @@ fn spent_kinds_at(
                         restricted_kinds |= colors;
                     }
                 }
+                let mut covered = Vec::new();
                 for color in ManaColor::ALL {
                     if restricted_kinds & ManaSet::one(color).colors == 0 {
                         continue;
@@ -118,12 +119,60 @@ fn spent_kinds_at(
                     if spell_for(cards, def, color, 0) == Some(spell) {
                         continue;
                     }
+                    covered.push(spell);
                     let mut opening =
                         Opening::new(def, place, format!("spend restricted {color:?} mana"));
                     opening.fund(def, &[]);
                     opening.cast(def, P0, spell);
                     opening.stimuli.push(Stimulus::Announce);
                     openings.push(opening);
+                }
+                if let Filter::AnyOf(parts) = restriction.cast {
+                    for (part_ix, &part) in parts.iter().enumerate() {
+                        if covered.iter().any(|&name| {
+                            CARDS
+                                .get(name)
+                                .is_some_and(|card| matches(part, card, P0, Zone::Hand))
+                        }) {
+                            continue;
+                        }
+                        let part_restriction = ManaRestriction {
+                            cast: part,
+                            ..*restriction
+                        };
+                        let found = (0..=1u8).find_map(|generic| {
+                            ManaColor::ALL.into_iter().find_map(|color| {
+                                if restricted_kinds & ManaSet::one(color).colors == 0 {
+                                    return None;
+                                }
+                                let spell = spell_for_restriction(
+                                    cards,
+                                    def,
+                                    color,
+                                    generic,
+                                    Some(&part_restriction),
+                                )?;
+                                (spell_for(cards, def, color, generic) != Some(spell))
+                                    .then_some((color, generic, spell))
+                            })
+                        });
+                        if let Some((color, generic, spell)) = found {
+                            let mut opening = Opening::new(
+                                def,
+                                place,
+                                format!("spend restricted {color:?} mana (part {part_ix})"),
+                            );
+                            let resources: Vec<Permanent> = std::iter::repeat_n(
+                                Permanent::new(names::WASTES),
+                                usize::from(generic),
+                            )
+                            .collect();
+                            opening.fund(def, &resources);
+                            opening.cast(def, P0, spell);
+                            opening.stimuli.push(Stimulus::Announce);
+                            openings.push(opening);
+                        }
+                    }
                 }
             }
         }

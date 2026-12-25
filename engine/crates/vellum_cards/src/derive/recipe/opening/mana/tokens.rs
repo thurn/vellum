@@ -252,6 +252,27 @@ fn append_token_activation_contrasts(def: &'static CardDef, openings: &mut Vec<O
             let Ok(index) = u8::try_from(index) else {
                 continue;
             };
+            // An explore over a land gives no +1/+1 counter, so a mutant that explores a
+            // sacrificed token instead of its target looks the same unless a nonland is on top.
+            if ability
+                .data_effects()
+                .any(|e| e.any(&|i| matches!(i, Effect::Explore(_))))
+                && let Some(extra) = lands_for_mana_spent(price, ManaCost::NONE)
+            {
+                let label = format!(
+                    "create {} and activate its ability {index} with a nonland on top",
+                    token.name
+                );
+                let lands = |cost| maker_lands(cost, false, ManaColor::White);
+                if let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) {
+                    let mut library = out.start.setup.players[P0.index()].library.to_vec();
+                    library.insert(0, props::VANILLA.card);
+                    out.start.setup.players[P0.index()].library = library.leak();
+                    out.stimuli
+                        .push(Stimulus::Try(Action::activate(P0, token.name, index)));
+                    openings.push(out);
+                }
+            }
             if price.generic > 0
                 && def.name != names::LEONIN_SCIMITAR
                 && let Some(sources) = spare_sources(price)

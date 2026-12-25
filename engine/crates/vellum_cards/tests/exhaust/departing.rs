@@ -136,19 +136,33 @@ fn deals_damage(ability: &Ability) -> bool {
     })
 }
 
-/// Whether the ability deals damage to its source, as "3 damage to itself" does. Only a source
-/// that is still there is dealt that damage, so what its lifelink gains correctly differs once
-/// it has left, even where the damage destroys it before the two positions are compared.
-fn damages_source(ability: &Ability) -> bool {
+/// Whether the ability deals damage to its source, as "3 damage to itself" or "1 damage to each
+/// creature and each player" does when the source is a creature. Only a source that is still
+/// there is dealt that damage, so what its lifelink gains correctly differs once it has left,
+/// even where the damage destroys it before the two positions are compared.
+fn damages_source(live: &Live, ability: &Ability) -> bool {
+    let state = live.state();
+    let Some((entry, source)) =
+        (state.stack().last()).and_then(|entry| Some((entry, entry.source()?)))
+    else {
+        return false;
+    };
+    let seen = Observation::new(state, entry.controller());
+    let words = seen.words_of(source.slot);
     ability.data_effects().any(|effect| {
-        effect.any(&|instruction| {
-            matches!(
-                instruction,
-                Effect::DealDamage {
-                    to: Recipients::Permanents(Objects::This),
-                    ..
-                }
-            )
+        effect.any(&|instruction| match instruction {
+            Effect::DealDamage { to, .. } => match *to {
+                Recipients::Permanents(objects) | Recipients::Both(_, objects) => match objects {
+                    Objects::This => true,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
+                    } => seen.matches(live.table(), &filter, source.slot, &words),
+                    _ => false,
+                },
+                _ => false,
+            },
+            _ => false,
         })
     })
 }
@@ -165,7 +179,7 @@ fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
             Variant::Lifelink => {
                 def.front().types.contains(vellum_card::Types::CREATURE)
                     && deals_damage(ability)
-                    && !damages_source(ability)
+                    && !(adds_counters_to_source(ability) && reads_source(ability))
             }
         }
 }
@@ -316,11 +330,28 @@ fn branch(
         totals[0] -= damage(&live) - marked;
     }
     let libraries = seats.map(|&p| state.library(p).len()).collect();
+    // An Aura attached to the source goes to the graveyard when the source leaves (CR 704.5m),
+    // which is unrelated to how the ability resolves.
+    let before = start.state();
+    let auras: Vec<_> = before
+        .battlefield()
+        .iter()
+        .copied()
+        .filter(|&slot| {
+            before.object(slot).attached_to() == Some(source.slot)
+                && before
+                    .derived(slot)
+                    .types
+                    .contains(vellum_card::Types::ENCHANTMENT)
+        })
+        .collect();
     let skipped = [names::DARKSTEEL_CITADEL, names::LIFELINK];
     let mut permanents: Vec<String> = state
         .battlefield()
         .iter()
-        .filter(|&&slot| slot != source.slot && !skipped.contains(&live.name(slot)))
+        .filter(|&&slot| {
+            slot != source.slot && !skipped.contains(&live.name(slot)) && !auras.contains(&slot)
+        })
         .map(|&slot| {
             let counters: Vec<(CounterKind, i64)> = CounterKind::ALL
                 .iter()
@@ -394,6 +425,7 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                     && let Some(ability) = about_to_resolve(&live, def)
                     && takes(def, ability, variant)
                     && !counts_its_source(&live, ability)
+                    && !(variant == Variant::Lifelink && damages_source(&live, ability))
                     && !done.iter().any(|&d| std::ptr::eq(d, ability))
                     && let Some(source) = live.state().stack().last().and_then(StackEntry::source)
                 {

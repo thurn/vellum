@@ -521,7 +521,6 @@ pub(in crate::derive) fn split_casts(generator: &mut Generator<'_>) {
                 .actions(Vec::leak(vec![
                     ME.casts(spell),
                     THEM.casts(Prop::FlashCreature),
-                    Resolve,
                     Action::AdvanceTo {
                         turn: 2,
                         step: TurnStep::Upkeep,

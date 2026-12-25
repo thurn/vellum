@@ -139,7 +139,10 @@ pub(super) enum Place {
 impl Place {
     /// The places a scenario of `def` starts from.
     pub(super) fn of(def: &'static CardDef) -> Vec<Place> {
-        let mut places = vec![Place::Hand, Place::Battlefield(FaceIx::FRONT)];
+        let mut places = vec![Place::Hand];
+        if is_permanent(def.front()) {
+            places.push(Place::Battlefield(FaceIx::FRONT));
+        }
         // A modal double-faced card has its back face up when its own ability transforms it.
         let transforms = || {
             let turns = |e: &Effect| matches!(*e, Effect::Transform(Objects::This));
