@@ -639,7 +639,7 @@ const LIBRARY_TOPS: [Witness; 4] = {
     ]
 };
 
-/// Whether a static ability of `def` lets its controller play or cast the top card of their
+/// Whether a static ability of `def` lets its controller play, cast or plot the top card of their
 /// library ([`LIBRARY_TOPS`]).
 fn plays_library_top(def: &CardDef) -> bool {
     (def.faces.iter().flat_map(|face| face.abilities)).any(|a| {
@@ -649,6 +649,7 @@ fn plays_library_top(def: &CardDef) -> bool {
                 Governed::PlayLandsFrom(CardZone::Library)
                     | Governed::CastFromLibraryTop { .. }
                     | Governed::CastFromLibraryTopOnceEachTurn { .. }
+                    | Governed::PlotFromLibraryTop
             )
         })
     })

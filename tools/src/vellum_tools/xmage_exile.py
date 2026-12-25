@@ -43,6 +43,38 @@ def own_ability_cast(ex: Exporter, action: Json, p: Position, face: int) -> bool
     return False
 
 
+def plot_top(ex: Exporter, action: Json, p: Position) -> None:
+    """Plots the top card of a library for its mana cost, with an ability XMage gives the card
+    and names as it does a printed plot ability."""
+    who = ex.player(action["player"])
+    card = cast(str, action["card"])
+    ex.prepare(who, p)
+    ex.pay(who, p, None)
+    ex.plotted.add(card)
+    text = f"{card}\tPlot {ex.faces.mana_cost[card]}"
+    ex.emit(activate_on_stack(ex.at(p), who, text, p.spell_on_top()))
+
+
+def using_plot(ex: Exporter, action: Json) -> str:
+    """What XMage's name of a cast adds for a plotted card. A card is plotted by a special action,
+    or as the spell it was cast as resolves, where a permanent says so: once its caster has cast
+    every copy they started with in hand, the next cast is of one that became plotted.
+    """
+    card, seat = cast(str, action["card"]), cast(int, action["player"])
+    plots_spells = any(
+        ability.get("plots_spells")
+        for name in ex.cards.faces
+        for ability in ex.cards.abilities(name)
+    )
+    if plots_spells:
+        players = cast(list[Json], ex.setup["players"])
+        held = cast(list[str], players[seat].get("hand", [])).count(card)
+        if 0 < held <= ex.casts[seat, card] and not action["costs"]:
+            ex.plotted.add(card)
+        ex.casts[seat, card] += 1
+    return " using Plot" if card in ex.plotted else ""
+
+
 def harmonize(
     ex: Exporter, action: Json, p: Position, granted: str | None = None
 ) -> None:

@@ -476,6 +476,7 @@ impl<L: Layout> Relayout for Opt<L> {
                 door,
             },
             Opt::Companion => Opt::Companion,
+            Opt::PlotTop(s) => Opt::PlotTop(slot(s)),
         }
     }
 }

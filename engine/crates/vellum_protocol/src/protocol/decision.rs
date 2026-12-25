@@ -515,6 +515,10 @@ pub enum Candidate {
         slot: ObjectId,
         door: DoorSide,
     },
+    /// Plot the card in `slot`, on top of the player's library, for its mana cost.
+    PlotTop {
+        slot: ObjectId,
+    },
     /// Pay {3} to put the player's revealed companion from outside the game into their hand.
     Companion,
 }

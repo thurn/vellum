@@ -732,6 +732,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromLibraryTopOnceEachTurn { spells } => {
             library_top::once_each_turn(filters(spells), spells)
         }
+        G::PlotFromLibraryTop => library_top::plot_neighbours(),
         G::CastFromGraveyard { .. } => graveyard::neighbours(what),
         G::CastOnceFromGraveyard {
             spells,

@@ -163,6 +163,7 @@ fn payments<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<
                     Opt::Cast { .. }
                     | Opt::Activate { .. }
                     | Opt::TurnFaceUp(_)
+                    | Opt::PlotTop(_)
                     | Opt::Unlock { .. },
                 ) => Payment::default(),
                 (DecisionKind::X, Opt::Number(n)) => Payment {
@@ -218,7 +219,10 @@ fn unless_paid<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>, i: usize
 /// inside a paused resolution whose state is visible only in the replayed view.
 fn casting_in_progress<L: Layout>(s: &State<L>, t: &GameTable, scratch: &mut Scratch<L>) -> bool {
     match s.pending() {
-        Pending::Casting(_) | Pending::TurningFaceUp { .. } | Pending::UnlockingDoor { .. } => true,
+        Pending::Casting(_)
+        | Pending::TurningFaceUp { .. }
+        | Pending::UnlockingDoor { .. }
+        | Pending::PlottingTop { .. } => true,
         Pending::Resolving(_) => {
             matches!(
                 vellum_engine::view(s, t, scratch).pending(),

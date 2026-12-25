@@ -520,6 +520,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::Companion { .. }
         | Pending::CompanionPayment { .. }
         | Pending::UnlockingDoor { .. }
+        | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }
         | Pending::ColorForLife(_)
         | Pending::PayingToBlock { .. }

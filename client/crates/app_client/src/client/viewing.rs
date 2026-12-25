@@ -67,8 +67,8 @@ pub(super) struct ScreenCards {
     placements: Vec<ShowPlacement>,
     was_opening: bool,
     laid_in: Option<Window>,
-    /// The purpose and part of the prompt open when a battlefield viewer opened.
-    /// The viewer closes once that prompt ends.
+    /// The purpose and part of the prompt open when a viewer opened. A battlefield viewer
+    /// closes once that prompt ends, and a pile's once the choice of a card's ways opens.
     row_prompt: Option<(Purpose, PartName)>,
     /// Which private look the game screen has mounted.
     seen: Option<(usize, usize)>,
@@ -449,6 +449,13 @@ impl Client {
                         .show
                         .latest()
                         .is_none_or(|update| !has_attachments(&update.view, host))
+            }
+            // A card clicked in a pile may have several ways to use it: the choice among them
+            // lies over the table, where the viewer would hide it.
+            Some(Viewed::Pile(..)) => {
+                prompt_ended()
+                    && (self.features.prompts.current())
+                        .is_some_and(|prompt| prompt.purpose == Purpose::Act)
             }
             _ => false,
         };

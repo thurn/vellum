@@ -91,6 +91,13 @@ pub(super) fn fires<L: Layout>(
                 .matches(object, words)
                 .then(|| info(Some(object), you, count))
         }
+        // The plotted card, whose ability its owner controls (see CR 113.8).
+        MatchedEvent::BecomesPlotted { card } => {
+            let ClassifiedTrigger::BecomesPlotted = classified else {
+                return Ok(None);
+            };
+            (subject.matches(card, words)).then(|| info(Some(card), you, L::Count::ZERO))
+        }
         MatchedEvent::Enters {
             object,
             reason,

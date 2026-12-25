@@ -12,7 +12,7 @@ use crate::casting::land::{
 use crate::continuous::land_plays;
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
-use crate::game::{companion, start};
+use crate::game::{companion, plot_top, start};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
@@ -242,6 +242,9 @@ fn decision_of<L: Layout>(
             player, remaining, ..
         } => room::payment_decision(s, t, sink, player, remaining),
         Pending::ColorForLife(paying) => special::decision(s, t, paying),
+        Pending::PlottingTop {
+            player, remaining, ..
+        } => plot_top::decision(s, t, sink, player, remaining),
         Pending::ManaAction(ref action) => super::mana_action::decision(s, t, action),
         Pending::Resolving(ref r) | Pending::StepActions(ref r) | Pending::TurnStart(ref r) => {
             Ok(r.question.clone())
@@ -295,6 +298,7 @@ pub(crate) fn priority_decision<L: Layout>(
     face_down::face_up_options(s, t, player, list)?;
     companion::options(s, t, player, list)?;
     room::options(s, t, player, list)?;
+    plot_top::options(s, t, player, list)?;
     // Last, as the options a full list leaves out: tapping ahead is never needed, the payment
     // taps for itself.
     if s.profile().floats_for(player) {
@@ -404,6 +408,7 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             | Opt::Object(_)
             | Opt::TurnFaceUp(_)
             | Opt::Unlock { .. }
+            | Opt::PlotTop(_)
             | Opt::Companion => false,
         }),
         Candidates::Objects(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => false,
@@ -534,6 +539,17 @@ pub(super) fn perform_machine<L: Layout>(
             let option = d.candidates.option(c).expect("a payment");
             act(s, &mut x.events, d.player, None);
             let done = room::pay(s, t, &mut x.events, player, slot, door, remaining, option);
+            x.events.leave();
+            done
+        }
+        Pending::PlottingTop {
+            player,
+            slot,
+            remaining,
+        } => {
+            let option = d.candidates.option(c).expect("a payment");
+            act(s, &mut x.events, d.player, None);
+            let done = plot_top::pay(s, t, &mut x.events, player, slot, remaining, option);
             x.events.leave();
             done
         }

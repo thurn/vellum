@@ -279,6 +279,10 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         permanents: Bitboard<L::Slot>,
     },
+    /// `card`, in exile, became plotted ([`Event::BecomesPlotted`]).
+    BecomesPlotted {
+        card: ObjectRef<L>,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -329,6 +333,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::TappedTogether { .. } => EventKind::TappedTogether,
             Self::ExcessDamage { .. } => EventKind::ExcessDamage,
             Self::UntappedInStep { .. } => EventKind::UntappedInStep,
+            Self::BecomesPlotted { .. } => EventKind::BecomesPlotted,
         }
     }
 }
@@ -475,6 +480,7 @@ impl<L: Layout> Event<L> {
                 amount,
             },
             &Event::Cycled { player, card, x } => MatchedEvent::Cycled { player, card, x },
+            &Event::BecomesPlotted { card } => MatchedEvent::BecomesPlotted { card },
             &Event::Crime { player } => MatchedEvent::Crime { player },
             &Event::RingTempted { player } => MatchedEvent::RingTempted { player },
             &Event::SpellCopied { copy, controller } => MatchedEvent::Copied {
@@ -596,6 +602,7 @@ impl<L: Layout> Event<L> {
             | Event::DoorChanged { .. }
             | Event::ClassLevel { .. }
             | Event::BecomesMonstrous { .. }
+            | Event::BecomesPlotted { .. }
             | Event::DesignationTaken { .. }
             | Event::CombatDamageBatch { .. }
             | Event::GameRestarted

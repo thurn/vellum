@@ -26,6 +26,7 @@ pub enum ManaActionStart<L: Layout> {
     Blocking(ManaCost<L::Mana>, PlayerSet),
     Unlocking(Seat, L::Slot, Door, ManaCost),
     ColorForLife(ColorForLife<L>),
+    Plotting(Seat, L::Slot, ManaCost),
 }
 
 impl Copy for ManaActionStart<Small> {}
@@ -60,6 +61,11 @@ impl<L: Layout> ManaActionStart<L> {
                 remaining,
             } => Self::Unlocking(player, slot, door, remaining),
             &Pending::ColorForLife(paying) => Self::ColorForLife(paying),
+            &Pending::PlottingTop {
+                player,
+                slot,
+                remaining,
+            } => Self::Plotting(player, slot, remaining),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
@@ -118,6 +124,11 @@ impl<L: Layout> ManaActionStart<L> {
                 player,
                 slot,
                 door,
+                remaining,
+            },
+            &Self::Plotting(player, slot, remaining) => Pending::PlottingTop {
+                player,
+                slot,
                 remaining,
             },
         }

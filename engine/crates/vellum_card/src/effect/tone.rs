@@ -701,6 +701,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttacksOthersIfAble(_)
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::PlotFromLibraryTop
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::BlocksIfAble { .. }

@@ -386,6 +386,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PutIntoExile { .. }
         | TriggerEvent::PermanentOrCardPutIntoExile { .. }
         | TriggerEvent::BecomesMonstrous
+        | TriggerEvent::BecomesPlotted
         | TriggerEvent::TurnedFaceUp
         | TriggerEvent::Transforms
         | TriggerEvent::EntersOrTransformsInto

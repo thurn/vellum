@@ -56,6 +56,8 @@ impl Ctx {
             let mut noun = self.noun(Filter::Any, Kind::Spell);
             noun.prepend_suffix("of the chosen type".to_owned());
             noun
+        } else if matches!(spells, Filter::AnyOf(_)) && !spells.cast_zones().is_empty() {
+            self.noun(Filter::Any, Kind::Spell)
         } else {
             self.noun(spells, Kind::Spell)
         };
@@ -490,15 +492,18 @@ impl Ctx {
     }
 
     /// Where the caster casts the spells `spells` accepts from, after "you cast": "from exile",
-    /// "from your graveyard", or nothing where it asks for no zone ([`Filter::cast_zone`]).
+    /// "from your graveyard", "from your graveyard or from exile", or nothing where it asks for no
+    /// zone ([`Filter::cast_zones`]).
     pub(in crate::render) fn cast_from(&mut self, spells: Filter, players: Players) -> String {
-        match spells.cast_zone() {
-            None => String::new(),
-            Some(crate::Zone::Exile) => "from exile".to_owned(),
-            Some(zone) => {
+        let from: Vec<_> = (spells.cast_zones().iter())
+            .map(|zone| {
+                if zone == crate::Zone::Exile {
+                    return "from exile".to_owned();
+                }
                 let whose = self.possessive(players);
                 format!("from {whose} {}", super::super::filters::zone_name(zone))
-            }
-        }
+            })
+            .collect();
+        from.join(" or ")
     }
 }

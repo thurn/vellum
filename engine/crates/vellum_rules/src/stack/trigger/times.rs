@@ -65,6 +65,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::DoorUnlocked { .. }
         | MatchedEvent::ClassLevel { .. }
         | MatchedEvent::BecomesMonstrous { .. }
+        | MatchedEvent::BecomesPlotted { .. }
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }
         | MatchedEvent::Blocked { .. }
@@ -470,6 +471,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::DoorUnlocked { .. }
         | MatchedEvent::ClassLevel { .. }
         | MatchedEvent::BecomesMonstrous { .. }
+        | MatchedEvent::BecomesPlotted { .. }
         | MatchedEvent::DesignationTaken { .. }
         | MatchedEvent::CombatDamageBatch { .. }
         | MatchedEvent::Blocked { .. }

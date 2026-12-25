@@ -2,7 +2,7 @@
 
 use vellum_card::definition::Shape;
 use vellum_engine::card::{FaceIx, Purpose};
-use vellum_engine::{Layout, Scratch, SlotId as _, observe};
+use vellum_engine::{Layout, Scratch, SlotId as _, Zone, observe};
 use vellum_messages::Msg;
 
 use crate::prompt::held::{Clicked, Run, Step, Table, labelled};
@@ -12,11 +12,11 @@ use crate::prompt::wording::{PassLeads, omen_words, pass_words};
 use crate::prompt::{
     ButtonId, ButtonKind, Click, Marked, PromptButton, PromptView, ShapeBody, TapPreview,
 };
-use crate::protocol::ObjectId;
 use crate::protocol::{
     Candidate, CandidateView, CastingCost, CastingName, DecisionView, ObjectView, PassTo, Side,
     hand_face, own_activated,
 };
+use crate::protocol::{HandKeyword, ObjectId};
 use crate::script::{Mark, Subject};
 
 /// What the player may do with their priority, or at a halt, where passing is all.
@@ -82,6 +82,7 @@ fn used(option: &Candidate) -> Option<(ObjectId, bool)> {
         | Candidate::Cast { slot, .. }
         | Candidate::Activate { slot, .. }
         | Candidate::TurnFaceUp { slot }
+        | Candidate::PlotTop { slot }
         | Candidate::Unlock { slot, .. } => Some((slot, true)),
         Candidate::Mana { slot, .. } => Some((slot, false)),
         _ => None,
@@ -265,15 +266,16 @@ impl Priority {
                     offered,
                     ways,
                     ..
-                }) if let [Way::Offered { index: way, .. }] = ways[..]
+                }) if let [ref only @ Way::Offered { index: way, .. }] = ways[..]
+                    && !only.is_special_action()
                     && !self.offered[usize::from(way)].unlocks =>
                 {
                     Clicked::Answers(
                         Run::new(Purpose::Priority, [Step::Index(way)]).trading(*slot, *offered),
                     )
                 }
-                // Several ways to use it, or a door to unlock: the choice opens over the
-                // priority.
+                // Several ways to use it, a door to unlock or a card to plot from the top of the
+                // library: the choice opens over the priority.
                 Some(card) => {
                     let mut prompt = act_prompt(slot);
                     if card.omen {
@@ -546,6 +548,9 @@ fn in_face_order<L: Layout>(
     };
     let mut scratch = Scratch::new();
     let obs = observe(table.shown, table.t, &mut scratch, d.decider);
+    if obs.object(object).zone() == Zone::Library {
+        return plotting_from_library(decision, offered);
+    }
     let mut abilities = own_activated(table.t, obs, object);
     // A Class's past levels leave the choices. At level 2, clicking the Class
     // activates its only remaining level directly (3sEoP_s4DQE 26:32).
@@ -597,6 +602,22 @@ fn in_face_order<L: Layout>(
         (has_primary && is_play_or_cast(way)) || abilities.iter().any(|a| activates(way, a.ability))
     };
     ways.extend(offered.into_iter().filter(|way| !shown(way)));
+    ways
+}
+
+/// The ways to use the top card of the library, where the only ability one can take is plot, the
+/// card's own or the one an effect gives it: each is captioned as plotting a card from a hand is.
+fn plotting_from_library(decision: &DecisionView, mut ways: Vec<Way>) -> Vec<Way> {
+    for way in &mut ways {
+        if let Way::Offered { index, keyword, .. } = way
+            && matches!(
+                decision.candidates[usize::from(*index)].option,
+                Candidate::Activate { .. } | Candidate::PlotTop { .. }
+            )
+        {
+            *keyword = Some(HandKeyword::Plot);
+        }
+    }
     ways
 }
 

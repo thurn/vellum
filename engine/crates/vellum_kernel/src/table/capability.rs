@@ -517,8 +517,9 @@ vellum_card::bit_kinds! {
         /// checked (see CR 704.5q).
         CounterAnnihilation = 117,
         /// A face lets a player look at the top card of their library any time, play lands from
-        /// it or cast spells from it, so the engine marks that card known as decisions are built
-        /// and the land plays and casts at priority look at it.
+        /// it, cast spells from it or plot cards from it, so the engine marks that card known as
+        /// decisions are built and the land plays, casts and special actions at priority look at
+        /// it.
         LibraryTop = 118,
         /// An effect lasts until its controller loses control of the spell or the permanent it
         /// becomes, as suspend's haste does (`vellum_card`'s `Duration::WhileControlled`), so the

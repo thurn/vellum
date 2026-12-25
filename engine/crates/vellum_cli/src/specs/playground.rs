@@ -49,6 +49,7 @@ fn actor(action: &Action) -> Option<Seat> {
         | Action::Activate { player, .. }
         | Action::TurnFaceUp { player, .. }
         | Action::Unlock { player, .. }
+        | Action::PlotTop { player, .. }
         | Action::Companion { player }
         | Action::Answer { player, .. } => Some(player),
         _ => None,

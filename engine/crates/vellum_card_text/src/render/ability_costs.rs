@@ -19,9 +19,23 @@ impl Ctx {
         who: &str,
     ) -> String {
         use std::fmt::Write as _;
+        if cost.only == CostedAbilities::Plot {
+            let whose = if who == "you" {
+                "your hand"
+            } else {
+                "their hands"
+            };
+            let (n, way) = if cost.more > 0 {
+                (cost.more, "more")
+            } else {
+                (cost.less, "less")
+            };
+            let change = mana_text(crate::ManaCost::generic(n));
+            return format!("plotting cards from {whose} costs {change} {way}");
+        }
         let mut abilities = self.activated_abilities_of(cost.sources, who);
         let kind = match cost.only {
-            CostedAbilities::Any => None,
+            CostedAbilities::Any | CostedAbilities::Plot => None,
             CostedAbilities::Equip => Some("equip abilities"),
             CostedAbilities::Exhaust => Some("exhaust abilities"),
         };

@@ -39,6 +39,10 @@ pub enum Action {
     /// hand at a priority decision, a special action (CR 116.2g). Its payment's questions
     /// follow as decisions.
     Companion { player: Seat },
+    /// `player` plots `card`, on top of their library, for its mana cost at a priority decision, a
+    /// special action an effect lets them take there (CR 702.170f). Its payment's questions
+    /// follow as decisions. A plot ability the card has itself is [`Action::Activate`].
+    PlotTop { player: Seat, card: &'static str },
     /// Players pass priority until the top of the stack resolves, or until the next decision
     /// is not a priority decision (a question its resolution asks). The game then stops at
     /// the active player's next priority, even where passing is all they can do.

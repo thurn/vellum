@@ -114,6 +114,18 @@ impl Scope<'_> {
                     ))
                 }
             }
+            Effect::OnStack(crate::StackEffect::PlotAsResolves(spells)) => {
+                if matches!(
+                    spells,
+                    Objects::TriggeredOn | Objects::TriggeredOnIn(crate::Zone::Stack)
+                ) {
+                    Ok(())
+                } else {
+                    Err(Malformed::NotYet(
+                        "a spell plotted as it resolves other than \"that spell\"",
+                    ))
+                }
+            }
             Effect::ReplaceDamage {
                 matching,
                 rewrite,

@@ -12,6 +12,7 @@ pub(super) fn names_card(action: Action, def: &CardDef) -> bool {
         | Action::Cast { card, .. }
         | Action::Activate { card, .. }
         | Action::TurnFaceUp { card, .. }
+        | Action::PlotTop { card, .. }
         | Action::Unlock { card, .. } => is(def, card),
         _ => false,
     }
@@ -69,6 +70,7 @@ pub(super) fn label(action: Action, def: &CardDef, top: Option<&str>) -> Option<
             ObjectAbility::Lent(row, k) => format!("activate lent ability {k} of row {row}"),
         },
         Action::TurnFaceUp { card: c, .. } if card(c) => "turn face up".to_owned(),
+        Action::PlotTop { card: c, .. } if card(c) => "plot from the library".to_owned(),
         Action::Unlock { card: c, door, .. } if card(c) => format!("unlock {door}"),
         // A face-down partner the position holds beside the card (`with_face_down_partner`).
         Action::TurnFaceUp { card: c, .. } => format!("turn {c} face up"),

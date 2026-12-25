@@ -85,6 +85,7 @@ class Cards:
                 self.grants.append((name, granted))
         # Each face's Oracle text by face name, from the card store.
         self.oracle: dict[str, str] = oracle or {}
+        self.mana_costs: dict[str, str] = {}  # Set by the Forge exporter.
         # The cards under each merged permanent, by the permanent's name, from the top of the
         # pile down (`track_merges`).
         self.piles: dict[str, list[str]] = {}

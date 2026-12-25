@@ -19,6 +19,13 @@ pub enum CostedAbilities {
     ///
     /// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
     Exhaust,
+    /// Plotting cards from their owner's hand ([CR 702.170a]): "Any time you have priority during
+    /// your main phase while the stack is empty, you may exile this card from your hand and pay
+    /// [cost]. It becomes a plotted card." Plot is a special action and no activated ability, so
+    /// none of the others is about it. A card plotted from a library is not plotted from a hand.
+    ///
+    /// [CR 702.170a]: https://yawgatog.com/resources/magic-rules/#R702170a
+    Plot,
 }
 
 /// "[Sources'] activated abilities cost {N} less to activate", or more: a cost reduction of
@@ -51,6 +58,9 @@ pub enum CostedAbilities {
 /// - Skyseer's Chariot's "Activated abilities of sources with the chosen name cost {2} more to
 ///   activate." is [`AbilitySources::Named`], for each player, with `more`. It reaches a source
 ///   in any zone, and an ability with no mana in its cost then costs mana.
+///
+/// - Doc Aurlock, Grizzled Genius' "Plotting cards from your hand costs {2} less." is
+///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Plot`].
 ///
 /// A reduction by an amount rather than a number, as Agatha of the Vile Cauldron's by her power,
 /// is [`RuleChange::ability_costs_less_by`] with `less` 0 here.
@@ -92,8 +102,15 @@ impl AbilityCost {
     /// `by_amount` is whether it is a reduction by an amount
     /// ([`RuleChange::ability_costs_less_by`]), which has no other number and reads no targets.
     /// Only a reduction reads targets or has a floor, and one read from the targets has none.
+    /// A change to plotting is of the cards in a hand, whatever they are, and plotting targets
+    /// nothing.
     pub(crate) const fn is_one_change(&self, by_amount: bool) -> bool {
         let targets = self.targeting.is_some();
+        if matches!(self.only, CostedAbilities::Plot)
+            && (targets || !matches!(self.sources, AbilitySources::Any))
+        {
+            return false;
+        }
         if by_amount {
             return self.less == 0 && self.more == 0 && !targets;
         }

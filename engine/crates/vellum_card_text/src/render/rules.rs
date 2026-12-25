@@ -400,6 +400,14 @@ impl Ctx {
             Governed::CastFromLibraryTopOnceEachTurn { spells } => {
                 return self.cast_from_library_top_once_each_turn(rule.players, spells);
             }
+            Governed::PlotFromLibraryTop => {
+                let whose = self.possessive(rule.players);
+                return format!(
+                    "the top card of {whose} library has plot. The plot cost is equal to its mana \
+                     cost. {} may plot nonland cards from the top of {whose} library",
+                    super::words::capitalized(&who)
+                );
+            }
             Governed::CastFromGraveyard {
                 spells,
                 parts,
@@ -635,6 +643,7 @@ impl Ctx {
             | Governed::CastExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
+            | Governed::PlotFromLibraryTop
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::SpendAsAnyColor(_)

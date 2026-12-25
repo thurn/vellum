@@ -1,0 +1,160 @@
+//! Starting a permission to cast a card, for an effect that says so, and making a card in
+//! exile plotted.
+//!
+//! Implements: CR 702.170c
+
+use std::num::NonZeroU16;
+
+use vellum_card::{CastTerms, PermitStatus};
+
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::event::{Event, EventKind};
+use crate::resolution::Resolution;
+use crate::stack::trigger;
+use crate::state::{Continuous, Duration, Instead, ObjectRef, Permission, SpendAs, Zone};
+
+/// Lets the player cast this incarnation of the card under the effect's terms
+/// (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows
+/// that player to cast it". Warp uses a window that opens on a later turn (see [CR 702.185a]):
+/// "Its owner may cast this card after the current turn has ended for as long as it
+/// remains exiled."
+///
+/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+/// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
+pub(super) fn grant<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    object: ObjectRef<L>,
+    player: Seat,
+    duration: Duration,
+    terms: CastTerms,
+) -> Result<(), Full> {
+    let plotted = terms.status == PermitStatus::Plotted;
+    let terms = permission_on(game, object, player, terms);
+    if plotted && !in_exile(game, object) {
+        return Ok(());
+    }
+    permit(game, resolution, object, terms, duration)?;
+    if plotted {
+        became_plotted(game, object)?;
+    }
+    Ok(())
+}
+
+/// The permission for `player` to cast `object` that the effect's `terms` say.
+fn permission_on<L: Layout>(
+    game: &Game<'_, L>,
+    object: ObjectRef<L>,
+    player: Seat,
+    terms: CastTerms,
+) -> Permission {
+    Permission {
+        player,
+        increase: terms.costs_more,
+        on_adventure: false,
+        replacement: super::terms::replacement(&terms),
+        unavailable_on_turn: (terms.later_turns)
+            .then(|| NonZeroU16::new(game.state.turn().number()))
+            .flatten(),
+        free: terms.free,
+        // The definition check holds `instead` to generic mana.
+        instead: if terms.waterbends_mana_value {
+            Some(Instead::waterbend(waterbent_mana_value(game, object)))
+        } else {
+            terms.instead.map(|cost| Instead::pay(cost.generic))
+        },
+        during_your_turn: terms.during_your_turn,
+        plays_land: terms.played,
+        lands_tapped: terms.lands_tapped,
+        spends: SpendAs::of(terms),
+        status: if terms.only_if.is_some() {
+            PermitStatus::Conditional
+        } else {
+            terms.status
+        },
+    }
+}
+
+/// The exiled card `object` becomes plotted: `player` may cast it on a later turn as a plotted
+/// card ([`CastTerms::PLOTTED`]), and "when this card becomes plotted" triggers. `source` is the
+/// card whose ability or spell did it ([CR 702.170c]): "In addition to the plot special action,
+/// some spells and abilities cause a card in exile to become plotted." Nothing happens for a
+/// card that is no longer in exile.
+///
+/// [CR 702.170c]: https://yawgatog.com/resources/magic-rules/#R702170c
+#[cold]
+#[inline(never)]
+pub(crate) fn plot<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: L::Card,
+    object: ObjectRef<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    if !in_exile(game, object) {
+        return Ok(());
+    }
+    let terms = permission_on(game, object, player, CastTerms::PLOTTED);
+    let permission = Continuous::Cast(object, terms);
+    (game.state).start_effect(source, permission, Duration::Indefinite)?;
+    became_plotted(game, object)
+}
+
+/// Whether `object` is still the card it was, in exile, where alone a card can be plotted.
+fn in_exile<L: Layout>(game: &Game<'_, L>, object: ObjectRef<L>) -> bool {
+    game.state.is_current(object) && game.state.object(object.slot).zone() == Zone::Exile
+}
+
+/// Raises [`Event::BecomesPlotted`], only in a game with a card that listens for it.
+fn became_plotted<L: Layout>(game: &mut Game<'_, L>, card: ObjectRef<L>) -> Result<(), Full> {
+    if game
+        .table
+        .listens_anywhere()
+        .hears(EventKind::BecomesPlotted)
+    {
+        let event = Event::BecomesPlotted { card };
+        trigger::match_event(game.state, game.table, &event)?;
+    }
+    Ok(())
+}
+
+/// Starts a permission of what is resolving to cast the card `object`, if it is still that
+/// object.
+pub(crate) fn permit<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    object: ObjectRef<L>,
+    terms: Permission,
+    duration: Duration,
+) -> Result<(), Full> {
+    if !game.state.is_current(object) {
+        return Ok(());
+    }
+    if duration.bound_to_source() {
+        // See CR 611.2b: the permission starts only if the duration does.
+        return crate::continuous::start(
+            game,
+            resolution,
+            Continuous::Cast(object, terms),
+            duration,
+        );
+    }
+    let source = resolution.entry.card();
+    (game.state).start_effect(source, Continuous::Cast(object, terms), duration)
+}
+
+/// The mana value of the exiled card `object`, for a permission to cast it "by waterbending {X}
+/// rather than paying its mana cost, where X is its mana value". A card's mana value away from
+/// the stack doesn't change, so the permission keeps it as it starts. More than a byte holds
+/// stops at 255.
+#[cold]
+#[inline(never)]
+fn waterbent_mana_value<L: Layout>(game: &Game<'_, L>, object: ObjectRef<L>) -> u8 {
+    if !game.state.is_current(object) {
+        return 0;
+    }
+    let value = game.state.mana_value(game.table, object.slot);
+    u8::try_from(value).unwrap_or(u8::MAX)
+}

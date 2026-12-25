@@ -408,6 +408,15 @@ pub enum Pending<L: Layout = Small> {
     /// or a cost asked by a resolving effect chooses how many symbols of a color to pay with
     /// 2 life each ([`vellum_card::Governed::LifeForMana`]), before paying the rest.
     ColorForLife(ColorForLife<L>),
+    /// `player` plots the card in `slot`, on top of their library, for its mana cost, a special
+    /// action (see CR 116.2k): `remaining` is the mana still to pay, by a payment plan or under
+    /// manual payment one source at a time. While it has Phyrexian symbols, the question is how
+    /// many of them are paid with life (see CR 107.4f).
+    PlottingTop {
+        player: Seat,
+        slot: L::Slot,
+        remaining: ManaCost,
+    },
 }
 
 impl Copy for Pending<Small> {}
@@ -442,6 +451,7 @@ impl<L: Layout> Pending<L> {
             | Pending::CompanionPayment { .. }
             | Pending::UnlockingDoor { .. }
             | Pending::ColorForLife(_)
+            | Pending::PlottingTop { .. }
             | Pending::PayingToAttack { .. }
             | Pending::PayingToBlock { .. }
             | Pending::ArrangePiles { .. }

@@ -64,7 +64,11 @@ from .card_facts import (
     named_cards,
     UNLOCKED_DOORS,
 )
-from .forge_abilities import ability_selector as ability_selector, activate_step
+from .forge_abilities import (
+    ability_selector as ability_selector,
+    activate_step,
+    plot_selector,
+)
 from .distribution import add_shares, replays_share
 from .oracle_tokens import token_script
 from .forge_casting import (
@@ -109,12 +113,14 @@ class Card:
     oracle: str
     land: bool
     defense: int | None = None
+    mana_cost: str = ""
 
 
 def card_faces(store: Path, names: Iterable[str]) -> dict[str, Card]:
     """Every face name of the cards in `names` and of their tokens in the card store with what a
     GameState line needs, its printed loyalty, which GameState does not supply on its own, and
-    its Oracle text, from which Forge builds its description of an ability."""
+    its Oracle text and mana cost, from which Forge builds its description of an ability.
+    """
     faces: dict[str, Card] = {}
     found, tokens = card_store.named(store, names)
     for record in [*found, *tokens]:
@@ -126,6 +132,7 @@ def card_faces(store: Path, names: Iterable[str]) -> dict[str, Card]:
                 cast(str, face.get("oracle_text", "")),
                 "Land" in str(face.get("type_line", "")).split("—", 1)[0].split(),
                 int(cast(str, defense)) if defense is not None else None,
+                cast(str, face.get("mana_cost", "")),
             )
     return faces
 
@@ -313,6 +320,16 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             "card": action["card"],
             "ability": f"Unlock {action['door']}",
         }
+    if kind == "PlotTop":
+        # Forge offers the plot ability an effect gives the top card of a library, whose cost
+        # is the card's mana cost, as it offers a printed one.
+        card = cast(str, action["card"])
+        return {
+            "op": "activate",
+            "player": action["player"],
+            "card": card,
+            "ability": plot_selector(cards.mana_costs.get(card, "")),
+        }
     if kind == "Resolve":
         return {"op": "resolve"}
     if kind == "AdvanceTo":
@@ -440,6 +457,9 @@ def export(
             if cast(JsonObject, entry["setup"]).get("shared") is not None:
                 raise Unsupported("no oracle plays a shared library")
             described = Cards(cast(JsonObject, entry.get("cards", {})), oracle)
+            described.mana_costs = {
+                name: face.mana_cost for name, face in faces.items()
+            }
             if "Prepared" in described.shapes.values():
                 raise Unsupported(
                     "the Forge exporter does not model prepared spell copies"

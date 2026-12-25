@@ -10,7 +10,7 @@ use vellum_card::{Stat, StatValue, Subtype};
 pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
     match filter {
         // The zone a spell is cast from is no characteristic of it: `spell_cost` reads it
-        // beside the rest of the filter ([`Filter::cast_zone`]).
+        // beside the rest of the filter ([`Filter::cast_zones`]).
         Filter::Any | Filter::InZone(_) => true,
         Filter::Types(types) => face.types.intersects(types),
         Filter::Supertypes(supertypes) => face.supertypes.intersects(supertypes),

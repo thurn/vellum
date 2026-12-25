@@ -509,6 +509,7 @@ impl<L: Layout> State<L> {
             | Pending::Companion { .. }
             | Pending::CompanionPayment { .. }
             | Pending::UnlockingDoor { .. }
+            | Pending::PlottingTop { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }

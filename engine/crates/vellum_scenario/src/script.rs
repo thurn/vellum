@@ -55,6 +55,10 @@ pub fn script<L: Layout>(
             door: s.copiable(slot).turned(t, door.face()).name(t),
         },
         Opt::Companion => Action::Companion { player },
+        Opt::PlotTop(slot) => Action::PlotTop {
+            player,
+            card: card(slot),
+        },
         _ => return None,
     })
 }
@@ -259,6 +263,10 @@ pub fn source(action: &Action) -> String {
         }
         Action::Unlock { player, card, door } => format!(
             "Action::Unlock {{ player: {}, card: {card:?}, door: {door:?} }}",
+            seat(player)
+        ),
+        Action::PlotTop { player, card } => format!(
+            "Action::PlotTop {{ player: {}, card: {card:?} }}",
             seat(player)
         ),
         Action::Companion { player } => {

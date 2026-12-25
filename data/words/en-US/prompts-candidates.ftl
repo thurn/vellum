@@ -202,6 +202,8 @@ prompt-candidate-ability = Ability
 prompt-candidate-trigger = Put { POSSESSIVE($card) } trigger on the stack
 # Composed: turning a face-down permanent face up.
 prompt-candidate-turn-face-up = Turn { $card } face up
+# Composed: plotting the top card of the library.
+prompt-candidate-plot = Plot { $card }
 # Composed: unlocking the one door of a Room that can be unlocked, on the choice a click on the
 # Room opens. Where both can be, each button is the name of its half.
 prompt-candidate-unlock = Unlock

@@ -225,6 +225,8 @@ impl<L: Layout> Policy<'_, L> {
             },
             // A locked half does for its cost what casting it would have done.
             Opt::Unlock { slot, door } => self.cast(slot, door.face(), Castings::NONE),
+            // Worth what plotting a card from a hand is ([`Self::activate`]).
+            Opt::PlotTop(_) => 3,
             _ => 0,
         }
     }

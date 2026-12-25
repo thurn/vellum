@@ -257,8 +257,10 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                 (CostedAbilities::Exhaust, "of exhaust abilities alone"),
             ]
             .into_iter()
+            // Plotting is no activated ability, so a change to its cost is none to theirs.
             .filter(|&(only, _)| {
                 only != cost.only
+                    && cost.only != CostedAbilities::Plot
                     && (only == CostedAbilities::Any || cost.only == CostedAbilities::Any)
             })
             .map(|(only, name)| (name.to_owned(), AbilityCost { only, ..cost })),

@@ -573,6 +573,7 @@ impl<L: Layout> Runner<L> {
             | Action::Activate { player, .. }
             | Action::TurnFaceUp { player, .. }
             | Action::Unlock { player, .. }
+            | Action::PlotTop { player, .. }
             | Action::Companion { player }) => {
                 let what = taking(&action);
                 self.priority_option(player, &what, |r, o| takes(&r.t, &r.s, &action, o))?;

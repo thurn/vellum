@@ -517,6 +517,14 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         speed: u8,
     },
+    /// `card` became plotted in exile, by its plot special action or by an effect (see
+    /// [CR 702.170c]). Only trigger matching reads it: the rules raise it in a game whose cards
+    /// listen to it and keep it from the sink.
+    ///
+    /// [CR 702.170c]: https://yawgatog.com/resources/magic-rules/#R702170c
+    BecomesPlotted {
+        card: ObjectRef<L>,
+    },
 }
 
 impl Copy for Event<Small> {}

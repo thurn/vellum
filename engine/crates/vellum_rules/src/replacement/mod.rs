@@ -411,7 +411,7 @@ fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>>
         }
         MoveReplacement::Flashback | MoveReplacement::ExileInsteadOfLeaving => to != Zone::Exile,
         // Read only as the spell resolves (`crate::casting::finish_resolving`).
-        MoveReplacement::Rebound => false,
+        MoveReplacement::Rebound | MoveReplacement::PlotAsResolves => false,
     };
     applies.then_some(Zone::Exile.into())
 }
@@ -626,8 +626,10 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// ([`Capability::GrantsEntryChoice`]), any permanent or token may ask as it enters, so every
 /// resolution may. A battle whose controller has several opponents asks which of them protects
 /// it as it enters ([`Capability::Battles`]). An instruction to transform may ask what a permanent
-/// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]). A game with none of
-/// them pays the ANDs [`may_ask`] does and eight more.
+/// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]). A spell to be
+/// plotted as it resolves may ask whether that or its buyback, its rebound or its Adventure
+/// says where it goes ([`State::plots_as_resolves`]). A game with none of them pays the ANDs
+/// [`may_ask`] does and nine more.
 #[inline]
 pub(crate) fn resolution_may_ask<L: Layout>(
     s: &State<L>,
@@ -639,6 +641,10 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask(s, t, entry, ability))
         || (t.can(Capability::Dredge) && dredge_may_ask(ability))
+        || (t.can(Capability::RemembersCast)
+            && entry
+                .spell()
+                .is_some_and(|spell| s.plots_as_resolves(spell).is_some()))
         || (t.can(Capability::Splice) && crate::casting::splice::text_may_ask(s, t, entry))
         || (t.can_either(
             Capability::ManaAbilityChoices,

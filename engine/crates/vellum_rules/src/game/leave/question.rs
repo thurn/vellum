@@ -58,9 +58,9 @@ impl<L: Layout> Before<L> {
         }
         let asked = match *s.pending() {
             Pending::Casting(c) => Some(c.player),
-            Pending::CompanionPayment { player, .. } | Pending::UnlockingDoor { player, .. } => {
-                Some(player)
-            }
+            Pending::CompanionPayment { player, .. }
+            | Pending::UnlockingDoor { player, .. }
+            | Pending::PlottingTop { player, .. } => Some(player),
             Pending::ManaType(choice) => Some(choice.player),
             // A cost to attack is settled as [`Pending::PayingToAttack`] is, which names no player.
             Pending::ColorForLife(ref paying) => {
@@ -270,6 +270,11 @@ pub(super) fn settle<L: Layout>(
             ColorForLife::FacingUp { slot, .. } | ColorForLife::Unlocking { slot, .. },
         ) => {
             let stays = s.object(slot).zone() == Zone::Battlefield;
+            close_unless(s, t, sink, before.kept && !asked_left && stays)
+        }
+        Pending::PlottingTop { slot, .. }
+        | Pending::ColorForLife(ColorForLife::Plotting { slot, .. }) => {
+            let stays = s.object(slot).zone() == Zone::Library;
             close_unless(s, t, sink, before.kept && !asked_left && stays)
         }
         Pending::CompanionPayment { .. } => close_unless(s, t, sink, before.kept && !asked_left),

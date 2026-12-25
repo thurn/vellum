@@ -467,6 +467,9 @@ impl RuleKind {
                 }
                 for_players(RuleKind::CastFromLibraryTop)
             }
+            (Governed::PlotFromLibraryTop, When::AsUsual) => {
+                for_players(RuleKind::PlotFromLibraryTop)
+            }
             // Life is paid as the spell becomes cast, and forage with the spell's other parts.
             (Governed::CastFromGraveyard { spells, parts, .. }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
@@ -528,6 +531,7 @@ impl RuleKind {
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
+                | Governed::PlotFromLibraryTop
                 | Governed::CastFromGraveyard { .. }
                 | Governed::CastOnceFromGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)

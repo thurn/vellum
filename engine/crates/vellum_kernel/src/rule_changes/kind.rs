@@ -237,6 +237,12 @@ pub enum RuleKind {
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     CastFromLibraryTop,
+    /// The players this applies to may plot the top card of their library if it is no land, for
+    /// its mana cost or its own plot cost (see [CR 702.170f]): "An effect may allow the plot
+    /// ability of a card to function in a zone other than a player’s hand."
+    ///
+    /// [CR 702.170f]: https://yawgatog.com/resources/magic-rules/#R702170f
+    PlotFromLibraryTop,
     /// The creature this is about can't be blocked (see [CR 509.1b]): "The defending player
     /// checks each creature they control to see whether it's affected by any restrictions".
     ///

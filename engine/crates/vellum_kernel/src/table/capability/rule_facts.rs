@@ -25,7 +25,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(
             rule.what,
             Governed::SpellCosts { spells, .. } | Governed::GrantPayment { spells, .. }
-                if spells.cast_zone().is_some()
+                if !spells.cast_zones().is_empty()
         ),
         Capability::RemembersCastZone,
     );
@@ -58,6 +58,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             rule.what,
             Governed::PlayLandsFrom(vellum_card::Zone::Library)
                 | Governed::CastFromLibraryTop { .. }
+                | Governed::PlotFromLibraryTop
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
         ) || matches!(rule.what, Governed::Player(changes)
         if changes.intersects(

@@ -429,16 +429,17 @@ pub(crate) fn cast_from_its_zone<L: Layout>(
 #[cold]
 #[inline(never)]
 fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells: Filter) -> bool {
-    let Some(zone) = spells.cast_zone() else {
+    let zones = spells.cast_zones();
+    if zones.is_empty() {
         return true;
-    };
+    }
     let object = s.object(spell);
     let (from, own) = if object.zone() == Zone::Stack {
         (s.cast_from(spell), object.owner() == Some(player))
     } else {
         (Some(object.zone()), s.holds(player, spell))
     };
-    from == Some(zone) && (own || zone == Zone::Exile)
+    from.is_some_and(|zone| zones.contains(zone) && (own || zone == Zone::Exile))
 }
 
 /// The dynamic amount, with the object in `slot` as "this". A reduction reads the source's

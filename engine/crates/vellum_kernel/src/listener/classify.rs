@@ -153,6 +153,7 @@ pub enum ClassifiedTrigger {
     TurnedFaceUp,
     ClassLevel(u8),
     BecomesMonstrous,
+    BecomesPlotted,
     DesignationTaken(PlayerDesignation),
     CombatDamageBatch,
     /// "Deals N or more damage": the total a source deals at one time.
@@ -327,6 +328,7 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::ClassLevel(level) => Self::ClassLevel(level),
             TriggerEvent::BecomesMonstrous => Self::BecomesMonstrous,
+            TriggerEvent::BecomesPlotted => Self::BecomesPlotted,
             TriggerEvent::Chapter { first, last } => Self::Chapter { first, last },
             TriggerEvent::Mutates => Self::Mutated,
             TriggerEvent::Takes(designation) => Self::DesignationTaken(designation),
@@ -410,6 +412,7 @@ impl ClassifiedTrigger {
             Self::TurnedFaceUp => EventKind::TurnedFaceUp,
             Self::ClassLevel(_) => EventKind::ClassLevel,
             Self::BecomesMonstrous => EventKind::BecomesMonstrous,
+            Self::BecomesPlotted => EventKind::BecomesPlotted,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch => EventKind::CombatDamageBatch,
             Self::Dies => EventKind::Dies,

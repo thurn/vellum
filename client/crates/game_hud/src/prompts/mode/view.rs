@@ -509,7 +509,7 @@ fn way_face(
                 Candidate::Unlock { door, .. } => {
                     return faces.find(&object.doors.as_ref()?.door(door).name);
                 }
-                Candidate::Activate { .. } => {
+                Candidate::Activate { .. } | Candidate::PlotTop { .. } => {
                     if let Some(face) = candidate
                         .text
                         .as_deref()

@@ -32,6 +32,7 @@ priority in queue order, with the answers to questions in per-player queues (`ad
 from __future__ import annotations
 
 import re
+from collections import Counter
 from typing import cast
 
 from . import (
@@ -130,6 +131,8 @@ class Exporter:
         self.taken: set[int] = set()
         # Cards whose Plot special action was taken: XMage casts them as "Cast <card> using Plot".
         self.plotted: set[str] = set()
+        # How often each player has cast each card (`xmage_exile.using_plot`).
+        self.casts: Counter[tuple[int, str]] = Counter()
         self.modes: list[tuple[str, int]] = []
         self.mode_max: int = 0
         # How deep the stack was as those modes were asked for (`xmage_modes.answered`).
@@ -537,6 +540,8 @@ class Exporter:
             self.turn_face_up(action, p)
         elif kind == "Unlock":
             self.unlock(action, p)
+        elif kind == "PlotTop":
+            xmage_exile.plot_top(self, action, p)
         else:
             raise Unsupported(f"action {kind}")
 
@@ -571,8 +576,7 @@ class Exporter:
         chosen = spell_cast(self.cards, card, face, p.supported_castings(action))
         xmage_retarget.cast_changer(self, card, who)
         name = chosen.command
-        if card in self.plotted:
-            name += " using Plot"
+        name += xmage_exile.using_plot(self, action)
         if xmage_exile.own_ability_cast(self, action, p, face):
             return
         no_mana = self.cards.forbids_spending_mana(card, face)

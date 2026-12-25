@@ -137,8 +137,11 @@ fn reductions_in_force<L: Layout>(
     let on_battlefield = s.object(source).zone() == Zone::Battlefield;
     let lost = s.abilities_may_be_lost();
     let mut out = Reductions::NONE;
-    // A special action has a cost, but is no activated ability (see CR 116.2).
-    if ability.is_special_action() {
+    // A special action has a cost, but is no activated ability (see CR 116.2): only a rule about
+    // plotting cards from a hand changes one.
+    let special = ability.is_special_action();
+    let plots = special && ability.is_plot() && s.object(source).zone() == Zone::Hand;
+    if special && !plots {
         return out;
     }
     for (maker, d) in s.permanents_with_derived() {
@@ -149,9 +152,10 @@ fn reductions_in_force<L: Layout>(
             };
             if cost.targeting.is_some() != aimed.is_some()
                 || !match cost.only {
-                    CostedAbilities::Any => true,
+                    CostedAbilities::Any => !plots,
                     CostedAbilities::Equip => ability.is_equip(),
                     CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
+                    CostedAbilities::Plot => plots,
                 }
                 || (is_mana && !cost.mana_abilities)
                 || !filter::is_for(&rule.players, player, d.controller)

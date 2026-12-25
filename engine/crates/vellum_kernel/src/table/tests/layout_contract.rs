@@ -107,6 +107,7 @@ fn numbers() {
         (EventKind::TappedTogether, 46),
         (EventKind::ExcessDamage, 47),
         (EventKind::UntappedInStep, 48),
+        (EventKind::BecomesPlotted, 49),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");

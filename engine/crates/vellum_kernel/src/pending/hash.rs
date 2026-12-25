@@ -37,9 +37,7 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 source,
                 done,
                 lethal,
-            } => {
-                (8_isize, source, done, lethal).hash(state);
-            }
+            } => (8_isize, source, done, lethal).hash(state),
             Self::Casting(casting) => (9_isize, casting).hash(state),
             Self::Resolving(resolving) => (10_isize, resolving).hash(state),
             Self::StepActions(resolving) => (11_isize, resolving).hash(state),
@@ -104,6 +102,11 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 remaining,
             } => (33_isize, player, slot, door, remaining).hash(state),
             Self::ColorForLife(paying) => (35_isize, paying).hash(state),
+            Self::PlottingTop {
+                player,
+                slot,
+                remaining,
+            } => (36_isize, player, slot, remaining).hash(state),
         }
     }
 }

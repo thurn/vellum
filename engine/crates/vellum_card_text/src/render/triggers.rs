@@ -139,6 +139,7 @@ impl Ctx {
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::BecomesMonstrous
+            | TriggerEvent::BecomesPlotted
             | TriggerEvent::BecomesBlocked { .. }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::AttacksWith(_)
@@ -469,6 +470,7 @@ impl Ctx {
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::Cycles
+            | TriggerEvent::BecomesPlotted
             | TriggerEvent::PlaysFrom { lands: true, .. }
             | TriggerEvent::DiesOrExiled
             // "When you do, exile that card": the card a permanent entered as a copy of.
@@ -685,6 +687,7 @@ impl Ctx {
                 self.transforms_into(trigger.event)
             }
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
+            TriggerEvent::BecomesPlotted => "becomes plotted".to_owned(),
             TriggerEvent::AbilityTriggers { .. }
             | TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::UntapsInUntapStep

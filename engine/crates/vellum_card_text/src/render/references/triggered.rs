@@ -16,6 +16,10 @@ impl Ctx {
         {
             return "it".to_owned();
         }
+        // "Exile that spell instead of putting it into your graveyard as it resolves".
+        if zone == Zone::Stack && self.trigger.is_some_and(|trigger| trigger.event.is_cast()) {
+            return self.triggered_on();
+        }
         format!("{} from {}", self.triggered_on(), owners_zone(zone))
     }
 }

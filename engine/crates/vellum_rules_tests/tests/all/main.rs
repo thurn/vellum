@@ -244,6 +244,7 @@ mod payment;
 mod phasing;
 mod phyrexian;
 mod player_counters;
+mod plotting;
 mod poison;
 mod preparation;
 mod prevented_for_counters;

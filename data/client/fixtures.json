@@ -18,6 +18,7 @@
     "casting-aftermath": "card \"Cut\"",
     "casting-buyback": "card \"Capsize\"",
     "casting-plot": "card \"Slickshot Show-Off\"",
+    "casting-plot-from-library": "card \"Longhorn Sharpshooter\"",
     "casting-foretell": "card \"Kaya's Onslaught\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\"",
     "gift-chooser": "card \"Nocturnal Hunger\"",
@@ -2007,6 +2008,12 @@
       "until": "first priority decision for seat 0",
       "where": ["ways to play Slickshot Show-Off"],
       "clicks": ["Slickshot Show-Off"]
+    },
+    {
+      "name": "casting-plot-from-library",
+      "board": "casting-plot-from-library",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Longhorn Sharpshooter"]
     },
     {
       "name": "casting-foretell",

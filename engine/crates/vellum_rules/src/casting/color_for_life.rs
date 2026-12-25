@@ -12,8 +12,8 @@
 //! - a spell or an activated ability asks at [`CastStep::ColorForLife`], after its modes, targets
 //!   and choices of costs, and [`Casting::life_for`] keeps the answer;
 //! - a cost that a resolving effect asks for ([`super::payment`]) asks as it is paid ([`choose`]);
-//! - turning a permanent face up, unlocking a door, attacking and the price of a mana ability ask
-//!   with a question of their own ([`special`]).
+//! - turning a permanent face up, unlocking a door, plotting the top card of a library, attacking
+//!   and the price of a mana ability ask with a question of their own ([`special`]).
 //!
 //! One question covers the plain, the Phyrexian and the hybrid symbols of the color. Phyrexian
 //! symbols of another color are asked about before it, by [`super::phyrexian`]. Every check of

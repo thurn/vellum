@@ -2,6 +2,11 @@
 //!
 //! Implements: none. Names the replacements, which the rules apply as an object moves.
 
+use super::{Affects, Kinds, Payload};
+use crate::layout::Layout;
+use crate::object::ObjectRef;
+use crate::state::State;
+
 /// A replacement of where an object goes
 /// (see [CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use the
 /// word 'instead' are replacement effects."
@@ -29,4 +34,24 @@ pub enum MoveReplacement {
     ///
     /// [CR 702.88a]: https://yawgatog.com/resources/magic-rules/#R70288a
     Rebound,
+    /// An effect has the spell exiled as it resolves, and it then becomes plotted
+    /// (`vellum_card`'s `StackEffect::PlotAsResolves`). As [`MoveReplacement::Rebound`] does, it
+    /// replaces only where the spell goes as it resolves, and the rules read it there.
+    PlotAsResolves,
+}
+
+impl<L: Layout> State<L> {
+    /// The card whose effect has `spell` become plotted as it resolves
+    /// ([`MoveReplacement::PlotAsResolves`]), the first of several, or none. With no replacement
+    /// live on any object, one AND.
+    #[inline]
+    pub fn plots_as_resolves(&self, spell: ObjectRef<L>) -> Option<L::Card> {
+        let affected = Affects::object(spell);
+        (self.effects.of(Kinds::MOVE).iter())
+            .find(|e| {
+                e.payload == Payload::Move(MoveReplacement::PlotAsResolves)
+                    && e.affected == affected
+            })
+            .map(|e| e.source)
+    }
 }

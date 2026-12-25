@@ -207,6 +207,9 @@ vellum_card::bit_kinds! {
         /// "one or more": all of them as one event
         /// ([`crate::event::MatchedEvent::UntappedInStep`]).
         UntappedInStep = 48,
+        /// A card in exile becoming plotted ([`crate::event::Event::BecomesPlotted`]), raised only
+        /// in a game whose cards listen to it.
+        BecomesPlotted = 49,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

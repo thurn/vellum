@@ -1,4 +1,5 @@
-//! Special actions taken from the hand: plot, foretell and suspend.
+//! Special actions taken from the hand: plot, foretell and suspend. An effect may let a player
+//! plot the top card of their library too ([`super::plot_top`]).
 //!
 //! Each is an activated ability of its card that works in the hand
 //! ([`vellum_card::OfKind::SpecialAction`]), so the scan that offers cycling at priority offers
@@ -26,12 +27,13 @@ pub(crate) fn is_special_action<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
 ) -> bool {
-    // A special action's card stays in its owner's hand until its effect exiles it: most
-    // activations are of permanents, which the zone tells apart before the ability is read.
+    // A special action's card stays in its owner's hand, or on top of their library, until its
+    // effect exiles it: most activations are of permanents, which the zone tells apart before the
+    // ability is read.
     matches!(
         entry.item,
         StackItem::Activated { of: AbilityRef { source: Some(source), .. }, .. }
-            if s.object(source.slot).zone() == Zone::Hand
+            if matches!(s.object(source.slot).zone(), Zone::Hand | Zone::Library)
     ) && entry
         .ability_in(t)
         .is_some_and(vellum_card::Ability::is_special_action)

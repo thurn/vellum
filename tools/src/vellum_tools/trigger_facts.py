@@ -83,6 +83,18 @@ def first_trigger_text(cards: Cards, card: str) -> str | None:
     return f"{trigger}, {rest.split(' ')[0]}"
 
 
+def _prowess(cards: Cards, card: str) -> Json | None:
+    """The first ability of `card` that only changes a permanent, where its text says "Prowess":
+    a keyword that the facts do not name."""
+    if not any(p.startswith("Prowess") for p in cards.oracle.get(card, "").split("\n")):
+        return None
+    for ability in cards.abilities(card):
+        does = [i["kind"] for i in cast(list[Json], ability.get("instructions", []))]
+        if ability["kind"] == "Triggered" and does == ["Modify"]:
+            return ability
+    return None
+
+
 def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     """The start of a written trigger, or the casting keyword that supplies it."""
     triggers = [a for a in cards.abilities(card) if a["kind"] == "Triggered"]
@@ -92,7 +104,10 @@ def trigger_selector(cards: Cards, card: str, index: int) -> tuple[str, bool]:
     keyword = trigger_keyword(ability)
     if keyword is not None:
         return keyword, True
-    written = [a for a in triggers if trigger_keyword(a) is None]
+    prowess = _prowess(cards, card)
+    if ability is prowess:
+        return "Prowess", True
+    written = [a for a in triggers if trigger_keyword(a) is None and a is not prowess]
     heads = [i for i, a in enumerate(written) if not a.get("shares_paragraph")]
     paragraphs = [
         text
