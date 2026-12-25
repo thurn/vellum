@@ -62,6 +62,28 @@ pub(crate) fn add_picked<L: Layout>(
     ))
 }
 
+/// Puts `count` counters of `kind` on each permanent `first` names and on each `second` names at
+/// the same time, and twice as many on one that both name
+/// ([`vellum_card::Effect::AddCountersToBoth`]). The outcome is what [`add_picked`] says.
+#[cold]
+#[inline(never)]
+pub(crate) fn add_to_both<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    first: Objects,
+    second: Objects,
+    kind: CounterKind,
+    count: u8,
+) -> Result<Outcome<L>, Full> {
+    let mut picks: Vec<Option<L::Slot>> = Vec::new();
+    for objects in [first, second] {
+        let mut left = run.permanents(objects);
+        while let Some(object) = run.state().next_permanent(&mut left) {
+            picks.push(Some(object.slot()));
+        }
+    }
+    add_picked(run, &picks, kind, L::Count::from(count))
+}
+
 /// Puts counters of `kind` on each permanent `objects` names, as many as `amount` is for it
 /// ([`Amount::OfEach`]). Every permanent's amount is read before the first counter is put, so that
 /// one creature's counters change no other's number (see [CR 608.2h]): "the answer is determined

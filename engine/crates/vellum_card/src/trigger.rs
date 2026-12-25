@@ -625,6 +625,9 @@ pub enum TriggerEvent {
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     CountersPut(Option<CounterKind>),
+    /// "Whenever one or more [kind] counters are put on one or more [subject]"
+    /// ([`Trigger::counters_put_on_any`]): once for all the permanents given counters at once.
+    CountersPutOnAny(Option<CounterKind>),
     /// "Whenever [subject] transforms into [name]" (see CR 701.27): the permanent turned over,
     /// and its face up now is the face that has the ability, so it triggers only on the
     /// transform to that face. The object is the permanent. Moonrage Brute's and the Crimson

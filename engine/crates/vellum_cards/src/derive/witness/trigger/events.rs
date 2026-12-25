@@ -567,7 +567,9 @@ fn counters_put(
             return None;
         }
         match t.event {
-            TriggerEvent::CountersPut(kind) => Some((t, kind)),
+            TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
+                Some((t, kind))
+            }
             _ => None,
         }
     });

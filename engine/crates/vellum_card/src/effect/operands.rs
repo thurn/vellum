@@ -455,6 +455,11 @@ impl Effect {
                 from: objects, to, ..
             }
             | Effect::PutCountersOf { from: objects, to }
+            | Effect::AddCountersToBoth {
+                first: objects,
+                second: to,
+                ..
+            }
             | Effect::ExchangeControl(objects, to)
             | Effect::Fight(objects, to)
             | Effect::BecomeCopy {

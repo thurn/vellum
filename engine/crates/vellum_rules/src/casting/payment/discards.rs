@@ -126,6 +126,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }
         | Effect::PutCountersOf { .. }
+        | Effect::AddCountersToBoth { .. }
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)

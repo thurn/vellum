@@ -81,6 +81,17 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             Ok(())
         };
     }
+    // It is about several of the permanents a filter describes, and never one of them.
+    if let TriggerEvent::CountersPutOnAny(_) = trigger.event {
+        return if trigger.batched
+            && !trigger.delayed
+            && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+        {
+            Ok(())
+        } else {
+            Err(Malformed::BatchedTrigger)
+        };
+    }
     if let TriggerEvent::Discards = trigger.event {
         return if trigger.batched
             && (trigger.delayed || !matches!(trigger.subject, Subject::A(Filter::Any)))

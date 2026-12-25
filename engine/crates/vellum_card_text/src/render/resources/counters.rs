@@ -2,7 +2,7 @@
 
 use super::super::Ctx;
 use super::super::filters::names_noncreatures;
-use super::super::words::{number, plural};
+use super::super::words::{number, plural, with_article};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::trigger::Subject;
@@ -147,6 +147,32 @@ impl Ctx {
             number(most),
             kind.name(),
             self.each_of(objects)
+        );
+        vec![self.clause(Players::You, ("put", "puts"), |_| rest.clone())]
+    }
+
+    /// "Put a +1/+1 counter on it and a +1/+1 counter on this creature", where the object an
+    /// ability triggered on is "it".
+    pub(in crate::render) fn counters_to_both(
+        &mut self,
+        first: Objects,
+        second: Objects,
+        kind: CounterKind,
+        count: u8,
+    ) -> Vec<String> {
+        let counters = if count == 1 {
+            format!("{} counter", with_article(kind.name()))
+        } else {
+            format!("{} {} counters", number(count), kind.name())
+        };
+        let on = if first == Objects::TriggeredOn {
+            "it".to_owned()
+        } else {
+            self.objects(first)
+        };
+        let rest = format!(
+            "{counters} on {on} and {counters} on {}",
+            self.objects(second)
         );
         vec![self.clause(Players::You, ("put", "puts"), |_| rest.clone())]
     }

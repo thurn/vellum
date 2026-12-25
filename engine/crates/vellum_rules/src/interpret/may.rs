@@ -380,6 +380,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::AddCounterOfChoice { .. }
         | Effect::Airbend(_)
         | Effect::PutCountersOf { .. }
+        | Effect::AddCountersToBoth { .. }
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Earthbend { .. }

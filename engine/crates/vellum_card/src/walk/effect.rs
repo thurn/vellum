@@ -154,6 +154,7 @@ impl Effect {
                 | Effect::DoubleCounters { .. }
                 | Effect::MoveCounter { .. }
                 | Effect::PutCountersOf { .. }
+                | Effect::AddCountersToBoth { .. }
                 | Effect::AddCountersUpTo { .. }
                 | Effect::EntersWithAdditional { .. }
                 | Effect::Monstrosity(_)
@@ -232,6 +233,7 @@ impl Effect {
             | Effect::DistributeCounters { kind, .. }
             | Effect::AddPlayerCounters { kind, .. }
             | Effect::AddCountersUpTo { kind, .. }
+            | Effect::AddCountersToBoth { kind, .. }
             | Effect::EntersWithAdditional { kind, .. }
             // Counters a permanent is given as it enters, as a stun counter on a found land.
             | Effect::Search {

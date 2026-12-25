@@ -137,6 +137,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }
         | Effect::PutCountersOf { .. }
+        | Effect::AddCountersToBoth { .. }
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }
         | Effect::Monstrosity(_)

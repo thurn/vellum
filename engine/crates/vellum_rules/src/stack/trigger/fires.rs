@@ -607,7 +607,15 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::CountersPut(wanted) = classified else {
                 return Ok(None);
             };
-            counters::put(&subject, wanted, (object, kind, count, by), whose, words)
+            let info = counters::put(&subject, wanted, (object, kind, count, by), whose, words);
+            // One of the permanents that the trigger is about together, so it names none of them.
+            if counters::on_any(trigger) {
+                return Ok(info.map(|info| TriggerInfo {
+                    object: None,
+                    ..info
+                }));
+            }
+            info
         }
         MatchedEvent::Acted {
             act,

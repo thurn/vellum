@@ -216,7 +216,9 @@ impl Ctx {
             TriggerEvent::IsDealtDamage { to, combat } => {
                 self.dealt_damage_text(trigger, to, combat)
             }
-            TriggerEvent::CountersPut(kind) => self.counters_put_text(trigger, kind),
+            TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
+                self.counters_put_text(trigger, kind)
+            }
             TriggerEvent::ControlChanges { from } => self.control_changes_text(trigger, from),
             TriggerEvent::LastCounterRemoved(kind) => {
                 let object = match trigger.subject {
@@ -566,6 +568,7 @@ impl Ctx {
             | TriggerEvent::TappedForMana
             // "Whenever one or more counters are put on this creature, tap it."
             | TriggerEvent::CountersPut(_)
+            | TriggerEvent::CountersPutOnAny(_)
             // "Whenever a creature deals damage to you, destroy it": the source.
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Player | DamageTaker::PlayerBySource,
@@ -749,6 +752,7 @@ impl Ctx {
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::LastCounterRemoved(_)
             | TriggerEvent::CountersPut(_)
+            | TriggerEvent::CountersPutOnAny(_)
             | TriggerEvent::State(_) => String::new(),
         }
     }

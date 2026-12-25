@@ -424,6 +424,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 kind,
                 count,
             } => counters::add_instruction(self, objects, kind, count)?,
+            Effect::AddCountersToBoth {
+                first,
+                second,
+                kind,
+                count,
+            } => counters::add_to_both(self, first, second, kind, count)?,
             Effect::DistributeCounters {
                 objects,
                 kind,
@@ -731,6 +737,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::AddCountersToBoth { .. }
             | Effect::AddCountersUpTo { .. }
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)

@@ -199,6 +199,18 @@ impl Effect {
                 }
                 acc
             }
+            Effect::AddCountersToBoth {
+                first,
+                second,
+                kind,
+                ..
+            } => {
+                if is_target_obj(first, target) || is_target_obj(second, target) {
+                    counter_tone(kind, false)
+                } else {
+                    ToneAcc::None
+                }
+            }
             // The counters are of any kind; those a permanent is given are usually good.
             Effect::PutCountersOf { to, .. } => {
                 if is_target_obj(to, target) {

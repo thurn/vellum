@@ -17,6 +17,28 @@ pub const fn add_counters(objects: Objects, kind: CounterKind, count: u8) -> Eff
     }
 }
 
+/// [`Effect::AddCountersToBoth`]: "put [count] [kind] counters on [first] and [count] [kind]
+/// counters on [second]", as one instruction, so the counters are put at the same time. A
+/// permanent that both name is given both numbers at once, which a replacement effect sees as one
+/// placement ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." Hardened
+/// Scales makes two such counters three, where two instructions would make them four. Sumala
+/// Sentry.
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+pub const fn add_counters_to_both(
+    first: Objects,
+    second: Objects,
+    kind: CounterKind,
+    count: u8,
+) -> Effect {
+    Effect::AddCountersToBoth {
+        first,
+        second,
+        kind,
+        count,
+    }
+}
+
 /// [`Effect::AddCountersUpTo`]: "put up to [most] [kind] counters on [objects]". The player
 /// names a number from none to `most` for each permanent as the instruction is carried out
 /// ([CR 608.2d]): "If an effect of a spell or ability offers any choices other than choices

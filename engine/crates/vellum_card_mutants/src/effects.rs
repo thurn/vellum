@@ -407,6 +407,7 @@ fn record(effect: &Effect, neighbours: &[(Kind, String, Effect)]) {
                 | Effect::DistributeCounters { .. }
                 | Effect::MoveCounter { .. }
                 | Effect::PutCountersOf { .. }
+                | Effect::AddCountersToBoth { .. }
                 | Effect::AddCountersUpTo { .. }
                 | Effect::EntersWithAdditional { .. }
                 | Effect::ReturnTransformed { .. }

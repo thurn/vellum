@@ -6,7 +6,7 @@
 
 use super::subject::MatchSubject;
 use super::{fire_through, fires, visit_kind, zone_batch};
-use crate::card::Words;
+use crate::card::{Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
@@ -22,6 +22,12 @@ pub(crate) type Placement<L> = (
     <L as Layout>::Count,
     Option<Seat>,
 );
+
+/// Whether the trigger is about all the permanents given counters at once, "on one or more
+/// creatures", and not about each of them.
+pub(super) const fn on_any(trigger: &Trigger) -> bool {
+    matches!(trigger.event, TriggerEvent::CountersPutOnAny(_))
+}
 
 /// Whether a trigger on `kind` counters, or on any with `wanted` `None`, fires on `count`
 /// counters of `put` put on `object`. Only a permanent has counters put on it (see
@@ -85,7 +91,8 @@ pub(crate) fn match_apart<L: Layout>(
 /// permanent given counters it is about, whatever kinds they were: each permanent is an
 /// occurrence of the event (see [CR 603.2c]): "An ability triggers only once each time its
 /// trigger event occurs. However, it can trigger repeatedly if one event contains multiple
-/// occurrences." The amount is all of the counters put on that permanent that it is about.
+/// occurrences." The amount is all of the counters put on that permanent that it is about. A
+/// trigger that says "on one or more" permanents ([`on_any`]) triggers once for all of them.
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
@@ -106,8 +113,9 @@ pub(crate) fn match_batched_counters<L: Layout>(
             if !trigger.batched {
                 return Ok(());
             }
+            let on_any = on_any(trigger);
             for (i, &(object, ..)) in placed.iter().flatten().enumerate() {
-                let same = |&&(other, ..): &&Placement<L>| other == object;
+                let same = |&&(other, ..): &&Placement<L>| on_any || other == object;
                 if placed.iter().flatten().take(i).any(|p| same(&p)) {
                     continue;
                 }

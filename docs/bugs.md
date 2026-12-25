@@ -7348,3 +7348,13 @@ was not found and fixed in the same session. Newest first.
   game numbered only the first, so the second had no number to be found by.
   `Ability::try_for_each_rule` now visits the instructions of every mode. The
   same test guards it.
+
+- Sumala Sentry's "put a +1/+1 counter on it and a +1/+1 counter on this
+  creature" put its two counters on one after the other. An ability that
+  triggers when counters are put on "one or more" creatures triggered twice, and
+  when Sumala Sentry was itself the permanent turned face up, Hardened Scales
+  made its two counters four instead of three. The card was a sequence of two
+  instructions, and the vocabulary had no single instruction for two objects.
+  `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
+  permanent that both objects name. Guard: the scenarios of
+  `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.

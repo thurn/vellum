@@ -224,7 +224,8 @@ pub enum ClassifiedTrigger {
     PlayerLost,
     /// Counters of a kind, or any with `None`, are put on a permanent
     /// ([`TriggerEvent::CountersPut`]). Whether it triggers once per counter or once per
-    /// placement is the trigger's `batched`.
+    /// placement is the trigger's `batched`, and once for all the permanents given counters
+    /// together is its event ([`TriggerEvent::CountersPutOnAny`]).
     CountersPut(Option<CounterKind>),
     /// A permanent transforms into the face with the ability ([`TriggerEvent::Transforms`]).
     Transformed,
@@ -361,7 +362,9 @@ impl ClassifiedTrigger {
             TriggerEvent::GetsCounters(kind) => Self::CountersGotten(kind),
             TriggerEvent::LosesLife => Self::LifeLost,
             TriggerEvent::PlayerLoses => Self::PlayerLost,
-            TriggerEvent::CountersPut(kind) => Self::CountersPut(kind),
+            TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
+                Self::CountersPut(kind)
+            }
             TriggerEvent::Transforms => Self::Transformed,
             TriggerEvent::UnlocksDoor => Self::DoorUnlocked { fully: false },
             TriggerEvent::FullyUnlocksRoom => Self::DoorUnlocked { fully: true },

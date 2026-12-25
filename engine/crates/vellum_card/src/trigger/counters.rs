@@ -22,4 +22,17 @@ impl Trigger {
     pub const fn counters_put(kind: Option<CounterKind>, subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::CountersPut(kind), subject)
     }
+
+    /// "Whenever one or more [kind] counters are put on one or more [permanents]", or with `None`
+    /// counters of any kind ([`TriggerEvent::CountersPutOnAny`]): once for each time counters are
+    /// put, however many of the permanents get them ([CR 603.2c]): "An ability triggers only once
+    /// each time its trigger event occurs." The batched form of [`Trigger::counters_put`] says "on
+    /// a creature" and triggers once for each of them. The trigger has no object, because it is
+    /// about all of the permanents together. [`Trigger::whose`] says who puts the counters.
+    /// Invisible Woman, Sue Storm.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    pub const fn counters_put_on_any(kind: Option<CounterKind>, permanents: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::CountersPutOnAny(kind), permanents).batched()
+    }
 }

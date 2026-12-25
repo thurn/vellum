@@ -474,6 +474,14 @@ pub enum Effect {
         kind: CounterKind,
         count: Amount,
     },
+    /// "Put [count] [kind] counters on [first] and [count] [kind] counters on [second]" at once
+    /// ([`super::build::add_counters_to_both`]).
+    AddCountersToBoth {
+        first: Objects,
+        second: Objects,
+        kind: CounterKind,
+        count: u8,
+    },
     /// "Put up to [most] [kind] counters on [objects]" ([`super::build::add_counters_up_to`]).
     AddCountersUpTo {
         objects: Objects,

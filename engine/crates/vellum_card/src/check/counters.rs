@@ -17,6 +17,7 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
     match effect {
         Effect::AddCounters { kind, .. }
         | Effect::AddCountersUpTo { kind, .. }
+        | Effect::AddCountersToBoth { kind, .. }
         | Effect::EntersWithAdditional { kind, .. }
         | Effect::DistributeCounters { kind, .. }
         | Effect::ReturnTransformed {

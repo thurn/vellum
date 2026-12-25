@@ -5,10 +5,8 @@
 use super::super::Ctx;
 use super::super::conditions::without_you;
 use super::super::filters::Kind;
-use super::super::words::with_article;
 use crate::Zone;
-use crate::counter::CounterKind;
-use crate::effect::{Amount, Effect, Objects, PickLimit, Players, PutOnto};
+use crate::effect::{Effect, Objects, PickLimit, Players, PutOnto};
 
 impl Ctx {
     /// "You may sacrifice a creature that saddled it this turn": one permanent chosen and
@@ -43,37 +41,6 @@ impl Ctx {
             c.sacrificed = (one.split(" that ").next()).map(str::to_owned);
             noun.indefinite(Kind::Permanent)
         }))
-    }
-
-    /// Sumala Sentry's "put a +1/+1 counter on it and a +1/+1 counter on this creature": one
-    /// counter each on what the trigger is about and on the source.
-    pub(super) fn counter_on_it_and_this(
-        &mut self,
-        first: &Effect,
-        second: &Effect,
-    ) -> Option<String> {
-        let (
-            &Effect::AddCounters {
-                objects: Objects::TriggeredOn,
-                kind,
-                count: Amount::Fixed(1),
-            },
-            &Effect::AddCounters {
-                objects: Objects::This,
-                kind: other,
-                count: Amount::Fixed(1),
-            },
-        ) = (first, second)
-        else {
-            return None;
-        };
-        let one = |kind: CounterKind| format!("{} counter", with_article(kind.name()));
-        let this = self.objects(Objects::This);
-        Some(format!(
-            "put {} on it and {} on {this}",
-            one(kind),
-            one(other)
-        ))
     }
 
     /// Worldsoul's Rage's "put up to X land cards from your hand and/or graveyard onto the

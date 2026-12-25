@@ -209,6 +209,7 @@ impl Effect {
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::AddCountersToBoth { .. }
             | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
@@ -402,6 +403,7 @@ impl Effect {
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::AddCountersToBoth { .. }
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)

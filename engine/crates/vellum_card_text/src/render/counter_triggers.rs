@@ -7,7 +7,7 @@ use super::filters::Kind;
 use super::words::with_article;
 use crate::counter::CounterKind;
 use crate::effect::Players;
-use crate::trigger::{Subject, Trigger};
+use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// [`crate::TriggerEvent::CountersPut`]: the batched form says "one or more", the other
@@ -25,7 +25,17 @@ impl Ctx {
         } else {
             format!("{} is", with_article(&counter))
         };
+        let on_any = matches!(trigger.event, TriggerEvent::CountersPutOnAny(_));
         let on = match trigger.subject {
+            // "On one or more other Heroes you control": all of them together.
+            Subject::A(filter) if on_any => format!(
+                "one or more {}",
+                self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
+            ),
+            Subject::Another(filter) if on_any => format!(
+                "one or more other {}",
+                self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
+            ),
             Subject::This | Subject::ThisOr(_) => self.this.clone(),
             Subject::AttachedTo => self.attached_to(),
             Subject::A(filter) => self

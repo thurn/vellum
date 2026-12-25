@@ -259,6 +259,47 @@ pub(super) fn counters_of(from: Objects, to: Objects, add: &mut impl FnMut(Kind,
     }
 }
 
+/// "Put a +1/+1 counter on it and a +1/+1 counter on this creature" with either object another
+/// or left out, another number, or another kind.
+pub(super) fn to_both(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::AddCountersToBoth {
+        first,
+        second,
+        kind,
+        count,
+    } = effect
+    else {
+        return;
+    };
+    let build = |first, second, kind, count| Effect::AddCountersToBoth {
+        first,
+        second,
+        kind,
+        count,
+    };
+    for (name, other) in objects_in(first, &|first| build(first, second, kind, count)) {
+        let effect = build(other, second, kind, count);
+        add(Kind::EffectObjects, format!("first: {name}"), effect);
+    }
+    for (name, other) in objects_in(second, &|second| build(first, second, kind, count)) {
+        let effect = build(first, other, kind, count);
+        add(Kind::EffectObjects, format!("second: {name}"), effect);
+    }
+    for (name, objects) in [("first", first), ("second", second)] {
+        let only = Effect::AddCounters {
+            objects,
+            kind,
+            count: Amount::Fixed(count),
+        };
+        add(Kind::EffectObjects, format!("only the {name}"), only);
+    }
+    let more = build(first, second, kind, count + 1);
+    add(Kind::Amount, format!("{} each", count + 1), more);
+    for (name, kind) in object_counters(kind) {
+        add(Kind::PlacedCounter, name, build(first, second, kind, count));
+    }
+}
+
 /// "Put up to three lore counters on it" with another limit, and "enters with an additional
 /// +1/+1 counter on it for each Wolf you control" with another number, each on other objects
 /// or of another kind.

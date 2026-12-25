@@ -171,6 +171,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // One kind of counter, or any.
         Event::CountersPut(Some(_)) => Event::CountersPut(None),
         Event::CountersPut(None) => Event::CountersPut(Some(vellum_card::CounterKind::PlusOne)),
+        // Once for each permanent given counters, and not once for all of them.
+        Event::CountersPutOnAny(kind) => Event::CountersPut(kind),
         Event::FirstStep(step) => Event::Step(step),
         Event::Takes(vellum_card::PlayerDesignation::Monarch) => {
             Event::Takes(vellum_card::PlayerDesignation::Initiative)

@@ -197,6 +197,7 @@ impl Scope<'_> {
                 Err(Malformed::NoCounters)
             }
             Effect::AddCountersUpTo { most: 0, .. }
+            | Effect::AddCountersToBoth { count: 0, .. }
             | Effect::EntersWithAdditional {
                 count: Amount::Fixed(0),
                 ..
@@ -560,6 +561,7 @@ impl Scope<'_> {
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::PutCountersOf { .. }
+            | Effect::AddCountersToBoth { .. }
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)

@@ -25,7 +25,7 @@ pub(crate) mod distribute;
 mod picked;
 mod together;
 pub(crate) mod up_to;
-pub(crate) use picked::add_picked;
+pub(crate) use picked::{add_picked, add_to_both};
 pub(crate) use together::{Together, listened};
 
 /// Who puts counters on a permanent, and whether an effect has them do it, rather than a cost or
