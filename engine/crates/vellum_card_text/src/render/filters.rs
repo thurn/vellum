@@ -140,6 +140,21 @@ impl Noun {
         }
     }
 
+    /// Places a suffix before "an opponent controls", "your opponents control" or "defending
+    /// player controls", which Oracle text says last: "creature with flying an opponent
+    /// controls". After "you control" it stays where it is.
+    pub(super) fn before_opponents(&mut self, text: String) {
+        let at = self.suffixes.iter().position(|suffix| {
+            let said = suffix.text(false);
+            said.contains("opponent") && said.contains("control")
+                || said == "defending player controls"
+        });
+        match at {
+            Some(at) => self.suffixes.insert(at, Suffix::Fixed(text)),
+            None => self.suffix(text),
+        }
+    }
+
     /// Places a suffix before any `"with ..."` clause, so `"on the battlefield"` sits
     /// between `"creature"` (or `"creature you control"`) and `"with mana value ..."`.
     pub(super) fn before_with(&mut self, text: String) {
@@ -277,7 +292,9 @@ impl Ctx {
             Filter::Types(Types::PERMANENT) => noun.kind_or_adjective(vec!["permanent".to_owned()]),
             Filter::Types(set) => noun.card_types(types(set)),
             Filter::Supertypes(set) => noun.supertypes(supertypes(set)),
-            Filter::Keywords(set) => noun.suffix(format!("with {}", list(&keywords(set), "and"))),
+            Filter::Keywords(set) => {
+                noun.before_opponents(format!("with {}", list(&keywords(set), "and")));
+            }
             Filter::SubtypeWord(word) => {
                 noun.kind_or_adjective(vec![word.read(&self.words).name().to_owned()]);
             }
@@ -640,7 +657,7 @@ impl Ctx {
             // set of several keywords means having all of them, which "without a and b"
             // would misstate, so it keeps the general "that isn't ..." form.
             Filter::Keywords(set) if keywords(set).len() == 1 => {
-                noun.suffix(format!("without {}", keywords(set)[0]));
+                noun.before_opponents(format!("without {}", keywords(set)[0]));
             }
             Filter::SharesNameWithAnother(other) => noun.suffix(format!(
                 "that doesn't have the same name as {}",

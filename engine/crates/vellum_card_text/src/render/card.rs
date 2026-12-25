@@ -233,8 +233,18 @@ fn indestructible_after_entering(face: &Face, lines: &mut [String]) {
 /// The paragraphs Oracle text prints in another order than the definition gives them.
 fn reorder_opening(face: &Face, keyword_line: Option<usize>, lines: &mut [String]) {
     indestructible_after_entering(face, lines);
+    partner_before_keywords(keyword_line, lines);
     casting_changes_above_keywords(face, keyword_line, lines);
     cost_before_keywords(face, lines);
+}
+
+/// "Partner with [name]" comes before the keyword line.
+fn partner_before_keywords(keyword_line: Option<usize>, lines: &mut [String]) {
+    if let Some(at) = keyword_line
+        && lines.get(at + 1).is_some_and(|next| next.starts_with("Partner with "))
+    {
+        lines.swap(at, at + 1);
+    }
 }
 
 /// "This spell costs {1} less to cast for each creature card in your graveyard." comes before

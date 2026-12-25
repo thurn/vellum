@@ -502,7 +502,9 @@ impl Ctx {
             };
             self.continued = goes_on && previous.and_then(subject_of) == subject_of(effect);
             self.new_sentence(previous, effect, then || and);
+            self.still_land_follows = super::combined::keeps_land(effect, rest.first());
             let mut more = self.sequence_step(previous, made, effect, clauses.is_empty());
+            self.still_land_follows = false;
             self.continued = false;
             self.state_you = false;
             if then

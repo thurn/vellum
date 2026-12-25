@@ -797,19 +797,6 @@
       "when-done"
     ]
   },
-  "Ride the Shoopuf": {
-    "reason": "wording",
-    "note": "The renderer lists the base power and toughness, type and subtype that \"becomes a 7/7 Beast creature\" sets one by one, and says \"in addition to its other types\" for the type and again for the subtype.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
   "Omega, Heartless Evolution": {
     "reason": "wording",
     "note": "\"Put X stun counters on each of those permanents and you gain X life, where X is the number of nonbasic lands you control\" is said as \"a stun counter for each nonbasic land you control\" on them and \"1 life for each\" such land: the same count, read by both instructions. \"For each opponent, ... that player controls\" names the same player as \"that opponent controls\".",
@@ -1114,16 +1101,10 @@
   },
   "Tezzeret, Cruel Captain": {
     "reason": "wording",
-    "note": "\"If that artifact or creature is a creature artifact\" is Oracle's \"if it's an artifact creature\", and \"becomes an artifact creature with base power and toughness 0/0\" that is also a Robot is its \"becomes a 0/0 Robot artifact creature\", which keeps its other types (CR 205.1b).",
+    "note": "\"If that artifact or creature is a creature artifact\" is Oracle's \"if it's an artifact creature\", and \"if it isn't a creature card\" is its \"if it's not a creature\".",
     "missing": [],
     "extra": [
-      "addition",
-      "base",
-      "card",
-      "other",
-      "power",
-      "toughness",
-      "type"
+      "card"
     ]
   },
   "Magmatic Hellkite": {
@@ -1215,16 +1196,6 @@
       "permanent"
     ],
     "extra": []
-  },
-  "Push the Limit": {
-    "reason": "wording",
-    "note": "\"Become artifact creatures\" adds the two types to what the Vehicle already is, which is what \"in addition to their other types\" says.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "other",
-      "type"
-    ]
   },
   "Quag Feast": {
     "reason": "wording",
@@ -1411,14 +1382,6 @@
     ],
     "extra": []
   },
-  "Sorcerous Spyglass": {
-    "reason": "wording",
-    "note": "\"Choose any card name\" and \"choose a card name\" both let the player name any card.",
-    "missing": [
-      "any"
-    ],
-    "extra": []
-  },
   "Greenhouse // Rickety Gazebo": {
     "reason": "wording",
     "note": "The up to two cards are chosen from among your milled cards, so their owner's hand is your hand.",
@@ -1458,19 +1421,6 @@
     ],
     "extra": [
       "otherwise"
-    ]
-  },
-  "Rootwise Survivor": {
-    "reason": "wording",
-    "note": "The renderer lists the added creature type, the Elemental subtype and base power and toughness 0/0 as three phrases for one change to the targeted land.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
     ]
   },
   "Nesting Grounds": {

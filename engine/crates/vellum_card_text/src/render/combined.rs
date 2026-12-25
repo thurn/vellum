@@ -123,10 +123,36 @@ impl Ctx {
 
     /// A static ability whose text is said as a whole rather than one part after another.
     pub(super) fn whole_layer(&mut self, layer: &LayerSpec) -> Option<String> {
-        self.below_devotion(layer)
+        self.lands_still(layer)
+            .or_else(|| self.below_devotion(layer))
             .or_else(|| self.typed_with_base_pt(layer))
             .or_else(|| self.attached_becomes(layer))
             .or_else(|| self.types_and_ability(layer))
+    }
+
+    /// "All Forests are 1/1 creatures that are still lands": lands that a static ability
+    /// makes creatures ([CR 205.1b](https://yawgatog.com/resources/magic-rules/#R2051b):
+    /// "all the object's prior card types, supertypes, and subtypes are retained").
+    fn lands_still(&mut self, layer: &LayerSpec) -> Option<String> {
+        let [
+            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+            Modification::AddTypes(Types::CREATURE),
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        let Objects::All { filter, .. } = layer.affected else {
+            return None;
+        };
+        let lands = matches!(filter, Filter::Types(Types::LAND))
+            || matches!(filter, Filter::SubtypeWord(word)
+                if word.read(&self.words).card_type() == Types::LAND);
+        if !lands || layer.condition.is_some() {
+            return None;
+        }
+        let who = self.modified_objects(layer.affected);
+        let who = who.strip_prefix("each ").map_or(who.clone(), str::to_owned);
+        self.plural.then(|| format!("{who} are {power}/{toughness} creatures that are still lands"))
     }
 
     /// "It's a 0/0 creature in addition to its other types and it has annihilator 2": a
@@ -317,15 +343,46 @@ impl Ctx {
         self.joined(before, ability, layer.affected)
     }
 
+    /// A rule change and a static ability of the same paragraph about the same objects:
+    /// "Equipped creature can't be blocked and has shroud."
+    pub(super) fn rule_and_layer(&mut self, before: &Ability, ability: &Ability) -> Option<String> {
+        let (_, layer) = before.rule().zip(ability.layer())?;
+        if layer.condition.is_some() || before.condition().is_some() {
+            return None;
+        }
+        self.joined(before, ability, layer.affected)
+    }
+
+    /// `second` without the subject it opens with, when `first` opens with the same one:
+    /// "this creature", "enchanted creature" or "equipped creature".
+    pub(super) fn without_shared_subject(&self, first: &str, second: String) -> String {
+        let this = super::words::uncapitalized(&self.this);
+        let first = super::words::uncapitalized(first);
+        [this.as_str(), "enchanted creature", "equipped creature"]
+            .iter()
+            .map(|who| format!("{who} "))
+            .filter(|who| first.starts_with(who.as_str()))
+            .find_map(|who| {
+                let rest = second.strip_prefix(&who)?;
+                rest.starts_with("can't ").then(|| rest.to_owned())
+            })
+            .unwrap_or(second)
+    }
+
     /// Two abilities about `objects` as one sentence that names them once.
     fn joined(&mut self, before: &Ability, ability: &Ability, objects: Objects) -> Option<String> {
         let who = super::words::capitalized(&self.modified_objects(objects));
         let first = self.paragraph(before);
         let second = self.paragraph(ability);
+        let first = first.strip_suffix('.')?;
+        // "Enchanted creature gets -1/-1, and its activated abilities can't be activated."
+        if let Some(rest) = second.strip_prefix(&format!("{who}'s ")) {
+            return Some(format!("{first}, and its {rest}"));
+        }
         let rest = second
             .strip_prefix(&who)
             .filter(|rest| rest.starts_with(' '))?;
-        Some(format!("{} and{rest}", first.strip_suffix('.')?))
+        Some(format!("{first} and{rest}"))
     }
 }
 
@@ -380,4 +437,22 @@ pub(super) fn artifact_creature_base(modifications: &[Modification]) -> Option<(
 pub(super) fn leading_duration(text: &str, duration: Duration) -> Option<String> {
     (duration == Duration::UntilYourNextTurn && text.ends_with('"'))
         .then(|| format!("until your next turn, {text}"))
+}
+
+/// Whether `next` only keeps the land that `effect` turns into something else a land, which
+/// the text says after it: "It's still a land"
+/// ([CR 205.1b](https://yawgatog.com/resources/magic-rules/#R2051b): "all the object's prior
+/// card types, supertypes, and subtypes are retained").
+pub(super) fn keeps_land(effect: &Effect, next: Option<&Effect>) -> bool {
+    matches!(
+        (effect, next),
+        (
+            Effect::Modify { objects, duration, .. },
+            Some(Effect::Modify {
+                objects: kept,
+                modifications: [Modification::AddTypes(Types::LAND)],
+                duration: lasting,
+            }),
+        ) if objects == kept && duration == lasting
+    )
 }

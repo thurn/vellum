@@ -62,8 +62,7 @@ impl Ctx {
     /// Elemental creature. It's still a land" keeps every subtype it had, because CR 205.1b
     /// covers effects that say "that something is 'still a [type, supertype, or subtype]'", so
     /// there the creature type is added, and a set one has no such sentence. Without a creature
-    /// type, only this land is said this way, or a target land that becomes a creature for good
-    /// (`lasting`): "target land you control becomes a 3/3 Elemental creature with haste that's
+    /// type, only this land or a target land is said this way: "target land you control becomes a 3/3 Elemental creature with haste that's
     /// still a land". The flag asks the caller to say that it is still a land.
     /// `None` for any other effect.
     #[allow(clippy::too_many_lines)] // One exhaustive match, then one sentence.
@@ -71,13 +70,14 @@ impl Ctx {
         &mut self,
         objects: Objects,
         modifications: &[Modification],
-        lasting: bool,
     ) -> Option<(String, bool)> {
-        let is_land = objects == Objects::This
-            && self
-                .face
-                .is_some_and(|face| face.types.contains(Types::LAND))
-            || lasting && self.targets_a_land(objects);
+        let said_after = self.still_land_follows;
+        let is_land = said_after
+            || objects == Objects::This
+                && self
+                    .face
+                    .is_some_and(|face| face.types.contains(Types::LAND))
+            || self.targets_a_land(objects);
         let mut granted = None;
         let mut creature = None;
         let mut base = None;
@@ -146,21 +146,36 @@ impl Ctx {
             }
         }
         let (creature, (power, toughness)) = creature.zip(base)?;
-        let plain = colors.is_none() && gained.is_none() && granted.is_none();
+        let plain = gained.is_none() && granted.is_none();
         // "This land becomes a 3/3 creature with vigilance and all creature types."
         let only_has = colors.is_none() && all_types;
         if !creature.contains(Types::CREATURE)
             || (subtypes.is_empty() && !(is_land && (plain || only_has)))
             || self.is_plural(objects)
-            || replaces && is_land && !creature.contains(Types::ARTIFACT)
+            || replaces && is_land && !said_after && !creature.contains(Types::ARTIFACT)
         {
             return None;
         }
         // "It becomes a 0/0 Bird creature with flying in addition to its other types": a
         // creature type added to what has no creature type of its own to replace.
         let added = !replaces && !is_land && !subtypes.is_empty();
-        if added && (gained.is_none() || colors.is_some() || all_types) {
-            return None;
+        // "Target creature becomes a blue Serpent with base power and toughness 5/5": a
+        // replaced creature type on what is a creature already.
+        if replaces
+            && creature == Types::CREATURE
+            && gained.is_none()
+            && granted.is_none()
+            && !all_types
+            && self.targets_a_creature(objects)
+        {
+            let mut words = colors.clone().into_iter().collect::<Vec<_>>();
+            words.extend(subtypes.iter().map(|&subtype| subtype.to_owned()));
+            let who = self.objects(objects);
+            let what = with_article(&words.join(" "));
+            return Some((
+                format!("{who} becomes {what} with base power and toughness {power}/{toughness}"),
+                false,
+            ));
         }
         let who = self.objects(objects);
         let mut words = vec![format!("{power}/{toughness}")];
@@ -182,7 +197,19 @@ impl Ctx {
         if added {
             text.push_str(" in addition to its other types");
         }
-        Some((text, is_land))
+        // A following "it's still a land" says it.
+        Some((text, is_land && !said_after))
+    }
+
+    /// Whether `objects` is a target that the text calls a creature.
+    fn targets_a_creature(&mut self, objects: Objects) -> bool {
+        let Objects::Target(spec) = objects else {
+            return false;
+        };
+        let Some(&spec) = self.targets.get(spec.index()) else {
+            return false;
+        };
+        self.target_phrase(spec).starts_with("target creature")
     }
 
     /// Whether `objects` is a target that the text calls a land.

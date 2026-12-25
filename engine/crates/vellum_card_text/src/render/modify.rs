@@ -175,6 +175,9 @@ impl Ctx {
         let mut predicates = Vec::new();
         let mut said_becoming = false;
         let mut after_grant = false;
+        // The keywords and abilities the last predicate gains, said as one list.
+        let mut gains = Vec::<String>::new();
+        let gain = if plural { "gain " } else { "gains " };
         let mut said = 0;
         // "It becomes a 3/2 Human Faerie Rogue and gains double strike".
         let joined = self
@@ -216,18 +219,34 @@ impl Ctx {
                 }
                 continue;
             }
-            // "It gains "[ability]" and "[ability]"": two granted abilities share one verb.
+            // "It gains haste and "[ability]"": keywords and granted abilities share one verb.
             if let (Modification::Grant(ix), true, Some(last)) =
                 (modification, after_grant, predicates.last_mut())
             {
-                last.push_str(" and ");
-                last.push_str(&self.granted(ix));
+                gains.push(self.granted(ix));
+                *last = format!("{gain}{}", list(&gains, "and"));
                 continue;
             }
-            after_grant = matches!(modification, Modification::Grant(_));
-            match self.part(objects, modification, &who, plural) {
+            let said_part = self.part(objects, modification, &who, plural);
+            if let (true, Modification::AddKeywords(_), Said::Predicate(predicate), Some(last)) =
+                (after_grant, modification, &said_part, predicates.last_mut())
+            {
+                gains.push(predicate.strip_prefix(gain).unwrap_or(predicate).to_owned());
+                *last = format!("{gain}{}", list(&gains, "and"));
+                continue;
+            }
+            after_grant = matches!(
+                modification,
+                Modification::Grant(_) | Modification::AddKeywords(_)
+            );
+            match said_part {
                 Said::Clause(clause) => clauses.push(clause),
-                Said::Predicate(predicate) => predicates.push(predicate),
+                Said::Predicate(predicate) => {
+                    if after_grant {
+                        gains = vec![predicate.strip_prefix(gain).unwrap_or(&predicate).to_owned()];
+                    }
+                    predicates.push(predicate);
+                }
             }
         }
         if !predicates.is_empty() {

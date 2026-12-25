@@ -16,6 +16,7 @@ from . import (
     card_files,
     card_store,
     clause_text,
+    draft_twins,
     phase_data,
     phase_draft,
     render_diff,
@@ -198,6 +199,10 @@ def phase_candidates(
             phase_draft.items(entry.get("static_abilities", [])),
         ),
     }
+    statics = phase_draft.items(entry.get("static_abilities", []))
+    twins = draft_twins.shared_sentences(
+        reading, statics, consumed["static_abilities"]
+    )
     for field_name, convert in (
         ("abilities", lambda raw: [phase_draft.ability(raw, build)]),
         ("triggers", lambda raw: phase_draft.triggers.abilities(raw, build)),
@@ -209,6 +214,10 @@ def phase_candidates(
                 continue
             # The modes of a modal spell are read with its `modal` field.
             if field_name == "abilities" and index in modes:
+                continue
+            if field_name == "static_abilities" and index in twins:
+                if twins[index]:
+                    draft_twins.attempt(reading, [statics[i] for i in twins[index]])
                 continue
             if reading.dropped(field_name, raw):
                 continue
