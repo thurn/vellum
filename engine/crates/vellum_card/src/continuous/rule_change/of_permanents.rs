@@ -24,8 +24,9 @@ pub enum PermanentRule {
     AttackedByAtMost(u8),
     /// "You may activate loyalty abilities of [this permanent] twice this turn rather than only
     /// once." ([CR 606.3]): "but only if no player has previously activated a loyalty ability of
-    /// that permanent that turn." Several of them still allow two. Only a resolving effect starts
-    /// it. Kaito, Dancing Shadow.
+    /// that permanent that turn." Several of them still allow two. A resolving effect starts it for
+    /// the turn (Kaito, Dancing Shadow), or a static ability of the permanent says it of itself,
+    /// "twice each turn" (Urza, Planeswalker).
     ///
     /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
     ActivateLoyaltyTwice,

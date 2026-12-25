@@ -4697,5 +4697,17 @@
     "card": "Angelic Intervention",
     "scenario": "a creature may gain protection from colorless",
     "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza, Planeswalker",
+    "scenario": "generated 162: activate ability 5 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "The exporter starts Urza, Planeswalker on XMage's battlefield as one card, not as the two cards of its meld pair, so only one card reaches the graveyard when its -10 leaves it with no loyalty."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza, Planeswalker",
+    "scenario": "generated 38: activate ability 5 on the battlefield with regeneration shields",
+    "gap": "The exporter starts Urza, Planeswalker on XMage's battlefield as one card, not as the two cards of its meld pair, so only one card reaches the graveyard when its -10 leaves it with no loyalty."
   }
 ]

@@ -298,6 +298,9 @@ impl Ctx {
         if let Some(clause) = lock.or_else(|| self.costs_this_turn(rule, duration)) {
             return vec![clause];
         }
+        if let Some(clause) = self.loyalty_twice_this_turn(rule) {
+            return vec![clause];
+        }
         // Each says "this turn" itself, or is part of the replacement that starts it.
         if matches!(
             rule.what,

@@ -12,6 +12,14 @@ was not found and fixed in the same session. Newest first.
   kept on the permanent alone. It now keeps the player it was started for.
   Guard: `only_the_player_told_so_may_activate_a_second_loyalty_ability`; no
   type says which permissions on a permanent belong to one player.
+- A melded planeswalker entered with no loyalty counters and was put into the
+  graveyard at once, and Containment Priest would have exiled it as a creature.
+  The meld instruction keeps the combined back face aside until the permanent
+  arrives, and neither the step that finds how it enters nor the replacements
+  that may send it elsewhere read it: both read the front card. Both now read the
+  combined face. Guards: the scenarios "Urza activates two loyalty abilities each
+  turn and no third" and "Urza melds past Containment Priest"; no type separates
+  a moving card's face from the face it enters with.
 
 - Joyful Stormsculptor's "whenever you cast a spell that has convoke" did not
   trigger on a spell that another card gave convoke, such as an artifact cast
