@@ -409,8 +409,9 @@ def test_payments_replay_the_lands_vellum_tapped() -> None:
 
 @pytest.mark.parametrize("passes", ["resolve", "pass", "both"])
 @pytest.mark.parametrize("answer", ["Yes", "No"])
+@pytest.mark.parametrize("purpose", ["unless-pays", "may-pay"])
 def test_an_unless_cost_taps_the_recorded_land_before_the_resolution(
-    answer: str, passes: str
+    answer: str, passes: str, purpose: str
 ) -> None:
     # Archway Commons asks for {1} as its trigger resolves. Left to itself, XMage could tap
     # the land that Vellum keeps for its next spell.
@@ -438,7 +439,7 @@ def test_an_unless_cost_taps_the_recorded_land_before_the_resolution(
     entry["trace"] = [
         position | {"stack": []},
         position,
-        position | {"kind": "YesNo", "purpose": "unless-pays"},
+        position | {"kind": "YesNo", "purpose": purpose},
         position | {"stack": []} | paid,
     ]
     passed = {
@@ -4262,7 +4263,9 @@ def test_a_priced_tap_is_paid_with_the_mana_vellum_spent_on_it() -> None:
         "playerA", "1, PhaseStep.PRECOMBAT_MAIN", taps, mana
     )
 
-    assert [c.split('"')[1] for c in commands if c.startswith("tapSource(")] == [
+    paid = [c for c in commands if c.startswith("tapSourcePaying(")]
+    assert len(paid) == 1 and paid[0].endswith('"Green");')
+    assert [c.split('"')[1] for c in commands if c.startswith("tapSource")] == [
         "Forest",
         "Capital City",
         "Swamp",

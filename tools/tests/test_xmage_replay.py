@@ -7,12 +7,13 @@ from typing import cast
 import pytest
 
 from vellum_tools import xmage_classes, xmage_take
-from vellum_tools.card_facts import Cards
+from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import cost_text, split_color_tap, sacrifice_tap_text
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_stack_unscripted
 from vellum_tools.xmage_automatic import AutomaticTake
 from vellum_tools.xmage_optional import pays_without_asking
+from vellum_tools.xmage_guards import refuse_molten_man
 from vellum_tools.xmage_take import (
     automatic_take,
     exiles_one_looked_at,
@@ -289,3 +290,36 @@ def test_a_discard_of_each_player_comes_from_the_target_queue(
         cards=SimpleNamespace(card_of=lambda name: name),
     )
     assert xmage_take.discards_together(cast(Exporter, fake), "Card") is together
+
+
+@pytest.mark.parametrize(
+    ("asserted", "refused"),
+    [
+        ({"assert": "Count", "zone": "Graveyard", "count": 1}, "no land"),
+        ({"assert": "Count", "zone": "Graveyard", "count": 0}, None),
+        ({"assert": "PermanentState", "player": 1}, "another player's Mountains"),
+        ({"assert": "PermanentState", "player": 0}, None),
+    ],
+)
+def test_molten_man_is_refused_where_xmage_reads_it_wrongly(
+    asserted: Json, refused: str | None
+) -> None:
+    molten = "Molten Man, Inferno Incarnate"
+
+    def state(name: str, player: object, subtypes: list[str]) -> Json:
+        of: Json = {"name": name, "player": player}
+        assertion: Json = {"assert": "PermanentState", "object": of}
+        assertion["state"] = {"subtypes": subtypes}
+        return {"action": "Assert", "assertion": assertion}
+
+    actions = [state(molten, 0, [])]
+    if asserted["assert"] == "Count":
+        actions.append({"action": "Assert", "assertion": asserted | {"card": molten}})
+    else:
+        actions.append(state("Mountain", asserted["player"], ["Mountain"]))
+    setup: Json = {"players": [{}, {}]}
+    if refused is None:
+        refuse_molten_man(setup, actions)
+    else:
+        with pytest.raises(Unsupported, match=refused):
+            refuse_molten_man(setup, actions)
