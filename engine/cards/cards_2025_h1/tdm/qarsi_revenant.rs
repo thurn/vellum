@@ -23,10 +23,13 @@ pub static CARD: CardDef = Printed::QarsiRevenant
     .as_a_sorcery()
     .in_graveyard()
     .target(&TargetSpec::creature())
-    .effect(&sequence(&[
-        add_counters(target(), CounterKind::Flying, 1),
-        add_counters(target(), CounterKind::Deathtouch, 1),
-        add_counters(target(), CounterKind::Lifelink, 1),
-    ]))])
+    .effect(&sequence(&[add_counter_kinds(
+        target(),
+        &[
+            (CounterKind::Flying, 1),
+            (CounterKind::Deathtouch, 1),
+            (CounterKind::Lifelink, 1),
+        ],
+    )]))])
     .flavor_words(&[FlavorWord::new(0, "Renew")])
     .card();

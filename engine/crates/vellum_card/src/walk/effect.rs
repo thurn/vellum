@@ -162,6 +162,7 @@ impl Effect {
                 | Effect::MoveSomeCounters { .. }
                 | Effect::PutCountersOf { .. }
                 | Effect::AddCountersToBoth { .. }
+                | Effect::AddCounterKinds { .. }
                 | Effect::PutOneOfEachTriggeredCounterKind(_)
                 | Effect::AddCountersUpTo { .. }
                 | Effect::EntersWithAdditional { .. }
@@ -406,6 +407,7 @@ impl Effect {
             | Effect::EndTurn
             // Several kinds, each of which `walk` visits.
             | Effect::AddCounterOfChoice { .. }
+            | Effect::AddCounterKinds { .. }
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
@@ -424,6 +426,11 @@ impl Effect {
         }
         if let &Effect::AddCounterOfChoice { kinds, .. } = self {
             for &kind in kinds {
+                visit(Node::PlacedCounter(kind));
+            }
+        }
+        if let &Effect::AddCounterKinds { kinds, .. } = self {
+            for &(kind, _) in kinds {
                 visit(Node::PlacedCounter(kind));
             }
         }

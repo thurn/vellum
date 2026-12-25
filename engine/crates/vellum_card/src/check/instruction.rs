@@ -200,6 +200,7 @@ impl Scope<'_> {
             Effect::AddCounterOfChoice { kinds, .. } if kinds.len() < 2 => {
                 Err(Malformed::NoCounters)
             }
+            Effect::AddCounterKinds { kinds, .. } => super::counters::kinds_said(kinds),
             Effect::AddCountersUpTo { most: 0, .. }
             | Effect::AddCountersToBoth { count: 0, .. }
             | Effect::EntersWithAdditional {

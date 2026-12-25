@@ -175,6 +175,7 @@ impl Effect {
             | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
+            | Effect::AddCounterKinds { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }
@@ -398,6 +399,7 @@ impl Effect {
             | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
+            | Effect::AddCounterKinds { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }
@@ -730,6 +732,7 @@ impl Effect {
             | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
+            | Effect::AddCounterKinds { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }

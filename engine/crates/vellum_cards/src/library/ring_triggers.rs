@@ -4,7 +4,7 @@
 //! [CR 701.54a]: https://yawgatog.com/resources/magic-rules/#R70154a
 
 use vellum_card::CounterKind;
-use vellum_engine::state::CounterKind::{FirstStrike, Lifelink, PlusOne};
+use vellum_engine::state::CounterKind::{Deathtouch, FirstStrike, Lifelink, PlusOne, Reach};
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, stack};
@@ -183,37 +183,51 @@ const THOSE_KINDS: &[Scenario] = &[
 ];
 
 /// Two kinds put at once are one event, which gives the other creature one of each.
-const TWO_KINDS: &[Scenario] =
-    &[
-        Scenario::new("Aragorn triggers once for two kinds of counters proliferated")
-            .interaction(&[names::BATTLEGROWTH, names::STEADY_PROGRESS])
-            .permanents(
-                P0,
-                &[Permanent::new(ARAGORN)
-                    .counters(PlusOne, 2)
-                    .counters(Lifelink, 1)],
-            )
-            .battlefield(P0, &[CREATURE, names::FOREST, ISLAND, ISLAND, ISLAND])
-            .hand(P0, &[names::BATTLEGROWTH, names::STEADY_PROGRESS])
-            .library(P0, &[ISLAND, ISLAND])
-            .actions(&[
-                ME.casts(names::BATTLEGROWTH),
-                ME.targets(ARAGORN),
-                Resolve,
-                ME.target_count(0),
-                Resolve,
-                ME.casts(names::STEADY_PROGRESS),
-                Resolve,
-                ME.picks_up_to(ARAGORN),
-                ME.target_count(1),
-                stack(1),
-                Resolve,
-                ME.counters(ARAGORN, PlusOne, 2),
-                ME.counters(ARAGORN, Lifelink, 2),
-                ME.counters(CREATURE, PlusOne, 1),
-                ME.counters(CREATURE, Lifelink, 1),
-            ]),
-    ];
+const TWO_KINDS: &[Scenario] = &[
+    Scenario::new("Aragorn triggers once for two kinds of counters proliferated")
+        .interaction(&[names::BATTLEGROWTH, names::STEADY_PROGRESS])
+        .permanents(
+            P0,
+            &[Permanent::new(ARAGORN)
+                .counters(PlusOne, 2)
+                .counters(Lifelink, 1)],
+        )
+        .battlefield(P0, &[CREATURE, names::FOREST, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[names::BATTLEGROWTH, names::STEADY_PROGRESS])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(names::BATTLEGROWTH),
+            ME.targets(ARAGORN),
+            Resolve,
+            ME.target_count(0),
+            Resolve,
+            ME.casts(names::STEADY_PROGRESS),
+            Resolve,
+            ME.picks_up_to(ARAGORN),
+            ME.target_count(1),
+            stack(1),
+            Resolve,
+            ME.counters(ARAGORN, PlusOne, 2),
+            ME.counters(ARAGORN, Lifelink, 2),
+            ME.counters(CREATURE, PlusOne, 1),
+            ME.counters(CREATURE, Lifelink, 1),
+        ]),
+    Scenario::new("Aragorn triggers once for the kinds of counters one instruction puts")
+        .interaction(&[names::GIFT_OF_THE_VIPER])
+        .battlefield(P0, &[ARAGORN, CREATURE, names::FOREST])
+        .hand(P0, &[names::GIFT_OF_THE_VIPER])
+        .actions(&[
+            ME.casts(names::GIFT_OF_THE_VIPER),
+            ME.targets(ARAGORN),
+            Resolve,
+            ME.target_count(1),
+            stack(1),
+            Resolve,
+            ME.counters(CREATURE, PlusOne, 1),
+            ME.counters(CREATURE, Reach, 1),
+            ME.counters(CREATURE, Deathtouch, 1),
+        ]),
+];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as that
 /// card's ([`crate::library::by_card`]).

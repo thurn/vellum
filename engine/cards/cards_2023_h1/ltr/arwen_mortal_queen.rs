@@ -28,10 +28,10 @@ pub static CARD: CardDef = Printed::ArwenMortalQueen
                 &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
                 Duration::EndOfTurn,
             ),
-            add_counters(target(), CounterKind::PlusOne, 1),
-            add_counters(target(), CounterKind::Lifelink, 1),
-            add_counters(this(), CounterKind::PlusOne, 1),
-            add_counters(this(), CounterKind::Lifelink, 1),
+            add_counter_kinds(
+                Objects::And(&target(), &this()),
+                &[(CounterKind::PlusOne, 1), (CounterKind::Lifelink, 1)],
+            ),
         ])),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])

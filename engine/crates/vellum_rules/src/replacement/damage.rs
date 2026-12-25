@@ -638,6 +638,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::MoveSomeCounters { .. }
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersToBoth { .. }
+        | Effect::AddCounterKinds { .. }
         | Effect::PutOneOfEachTriggeredCounterKind(_)
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }

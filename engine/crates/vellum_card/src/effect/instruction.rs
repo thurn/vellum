@@ -491,6 +491,12 @@ pub enum Effect {
         kind: CounterKind,
         count: u8,
     },
+    /// "Put a +1/+1 counter and a trample counter on [objects]": several kinds, each with its
+    /// number, at once ([`super::build::add_counter_kinds`]).
+    AddCounterKinds {
+        objects: Objects,
+        kinds: &'static [(CounterKind, u8)],
+    },
     /// "Put up to [most] [kind] counters on [objects]" ([`super::build::add_counters_up_to`]).
     AddCountersUpTo {
         objects: Objects,

@@ -6,6 +6,18 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **One instruction that put two kinds of counters triggered "one or more
+  counters" twice.** "Put a +1/+1 counter and a trample counter on target
+  creature", aimed at Aragorn, Company Leader, triggered Aragorn once for each
+  kind, and the two triggers could choose different creatures. The cards wrote
+  the clause as one instruction for each kind. It is now one instruction that
+  names every kind (`Effect::AddCounterKinds`), used by every such card. No
+  check can stop a new card from splitting the clause again: the two forms
+  render the same Oracle text, so the card text check passes both. The scenario
+  "Aragorn triggers once for the kinds of counters one instruction puts" in
+  `engine/crates/vellum_cards/src/library/ring_triggers.rs` guards the engine
+  path, and `add_counter_kinds`'s documentation says when to use it.
+
 - **Tribute to Hunger gained the toughness of the card in the graveyard.** An
   opponent who sacrificed a 2/2 that Giant Growth had made a 5/5 gave its caster
   2 life, not 5. The definition read `Amount::Toughness(those())`, and `those()`

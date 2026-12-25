@@ -221,6 +221,7 @@ impl Effect {
             | Effect::MoveOneOfEachMissingCounter { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
+            | Effect::AddCounterKinds { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::EntersWithAdditional { .. }
             | Effect::Monstrosity(_)
@@ -425,6 +426,7 @@ impl Effect {
             | Effect::MoveSomeCounters { .. }
             | Effect::PutCountersOf { .. }
             | Effect::AddCountersToBoth { .. }
+            | Effect::AddCounterKinds { .. }
             | Effect::PutOneOfEachTriggeredCounterKind(_)
             | Effect::AddCountersUpTo { .. }
             | Effect::EntersWithAdditional { .. }

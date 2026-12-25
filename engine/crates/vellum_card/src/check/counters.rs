@@ -27,6 +27,16 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         | Effect::CreateTokensWithCounters(crate::CounteredTokens { kind, .. }) => {
             return placed(face, *kind);
         }
+        Effect::AddCounterKinds { kinds, .. } => {
+            let mut i = 0;
+            while i < kinds.len() {
+                if let Err(malformed) = placed(face, kinds[i].0) {
+                    return Err(malformed);
+                }
+                i += 1;
+            }
+            return Ok(());
+        }
         _ => {}
     }
     let arriving = effect.arrival_counters();
@@ -64,6 +74,22 @@ impl Scope<'_> {
         }
         Ok(())
     }
+}
+
+/// Whether an [`Effect::AddCounterKinds`] names two or more kinds, each with a number above none
+/// ([`Malformed::NoCounters`]).
+pub(super) const fn kinds_said(kinds: &[(CounterKind, u8)]) -> Checked {
+    if kinds.len() < 2 {
+        return Err(Malformed::NoCounters);
+    }
+    let mut i = 0;
+    while i < kinds.len() {
+        if kinds[i].1 == 0 {
+            return Err(Malformed::NoCounters);
+        }
+        i += 1;
+    }
+    Ok(())
 }
 
 /// Whether `face` grants the ability that a counter of `kind` gives, if it gives one.
