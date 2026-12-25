@@ -516,3 +516,48 @@ fn each_player_counts_their_own_mana() {
     g.give(g.them, WHITE_CAVE.name, Zone::Battlefield);
     assert_eq!(gained(&mut g, COUNTER.name), 0);
 }
+
+static TWO_COLORLESS: CardDef = card(
+    "Test Two Colorless",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::tap_for_mana(ManaSet::of(
+            ManaColor::Colorless,
+            2,
+        ))])],
+);
+static THREE_WHITE: CardDef = card(
+    "Test Three White",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::tap_for_mana(ManaSet::of(ManaColor::White, 3))])],
+);
+static FOUR: CardDef = card(
+    "Test Four Mana Spell",
+    &[Face::EMPTY
+        .cost(mana("{2}{W}{W}"))
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell()])],
+);
+
+/// Five mana pays {2}{W}{W}. The colorless mana pays the generic part, so the mana left
+/// floating is white, which can pay more than {C} can.
+#[test]
+fn colorless_mana_pays_generic_before_spare_colored_mana() {
+    static CARDS: CardTable = CardTable::new(&[&TWO_COLORLESS, &THREE_WHITE, &FOUR]);
+    let deck = &[
+        (38, FOUR.name),
+        (1, TWO_COLORLESS.name),
+        (1, THREE_WHITE.name),
+    ];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    g.give(g.me, TWO_COLORLESS.name, Zone::Battlefield);
+    g.give(g.me, THREE_WHITE.name, Zone::Battlefield);
+    let spell = g.give(g.me, FOUR.name, Zone::Hand);
+    g.pick(cast(spell));
+    while g.current().kind != DecisionKind::Priority {
+        g.choose(crate::facade::Choice(0));
+    }
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::White], 1);
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::Colorless], 0);
+}
