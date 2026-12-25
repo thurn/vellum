@@ -19,10 +19,7 @@ pub static CARD: CardDef = Printed::WidespreadThieving
             &[
                 create_tokens(you(), &TREASURE, 1),
                 may_pay(you(), mana("{W}{U}{B}{R}{G}")),
-                if_then(
-                    if_you_do(),
-                    &may_play_free(you(), Objects::ExiledWithThis),
-                ),
+                if_then(if_you_do(), &may_play_free(you(), Objects::ExiledWithThis)),
             ],
         )),
     ])

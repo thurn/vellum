@@ -27,17 +27,17 @@ pub mod scenarios {
 
     const SCORE: &str = Card::BigScore;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Big Score discards as it is cast, then draws two and makes two Treasures")
-            .hand(P0, &[SCORE, Card::Forest])
-            .battlefield(P0, &[Card::Mountain; 4])
-            .library(P0, &[Card::Island, Card::Island, Card::Island])
-            .actions(&[
-                ME.casts(SCORE),
-                ME.has(Zone::Graveyard, Card::Forest, 1),
-                Resolve,
-                ME.has(Zone::Hand, Card::Island, 2),
-                ME.controls("Treasure Token", 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Big Score discards as it is cast, then draws two and makes two Treasures",
+    )
+    .hand(P0, &[SCORE, Card::Forest])
+    .battlefield(P0, &[Card::Mountain; 4])
+    .library(P0, &[Card::Island, Card::Island, Card::Island])
+    .actions(&[
+        ME.casts(SCORE),
+        ME.has(Zone::Graveyard, Card::Forest, 1),
+        Resolve,
+        ME.has(Zone::Hand, Card::Island, 2),
+        ME.controls("Treasure Token", 2),
+    ])];
 }
