@@ -24,6 +24,7 @@ oracles/logs. Forge's AI also plays a few games of the deck, unless `--no-sim`. 
 from __future__ import annotations
 
 import argparse
+import functools
 import itertools
 import json
 import os
@@ -606,10 +607,8 @@ def clear_compiled_tests() -> None:
 
 
 def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object]:
-    """Exports the scenarios as XMage tests and runs them directly via `oracle_runner`: one
-    status per scenario (pass, fail, allowlisted, unsupported) and their counts, as
-    `oracle_summary.summarize` reports.
-    """
+    """Exports the scenarios as XMage tests and runs them via `oracle_runner`: one status per
+    scenario and their counts, as `oracle_summary.summarize` reports."""
     exports = prepared.xmage
     with tempfile.TemporaryDirectory(prefix="vellum-xmage-src-") as src_tmp:
         src_dir = Path(src_tmp)
@@ -637,6 +636,9 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
         ]
         detail = "\n".join(errors[:6])
         raise StepFailed(f"XMage ran no Vellum tests; see {log}\n{detail}")
+    have = functools.partial(xmage_java.xmage_cards, checkout(XMAGE))
+    if fault := oracle_summary.database_fault(outcomes.values(), have):
+        raise StepFailed(f"XMage could not load its card database; see {log}: {fault}")
     allowed = oracle_summary.divergences(DIVERGENCES, "xmage")
     scenarios: list[dict[str, object]] = []
     for export in exports:
