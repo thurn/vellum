@@ -50,8 +50,7 @@ impl CounterKind {
     /// What one counter of this kind adds to power and toughness ([CR 122.1a]): "A +X/+Y
     /// counter on a creature or on a creature card in a zone other than the battlefield,
     /// where X and Y are numbers, adds X to that object's power and Y to that object's
-    /// toughness." `None` for
-    /// a kind that changes neither.
+    /// toughness." `None` for a kind that changes neither.
     ///
     /// [CR 122.1a]: https://yawgatog.com/resources/magic-rules/#R1221a
     pub const fn pt_change(self) -> Option<(i8, i8)> {
