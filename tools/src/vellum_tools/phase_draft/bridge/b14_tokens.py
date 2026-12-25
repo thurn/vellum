@@ -86,7 +86,9 @@ AFTER: re.Pattern[str] = re.compile(
 MORE: re.Pattern[str] = re.compile(
     r"\b(?:it|they|that token|those tokens|the tokens?)\b[^.]*\b(?:has|have)\b", re.I
 )
-COLOR_NAMES: dict[str, str] = {letter: color.lower() for color, letter in COLORS.items()}
+COLOR_NAMES: dict[str, str] = {
+    letter: color.lower() for color, letter in COLORS.items()
+}
 
 
 @dataclass(frozen=True)
@@ -237,10 +239,15 @@ def equip(entry: object) -> str | None:
     if not isinstance(entry, dict):
         return None
     modifications = cast(Json, entry).get("modifications")
-    if not isinstance(modifications, list) or len(cast(list[object], modifications)) != 1:
+    if (
+        not isinstance(modifications, list)
+        or len(cast(list[object], modifications)) != 1
+    ):
         return None
-    grant = cast(object, cast(list[object], modifications)[0])
-    definition = cast(Json, grant).get("definition") if isinstance(grant, dict) else None
+    grant = cast(list[object], modifications)[0]
+    definition = (
+        cast(Json, grant).get("definition") if isinstance(grant, dict) else None
+    )
     if not isinstance(definition, dict):
         return None
     parts = cast(Json, definition)
@@ -324,7 +331,9 @@ def record_keywords(record: Json, phrase: Phrase) -> list[str] | None:
     return printed
 
 
-def record_of(code: Node, name: str, phrase: Phrase, words: list[str], build: Build) -> Json:
+def record_of(
+    code: Node, name: str, phrase: Phrase, words: list[str], build: Build
+) -> Json:
     types = code.take("types")
     colors = code.take("colors")
     supertypes = code.take("supertypes", [])
