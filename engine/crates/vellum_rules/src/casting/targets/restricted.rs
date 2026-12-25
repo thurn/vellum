@@ -131,7 +131,10 @@ pub(super) fn pairable<L: Layout>(
         spec.controlled_by_target.is_none_or(|of| {
             let others = candidates(spec).objects;
             let firsts = candidates(&specs[usize::from(of)]);
-            !firsts.objects.filter(|slot| shares(s, others, slot)).is_empty()
+            !firsts
+                .objects
+                .filter(|slot| shares(s, others, slot))
+                .is_empty()
                 || !firsts
                     .players
                     .filter(|player| controls(s, others, player))
