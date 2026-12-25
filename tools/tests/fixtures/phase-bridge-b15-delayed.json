@@ -1,0 +1,928 @@
+{
+ "aether membrane": {
+  "name": "Aether Membrane",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Wall"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Defender; reach (This creature can block creatures with flying.)\nWhenever this creature blocks a creature, return that creature to its owner's hand at end of combat.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Defender",
+   "Reach"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Blocks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CreateDelayedTrigger",
+      "condition": {
+       "type": "AtNextPhase",
+       "phase": "EndCombat"
+      },
+      "effect": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Bounce",
+        "target": {
+         "type": "ParentTarget"
+        },
+        "destination": null
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "uses_tracked_set": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever ~ blocks a creature, return that creature to its owner's hand at end of combat.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "5efea57b-937d-46ac-999e-490316e0f820",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DDI",
+   "PLC"
+  ]
+ },
+ "momo's heist": {
+  "name": "Momo's Heist",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Gain control of target artifact. Untap it. It gains haste. At the beginning of the next end step, sacrifice it.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GainControl",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "ParentTarget"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Untap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "Continuous",
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "modifications": [
+          {
+           "type": "AddKeyword",
+           "keyword": "Haste"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "gain haste"
+        }
+       ],
+       "duration": null,
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "CreateDelayedTrigger",
+        "condition": {
+         "type": "AtNextPhase",
+         "phase": "End"
+        },
+        "effect": {
+         "kind": "Spell",
+         "effect": {
+          "type": "Sacrifice",
+          "target": {
+           "type": "ParentTarget"
+          },
+          "count": {
+           "type": "Fixed",
+           "value": 1
+          }
+         },
+         "cost": null,
+         "sub_ability": null,
+         "duration": null,
+         "description": null,
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        },
+        "uses_tracked_set": false
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "sub_link": "SequentialSibling"
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Gain control of target artifact. Untap it. It gains haste. At the beginning of the next end step, sacrifice it.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "b8f05217-1f61-4d6d-be17-7fb15f1d1e32",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TLE"
+  ]
+ },
+ "chimeric coils": {
+  "name": "Chimeric Coils",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{X}{1}: This artifact becomes an X/X Construct artifact creature. Sacrifice it at the beginning of the next end step.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "SetPowerDynamic",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "CostXPaid"
+          }
+         }
+        },
+        {
+         "type": "SetToughnessDynamic",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "CostXPaid"
+          }
+         }
+        },
+        {
+         "type": "AddType",
+         "core_type": "Artifact"
+        },
+        {
+         "type": "AddType",
+         "core_type": "Creature"
+        },
+        {
+         "type": "RemoveAllSubtypes",
+         "set": "Creature"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Construct"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "become an X/X Construct artifact creature"
+      }
+     ],
+     "duration": "Permanent",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "X"
+      ],
+      "generic": 1
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CreateDelayedTrigger",
+      "condition": {
+       "type": "AtNextPhase",
+       "phase": "End"
+      },
+      "effect": {
+       "kind": "Activated",
+       "effect": {
+        "type": "Sacrifice",
+        "target": {
+         "type": "ParentTarget"
+        },
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "uses_tracked_set": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": "Permanent",
+    "description": "{X}{1}: ~ becomes an X/X Construct artifact creature. Sacrifice it at the beginning of the next end step.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "dd42b9eb-c341-4712-88ee-fce38aace663",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "5DN"
+  ]
+ },
+ "undead butler": {
+  "name": "Undead Butler",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, mill three cards. (Put the top three cards of your library into your graveyard.)\nWhen this creature dies, you may exile it. When you do, return target creature card from your graveyard to your hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Mill",
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "destination": "Graveyard"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, mill three cards.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Graveyard",
+       "destination": "Hand",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Graveyard"
+         }
+        ]
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "WhenYouDo"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ dies, you may exile it. When you do, return target creature card from your graveyard to your hand.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "426fa8e8-b0f9-4b6c-b22b-04ec2073187a",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DBL",
+   "FDC",
+   "J25",
+   "PIO",
+   "VOW"
+  ]
+ },
+ "anointer of valor": {
+  "name": "Anointer of Valor",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhenever a creature attacks, you may pay {3}. When you do, put a +1/+1 counter on that creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 3
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "P1P1",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "TriggeringSource"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "WhenYouDo"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a creature attacks, you may pay {3}. When you do, put a +1/+1 counter on that creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "e4f880f5-0639-4acb-a099-e48f5707f0db",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2X2",
+   "CMR",
+   "J21",
+   "J22"
+  ]
+ },
+ "venom": {
+  "name": "Venom",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant creature\nWhenever enchanted creature blocks or becomes blocked by a non-Wall creature, destroy the other creature at end of combat.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "BlocksOrBecomesBlocked",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CreateDelayedTrigger",
+      "condition": {
+       "type": "AtNextPhase",
+       "phase": "EndCombat"
+      },
+      "effect": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Destroy",
+        "target": {
+         "type": "ParentTarget"
+        },
+        "cant_regenerate": false
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "uses_tracked_set": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature",
+      {
+       "Non": {
+        "Subtype": "Wall"
+       }
+      }
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever enchanted creature blocks or becomes blocked by a non-Wall creature, destroy the other creature at end of combat.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "ee55ca31-73f3-4e9d-8373-0a44009a25bd",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "4BB",
+   "4ED",
+   "5ED",
+   "DRK",
+   "REN"
+  ]
+ }
+}

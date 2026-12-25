@@ -115,12 +115,16 @@ def dropped(
     whole ability that is one instruction ending with a timing `TIMINGS` lists. Any other
     ability that says more timings than it has `CreateDelayedTrigger` nodes is rejected,
     so that no draft does later what its card says to do now."""
-    timings = later_timings(build.description)
+    # The bridge module is imported when a translation runs, as it imports this package.
+    from .bridge.b15_delayed import unquoted
+
+    description = unquoted(build.description, raw)
+    timings = later_timings(description)
     made = json.dumps(raw).count('"CreateDelayedTrigger"')
     if len(timings) <= made:
         return None
-    opening = OPENING.match(build.description)
-    sentence = build.description[opening.end() if opening else 0 :]
+    opening = OPENING.match(description)
+    sentence = description[opening.end() if opening else 0 :]
     phrase = timings[0]
     if (
         trigger

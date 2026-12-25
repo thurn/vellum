@@ -91,7 +91,13 @@ def triggering_source(node: Node, build: Build, up_to: TargetCounts | None) -> T
         raise reject("NoTrigger")
     condition, effect = found["condition"], found["effect"]
     if LATER.search(effect):
-        raise reject("LaterTrigger")
+        # Imported here: the bridge modules import in name order.
+        from .b15_delayed import before_later
+
+        first = before_later(effect, build)
+        if first is None:
+            raise reject("LaterTrigger")
+        effect = first
     # Sacrificing the permanent with the ability makes nothing "it" could name.
     if any(
         link[1] != KEY and link[:2] != ("Sacrifice", "SelfRef") for link in build.links
