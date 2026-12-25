@@ -24,3 +24,30 @@ pub static CARD: CardDef = Printed::NivMizzetSupreme
         condition: None,
     })])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Niv-Mizzet, Supreme lets a two-color instant be cast with jump-start")
+                .interaction(&[Card::LightningHelix])
+                .battlefield(P0, &[Card::NivMizzetSupreme, Card::Plains, Card::Mountain])
+                .hand(P0, &[Card::Island])
+                .graveyard(P0, &[Card::LightningHelix])
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: Card::LightningHelix,
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE.with_keyed(0),
+                    },
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(17),
+                    ME.life(23),
+                    ME.has(Zone::Exile, Card::LightningHelix, 1),
+                ]),
+        ];
+}

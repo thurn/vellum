@@ -32,3 +32,33 @@ pub static CARD: CardDef = Printed::FeastOfTheVictoriousDead
             ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Feast of the Victorious Dead gains life and puts +1/+1 counters when a creature died",
+    )
+    .interaction(&[Card::LightningBolt])
+    .at(1, P0, TurnStep::PostcombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::FeastOfTheVictoriousDead,
+            Prop::GreenCreature,
+            Card::Mountain,
+        ],
+    )
+    .battlefield(P1, &[Prop::Vanilla])
+    .hand(P0, &[Card::LightningBolt])
+    .actions(&[
+        ME.casts(Card::LightningBolt),
+        ME.targets(Prop::Vanilla),
+        Resolve,
+        advance_to(1, TurnStep::End),
+        Resolve,
+        ME.life(21),
+        ME.counters(Prop::GreenCreature, CounterKind::PlusOne, 1),
+    ])];
+}

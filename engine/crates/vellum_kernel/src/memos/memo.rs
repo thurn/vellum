@@ -326,9 +326,6 @@ pub enum Memo<L: Layout = Small> {
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     WasAttachedTo(Link<L>),
-    /// The object the link names chose this permanent as it entered (see CR 607.2d), for
-    /// [`vellum_card::Objects::ChosenPermanent`], one memo for each that did.
-    ChosenAsEntered(Link<L>),
     /// The creature the link names was tapped this turn to pay the cost of this Vehicle's crew
     /// ability (see [CR 702.122b]). Written only in a game with a card that reads
     /// [`vellum_card::Filter::CrewedByThisThisTurn`] ([`crate::Capability::ReadsCrewedBy`]),
@@ -498,6 +495,11 @@ pub enum Memo<L: Layout = Small> {
     /// game with [`crate::Capability::AttackedBattle`], and ended as the next turn begins
     /// ([`State::note_attacked_battle`]).
     AttackedBattle,
+    /// The object the link names chose this permanent as it entered (see [CR 607.2d]), for
+    /// [`vellum_card::Objects::ChosenPermanent`], one memo for each that did.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    ChosenAsEntered(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {

@@ -29,5 +29,18 @@ pub static CARD: CardDef = Printed::WildwoodEscort
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Wildwood Escort exiles itself instead of dying")
+                .interaction(&[Card::LightningBolt])
+                .battlefield(P0, &[Card::WildwoodEscort, Card::Mountain])
+                .hand(P0, &[Card::LightningBolt])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets(Card::WildwoodEscort),
+                    Resolve,
+                    ME.has(Zone::Exile, Card::WildwoodEscort, 1),
+                    ME.has(Zone::Graveyard, Card::WildwoodEscort, 0),
+                ]),
+        ];
 }

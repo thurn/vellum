@@ -565,6 +565,14 @@ impl<L: Layout> State<L> {
                     unreachable!("the part that gives cards an ability");
                 };
                 let (card, face) = self.definition(reach.source).record(t);
+                if let Some(ability) = t
+                    .def(card)
+                    .face(face)
+                    .abilities
+                    .get(usize::from(reach.ability))
+                {
+                    crate::coverage::hit(ability);
+                }
                 GrantRef::on_face(t, card, face, grant)
             })
     }

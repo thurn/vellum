@@ -87,5 +87,29 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The Great Work chapter III lets you cast an instant from an opponent's graveyard and exiles it")
+            .interaction(&[Card::LightningBolt])
+            .at(1, P0, TurnStep::Draw)
+            .battlefield(P0, &[Card::Mountain])
+            .permanents(
+                P0,
+                &[Permanent::new(Card::Urabrask)
+                    .transformed()
+                    .counters(CounterKind::Lore, 2)],
+            )
+            .graveyard(P1, &[Card::LightningBolt])
+            .library(P0, &[Card::Island, Card::Island])
+            .actions(&[
+                advance_to(1, TurnStep::PrecombatMain),
+                Resolve,
+                ME.controls(Card::Urabrask, 1),
+                ME.casts(Card::LightningBolt),
+                ME.targets_player(THEM),
+                Resolve,
+                Resolve,
+                THEM.life(16),
+                THEM.has(Zone::Exile, Card::LightningBolt, 1),
+            ]),
+    ];
 }

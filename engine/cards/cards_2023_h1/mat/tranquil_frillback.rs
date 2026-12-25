@@ -43,5 +43,19 @@ pub static CARD: CardDef = Printed::TranquilFrillback
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Tranquil Frillback pays once and chooses to gain 4 life")
+                .battlefield(P0, &[Card::Forest; 4])
+                .hand(P0, &[Card::TranquilFrillback])
+                .actions(&[
+                    ME.casts(Card::TranquilFrillback),
+                    Resolve,
+                    Resolve,
+                    ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+                    ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                    Resolve,
+                    ME.life(24),
+                ]),
+        ];
 }

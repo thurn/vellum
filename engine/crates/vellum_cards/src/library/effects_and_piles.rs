@@ -158,7 +158,7 @@ const LAST_TOUGHNESS: &[Scenario] =
     ];
 
 /// The scenarios of the cards whose clauses these are.
-pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SANCTION, EXCESS),
     (SOUTH, COUNTED),
     (SMEAGOL, UNDER_YOURS),

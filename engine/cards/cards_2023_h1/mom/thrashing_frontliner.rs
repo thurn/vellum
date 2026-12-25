@@ -19,3 +19,23 @@ pub static CARD: CardDef = Printed::ThrashingFrontliner
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Thrashing Frontliner gets +1/+1 when it attacks a battle")
+                .interaction(&[Card::InvasionOfZendikar])
+                .battlefield(P0, &[Card::ThrashingFrontliner, Card::InvasionOfZendikar])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Card::ThrashingFrontliner),
+                    ME.chooses(DecisionKind::AttackTarget, Card::InvasionOfZendikar),
+                    Resolve,
+                    ME.pt(Card::ThrashingFrontliner, 3, 3),
+                ]),
+        ];
+}

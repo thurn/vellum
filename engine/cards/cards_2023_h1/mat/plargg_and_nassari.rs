@@ -36,3 +36,24 @@ pub static CARD: CardDef = Printed::PlarggAndNassari
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Plargg and Nassari casts the nonland card the opponent did not choose for free",
+    )
+    .at(2, P1, TurnStep::End)
+    .battlefield(P0, &[Card::PlarggAndNassari])
+    .library(P0, &[Prop::Vanilla, Card::Island, Card::Island])
+    .library(P1, &[Prop::GreenCreature, Card::Island, Card::Island])
+    .actions(&[
+        advance_to(3, TurnStep::Upkeep),
+        Resolve,
+        THEM.chooses(DecisionKind::ChooseObject, Prop::GreenCreature),
+        ME.chooses(DecisionKind::CastOffer, Prop::Vanilla),
+        Resolve,
+        ME.controls(Prop::Vanilla, 1),
+    ])];
+}

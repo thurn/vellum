@@ -49,3 +49,24 @@ pub static CARD: CardDef = Printed::UrborgScavengers
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Urborg Scavengers exiles a flier from a graveyard and borrows flying")
+                .battlefield(P0, &[Card::Swamp; 3])
+                .hand(P0, &[Card::UrborgScavengers])
+                .graveyard(P0, &[Prop::Flier])
+                .actions(&[
+                    ME.casts(Card::UrborgScavengers),
+                    Resolve,
+                    Resolve,
+                    ME.has(Zone::Exile, Prop::Flier, 1),
+                    ME.counters(Card::UrborgScavengers, CounterKind::PlusOne, 1),
+                    ME.pt(Card::UrborgScavengers, 3, 3),
+                ]),
+        ];
+}

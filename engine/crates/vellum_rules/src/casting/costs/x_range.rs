@@ -124,6 +124,14 @@ pub(crate) fn within_x_max<L: Layout>(
     let (Some(max), Some(slot)) = (face.max_x(), slot) else {
         return Ok(true);
     };
+    #[cfg(debug_assertions)]
+    if let Some(ability) = face.abilities.iter().find(|ability| {
+        ability
+            .rule()
+            .is_some_and(|rule| matches!(rule.what, vellum_card::Governed::SpellXAtMost(_)))
+    }) {
+        crate::coverage::hit(ability);
+    }
     Ok(x <= u64::from(crate::interpret::amount_for(s, t, slot, player, *max)?))
 }
 
