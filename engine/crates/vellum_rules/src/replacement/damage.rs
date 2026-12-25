@@ -742,15 +742,22 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
 }
 
 /// The object a player choosing an order is shown for an effect that `card` made: that card,
-/// while it is in a public zone.
-fn shown<L: Layout>(s: &State<L>, t: &GameTable, card: L::Card) -> Result<Option<L::Slot>, Full> {
+/// while it is in a public zone, or else a token that is a copy of it.
+pub(super) fn shown<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    card: L::Card,
+) -> Result<Option<L::Slot>, Full> {
     let mut public = s.zone(ZoneKey::Stack);
     for player in s.players().in_seat_order() {
         for zone in [Zone::Battlefield, Zone::Graveyard, Zone::Exile] {
             public |= s.zone(ZoneKey::Of(player, zone));
         }
     }
-    let copies = public.filter(|slot| s.card_behind(slot) == Some(card));
+    let mut copies = public.filter(|slot| s.card_behind(slot) == Some(card));
+    if copies.is_empty() {
+        copies = public.filter(|slot| s.object(slot).is_token() && s.card_really_is(slot) == card);
+    }
     Ok(s.in_game_order(t, copies)?.as_slice().first().copied())
 }
 

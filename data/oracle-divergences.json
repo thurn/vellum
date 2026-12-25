@@ -1559,5 +1559,19 @@
     "scenario": "Seedglaive Mentor triggers for each player who controls it in one turn",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
     "reason": "XMage's watcher counts every spell and ability that targets the creature in a turn, whoever controls it. The trigger event is \"the target of a spell or ability you control for the first time each turn\", so the first spell of the player who has regained the creature triggers it, though its earlier controller targeted it that turn too. XMage puts no second counter on it (Forge and Vellum agree)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Prairie Dog",
+    "scenario": "Prairie Dog's ability adds one to the counters your creature enters with",
+    "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it's on the battlefield and also to an object that's given counters as it enters the battlefield.\"",
+    "reason": "XMage asks whether the creature is already on the battlefield, so its Prairie Dog effect skips a creature that is entering with counters. The card's ruling of April 12, 2024 says that such a creature enters with that many plus one."
+  },
+  {
+    "oracle": "forge",
+    "card": "Prairie Dog",
+    "scenario": "Prairie Dog's ability leaves alone the counters an opponent puts",
+    "cr": "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The words 'you' and 'your' on an object refer to the object's controller, its would-be controller (if a player is attempting to play, cast, or activate it), or its owner (if it has no controller). For a static ability, this is the current controller of the object it's on. For an activated ability, this is the player who activated the ability. For a triggered ability, this is the controller of the object when the ability triggered, unless it's a delayed triggered ability. To determine the controller of a delayed triggered ability, see rules 603.7d-g.\"",
+    "reason": "Forge's Prairie Dog effect does not ask who puts the counters, so it also adds one to a counter that an opponent's spell puts on your creature. The card says 'if you would put'."
   }
 ]

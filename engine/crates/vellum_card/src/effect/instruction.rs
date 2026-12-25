@@ -589,7 +589,7 @@ pub enum Effect {
         rewrite: crate::Rewrite,
         duration: Duration,
     },
-    /// A lasting replacement of zone changes (see CR 614.1a): `build::replace_until`.
+    /// A lasting replacement of moves or counters (see CR 614.1a): `build::replace_until`.
     ReplaceUntil {
         replacement: &'static crate::Replacement,
         duration: Duration,

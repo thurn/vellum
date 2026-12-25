@@ -326,9 +326,7 @@ pub(super) fn entering<L: Layout>(
     for (kind, n) in s.entry_counters(s.object_ref(slot)) {
         entry.enters_with(kind, n)?;
     }
-    if s.replacing()
-        .is_some_and(|r| r.replaces(ReplacementKind::Counters))
-    {
+    if super::may_replace_counters(s) {
         entry = others::counters_entering(s, t, sink, slot, entry, copied, controller)?;
     }
     if let Some(values) = copied {

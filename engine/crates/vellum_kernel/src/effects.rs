@@ -150,7 +150,7 @@ pub enum Continuous<L: Layout = Small> {
     /// The permanent the spell becomes enters with this many additional counters
     /// ([`State::entry_counters`]).
     EntersWith(Spell<L>, CounterKind, L::Count),
-    /// Replaces zone changes, as the player's lasting effect says ([`replacing`]).
+    /// Replaces zone changes or counters, as the player's lasting effect says ([`replacing`]).
     Replacing(Seat, LastingReplacement),
     /// Changes nothing: notes that the object dealt damage this turn while the player controlled
     /// it ([`State::note_damage_source`]).
@@ -344,7 +344,7 @@ pub enum Payload<L: Layout = Small> {
     Damage(DamageEffect),
     /// Gives the permanent the affected spell becomes additional counters.
     EntersWith(CounterKind, L::Count),
-    /// Replaces zone changes for the affected player ([`Continuous::Replacing`]).
+    /// Replaces zone changes or counters for the affected player ([`Continuous::Replacing`]).
     Replacing(LastingReplacement),
     /// The object dealt damage this turn while the affected player controlled it
     /// ([`Continuous::DamageSource`]), as it was then: it may have left since.

@@ -1,7 +1,8 @@
 //! Replacements of how many of something there are, and of what else happens with them: more
-//! cards milled, more life gained, one more token, and coins that come up heads.
+//! cards milled, more life gained, more counters, one more token, and coins that come up heads.
 
 use super::{Replaced, Replacement, Rewrite};
+use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::Players;
 use crate::filter::Filter;
@@ -64,6 +65,31 @@ impl Replacement {
         Replacement {
             replaces: Replaced::GainLife(players),
             rewrite: Rewrite::Plus(n),
+        }
+    }
+
+    /// "If you would put one or more [kind] counters on [a permanent the filter accepts], put
+    /// [rewrite] on it instead" (Prairie Dog): whatever has you put them, an effect, a cost or a
+    /// rule, and on a permanent that you would have enter with them too ([CR 122.6]): "This refers
+    /// to putting counters on that object while it's on the battlefield and also to an object
+    /// that's given counters as it enters the battlefield." Counters that another player puts
+    /// keep their number, which tells it from [`Replacement::counters_put`].
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    pub const fn counters_you_put_on(
+        objects: &'static Filter,
+        kind: CounterKind,
+        rewrite: Rewrite,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Counters {
+                objects,
+                kind: Some(kind),
+                only_effects: false,
+                by: Some(Players::You),
+                players: None,
+            },
+            rewrite,
         }
     }
 

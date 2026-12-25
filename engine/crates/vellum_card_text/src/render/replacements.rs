@@ -506,7 +506,7 @@ impl Ctx {
     }
 
     /// A replacement of how many tokens are created or counters are put.
-    fn replaced_number(&mut self, replaces: Replaced, count: Count) -> String {
+    pub(super) fn replaced_number(&mut self, replaces: Replaced, count: Count) -> String {
         match replaces {
             Replaced::Tokens { players, .. } => self.replaced_tokens(players, count),
             Replaced::Counters {
@@ -772,7 +772,7 @@ impl Ctx {
 
 /// How a replacement of a number of tokens or counters rewrites it.
 #[derive(Clone, Copy)]
-enum Count {
+pub(super) enum Count {
     Multiply(u8),
     Plus(u8),
 }
@@ -780,7 +780,7 @@ enum Count {
 impl Count {
     /// The count `rewrite` makes: a `Plus` for every rewrite but `Multiply`, which the callers
     /// pass only with `Multiply` or `Plus`.
-    fn of(rewrite: Rewrite) -> Count {
+    pub(super) fn of(rewrite: Rewrite) -> Count {
         match rewrite {
             Rewrite::Multiply(n) => Count::Multiply(n),
             Rewrite::Plus(n) => Count::Plus(n),

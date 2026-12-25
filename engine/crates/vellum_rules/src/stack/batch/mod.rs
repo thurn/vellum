@@ -408,6 +408,7 @@ fn resolve_linear<L: Layout>(
             if !amount_is_invariant(&amt)
                 || kind == CounterKind::Lore
                 || replaces.replaces(ReplacementKind::Counters)
+                || s.has_lasting_replacements()
                 || counters::listened(t)
             {
                 return Ok(BatchOutcome::PeelOne);

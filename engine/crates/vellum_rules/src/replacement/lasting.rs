@@ -1,8 +1,9 @@
-//! Replacements of a zone change that a resolved spell or ability started, for as long as it
-//! said: "if a card would be put into your graveyard from anywhere this turn, exile it
-//! instead."
+//! Replacements of a zone change or of counters being put that a resolved spell or ability
+//! started, for as long as it said: "if a card would be put into your graveyard from anywhere
+//! this turn, exile it instead."
 //!
 //! Implements: none. Starts them, and finds those that its parent module applies to a move.
+//! [`super::counters`] applies those of counters.
 
 use vellum_card::{Duration, Replaced, Replacement, Rewrite, Words};
 
@@ -13,7 +14,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::state::{Continuous, LastingReplacement, State, Zone};
+use crate::state::{Continuous, LastingReplacement, LastingReplacementAt, State, Zone};
 use crate::table::GameTable;
 
 /// [`Effect::ReplaceUntil`](vellum_card::Effect::ReplaceUntil): starts the replacement for the
@@ -31,7 +32,7 @@ pub(crate) fn instruction<L: Layout>(
     let (face, ability) = (entry.face(), entry.ability());
     let duration = continuous::lasting(duration, controller);
     let part = body_of(run.game().table, card, face, ability)
-        .and_then(|body| body.move_replacement_part(replacement))
+        .and_then(|body| body.lasting_replacement_part(replacement))
         .expect("the instruction is in the body of the ability it came from");
     let (game, resolution) = run.resolving();
     let effect = LastingReplacement {
@@ -47,6 +48,14 @@ pub(crate) fn instruction<L: Layout>(
         duration,
     )?;
     Outcome::of(Bitboard::EMPTY, 1)
+}
+
+/// The replacement that `at` started, as its card's instruction says it.
+pub(super) fn replacement_of<L: Layout>(
+    t: &GameTable,
+    at: &LastingReplacementAt<L>,
+) -> Option<&'static Replacement> {
+    body_of(t, at.source, at.effect.face, at.effect.ability)?.lasting_replacement_at(at.effect.part)
 }
 
 /// Where a lasting replacement in force puts the object in `slot`, which would be put into `to`,
@@ -71,8 +80,7 @@ pub(super) fn destination<L: Layout>(
 #[inline(never)]
 fn found<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, to: Zone) -> Option<Zone> {
     s.lasting_replacements().find_map(|at| {
-        let replacement = body_of(t, at.source, at.effect.face, at.effect.ability)?
-            .move_replacement_at(at.effect.part)?;
+        let replacement = replacement_of(t, &at)?;
         let (Replaced::PutInto(objects, zone), Rewrite::ToZone(instead)) =
             (replacement.replaces, replacement.rewrite)
         else {

@@ -392,7 +392,11 @@ impl Effect {
             }
             .filter(Some(&matching.source)),
             Effect::ReplaceUntil { replacement, .. } => Operands::NONE.filter(
-                if let crate::Replaced::PutInto(filter, _) = replacement.replaces {
+                if let crate::Replaced::PutInto(filter, _)
+                | crate::Replaced::Counters {
+                    objects: filter, ..
+                } = replacement.replaces
+                {
                     Some(filter)
                 } else {
                     None

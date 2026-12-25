@@ -342,7 +342,10 @@ fn amount_rewrites(
     })
 }
 
-fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, Replacement)> {
+/// Every neighbour of a replacement: another event, or another thing that happens instead.
+pub(super) fn replacements(
+    replacement: &Replacement,
+) -> Vec<(&'static str, Kind, String, Replacement)> {
     let mut out = Vec::new();
     replacement_events(replacement, &mut out);
     noted("Replaced", &replacement.replaces, out.len());

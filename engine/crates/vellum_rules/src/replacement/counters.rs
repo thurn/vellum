@@ -8,8 +8,8 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::query::Copiable;
 
-use super::tokens::{Applied, Candidate, Candidates, Change, choose};
-use vellum_card::{Filter, Players};
+use super::tokens::{Applied, Candidate, Candidates, Change, Origin, OriginIn, choose};
+use vellum_card::{Filter, Players, Words};
 
 use crate::card::{Ability, AbilityKind, Replaced, Replacement};
 use crate::continuous::layers;
@@ -48,12 +48,21 @@ pub(crate) struct Entering<L: Layout> {
     pub controller: Seat,
 }
 
+/// Whether an effect may replace counters put on a permanent: a static ability of a permanent
+/// on the battlefield, or an effect that a resolved spell or ability started
+/// ([`State::lasting_replacements`]). Two ANDs in a game with neither.
+#[inline]
+pub(crate) fn may_replace_counters<L: Layout>(s: &State<L>) -> bool {
+    s.replacing()
+        .is_some_and(|r| r.replaces(ReplacementKind::Counters))
+        || s.has_lasting_replacements()
+}
+
 /// Applies the replacement effects of counters to `proposal`, about a permanent on the
 /// battlefield, and returns the number of counters to put on it.
 ///
-/// Gated on [`ReplacementKind::Counters`]: while no permanent on the battlefield replaces
-/// counters being put, the proposal's amount is returned after one test of
-/// [`State::replacing`].
+/// Gated on [`may_replace_counters`]: while nothing replaces counters being put, the
+/// proposal's amount is returned.
 ///
 /// [`Full`] if the rewritten number does not fit in the layout, if the layout's scratch lists
 /// fill, or if a choice of order stops the run ([`super::answer`]).
@@ -64,11 +73,7 @@ pub(crate) fn counters<L: Layout>(
     sink: &mut Sink<L>,
     proposal: Counters<L>,
 ) -> Result<L::Count, Full> {
-    if !s
-        .replacing()
-        .is_some_and(|r| r.replaces(ReplacementKind::Counters))
-        || proposal.amount.is_zero()
-    {
+    if !may_replace_counters(s) || proposal.amount.is_zero() {
         return Ok(proposal.amount);
     }
     replaced(s, t, sink, proposal, None)
@@ -92,11 +97,7 @@ pub(crate) fn entering_counters<L: Layout>(
     proposal: Counters<L>,
     entering: Entering<L>,
 ) -> Result<L::Count, Full> {
-    if !s
-        .replacing()
-        .is_some_and(|r| r.replaces(ReplacementKind::Counters))
-        || proposal.amount.is_zero()
-    {
+    if !may_replace_counters(s) || proposal.amount.is_zero() {
         return Ok(proposal.amount);
     }
     replaced(s, t, sink, proposal, Some(entering))
@@ -135,62 +136,89 @@ fn replaced<L: Layout>(
     let mut applied = Applied::<L>::default();
     while !p.amount.is_zero() {
         let found = candidates(s, t, p, entering, applied.as_slice())?;
-        let Some(c) = choose(s, sink, chooser, found.as_slice())? else {
+        let Some(c) = choose(s, t, sink, chooser, found.as_slice())? else {
             break;
         };
-        applied.push(Some((c.slot, c.ability)))?;
+        applied.push(Some(c.from))?;
         p.amount = c.change.apply(p.amount)?;
     }
     Ok(p.amount)
 }
 
-/// The static abilities that apply to `p` now and are not among `applied`, in the order of
-/// the battlefield.
+/// Whether, and how, `r` changes the number of `p`'s counters, before its filter and the player
+/// who puts them are asked: the filter, that player if it names one, and the change.
+fn counted<L: Layout>(
+    r: &Replacement,
+    p: &Counters<L>,
+) -> Option<(&'static Filter, Option<Players>, Change)> {
+    let Replaced::Counters {
+        objects,
+        kind,
+        only_effects,
+        by,
+        players: _,
+    } = r.replaces
+    else {
+        return None;
+    };
+    if kind.is_some_and(|k| k != p.kind) || (only_effects && !p.by_effect) {
+        return None;
+    }
+    Some((objects, by, Change::of(r.rewrite)?))
+}
+
+/// The effects that apply to `p` now and are not among `applied`: the static abilities, in the
+/// order of the battlefield, and then the effects that resolved spells and abilities started, in
+/// the order they began.
 fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: Counters<L>,
     entering: Option<Entering<L>>,
-    applied: &[Option<(L::Slot, crate::card::ObjectAbility)>],
+    applied: &[Option<OriginIn<L>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
-    let pick = move |_, a: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces:
-                Replaced::Counters {
-                    objects,
-                    kind,
-                    only_effects,
-                    by,
-                    players: _,
-                },
-            rewrite,
-        } if a.kind() == AbilityKind::Replacement
-            && kind.is_none_or(|k| k == p.kind)
-            && (p.by_effect || !only_effects) =>
-        {
-            Some((objects, by, Change::of(rewrite)?))
-        }
-        _ => None,
+    let pick = move |_, a: &Ability, r: &Replacement| {
+        (a.kind() == AbilityKind::Replacement)
+            .then(|| counted(r, &p))
+            .flatten()
     };
     for (slot, ability, a, (objects, by, change)) in
         super::replacements(s, t, ReplacementKind::Counters, pick)
     {
-        if applied.contains(&Some((slot, ability))) {
+        let from = Origin::Ability(slot, ability);
+        if applied.contains(&Some(from)) {
             continue;
         }
-        if !puts(by, p.by, s.controller(slot)) {
+        let you = s.controller(slot);
+        if !puts(by, p.by, you) {
             continue;
         }
-        if !accepts(s, t, p.on, slot, objects, entering)? {
+        if !accepts(s, t, p.on, (you, &s.words_of(slot)), objects, entering)? {
             continue;
         }
         crate::coverage::hit(a);
-        found.push(Some(Candidate {
-            slot,
-            ability,
-            change,
-        }))?;
+        found.push(Some(Candidate { from, change }))?;
+    }
+    // "Until end of turn, if you would put one or more +1/+1 counters on a creature you control":
+    // "you" is the player who controlled the ability, whatever has become of its source, and the
+    // creature is asked about now, since the effect changes neither the characteristics nor the
+    // control of any object (see CR 611.2c). Two of them are two effects, each of which applies
+    // once (CR 614.5).
+    for at in s.lasting_replacements() {
+        let from = Origin::Lasting(at.timestamp, at.source);
+        let Some((objects, by, change)) =
+            super::lasting::replacement_of(t, &at).and_then(|r| counted(r, &p))
+        else {
+            continue;
+        };
+        let words = Words::of_color_changes(at.effect.colors);
+        if !applied.contains(&Some(from))
+            && puts(by, p.by, at.player)
+            && accepts(s, t, p.on, (at.player, &words), objects, entering)?
+        {
+            found.push(Some(Candidate { from, change }))?;
+        }
     }
     Ok(found)
 }
@@ -266,49 +294,45 @@ fn replaced_for_player<L: Layout>(
             super::replacements(s, t, ReplacementKind::Counters, pick)
         {
             let you = s.controller(slot);
-            if applied.as_slice().contains(&Some((slot, ability)))
+            let from = Origin::Ability(slot, ability);
+            if applied.as_slice().contains(&Some(from))
                 || !puts(putters, by, you)
                 || !crate::filter::is_for(&players, player, you)
             {
                 continue;
             }
             crate::coverage::hit(a);
-            found.push(Some(Candidate {
-                slot,
-                ability,
-                change,
-            }))?;
+            found.push(Some(Candidate { from, change }))?;
         }
-        let Some(c) = choose(s, sink, player, found.as_slice())? else {
+        let Some(c) = choose(s, t, sink, player, found.as_slice())? else {
             break;
         };
-        applied.push(Some((c.slot, c.ability)))?;
+        applied.push(Some(c.from))?;
         amount = c.change.apply(amount)?;
     }
     Ok(amount)
 }
 
-/// Whether the filter of the replacement of the permanent in `source` accepts the object in
-/// `on`, read for `source`'s controller: the permanent as it is, or as it would exist on the
+/// Whether the filter of a replacement accepts the object in `on`, read for the player who is
+/// "you" in it and with the words of its text: the permanent as it is, or as it would exist on the
 /// battlefield when it is entering.
 fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     on: L::Slot,
-    source: L::Slot,
+    (you, words): (Seat, &Words),
     objects: &'static Filter,
     entering: Option<Entering<L>>,
 ) -> Result<bool, Full> {
-    let (controller, words) = (s.controller(source), s.words_of(source));
     match entering {
-        None => Ok(objects.matches(s, t, on, controller, &words)),
+        None => Ok(objects.matches(s, t, on, you, words)),
         Some(e) => {
             let entry = Entry {
                 controller: Some(e.controller),
                 ..e.entry
             };
             layers::entered(s, t, on, entry, e.copied, |as_it_would_exist| {
-                objects.matches(as_it_would_exist, t, on, controller, &words)
+                objects.matches(as_it_would_exist, t, on, you, words)
             })
         }
     }

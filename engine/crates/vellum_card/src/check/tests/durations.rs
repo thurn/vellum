@@ -2,8 +2,9 @@
 //! put onto the battlefield attached to a permanent its controller chooses.
 
 use super::*;
-use crate::effect::build::{modify, onto_battlefield, put_onto_attached};
-use crate::{Modification, Subject};
+use crate::counter::CounterKind;
+use crate::effect::build::{modify, onto_battlefield, put_onto_attached, replace_until};
+use crate::{Modification, Replaced, Replacement, Rewrite, Subject};
 
 const TRIGGER: Trigger = Trigger::becomes_attached(Subject::This, &Filter::Any);
 
@@ -80,4 +81,44 @@ fn an_ability_a_permanent_enters_with_is_listed_on_the_face() {
         assert_eq!(checked(abilities), Err(Malformed::Grant));
         assert_eq!(with_grant(abilities), Ok(()));
     }
+}
+
+/// "Until end of turn, if you would put one or more +1/+1 counters on a creature you control, put
+/// that many plus one +1/+1 counters on it instead": more counters, by "you" or by anyone, and
+/// not on a player. No game asks the order of a lasting multiplier and an addition.
+#[test]
+fn a_lasting_replacement_of_counters_adds_to_them() {
+    const fn more(by: Option<Players>, players: Option<Players>, rewrite: Rewrite) -> Replacement {
+        Replacement {
+            replaces: Replaced::Counters {
+                objects: &Filter::Whose(&Players::You),
+                kind: Some(CounterKind::PlusOne),
+                only_effects: false,
+                by,
+                players,
+            },
+            rewrite,
+        }
+    }
+    const YOU: Option<Players> = Some(Players::You);
+    const PLUS: Rewrite = Rewrite::Plus(1);
+    const YOURS: &[Ability] =
+        &[Ability::spell().effect(&replace_until(&more(YOU, None, PLUS), Duration::EndOfTurn))];
+    const ANYONES: &[Ability] =
+        &[Ability::spell().effect(&replace_until(&more(None, None, PLUS), Duration::EndOfTurn))];
+    const DOUBLED: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &more(YOU, None, Rewrite::Multiply(2)),
+        Duration::EndOfTurn,
+    ))];
+    const PLAYERS: &[Ability] =
+        &[Ability::spell().effect(&replace_until(&more(YOU, YOU, PLUS), Duration::EndOfTurn))];
+    const COMBAT: &[Ability] = &[Ability::spell().effect(&replace_until(
+        &more(YOU, None, PLUS),
+        Duration::EndOfCombat,
+    ))];
+    assert_eq!(checked(YOURS), Ok(()));
+    assert_eq!(checked(ANYONES), Ok(()));
+    assert!(matches!(checked(DOUBLED), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(PLAYERS), Err(Malformed::NotYet(_))));
+    assert_eq!(checked(COMBAT), Err(Malformed::WhileSource));
 }

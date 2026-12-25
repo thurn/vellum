@@ -66,7 +66,7 @@ impl Effect {
 
     /// The place of the [`Effect::ReplaceUntil`] of `target` (by pointer identity) among those
     /// inside this effect, in pre-order.
-    pub fn move_replacement_part(&self, target: &'static crate::Replacement) -> Option<u8> {
+    pub fn lasting_replacement_part(&self, target: &'static crate::Replacement) -> Option<u8> {
         let seen = std::cell::Cell::new(0u8);
         self.any(&|instruction| {
             let Effect::ReplaceUntil { replacement, .. } = *instruction else {
@@ -80,8 +80,8 @@ impl Effect {
     }
 
     /// The replacement of the [`Effect::ReplaceUntil`] at `part`
-    /// ([`Effect::move_replacement_part`]).
-    pub fn move_replacement_at(&self, part: u8) -> Option<&'static crate::Replacement> {
+    /// ([`Effect::lasting_replacement_part`]).
+    pub fn lasting_replacement_at(&self, part: u8) -> Option<&'static crate::Replacement> {
         let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
         self.any(&|instruction| {
             if let Effect::ReplaceUntil { replacement, .. } = *instruction {

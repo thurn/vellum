@@ -358,12 +358,20 @@ impl Ctx {
     }
 
     /// The clause of an [`crate::Effect::ReplaceUntil`]: "if a card would be put into your
-    /// graveyard from anywhere this turn, exile it instead".
+    /// graveyard from anywhere this turn, exile it instead", or "until end of turn, if you would
+    /// put one or more +1/+1 counters on a creature you control, put that many plus one +1/+1
+    /// counters on it instead".
     pub(super) fn lasting_replacement(
         &mut self,
         replacement: &Replacement,
         duration: Duration,
     ) -> String {
+        let prefix = self.duration_prefix(duration);
+        if let Replaced::Counters { .. } = replacement.replaces {
+            let count = super::replacements::Count::of(replacement.rewrite);
+            let clause = self.replaced_number(replacement.replaces, count);
+            return format!("{prefix}{clause}");
+        }
         let (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) =
             (replacement.replaces, replacement.rewrite)
         else {
@@ -373,7 +381,6 @@ impl Ctx {
         if duration == Duration::EndOfTurn {
             return clause.replacen(" from anywhere,", " from anywhere this turn,", 1);
         }
-        let prefix = self.duration_prefix(duration);
         format!("{prefix}{clause}")
     }
 

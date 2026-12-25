@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Applies replacement effects to milling, life totals and flipping coins.
 
-use vellum_card::{Ability, ObjectAbility, Players, Replaced, Replacement, Rewrite, Span};
+use vellum_card::{Ability, Players, Replaced, Replacement, Rewrite, Span};
 use vellum_kernel::Number;
 
 use crate::continuous::layers;
@@ -16,7 +16,7 @@ use crate::replacement::event::ReplacementKind;
 use crate::state::{Count, State};
 use crate::table::GameTable;
 
-use super::tokens::{self, Candidate, Candidates, Change};
+use super::tokens::{self, Candidate, Candidates, Change, Origin, OriginIn};
 
 /// The number of cards `player` mills where an instruction, a cost or dredge would have them
 /// mill `n` ([`Replacement::mills_plus`]). Each effect applies once to each player an
@@ -93,10 +93,12 @@ fn gained<L: Layout>(
     let mut applied = tokens::Applied::<L>::default();
     loop {
         let found = gain_changes(game.state(), game.table, player, applied.as_slice())?;
-        let Some(next) = tokens::choose(game.state, game.sink, player, found.as_slice())? else {
+        let Some(next) =
+            tokens::choose(game.state, game.table, game.sink, player, found.as_slice())?
+        else {
             return L::Life::try_from_i64(life).ok_or_else(Full::here);
         };
-        applied.push(Some((next.slot, next.ability)))?;
+        applied.push(Some(next.from))?;
         life = match next.change {
             Change::Multiply(times) => life.checked_mul(times.into()),
             Change::Plus(more) => (i64::from(more).checked_mul(events.to_i64()))
@@ -133,7 +135,7 @@ fn gain_changes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    applied: &[Option<(L::Slot, ObjectAbility)>],
+    applied: &[Option<OriginIn<L>>],
 ) -> Result<Candidates<L>, Full> {
     let pick = |slot, _: &Ability, r: &Replacement| match *r {
         Replacement {
@@ -144,13 +146,10 @@ fn gain_changes<L: Layout>(
     };
     let mut found = Candidates::<L>::default();
     for (slot, ability, a, change) in super::replacements(s, t, ReplacementKind::LifeGain, pick) {
-        if !applied.contains(&Some((slot, ability))) {
+        let from = Origin::Ability(slot, ability);
+        if !applied.contains(&Some(from)) {
             crate::coverage::hit(a);
-            found.push(Some(Candidate {
-                slot,
-                ability,
-                change,
-            }))?;
+            found.push(Some(Candidate { from, change }))?;
         }
     }
     Ok(found)

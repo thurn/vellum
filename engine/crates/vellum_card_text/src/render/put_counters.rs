@@ -9,7 +9,9 @@ impl Ctx {
     /// "If you would put one or more counters on a permanent or player, put twice that many of
     /// each of those kinds of counters on that permanent or player instead"
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use the
-    /// word 'instead' are replacement effects." `counters` names them and `many` says how many.
+    /// word 'instead' are replacement effects." Or, of permanents alone, "if you would put one or
+    /// more +1/+1 counters on a creature you control, put that many plus one +1/+1 counters on it
+    /// instead". `counters` names them and `many` says how many.
     pub(super) fn counters_put_by(
         &mut self,
         by: Players,
@@ -29,7 +31,7 @@ impl Ctx {
                 format!("{} or player", noun.indefinite(Kind::Permanent)),
                 format!("{} or player", noun.that_permanent()),
             ),
-            None => (noun.indefinite(Kind::Permanent), noun.that_permanent()),
+            None => (noun.indefinite(Kind::Permanent), "it".to_owned()),
         };
         let who = self.player(by);
         let put = if matches!(by, Players::You) {

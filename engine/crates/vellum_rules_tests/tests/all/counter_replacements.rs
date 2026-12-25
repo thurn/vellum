@@ -4,9 +4,11 @@
 //!
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
-use vellum_card::effect::build::{add_counters, double_counters, gain_life, permanents, you};
+use vellum_card::effect::build::{
+    add_counters, double_counters, gain_life, permanents, replace_until, you,
+};
 use vellum_card::phrases::creature_you_control;
-use vellum_card::{Subtype, SubtypeWords, Subtypes};
+use vellum_card::{Duration, Subtype, SubtypeWords, Subtypes};
 
 use crate::facade::card::{Ability, CardDef, Face, Purpose, Replacement, Rewrite, Stop, Types};
 use crate::facade::decision::{Choice, Decision, DecisionKind, Opt};
@@ -96,6 +98,27 @@ static GROW: CardDef = CardDef {
     tokens: &[],
 };
 
+/// Free sorcery: "Until end of turn, if you would put one or more +1/+1 counters on a creature you
+/// control, put that many plus one +1/+1 counters on it instead."
+static MORE: CardDef = CardDef {
+    name: "Test More",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&replace_until(
+            &Replacement::counters_you_put_on(
+                &creature_you_control(),
+                CounterKind::PlusOne,
+                Rewrite::Plus(1),
+            ),
+            Duration::EndOfTurn,
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// A Saga of four chapters, each gaining its controller 1 life.
 static SAGA: CardDef = CardDef {
     name: "Test Long Saga",
@@ -114,13 +137,14 @@ static SAGA: CardDef = CardDef {
 static DOUBLE: vellum_card::Effect =
     double_counters(permanents(creature_you_control()), CounterKind::PlusOne);
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &DOUBLER, &SCALES, &GROW, &SAGA]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &DOUBLER, &SCALES, &GROW, &MORE, &SAGA]);
 
 const DECK: &[(u8, &str)] = &[
     (1, "Test Bear"),
     (1, "Test Counter Doubler"),
     (1, "Test Scales"),
     (1, "Test Grow"),
+    (1, "Test More"),
     (1, "Test Long Saga"),
     (9, "Test Land"),
 ];
@@ -183,6 +207,12 @@ fn plus_one(s: &State, slot: Slot) -> u8 {
 
 /// The first decision other than priority once the first player casts `spell` and both pass.
 fn cast_until_asked(t: &GameTable, s: &mut State, x: &mut Scratch, spell: Slot) -> Decision {
+    cast(t, s, x, spell).expect("the spell asks something")
+}
+
+/// Has the first player cast `spell` and both pass until it has left the stack: the first
+/// decision other than priority, if one comes up before that.
+fn cast(t: &GameTable, s: &mut State, x: &mut Scratch, spell: Slot) -> Option<Decision> {
     s.move_object(
         &mut Sink::off(),
         spell,
@@ -204,7 +234,10 @@ fn cast_until_asked(t: &GameTable, s: &mut State, x: &mut Scratch, spell: Slot) 
     loop {
         let d = decide(t, s);
         if d.kind != DecisionKind::Priority {
-            return d;
+            return Some(d);
+        }
+        if s.stack().is_empty() {
+            return None;
         }
         let pass = (0..d.len() as u16)
             .find(|&i| matches!(d.candidates.option(Choice(i)), Some(Opt::Pass)))
@@ -236,6 +269,41 @@ fn doubling_and_plus_one_ask_the_controller_and_give_three_or_four() {
         apply(&mut s, &t, &mut x, &mut Replay, Choice(pick));
         assert_eq!(plus_one(&s, bear), expected);
     }
+}
+
+/// An effect that a resolved spell started is shown as that spell's card while the card is in a
+/// public zone. Once it is in a hand there is nothing to show, so nothing is asked, and the
+/// addition applies before the doubling: (1 + 1) × 2.
+#[test]
+fn a_resolved_addition_is_ordered_by_its_card_and_applies_first_without_it() {
+    let (t, mut s, mut x, slots) = game(&["Test Counter Doubler", "Test Bear"]);
+    let bear = slots[1];
+    let more = super::events::find(&s, &t, Seat::P0, "Test More");
+    let grow = super::events::find(&s, &t, Seat::P0, "Test Grow");
+    // Held too, so that the player still has a spell to cast once the first has resolved.
+    s.move_object(
+        &mut Sink::off(),
+        grow,
+        Zone::Hand,
+        crate::facade::zone::Place::Top,
+    )
+    .unwrap();
+    assert_eq!(cast(&t, &mut s, &mut x, more), None);
+
+    let mut shown = s;
+    let d = cast_until_asked(&t, &mut shown, &mut x, grow);
+    assert_eq!((d.kind, d.len()), (DecisionKind::ChooseObject, 2));
+    assert!((0..2).any(|i| d.candidates.option(Choice(i)) == Some(Opt::Object(more))));
+
+    s.move_object(
+        &mut Sink::off(),
+        more,
+        Zone::Hand,
+        crate::facade::zone::Place::Top,
+    )
+    .unwrap();
+    assert_eq!(cast(&t, &mut s, &mut x, grow), None);
+    assert_eq!(plus_one(&s, bear), 4);
 }
 
 /// CR 701.10e: doubling the counters on a creature with three gives it three more, six; under

@@ -179,28 +179,40 @@ impl Change {
     }
 }
 
-/// A static ability of a permanent that applies to the event now: its permanent, its place
-/// among that permanent's abilities (the identity [CR 614.5] tracks as having applied), and
-/// how it rewrites the number.
+/// Where a replacement effect of a number comes from: the identity [CR 614.5] tracks as having
+/// applied.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) struct Candidate<S> {
-    pub slot: S,
-    pub ability: ObjectAbility,
+pub(super) enum Origin<S, C> {
+    /// A static ability of a permanent, by its place among that permanent's abilities.
+    Ability(S, ObjectAbility),
+    /// An effect that a resolved spell or ability of this card started, by its timestamp.
+    Lasting(u16, C),
+}
+
+/// An effect that applies to the event now, and how it rewrites the number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(super) struct Candidate<S, C> {
+    pub from: Origin<S, C>,
     pub change: Change,
 }
 
 /// The scratch lists in [`replaced`] hold this many effects in `Small` and grow in `Large`.
 pub(super) const MOST: usize = 16;
 
-pub(super) type Candidates<L> = <L as Layout>::Queue<Option<Candidate<<L as Layout>::Slot>>, MOST>;
+/// [`Origin`] in the layout `L`.
+pub(super) type OriginIn<L> = Origin<<L as Layout>::Slot, <L as Layout>::Card>;
+
+/// [`Candidate`] in the layout `L`.
+pub(super) type CandidateIn<L> = Candidate<<L as Layout>::Slot, <L as Layout>::Card>;
+
+pub(super) type Candidates<L> = <L as Layout>::Queue<Option<CandidateIn<L>>, MOST>;
 
 /// The replacements that have applied to one event ([CR 614.5]).
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
-pub(super) type Applied<L> =
-    <L as Layout>::Queue<Option<(<L as Layout>::Slot, ObjectAbility)>, MOST>;
+pub(super) type Applied<L> = <L as Layout>::Queue<Option<OriginIn<L>>, MOST>;
 
 /// [`tokens`] once some permanent replaces token creation: the loop of [CR 616.1]: "If two or
 /// more replacement and/or prevention effects are attempting to modify the way an event affects
@@ -232,10 +244,17 @@ fn replaced<L: Layout>(
     let mut applied = Applied::<L>::default();
     while !p.count.is_zero() {
         let found = candidates(game.state(), game.table(), p, applied.as_slice())?;
-        let Some(c) = choose(game.state, game.sink, p.controller, found.as_slice())? else {
+        let Some(c) = choose(
+            game.state,
+            game.table,
+            game.sink,
+            p.controller,
+            found.as_slice(),
+        )?
+        else {
             break;
         };
-        applied.push(Some((c.slot, c.ability)))?;
+        applied.push(Some(c.from))?;
         p.count = c.change.apply(p.count)?;
         match c.change {
             // "Twice that many of those tokens" doubles the tokens another effect added before.
@@ -257,7 +276,7 @@ fn candidates<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     p: Tokens<L>,
-    applied: &[Option<(L::Slot, ObjectAbility)>],
+    applied: &[Option<OriginIn<L>>],
 ) -> Result<Candidates<L>, Full> {
     let mut found = Candidates::<L>::default();
     let pick = |_, a: &Ability, r: &Replacement| match *r {
@@ -273,15 +292,12 @@ fn candidates<L: Layout>(
         if !crate::filter::is_for(&players, p.controller, s.controller(slot)) {
             continue;
         }
-        if applied.contains(&Some((slot, ability))) {
+        let from = Origin::Ability(slot, ability);
+        if applied.contains(&Some(from)) {
             continue;
         }
         crate::coverage::hit(a);
-        found.push(Some(Candidate {
-            slot,
-            ability,
-            change,
-        }))?;
+        found.push(Some(Candidate { from, change }))?;
     }
     Ok(found)
 }
@@ -293,34 +309,50 @@ fn candidates<L: Layout>(
 /// first is taken without asking. When both a multiplier and an addition remain, the order
 /// changes the final count, so `chooser` (the player who would control the tokens, or who
 /// controls the permanent the counters are put on) chooses among one representative of each
-/// distinct rewrite.
+/// distinct rewrite, by the permanent with the ability or the card whose resolved ability started
+/// the effect. An effect whose card is in no public zone has nothing to be shown as. When that
+/// leaves one effect to show, nothing is asked and the addition applies first, which gives the
+/// larger number.
 pub(super) fn choose<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
     chooser: Seat,
-    found: &[Option<Candidate<L::Slot>>],
-) -> Result<Option<Candidate<L::Slot>>, Full> {
+    found: &[Option<CandidateIn<L>>],
+) -> Result<Option<CandidateIn<L>>, Full> {
     let found = || found.iter().flatten().copied();
     let has_mul = found().any(|c| matches!(c.change, Change::Multiply(_)));
     let has_plus = found().any(|c| matches!(c.change, Change::Plus(_) | Change::PlusToken(_)));
     if !has_mul || !has_plus {
         return Ok(found().next());
     }
-    let mut reps = Candidates::<L>::default();
+    let mut reps = <L::Queue<Option<(L::Slot, CandidateIn<L>)>, MOST>>::default();
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    let mut hidden = false;
     for c in found() {
+        let shown = match c.from {
+            Origin::Ability(slot, _) => slot,
+            Origin::Lasting(_, card) => {
+                let Some(slot) = super::damage::shown(s, t, card)? else {
+                    hidden = true;
+                    continue;
+                };
+                slot
+            }
+        };
         let same = reps
             .as_slice()
             .iter()
             .flatten()
-            .any(|r| r.change == c.change || r.slot == c.slot);
+            .any(|(slot, r)| r.change == c.change || *slot == shown);
         if !same {
-            reps.push(Some(c))?;
-            options.push(Opt::Object(c.slot))?;
+            reps.push(Some((shown, c)))?;
+            options.push(Opt::Object(shown))?;
         }
     }
     if options.len() <= 1 {
-        return Ok(reps.as_slice().iter().flatten().copied().next());
+        let addition = found().find(|c| hidden && matches!(c.change, Change::Plus(_)));
+        return Ok(addition.or_else(|| found().next()));
     }
     let d = Decision::options(
         chooser,
@@ -334,9 +366,9 @@ pub(super) fn choose<L: Layout>(
         .as_slice()
         .iter()
         .flatten()
-        .copied()
-        .find(|r| chosen == Some(Opt::Object(r.slot)))
-        .or_else(|| reps.as_slice().iter().flatten().copied().next()))
+        .find(|(slot, _)| chosen == Some(Opt::Object(*slot)))
+        .or_else(|| reps.as_slice().iter().flatten().next())
+        .map(|&(_, c)| c))
 }
 
 /// The permanent the `count` tokens an effect would create under `controller`'s control are

@@ -520,8 +520,12 @@ impl Scope<'_> {
 impl Scope<'_> {
     /// An [`Effect::ReplaceUntil`]: "if a card would be put into your graveyard from anywhere
     /// this turn, exile it instead", a replacement effect (see CR 614.1a) of the controller of
-    /// the resolving spell or ability, until an end that no object bounds. Only an exile instead
-    /// of a graveyard is carried out, of objects the filter tells apart by what they are.
+    /// the resolving spell or ability, until an end that no object bounds. Two kinds are carried
+    /// out, of objects the filter tells apart by what they are: an exile instead of a graveyard,
+    /// and more counters on permanents, as "if you would put one or more +1/+1 counters on a
+    /// creature you control, put that many plus one" says. A multiplier of counters is refused:
+    /// a game asks the order of replacements (see CR 616.1) only when a static ability among its
+    /// cards can need it, which one of these would not say.
     pub(super) const fn lasting_replacement(
         self,
         replacement: &crate::Replacement,
@@ -537,16 +541,28 @@ impl Scope<'_> {
         ) {
             return Err(Malformed::WhileSource);
         }
-        let crate::Replacement {
-            replaces: crate::Replaced::PutInto(filter, Zone::Graveyard),
-            rewrite: crate::Rewrite::ToZone(Zone::Exile),
-        } = *replacement
-        else {
-            return Err(Malformed::NotYet(
-                "a lasting replacement other than exile instead of a graveyard",
-            ));
+        let (filter, counters) = match *replacement {
+            crate::Replacement {
+                replaces: crate::Replaced::PutInto(filter, Zone::Graveyard),
+                rewrite: crate::Rewrite::ToZone(Zone::Exile),
+            } => (filter, false),
+            crate::Replacement {
+                replaces:
+                    crate::Replaced::Counters {
+                        objects,
+                        by: None | Some(Players::You),
+                        players: None,
+                        ..
+                    },
+                rewrite: crate::Rewrite::Plus(1..),
+            } => (objects, true),
+            _ => {
+                return Err(Malformed::NotYet(
+                    "a lasting replacement other than exile instead of a graveyard or more counters",
+                ));
+            }
         };
-        if !about_the_object(filter) {
+        if !about_the_object(filter, counters) {
             return Err(Malformed::NotYet(
                 "a lasting replacement of objects told apart by more than what they are",
             ));
@@ -555,15 +571,19 @@ impl Scope<'_> {
     }
 }
 
-/// Whether `filter` asks only about what an object is, and whose it is where that is "yours".
-const fn about_the_object(filter: &crate::Filter) -> bool {
+/// Whether `filter` asks only about what an object is, and whose it is where that is "yours":
+/// owned by you, or for `permanents`, which have a controller, controlled by you.
+const fn about_the_object(filter: &crate::Filter, permanents: bool) -> bool {
+    if permanents && matches!(filter, Filter::Whose(Players::You)) {
+        return true;
+    }
     if let Filter::Not(inner) = filter {
-        return about_the_object(inner);
+        return about_the_object(inner, permanents);
     }
     if let Filter::All(each) | Filter::AnyOf(each) = filter {
         let mut i = 0;
         while i < each.len() {
-            if !about_the_object(&each[i]) {
+            if !about_the_object(&each[i], permanents) {
                 return false;
             }
             i += 1;

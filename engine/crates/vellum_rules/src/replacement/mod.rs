@@ -42,7 +42,9 @@ mod finality;
 pub(crate) mod lasting;
 mod tokens;
 pub(crate) use amounts::{cards_milled, gains_in_any_order, life_gained, life_lost, wins_flips};
-pub(crate) use counters::{Counters, Entering, counters, entering_counters, player_counters};
+pub(crate) use counters::{
+    Counters, Entering, counters, entering_counters, may_replace_counters, player_counters,
+};
 pub(crate) use damage::{Damage, Prevented, damage, puts_counters, redirects};
 mod umbra_armor;
 pub(crate) use destruction::destruction;

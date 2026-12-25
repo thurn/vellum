@@ -495,7 +495,10 @@ impl Effect {
                     amount.walk(visit);
                 }
                 if let Effect::ReplaceUntil { replacement, .. } = self
-                    && let crate::Replaced::PutInto(filter, _) = replacement.replaces
+                    && let crate::Replaced::PutInto(filter, _)
+                    | crate::Replaced::Counters {
+                        objects: filter, ..
+                    } = replacement.replaces
                 {
                     filter.walk(visit);
                 }

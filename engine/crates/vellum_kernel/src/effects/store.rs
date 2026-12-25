@@ -300,7 +300,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 return None;
             };
             Some(format!(
-                "a replacement by {} of where player {}'s cards go {}",
+                "a replacement effect that {} started for player {} {}",
                 t.def(e.source).name,
                 player.get(),
                 e.duration.words()

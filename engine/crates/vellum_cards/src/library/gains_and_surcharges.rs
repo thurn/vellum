@@ -11,6 +11,7 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 use crate::names;
 
 const HARBINGER: &str = names::HARBINGER_OF_THE_TIDES;
+const TETHER: &str = names::MYSTICAL_TETHER;
 const VITALITY: &str = names::ANGEL_OF_VITALITY;
 const STORM: &str = names::THOUSAND_YEAR_STORM;
 const GIADA: &str = names::GIADA_FONT_OF_HOPE;
@@ -34,6 +35,8 @@ const GIANT: &str = names::HILL_GIANT;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const PLAINS: &str = names::PLAINS;
+const DISENCHANT: &str = names::DISENCHANT;
+const ORNITHOPTER: &str = crate::props::COLORLESS_CREATURE.card;
 
 /// "You may cast this spell as though it had flash if you pay {2} more to cast it."
 /// ([CR 601.3c](https://yawgatog.com/resources/magic-rules/#R6013c)). The {2} is paid only when
@@ -74,6 +77,62 @@ const SURCHARGE: &[Scenario] = &[
             Resolve,
             Resolve,
             ME.no(),
+            THEM.controls(BEARS, 1),
+        ]),
+];
+
+/// The same option on an enchantment, whose ability then exiles a permanent until it leaves. Where
+/// it left first ([CR 610.3b](https://yawgatog.com/resources/magic-rules/#R6103b)): "the specified
+/// event has already occurred before that one-shot effect would occur but after that ability
+/// triggered, the object doesn't move."
+const TETHERED: &[Scenario] = &[
+    Scenario::new("Mystical Tether costs {4}{W} on the other player's turn")
+        .interaction(&[DISENCHANT])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[TETHER])
+        .battlefield(P1, &[BEARS, PLAINS, PLAINS])
+        .hand(P1, &[DISENCHANT])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: TETHER,
+                face: vellum_card::FaceIx::FRONT,
+                costs: vellum_card::Castings::only(0),
+            },
+            Resolve,
+            THEM.has(Zone::Exile, BEARS, 1),
+            THEM.casts(DISENCHANT),
+            Resolve,
+            THEM.controls(BEARS, 1),
+            ME.tapped(PLAINS, 5),
+        ]),
+    Scenario::new("Mystical Tether costs only {2}{W} in its caster's main phase")
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[TETHER])
+        .battlefield(P1, &[ORNITHOPTER])
+        .actions(&[
+            ME.casts(TETHER),
+            ME.tapped(PLAINS, 3),
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Exile, ORNITHOPTER, 1),
+        ]),
+    Scenario::new("Mystical Tether that leaves before its ability resolves exiles nothing")
+        .interaction(&[DISENCHANT, STRIKE])
+        // Its controller can still act, so nothing resolves without being asked.
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[TETHER, STRIKE])
+        .battlefield(P1, &[BEARS, PLAINS, PLAINS])
+        .hand(P1, &[DISENCHANT])
+        .actions(&[
+            ME.casts(TETHER),
+            Resolve,
+            ME.passes(),
+            THEM.casts(DISENCHANT),
+            Resolve,
+            ME.has(Zone::Graveyard, TETHER, 1),
+            Resolve,
             THEM.controls(BEARS, 1),
         ]),
 ];
@@ -380,6 +439,7 @@ const VAMPIRES_GAIN: &[Scenario] =
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (HARBINGER, SURCHARGE),
+    (TETHER, TETHERED),
     (VITALITY, PLUS_ONE),
     (STORM, OWN_SPELLS),
     (GIADA, ALREADY_CONTROLLED),

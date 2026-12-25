@@ -1,10 +1,12 @@
 //! Neighbouring values of [`Effect::ExiledInstead`]: other objects, and the other departure. And
-//! of [`Effect::ReplaceUntil`]: of other objects, or for another time.
+//! of [`Effect::ReplaceUntil`]: of other objects, another number, or for another time.
 
-use vellum_card::{Departure, Duration, Effect, Filter, Objects, Players, Replaced, Replacement};
+use vellum_card::{
+    Departure, Duration, Effect, Filter, Objects, Players, Replaced, Replacement, Zone,
+};
 
-use super::super::super::leak;
 use super::super::super::targets::{Scope, filters_matching};
+use super::super::super::{continuous, leak};
 use super::super::accepted;
 use super::{Kind, objects_of};
 
@@ -14,9 +16,41 @@ pub(super) fn replaced_until(
     duration: Duration,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
-    let Replaced::PutInto(&objects, zone) = replacement.replaces else {
-        return;
-    };
+    if let Replaced::PutInto(&objects, zone) = replacement.replaces {
+        put_elsewhere(replacement, objects, zone, duration, add);
+    } else {
+        for (_, kind, name, changed) in continuous::replacements(replacement) {
+            let changed = Effect::ReplaceUntil {
+                replacement: leak(changed),
+                duration,
+            };
+            if accepted(changed) {
+                add(kind, name, changed);
+            }
+        }
+    }
+    for other in [Duration::EndOfTurn, Duration::Indefinite] {
+        if other != duration {
+            add(
+                Kind::ModifyDuration,
+                format!("lasting {other:?}"),
+                Effect::ReplaceUntil {
+                    replacement,
+                    duration: other,
+                },
+            );
+        }
+    }
+}
+
+/// The neighbours of a lasting replacement of where the objects `objects` accepts go.
+fn put_elsewhere(
+    replacement: &'static Replacement,
+    objects: Filter,
+    zone: Zone,
+    duration: Duration,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
     let of = |objects: Filter| Effect::ReplaceUntil {
         replacement: leak(Replacement {
             replaces: Replaced::PutInto(leak(objects), zone),
@@ -35,18 +69,6 @@ pub(super) fn replaced_until(
     ] {
         if wider != objects {
             add(Kind::ReplacementEvent, name.to_owned(), of(wider));
-        }
-    }
-    for other in [Duration::EndOfTurn, Duration::Indefinite] {
-        if other != duration {
-            add(
-                Kind::ModifyDuration,
-                format!("lasting {other:?}"),
-                Effect::ReplaceUntil {
-                    replacement,
-                    duration: other,
-                },
-            );
         }
     }
 }

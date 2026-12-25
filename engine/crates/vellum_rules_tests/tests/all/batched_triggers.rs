@@ -4,12 +4,13 @@
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
     add_counters, counter, create_copy, create_tokens, deal_damage_to, destroy, draw, gain_life,
-    if_else, lose_life, mill, permanents, target, you,
+    if_else, lose_life, mill, permanents, replace_until, target, you,
 };
 use vellum_card::phrases::tap_and_sacrifice;
 use vellum_card::{
-    Ability, Amount, CardDef, Comparison, Condition, CounterKind, Effect, Face, Filter, Objects,
-    Players, SpecIx, Subject, TargetSpec, Trigger, TriggerEvent, Types,
+    Ability, Amount, CardDef, Comparison, Condition, CounterKind, Duration, Effect, Face, Filter,
+    Objects, Players, Replacement, Rewrite, SpecIx, Subject, TargetSpec, Trigger, TriggerEvent,
+    Types,
 };
 use vellum_kernel::format::Format;
 use vellum_kernel::ids::LargeSlot;
@@ -186,6 +187,27 @@ static COUNTER_TRIGGER: CardDef = creature_card!(
     .effect(&add_counters(Objects::This, CounterKind::PlusOne, 1))],
 );
 
+/// "Whenever a creature an opponent controls enters, until end of turn, if you would put one or more +1/+1 counters on a creature
+/// you control, put that many plus one +1/+1 counters on it instead."
+static MORE_COUNTERS: CardDef = ench_card!(
+    "Test More Counters",
+    &[Ability::triggered(&Trigger::of(
+        TriggerEvent::Enters,
+        Subject::A(Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ])),
+    ))
+    .effect(&replace_until(
+        &Replacement::counters_you_put_on(
+            &CREATURE_YOU_CONTROL,
+            CounterKind::PlusOne,
+            Rewrite::Plus(1),
+        ),
+        Duration::EndOfTurn,
+    ))],
+);
+
 static MILL_TRIGGER: CardDef = ench_card!(
     "Test Mill Trigger",
     &[Ability::triggered(&Trigger::of(
@@ -218,6 +240,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LOSE_LIFE_TRIGGER,
     &TARGETED_LOSE_LIFE_TRIGGER,
     &COUNTER_TRIGGER,
+    &MORE_COUNTERS,
     &MILL_TRIGGER,
     &DRAW_TRIGGER,
 ]);
@@ -739,6 +762,26 @@ fn linear_batch_lose_life_counters_mill_draw_and_large_targeted_pile() {
         create_tokens_via_rules(&t, &mut s, p0, &SOLDIER_TOKEN, 1_000_000);
         resolve_stack(&t, &mut s);
         assert_eq!(s.counters_of(grower, CounterKind::PlusOne), 1_000_000);
+    }
+
+    // Each of those abilities puts its counter apart, so a lasting "plus one" adds to each.
+    {
+        const MORE_DECK: &Decklist = &[
+            (40, "Test Land"),
+            // Its tokens are those created here.
+            (4, "Test Noncreature Spell"),
+            (2, "Test Counter Trigger"),
+            (2, "Test More Counters"),
+        ];
+        let (t, mut s) = large_game_of(&CARDS, MORE_DECK);
+        let (p0, p1) = (Seat::P0, Seat::P1);
+        put_card(&t, &mut s, p0, &MORE_COUNTERS, Zone::Battlefield);
+        create_tokens_via_rules(&t, &mut s, p1, &SOLDIER_TOKEN, 1);
+        resolve_stack(&t, &mut s);
+        let grower = put_card(&t, &mut s, p0, &COUNTER_TRIGGER, Zone::Battlefield);
+        create_tokens_via_rules(&t, &mut s, p0, &SOLDIER_TOKEN, 5);
+        resolve_stack(&t, &mut s);
+        assert_eq!(s.counters_of(grower, CounterKind::PlusOne), 10);
     }
 
     // 3. Mill clamped to library size in O(1).

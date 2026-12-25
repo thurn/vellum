@@ -84,6 +84,7 @@ pub mod instructions;
 pub(crate) mod interactions;
 mod kept_and_restricted;
 pub mod keywords;
+pub mod lasting_counters;
 pub mod lasting_replacements;
 pub mod layer_amounts;
 pub mod layer_conditions;
@@ -316,6 +317,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     retarget::BY_CARD,
     roles::BY_CARD,
     rooms::BY_CARD,
+    lasting_counters::BY_CARD,
     lasting_replacements::BY_CARD,
     behold_and_anchors::BY_CARD,
     second_halves::BY_CARD,
