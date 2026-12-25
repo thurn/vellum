@@ -1411,14 +1411,6 @@
     ],
     "extra": []
   },
-  "Sorcerous Spyglass": {
-    "reason": "wording",
-    "note": "\"Choose any card name\" and \"choose a card name\" both let the player name any card.",
-    "missing": [
-      "any"
-    ],
-    "extra": []
-  },
   "Greenhouse // Rickety Gazebo": {
     "reason": "wording",
     "note": "The up to two cards are chosen from among your milled cards, so their owner's hand is your hand.",

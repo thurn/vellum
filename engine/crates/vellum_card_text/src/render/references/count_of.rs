@@ -75,6 +75,27 @@ impl Ctx {
                     super::super::words::with_article(singular)
                 )
             }
+            // "Draw cards equal to the number of cards in your hand."
+            Amount::Count(crate::effect::Objects::InZoneOf {
+                zone: crate::Zone::Hand,
+                filter: crate::Filter::Any,
+                ..
+            }) if singular == "card" => format!("{plural} equal to {}", self.amount(amount)),
+            // Squad Commander's "create a ... token for each creature in your party".
+            Amount::Party(Players::You) => format!(
+                "{} for each creature in your party",
+                super::super::words::with_article(singular)
+            ),
+            Amount::ColorsSpent => format!(
+                "{} for each color of mana spent to cast {}",
+                super::super::words::with_article(singular),
+                self.this
+            ),
+            Amount::Distinct(crate::Quality::Color, objects) => format!(
+                "{} for each color among {}",
+                super::super::words::with_article(singular),
+                self.counted_objects(*objects)
+            ),
             Amount::Count(objects) => format!(
                 "{} for each {}",
                 super::super::words::with_article(singular),
@@ -215,7 +236,6 @@ impl Ctx {
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
-            | Amount::ColorsSpent
             | Amount::CountersPaid
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => {

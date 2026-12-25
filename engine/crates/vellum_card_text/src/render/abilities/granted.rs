@@ -15,8 +15,10 @@ impl Ctx {
         let dies = |trigger: &crate::Trigger| {
             trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
         };
+        // "Enchanted creature has "When this creature dies, ..."" likewise.
         if ability.trigger().is_some_and(dies)
-            && self.face.is_some_and(crate::Face::is_instant_or_sorcery)
+            && (self.face.is_some_and(crate::Face::is_instant_or_sorcery)
+                || self.attached_to() == "enchanted creature")
         {
             let this = std::mem::replace(&mut self.this, crate::render::THIS_CREATURE.to_owned());
             let text = self.quoted(ability);

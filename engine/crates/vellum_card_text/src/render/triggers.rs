@@ -602,18 +602,21 @@ impl Ctx {
                     && self
                         .face
                         .is_some_and(|face| !face.types.contains(crate::Types::CREATURE))
-                    && self.this != super::THIS_CREATURE =>
+                    && self.this != super::THIS_CREATURE
+                    && self.this != "this token" =>
             {
                 "is put into a graveyard from the battlefield".to_owned()
             }
             // "Whenever another creature or artifact you control is put into a graveyard from
-            // the battlefield": "dies" is said of creatures only (see CR 700.4).
+            // the battlefield": "dies" is said of creatures and planeswalkers only (see CR
+            // 700.4).
             TriggerEvent::Dies
                 if !trigger.batched
                     && matches!(
                         trigger.subject,
                         Subject::A(filter) | Subject::Another(filter)
                             if need_not_be_creature(&filter)
+                                && !creature_or_planeswalker(&filter)
                     ) =>
             {
                 "is put into a graveyard from the battlefield".to_owned()
@@ -735,5 +738,16 @@ impl Ctx {
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::State(_) => String::new(),
         }
+    }
+}
+
+/// Whether `filter` accepts only creatures and planeswalkers.
+fn creature_or_planeswalker(filter: &crate::Filter) -> bool {
+    let both = crate::Types::CREATURE.union(crate::Types::PLANESWALKER);
+    match filter {
+        crate::Filter::Types(types) => both.contains(*types),
+        crate::Filter::All(parts) => parts.iter().any(creature_or_planeswalker),
+        crate::Filter::AnyOf(parts) => parts.iter().all(creature_or_planeswalker),
+        _ => false,
     }
 }

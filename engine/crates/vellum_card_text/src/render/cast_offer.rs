@@ -4,7 +4,8 @@
 use super::filters::{Kind, zone_name};
 use super::{Ctx, EachObject};
 use crate::effect::{
-    Amount, CastSubstitute, CastTerms, Condition, Effect, LibraryPosition, Objects, Players,
+    Amount, CastSubstitute, CastTerms, Condition, Effect, LibraryPosition, Objects, Players, PutTo,
+    Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -238,6 +239,35 @@ impl Ctx {
         noun.indefinite(Kind::Spell)
     }
 
+    /// "If you didn't put a card into your hand this way, draw a card."
+    fn took_none(&mut self, previous: Option<&Effect>, effect: &Effect) -> Option<Vec<String>> {
+        let (
+            Some(&Effect::Dig {
+                take: Taken::Choose(choose),
+                ..
+            }),
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                otherwise: None,
+                ..
+            },
+        ) = (previous, effect)
+        else {
+            return None;
+        };
+        if !matches!(choose.to, PutTo::Hand { .. }) {
+            return None;
+        }
+        let mut clauses = self.effect(effect);
+        let first = clauses.first_mut()?;
+        *first = first.replacen(
+            "if you don't,",
+            "if you didn't put a card into your hand this way,",
+            1,
+        );
+        Some(clauses)
+    }
+
     /// An instruction whose words depend on an optional cast, an owner's choice or an exile
     /// before it.
     pub(super) fn after_choice(
@@ -245,7 +275,8 @@ impl Ctx {
         previous: Option<&Effect>,
         effect: &Effect,
     ) -> Option<Vec<String>> {
-        if let Some(clauses) = self.after_choosing(previous, effect) {
+        let after = self.after_choosing(previous, effect);
+        if let Some(clauses) = after.or_else(|| self.took_none(previous, effect)) {
             return Some(clauses);
         }
         // "If you don't cast that card this way, put it into your hand": the cast was offered

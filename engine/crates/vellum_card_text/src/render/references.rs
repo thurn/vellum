@@ -595,6 +595,14 @@ impl Ctx {
             Amount::Difference(tally @ Amount::Tally(..), &Amount::Fixed(n)) => {
                 format!("{} minus {}", self.amount(*tally), super::words::number(n))
             }
+            // "... where X is the number of cards in their hand minus 4": X has nothing before
+            // it to be the difference of.
+            Amount::Difference(more, &Amount::Fixed(n)) if self.where_x => {
+                format!("{} minus {n}", self.amount(*more))
+            }
+            Amount::Difference(more, less) if self.where_x => {
+                format!("{} minus {}", self.amount(*more), self.amount(*less))
+            }
             Amount::Difference(..) => "the difference".to_owned(),
             Amount::Sum(a, b) if a == b => format!("twice {}", self.amount(*a)),
             Amount::Sum(a, b) => format!("{} plus {}", self.amount(*a), self.amount(*b)),
