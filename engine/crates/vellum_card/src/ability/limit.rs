@@ -131,6 +131,23 @@ impl Ability {
         self.limited(Limit::OnceEachTurn)
     }
 
+    /// "This ability triggers only once." ([`Limit::Once`]): once it has triggered for this
+    /// permanent, it doesn't trigger again while the permanent remains on the battlefield, even
+    /// under another player's control or if the ability is countered. A new object starts again
+    /// ([CR 400.7]): "An object that moves from one zone to another becomes a new object with no
+    /// memory of, or relation to, its previous existence." Acrobatic Cheerleader's.
+    ///
+    /// # Panics
+    ///
+    /// If this is not a triggered ability.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    #[must_use]
+    pub const fn triggers_only_once(self) -> Ability {
+        assert!(matches!(self.kind, AbilityKind::Triggered));
+        self.limited(Limit::Once)
+    }
+
     /// "This ability triggers only twice each turn.", as the ability that Nadu, Winged Wisdom
     /// gives your creatures says: [`Ability::triggers_once_each_turn`] with two. An effect that
     /// has it trigger an additional time counts toward the two. A new object starts again

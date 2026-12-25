@@ -86,6 +86,48 @@ pub(super) fn claim_batch<L: Layout>(
     Ok(claimed)
 }
 
+/// Claims the single trigger of an ability that says "This ability triggers only once"
+/// ([`crate::card::Ability::triggers_only_once`]): returns 1 if this permanent's ability has
+/// not yet triggered and records it on the source object (which survives turns and controller
+/// changes, and resets when the permanent becomes a new object, see CR 400.7), or 0 once it
+/// has triggered. Even if an effect would make the ability trigger an additional time (see
+/// CR 603.2d), it triggers at most once. An ability with no source object always triggers.
+#[cold]
+#[inline(never)]
+pub(super) fn claim_once<L: Layout>(
+    s: &mut State<L>,
+    of: &AbilityRef<L, TriggeredAbility>,
+    wanted: u64,
+) -> Result<u64, Full> {
+    if wanted == 0 {
+        return Ok(0);
+    }
+    let Some(source) = of.source.filter(|&source| s.is_current(source)) else {
+        return Ok(wanted);
+    };
+    let ability = vellum_kernel::memos::AbilityKey::numbered(of.ability.number());
+    if s.ability_used_once(source.slot, ability) {
+        return Ok(0);
+    }
+    s.mark_ability_used_once(source.slot, ability)?;
+    Ok(1)
+}
+
+/// [`claim_once`] for a batch of triggers that would be queued `rounds` times.
+pub(super) fn claim_once_batch<L: Layout>(
+    s: &mut State<L>,
+    of: &AbilityRef<L, TriggeredAbility>,
+    (batch, rounds): (&mut L::Batch, u64),
+) -> Result<u64, Full> {
+    let members = (of.source)
+        .filter(|&source| s.is_current(source))
+        .map_or(1, |source| s.multiplicity(source.slot));
+    let each = batch.count().div_ceil(members);
+    let claimed = claim_once(s, of, each.saturating_mul(rounds))?;
+    *batch = times::once_each_turn(s, of.source, *batch);
+    Ok(claimed)
+}
+
 /// Whether the ability triggers for the first time this turn, recording that it has in the
 /// record an activated ability's "Activate only once each turn" keeps, which the turn clears.
 fn first_this_turn<L: Layout>(

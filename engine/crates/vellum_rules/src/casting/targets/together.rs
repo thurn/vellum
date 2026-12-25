@@ -9,12 +9,13 @@
 //!
 //! Implements: none. Applies the parent module's rules on choosing and checking targets.
 
-use vellum_card::{Amount, Stat, TargetSpec};
+use vellum_card::{Amount, Quality, Stat, TargetSpec};
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::filter::creature_types;
 use vellum_kernel::subtypes::GameSubtypes;
 
 use crate::bitboard::Bitboard;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::{
     CastStep, Casting, ObjectRef, Pending, StackEntry, State, Target, TargetPlace, placed,
@@ -29,21 +30,121 @@ pub(super) const fn compared(spec: &TargetSpec) -> bool {
     spec.sharing.is_some() || spec.total.is_some()
 }
 
-/// Whether `need` of `objects` share a creature type, so that the spell can be cast or the
-/// ability activated.
+/// Whether `need` of `objects` share `quality` (a creature type or a controller), so that the
+/// spell can be cast or the ability activated.
 #[cold]
 #[inline(never)]
 pub(super) fn enough_share<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    quality: Quality,
     objects: Bitboard<L::Slot>,
     need: u64,
 ) -> bool {
     let mut enough = false;
-    each_group(s, t, objects, &[], |group| {
+    each_sharing_group(s, t, quality, objects, std::iter::empty(), |group| {
         enough |= s.count_objects(group) >= need;
     });
     enough
+}
+
+/// Calls `found` with the members of `objects` that share `quality` with every one of `chosen`,
+/// one shared value at a time.
+fn each_sharing_group<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    quality: Quality,
+    objects: Bitboard<L::Slot>,
+    chosen: impl Iterator<Item = ObjectRef<L>>,
+    mut found: impl FnMut(Bitboard<L::Slot>),
+) {
+    match quality {
+        Quality::CreatureType => {
+            let types = types_of(s, t, chosen);
+            each_group(s, t, objects, &types, found);
+        }
+        Quality::Controller => {
+            let controllers = controllers_of(s, chosen);
+            if controllers.is_empty() {
+                for seat in s.players().in_seat_order() {
+                    let group = objects.filter(|slot| s.controller(slot) == seat);
+                    if !group.is_empty() {
+                        found(group);
+                    }
+                }
+            } else if let Some(first) = controllers[0]
+                && controllers.iter().all(|&c| c == Some(first))
+            {
+                let group = objects.filter(|slot| s.controller(slot) == first);
+                if !group.is_empty() {
+                    found(group);
+                }
+            }
+        }
+        Quality::CardType
+        | Quality::PermanentType
+        | Quality::BasicLandType
+        | Quality::Color
+        | Quality::Power
+        | Quality::Name
+        | Quality::CounterKind
+        | Quality::ColorPair
+        | Quality::ManaValue => {
+            unreachable!(
+                "the definition check accepts only CreatureType and Controller for sharing"
+            )
+        }
+    }
+}
+
+/// The controller of each of `targets`, read of a target that has left the battlefield as it
+/// last existed there (see CR 608.2b).
+fn controllers_of<L: Layout>(
+    s: &State<L>,
+    targets: impl Iterator<Item = ObjectRef<L>>,
+) -> Vec<Option<Seat>> {
+    targets
+        .map(|target| {
+            if s.is_current(target) {
+                Some(s.controller(target.slot))
+            } else {
+                s.last_known(target).map(|row| row.derived.controller)
+            }
+        })
+        .collect()
+}
+
+/// Whether every target in `targets` shares `quality` with the rest.
+fn shares_all<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    quality: Quality,
+    targets: impl Iterator<Item = ObjectRef<L>>,
+) -> bool {
+    match quality {
+        Quality::CreatureType => one_in_all(t, &types_of(s, t, targets)),
+        Quality::Controller => {
+            let controllers = controllers_of(s, targets);
+            controllers
+                .first()
+                .copied()
+                .flatten()
+                .is_some_and(|first| controllers.iter().all(|&c| c == Some(first)))
+        }
+        Quality::CardType
+        | Quality::PermanentType
+        | Quality::BasicLandType
+        | Quality::Color
+        | Quality::Power
+        | Quality::Name
+        | Quality::CounterKind
+        | Quality::ColorPair
+        | Quality::ManaValue => {
+            unreachable!(
+                "the definition check accepts only CreatureType and Controller for sharing"
+            )
+        }
+    }
 }
 
 /// Calls `found` with the members of `objects` that have each creature type every one of
@@ -188,14 +289,20 @@ pub(super) fn announce<L: Layout>(
         return;
     };
     let chosen = || (entry.targets.iter().copied()).filter(|target| target.spec() == c.spec);
-    if spec.sharing.is_some() {
-        let types = types_of(s, t, chosen().filter_map(Target::as_object));
+    if let Some(quality) = spec.sharing {
         let mut found = Bitboard::EMPTY;
-        each_group(s, t, set.objects, &types, |group| {
-            if s.count_objects(group) >= left.into() {
-                found |= group;
-            }
-        });
+        each_sharing_group(
+            s,
+            t,
+            quality,
+            set.objects,
+            chosen().filter_map(Target::as_object),
+            |group| {
+                if s.count_objects(group) >= left.into() {
+                    found |= group;
+                }
+            },
+        );
         set.objects = found;
     }
     if let Some((stat, amount)) = spec.total {
@@ -236,13 +343,37 @@ pub(super) fn change<L: Layout>(
             .filter(move |&(other, target)| other != place && target.spec() == own)
             .map(|(_, target)| target)
     };
-    if spec.sharing.is_some() {
-        let types = types_of(s, t, others().filter_map(Target::as_object));
-        set.objects = set.objects.filter(|slot| {
-            let mut all = types.clone();
-            all.push(creature_types(s, t, slot));
-            one_in_all(t, &all)
-        });
+    if let Some(quality) = spec.sharing {
+        match quality {
+            Quality::CreatureType => {
+                let types = types_of(s, t, others().filter_map(Target::as_object));
+                set.objects = set.objects.filter(|slot| {
+                    let mut all = types.clone();
+                    all.push(creature_types(s, t, slot));
+                    one_in_all(t, &all)
+                });
+            }
+            Quality::Controller => {
+                let controllers = controllers_of(s, others().filter_map(Target::as_object));
+                set.objects = set.objects.filter(|slot| {
+                    let seat = s.controller(slot);
+                    controllers.iter().all(|&c| c == Some(seat))
+                });
+            }
+            Quality::CardType
+            | Quality::PermanentType
+            | Quality::BasicLandType
+            | Quality::Color
+            | Quality::Power
+            | Quality::Name
+            | Quality::CounterKind
+            | Quality::ColorPair
+            | Quality::ManaValue => {
+                unreachable!(
+                    "the definition check accepts only CreatureType and Controller for sharing"
+                )
+            }
+        }
     }
     if let Some((stat, amount)) = spec.total {
         let room = room(s, t, entry, (stat, amount), others());
@@ -267,8 +398,9 @@ pub(super) fn still_legal<L: Layout>(
     target: Target<L>,
 ) -> bool {
     let all = || (entry.targets.iter().copied()).filter(|other| other.spec() == target.spec());
-    let shares = spec.sharing.is_none()
-        || one_in_all(t, &types_of(s, t, all().filter_map(Target::as_object)));
+    let shares = spec
+        .sharing
+        .is_none_or(|quality| shares_all(s, t, quality, all().filter_map(Target::as_object)));
     shares
         && spec
             .total
@@ -309,10 +441,16 @@ pub fn targets_together<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Togeth
     let objects = super::target_options(s, t, c).objects;
     let chosen = || (entry.targets.iter().copied()).filter(|target| target.spec() == c.spec);
     Some(Together {
-        sharing: spec.sharing.map(|_| {
-            let types = types_of(s, t, chosen().filter_map(Target::as_object));
+        sharing: spec.sharing.map(|quality| {
             let mut groups = Vec::new();
-            each_group(s, t, objects, &types, |group| groups.push(group));
+            each_sharing_group(
+                s,
+                t,
+                quality,
+                objects,
+                chosen().filter_map(Target::as_object),
+                |group| groups.push(group),
+            );
             groups
         }),
         total: spec.total.map(|total| {

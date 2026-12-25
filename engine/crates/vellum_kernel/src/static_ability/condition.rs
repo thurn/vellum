@@ -283,7 +283,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
         (compared(|n| matches!(n, Counted::Hand)), Inputs::HAND),
         (compared(|n| matches!(n, Counted::Library)), Inputs::LIBRARY),
         (
-            compared(|n| matches!(n, Counted::ExiledWithThisTypes)),
+            compared(|n| matches!(n, Counted::ExiledWithThisTypes | Counted::ExiledWithThis)),
             Inputs::LINKED,
         ),
         (
@@ -332,6 +332,7 @@ pub fn shared(condition: &Condition) -> bool {
                     | Counted::AllCounters
                     | Counted::Others(_)
                     | Counted::ExiledWithThisTypes
+                    | Counted::ExiledWithThis
             )
         })
 }
@@ -539,6 +540,7 @@ fn read_amount<L: Layout>(
             i64::try_from(results.graveyard_types(scope)).expect("card types fit in i64")
         }
         Some(Counted::ExiledWithThisTypes) => i64::from(results.exiled_card_types()),
+        Some(Counted::ExiledWithThis) => i64::from(results.exiled_with_count()),
         Some(Counted::ExiledCards) => wide(s.cards_in_exile()),
         Some(Counted::OwnedInExile(quality)) => wide(results.own_exiled_cards(quality)),
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),

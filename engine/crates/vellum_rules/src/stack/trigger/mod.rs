@@ -597,6 +597,7 @@ pub(super) fn fire_granted<L: Layout>(
             // additional time another effect gives it (see CR 603.2d) triggers it.
             let limited = t.can(Capability::AbilityUsedThisTurn);
             let most = limited.then(|| a.limit().most_triggers()).flatten();
+            let once = limited && a.limit() == crate::card::Limit::Once;
             let again = times::additional(s, t, &of, || times::Caused::by(s, trigger, e));
             if L::Batch::SUPPORTED && t.batches() {
                 let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
@@ -611,6 +612,11 @@ pub(super) fn fire_granted<L: Layout>(
                 let mut rounds = again + 1;
                 if let Some(most) = most {
                     rounds = limits::claim_batch(s, t, &of, most, (&mut batch, rounds))?;
+                    if rounds == 0 {
+                        return Ok(());
+                    }
+                } else if once {
+                    rounds = limits::claim_once_batch(s, &of, (&mut batch, rounds))?;
                     if rounds == 0 {
                         return Ok(());
                     }
@@ -635,6 +641,8 @@ pub(super) fn fire_granted<L: Layout>(
                     && times != 0
                 {
                     times = limits::claim(s, t, &of, most, times)?;
+                } else if once && times != 0 {
+                    times = limits::claim_once(s, &of, times)?;
                 }
                 if let Some(words) = words
                     && times != 0
@@ -720,6 +728,13 @@ fn within_limit<L: Layout>(
             limits::claim_batch(s, t, &pending.of, most, (&mut pending.batch, times))
         } else {
             limits::claim(s, t, &pending.of, most, times)
+        };
+    }
+    if limit == crate::card::Limit::Once {
+        return if L::Batch::SUPPORTED && t.batches() {
+            limits::claim_once_batch(s, &pending.of, (&mut pending.batch, times))
+        } else {
+            limits::claim_once(s, &pending.of, times)
         };
     }
     let refused =

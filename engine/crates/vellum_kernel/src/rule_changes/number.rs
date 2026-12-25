@@ -256,7 +256,11 @@ fn number_for(
         (false, false) if matches!(kind, RuleKind::CantBlock) => {
             if matches!(
                 rule.what,
-                Governed::Block(Objects::Target(_) | Objects::Those)
+                Governed::Block(
+                    Objects::Target(_)
+                        | Objects::Those
+                        | Objects::ExceptThose(Objects::Target(_))
+                )
             ) {
                 Ok(Replaces::NONE)
             } else {

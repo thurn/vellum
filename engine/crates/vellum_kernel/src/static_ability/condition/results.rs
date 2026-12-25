@@ -123,6 +123,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             Counted::Permanents(_)
                 | Counted::Others(_)
                 | Counted::ExiledWithThisTypes
+                | Counted::ExiledWithThis
                 | Counted::Hand
                 | Counted::Library
                 | Counted::GraveyardCards(_)

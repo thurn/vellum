@@ -127,7 +127,11 @@ impl RuleKind {
             // can't block this turn."), and is for "you" or for nobody.
             (
                 Governed::Block(
-                    Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
+                    Objects::This
+                        | Objects::AttachedTo
+                        | Objects::Target(_)
+                        | Objects::Those
+                        | Objects::ExceptThose(Objects::Target(_)),
                 ),
                 When::Never,
             ) => for_controller(RuleKind::CantBlock),

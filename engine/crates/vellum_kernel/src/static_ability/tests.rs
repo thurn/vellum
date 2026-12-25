@@ -595,6 +595,9 @@ fn large_life_and_counters_compare_in_i64() {
         fn exiled_card_types(&self) -> u32 {
             0
         }
+        fn exiled_with_count(&self) -> u32 {
+            0
+        }
         fn count(&self, _: Filter) -> usize {
             0
         }

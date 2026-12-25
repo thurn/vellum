@@ -111,7 +111,7 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
 const fn together(spec: &TargetSpec) -> bool {
     let shares = match spec.sharing {
         None => true,
-        Some(Quality::CreatureType) => {
+        Some(Quality::CreatureType | Quality::Controller) => {
             matches!(spec.kind, TargetKind::Permanent) && spec.count > 1 && !spec.optional
         }
         Some(
@@ -122,7 +122,6 @@ const fn together(spec: &TargetSpec) -> bool {
             | Quality::Power
             | Quality::Name
             | Quality::CounterKind
-            | Quality::Controller
             | Quality::ColorPair
             | Quality::ManaValue,
         ) => false,

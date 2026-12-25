@@ -236,10 +236,23 @@ impl Ctx {
     }
 
     /// What the targets of `spec` must be to each other, after what each must be: "that share a
-    /// creature type", "with total mana value X or less".
+    /// creature type", "controlled by the same opponent", "with total mana value X or less".
     pub(super) fn together(&mut self, noun: &mut Noun, spec: TargetSpec) {
         if let Some(quality) = spec.sharing {
-            noun.suffix(format!("that share a {}", quality.singular()));
+            if quality == Quality::Controller {
+                if let Some(pos) = noun
+                    .suffixes
+                    .iter()
+                    .position(|s| s.text(false) == "an opponent controls")
+                {
+                    noun.suffixes[pos] =
+                        Suffix::Fixed("controlled by the same opponent".to_owned());
+                } else {
+                    noun.suffix("controlled by the same player".to_owned());
+                }
+            } else {
+                noun.suffix(format!("that share a {}", quality.singular()));
+            }
         }
         if let Some((stat, amount)) = spec.total {
             // The number a reflexive ability carries is the X its player just paid.

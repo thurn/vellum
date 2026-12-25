@@ -396,6 +396,11 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         self.s.exiled_card_types(self.t, source)
     }
 
+    fn exiled_with_count(&self) -> u32 {
+        let source = self.s.object_ref(self.s.battlefield()[self.at]);
+        self.s.exiled_with_count(self.t, source)
+    }
+
     fn any(&self, filter: Filter) -> bool {
         filtering::any(self.s, self.t, filter, self.by)
     }

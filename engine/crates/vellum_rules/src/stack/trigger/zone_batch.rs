@@ -264,6 +264,8 @@ fn times_now<L: Layout>(
     if t.can(Capability::AbilityUsedThisTurn) {
         if let Some(most) = a.limit().most_triggers() {
             times = super::limits::claim(s, t, &of, most, times)?;
+        } else if a.limit() == crate::card::Limit::Once {
+            times = super::limits::claim_once(s, &of, times)?;
         } else if a.limit() == crate::card::Limit::DoOnceEachTurn
             && !super::limits::action_not_taken(s, &of)
         {

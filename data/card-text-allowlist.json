@@ -2221,5 +2221,16 @@
       "less"
     ],
     "order": "draw, lose 1, proliferate, treasure, sacrifice, add, lose -> draw, lose 1, proliferate, treasure, lose, sacrifice, add"
+  },
+  "Trial of Agony": {
+    "reason": "wording",
+    "note": "Saying \"two target creatures controlled by the same opponent's controller chooses them\" means the same as \"Choose two target creatures controlled by the same opponent. That player chooses one of those creatures\", because both name the opponent who controls both targeted creatures and have them pick one.",
+    "missing": [
+      "1",
+      "player"
+    ],
+    "extra": [
+      "controller"
+    ]
   }
 }

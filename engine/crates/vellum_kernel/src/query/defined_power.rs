@@ -671,6 +671,22 @@ impl<L: Layout> State<L> {
         types.0.count_ones()
     }
 
+    /// The number of cards exiled with `source` (see
+    /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
+    /// refers only to cards in the exile zone that were put there as a result of an
+    /// instruction to exile them in the first ability." A token is not a card.
+    #[cold]
+    #[inline(never)]
+    pub fn exiled_with_count(&self, t: &GameTable, source: ObjectRef<L>) -> u32 {
+        let mut count = 0u32;
+        for slot in self.exiled_with(t, source).iter() {
+            if !self.object(slot).is_token() {
+                count = count.saturating_add(1);
+            }
+        }
+        count
+    }
+
     /// The total power of the cards exiled with `source` (see [CR 702.167c]): "An ability of a
     /// permanent may refer to the exiled cards used to craft it." Each has the power it has in
     /// exile, where its characteristic-defining ability applies (see [CR 604.3]):

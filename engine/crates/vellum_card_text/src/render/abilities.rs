@@ -175,6 +175,9 @@ fn say_trigger_limits(ability: &Ability, clauses: &mut Vec<String>) {
     if ability.is_once_each_turn() {
         clauses.push("This ability triggers only once each turn".to_owned());
     }
+    if ability.limit() == crate::Limit::Once {
+        clauses.push("This ability triggers only once".to_owned());
+    }
     if ability.limit() == crate::Limit::TwiceEachTurn {
         clauses.push("This ability triggers only twice each turn".to_owned());
     }

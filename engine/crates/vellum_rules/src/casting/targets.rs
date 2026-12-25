@@ -235,9 +235,9 @@ pub(super) fn enough_candidates<L: Layout>(
     source: Option<ObjectRef<L>>,
     words: &dyn Fn() -> Words,
 ) -> bool {
-    if spec.sharing.is_some() {
+    if let Some(quality) = spec.sharing {
         let set = candidates_through(s, t, spec, you, itself, x, source, words());
-        return together::enough_share(s, t, set.objects, spec.required().into());
+        return together::enough_share(s, t, quality, set.objects, spec.required().into());
     }
     if spec.different == Some(vellum_card::Quality::Controller) {
         let set = candidates_through(s, t, spec, you, itself, x, source, words());
