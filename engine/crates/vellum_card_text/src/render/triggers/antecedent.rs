@@ -83,7 +83,8 @@ pub(in crate::render) fn names_itself_again(
                 ..
             }
             | TriggerEvent::Attacks
-            | TriggerEvent::Enters,
+            | TriggerEvent::Enters
+            | TriggerEvent::ManaAbilityResolves,
             Effect::AddCounters {
                 objects: Objects::This,
                 count: Amount::Fixed(_) | Amount::Carried | Amount::ThatMany | Amount::X,

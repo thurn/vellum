@@ -28,6 +28,7 @@ use crate::state::{
 use crate::table::Capability;
 
 mod choices;
+mod dealing;
 mod instructions;
 
 use instructions::at_once;
@@ -564,7 +565,10 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
                 agreed.insert(player);
             }
         }
-        self.each_of(first, agreed, effect)
+        let held = self.hold_event(effect);
+        let done = self.each_of(first, agreed, effect);
+        self.release_event(held);
+        done
     }
 
     /// The player who begins the turns of an [`Effect::ForEachPlayer`].

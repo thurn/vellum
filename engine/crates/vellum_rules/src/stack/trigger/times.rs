@@ -80,6 +80,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::UntappedInStep { .. }
         | MatchedEvent::Untapped { .. }
         | MatchedEvent::LifeLost { .. }
+        | MatchedEvent::LifeLostExactly { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPut { .. }
         | MatchedEvent::CountersGotten { .. }
@@ -88,6 +89,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::RingTempted { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::TappedForMana { .. }
+        | MatchedEvent::ManaAbilityResolved { .. }
         | MatchedEvent::ControlChanged { .. }
         | MatchedEvent::BecomesAttached { .. }
         | MatchedEvent::DealtTotal { .. } => 1,
@@ -574,6 +576,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::ExcessDamage { .. }
         | MatchedEvent::UntappedInStep { .. }
         | MatchedEvent::LifeLost { .. }
+        | MatchedEvent::LifeLostExactly { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPut { .. }
         | MatchedEvent::CountersGotten { .. }
@@ -581,7 +584,8 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Crime { .. }
         | MatchedEvent::RingTempted { .. }
         | MatchedEvent::Acted { .. }
-        | MatchedEvent::TappedForMana { .. } => ms.saturating_mul(base),
+        | MatchedEvent::TappedForMana { .. }
+        | MatchedEvent::ManaAbilityResolved { .. } => ms.saturating_mul(base),
         // Counted in full, which `times` would cut at 255: one trigger for each event, in one
         // batch however many copies a storm or "copy it N times" made.
         MatchedEvent::LifeGained { events: n, .. } | MatchedEvent::Copied { copies: n, .. } => {

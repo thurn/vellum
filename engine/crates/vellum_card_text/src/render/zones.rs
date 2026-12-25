@@ -8,7 +8,7 @@ use super::words::{number, ordinal, plural, with_article, zone_name};
 use super::{Ctx, EachObject};
 use crate::Types;
 use crate::effect::{
-    Amount, Attacking, Effect, ExileMatch, LibraryPosition, Objects, Players, PutOnto,
+    Amount, Attacking, Defenders, Effect, ExileMatch, LibraryPosition, Objects, Players, PutOnto,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -490,8 +490,13 @@ impl Ctx {
         let several = prompt.most > 1;
         self.may = !several;
         // "If that card is an enchantment card, it enters tapped and attacking."
+        // The controller chooses what it attacks, which goes unsaid (Arni Metalbrow).
+        let attacks_any = attacking == Some(Attacking::Players(Defenders::EachOpponent))
+            && attacking_if.is_none()
+            && tapped;
         let conditional = match (attacking, attacking_if) {
             (None | Some(Attacking::ThatPlayer), None) => None,
+            _ if attacks_any => None,
             (Some(_), Some(&filter)) if tapped => Some(filter),
             _ => return None,
         };
@@ -501,6 +506,8 @@ impl Ctx {
                 return None;
             }
             " tapped and attacking that opponent"
+        } else if attacks_any {
+            " tapped and attacking"
         } else if tapped && conditional.is_none() {
             " tapped"
         } else {

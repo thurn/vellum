@@ -3879,5 +3879,23 @@
     "card": "What Must Be Done",
     "scenario": "generated 6: cast from hand with exclusive partners",
     "gap": "XMage asks for one more choice when the returned card is Summon: Choco/Mog, a Saga creature that enters with a lore counter and two +1/+1 counters, most likely the order of the two counter effects (CR 616.1), which does not change the result and Vellum does not ask. The exporter has no answer to it. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tyvar the Bellicose",
+    "scenario": "a creature gets a counter for each mana it produced",
+    "gap": "The Forge harness resolves a mana ability activated at priority with playNoStack, which does not go through Forge's MagicStack.add, so Forge never fires the abilities that trigger on a mana ability resolving, and Tyvar's granted ability does not trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tyvar the Bellicose",
+    "scenario": "a creature whose mana pays for a spell gets its counter before the spell",
+    "gap": "The Forge harness makes the recorded mana with playNoStack, which does not go through Forge's MagicStack.add, so Forge never fires the abilities that trigger on a mana ability resolving, and Tyvar's granted ability does not trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tyvar the Bellicose",
+    "scenario": "a creature whose mana pays for a spell gets its counter before the spell",
+    "gap": "The XMage script taps the Elves for mana at priority before it casts the spell, so Tyvar's granted ability is on the stack by then and XMage does not let a creature spell be cast. The exporter only pays during the cast for abilities that trigger on a permanent being tapped for mana."
   }
 ]

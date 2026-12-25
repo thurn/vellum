@@ -375,7 +375,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         } => vec![Recipe::DamageCreature],
         TriggerEvent::GainsLife => on(event, Recipe::GainLifeBeside),
         // The opponent is dealt damage by a spell, which makes them lose that much life.
-        TriggerEvent::LosesLife if players(event.whose).contains(&P1) => {
+        TriggerEvent::LosesLife | TriggerEvent::LosesExactLife(_)
+            if players(event.whose).contains(&P1) =>
+        {
             vec![Recipe::DamagePlayer]
         }
         // These trigger as an instruction runs, which the recipes of its ability reach: a
@@ -390,6 +392,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // permanent, and none attaches an object to another's permanent. A player who loses the game leaves it only in a game of three or more,
         // which no recipe plays.
         TriggerEvent::LosesLife
+        | TriggerEvent::LosesExactLife(_)
         // Counters are got as another object's instruction runs, which no recipe arranges.
         | TriggerEvent::GetsCounters(_)
         | TriggerEvent::PlayerLoses
@@ -422,6 +425,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Cycles
         | TriggerEvent::Taps
         | TriggerEvent::TappedForMana
+        | TriggerEvent::ManaAbilityResolves
+        // An effect puts the permanent onto the battlefield attacking, which no recipe does.
+        | TriggerEvent::EntersAttacking
         | TriggerEvent::FinalSagaChapterResolves => Vec::new(),
         // A door is unlocked as its half is cast, and by the special action, which the walk
         // from each place of a Room with a locked door takes.

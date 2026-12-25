@@ -38,6 +38,7 @@ mod priority;
 mod production;
 mod raised;
 mod remembered;
+mod resolved;
 mod reveal;
 pub(crate) use approximate::assumed_payable;
 pub(crate) use remembered::{

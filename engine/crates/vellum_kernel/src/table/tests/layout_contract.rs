@@ -114,6 +114,8 @@ fn numbers() {
         (EventKind::ExiledToCraft, 51),
         (EventKind::FinalSagaChapter, 52),
         (EventKind::PhasesIn, 53),
+        (EventKind::LifeLostExactly, 54),
+        (EventKind::ManaAbilityResolved, 55),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");

@@ -87,7 +87,13 @@ impl Ctx {
             // "Return up to one target creature you control with lesser mana value": than what the
             // ability triggered on.
             StatValue::Amount(crate::Amount::ManaValue(crate::Objects::TriggeredOn))
-                if cmp == Comparison::LessThan =>
+                if cmp == Comparison::LessThan
+                    && !self.trigger.is_some_and(|trigger| {
+                        matches!(
+                            trigger.event,
+                            crate::TriggerEvent::Attacks | crate::TriggerEvent::EntersAttacking
+                        )
+                    }) =>
             {
                 noun.suffix(format!("with lesser {name}"));
                 return;

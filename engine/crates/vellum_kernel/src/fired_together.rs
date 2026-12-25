@@ -38,6 +38,9 @@ pub struct FiredTogether<L: Layout> {
     /// Whether the event goes on through the instructions carried out now, as each player's part
     /// of one simultaneous action does. Never set between decisions.
     held: bool,
+    /// Whether several sources are dealing damage at the same time, so that what a player loses
+    /// to each is no event of its own ([`State::set_losses_summed`]). Never set between decisions.
+    summed: bool,
 }
 
 impl Copy for FiredTogether<Small> {}
@@ -54,8 +57,9 @@ impl<L: Layout> Hash for FiredTogether<L> {
 
 impl<L: Layout> FiredTogether<L> {
     /// The kinds of event whose abilities the store keeps.
-    pub const KINDS: Listens =
-        Listens::event(EventKind::TappedTogether).union(Listens::event(EventKind::ExcessDamage));
+    pub const KINDS: Listens = Listens::event(EventKind::TappedTogether)
+        .union(Listens::event(EventKind::ExcessDamage))
+        .union(Listens::event(EventKind::LifeLostExactly));
 
     pub(crate) fn fits<M: Layout>(&self) -> Result<(), Misfit> {
         room(
@@ -83,6 +87,7 @@ impl<L: Layout> Relayout for FiredTogether<L> {
             rows: queue(self.rows.as_slice(), Relayout::relayout),
             taps: self.taps,
             held: self.held,
+            summed: self.summed,
         }
     }
 }
@@ -125,6 +130,24 @@ impl<L: Layout> State<L> {
     /// returns what was set before.
     pub fn hold_event(&mut self, held: bool) -> bool {
         std::mem::replace(&mut self.fired_together.held, held)
+    }
+
+    /// Whether the event in progress goes on through the instructions carried out now
+    /// ([`State::hold_event`]).
+    pub fn holds_event(&self) -> bool {
+        self.fired_together.held
+    }
+
+    /// Whether the life each player loses now is part of a total that is matched once all of it
+    /// is lost ([`State::set_losses_summed`]).
+    pub fn losses_summed(&self) -> bool {
+        self.fired_together.summed
+    }
+
+    /// Says whether the life each player loses from here on is part of one total, as what several
+    /// sources deal at the same time is.
+    pub fn set_losses_summed(&mut self, summed: bool) {
+        self.fired_together.summed = summed;
     }
 
     /// Whether the permanent being tapped becomes tapped together with others.

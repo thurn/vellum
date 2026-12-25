@@ -56,6 +56,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::Untapped
             | EventKind::LifeGained
             | EventKind::LifeLost
+            | EventKind::LifeLostExactly
             | EventKind::PlayerLost
             | EventKind::CountersPut
             | EventKind::Crime
@@ -73,6 +74,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::DealtTotal
             | EventKind::DiscardBatch
             | EventKind::TappedForMana
+            | EventKind::ManaAbilityResolved
             | EventKind::ControlChanged
             | EventKind::BecomesAttached
             | EventKind::TappedTogether

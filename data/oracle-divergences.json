@@ -2007,5 +2007,12 @@
     "scenario": "generated 43: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "Restless Cottage says it is still a land, so a creature type it already had stays beside Horror. XMage replaces it with Horror."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Arni Metalbrow",
+    "scenario": "a creature put onto the battlefield attacking triggers it again",
+    "cr": "CR 508.4 (https://yawgatog.com/resources/magic-rules/#R5084): \"If a creature is put onto the battlefield attacking, its controller chooses which defending player, planeswalker a defending player controls, or battle a defending player protects it's attacking as it enters the battlefield (unless the effect that put it onto the battlefield specifies what it's attacking). Similarly, if an effect states that a creature is attacking, its controller chooses which defending player, planeswalker a defending player controls, or battle a defending player protects it's attacking (unless the effect has already specified). Such creatures are 'attacking' but, for the purposes of trigger events and effects, they never 'attacked.' They remain attacking creatures until they're removed from combat or the combat phase ends, whichever comes first.\"",
+    "reason": "XMage puts the creature card onto the battlefield and makes it an attacking creature only afterwards, so it does not enter attacking, and Arni's ability does not trigger again as its ruling of 2023-05-12 says it does."
   }
 ]

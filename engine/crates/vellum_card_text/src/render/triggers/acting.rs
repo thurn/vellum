@@ -83,6 +83,7 @@ impl Ctx {
                         | TriggerEvent::BecomesAttached { .. }
                         | TriggerEvent::Transforms
                         | TriggerEvent::EntersOrTransformsInto
+                        | TriggerEvent::EntersAttacking
                         | TriggerEvent::Acts(_)
                 ) {
                     "whenever"

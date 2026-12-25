@@ -119,6 +119,22 @@ impl Trigger {
         Trigger::of(TriggerEvent::LosesLife, Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever one or more opponents each lose exactly `n` life"
+    /// ([`TriggerEvent::LosesExactLife`]): Ob Nixilis, Captive Kingpin's.
+    pub const fn opponents_lose_exact_life(n: u8) -> Trigger {
+        assert!(n > 0, "losing 0 life is no event");
+        Trigger::of(TriggerEvent::LosesExactLife(n), Subject::A(Filter::Any))
+            .whose(Players::EachOpponent)
+    }
+
+    /// "Whenever [subject] enters attacking" ([`TriggerEvent::EntersAttacking`]). Beside
+    /// [`Trigger::of`] [`TriggerEvent::Attacks`] with the same subject and effect, and
+    /// [`crate::Ability::in_paragraph_before`], it is "attacks or enters attacking", as on Arni
+    /// Metalbrow.
+    pub const fn enters_attacking(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::EntersAttacking, subject)
+    }
+
     /// "When [whose] loses the game" ([`TriggerEvent::PlayerLoses`]).
     pub const fn player_loses(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::PlayerLoses, Subject::A(Filter::Any)).whose(whose)

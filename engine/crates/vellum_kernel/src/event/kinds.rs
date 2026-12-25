@@ -223,6 +223,15 @@ vellum_card::bit_kinds! {
         /// A permanent phasing in ([`crate::event::MatchedEvent::PhasesIn`]), raised only in a game
         /// whose cards listen to it.
         PhasesIn = 53,
+        /// Players losing life together, for an ability that asks who lost exactly so much: matched
+        /// as each player does ([`crate::event::MatchedEvent::LifeLostExactly`]), once for each
+        /// ability ([`crate::fired_together`]).
+        LifeLostExactly = 54,
+        /// A mana ability of a permanent resolving, whether it was activated or triggered: no
+        /// [`crate::event::Event`] says it, so the mana rules match it
+        /// ([`crate::event::MatchedEvent::ManaAbilityResolved`]), only in a game whose cards
+        /// listen to it.
+        ManaAbilityResolved = 55,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;
@@ -259,9 +268,14 @@ impl Listens {
             | EventKind::Untapped.bit()
             | EventKind::LifeGained.bit()
             | EventKind::LifeLost.bit()
+            | EventKind::LifeLostExactly.bit()
             | EventKind::CountersPut.bit()
             | EventKind::PlayerCounters.bit(),
     );
+
+    /// The kinds matched when a player loses life.
+    pub const LIFE_LOST: Listens =
+        Listens(EventKind::LifeLost.bit() | EventKind::LifeLostExactly.bit());
 
     /// The mask of one kind of event.
     #[inline]

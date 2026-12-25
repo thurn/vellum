@@ -13,7 +13,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::{EventKind, MatchedEvent, Reason};
+use crate::replacement::event::{self, EventKind, Listens, MatchedEvent, Reason};
 use crate::state::{Count, RuleKind, State, TurnFlag, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones;
@@ -155,7 +155,29 @@ pub(crate) fn pay<L: Layout>(
     {
         return exile_as_payment(game, player, amount);
     }
-    lose(game, player, amount)
+    lose_alone(game, player, amount)
+}
+
+/// [`lose`] for a payment, which is an event of its own whatever else happens as the cost is paid
+/// or the instruction is carried out, unless each player pays at the same time (see CR 101.4).
+#[inline]
+pub(crate) fn lose_alone<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+) -> Result<(), Full> {
+    let alone = game
+        .table
+        .listens_anywhere()
+        .hears(EventKind::LifeLostExactly)
+        && !game.state.holds_event();
+    if !alone {
+        return lose(game, player, amount);
+    }
+    let outer = event::interrupt(game.state, game.table);
+    lose(game, player, amount)?;
+    event::resume(game.state, outer);
+    Ok(())
 }
 
 /// Whether `player` exiles `amount` cards from the top of their library rather than paying that
@@ -231,7 +253,7 @@ pub(crate) fn lost_to_damage<L: Layout>(
     combat: bool,
 ) -> Result<bool, Full> {
     note_life_lost_cold(s, t, player, amount.to_i64())?;
-    Ok(!combat && !amount.is_zero() && t.listens_anywhere().hears(EventKind::LifeLost))
+    Ok(!combat && !amount.is_zero() && t.listens_anywhere().intersects(Listens::LIFE_LOST))
 }
 
 /// Matches the "whenever a player loses life" triggers for `player` losing `amount` life to

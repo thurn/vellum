@@ -3,7 +3,8 @@
 //! Permanents becoming tapped ([`crate::card::TriggerEvent::BecomesTapped`] with `batched`) and
 //! creatures being dealt excess noncombat damage
 //! ([`crate::card::TriggerEvent::DealtExcessNoncombatDamage`]) are matched as each one is, and an
-//! ability that already triggered on the event is passed over ([`match_once`]).
+//! ability that already triggered on the event is passed over ([`match_once`]). So are players
+//! who each lose exactly so much life ([`crate::card::TriggerEvent::LosesExactLife`]).
 //!
 //! Batched discard triggers ([`crate::card::TriggerEvent::Discards`] with `batched`):
 //! "Whenever you discard one or more cards". Raised once per discarding player per
@@ -62,6 +63,24 @@ pub(super) fn tapped_together<L: Layout>(
     } else {
         match_kind(s, t, &e)
     }
+}
+
+/// Matches `player` losing `amount` life against the abilities that trigger when "one or more"
+/// players each lose exactly so much, as part of the event in progress. While several sources
+/// deal damage at once, what each takes is part of a total that is matched after all of it
+/// ([`State::set_losses_summed`]).
+#[cold]
+#[inline(never)]
+pub(super) fn lost_together<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: L::Life,
+) -> Result<(), Full> {
+    if s.losses_summed() {
+        return Ok(());
+    }
+    match_once(s, t, &MatchedEvent::LifeLostExactly { player, amount })
 }
 
 /// Matches the creature `object`, just dealt `amount` excess noncombat damage, against the

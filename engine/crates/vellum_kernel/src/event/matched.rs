@@ -180,6 +180,12 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         amount: L::Life,
     },
+    /// `player` lost `amount` life in all in the event in progress, in which others may have lost
+    /// some too: only from the rules, for an ability that asks who lost exactly so much.
+    LifeLostExactly {
+        player: Seat,
+        amount: L::Life,
+    },
     /// `player` lost the game and is about to leave it (see CR 800.4a): only from the rules.
     PlayerLost {
         player: Seat,
@@ -252,6 +258,12 @@ pub enum MatchedEvent<L: Layout> {
     TappedForMana {
         object: ObjectRef<L>,
         player: Seat,
+    },
+    /// A mana ability of `object`, a permanent, resolved and produced `amount` mana: raised
+    /// directly by the mana rules behind [`EventKind::ManaAbilityResolved`].
+    ManaAbilityResolved {
+        object: ObjectRef<L>,
+        amount: L::Count,
     },
     /// `object`, a permanent, came under the control of `to`, having been under that of `from`
     /// (see CR 613.1b): raised by the rules behind [`EventKind::ControlChanged`], from the
@@ -345,6 +357,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Untapped { .. } => EventKind::Untapped,
             Self::LifeGained { .. } => EventKind::LifeGained,
             Self::LifeLost { .. } => EventKind::LifeLost,
+            Self::LifeLostExactly { .. } => EventKind::LifeLostExactly,
             Self::PlayerLost { .. } => EventKind::PlayerLost,
             Self::CountersPut { .. } => EventKind::CountersPut,
             Self::CountersGotten { .. } => EventKind::PlayerCounters,
@@ -354,6 +367,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Copied { .. } => EventKind::SpellCopied,
             Self::Acted { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
+            Self::ManaAbilityResolved { .. } => EventKind::ManaAbilityResolved,
             Self::Played { .. } => EventKind::Played,
             Self::ControlChanged { .. } => EventKind::ControlChanged,
             Self::DealtTotal { .. } => EventKind::DealtTotal,

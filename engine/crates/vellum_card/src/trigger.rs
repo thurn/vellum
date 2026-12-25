@@ -147,6 +147,15 @@ pub enum TriggerEvent {
     /// event or game state matches a triggered ability's trigger event, that ability
     /// automatically triggers."
     EntersUntapped,
+    /// "Whenever [subject] enters attacking" ([`Trigger::enters_attacking`]): a permanent is put
+    /// onto the battlefield attacking. It was never declared as an attacker, so "whenever
+    /// [subject] attacks" does not trigger on it ([CR 508.4]): "Such creatures are "attacking"
+    /// but, for the purposes of trigger events and effects, they never "attacked."" One that an
+    /// effect would have enter attacking but that attacks nothing (see CR 508.4a) enters without
+    /// attacking. The object is the permanent. Arni Metalbrow's.
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    EntersAttacking,
     /// "When [subject] dies": a leaves-the-battlefield ability, which looks back in time
     /// ([CR 603.10a](https://yawgatog.com/resources/magic-rules/#R60310a)).
     Dies,
@@ -633,6 +642,19 @@ pub enum TriggerEvent {
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     LosesLife,
+    /// "Whenever one or more [whose] each lose exactly N life"
+    /// ([`Trigger::opponents_lose_exact_life`]): once for each event in which any of the players
+    /// lost exactly this much life in all, however many of them did ([CR 603.2c]): "An ability
+    /// triggers only once each time its trigger event occurs." What a player loses to several
+    /// sources that deal damage at the same time is one total ([CR 510.2]): "all combat damage
+    /// that's been assigned is dealt simultaneously." A player who loses another amount in the
+    /// same event neither triggers it nor stops it. N is 1 or more, since losing 0
+    /// life is no event. No subject, and the trigger names no player, because it is about all of
+    /// them together. Ob Nixilis, Captive Kingpin's.
+    ///
+    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    LosesExactLife(u8),
     /// "When [whose] loses the game" ([CR 104.3]): a player has lost and is about to leave the
     /// game ([CR 104.3a], [CR 800.4a]). It triggers as that player leaves, so it does something
     /// only while two other players or more remain ([CR 104.2a]): "A player still in the game wins
@@ -722,6 +744,18 @@ pub enum TriggerEvent {
     /// produces mana (Manabarbs, Burning Earth, Zhur-Taa Druid). The player is the activator,
     /// and the object is the permanent tapped for mana.
     TappedForMana,
+    /// "Whenever a mana ability of [subject] resolves" ([`Trigger::mana_ability_resolves`]): an
+    /// activated mana ability of the permanent, with {T} in its cost or not ([CR 605.3b]), or a
+    /// triggered one ([CR 605.4a]): "it resolves immediately after the mana ability that triggered
+    /// it, without waiting for priority." An ability that makes no mana still resolves. The
+    /// trigger is no mana ability itself, because it adds none (see CR 605.1b), so it uses the
+    /// stack. The object is the permanent and the amount how much mana its ability produced
+    /// ([`crate::Amount::Carried`]), after any effect that multiplies it, and without what the
+    /// mana abilities of other permanents added. Tyvar the Bellicose's.
+    ///
+    /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
+    /// [CR 605.4a]: https://yawgatog.com/resources/magic-rules/#R6054a
+    ManaAbilityResolves,
     /// "Whenever [whose] gains control of [subject] from [from]"
     /// ([`Trigger::control_changes`]): a permanent comes under the control of another of the
     /// game's players than before, however that came about. The players are who gained control

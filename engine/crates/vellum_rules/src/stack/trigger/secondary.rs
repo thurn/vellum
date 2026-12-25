@@ -4,6 +4,8 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
+use vellum_kernel::Number as _;
+
 use super::match_kind;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -28,6 +30,11 @@ pub(super) fn secondary<L: Layout>(
     {
         super::batches::tapped_together(s, t, object)?;
     }
+    if let &Event::LifeLoss { player, amount } = e
+        && t.listens_anywhere().hears(EventKind::LifeLostExactly)
+    {
+        super::batches::lost_together(s, t, player, amount)?;
+    }
     if let Some(m) = e.matched_secondary()
         && t.listens_anywhere().hears(m.kind())
     {
@@ -50,5 +57,26 @@ pub(crate) fn life_lost<L: Layout>(
     player: Seat,
     amount: L::Life,
 ) -> Result<(), Full> {
-    match_kind(s, t, &MatchedEvent::LifeLost { player, amount })
+    if t.listens_anywhere().hears(EventKind::LifeLost) {
+        match_kind(s, t, &MatchedEvent::LifeLost { player, amount })?;
+    }
+    if t.listens_anywhere().hears(EventKind::LifeLostExactly) {
+        super::batches::lost_together(s, t, player, amount)?;
+    }
+    Ok(())
+}
+
+/// Matches what `player` lost in all to the damage that several sources dealt at once, which the
+/// "whenever a player loses life" triggers saw source by source, against the abilities that ask
+/// who lost exactly so much.
+#[cold]
+#[inline(never)]
+pub(crate) fn life_lost_in_all<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: i64,
+) -> Result<(), Full> {
+    let amount = L::Life::try_from_i64(amount).ok_or(Full::here())?;
+    super::batches::lost_together(s, t, player, amount)
 }

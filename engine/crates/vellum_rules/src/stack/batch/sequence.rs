@@ -93,7 +93,9 @@ pub(super) fn resolve_sequence<L: Layout>(
                 evaluated.push(LinearStep::GainLife { players, amount: a });
             }
             Effect::LoseLife { player, amount } => {
-                if !amount_is_invariant(&amount) {
+                if !amount_is_invariant(&amount)
+                    || t.listens_anywhere().hears(EventKind::LifeLostExactly)
+                {
                     return Ok(BatchOutcome::PeelOne);
                 }
                 let (players, a) = with_run(s, t, sink, entry, ability, legal, |run| {

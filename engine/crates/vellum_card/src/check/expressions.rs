@@ -186,6 +186,8 @@ impl Scope<'_> {
                             | TriggerEvent::IsDealtDamageAtLeast(_)
                             | TriggerEvent::GainsLife
                             | TriggerEvent::LosesLife
+                            // How much mana the permanent produced.
+                            | TriggerEvent::ManaAbilityResolves
                             // The number of counters the player got.
                             | TriggerEvent::GetsCounters(_)
                             // "Whenever you attack with ...", whose amount is the number

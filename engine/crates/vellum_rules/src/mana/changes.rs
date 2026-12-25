@@ -27,6 +27,7 @@ mod added;
 pub(in crate::mana) use added::{ANY_COLOR_KINDS, add_extra, append_extra_mana, ask_any_color};
 
 use super::KINDS;
+use super::resolved::Addition;
 
 /// Maximum mana amount or multiplier tracked in [`MatchingChanges`], matching `Large::ManaSupply`'s
 /// `i64::MAX` cap.
@@ -555,6 +556,41 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
             }));
     }
     Ok(out)
+}
+
+/// The triggered mana abilities of permanents ([`ManaChange::Adds`]) that tapping `slot` for mana
+/// makes trigger, for the abilities that trigger as one of them resolves. An effect that adds mana
+/// with no permanent as its source, as High Tide's does, is not among them.
+#[cold]
+#[inline(never)]
+pub(super) fn additions<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Vec<Addition<L>> {
+    if !(t.can(Capability::ManaChanges) && s.has_mana_changes()) {
+        return Vec::new();
+    }
+    let controller = s.controller(slot);
+    active(s, t)
+        .filter(|change| change.matches_source(s, t, slot, controller))
+        .filter_map(|change| {
+            let ManaChange::Adds {
+                added, produced, ..
+            } = *change.change
+            else {
+                return None;
+            };
+            let source = change.source?;
+            let amount = match added {
+                Added::Of(mana) => u64::from(mana.amount),
+                Added::TypeProduced => 1,
+                Added::AnyColor(n) => u64::from(n),
+                Added::ChosenColor => u64::from(super::chosen_color(s, source).is_some()),
+            };
+            Some(Addition {
+                source: s.object_ref(source),
+                amount,
+                produced,
+            })
+        })
+        .collect()
 }
 
 /// The kinds of mana `slot`'s intrinsic or simple tap-for-mana abilities make when live mana

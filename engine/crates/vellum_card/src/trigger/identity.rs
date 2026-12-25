@@ -98,6 +98,9 @@ impl PartialEq for TriggerEvent {
             }
             TriggerEvent::Acts(a) => matches!(other, TriggerEvent::Acts(b) if a == b),
             TriggerEvent::Expends(a) => matches!(other, TriggerEvent::Expends(b) if a == b),
+            TriggerEvent::LosesExactLife(a) => {
+                matches!(other, TriggerEvent::LosesExactLife(b) if a == b)
+            }
             TriggerEvent::IsDealtDamageAtLeast(a) => {
                 matches!(other, TriggerEvent::IsDealtDamageAtLeast(b) if a == b)
             }
@@ -108,6 +111,7 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
             | TriggerEvent::EntersUntapped
+            | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
@@ -154,7 +158,8 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::FullyUnlocksRoom
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::Cycles
-            | TriggerEvent::TappedForMana => {
+            | TriggerEvent::TappedForMana
+            | TriggerEvent::ManaAbilityResolves => {
                 std::mem::discriminant(self) == std::mem::discriminant(other)
             }
         }
@@ -208,11 +213,14 @@ impl std::hash::Hash for TriggerEvent {
             }
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => kind.hash(h),
             TriggerEvent::Acts(acts) => acts.hash(h),
-            TriggerEvent::Expends(n) | TriggerEvent::IsDealtDamageAtLeast(n) => n.hash(h),
+            TriggerEvent::Expends(n)
+            | TriggerEvent::IsDealtDamageAtLeast(n)
+            | TriggerEvent::LosesExactLife(n) => n.hash(h),
             TriggerEvent::IsDealtDamage { to, combat } => (to, combat).hash(h),
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
             | TriggerEvent::EntersUntapped
+            | TriggerEvent::EntersAttacking
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
@@ -260,6 +268,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::Cycles
             | TriggerEvent::TappedForMana
+            | TriggerEvent::ManaAbilityResolves
             | TriggerEvent::State(_) => {}
         }
     }
