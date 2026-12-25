@@ -112,6 +112,9 @@ pub struct Exiled {
     /// ([CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<u16>,
+    /// It returns to its owner's hand then, which it was exiled from, and not to the battlefield.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub to_hand: bool,
 }
 
 /// A permanent.
@@ -548,6 +551,10 @@ impl Checkpoint {
                 if let Some(i) = x.until {
                     let until = Memo::ExiledUntil(Link::to(s.object_ref(permanent(i)?)));
                     s.board().remember(slot, until).map_err(full)?;
+                    if x.to_hand {
+                        let mark = Memo::Marks(ObjectMarks::RETURNS_TO_HAND);
+                        s.board().remember(slot, mark).map_err(full)?;
+                    }
                 }
             }
         }
@@ -690,6 +697,7 @@ fn side<L: Layout>(
             card: name(t, s, slot),
             with: memos.exiled_with().and_then(place),
             until: memos.exiled_until().and_then(place),
+            to_hand: s.marks(slot).contains(ObjectMarks::RETURNS_TO_HAND),
         }
     });
     // A library's top is its last slot.

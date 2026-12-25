@@ -140,6 +140,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::CounterAny
         | Governed::PreventDamage { .. }
@@ -164,6 +165,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromGraveyard { .. }
+        | Governed::CastOnceFromGraveyard { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
         | Governed::PlayFromExile { .. }

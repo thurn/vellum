@@ -9,17 +9,25 @@
 //! uses none of these.
 //!
 //! A rule change may also let a player cast such spells as often as they can pay
-//! ([`Governed::CastFromGraveyard`]), for life beside their other costs or for nothing more. A
+//! ([`vellum_card::Governed::CastFromGraveyard`]), for life beside their other costs or for nothing more. A
 //! spell cast under one keeps [`CostChange::FromGraveyard`] while it is on the stack, which says
 //! the life it costs and the counter its permanent enters with. One that asks for a cost paid with
 //! objects makes a way of casting of its own ([`vellum_card::GraveyardGrant`]), so the parts are paid as those
 //! of any other casting option are.
 //!
+//! "You may cast a creature spell from your graveyard this turn." is such a rule change for one
+//! spell ([`vellum_card::Governed::CastOnceFromGraveyard`]). Each effect that says it is an entry of the Effects
+//! store, and the cast ends one of them ([`use_permission`]). What it says of the spell besides its
+//! counter starts on the spell as it is cast and goes on with the permanent it becomes.
+//!
 //! Another permission is for a land and a spell of each permanent type each turn ([`each_type`]).
 //!
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
-use vellum_card::{Castings, CostPart, CounterKind, Face, FaceIx, Governed, Words};
+use vellum_card::{
+    Castings, CostPart, CounterKind, Face, FaceIx, GraveyardCasts, Modification, Words,
+};
+use vellum_kernel::effects::{LayerChange, Resolved};
 use vellum_kernel::reference::Spell;
 
 use crate::continuous::rule_change;
@@ -66,8 +74,9 @@ pub(super) fn permitter<L: Layout>(
 }
 
 /// The rule change in force for `player` that lets them cast `face` from their graveyard with `x`
-/// as the value of X ([`Governed::CastFromGraveyard`]), if one does: the one that asks for the
-/// least life beside the spell's other costs, which it is returned with.
+/// as the value of X ([`vellum_card::Governed::graveyard_casts`]), if one does: the one that asks for the
+/// least life beside the spell's other costs, which it is returned with, and among those one that
+/// the cast doesn't use up.
 #[cold]
 #[inline(never)]
 pub(super) fn rule<L: Layout>(
@@ -84,7 +93,7 @@ pub(super) fn rule<L: Layout>(
         .iter()
         .filter(|&id| t.rule(id).what.graveyard_grant().is_none() && accepts(t, id, face, x))
         .map(|id| (id, life_of(t, id)))
-        .min_by_key(|&(_, life)| life)
+        .min_by_key(|&(id, life)| (life, terms(t, id).once))
 }
 
 /// Whether a rule change in force lets `player` cast spells from their graveyard for a cost paid
@@ -100,21 +109,20 @@ pub(super) fn paid_with_objects<L: Layout>(s: &State<L>, t: &GameTable, player: 
             .any(|id| t.rule(id).what.graveyard_grant().is_some())
 }
 
-/// Whether the rule change `id`, a [`Governed::CastFromGraveyard`], lets `face` be cast with `x`
-/// as the value of X.
+/// The terms of the rule change `id`, which lets a player cast spells from their graveyard.
+fn terms(t: &GameTable, id: RuleId) -> GraveyardCasts {
+    (t.rule(id).what.graveyard_casts()).expect("a rule of kind CastFromGraveyard")
+}
+
+/// Whether the rule change `id`, of kind [`RuleKind::CastFromGraveyard`], lets `face` be cast with
+/// `x` as the value of X.
 fn accepts(t: &GameTable, id: RuleId, face: &Face, x: u8) -> bool {
-    let Governed::CastFromGraveyard { spells, .. } = t.rule(id).what else {
-        unreachable!("a rule of kind CastFromGraveyard");
-    };
-    rule_change::accepts(spells, face, x.into())
+    rule_change::accepts(terms(t, id).spells, face, x.into())
 }
 
 /// The life a spell cast as the rule change `id` allows costs beside its other costs.
 fn life_of(t: &GameTable, id: RuleId) -> u8 {
-    let Governed::CastFromGraveyard { parts, .. } = t.rule(id).what else {
-        unreachable!("a rule of kind CastFromGraveyard");
-    };
-    life_in(parts.iter())
+    life_in(terms(t, id).parts.iter())
 }
 
 /// The life among `parts` of a cost.
@@ -149,7 +157,7 @@ pub(super) fn allows<L: Layout>(
 }
 
 /// The rule change that casting `face` from `player`'s graveyard relies on, if one does: one that
-/// asks for no life, or one that asks for some where no permanent's permission for each turn
+/// asks for no life and isn't used up, or any other where no permanent's permission for each turn
 /// ([`by_permanent`]) accepts the spell. The player would choose which permission they use (see
 /// [CR 601.3]), and this takes the one that costs the least.
 ///
@@ -161,8 +169,9 @@ pub(super) fn relied_on<L: Layout>(
     face: &Face,
     x: u8,
 ) -> Option<(RuleId, u8)> {
-    rule(s, t, player, face, x)
-        .filter(|&(_, life)| life == 0 || !by_permanent(s, t, player, face, x))
+    rule(s, t, player, face, x).filter(|&(id, life)| {
+        (life == 0 && !terms(t, id).once) || !by_permanent(s, t, player, face, x)
+    })
 }
 
 /// Whether a permission of a permanent lets `player` cast `face` of the card in `slot` from
@@ -247,18 +256,54 @@ fn rule_of_cast<L: Layout>(
     relied_on(s, t, player, face, x).map(|(rule, _)| rule)
 }
 
-/// Notes on `spell`, just put on the stack from a graveyard, the rule change it is cast under, if
-/// it is cast under one.
+/// Notes on `spell`, just put on the stack from `player`'s graveyard, the rule change it is cast
+/// under, if it is cast under one, and starts what that says of it.
 #[inline]
 pub(super) fn begin<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
     spell: Spell<L>,
     card: L::Card,
     rule: Option<RuleId>,
 ) -> Result<(), Full> {
     let Some(rule) = rule else { return Ok(()) };
     let by = Continuous::Cost(spell, CostChange::FromGraveyard(rule));
-    s.start_effect(card, by, Duration::Indefinite)
+    s.start_effect(card, by, Duration::Indefinite)?;
+    let changed = terms(t, rule).changed;
+    if changed.is_empty() {
+        return Ok(());
+    }
+    change_spell(s, t, player, spell, rule, changed)
+}
+
+/// Starts each of `changed` on `spell`, as "it ... is a Vampire in addition to its other types"
+/// says of a spell cast by the rule change `rule`. It is so on the stack, and as the permanent the
+/// spell becomes (see [CR 400.7a]): "Effects from spells, activated abilities, and triggered
+/// abilities that change the characteristics or controller of a permanent spell on the stack
+/// continue to apply to the permanent that spell becomes." The effect came from the ability that
+/// gave the permission, so its source is that ability's card.
+///
+/// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
+#[cold]
+#[inline(never)]
+fn change_spell<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+    rule: RuleId,
+    changed: &'static [Modification],
+) -> Result<(), Full> {
+    let source = (s.rule_effect_source(player, rule)).expect("a permission in force");
+    for &modification in changed {
+        // The definition check holds these to added card types and subtypes, which read nothing.
+        let change = LayerChange::resolve(modification, t, player, &Words::NONE, || None)?;
+        if let Resolved::Apply(change) = change {
+            s.start_layer_on_spell(source, spell, change, Duration::Indefinite)?;
+        }
+    }
+    Ok(())
 }
 
 /// Whether the spell `entry`, being cast from `player`'s graveyard under a permission, may be cast
@@ -364,10 +409,7 @@ pub(crate) fn counter_entering<L: Layout>(
     slot: L::Slot,
 ) -> Option<CounterKind> {
     let id = s.cast_from_graveyard_by(s.object_ref(slot))?;
-    let Governed::CastFromGraveyard { enters_with, .. } = t.rule(id).what else {
-        unreachable!("a rule of kind CastFromGraveyard");
-    };
-    enters_with
+    terms(t, id).enters_with
 }
 
 /// The life `player` would pay beside its other costs to cast the card in `slot` from their
@@ -424,8 +466,8 @@ pub(super) fn sources<L: Layout>(
 
 /// Uses the permission that the spell on top of the stack was cast from `player`'s graveyard
 /// under, as it becomes cast: pays the life the rule change it is cast under asks for
-/// ([`life_owed`]), the last of its costs, or uses up the permission of the first permanent that
-/// accepts it.
+/// ([`life_owed`]), the last of its costs, and ends that permission if it is for one spell, or uses
+/// up the permission of the first permanent that accepts it.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -446,7 +488,10 @@ pub(super) fn use_permission<L: Layout>(
     else {
         return Ok(());
     };
-    if s.cast_from_graveyard_by(object).is_some() {
+    if let Some(rule) = s.cast_from_graveyard_by(object) {
+        if terms(t, rule).once {
+            s.use_up_rule(player, rule);
+        }
         let owed = life_owed(s, t, object);
         if owed > 0 {
             life::lose(&mut Game::new(s, t, sink), player, L::Life::from(owed))?;

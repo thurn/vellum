@@ -295,6 +295,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::WhileAffectedHas(kind)) => {
             format!("{}, {clause}", super::words::while_it_has(kind, "it"))
         }
+        Some(Duration::WhileAffectedTapped) => {
+            format!("{clause} for as long as it remains tapped")
+        }
         Some(Duration::WhileAttachedToIt(attachment)) => {
             let kept = super::while_attached::kept_by(*attachment, "this permanent");
             format!("{kept}, {clause}")

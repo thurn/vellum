@@ -340,6 +340,7 @@ pub(super) const fn granted(
                             | Duration::UntilNextEndStep
                             | Duration::EndOfTheirNextTurn
                             | Duration::WhileAffectedHas(_)
+                            | Duration::WhileAffectedTapped
                             | Duration::WhileAttachedToIt(_)
                     )
                 )

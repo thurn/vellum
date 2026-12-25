@@ -129,6 +129,7 @@ impl Ctx {
             Duration::WhileAffectedHas(kind) => {
                 format!("{}, ", super::words::while_it_has(kind, "it"))
             }
+            Duration::WhileAffectedTapped => "for as long as it remains tapped, ".to_owned(),
             Duration::WhileSource(bound) => {
                 format!("{}, ", super::words::source_bound(bound, &self.this))
             }
@@ -281,6 +282,11 @@ impl Ctx {
         if let Some(clause) = lock.or_else(|| self.costs_this_turn(rule, duration)) {
             return vec![clause];
         }
+        // "Its activated abilities can't be activated for as long as it remains tapped."
+        if matches!(rule.what, Governed::ActivateAbilitiesOf(_)) {
+            let suffix = duration_suffix(duration, &self.this);
+            return vec![format!("{}{suffix}", self.rule_change(rule))];
+        }
         if matches!(
             rule.what,
             Governed::PreventDamage { .. }
@@ -404,6 +410,8 @@ impl Ctx {
                 let clause = self.cast_from_graveyard(rule.players, Filter::Any, &[], None);
                 Some(format!("{clause} this turn"))
             }
+            // Its words say "this turn" before what they say of the spell.
+            (Governed::CastOnceFromGraveyard { .. }, When::AsUsual) => Some(self.rule_change(rule)),
             (Governed::MustBlock(objects), _) => {
                 let attackers = self.objects(objects);
                 Some(format!(
@@ -572,6 +580,7 @@ impl Ctx {
             Duration::EndOfCombat
             | Duration::WhileSource(_)
             | Duration::WhileAffectedHas(_)
+            | Duration::WhileAffectedTapped
             | Duration::WhileAttachedToIt(_) => {
                 (self.duration_prefix(duration), what, String::new())
             }

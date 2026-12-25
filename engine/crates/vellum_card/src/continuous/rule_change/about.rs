@@ -9,6 +9,7 @@ impl Governed {
     pub const fn about(&self) -> Option<Objects> {
         match *self {
             Governed::ActivateLoyaltyAbilities(objects)
+            | Governed::ActivateAbilitiesOf(objects)
             | Governed::Block(objects)
             | Governed::UntapInUntapStep(objects)
             | Governed::UntapDuringUntapStepOf { objects, .. }
@@ -85,6 +86,7 @@ impl Governed {
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromGraveyard { .. }
+            | Governed::CastOnceFromGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
             | Governed::CastExiledWithThis { .. }

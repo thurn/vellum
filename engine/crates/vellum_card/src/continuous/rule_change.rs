@@ -20,16 +20,20 @@ mod cause;
 mod crew_power;
 mod hand_size;
 mod named;
+mod shared;
 mod spell_cost;
 mod when;
 mod words;
 pub use ability_sources::AbilitySources;
+pub use another_cost::GraveyardCasts;
 pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 pub use cause::{TriggerCause, TriggerSources};
 pub use crew_power::CrewPower;
 pub use hand_size::HandSize;
 pub use named::Named;
+pub(crate) use shared::next_spell_has_rule;
+pub use shared::{CANT_BE_COUNTERED, GOADED, NEXT_SPELL_HAS};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
 pub use words::payment_keyword;
@@ -54,53 +58,6 @@ pub struct RuleChange {
     pub what: Governed,
     /// When they may do it, or may only.
     pub when: When,
-}
-
-/// The rule change [`crate::Effect::Goad`] starts on each creature it goads ([`Governed::Goaded`]).
-/// The game numbers it as any rule change an ability names, by its address.
-pub static GOADED: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::Goaded,
-    when: When::AsUsual,
-};
-
-/// "[Spell] can't be countered", said of one spell ([`Governed::Counter`]): what
-/// [`crate::KeywordEffect::NextSpellCantBeCountered`] marks a player with, and then starts on the
-/// spell they cast.
-pub static CANT_BE_COUNTERED: RuleChange = RuleChange {
-    players: Players::EachPlayer,
-    what: Governed::Counter(Objects::This),
-    when: When::Never,
-};
-
-/// "The next spell you cast this turn has delve" (or convoke, or improvise): what
-/// [`crate::KeywordEffect::NextSpellHas`] starts on a player, in this order. The player keeps it
-/// until their next spell becomes cast. Its filter is every spell.
-pub static NEXT_SPELL_HAS: [RuleChange; 3] = [
-    next_spell_has(Keywords::DELVE),
-    next_spell_has(Keywords::CONVOKE),
-    next_spell_has(Keywords::IMPROVISE),
-];
-
-const fn next_spell_has(keyword: Keywords) -> RuleChange {
-    RuleChange {
-        players: Players::You,
-        what: Governed::GrantPayment {
-            spells: Filter::Any,
-            keyword,
-        },
-        when: When::AsUsual,
-    }
-}
-
-/// The rule of [`NEXT_SPELL_HAS`] that gives `keyword`, if it is one of the three.
-pub(crate) const fn next_spell_has_rule(keyword: Keywords) -> Option<&'static RuleChange> {
-    match keyword {
-        Keywords::DELVE => Some(&NEXT_SPELL_HAS[0]),
-        Keywords::CONVOKE => Some(&NEXT_SPELL_HAS[1]),
-        Keywords::IMPROVISE => Some(&NEXT_SPELL_HAS[2]),
-        _ => None,
-    }
 }
 
 /// What a [`RuleChange`] governs the timing of.
@@ -188,6 +145,15 @@ pub enum Governed {
         sources: AbilitySources,
         mana_abilities: bool,
     },
+    /// Activating the activated abilities of the permanents these name, mana abilities among
+    /// them, as "Its activated abilities can't be activated for as long as it remains tapped."
+    /// says ([CR 602.5]): "A player can't begin to activate an ability that's prohibited from
+    /// being activated." Only a resolving effect starts it, on each permanent it names, so it
+    /// follows those permanents whatever becomes of its source. Made with [`When::Never`] for
+    /// [`Players::EachPlayer`]. Braided Net.
+    ///
+    /// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+    ActivateAbilitiesOf(Objects),
     /// Countering these spells ([CR 701.6a]): "To counter a spell or ability means to cancel
     /// it, removing it from the stack." With [`When::Never`], "that spell can't be
     /// countered". With [`Objects::This`], the rule applies to counter attempts by any
@@ -593,6 +559,29 @@ pub enum Governed {
         spells: Filter,
         parts: &'static [CostPart],
         enters_with: Option<CounterKind>,
+    },
+    /// "You may cast [a filter spell] from your graveyard this turn.": as
+    /// [`Governed::CastFromGraveyard`], for the card's own costs and at its normal timing, but
+    /// for one spell ([CR 601.3]): "A player can begin to cast a spell only if a rule or effect
+    /// allows that player to cast it". Only a resolving effect starts it, and each time it does
+    /// allows one cast, which uses it up as the spell becomes cast, whether or not the spell
+    /// resolves. A player who may cast the card from there in another way that costs no more does
+    /// that instead, and keeps this permission.
+    ///
+    /// With `enters_with`, "it enters with a [kind] counter on it", and with `changed`, "and is a
+    /// [subtype] in addition to its other types": what these say of the spell cast this way, and
+    /// of the permanent it becomes ([CR 400.7a]): "Effects from spells, activated abilities, and
+    /// triggered abilities that change the characteristics or controller of a permanent spell on
+    /// the stack continue to apply to the permanent that spell becomes." They only add card types
+    /// and subtypes. A copy of the spell has neither. Made with [`When::AsUsual`]. The Tomb of
+    /// Aclazotz.
+    ///
+    /// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    CastOnceFromGraveyard {
+        spells: Filter,
+        enters_with: Option<CounterKind>,
+        changed: &'static [super::Modification],
     },
     /// Blocking these attacking creatures, as "This creature can't be blocked." and Kappa
     /// Cannoneer's "It can't be blocked this turn." say ([CR 509.1b]): "The defending player

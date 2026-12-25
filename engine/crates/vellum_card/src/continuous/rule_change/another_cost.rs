@@ -1,7 +1,8 @@
 //! The rule changes that give spells another cost: none or some mana
 //! ([`Governed::AlternativeCost`]), a keyword's ([`Governed::KeyedCost`], [`Governed::GrantWarp`]),
 //! emerge's ([`Governed::GrantEmerge`]), or evidence collected
-//! ([`Governed::CollectEvidenceInstead`]).
+//! ([`Governed::CollectEvidenceInstead`]). And the terms of those that let spells be cast from a
+//! graveyard ([`GraveyardCasts`]).
 
 use crate::cost::{CostKeyword, GrantedKeyword, KeyedGrant};
 use crate::effect::Players;
@@ -10,7 +11,56 @@ use crate::mana::ManaCost;
 
 use super::{Governed, RuleChange, When};
 
+/// What a permission to cast spells from a graveyard says of them
+/// ([`Governed::CastFromGraveyard`], [`Governed::CastOnceFromGraveyard`]).
+#[derive(Clone, Copy, Debug)]
+pub struct GraveyardCasts {
+    /// The spells it allows.
+    pub spells: Filter,
+    /// What each costs beside its other costs.
+    pub parts: &'static [crate::CostPart],
+    /// The counter the permanent such a spell becomes enters with.
+    pub enters_with: Option<crate::CounterKind>,
+    /// What such a spell, and the permanent it becomes, is changed to.
+    pub changed: &'static [crate::Modification],
+    /// Whether it is for one spell, which uses it up.
+    pub once: bool,
+}
+
 impl Governed {
+    /// The terms of a permission to cast spells from a graveyard, if this is one.
+    pub const fn graveyard_casts(&self) -> Option<GraveyardCasts> {
+        if let Governed::CastFromGraveyard {
+            spells,
+            parts,
+            enters_with,
+        } = *self
+        {
+            Some(GraveyardCasts {
+                spells,
+                parts,
+                enters_with,
+                changed: &[],
+                once: false,
+            })
+        } else if let Governed::CastOnceFromGraveyard {
+            spells,
+            enters_with,
+            changed,
+        } = *self
+        {
+            Some(GraveyardCasts {
+                spells,
+                parts: &[],
+                enters_with,
+                changed,
+                once: true,
+            })
+        } else {
+            None
+        }
+    }
+
     /// The cost that this gives spells or cards in a hand, if it gives one, with the
     /// keyword that names it, if one does.
     pub const fn keyed_grant(&self) -> Option<KeyedGrant> {

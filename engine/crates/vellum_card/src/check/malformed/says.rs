@@ -293,6 +293,9 @@ impl Malformed {
             Malformed::WhileAffectedHas => {
                 "`Duration::WhileAffectedHas` (\"for as long as [it] has a [kind] counter on it\") works only with `Effect::Modify`"
             }
+            Malformed::WhileAffectedTapped => {
+                "`Duration::WhileAffectedTapped` (\"for as long as it remains tapped\", of what the effect is on) works only with an `Effect::ChangeRule` about permanents"
+            }
             Malformed::WhileAttachedToIt => {
                 "`Duration::WhileAttachedToIt` (\"for as long as that Aura is attached to it\") works only with `Effect::BecomeCopy` and an `Effect::Modify` that only changes control, and names `Objects::This` or `Objects::Carried`"
             }

@@ -1,0 +1,91 @@
+//! The card types and subtypes copiable values have with the exceptions of the copy effects that
+//! made them.
+//!
+//! Implements: none. The parent module declares the rules of copy exceptions.
+
+use vellum_card::{CopyChange, FaceIx, Types};
+
+use super::Copiable;
+use super::additions::AdditionList as _;
+use crate::layout::Layout;
+use crate::subtypes::GameSubtypes;
+use crate::table::GameTable;
+
+impl<L: Layout> Copiable<L> {
+    /// `printed`, the card types of the face that is up, with those the exceptions add
+    /// ([CR 707.9b]): "The final set of values for that characteristic becomes part of the
+    /// copiable values of the copy." [`Copiable::types`] calls it for values with an exception.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    #[cold]
+    #[inline(never)]
+    pub(super) fn excepted_types(self, t: &GameTable, printed: Types) -> Types {
+        (self.additions.iter())
+            .flat_map(|addition| addition.changes(t))
+            .fold(printed, |types, change| {
+                if let CopyChange::AddCardTypes(added) = *change {
+                    types.union(added)
+                } else {
+                    types
+                }
+            })
+    }
+
+    /// The printed subtypes of the face that is up, by the game's numbers. Those a copy's
+    /// exceptions add are [`Copiable::excepted_subtypes`].
+    #[inline]
+    pub fn subtypes(self, t: &GameTable) -> GameSubtypes {
+        let subtypes = t.face_subtypes(self.card, self.face);
+        if self.other_half(t).is_some() {
+            subtypes.union(t.face_subtypes(self.card, FaceIx::BACK))
+        } else {
+            subtypes
+        }
+    }
+
+    /// The subtypes of the face that is up with those the exceptions add (CR 707.9b): what
+    /// layer 1 gives a copy ([`crate::State::copy_subtypes`]).
+    #[cold]
+    #[inline(never)]
+    pub fn excepted_subtypes(self, t: &GameTable) -> GameSubtypes {
+        self.with_excepted_subtypes(t, self.subtypes(t))
+    }
+
+    /// `printed`, the subtypes of the face that is up as some reader takes them, with those
+    /// the exceptions add (CR 707.9b). The layers pass the face's subtypes read through the
+    /// permanent's text changes. Only subtypes that match the copy's card types in layer 1
+    /// can be added ([CR 205.3d]): "An object can’t gain a subtype that doesn’t correspond
+    /// to one of that object’s types." An animation in layer 4 cannot make the exception apply.
+    ///
+    /// [CR 205.3d]: https://yawgatog.com/resources/magic-rules/#R2053d
+    #[cold]
+    #[inline(never)]
+    pub fn with_excepted_subtypes(self, t: &GameTable, printed: GameSubtypes) -> GameSubtypes {
+        let types = self.types(t);
+        self.additions
+            .iter()
+            .flat_map(|addition| addition.changes(t))
+            .fold(printed, |subtypes, change| match *change {
+                CopyChange::AddSubtype(subtype) if types.intersects(subtype.card_type()) => {
+                    subtypes.with(t.subtypes(), subtype)
+                }
+                // See CR 205.1a: "when an effect sets one or more of an object's subtypes, the new
+                // subtype(s) replaces any existing subtypes from the appropriate set".
+                CopyChange::CreatureType(subtype) if types.intersects(subtype.card_type()) => {
+                    (subtypes.without_types(t.subtypes(), subtype.card_type()))
+                        .with(t.subtypes(), subtype)
+                }
+                CopyChange::AddSubtype(_)
+                | CopyChange::AddCardTypes(_)
+                | CopyChange::CreatureType(_)
+                | CopyChange::Name(_)
+                | CopyChange::PowerToughness(..)
+                | CopyChange::Colors(_)
+                | CopyChange::WithoutSupertypes(_)
+                | CopyChange::WithSupertypes(_)
+                | CopyChange::Has(_)
+                | CopyChange::WithoutManaCost
+                | CopyChange::AddKeywords(_) => subtypes,
+            })
+    }
+}

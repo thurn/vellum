@@ -204,6 +204,7 @@ mod tests {
             Duration::WhileCounter,
             Duration::WhileHolderAttached,
             Duration::UntilNextEndStep,
+            Duration::WhileTapped,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

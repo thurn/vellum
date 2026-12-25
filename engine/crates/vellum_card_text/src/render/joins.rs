@@ -432,6 +432,14 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             Effect::ReturnToHand(Objects::And(..)),
             Effect::Discard { .. }
         ) | (
+            // "Draw a card for each artifact you control, then put this artifact into its owner's
+            // library third from the top."
+            Effect::Draw { .. },
+            Effect::PutIntoLibrary {
+                objects: Objects::This,
+                ..
+            }
+        ) | (
             // "Return this card to its owner's hand, then discard a card at random."
             Effect::ReturnToHand(_),
             Effect::DiscardAtRandom { .. }

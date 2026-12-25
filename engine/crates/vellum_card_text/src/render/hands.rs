@@ -2,12 +2,17 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::effect::{Condition, Effect, Objects};
+use crate::effect::{Condition, Effect, Objects, Players};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
     /// A player reveals their hand, or has it looked at, then someone chooses a card to
     /// discard or exile.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one shape of instructions and each wording of what follows the choice"
+    )]
     pub(super) fn revealed_hand_choose(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
             shown @ (Effect::Reveal(Objects::InZoneOf {
@@ -42,6 +47,19 @@ impl Ctx {
         else {
             return None;
         };
+        if players == from
+            && matches!(action, Effect::ExileUntilThisLeaves(Objects::Those))
+            && let Effect::LookAt {
+                player: looks,
+                cards,
+            } = *shown
+        {
+            return Some(self.held_until_this_leaves(
+                (looks, cards),
+                (*player, *optional),
+                *filter,
+            ));
+        }
         let exile = matches!(action, Effect::Exile(Objects::Those));
         // "You may choose a nonland card from it. If you do, exile that card."
         let exile_if_chosen = *optional
@@ -106,6 +124,30 @@ impl Ctx {
         }
         let discard = self.discard_named(Objects::Those, Some(**players));
         Some(vec![reveal, choose, discard])
+    }
+
+    /// "Look at target opponent's hand. You may exile a nonland card from it until this creature
+    /// leaves the battlefield": who looks at which cards, and who exiles one the filter accepts,
+    /// perhaps optionally.
+    fn held_until_this_leaves(
+        &mut self,
+        (looks, cards): (Players, Objects),
+        (player, optional): (Players, bool),
+        filter: Filter,
+    ) -> Vec<String> {
+        let look = self.clause(looks, ("look", "looks"), |c| {
+            format!("at {}", c.objects(cards))
+        });
+        self.may |= optional;
+        let exile = self.stated(player, ("exile", "exiles"), |c| {
+            let kind = Kind::Card(Some(Zone::Hand));
+            format!("{} from it", c.noun(filter, kind).indefinite(kind))
+        });
+        self.plural = false;
+        self.those_named = None;
+        self.done_this_way = Some("exiled");
+        let until = format!("{exile} until {} leaves the battlefield", self.this);
+        vec![look, until]
     }
 
     /// "If you do, they discard it. Otherwise, [otherwise].", after the `clauses` that reveal the

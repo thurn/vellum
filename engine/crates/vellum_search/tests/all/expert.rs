@@ -466,7 +466,7 @@ fn flash_removal_answers_teferi_before_it_locks_us_out() {
 /// Plays the expert against itself from `s` until the turn after `turn` begins, or the game
 /// ends.
 fn play_turn(t: &GameTable, s: &mut State, turn: u16) -> Option<Outcome> {
-    let mut experts = [ExpertAgent::new(t, 7), ExpertAgent::new(t, 8)];
+    let mut experts = [7, 8].map(|seed| Box::new(ExpertAgent::new(t, seed)));
     let mut asked = [AgentDecision(0); 2];
     let mut x = Scratch::new();
     loop {

@@ -611,6 +611,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackOrBlock(objects)
         | Governed::UntapInUntapStep(objects)
         | Governed::ActivateLoyaltyAbilities(objects)
+        | Governed::ActivateAbilitiesOf(objects)
             if restricting && matches_obj(objects) =>
         {
             ToneAcc::One(TargetTone::Harmful)
@@ -637,6 +638,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::UntapInUntapStep(_)
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesOf(_)
         | Governed::BeBlocked(_)
         | Governed::BlockAnyNumber(_)
         | Governed::AttackDespiteDefender(_)
@@ -696,6 +698,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromGraveyard { .. }
+        | Governed::CastOnceFromGraveyard { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
     }

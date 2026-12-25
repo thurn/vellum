@@ -15,6 +15,7 @@ mod mana_cost;
 mod meld;
 mod name;
 mod split;
+mod subtypes;
 mod supertypes;
 
 use crate::event::{Listens, Replaces};
@@ -25,7 +26,6 @@ use crate::layout::{Layout, Small};
 use crate::object::Object;
 use crate::rule_changes::Rules;
 use crate::static_ability::Inputs;
-use crate::subtypes::GameSubtypes;
 use crate::table::{FaceFacts, GameTable};
 use additions::{Addition, AdditionList};
 
@@ -285,7 +285,8 @@ impl<L: Layout> Copiable<L> {
     ///   functions independently." That is only the same as one instance for an ability whose
     ///   instances can't be told apart ([`interchangeable`]),
     ///   wherever the first one is among the exceptions.
-    /// - [`CopyChange::AddSubtype`] and [`CopyChange::AddKeywords`] add values already present.
+    /// - [`CopyChange::AddSubtype`], [`CopyChange::AddCardTypes`] and [`CopyChange::AddKeywords`]
+    ///   add values already present.
     /// - [`CopyChange::WithoutSupertypes`] and [`CopyChange::WithSupertypes`] say nothing new
     ///   unless a later exception changed supertypes.
     /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`], [`CopyChange::CreatureType`] and
@@ -310,6 +311,7 @@ impl<L: Layout> Copiable<L> {
                 !self.changes_supertypes_after(place, t)
             }
             CopyChange::AddSubtype(_)
+            | CopyChange::AddCardTypes(_)
             | CopyChange::WithoutManaCost
             | CopyChange::AddKeywords(_) => true,
             CopyChange::PowerToughness(..) | CopyChange::Name(_) | CopyChange::CreatureType(_) => {
@@ -399,63 +401,6 @@ impl<L: Layout> Copiable<L> {
         t.def(self.card).face(self.face)
     }
 
-    /// The printed subtypes of the face that is up, by the game's numbers. Those a copy's
-    /// exceptions add are [`Copiable::excepted_subtypes`].
-    #[inline]
-    pub fn subtypes(self, t: &GameTable) -> GameSubtypes {
-        let subtypes = t.face_subtypes(self.card, self.face);
-        if self.other_half(t).is_some() {
-            subtypes.union(t.face_subtypes(self.card, FaceIx::BACK))
-        } else {
-            subtypes
-        }
-    }
-
-    /// The subtypes of the face that is up with those the exceptions add (CR 707.9b): what
-    /// layer 1 gives a copy ([`crate::State::copy_subtypes`]).
-    #[cold]
-    #[inline(never)]
-    pub fn excepted_subtypes(self, t: &GameTable) -> GameSubtypes {
-        self.with_excepted_subtypes(t, self.subtypes(t))
-    }
-
-    /// `printed`, the subtypes of the face that is up as some reader takes them, with those
-    /// the exceptions add (CR 707.9b). The layers pass the face's subtypes read through the
-    /// permanent's text changes. Only subtypes that match the copy's card types in layer 1
-    /// can be added ([CR 205.3d]): "An object can’t gain a subtype that doesn’t correspond
-    /// to one of that object’s types." An animation in layer 4 cannot make the exception apply.
-    ///
-    /// [CR 205.3d]: https://yawgatog.com/resources/magic-rules/#R2053d
-    #[cold]
-    #[inline(never)]
-    pub fn with_excepted_subtypes(self, t: &GameTable, printed: GameSubtypes) -> GameSubtypes {
-        let types = self.face(t).types;
-        self.additions
-            .iter()
-            .flat_map(|addition| addition.changes(t))
-            .fold(printed, |subtypes, change| match *change {
-                CopyChange::AddSubtype(subtype) if types.intersects(subtype.card_type()) => {
-                    subtypes.with(t.subtypes(), subtype)
-                }
-                // See CR 205.1a: "when an effect sets one or more of an object's subtypes, the new
-                // subtype(s) replaces any existing subtypes from the appropriate set".
-                CopyChange::CreatureType(subtype) if types.intersects(subtype.card_type()) => {
-                    (subtypes.without_types(t.subtypes(), subtype.card_type()))
-                        .with(t.subtypes(), subtype)
-                }
-                CopyChange::AddSubtype(_)
-                | CopyChange::CreatureType(_)
-                | CopyChange::Name(_)
-                | CopyChange::PowerToughness(..)
-                | CopyChange::Colors(_)
-                | CopyChange::WithoutSupertypes(_)
-                | CopyChange::WithSupertypes(_)
-                | CopyChange::Has(_)
-                | CopyChange::WithoutManaCost
-                | CopyChange::AddKeywords(_) => subtypes,
-            })
-    }
-
     /// The abilities the exceptions of these values give, each with the card and face that
     /// list it in their grants ([CR 707.9a]): "This ability becomes part of the copiable values
     /// for the copy, along with any other abilities that were copied."
@@ -481,6 +426,7 @@ impl<L: Layout> Copiable<L> {
                         | CopyChange::WithSupertypes(_)
                         | CopyChange::CreatureType(_)
                         | CopyChange::AddSubtype(_)
+                        | CopyChange::AddCardTypes(_)
                         | CopyChange::Name(_)
                         | CopyChange::WithoutManaCost
                         | CopyChange::AddKeywords(_) => None,
@@ -720,6 +666,7 @@ impl<L: Layout> Copiable<L> {
                 CopyChange::PowerToughness(power, toughness) => Some((place, (power, toughness))),
                 CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
+                | CopyChange::AddCardTypes(_)
                 | CopyChange::CreatureType(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)

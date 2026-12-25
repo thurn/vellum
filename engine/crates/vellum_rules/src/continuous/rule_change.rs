@@ -199,6 +199,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
+        | Governed::ActivateAbilitiesOf(_)
         | Governed::Counter(_)
         | Governed::SpellCap { .. }
         | Governed::SpellCosts { .. }
@@ -243,7 +244,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
-        | Governed::CastFromGraveyard { .. } => unreachable!("a rule change about casting"),
+        | Governed::CastFromGraveyard { .. }
+        | Governed::CastOnceFromGraveyard { .. } => unreachable!("a rule change about casting"),
     }
 }
 

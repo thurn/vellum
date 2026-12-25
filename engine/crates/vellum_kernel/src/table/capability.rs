@@ -150,7 +150,8 @@ vellum_card::bit_kinds! {
         /// An Equipment or a player attachment can become unattached, or a Role can be put into
         /// the graveyard by a later Role of the same player on the same permanent.
         AttachmentStateChecks = 24,
-        /// A split card or a self-static ability can change characteristics off the battlefield.
+        /// A split card, a self-static ability, an effect on a spell or a copy exception that adds
+        /// card types can change characteristics off the battlefield.
         /// Keep this at the bit the zone queries used for split cards so their masks stay the same.
         OtherZoneCharacteristics = 25,
         /// A card is split ([`Capability::Split`]) or has mutate ([`Capability::Merges`]), so an

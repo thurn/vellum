@@ -393,6 +393,19 @@ impl crate::RuleChange {
                     visit(Node::PlacedCounter(*kind));
                 }
             }
+            Governed::CastOnceFromGraveyard {
+                spells,
+                enters_with,
+                changed,
+            } => {
+                spells.walk(visit);
+                for modification in *changed {
+                    modification.walk(visit);
+                }
+                if let Some(kind) = enters_with {
+                    visit(Node::PlacedCounter(*kind));
+                }
+            }
             Governed::MaximumHandSize(crate::HandSize::SevenMinus(amount)) => amount.walk(visit),
             Governed::TriggersAgain { sources, cause, .. } => {
                 if let Some(filter) = sources.filter() {
@@ -426,6 +439,7 @@ impl crate::RuleChange {
                 filter.walk(visit);
             }
             Governed::ActivateLoyaltyAbilities(objects)
+            | Governed::ActivateAbilitiesOf(objects)
             | Governed::Block(objects)
             | Governed::UntapInUntapStep(objects)
             | Governed::LegendRule(objects)

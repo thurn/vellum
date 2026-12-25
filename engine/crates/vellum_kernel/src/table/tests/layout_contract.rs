@@ -455,6 +455,7 @@ fn durations() {
         (Duration::WhileCounter, 9),
         (Duration::WhileHolderAttached, 10),
         (Duration::UntilNextEndStep, 11),
+        (Duration::WhileTapped, 12),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

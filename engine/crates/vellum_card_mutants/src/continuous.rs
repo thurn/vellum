@@ -219,6 +219,7 @@ pub(super) fn modify_neighbours(
         // attachment keeps going shows once the counter is gone or the attachment moves.
         Duration::WhileSource(_)
         | Duration::WhileAffectedHas(_)
+        | Duration::WhileAffectedTapped
         | Duration::WhileAttachedToIt(_)
         | Duration::UntilAnotherExiledWithThis => &[Duration::Indefinite],
         // Lasting the turn shows in the end step.
@@ -547,6 +548,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             },
         )],
         G::ActivateLoyaltyAbilities(o) => objects_of(o, G::ActivateLoyaltyAbilities),
+        G::ActivateAbilitiesOf(o) => objects_of(o, G::ActivateAbilitiesOf),
         G::Block(o) => {
             let mut out = vec![(
                 "attack".to_owned(),
@@ -726,6 +728,11 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             library_top::once_each_turn(filters(spells), spells)
         }
         G::CastFromGraveyard { .. } => graveyard::neighbours(what),
+        G::CastOnceFromGraveyard {
+            spells,
+            enters_with,
+            changed,
+        } => graveyard::once(spells, enters_with, changed),
         G::Player(changes) => player_rule_neighbours(changes),
         G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)
             .map(|n| {

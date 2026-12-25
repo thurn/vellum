@@ -95,6 +95,14 @@ pub enum Duration {
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileAffectedHas(CounterKind),
+    /// "For as long as it remains tapped", of the permanent the effect is on and not of its
+    /// source: it lasts while that permanent stays tapped, and ends for good once it untaps, even
+    /// if it is tapped again. An untapped permanent is not affected at all ([CR 611.2b]): "If the
+    /// “for as long as” duration never starts, the effect does nothing." Only an
+    /// [`crate::Effect::ChangeRule`] about permanents takes it. Braided Net.
+    ///
+    /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+    WhileAffectedTapped,
     /// "For as long as that Aura is attached to it": it lasts while the one attachment these
     /// objects name, [`Objects::Carried`] of a "becomes attached" trigger or [`Objects::This`],
     /// stays attached to the permanent the effect is on, whoever controls either ([CR 611.2b]):

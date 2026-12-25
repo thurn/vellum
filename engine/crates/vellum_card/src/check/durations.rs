@@ -1,7 +1,10 @@
-//! Durations that follow a permanent other than the source of the ability: the counters on what
-//! an effect is on ([`Duration::WhileAffectedHas`]) and the Aura or Equipment attached to it
-//! ([`Duration::WhileAttachedToIt`]).
+//! Which instructions take which durations: those bound to the source of the ability
+//! ([`Duration::WhileSource`]) or to one object's controller or attachment, and those that follow
+//! a permanent other than the source: the counters on what an effect is on
+//! ([`Duration::WhileAffectedHas`]), whether it stays tapped ([`Duration::WhileAffectedTapped`])
+//! and the Aura or Equipment attached to it ([`Duration::WhileAttachedToIt`]).
 
+use crate::ability::AbilityKind;
 use crate::continuous::{Duration, Modification};
 use crate::effect::{Effect, Objects, Players};
 
@@ -29,9 +32,79 @@ const fn lasting(effect: &Effect) -> Option<Duration> {
 }
 
 impl Scope<'_> {
+    /// Whether an instruction takes a duration bound to the ability's source, to the controller
+    /// or the attachment of what it affects, or to the combat phase, if it has one.
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other instruction and duration is taken"
+    )]
+    pub(super) const fn bound(self, effect: &Effect) -> Checked {
+        match effect {
+            // "For as long as [this permanent] ...": the duration follows the source of the
+            // resolving ability, so a spell, which has no permanent as its source, cannot say
+            // it, and nor can a static ability, whose effect lasts as long as the ability does
+            // (see CR 611.3a). Only a layer change, a rule change and a
+            // permission to cast start bound to a source.
+            Effect::Modify {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::ModifyByChoice(crate::effect::ByChoice {
+                duration: Duration::WhileSource(_),
+                ..
+            })
+            | Effect::ChangeRule {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::BecomeCopy {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::PermitCast {
+                duration: Duration::WhileSource(_),
+                ..
+            } if matches!(
+                self.ability.kind(),
+                AbilityKind::Spell | AbilityKind::Static
+            ) =>
+            {
+                Err(Malformed::WhileSource)
+            }
+            Effect::ChangeText {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::ChangeMana {
+                duration: Duration::WhileSource(_),
+                ..
+            }
+            | Effect::PermitCast {
+                duration: Duration::EndOfCombat,
+                ..
+            } => Err(Malformed::WhileSource),
+            // "Until you lose control of" or "until it becomes unattached" one object: a rule of
+            // the game or a mana change has no object whose controller or attachment it follows.
+            Effect::ChangeRule {
+                duration: Duration::WhileControlled | Duration::WhileAttached,
+                ..
+            }
+            | Effect::ChangeMana {
+                duration: Duration::WhileControlled | Duration::WhileAttached,
+                ..
+            }
+            | Effect::PermitCast {
+                duration: Duration::WhileControlled | Duration::WhileAttached,
+                ..
+            } => Err(Malformed::WhileControlled),
+            _ => Ok(()),
+        }
+    }
+
     /// Whether the duration of `effect` follows something its instruction can follow.
     /// [`Duration::WhileAffectedHas`] is only for [`Effect::Modify`], whose permanent has the
-    /// counters. [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
+    /// counters. [`Duration::WhileAffectedTapped`] is only for a change of a rule about
+    /// permanents ([`Effect::ChangeRule`]). [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
     /// effect, each kept by one attachment: the source, or what became attached.
     /// [`Duration::EndOfTheirNextTurn`] is only for a permission to one player.
     #[allow(
@@ -42,6 +115,9 @@ impl Scope<'_> {
         match lasting(effect) {
             Some(Duration::WhileAffectedHas(_)) if !matches!(effect, Effect::Modify { .. }) => {
                 Err(Malformed::WhileAffectedHas)
+            }
+            Some(Duration::WhileAffectedTapped) if !matches!(effect, Effect::ChangeRule { rule, .. } if rule.what.about().is_some()) => {
+                Err(Malformed::WhileAffectedTapped)
             }
             Some(Duration::EndOfTheirNextTurn) => match effect {
                 Effect::PermitCast {

@@ -94,6 +94,7 @@ impl Ctx {
                 CopyChange::PowerToughness(p, t) => Some((p, t)),
                 CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
+                | CopyChange::AddCardTypes(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
                 | CopyChange::WithSupertypes(_)
@@ -292,6 +293,7 @@ impl Ctx {
             CopyChange::Colors(colors) => Some(colors.read(&self.words)),
             CopyChange::PowerToughness(..)
             | CopyChange::AddSubtype(_)
+            | CopyChange::AddCardTypes(_)
             | CopyChange::Name(_)
             | CopyChange::WithoutSupertypes(_)
             | CopyChange::WithSupertypes(_)
@@ -309,6 +311,7 @@ impl Ctx {
                 | CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
+                | CopyChange::AddCardTypes(_)
                 | CopyChange::Name(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
@@ -379,6 +382,14 @@ impl Ctx {
                 with_article(subtype.name()),
                 other_types(subtype)
             ),
+            CopyChange::AddCardTypes(types) => {
+                let types = if plural {
+                    super::words::plural_types(types)
+                } else {
+                    super::words::a_types(types)
+                };
+                format!("{is} {types} in addition to {possessive} other types")
+            }
             CopyChange::CreatureType(subtype) => {
                 format!("{is} {}", with_article(subtype.name()))
             }
@@ -476,6 +487,7 @@ impl Ctx {
                 .map_while(|change| match *change {
                     CopyChange::AddSubtype(subtype) => Some(subtype.name()),
                     CopyChange::PowerToughness(..)
+                    | CopyChange::AddCardTypes(_)
                     | CopyChange::Colors(_)
                     | CopyChange::Name(_)
                     | CopyChange::WithoutSupertypes(_)
