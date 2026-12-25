@@ -16,6 +16,7 @@ was not found and fixed in the same session. Newest first.
   counters too. Guard: the definition check refuses the power, toughness and
   counters of `Objects::Those` right after a sacrifice
   (`Malformed::ReadsSacrificed`), so such a card does not compile.
+
 - **A Treasure with a second, conditional mana ability could not be sacrificed
   at priority.** A creature with "{T}, Sacrifice this creature: Add one mana of
   any color." that an effect also gave a mana ability with "Activate only if
