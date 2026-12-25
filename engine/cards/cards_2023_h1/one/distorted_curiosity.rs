@@ -5,6 +5,7 @@
 //! Corrupted — This spell costs {2} less to cast if an opponent has three or more poison counters.
 //! Draw two cards.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
