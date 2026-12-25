@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   keeps its {X} count. Guard:
   `a_manifested_creature_with_x_turns_face_up_with_the_mana` in
   `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+
 - **One creature that two sources together dealt excess damage triggered an
   ability twice.** With Fall of Cair Andros, two Craw Wurms that dealt damage to
   one creature at once through Allies at Last made it amass Orcs 4 and then Orcs
