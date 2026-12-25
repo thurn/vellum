@@ -11,7 +11,7 @@ use crate::prelude::{
     permanents, reflexive_always, return_to_hand, sacrifice, sequence, skip_next_untap, target,
     this, unless_pays, when_enters, whenever_attacks, you,
 };
-use crate::{CounterKind, Filter, Shape, SpecIx, Subject, TargetKind, TriggerEvent};
+use crate::{CounterKind, Filter, SpecIx, Subject, TargetKind, TriggerEvent};
 
 #[test]
 fn an_attack_trigger_that_pumps_its_creature_says_it() {
@@ -97,7 +97,7 @@ fn a_trigger_that_names_itself_as_its_reflexive_ability_ends() {
     static SELF: Effect = sequence(&[reflexive_always(0), reflexive_always(0)]);
     static CARD: CardDef = CardDef {
         name: "Test Loop",
-        shape: Shape::Single,
+        shape: crate::definition::Shape::Single,
         faces: &[Face::EMPTY
             .types(Types::CREATURE)
             .abilities(&[when_enters(&SELF)])],
