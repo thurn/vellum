@@ -232,6 +232,10 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
 
 /// Whether `kind` reads only what a face says of the spell it would be, so that it can be read
 /// of a face before it is cast ([`CastTerms::spell`]).
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "a new filter is not read of a face until it is named here"
+)]
 const fn of_a_face(kind: &Filter) -> bool {
     match kind {
         Filter::Types(_)
