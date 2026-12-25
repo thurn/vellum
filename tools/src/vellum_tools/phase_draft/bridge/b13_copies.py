@@ -7,8 +7,8 @@
 - `BecomeCopy` when the text says which permanent becomes the copy and the copied one is
   still on the battlefield. `b3_durations_copy` reads the shapes this module does not.
 
-`CopyChange` cannot add a card type ("it's an artifact in addition to its other types"),
-and "except it has this ability" needs the ability to grant itself; both are rejected.
+`b15_copy_except` reads the changes that add card types, set a name or power and toughness,
+and give an ability.
 """
 
 from __future__ import annotations
@@ -45,7 +45,7 @@ def refuse(kind: str, why: str) -> Unsupported:
     return Unsupported(f"{kind}: {why}", f"effect:{kind}@{why}")
 
 
-def changes_of(value: object) -> list[str]:
+def changes_of(value: object, build: Build) -> list[str]:
     """The `CopyChange`s of Phase's `additional_modifications`, in its order."""
     values = items(value if value is not None else [])
     by_type: dict[str, list[Json]] = {}
@@ -57,16 +57,7 @@ def changes_of(value: object) -> list[str]:
     for entry in values:
         kind = tag(entry)
         node = Node(entry, COPY)
-        if kind == "SetPower":
-            toughness = by_type.get("SetToughness", [])
-            power = cast(Json, entry).get("value")
-            other = toughness[0].get("value") if len(toughness) == 1 else None
-            if not isinstance(power, int) or not isinstance(other, int):
-                raise Unsupported(f"{COPY}: SetPower alone", f"{COPY}:SetPower")
-            changes.append(f"CopyChange::PowerToughness({power}, {other})")
-        elif kind == "SetToughness" and "SetPower" in by_type:
-            continue
-        elif kind == "SetColor":
+        if kind == "SetColor":
             node.take("type")
             colors = color_list(node.take("colors"))
             node.finish()
@@ -75,13 +66,6 @@ def changes_of(value: object) -> list[str]:
             words = [f"Colors::{str(color).upper()}" for color in colors]
             union = words[0] + "".join(f".union({word})" for word in words[1:])
             changes.append(f"CopyChange::Colors(vellum_card::ColorWords::new({union}))")
-        elif kind == "SetName":
-            node.take("type")
-            name = node.take("name")
-            node.finish()
-            if not isinstance(name, str) or '"' in name or "\\" in name:
-                raise Unsupported(f"{COPY}: name", f"{COPY}:SetName")
-            changes.append(f'CopyChange::Name("{name}")')
         elif kind == "RemoveAllSubtypes":
             # "It's a 1/1 green Frog": the Frog is its only creature type (CR 205.1a).
             added = by_type.get("AddSubtype", [])
@@ -101,7 +85,7 @@ def changes_of(value: object) -> list[str]:
             continue
         else:
             plain.append(entry)
-            changes.extend(copy_changes([entry]))
+            changes.extend(copy_changes([entry], build, values))
     if len([entry for entry in plain if tag(entry) == "AddKeyword"]) > 1:
         raise Unsupported(f"{COPY}: several keywords", f"{COPY}:AddKeyword")
     return changes
@@ -109,7 +93,7 @@ def changes_of(value: object) -> list[str]:
 
 def exception(value: object, build: Build) -> str | None:
     """The `ExceptIx` of the face's exception that says `value`, or None for none."""
-    changes = changes_of(value)
+    changes = changes_of(value, build)
     if not changes:
         return None
     build.excepts.append(f"CopyException(&[{', '.join(changes)}])")

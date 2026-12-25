@@ -16,7 +16,7 @@ from ..amounts import amount
 from ..build import Ability, Build
 from ..costs import cost_parts
 from ..node import Json, Node, Unsupported, items, node_kind, number
-from ..registry import REPLACEMENTS
+from ..registry import COPY_CHANGES, REPLACEMENTS
 
 # Imported for their registrations, whose readers this module wraps.
 from . import b3_damage_replacement as _damage, b7_statics as _counters  # noqa: F401
@@ -162,14 +162,20 @@ def moves_to_exile(node: Node) -> bool:
     )
 
 
-def copy_changes(values: object) -> list[str]:
-    """The `CopyChange`s of "except ...", in Phase's order, keywords together."""
+def copy_changes(values: object, build: Build, clause: object = None) -> list[str]:
+    """The `CopyChange`s of "except ...", in Phase's order, keywords together. `clause` is
+    every modification of the clause, where `values` is only some of them."""
     changes: list[str] = []
     keywords: list[str] = []
     for value in items(values if values is not None else []):
         node = Node(value, COPY)
         kind = node.take("type")
-        if kind == "AddSubtype":
+        if kind in COPY_CHANGES:
+            every = items(values if clause is None else clause)
+            change = COPY_CHANGES.reader(kind)(node, build, every)
+            if change is not None:
+                changes.append(change)
+        elif kind == "AddSubtype":
             name = node.take("subtype")
             variant = (
                 single_word_subtypes().get(name.casefold())
@@ -224,7 +230,7 @@ def as_copy(node: Node, build: Build) -> Ability:
     buried = {"type": "InZone", "zone": "Graveyard"}
     if buried in properties:
         subject["properties"] = [p for p in properties if p != buried]
-    changes = copy_changes(code.take("additional_modifications"))
+    changes = copy_changes(code.take("additional_modifications"), build)
     code.finish()
     of = filtered(subject, build, other=False)
     exception = "None"

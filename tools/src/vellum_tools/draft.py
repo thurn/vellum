@@ -613,8 +613,8 @@ def compose_face(
                     if ability in keyword_abilities
                 ),
             ]
-    covered = phase_draft.registry.finished_face(face, covered, build)
     try:
+        covered = phase_draft.registry.finished_face(face, covered, build)
         code = (
             face_expression(oracle.name, covered, keywords, build)
             if covered

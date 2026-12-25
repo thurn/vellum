@@ -489,6 +489,17 @@ ALL: dict[str, Listed] = {
     "FACE_FINISHERS": FACE_FINISHERS,
 }
 
+# One modification of a copy's "except" clause, keyed by its type, given its node, the build
+# and all the clause's modifications: the `CopyChange` it is, or None when another of them
+# says it.
+CopyChangeReader = Callable[[Node, Build, list[object]], str | None]
+COPY_CHANGES: Registry[CopyChangeReader] = Registry(
+    "additional_modifications",
+    "replacement.execute.effect.additional_modifications",
+    bridge_only=True,
+)
+ALL["COPY_CHANGES"] = COPY_CHANGES
+
 # An ability with modes: its raw node, and the builder of the triggered ability it is, or "".
 ModalReader = Callable[[Json, Build, str], Ability]
 MODAL_ABILITIES: Registry[ModalReader] = Registry(

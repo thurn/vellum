@@ -1,0 +1,1208 @@
+{
+ "copy artifact": {
+  "name": "Copy Artifact",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "You may have this enchantment enter as a copy of any artifact on the battlefield, except it's an enchantment in addition to its other types.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "BecomeCopy",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "additional_modifications": [
+       {
+        "type": "AddType",
+        "core_type": "Enchantment"
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "You may have ~ enter as a copy of any artifact on the battlefield, except it's an enchantment in addition to its other types.",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Optional",
+     "decline": null
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "You may have ~ enter as a copy of any artifact on the battlefield, except it's an enchantment in addition to its other types.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "80bc56a9-40e0-48da-ae86-190e39c8a4a3",
+  "metadata": {
+   "source_printing_ids": [
+    "1e346604-ce68-4216-aa62-022f459f35ef",
+    "d421b206-7f10-48a2-9886-0aae72ff54bc"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2ED",
+   "30A",
+   "3ED",
+   "CED",
+   "CEI",
+   "FBB",
+   "LEA",
+   "LEB",
+   "ME4",
+   "PRM",
+   "SUM"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "The artifact to copy is chosen at the time this card enters. If there is no valid artifact to choose, then this card enters as an enchantment that has no effect."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "The copy is both an artifact and an enchantment, so it is an artifact-enchantment (perhaps even an artifact-creature-enchantment). It can be affected by anything which affects either type of permanent."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "The copy of the artifact is not still blue. It copies the color of the thing it is copying."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "phyrexian metamorph": {
+  "name": "Phyrexian Metamorph",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "PhyrexianBlue"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Shapeshifter"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "({U/P} can be paid with either {U} or 2 life.)\nYou may have this creature enter as a copy of any artifact or creature on the battlefield, except it's an artifact in addition to its other types.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "BecomeCopy",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ],
+         "controller": null,
+         "properties": []
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": null,
+         "properties": []
+        }
+       ]
+      },
+      "additional_modifications": [
+       {
+        "type": "AddType",
+        "core_type": "Artifact"
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "You may have ~ enter as a copy of any artifact or creature on the battlefield, except it's an artifact in addition to its other types.",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Optional",
+     "decline": null
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "You may have ~ enter as a copy of any artifact or creature on the battlefield, except it's an artifact in addition to its other types.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "340bbe8b-e987-4c3e-ab4e-9dee63e57d4f",
+  "metadata": {
+   "source_printing_ids": [
+    "34dbcdfe-b48c-44cb-b232-b484f5116cd4",
+    "7169ecb8-20be-4c40-8dcb-a93265281538",
+    "a564c2e8-f49f-4ed7-850f-7c8bc92e4926",
+    "cacaf5ec-6745-4584-9175-36c98742958f",
+    "d2e27911-87cb-49a0-a34f-6afe4bddd592",
+    "d6afeb07-ed44-4e15-99b6-436f8365326f",
+    "e5a1ff9e-fef2-4890-baf2-7bd0852ea0b9",
+    "e7501a66-76f8-4f1d-8b4c-2a82b5f930c4"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2XM",
+   "EOC",
+   "HA6",
+   "MKC",
+   "NPH",
+   "PLST",
+   "PNPH",
+   "PRM",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2011-06-01",
+    "text": "Any \"enters\" abilities of the copied permanent will trigger when Phyrexian Metamorph enters. Any \"as [this] enters\" or \"[this] enters with\" abilities of the chosen permanent will also work."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "Except for also being an artifact, Phyrexian Metamorph copies exactly what was printed on the original permanent and nothing more (unless that creature is itself copying something or is a token; see below). It doesn't copy whether that permanent is tapped or untapped, whether it has any counters on it or Auras attached to it, or any noncopy effects that have changed its power, toughness, types, color, and so on."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "If Phyrexian Metamorph copies a noncreature artifact, it is no longer a creature."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "If Phyrexian Metamorph somehow enters at the same time as another permanent (due to Mass Polymorph or Liliana Vess's third ability, for example), Phyrexian Metamorph can't become a copy of that permanent. You may choose only a permanent that's already on the battlefield."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "If the chosen creature is copying something else (for example, if the chosen creature is a Clone), then your Phyrexian Metamorph enters as whatever the chosen creature copied, except it's also an artifact."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "If the chosen permanent has {X} in its mana cost (such as Protean Hydra), X is considered to be zero."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "If the chosen permanent is a token, Phyrexian Metamorph copies the original characteristics of that token as stated by the effect that put the token onto the battlefield, except it's also an artifact. Phyrexian Metamorph is not a token."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "You can choose not to copy anything. In that case, Phyrexian Metamorph simply enters as a 0/0 artifact creature and is put into its owner's graveyard as a state-based action (unless something else is raising its toughness)."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "cryptoplasm": {
+  "name": "Cryptoplasm",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Shapeshifter"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of your upkeep, you may have this creature become a copy of another target creature, except it has this ability.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "BecomeCopy",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      },
+      "duration": "Permanent",
+      "additional_modifications": [
+       {
+        "type": "RetainPrintedTriggerFromSource",
+        "source_trigger_index": 0
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "Permanent",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, you may have ~ become a copy of another target creature, except it has this ability.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "e7bef318-2720-45bc-b663-aafd724bc511",
+  "metadata": {
+   "source_printing_ids": [
+    "15a31710-c1d6-45e4-9dbe-a75453a74da0"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MBS"
+  ],
+  "rulings": [
+   {
+    "date": "2011-06-01",
+    "text": "If another creature becomes a copy of Cryptoplasm, it will become a copy of whatever Cryptoplasm is currently copying (if anything), plus it will have Cryptoplasm’s triggered ability."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "If the creature is an illegal target when the ability tries to resolve, it won’t resolve. Cryptoplasm won’t become a copy of that creature; it remains whatever it was before."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "The copy effect lasts indefinitely. Often, it will last until it is overwritten by another copy effect (if it copies another creature on a future turn, perhaps.)"
+   },
+   {
+    "date": "2011-06-01",
+    "text": "You choose the target for the triggered ability when the ability is put onto the stack. You choose whether or not Cryptoplasm becomes a copy of that creature when the ability resolves."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "lazav, the multifarious": {
+  "name": "Lazav, the Multifarious",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Shapeshifter"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When Lazav enters, surveil 1. (Look at the top card of your library. You may put it into your graveyard.)\n{X}: Lazav becomes a copy of target creature card in your graveyard with mana value X, except its name is Lazav, the Multifarious, it's legendary in addition to its other types, and it has this ability.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "BecomeCopy",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       },
+       {
+        "type": "Cmc",
+        "comparator": "EQ",
+        "value": {
+         "type": "Ref",
+         "qty": {
+          "type": "Variable",
+          "name": "X"
+         }
+        }
+       }
+      ]
+     },
+     "duration": "Permanent",
+     "additional_modifications": [
+      {
+       "type": "SetName",
+       "name": "Lazav, the Multifarious"
+      },
+      {
+       "type": "AddSupertype",
+       "supertype": "Legendary"
+      },
+      {
+       "type": "RetainPrintedAbilityFromSource",
+       "source_ability_index": 0
+      }
+     ]
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "X"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "Permanent",
+    "description": "{X}: ~ becomes a copy of target creature card in your graveyard with mana value X, except its name is ~, it's legendary in addition to its other types, and it has this ability.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Surveil",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, surveil 1.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Black",
+   "Blue"
+  ],
+  "color_identity": [
+   "Black",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "c14bcef2-6d49-4430-86d0-e5a87ba442d9",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "0fd7d8eb-6c39-4433-a378-ebedb2a23bed",
+    "24c1e710-f61c-4dd6-b620-6d2e1ecab689",
+    "3b98e13c-a1b3-49d8-86ca-cedc4e2a9963",
+    "662758ee-f7c8-4cba-b67b-48ac80c3b5ca",
+    "98f191ea-eb56-491c-800a-47625c97685c",
+    "e22ae0ab-1c6e-445b-a944-3c3885277755"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "GRN",
+   "MKC",
+   "PGRN",
+   "PLST",
+   "RVR"
+  ],
+  "rulings": [
+   {
+    "date": "2018-10-05",
+    "text": "Any effects that applied to Lazav before it becomes a copy of another card will continue to apply once it's become a copy. The same is true of any counters that are on Lazav."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "Because Lazav isn't entering the battlefield when it becomes a copy of a card, any \"When this enters the battlefield\" or \"This enters the battlefield with\" abilities of the copied card won't apply."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "If a card in your graveyard has {X} in its mana cost, X is considered to be 0."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "If the copied card has an ability that can be activated only once each turn, copying that card a second time will allow you to activate the new instance of that ability."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "Lazav copies exactly what was printed on the original card and nothing else, except the characteristics it specifically modifies. It doesn't copy any information about the object the card was before it was put into your graveyard."
+   },
+   {
+    "date": "2024-01-12",
+    "text": "You perform the actions stated on a card in sequence. For some spells and abilities, you'll surveil last. For others, you'll surveil and then perform other actions."
+   }
+  ],
+  "rarities": [
+   "rare",
+   "mythic"
+  ]
+ },
+ "reg barclay, fidgety fantasist": {
+  "name": "Reg Barclay, Fidgety Fantasist",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Seek out — Whenever you draw your second card each turn, create a token that's a copy of another target creature you control, except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste. Exile that token at the beginning of the next end step.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Drawn",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CopyTokenOf",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false,
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "extra_keywords": [
+       "Haste"
+      ],
+      "additional_modifications": [
+       {
+        "type": "RemoveSupertype",
+        "supertype": "Legendary"
+       },
+       {
+        "type": "AddSubtype",
+        "subtype": "Illusion"
+       },
+       {
+        "type": "AddType",
+        "core_type": "Artifact"
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "CreateDelayedTrigger",
+       "condition": {
+        "type": "AtNextPhase",
+        "phase": "End"
+       },
+       "effect": {
+        "kind": "Spell",
+        "effect": {
+         "type": "ChangeZone",
+         "origin": "Battlefield",
+         "destination": "Exile",
+         "target": {
+          "type": "LastCreated"
+         },
+         "owner_library": false,
+         "enter_transformed": false,
+         "enter_tapped": false,
+         "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "uses_tracked_set": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "You",
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever you draw your second card each turn, create a token that's a copy of another target creature you control, except it isn't legendary, it's an Illusion artifact in addition to its other types, and it has haste. Exile that token at the beginning of the next end step.",
+    "constraint": {
+     "type": "NthDrawThisTurn",
+     "n": 2
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Red",
+   "Blue"
+  ],
+  "color_identity": [
+   "Red",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "adcf571f-c465-44c6-8941-48313810e732",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "related_token_ids": [
+    "38c84c78-542c-53b5-a41c-5c793a9b26d9"
+   ],
+   "source_printing_ids": [
+    "4eb7acc5-ec39-445e-a56f-5b203d7e7a2f",
+    "663a6877-6963-4fa0-9d28-da6ecb4fd550"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TRC"
+  ],
+  "rulings": [
+   {
+    "date": "2026-10-07",
+    "text": "A permanent with a seek out ability doesn't need to have been under your control when the first card is drawn for its ability to trigger. As long as you control it when you draw your second card in a turn, that ability will trigger."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "Any \"When [this creature] enters\" abilities of the copied creature will trigger when the token enters. Any \"As [this creature] enters\" or \"[This creature] enters with\" abilities of the copied creature will also work."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If the copied creature has {X} in its mana cost, X is 0."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If the copied creature is a token, the token that's created copies the original characteristics of that token as stated by the effect that created that token, with the listed exceptions."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "If the copied creature is copying something else, then the token enters as whatever that creature copied, with the listed exceptions."
+   },
+   {
+    "date": "2026-10-07",
+    "text": "The token created by Reg Barclay's ability copies exactly what was printed on the original creature and nothing else, with the listed exceptions (unless that creature is copying something else or is a token; see below). It doesn't copy whether that creature is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, and so on."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "applied geometry": {
+  "name": "Applied Geometry",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Create a token that's a copy of target non-Aura permanent you control, except it's a 0/0 Fractal creature in addition to its other types. Put six +1/+1 counters on it.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "CopyTokenOf",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Permanent",
+       {
+        "Non": {
+         "Subtype": "Aura"
+        }
+       }
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false,
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "additional_modifications": [
+      {
+       "type": "SetPower",
+       "value": 0
+      },
+      {
+       "type": "SetToughness",
+       "value": 0
+      },
+      {
+       "type": "AddSubtype",
+       "subtype": "Fractal"
+      },
+      {
+       "type": "AddType",
+       "core_type": "Creature"
+      }
+     ]
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 6
+      },
+      "target": {
+       "type": "LastCreated"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Create a token that's a copy of target non-Aura permanent you control, except it's a 0/0 Fractal creature in addition to its other types. Put six +1/+1 counters on it.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "88fc179c-055b-47c2-b830-1fd2b1377147",
+  "metadata": {
+   "related_token_ids": [
+    "ad44b516-28bf-5949-b591-ea9cd4767bcd"
+   ],
+   "source_printing_ids": [
+    "03b07915-1d88-4f11-ad35-a0cd849de977",
+    "f109f2eb-895b-44a6-b6b5-81bf3831ccd5"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PSOS",
+   "SOS"
+  ],
+  "rulings": [
+   {
+    "date": "2026-03-20",
+    "text": "Any enters abilities of the copied permanent will trigger when the token enters. Any \"as [this permanent] enters\" or \"[this permanent] enters with\" abilities of the copied permanent will also work."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "If the copied permanent is a token, the token that's created copies the original characteristics of that token as stated by the effect that created the token, with the listed exception."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "If the copied permanent is copying something else, then the token enters as whatever that permanent copied, with the listed exception."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "The token created by Applied Geometry copies exactly what was printed on the original permanent and nothing else, with the listed exception (unless that permanent is copying something else or is a token; see below). It doesn't copy whether that permanent is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, or so on. If it is a Vehicle, it is not crewed. If it is an Equipment, it is not attached to any creature."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "mercurial pretender": {
+  "name": "Mercurial Pretender",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Shapeshifter"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "You may have this creature enter as a copy of a creature you control, except it has \"{2}{U}{U}: Return this creature to its owner's hand.\"",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "BecomeCopy",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": []
+      },
+      "additional_modifications": [
+       {
+        "type": "GrantAbility",
+        "definition": {
+         "kind": "Activated",
+         "effect": {
+          "type": "Bounce",
+          "target": {
+           "type": "SelfRef"
+          },
+          "destination": null
+         },
+         "cost": {
+          "type": "Mana",
+          "cost": {
+           "type": "Cost",
+           "shards": [
+            "Blue",
+            "Blue"
+           ],
+           "generic": 2
+          }
+         },
+         "sub_ability": null,
+         "duration": null,
+         "description": "{2}{u}{u}: return ~ to its owner's hand.",
+         "target_prompt": null,
+         "condition": null,
+         "optional_targeting": false,
+         "optional": false,
+         "forward_result": false
+        }
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "You may have ~ enter as a copy of a creature you control, except it has \"{2}{U}{U}: Return ~ to its owner's hand.\"",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Optional",
+     "decline": null
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "You may have ~ enter as a copy of a creature you control, except it has \"{2}{U}{U}: Return ~ to its owner's hand.\"",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "07d0bd24-7731-4abb-9dc6-912aa17943f2",
+  "metadata": {
+   "source_printing_ids": [
+    "b3160d28-230d-4bce-9050-6ab5895302ee"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "M15",
+   "PM15",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2014-07-18",
+    "text": "Any enters-the-battlefield abilities of the copied creature will trigger when Mercurial Pretender enters the battlefield. Any “as [this creature] enters the battlefield” or “[this creature] enters the battlefield with” abilities of the chosen creature will also work."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "If Mercurial Pretender somehow enters the battlefield at the same time as another creature, Mercurial Pretender can’t become a copy of that creature. You may choose only a creature that’s already on the battlefield."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "If the chosen creature has {X} in its mana cost (such as Genesis Hydra), X is 0."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "If the chosen creature is a token, Mercurial Pretender copies the original characteristics of that token as stated by the effect that put the token onto the battlefield. Mercurial Pretender is not a token, even when copying one."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "If the chosen creature is copying something else (for example, if the chosen creature is another Mercurial Pretender), then Mercurial Pretender enters the battlefield as whatever the chosen creature is copying (plus any abilities it gained as part of the copying process, if applicable)."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "Mercurial Pretender copies exactly what was printed on the original creature and nothing more (unless that creature is copying something else or is a token; see below). It doesn’t copy whether that creature is tapped or untapped, whether it has any counters on it or Auras attached to it, or any non-copy effects that have changed its power, toughness, types, color, etc. For example, if Mercurial Pretender enters the battlefield as a copy of a Profane Memento with Ensoul Artifact attached to it, Mercurial Pretender will be a noncreature Profane Memento with Mercurial Pretender’s added activated ability."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "Mercurial Pretender’s ability doesn’t target the chosen creature."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "The activated ability Mercurial Pretender gives itself becomes part of its copiable values. Unless the ability is overwritten by another copy effect, a creature that’s a copy of Mercurial Pretender will have that ability."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "You can choose not to copy anything. In that case, Mercurial Pretender enters the battlefield as a 0/0 Shapeshifter creature, and is probably put into the graveyard immediately."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ }
+}
