@@ -2936,5 +2936,11 @@
     "card": "Krenko's Buzzcrusher",
     "scenario": "generated 12: cast from hand with a shield counter",
     "gap": "XMage asks which nonbasic land to destroy even of a player who controls none. Vellum skips that player, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abstruse Appropriation",
+    "scenario": "A white mana and a colorless one pay {W}{U} for the exiled card a turn later",
+    "gap": "Forge's automatic payment does not pay {W}{U} with a Plains and a Wastes, and the script names no source for each symbol. Forge does cast the card for two colorless mana."
   }
 ]

@@ -254,6 +254,19 @@ pub enum Objects {
 }
 
 impl Objects {
+    /// Whether it is every card in the hand of the players it names, as "exile your hand" says. A
+    /// player may choose to do something to their hand that holds no card, and has then done it.
+    pub const fn is_whole_hand(&self) -> bool {
+        matches!(
+            self,
+            Objects::InZoneOf {
+                zone: Zone::Hand,
+                filter: Filter::Any,
+                ..
+            }
+        )
+    }
+
     /// Whether it is what a cost took ([`Objects::Paid`]).
     pub const fn names_paid(&self) -> bool {
         match self {

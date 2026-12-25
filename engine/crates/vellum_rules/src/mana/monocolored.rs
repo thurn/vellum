@@ -13,7 +13,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use super::rich::plan_taps;
 use super::solver::{PlanRef, Plans};
 use super::sources::Sources;
-use super::{Paying, colors};
+use super::{Paying, colorless, colors};
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::fixed::Full;
@@ -22,24 +22,27 @@ use crate::layout::{Layout, Table as _, UnsignedNumber};
 use crate::state::State;
 use crate::table::GameTable;
 
-/// The costs without monocolored symbols that `cost` can be paid as, the one with the most
-/// colored mana first ([`Monocolored::ways`]). One that the numbers of the cost can't hold is
+/// The plain costs that `cost` can be paid as: without monocolored symbols, the one with the
+/// most colored mana first ([`Monocolored::ways`]), and each of those with the colored symbols
+/// that colorless mana pays replaced by {C}, where the cost lets it ([`colorless::replaced`]). One that the numbers of the cost can't hold is
 /// past what a player in this layout could pay, and is left out.
 pub(super) fn equivalents<N: UnsignedNumber, S: SymbolCount>(
     cost: ManaCost<N, S>,
 ) -> impl Iterator<Item = ManaCost<N, S>> {
     let hybrid = cost.hybrid.with_monocolored(Monocolored::NONE);
-    (cost.hybrid.monocolored().ways()).filter_map(move |(colored, generic)| {
-        let mut as_paid = ManaCost { hybrid, ..cost };
-        as_paid.generic = cost.generic.checked_add(N::from(generic))?;
-        for (symbols, &more) in as_paid.symbols.iter_mut().zip(&colored) {
-            *symbols = S::try_from((*symbols).into().checked_add(more.into())?).ok()?;
-        }
-        Some(as_paid)
-    })
+    (cost.hybrid.monocolored().ways())
+        .filter_map(move |(colored, generic)| {
+            let mut as_paid = ManaCost { hybrid, ..cost };
+            as_paid.generic = cost.generic.checked_add(N::from(generic))?;
+            for (symbols, &more) in as_paid.symbols.iter_mut().zip(&colored) {
+                *symbols = S::try_from((*symbols).into().checked_add(more.into())?).ok()?;
+            }
+            Some(as_paid)
+        })
+        .flat_map(colorless::replaced)
 }
 
-/// Whether some cost that `cost`, which has monocolored symbols, can be paid as is one that
+/// Whether some plain cost that `cost` can be paid as ([`ManaCost::has_other_ways`]) is one that
 /// `pays` says yes to.
 pub(super) fn any<N: UnsignedNumber, S: SymbolCount>(
     cost: ManaCost<N, S>,
@@ -124,8 +127,8 @@ pub(crate) fn most_generic(cost: ManaCost<impl UnsignedNumber, impl SymbolCount>
     }
 }
 
-/// The plans `find` finds for `cost`. For a cost with monocolored symbols those are the plans
-/// for one of the costs it can be paid as, which `cost` is set to: the cost whose plans use the
+/// The plans `find` finds for `cost`. For a cost with monocolored symbols, or with colored
+/// symbols that colorless mana may pay, those are the plans for one of the costs it can be paid as, which `cost` is set to: the cost whose plans use the
 /// fewest sources, and of those the one that leaves the most colors to the player's untapped
 /// sources. The choice asks the player nothing. Arena asks nothing either.
 #[inline]
@@ -138,13 +141,13 @@ pub(crate) fn plans<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     paying: Paying<L>,
     mut find: impl FnMut(ManaCost<N, S>) -> Result<Plans<L>, Full>,
 ) -> Result<Plans<L>, Full> {
-    if cost.hybrid.has_monocolored() {
+    if cost.has_other_ways() {
         return cheapest(s, t, player, cost, exclude, paying, &mut find);
     }
     find(*cost)
 }
 
-/// [`plans`] of a cost with monocolored symbols.
+/// [`plans`] of a cost with symbols that can be paid several ways.
 #[cold]
 #[inline(never)]
 fn cheapest<L: Layout, N: UnsignedNumber, S: SymbolCount>(

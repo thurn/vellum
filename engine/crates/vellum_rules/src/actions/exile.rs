@@ -69,9 +69,14 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
+    // A hand is exiled even when it holds no card, so "if you do" holds.
+    let did = objects.is_whole_hand();
     let objects = run.elsewhere_than(objects, Zone::Exile);
     if objects.is_empty() {
-        return Ok(Outcome::NOTHING);
+        return Ok(Outcome {
+            did,
+            ..Outcome::NOTHING
+        });
     }
     run.remember(objects)?;
     let found = run.with_piles(objects);

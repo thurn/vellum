@@ -91,6 +91,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
+        KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::CollectEvidenceX(player) => {

@@ -84,6 +84,32 @@ was not found and fixed in the same session. Newest first.
   asks what the permanent last was. Guard:
   `restricted_mana_from_a_sacrificed_cave_counts` in
   `engine/crates/vellum_rules_tests/tests/all/mana_sources.rs`.
+- **A won coin flip took a creature spell and then countered it too.** The first
+  definition of Invert Polarity asked "if you win the flip" and then "if you
+  lose the flip" as two conditions. Both read the outcome of the last
+  instruction, and after the first branch that was the choice of new targets,
+  which does nothing for a spell with none. The definition is now one `if_else`,
+  and the comment on `if_you_lose_the_flip` says when to write it so. Guard: the
+  scenarios of `engine/crates/vellum_cards/src/library/spell_control.rs`. A
+  definition check could refuse the second condition after an instruction for
+  the first. No other card asks both.
+
+- **"You may exile your hand" was never asked of a player with no card in
+  hand.** The question was skipped because the exile would move nothing, so "if
+  you do" was false, although the player may choose it and has then done it. The
+  question and the exile now ask whether the instruction names a whole hand
+  (`Objects::is_whole_hand`), which answers for every such card. Guard: the
+  scenario "Herigast's cast trigger draws three with an empty hand".
+
+- **An exiled card was not offered for its emerge cost, or at 1 life for its
+  Phyrexian symbols, when only the permission's mana could pay for it.** The
+  check for a reduced cost (`legal/reduced_cost.rs`) never read which mana the
+  permission lets a player spend, and the check of the permission left a cost
+  with Phyrexian symbols as it was. The payment itself was right in both cases.
+  Guard: two scenarios in
+  `engine/crates/vellum_cards/src/library/casting/colorless_as_color.rs`. No
+  type can guard the class, since the checks of a cast before it is on the stack
+  read the permission by hand.
 
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from

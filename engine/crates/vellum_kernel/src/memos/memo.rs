@@ -428,6 +428,15 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
     SecretChoice { number: u8, by: Seat },
+    /// A player who controlled this spell on the stack as another player gained control of it, one
+    /// memo for each time, in turn: the first is who cast it, or put the copy there. They say
+    /// whether its controller cast it ([`State::spell_taken_from`]) and whom it returns to if its
+    /// controller leaves the game (see [CR 800.4a]): "any effects which give that player control
+    /// of any objects or players end". Written only by [`State::take_spell`], and they end as the
+    /// spell leaves the stack.
+    ///
+    /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+    SpellTakenFrom(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -473,7 +482,10 @@ impl<L: Layout> Memo<L> {
             | Memo::PutIntoGraveyardThisTurn
             | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
-            Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
+            Memo::ControlledBy(_)
+            | Memo::Protector(_)
+            | Memo::GiftTo(_)
+            | Memo::SpellTakenFrom(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
             | Memo::CrewedBy(_)
             | Memo::Mounted(_)
@@ -562,7 +574,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorsSpent(_)
             | Memo::Spliced(_)
             | Memo::CastRank(..)
-            | Memo::HeldAsCast(_) => Zone::Stack,
+            | Memo::HeldAsCast(_)
+            | Memo::SpellTakenFrom(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
             }
@@ -670,7 +683,8 @@ impl<L: Layout> Memo<L> {
             | Memo::PutIntoGraveyardThisTurn
             | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..)
-            | Memo::HeldAsCast(_) => false,
+            | Memo::HeldAsCast(_)
+            | Memo::SpellTakenFrom(_) => false,
         }
     }
 
@@ -733,7 +747,8 @@ impl<L: Layout> Memo<L> {
             | Memo::PutIntoGraveyardThisTurn
             | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..)
-            | Memo::HeldAsCast(_) => None,
+            | Memo::HeldAsCast(_)
+            | Memo::SpellTakenFrom(_) => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)

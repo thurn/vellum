@@ -11,6 +11,7 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 use crate::{names, props};
 
 mod cast_limit;
+mod colorless_as_color;
 mod granted;
 mod harmonize;
 mod next_turn;
@@ -19,14 +20,17 @@ mod permissions;
 mod plays;
 mod shared_modes;
 mod sneak;
+mod spell_grants;
 mod storm;
 
 pub use cast_limit::CAST_MANA_VALUE_LIMIT;
+pub(crate) use colorless_as_color::BY_CARD as COLORLESS_AS_COLOR;
 pub use harmonize::HARMONIZE;
 pub use next_turn::NEXT_TURN;
 pub(crate) use permissions::BY_CARD as PERMISSIONS;
 pub(crate) use plays::BY_CARD as PLAYS;
 pub use sneak::SNEAK;
+pub(crate) use spell_grants::BY_CARD as SPELL_GRANTS;
 pub use storm::STORM;
 
 /// Affinity counts artifacts before the player activates mana abilities (CR 601.2f and CR 601.2g).

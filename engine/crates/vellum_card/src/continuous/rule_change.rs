@@ -73,6 +73,36 @@ pub static CANT_BE_COUNTERED: RuleChange = RuleChange {
     when: When::Never,
 };
 
+/// "The next spell you cast this turn has delve" (or convoke, or improvise): what
+/// [`crate::KeywordEffect::NextSpellHas`] starts on a player, in this order. The player keeps it
+/// until their next spell becomes cast. Its filter is every spell.
+pub static NEXT_SPELL_HAS: [RuleChange; 3] = [
+    next_spell_has(Keywords::DELVE),
+    next_spell_has(Keywords::CONVOKE),
+    next_spell_has(Keywords::IMPROVISE),
+];
+
+const fn next_spell_has(keyword: Keywords) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::GrantPayment {
+            spells: Filter::Any,
+            keyword,
+        },
+        when: When::AsUsual,
+    }
+}
+
+/// The rule of [`NEXT_SPELL_HAS`] that gives `keyword`, if it is one of the three.
+pub(crate) const fn next_spell_has_rule(keyword: Keywords) -> Option<&'static RuleChange> {
+    match keyword {
+        Keywords::DELVE => Some(&NEXT_SPELL_HAS[0]),
+        Keywords::CONVOKE => Some(&NEXT_SPELL_HAS[1]),
+        Keywords::IMPROVISE => Some(&NEXT_SPELL_HAS[2]),
+        _ => None,
+    }
+}
+
 /// What a [`RuleChange`] governs the timing of.
 #[derive(Clone, Copy, Debug)]
 pub enum Governed {
@@ -307,6 +337,16 @@ pub enum Governed {
     ///
     /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
     LifeForMana(ManaColor),
+    /// The spells a filter accepts have emerge, with an emerge cost equal to their mana cost, as
+    /// "Each creature spell you cast has emerge. The emerge cost is equal to its mana cost." says
+    /// ([CR 702.119a]): "You may cast this spell by paying [cost] and sacrificing a creature
+    /// rather than paying its mana cost". The filter reads the face being cast. A face with no
+    /// mana cost, a face-down spell included, gets none, and an emerge the face prints stays
+    /// beside it. The players are those who cast the spells. Made with [`When::AsUsual`].
+    /// Herigast, Erupting Nullkite.
+    ///
+    /// [CR 702.119a]: https://yawgatog.com/resources/magic-rules/#R702119a
+    GrantEmerge { spells: Filter },
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.

@@ -36,6 +36,16 @@ const fn change_targets_ok(
         }
 }
 
+/// Whether `of` is one of `ability`'s targets that can choose a spell, as
+/// [`crate::StackEffect::GainControl`] needs.
+const fn targets_a_spell(ability: &crate::Ability, of: &Objects) -> bool {
+    let Objects::Target(n) = of else {
+        return false;
+    };
+    let targets = ability.targets();
+    n.index() < targets.len() && targets[n.index()].kind.spells()
+}
+
 impl Scope<'_> {
     /// One instruction without those it holds: what the check asks of its entry alone, and
     /// of each of its operands.
@@ -81,6 +91,13 @@ impl Scope<'_> {
                     Ok(())
                 } else {
                     Err(Malformed::ChangeTargets)
+                }
+            }
+            Effect::OnStack(crate::StackEffect::GainControl { of }) => {
+                if targets_a_spell(self.ability, of) {
+                    Ok(())
+                } else {
+                    Err(Malformed::GainControlOfSpell)
                 }
             }
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {

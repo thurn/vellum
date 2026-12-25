@@ -227,7 +227,7 @@ fn an_adventure_permission_ends_when_the_card_is_exiled_again() {
                     during_your_turn: false,
                     plays_land: false,
                     lands_tapped: false,
-                    any_mana: false,
+                    spends: crate::facade::state::SpendAs::Itself,
                     status: vellum_card::PermitStatus::None,
                     replacement: None,
                 },

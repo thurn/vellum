@@ -66,7 +66,7 @@ use kinds::Kinds;
 pub use mana::ManaEffect;
 pub use moves::MoveReplacement;
 pub use on::EffectsOn;
-pub use permission::{Instead, Permission, Permitted};
+pub use permission::{Instead, Permission, Permitted, SpendAs};
 pub use prevention::{
     ChosenSource, FilterAt, Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldScope,
 };

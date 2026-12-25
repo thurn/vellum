@@ -807,6 +807,11 @@ vellum_card::bit_kinds! {
         /// cards, and an activation may cost its card's mana cost
         /// ([`vellum_card::CostPart::ItsManaCost`]).
         GivesCardAbilities = 199,
+        /// A card asks whether a permanent is or was modified
+        /// ([`vellum_card::Filter::Modified`]), as "if the modified creature was sacrificed"
+        /// does, so what a cost sacrifices keeps whether it was modified as it left
+        /// ([`crate::state::LastKnown::was_modified`]).
+        ReadsModified = 200,
     }
     numbers below Capabilities::BITS;
 }

@@ -671,6 +671,8 @@ pub(super) fn enter_battlefield<L: Layout>(
     let first_cast = (t.tallies().ranks_casts())
         .then(|| s.first_cast_kinds(spell.slot))
         .flatten();
+    // Who cast it, whoever controls it now: read before the move, which ends the memo.
+    let caster = s.spell_taken_from(spell.slot).unwrap_or(entry.controller());
     if t.can(Capability::SneakWindow) && how.paid.contains(CastingKind::Sneak) {
         crate::zones::sneak_entry(s, spell, entry.controller(), &mut how);
     }
@@ -697,7 +699,6 @@ pub(super) fn enter_battlefield<L: Layout>(
     if let Some(kinds) = first_cast
         && let Some(permanent) = s.permanent_at(spell.slot)
     {
-        let caster = entry.controller();
         s.remember(permanent.slot(), Memo::FirstCast(caster, kinds))?;
     }
     Ok(())

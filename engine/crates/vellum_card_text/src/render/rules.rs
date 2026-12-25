@@ -405,6 +405,7 @@ impl Ctx {
                     "for each {symbol} in a cost, {who} may pay 2 life rather than pay that mana"
                 );
             }
+            Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
@@ -572,6 +573,7 @@ impl Ctx {
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
             | Governed::LifeForMana(_)
+            | Governed::GrantEmerge { .. }
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)

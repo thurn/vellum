@@ -17,7 +17,7 @@ use crate::table::GameTable;
 
 use super::super::manual::ManualOption;
 
-use super::super::pool::pay_unit;
+use super::super::pool::{helps, pay_unit_keeping};
 use super::super::remembered::Paying;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
@@ -120,8 +120,7 @@ pub(in crate::mana) fn manual_can_spend_after<
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
-    let mut rest = remaining;
-    if !pay_unit(&mut rest, color.index()) {
+    if !helps(remaining, color.index()) {
         return Ok(false);
     }
     let sources = Sources::of(s, t, player, exclude, paying)?;
@@ -130,15 +129,21 @@ pub(in crate::mana) fn manual_can_spend_after<
         return Ok(true);
     }
     pool[color.index()] -= L::Mana::ONE;
-    Ok(sources.units(pool, &Table::filled(0)).pays(rest)
-        || pays_from_state(
-            pool,
-            &sources,
-            &Table::filled(0),
-            0,
-            &Table::filled(0),
-            rest,
-        )?)
+    let keeps = |rest: ManaCost<N, S>| -> Result<bool, Full> {
+        Ok(sources.units(pool, &Table::filled(0)).pays(rest)
+            || pays_from_state(
+                pool,
+                &sources,
+                &Table::filled(0),
+                0,
+                &Table::filled(0),
+                rest,
+            )?)
+    };
+    let mut rest = remaining;
+    let paid = pay_unit_keeping(&mut rest, color.index(), keeps)?;
+    debug_assert!(paid, "the unit helps, so it pays part of the cost");
+    keeps(rest)
 }
 
 /// Performs an offered `Opt::Activate` of a priced or multi-term mana ability: pays its price

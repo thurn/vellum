@@ -10,8 +10,9 @@ use vellum_kernel::{Number, Slot};
 use super::remembered::RESTRICTED;
 use super::solver::Plan;
 use super::sources::Sources;
-use super::{KINDS, monocolored};
+use super::{KINDS, colorless, monocolored};
 use crate::card::ManaCost;
+use crate::fixed::Full;
 use crate::layout::{Layout, Small, Table, UnsignedNumber};
 
 /// Mana available to pay with, counted by the set of kinds each unit can be: a floating
@@ -308,8 +309,8 @@ fn pays_hybrid(
     if total < cost.total(0) {
         return false;
     }
-    if cost.hybrid.has_monocolored() {
-        return pays_monocolored(cost, total, &cover);
+    if cost.has_other_ways() {
+        return pays_in_some_way(cost, total, &cover);
     }
     let present = symbol_kinds(cost) | cost.hybrid.colors();
     let mut mask = present;
@@ -329,12 +330,13 @@ fn pays_hybrid(
 
 /// [`pays_hybrid`] for a cost with monocolored hybrid symbols ([CR 107.4e]): "a monocolored
 /// hybrid symbol such as {2/B} can be paid with either one black mana or two mana of any type".
-/// The cost is paid when one of the costs without them is.
+/// Or for one whose colored symbols colorless mana may pay. The cost is paid when one of the plain
+/// costs it can be paid as is.
 ///
 /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
 #[cold]
 #[inline(never)]
-fn pays_monocolored(
+fn pays_in_some_way(
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
     total: u64,
     cover: &dyn Fn(u8, u64) -> bool,
@@ -474,6 +476,9 @@ pub(super) fn exact_pays<L: Layout, const MEMORY: bool>(
 /// before generic mana too, and one of another color after it, as half of its {2}. Between two hybrid pairs that share the kind, it pays
 /// the first in [`crate::card::Hybrid::PAIRS`] order.
 ///
+/// Colorless mana that may pay colored symbols pays the first there is, and [`pay_unit_keeping`]
+/// one that leaves the rest payable.
+///
 /// Returns whether the unit paid anything. A unit that no part of `remaining` takes (see
 /// [`helps`]) leaves it unchanged, so a caller cannot pay generic mana the cost no longer owes.
 #[must_use = "a unit that pays nothing leaves the cost unchanged"]
@@ -483,6 +488,10 @@ pub(crate) fn pay_unit<N: UnsignedNumber, S: SymbolCount>(
 ) -> bool {
     if remaining.symbols[kind] != S::NO_SYMBOLS {
         remaining.symbols[kind] -= S::from(1);
+    } else if colorless::may_take(remaining, kind)
+        && let Some(&left) = colorless::taking_one(*remaining).first()
+    {
+        *remaining = left;
     } else if !remaining.hybrid.is_empty() && pay_hybrid_unit(remaining, kind) {
         return true;
     } else if !remaining.generic.is_zero() {
@@ -493,6 +502,38 @@ pub(crate) fn pay_unit<N: UnsignedNumber, S: SymbolCount>(
     true
 }
 
+/// [`pay_unit`], and where colorless mana could pay any of several colored symbols, one that
+/// leaves a cost that `keeps` accepts, if one does. Which symbol it is matters: with a Plains
+/// left for {W}{U}, colorless mana has to pay the {U}.
+#[inline]
+pub(super) fn pay_unit_keeping<N: UnsignedNumber, S: SymbolCount>(
+    remaining: &mut ManaCost<N, S>,
+    kind: usize,
+    keeps: impl FnMut(ManaCost<N, S>) -> Result<bool, Full>,
+) -> Result<bool, Full> {
+    if colorless::may_take(remaining, kind) {
+        return pay_colored_keeping(remaining, kind, keeps);
+    }
+    Ok(pay_unit(remaining, kind))
+}
+
+/// [`pay_unit_keeping`] of colorless mana that may pay a colored symbol, out of line.
+#[cold]
+#[inline(never)]
+fn pay_colored_keeping<N: UnsignedNumber, S: SymbolCount>(
+    remaining: &mut ManaCost<N, S>,
+    kind: usize,
+    mut keeps: impl FnMut(ManaCost<N, S>) -> Result<bool, Full>,
+) -> Result<bool, Full> {
+    for left in colorless::taking_one(*remaining) {
+        if keeps(left)? {
+            *remaining = left;
+            return Ok(true);
+        }
+    }
+    Ok(pay_unit(remaining, kind))
+}
+
 /// Whether a unit of `kind` can pay part of `remaining`.
 pub(crate) fn helps<S: SymbolCount>(
     remaining: ManaCost<impl UnsignedNumber, S>,
@@ -501,6 +542,7 @@ pub(crate) fn helps<S: SymbolCount>(
     remaining.symbols[kind] != S::NO_SYMBOLS
         || !remaining.generic.is_zero()
         || (!remaining.hybrid.is_empty() && helps_hybrid(remaining, kind))
+        || (colorless::may_take(&remaining, kind) && remaining.has_colored_symbols())
 }
 
 /// [`pay_unit`] toward the hybrid symbols of `remaining`, out of line.

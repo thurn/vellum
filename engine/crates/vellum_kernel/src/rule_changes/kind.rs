@@ -95,6 +95,11 @@ pub enum RuleKind {
     /// Some players may pay 2 life rather than each symbol of a color in a cost they pay
     /// ([`vellum_card::Governed::LifeForMana`]), read as the cost is paid (see CR 107.4f).
     LifeForMana,
+    /// The spells some players cast have emerge, with an emerge cost equal to their mana cost
+    /// ([`vellum_card::Governed::GrantEmerge`]), an alternative cost (see [CR 118.9]).
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    GrantEmerge,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
     /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
     /// rule asked about reads which changes it makes.

@@ -1,13 +1,15 @@
-//! "The next spell you cast this turn can't be countered."
+//! "The next spell you cast this turn can't be countered", and "... has improvise".
 //!
-//! The effect is an entry of the Effects store on the player until end of turn, which changes
-//! nothing while it is there: a player is no spell. As the player's next spell becomes cast it takes
-//! the entry off the player and starts [`CANT_BE_COUNTERED`] on itself ([`protect`]), so what
-//! happens to that spell later reads it as any other spell that can't be countered.
+//! Each is an entry of the Effects store on the player until end of turn, which the player's next
+//! spell ends as it becomes cast ([`protect`]). The protection changes nothing while it is there,
+//! since a player is no spell: the spell takes [`CANT_BE_COUNTERED`] on itself, so what happens
+//! to it later reads it as any other spell that can't be countered. A keyword that pays with
+//! objects ([`NEXT_SPELL_HAS`]) is in force for the player while the spell is paid for, as
+//! "spells you cast have improvise" is, and ends with nothing more to do.
 //!
 //! Implements: none. Whether a spell can be countered is asked in `continuous::rule_change`.
 
-use vellum_card::{CANT_BE_COUNTERED, Players};
+use vellum_card::{CANT_BE_COUNTERED, Governed, Keywords, NEXT_SPELL_HAS, Players};
 use vellum_kernel::reference::Spell;
 
 use crate::card::Stop;
@@ -15,13 +17,12 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::state::{Continuous, Duration, State, Subject};
+use crate::state::{Continuous, Duration, RuleId, State, Subject};
 use crate::table::GameTable;
 
-/// The game's number for [`CANT_BE_COUNTERED`].
-fn rule(t: &GameTable) -> crate::state::RuleId {
+/// The game's number for [`CANT_BE_COUNTERED`], if a card of it protects a spell.
+fn protection(t: &GameTable) -> Option<RuleId> {
     t.rule_id(&CANT_BE_COUNTERED)
-        .expect("the card table numbers the rule change of every ability that protects a spell")
 }
 
 /// [`KeywordEffect::NextSpellCantBeCountered`](vellum_card::KeywordEffect::NextSpellCantBeCountered):
@@ -31,18 +32,47 @@ pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
 ) -> Result<Outcome<L>, Stop> {
+    let rule = protection(run.game().table)
+        .expect("the card table numbers the rule change of every ability that protects a spell");
+    mark(run, players, rule)
+}
+
+/// [`KeywordEffect::NextSpellHas`](vellum_card::KeywordEffect::NextSpellHas): each player
+/// `players` names has `keyword` on their next spell this turn.
+pub(super) fn give<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    keyword: Keywords,
+) -> Result<Outcome<L>, Stop> {
+    let rule = (NEXT_SPELL_HAS.iter())
+        .find(|rule| {
+            matches!(rule.what, Governed::GrantPayment { keyword: given, .. } if given == keyword)
+        })
+        .and_then(|rule| run.game().table.rule_id(rule))
+        .expect("the card table numbers the rule change of every keyword a next spell is given");
+    mark(run, players, rule)
+}
+
+/// Starts `rule` on each player `players` names until end of turn.
+fn mark<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    rule: RuleId,
+) -> Result<Outcome<L>, Stop> {
     let named = run.scene().players(players);
     let (game, resolution) = run.resolving();
     let source = resolution.entry.card();
     for player in named.in_seat_order() {
-        let change = Continuous::Rule(Subject::Player(player), rule(game.table));
+        let change = Continuous::Rule(Subject::Player(player), rule);
         (game.state).start_effect(source, change, Duration::EndOfTurn)?;
     }
     Ok(run.outcome())
 }
 
-/// Moves the mark on `player`, if there is one, onto `spell`, which they are casting, as it
-/// becomes cast (see CR 601.2i). It ends with the spell.
+/// Ends the marks on `player`, who is casting `spell`, as it becomes cast (see CR 601.2i),
+/// whether or not the spell used them. The protection moves onto the spell and ends with it. A
+/// keyword was read as the spell was paid for. Several marks of one kind all end with this spell
+/// (see CR 611.2f): [`State::take_rule_from`] ends every holder of the rule.
 #[cold]
 #[inline(never)]
 pub(crate) fn protect<L: Layout>(
@@ -51,7 +81,14 @@ pub(crate) fn protect<L: Layout>(
     player: Seat,
     spell: Spell<L>,
 ) -> Result<(), Full> {
-    let rule = rule(t);
+    for rule in &NEXT_SPELL_HAS {
+        if let Some(rule) = t.rule_id(rule) {
+            s.take_rule_from(player, rule);
+        }
+    }
+    let Some(rule) = protection(t) else {
+        return Ok(());
+    };
     let Some(source) = s.take_rule_from(player, rule) else {
         return Ok(());
     };

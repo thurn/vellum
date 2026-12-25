@@ -1,5 +1,6 @@
 //! The rule changes that give spells another cost: none or some mana
-//! ([`Governed::AlternativeCost`]), or a keyword's ([`Governed::KeyedCost`], [`Governed::GrantWarp`]).
+//! ([`Governed::AlternativeCost`]), a keyword's ([`Governed::KeyedCost`], [`Governed::GrantWarp`]),
+//! or emerge's ([`Governed::GrantEmerge`]).
 
 use crate::cost::{CostKeyword, GrantedKeyword, KeyedGrant};
 use crate::effect::Players;
@@ -170,6 +171,16 @@ impl RuleChange {
                 keyword,
                 cost,
             },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Each [spell] [players] cast has emerge. The emerge cost is equal to its mana cost."
+    /// ([`Governed::GrantEmerge`]).
+    pub const fn spells_have_emerge(players: Players, spells: Filter) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::GrantEmerge { spells },
             when: When::AsUsual,
         }
     }

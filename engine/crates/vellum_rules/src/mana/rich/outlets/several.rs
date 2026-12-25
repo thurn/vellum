@@ -10,7 +10,7 @@
 
 use std::collections::BTreeSet;
 
-use vellum_card::mana::{HybridCounts as _, SymbolCount};
+use vellum_card::mana::SymbolCount;
 use vellum_kernel::UnsignedNumber;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -47,7 +47,7 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
-    if cost.hybrid.has_monocolored() {
+    if cost.has_other_ways() {
         return crate::mana::monocolored::any(cost, |cost| {
             pays_through_outlets(s, t, player, cost, exclude, paying)
         });

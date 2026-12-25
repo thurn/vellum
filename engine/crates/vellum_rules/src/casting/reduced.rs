@@ -49,7 +49,7 @@
 use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, AbilityKind, CastingOption, Castings, Chosen, CostAction, CostPart, Face, Filter,
-    Measure, Prompt, Purpose, ReducedBy, ReducingKeyword, Types,
+    KeyedGrants, Measure, Prompt, Purpose, ReducedBy, ReducingKeyword, Types,
 };
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
@@ -82,6 +82,9 @@ pub(super) fn reduced(face: &Face, costs: Castings) -> Option<Reduced> {
     if costs.has_granted_harmonize() {
         return given_harmonize(face);
     }
+    if costs.has_granted_emerge() {
+        return given_emerge(face, costs);
+    }
     costs.listed(face).find_map(of_option)
 }
 
@@ -91,6 +94,15 @@ pub(super) fn reduced(face: &Face, costs: Castings) -> Option<Reduced> {
 #[inline(never)]
 fn given_harmonize(face: &Face) -> Option<Reduced> {
     of_option(CastingOption::harmonize(face.cost))
+}
+
+/// The reduced cost of a cast for the emerge a rule change gave the spell, its cost the card's
+/// mana cost. Out of line: only a game with such a rule comes here.
+#[cold]
+#[inline(never)]
+fn given_emerge(face: &Face, costs: Castings) -> Option<Reduced> {
+    // Its sacrifice reads no keyword grant.
+    costs.paid(face, &KeyedGrants::NONE).find_map(of_option)
 }
 
 /// The keyword of `option`, if it is a reduced cost, and the part that chooses its object.

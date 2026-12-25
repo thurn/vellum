@@ -339,6 +339,14 @@ impl super::Ctx {
         format!("{spells} {who} cast have {name}{reminder}")
     }
 
+    /// Emerge a rule gives spells, its cost their mana cost.
+    pub(super) fn granted_emerge(&mut self, spells: Filter, who: &str) -> String {
+        let spell = self
+            .noun(spells, super::filters::Kind::Spell)
+            .singular(super::filters::Kind::Spell);
+        format!("each {spell} {who} cast has emerge. The emerge cost is equal to its mana cost")
+    }
+
     /// A keyword cost a rule gives spells: "each legendary spell you cast that's one or more
     /// colors has web-slinging {G}{W}{U}".
     pub(super) fn keyed_cost(

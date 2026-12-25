@@ -1552,5 +1552,26 @@
     "scenario": "The cards of a merged creature are two creature cards",
     "cr": "CR 731.3 (https://yawgatog.com/resources/magic-rules/#R7313): \"If a merged permanent leaves the battlefield, one permanent leaves the battlefield and each of the individual components are put into the appropriate zone.\"",
     "reason": "XMage counts the merged creature as one card, where two creature cards were put into the graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abstruse Appropriation",
+    "scenario": "Mana of another color pays no symbol of the exiled card",
+    "cr": "CR 609.4b (https://yawgatog.com/resources/magic-rules/#R6094b): \"If an effect allows a player to spend mana “as though it were mana of any [type or color],” this affects only how the player may pay a cost.\"",
+    "reason": "XMage offers the cast of a {W}{U} card with only red mana left. The permission is for colorless mana alone, but `AbstruseAppropriationAsThoughEffect` applies to any mana source as XMage works out what can be cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invert Polarity",
+    "scenario": "a creature spell taken was not cast from its controller's hand",
+    "cr": "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The words “you” and “your” on an object refer to the object’s controller\"",
+    "reason": "XMage's `CastFromHandWatcher` keeps that the spell was cast from a hand and not by whom, so a player who gained control of Patched Plaything on the stack counts as having cast it from theirs, and it enters with two -1/-1 counters."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Invert Polarity",
+    "scenario": "a spell goes back as the player who took it leaves the game",
+    "cr": "CR 800.4a (https://yawgatog.com/resources/magic-rules/#R8004a): \"When a player leaves the game, all objects (see rule 109) owned by that player leave the game and any effects which give that player control of any objects or players end.\"",
+    "reason": "XMage's Invert Polarity sets the controller of the spell once (`Spell.setControllerId`), so no effect ends as that player leaves the game and the spell does not go back to the player who cast it. Forge gives it back."
   }
 ]

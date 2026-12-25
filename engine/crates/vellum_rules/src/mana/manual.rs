@@ -17,7 +17,7 @@ use crate::table::{Capability, GameTable, is_priced};
 
 use super::outlet::floats_first;
 use super::pay::{activate_consuming, activate_for, tapped_source};
-use super::pool::{helps, pay_unit, payable};
+use super::pool::{helps, pay_unit_keeping, payable};
 use super::remembered::{self, Paying};
 use super::solver::lowest_kind;
 use super::sources::{Class, Sources, alternative_ability};
@@ -240,7 +240,13 @@ fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
                 }
             };
             let mut rest = remaining;
-            let pays = pay_unit(&mut rest, kind);
+            let pays = pay_unit_keeping(&mut rest, kind, |rest| {
+                let mut after = pool;
+                after[kind] = after[kind]
+                    .checked_add((c.amount - 1).into())
+                    .ok_or(Full::here())?;
+                Ok(sources.units(after, &taps).pays(rest) || pays_rich(after, rest)?)
+            })?;
             let mut ok = !filtered && (pays || !c.is_restricted());
             if !ok && pays {
                 let mut after = pool;
@@ -430,8 +436,7 @@ fn list_pool_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount
     out: &mut L::Queue<ManualOption<L>, OPTIONS>,
 ) -> Result<(), Full> {
     for kind in 0..KINDS {
-        let mut rest = remaining;
-        if !pay_unit(&mut rest, kind) {
+        if !helps(remaining, kind) {
             continue;
         }
         let mut after = pool;
@@ -445,19 +450,22 @@ fn list_pool_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount
         } else {
             continue;
         }
-        let ok = !filtered
-            || sources
+        let keeps = |rest: ManaCost<N, S>| -> Result<bool, Full> {
+            Ok(sources
                 .units_left(after, &Table::filled(0), spent)
                 .pays(rest)
-            || (rich
-                && super::rich::pays_from_state(
-                    after,
-                    sources,
-                    &Table::filled(0),
-                    spent,
-                    &Table::filled(0),
-                    rest,
-                )?);
+                || (rich
+                    && super::rich::pays_from_state(
+                        after,
+                        sources,
+                        &Table::filled(0),
+                        spent,
+                        &Table::filled(0),
+                        rest,
+                    )?))
+        };
+        let mut rest = remaining;
+        let ok = !filtered || (pay_unit_keeping(&mut rest, kind, keeps)? && keeps(rest)?);
         if ok {
             out.push(ManualOption::Pool(ManaColor::ALL[kind]))?;
         }
@@ -688,7 +696,9 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
         remembered::spend(s, t, player, usize::from(at), paying)?;
     }
     super::unspent::settle_unspent(s, t, sink)?;
-    let paid = pay_unit(&mut remaining, color.index());
+    let paid = pay_unit_keeping(&mut remaining, color.index(), |rest| {
+        payable(s, t, player, rest, exclude, paying)
+    })?;
     debug_assert!(paid, "the unit helps, so it pays part of the cost");
     Ok((remaining, Some(color)))
 }

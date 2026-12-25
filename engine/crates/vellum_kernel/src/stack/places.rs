@@ -2,10 +2,14 @@
 //!
 //! Implements: none. Numbers the targets a stack entry holds.
 
+use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _, Small, TargetRow};
+use crate::memos::Memo;
+use crate::reference::Spell;
 use crate::state::State;
+use vellum_card::Seat;
 
-use super::{TARGETS, Target};
+use super::{StackItem, TARGETS, Target};
 
 /// The place of a chosen target in a stack entry's list of them
 /// ([`StackEntry::targets`](crate::state::StackEntry::targets)), counting from 0 in the order they were chosen
@@ -90,6 +94,44 @@ impl<L: Layout> TargetPlaces<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Gives `player` control of `spell`, on the stack: the controller its stack entry and its
+    /// card name, so that `player` follows its instructions as it resolves and a permanent
+    /// spell enters under their control (see CR 608.3a: "under the control of the spell's
+    /// controller"). Its owner is unchanged, so its card still goes to its owner's graveyard.
+    /// The player it was taken from is remembered ([`crate::memos::Memo::SpellTakenFrom`]).
+    /// False, and nothing changes, when `player` controls it already or it is not on the
+    /// stack.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the memo store had no room.
+    #[cold]
+    #[inline(never)]
+    pub fn take_spell(&mut self, spell: Spell<L>, player: Seat) -> Result<bool, Full> {
+        let Some(place) = self.spell_position(spell) else {
+            return Ok(false);
+        };
+        let StackItem::Spell { controller, .. } = &mut self.stack.as_mut_slice()[place].item else {
+            unreachable!("a spell's entry");
+        };
+        let before = std::mem::replace(controller, player);
+        if before == player {
+            return Ok(false);
+        }
+        let slot = spell.slot();
+        self.remember(slot, Memo::SpellTakenFrom(before))?;
+        self.object_mut(slot).base_controller = player;
+        // Its controller may look at a face-down spell (see CR 708.5).
+        if self.object(slot).face.is_face_down() {
+            self.knowledge[player.index()].insert(slot);
+            if let Some(sharer) = self.sharer(player) {
+                self.knowledge[sharer.index()].insert(slot);
+            }
+        }
+        self.flags.derived_dirty = true;
+        Ok(true)
+    }
+
     /// Changes the target at `at` of the stack entry at `place`, counted from the bottom, to
     /// `target`, as an effect that changes the targets of a spell or ability does (see
     /// [CR 115.7a]): "each target can be changed only to another legal target." The caller

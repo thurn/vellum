@@ -364,6 +364,9 @@ pub enum Malformed {
     /// ability's targets on the stack, or "change the target" of a target without
     /// [`crate::TargetSpec::single_target`].
     ChangeTargets,
+    /// A [`crate::StackEffect::GainControl`] whose spell is not one of its ability's target
+    /// spells.
+    GainControlOfSpell,
     /// [`crate::Duration::WhileControlled`] or [`crate::Duration::WhileAttached`] on an
     /// instruction that affects no object whose controller or attachment it could follow: only
     /// [`Effect::Modify`] and [`Effect::ChangeText`] take them.

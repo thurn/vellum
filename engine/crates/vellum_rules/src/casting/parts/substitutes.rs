@@ -2,7 +2,6 @@
 //!
 //! Implements: none. Builds the decisions for the costs that `parts` pays.
 
-use vellum_card::mana::HybridCounts as _;
 use vellum_kernel::Number as _;
 use vellum_kernel::layout::PaymentCost;
 
@@ -101,7 +100,7 @@ pub(super) fn substitute_options<L: Layout>(
         && s.profile().taps_mana.contains(c.player)
         && c.substituted == 0;
     let manual_mana =
-        may_activate && cost.symbols.iter().all(|&n| n.is_zero()) && cost.hybrid.is_empty();
+        may_activate && cost.symbols.iter().all(|&n| n.is_zero()) && !cost.has_colored_symbols();
     if objects.is_empty() && !manual_mana {
         return Ok(out);
     }

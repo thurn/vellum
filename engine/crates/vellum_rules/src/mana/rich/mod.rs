@@ -328,7 +328,7 @@ fn pays_from_units_with<L: Layout>(
     spare: &RichSupply,
     memo: Option<(&mut PaysMemo, usize)>,
 ) -> Result<bool, Full> {
-    if cost.hybrid.has_monocolored() {
+    if cost.has_other_ways() {
         return super::monocolored::any(cost, |cost| {
             pays_from_units_with(base, sources, taps, rem_used, extra_used, cost, spare, None)
         });

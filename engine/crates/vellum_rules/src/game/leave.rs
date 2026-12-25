@@ -10,6 +10,7 @@
 //!   (`vellum_kernel`'s `State::give_priority` and `State::decider`; CR 800.4a, 800.4h, 800.4j);
 //! - the next turn is the next player's still in the game (`State::next_player`; CR 800.4k);
 //! - their triggered abilities are never put on the stack (`State::queue_trigger`; CR 800.4d);
+//! - a spell they took goes back to the player they took it from (here; CR 800.4a);
 //! - control changes and tokens for them, and combat damage to them, do not happen
 //!   (`continuous::gain_control`, `zones::tokens`, `combat::damage`; CR 800.4b, 800.4e);
 //! - a permanent left to a departed player as a control-changing effect ends at cleanup or as
@@ -142,8 +143,10 @@ pub(crate) fn leave<L: Layout>(
         Reason::Effect,
         Entry::default(),
     )?;
-    // Effects which give that player control of any objects or players end.
+    // Effects which give that player control of any objects or players end. A spell they took
+    // goes back to the player they took it from, if that player is still in the game.
     s.end_effects_of_departed(player);
+    return_taken_spells(s, player)?;
     layers::refresh(s, t, sink)?;
     // Objects on the stack that they control and that aren't cards cease to exist: their
     // abilities. A copy of a spell is theirs to own (see CR 707.10), so it has left already.
@@ -180,6 +183,21 @@ pub(crate) fn leave<L: Layout>(
         s.give_priority(player);
     }
     question::settle(s, t, sink, &before)
+}
+
+/// Ends `player`'s control of each spell they took (see CR 800.4a): "any effects which give
+/// that player control of any objects or players end". It goes to who controlled it before them,
+/// or before that where they have left too. A spell with no such player stays theirs, and is
+/// exiled with the other objects they control.
+fn return_taken_spells<L: Layout>(s: &mut State<L>, player: Seat) -> Result<(), Full> {
+    while let Some((spell, before)) = (s.stack().iter())
+        .filter(|entry| entry.controller() == player)
+        .filter_map(StackEntry::spell)
+        .find_map(|spell| Some((s.spell(spell)?, s.spell_returns_to(spell.slot, player)?)))
+    {
+        s.take_spell(spell, before)?;
+    }
+    Ok(())
 }
 
 /// Exiles each permanent whose controller has left the game, once the layers are applied

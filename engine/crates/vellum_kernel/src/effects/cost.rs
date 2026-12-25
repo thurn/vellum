@@ -23,6 +23,9 @@ pub enum CostChange {
     /// "Mana of any type can be spent to cast" it: every symbol of its cost may be paid with any
     /// mana ([`vellum_card::ManaCost::as_any_type`]).
     AnyType,
+    /// Colorless mana can be spent to cast it "as though it were mana of any color": it may pay
+    /// each colored symbol of its cost ([`vellum_card::ManaCost::paid_with_colorless`]).
+    ColorlessAnyColor,
     /// Life equal to its mana value is paid rather than its mana cost, an alternative cost
     /// (see CR 118.9), as the rule change that let it be cast from the top of a library or from
     /// among the cards a permanent exiled says (`vellum_card`'s
@@ -83,6 +86,14 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn paid_with_any_type(&self, object: ObjectRef<L>) -> bool {
         self.has_cost_change(object, CostChange::AnyType)
+    }
+
+    /// Whether colorless mana can be spent as though it were mana of any color to cast the spell
+    /// `object` ([`CostChange::ColorlessAnyColor`]). With no cost change live on any object, one
+    /// AND.
+    #[inline]
+    pub fn paid_with_colorless(&self, object: ObjectRef<L>) -> bool {
+        self.has_cost_change(object, CostChange::ColorlessAnyColor)
     }
 
     /// The rule change that let the spell `object` be cast from a graveyard, if one did

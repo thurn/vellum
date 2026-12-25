@@ -80,6 +80,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TargetedBy(_)
             | Memo::Doors(_)
             | Memo::PutIntoGraveyardThisTurn
+            | Memo::SpellTakenFrom(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -119,8 +120,10 @@ impl<L: Layout> Memo<L> {
             // (see CR 702.47b: "You can't splice any one card onto the same spell more than
             // once", which says nothing of another card with the same name).
             // An ability has one memo for each time it triggered this turn.
+            // A spell may be taken several times, and each taking is remembered in turn.
             (Memo::Spliced(_), Memo::Spliced(_))
-            | (Memo::AbilityTriggered { .. }, Memo::AbilityTriggered { .. }) => false,
+            | (Memo::AbilityTriggered { .. }, Memo::AbilityTriggered { .. })
+            | (Memo::SpellTakenFrom(_), Memo::SpellTakenFrom(_)) => false,
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
@@ -208,6 +211,7 @@ impl<L: Layout> Memo<L> {
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
+            Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {

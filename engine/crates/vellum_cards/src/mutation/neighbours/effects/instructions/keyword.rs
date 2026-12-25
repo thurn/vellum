@@ -1,7 +1,9 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
 use vellum_card::prelude::may;
-use vellum_card::{Amount, CardDef, Effect, Filter, KeywordEffect, Objects, Players, Zone};
+use vellum_card::{
+    Amount, CardDef, Effect, Filter, KeywordEffect, Keywords, Objects, Players, Zone,
+};
 
 use super::super::super::operands::{amounts, chooser, objects_in, player_count, players};
 use super::super::super::targets::{Scope, filters_in};
@@ -57,6 +59,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::GainSuspend(objects) => suspend(objects, add),
         KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
+        KeywordEffect::NextSpellHas(player, keyword) => next_spell(player, keyword, add),
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
         KeywordEffect::CollectEvidenceX(_) | KeywordEffect::ExileAndCollectEvidence { .. } => {
             evidence(effect, add);
@@ -284,4 +287,26 @@ fn suspend(objects: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
 fn protection(player: Players, add: &mut impl FnMut(Kind, String, Effect)) {
     add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
     other_players(player, KeywordEffect::NextSpellCantBeCountered, add);
+}
+
+/// The next spell given nothing, other players' next spells, and the other keywords that pay
+/// with objects.
+fn next_spell(player: Players, keyword: Keywords, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(
+        Kind::Keyword,
+        "next spell is as any other".to_owned(),
+        Effect::NOTHING,
+    );
+    let given = |player| KeywordEffect::NextSpellHas(player, keyword);
+    other_players(player, given, add);
+    for (name, other) in [
+        ("delve", Keywords::DELVE),
+        ("convoke", Keywords::CONVOKE),
+        ("improvise", Keywords::IMPROVISE),
+    ] {
+        if other != keyword {
+            let changed = Effect::Keyword(leak(KeywordEffect::NextSpellHas(player, other)));
+            add(Kind::Keyword, format!("next spell has {name}"), changed);
+        }
+    }
 }

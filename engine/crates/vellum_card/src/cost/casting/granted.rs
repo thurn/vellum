@@ -211,6 +211,7 @@ impl Castings {
                 && !self.escapes()
                 && !self.has_granted_mayhem()
                 && !self.has_granted_harmonize()
+                && !self.has_granted_emerge()
                 && self.granted_keyed().is_none(),
             "one alternative cost at most"
         );

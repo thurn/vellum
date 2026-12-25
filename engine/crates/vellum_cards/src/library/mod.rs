@@ -132,6 +132,7 @@ pub mod retarget;
 pub mod roles;
 pub mod rooms;
 pub mod rulings;
+pub mod sacrificed_modified;
 pub mod seasons;
 pub mod second_halves;
 mod secrets_and_piles;
@@ -140,6 +141,7 @@ pub mod shields;
 pub mod silent_entries;
 pub mod small_triggers;
 pub mod speed;
+pub mod spell_control;
 pub mod standing_conditions;
 pub mod standing_rules;
 pub mod statics_reads;
@@ -210,7 +212,9 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     block_triggers::BY_CARD,
     casting::BY_CARD,
     casting::PERMISSIONS,
+    casting::COLORLESS_AS_COLOR,
     casting::PLAYS,
+    casting::SPELL_GRANTS,
     clues_and_found::BY_CARD,
     choices::BY_CARD,
     constrained_choices::BY_CARD,
@@ -316,8 +320,10 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     behold_and_anchors::BY_CARD,
     second_halves::BY_CARD,
     rulings::BY_CARD,
+    sacrificed_modified::BY_CARD,
     shared::BY_CARD,
     speed::BY_CARD,
+    spell_control::BY_CARD,
     exempted::BY_CARD,
     standing_conditions::BY_CARD,
     shields::BY_CARD,

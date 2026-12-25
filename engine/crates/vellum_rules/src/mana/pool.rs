@@ -29,6 +29,7 @@ use super::sources::{
     Sources, amount_alternatives, can_tap, capacity, controlled, may_have_rich_mana,
     may_make_two_amounts, needs_change_scan, sacrifice_alternative, source, source_unless_changed,
 };
+pub(super) use super::units::pay_unit_keeping;
 pub(crate) use super::units::{helps, pay_unit};
 use super::{
     CLASSES,

@@ -1,5 +1,6 @@
 //! Mana: costs, the kinds of mana, and what a mana ability produces.
 
+mod colorless;
 mod debug;
 mod devotion;
 mod hybrid;
@@ -40,7 +41,8 @@ pub struct ManaCost<N = u8, S: SymbolCount = u8> {
     /// announced as the spell is cast or the ability activated.
     pub x: u8,
     /// Its two-color hybrid symbols, such as {W/B}, its monocolored ones, such as {2/W}, or how
-    /// many of its symbols are Phyrexian.
+    /// many of its symbols are Phyrexian. And whether colorless mana may pay its colored symbols
+    /// ([`ManaCost::paid_with_colorless`]), which no printed cost says.
     pub hybrid: S::Hybrid,
 }
 

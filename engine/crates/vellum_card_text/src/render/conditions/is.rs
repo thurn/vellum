@@ -4,6 +4,7 @@
 use super::super::filters::Kind;
 use super::super::words::{be, list, was, with_article};
 use super::{Ctx, kind_of, whole_zone};
+use crate::cost::CostAction;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Condition, Objects};
 use crate::filter::Filter;
@@ -111,6 +112,17 @@ impl Ctx {
         None
     }
 
+    /// "If the modified creature was sacrificed": Oracle text names what the cost took by what it
+    /// was.
+    fn said_of_what_was_sacrificed(&mut self, objects: Objects, filter: Filter) -> Option<String> {
+        if !matches!(objects, Objects::Paid(CostAction::Sacrifice)) || filter != Filter::Modified {
+            return None;
+        }
+        let what = self.paid_noun(CostAction::Sacrifice);
+        let noun = what.strip_prefix("the sacrificed ")?;
+        Some(format!("the modified {noun} was sacrificed"))
+    }
+
     /// The damage an object dealt or was dealt: "that creature was dealt damage this turn", "this
     /// creature has dealt damage", "it dealt damage this turn".
     fn said_of_damage(&mut self, objects: Objects, filter: Filter) -> Option<String> {
@@ -174,7 +186,9 @@ impl Ctx {
         if let Some(said) = self.equipment_on_a_creature(objects, filter) {
             return said;
         }
-        if let Some(said) = self.said_of_what_left(objects, filter) {
+        if let Some(said) = (self.said_of_what_was_sacrificed(objects, filter))
+            .or_else(|| self.said_of_what_left(objects, filter))
+        {
             return said;
         }
         // "When this dies, if it was a creature": the permanent as it last existed, not the card.

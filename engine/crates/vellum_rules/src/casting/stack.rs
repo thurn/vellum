@@ -143,7 +143,10 @@ fn resolved_elsewhere<L: Layout>(
             .any(|r| r == MoveReplacement::Rebound)
             .then_some(TriggeredAbility::given_rebound())
     };
-    let Some(ability) = rebound.filter(|_| s.cast_from(spell.slot) == Some(Zone::Hand)) else {
+    let Some(ability) = rebound.filter(|_| {
+        // A spell taken from the player who cast it was not cast from its controller's hand.
+        s.cast_from(spell.slot) == Some(Zone::Hand) && s.spell_taken_from(spell.slot).is_none()
+    }) else {
         return leave_stack(s, t, sink, entry, Zone::Graveyard, Reason::Resolve);
     };
     leave_stack(s, t, sink, entry, Zone::Exile, Reason::Resolve)?;

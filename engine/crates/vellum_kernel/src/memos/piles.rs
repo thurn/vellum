@@ -98,6 +98,7 @@ impl<L: Layout> State<L> {
                 | Memo::ModeChosen { .. }
                 | Memo::CastRank(..)
                 | Memo::HeldAsCast(_)
+                | Memo::SpellTakenFrom(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
                 | Memo::ModeChosenThisTurn { .. }

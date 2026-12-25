@@ -1601,5 +1601,12 @@
       "permanent"
     ],
     "order": "create, sacrifice, reveal -> create, create, create, sacrifice, reveal"
+  },
+  "Lethal Throwdown": {
+    "reason": "wording",
+    "note": "\"Sacrifice a creature or sacrifice a modified creature\" is one cost, sacrificing a creature, since a modified creature is a creature.",
+    "missing": [],
+    "extra": [],
+    "order": "sacrifice, sacrifice, destroy, draw -> sacrifice, destroy, draw"
   }
 }

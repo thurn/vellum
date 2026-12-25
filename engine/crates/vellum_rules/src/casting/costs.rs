@@ -167,7 +167,9 @@ fn fit_generic<L: Layout>(cost: &ManaCost<u64, impl SymbolCount>) -> Result<L::M
 
 /// `cost`, the total cost of the spell `object`, with its symbols paid by mana of any type
 /// where the permission it was cast under says so ([`CostChange::AnyType`](crate::state::CostChange::AnyType)). A cost whose
-/// Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana.
+/// Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana. And with
+/// its colored symbols paid by colorless mana too, where the permission says that
+/// ([`CostChange::ColorlessAnyColor`](crate::state::CostChange::ColorlessAnyColor)).
 #[inline]
 pub(super) fn with_any_mana<L: Layout>(
     s: &State<L>,
@@ -175,14 +177,15 @@ pub(super) fn with_any_mana<L: Layout>(
     object: ObjectRef<L>,
     cost: PaymentCost<L>,
 ) -> Result<PaymentCost<L>, Full> {
-    if t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
-        && cost.phyrexian() == 0
-        && s.paid_with_any_type(object)
-    {
-        any_type::<L>(cost)
-    } else {
-        Ok(cost)
+    if t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) && cost.phyrexian() == 0 {
+        if s.paid_with_any_type(object) {
+            return any_type::<L>(cost);
+        }
+        if s.paid_with_colorless(object) {
+            return Ok(cost.paid_with_colorless());
+        }
     }
+    Ok(cost)
 }
 
 /// `cost` as a player pays it who may spend mana of any type for it: each colored, hybrid,
