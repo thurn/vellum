@@ -44,14 +44,12 @@ def test_the_first_life_gain_each_turn_reads_as_a_first_time_trigger() -> None:
     )
 
 
-def test_attended_healers_trigger_and_limit_read_and_only_its_token_is_missing() -> (
-    None
-):
+def test_attended_healers_trigger_and_limit_read_without_a_stored_token() -> None:
     node, build = trigger("attended healer")
-    with pytest.raises(Unsupported) as raised:
-        triggers.abilities(node, build)
-    # Its 2/2 Cleric token has no record: the test gives the build no store tokens.
-    assert raised.value.node_kind == "effect:Token.record"
+    [ability] = triggers.abilities(node, build)
+    # The test gives the build no store tokens, so the sentence defines the Cleric.
+    assert "create_tokens(you(), &CLERIC, 1)" in ability.expression()
+    assert "unprinted_token(" in build.statics[0]
 
 
 def test_a_first_time_cast_trigger_is_rejected() -> None:

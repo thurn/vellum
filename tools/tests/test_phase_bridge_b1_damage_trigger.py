@@ -298,12 +298,13 @@ def test_a_creature_you_control_dealing_combat_damage_to_a_player() -> None:
 
 
 def test_a_goblin_you_control_reads_its_source_before_the_optional_effect() -> None:
-    # "You may create a token" is the trigger's `optional`, which this reader does not say.
+    # "You may create a token" is the trigger's `optional`.
     node, build = trigger("boggart mob")
     assert node["optional"] is True
-    with pytest.raises(Unsupported) as raised:
-        triggers.abilities(node, build)
-    assert raised.value.node_kind != "DamageDone.valid_source:Typed"
+    [ability] = triggers.abilities(node, build)
+    said = ability.expression()
+    assert "Subtype::Goblin" in said
+    assert ".effect(&may(you(), &create_tokens(you(), &GOBLIN_ROGUE, 1)))" in said
 
 
 def test_equipped_creature_dealing_combat_damage_to_a_player() -> None:
