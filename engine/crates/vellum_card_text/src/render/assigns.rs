@@ -2,7 +2,8 @@
 //! Oracle prints it.
 
 use super::Ctx;
-use crate::continuous::{Assigns, CrewPower};
+use crate::ability::Ability;
+use crate::continuous::{Assigns, CrewPower, Governed};
 use crate::effect::Objects;
 use crate::ids::Zone;
 
@@ -82,5 +83,31 @@ impl Ctx {
         } else {
             self.objects(creatures)
         }
+    }
+
+    /// "Enchanted permanent can't crew Vehicles" ([`crate::Governed::Crew`]).
+    pub(super) fn cant_crew(&mut self, creatures: Objects) -> String {
+        format!("{} can't crew Vehicles", self.objects(creatures))
+    }
+
+    /// "Enchanted permanent can't attack, block, or crew Vehicles.": a ban on attacking and
+    /// blocking, and one on crewing of the same creatures in the same paragraph.
+    pub(super) fn cant_attack_block_or_crew(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (Governed::AttackOrBlock(first), Governed::Crew(second)) =
+            (before.rule()?.what, ability.rule()?.what)
+        else {
+            return None;
+        };
+        if first != second || before.condition().is_some() || ability.condition().is_some() {
+            return None;
+        }
+        let creatures = super::words::capitalized(&self.objects(first));
+        Some(format!(
+            "{creatures} can't attack, block, or crew Vehicles."
+        ))
     }
 }

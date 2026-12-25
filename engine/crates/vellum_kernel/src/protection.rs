@@ -9,6 +9,7 @@ use vellum_card::{
 };
 
 use crate::effects::LayerChange;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::object::{AbilityMask as _, GrantRow, GrantSource};
@@ -283,6 +284,66 @@ pub fn row<L: Layout>(
         GrantSource::Effect(_) | GrantSource::Counter => 0,
     };
     GrantRow::protecting(card, place, source)
+}
+
+/// What the card `card` has protection from on its front face, for the permanent in `to` that
+/// borrows it ([`Modification::BorrowProtection`]): those the bits can say are returned, and
+/// `add_row` is given a row of the table of grants for each other. The permanent has the ability as
+/// its own, so its row names the permanent itself and "your" is its controller. A protection from
+/// something the card would have chosen on the battlefield is from nothing.
+#[cold]
+pub fn borrowed<L: Layout>(
+    t: &GameTable,
+    card: L::Card,
+    to: L::Slot,
+    add_row: &mut dyn FnMut(GrantRow<L>) -> Result<(), Full>,
+) -> Result<Protections, Full> {
+    let mut bits = Protections::NONE;
+    // The front face's come first among the protections a row counts ([`static_protections`]).
+    let mut place = 0;
+    let front = t.def(card).faces.first();
+    let specs = (front.into_iter()).flat_map(|face| {
+        face.abilities
+            .iter()
+            .filter_map(vellum_card::Ability::layer)
+    });
+    for spec in specs {
+        for m in spec.modifications {
+            let Modification::AddProtection(from) = *m else {
+                continue;
+            };
+            let has = is_on_the_face(spec);
+            match from {
+                Protection::ColorWords(colors) if has => {
+                    bits = bits.union(Protections::from_colors(colors.read(&Words::NONE)));
+                }
+                Protection::From(filter)
+                    if let Some(types) = Protections::from_filter(filter)
+                        && has =>
+                {
+                    bits = bits.union(types);
+                }
+                _ if needs_a_row(from) => {
+                    if has && !matches!(from, Protection::From(filter) if filter.reads_chosen()) {
+                        add_row(GrantRow::protecting(
+                            card,
+                            place,
+                            GrantSource::Permanent(to),
+                        ))?;
+                    }
+                    place += 1;
+                }
+                Protection::ColorWords(_)
+                | Protection::ChosenColor
+                | Protection::ColorlessOrChosenColor
+                | Protection::From(_)
+                | Protection::PermanentsCastThisTurn
+                | Protection::ColorsOf(_)
+                | Protection::Sparing(..) => {}
+            }
+        }
+    }
+    Ok(bits)
 }
 
 /// Whether [`Protections`] can't say `from` when it is on another permanent than the one that

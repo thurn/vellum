@@ -4,6 +4,7 @@
 //! Implements: CR 613.11
 
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::listener::changes_player_rules;
 
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityIx, AbilityKind, Players};
@@ -164,6 +165,43 @@ fn merged_player_rules<L: Layout>(
         let made = what.player_rules(t);
         if !made.is_empty() {
             player_rules_of(s, t, i, what, true, made, rules);
+        }
+    }
+}
+
+/// Adds to `rules` those that the abilities granted to permanents change for each player, as
+/// "Equipped creature has 'You can't lose the game ...'" gives one to the creature. An ability
+/// granted in layer 6 is on no face, and a permanent that lost its abilities afterwards doesn't have
+/// it (see CR 613.1f). "You" is the controller of the permanent that has it (see [CR 109.5]), whoever
+/// controls what grants it. Out of line: only a game with a card that grants one comes here.
+///
+/// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+#[cold]
+#[inline(never)]
+pub(super) fn add_granted<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    rules: &mut PerPlayer<L, Rules>,
+) {
+    for (k, row) in s.grant_rows().iter().enumerate() {
+        let Some(ability) = (row.ability(t)).filter(|&a| changes_player_rules(a)) else {
+            continue;
+        };
+        let Some((rule, id)) = (ability.rule()).and_then(|rule| Some((rule, t.rule_id(rule)?)))
+        else {
+            continue;
+        };
+        for permanent in s
+            .rows()
+            .iter()
+            .filter(|permanent| permanent.granted.has_row(k))
+        {
+            crate::coverage::hit(ability);
+            for player in s.players().in_seat_order() {
+                if rule_applies(s, t, &rule.players, player, permanent.controller) {
+                    rules[player.index()] = rules[player.index()].with(id);
+                }
+            }
         }
     }
 }

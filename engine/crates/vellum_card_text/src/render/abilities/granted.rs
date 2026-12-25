@@ -29,6 +29,27 @@ impl Ctx {
         self.quoted(ability)
     }
 
+    /// Two granted abilities whose text is one sentence, the second marked as in the paragraph of
+    /// the first: "You can't lose the game and your opponents can't win the game."
+    pub(in crate::render) fn granted_together(
+        &mut self,
+        first: GrantIx,
+        next: Option<&crate::Modification>,
+    ) -> Option<String> {
+        let Some(crate::Modification::Grant(second)) = next else {
+            return None;
+        };
+        let shares = (self.face.and_then(|face| face.grants.get(second.index())))
+            .is_some_and(Ability::shares_paragraph);
+        if !shares {
+            return None;
+        }
+        let (first, second) = (self.granted(first), self.granted(*second));
+        let first = first.strip_suffix(".\"")?;
+        let second = crate::render::words::uncapitalized(second.strip_prefix('"')?);
+        Some(format!("{first} and {second}"))
+    }
+
     /// An ability another object has, as a granted ability or a token's ability is written: a
     /// keyword as it is, anything else in quotation marks.
     pub(in crate::render) fn quoted(&mut self, ability: &Ability) -> String {

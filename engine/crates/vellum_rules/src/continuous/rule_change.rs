@@ -59,6 +59,7 @@ pub(crate) use cast_limit::{
     CastProbe, least_allowed_x, prohibited_x_values, prohibits_cast_at_x, raised_least_x,
 };
 pub(crate) use counter::protects_abilities;
+pub(crate) use crews::cant_crew;
 pub use crews::crew_power;
 pub(crate) use equip::{equip_begun, equips_as_instant, first_equip_is_free};
 pub(crate) use hexproof::ignores_hexproof;
@@ -228,6 +229,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BeSacrificed(_)
         | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
+        | Governed::Crew(_)
         | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }

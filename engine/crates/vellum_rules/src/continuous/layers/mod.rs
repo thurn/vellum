@@ -192,7 +192,7 @@ fn recompute<L: Layout>(
         rules_for_all,
         face_down,
     } = applied;
-    let ((listening, mut replacing), rules) = if removed {
+    let ((listening, mut replacing), mut rules) = if removed {
         player_rules::listening_and_rules(&s, t)
     } else {
         ((listening, replacing), {
@@ -203,6 +203,9 @@ fn recompute<L: Layout>(
             rules
         })
     };
+    if t.can(Capability::GrantsPlayerRule) {
+        player_rules::add_granted(&s, t, &mut rules);
+    }
     if protection {
         replacing |= Replaces::PROTECTION;
     }
@@ -433,7 +436,7 @@ fn apply_layers<L: Layout>(
             applied.protection |= matches!(
                 a.change,
                 LayerChange::AddProtection(_) | LayerChange::Protect { .. }
-            );
+            ) || apply::borrows_protection(t, a.source, a.change).is_some();
         }
     } else {
         listed = listed.and(other_zones::reach(s, t, &[]));

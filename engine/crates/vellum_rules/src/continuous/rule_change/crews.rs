@@ -7,10 +7,24 @@
 use vellum_card::{CrewPower, Governed};
 use vellum_kernel::Number as _;
 
+use super::sacrifice::says_of_itself;
 use super::{maker_of, object_rules, own_condition_holds};
+use crate::continuous::combat_rules::attached_ban;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
+
+/// Whether an ability of the permanent in `slot`, or of what is attached to it, says that it can't
+/// crew Vehicles (see [CR 101.2]): "When a rule or effect allows or directs something to happen, and
+/// another effect states that it can’t happen, the “can’t” effect takes precedence." So it can't be
+/// tapped for a crew cost (see CR 702.122b).
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+pub(crate) fn cant_crew<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantCrew);
+    !of_kind.is_empty()
+        && (says_of_itself(s, t, slot, of_kind) || attached_ban(s, t, slot, of_kind))
+}
 
 /// What the creature in `slot` adds to the total power of a crew or a saddle cost it is tapped
 /// for (see CR 702.122a, see CR 702.171a): its power, or what its static abilities say it crews

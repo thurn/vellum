@@ -388,10 +388,21 @@ pub enum Modification {
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     BorrowKeywords {
         /// The keywords that may be borrowed.
+        /// "Hexproof" among them takes a card's "hexproof from [quality]" too: as that same
+        /// ability where the qualities are listed ([`Keywords::HEXPROOF_FAMILY`]), else as
+        /// hexproof.
         keywords: Keywords,
         /// Which cards lend their keywords.
         from: &'static LentFrom,
     },
+    /// Layer 6: "has protection as long as a card [from] has protection" ([CR 613.1f]), as Eater
+    /// of Virtue's "The same is true for ... protection" says. Borrows each protection that any
+    /// card in `from` has on its front face, from the same quality ([CR 702.16a]). It stands beside
+    /// a [`Modification::BorrowKeywords`] of the same cards, whose sentence names it.
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    BorrowProtection(&'static LentFrom),
     /// Layer 6: "has mayhem. The mayhem cost is equal to its mana cost.", of a card in a
     /// graveyard, as "Each nonland card in your graveyard has mayhem." says ([CR 702.187b]):
     /// "“Mayhem [cost]” means “As long as you discarded this card this turn, you may cast it
@@ -558,6 +569,7 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::BorrowKeywords { .. }
+            | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }
@@ -612,6 +624,7 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::BorrowKeywords { .. }
+            | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
@@ -668,6 +681,7 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantJumpStart
             | Modification::BorrowKeywords { .. }
+            | Modification::BorrowProtection(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType

@@ -456,6 +456,34 @@ pub(super) fn count_permanents<L: Layout>(
     count - usize::from(left_out)
 }
 
+/// "Other [permanents] with the same name as that [permanent]": the permanents that every other of
+/// `parts` accepts and that have a name in common with `that`, without `that` itself, each token of a
+/// stack counted. An object with no name shares none (see CR 201.2a).
+#[cold]
+#[inline(never)]
+pub(super) fn count_namesakes<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    parts: &[Filter],
+    that: L::Slot,
+    by: Reader,
+) -> usize {
+    let names = s.names_of(t, that);
+    (0..s.battlefield().len())
+        .filter(|&i| vellum_kernel::filter::same_name(names, s.names_of(t, s.battlefield()[i])))
+        .filter(|&i| {
+            (parts.iter())
+                .filter(|&&part| part != vellum_kernel::static_ability::SHARES_ITS_NAME)
+                .all(|&part| passes(s, t, part, i, by))
+        })
+        .map(|i| {
+            let slot = s.battlefield()[i];
+            let each = usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX);
+            each - usize::from(slot == that)
+        })
+        .fold(0, usize::saturating_add)
+}
+
 /// "The greatest mana value among [permanents]" that pass `filter`, and 0 with none, as a
 /// power that a characteristic-defining ability sets (see [CR 613.4a]): "Layer 7a: Effects from
 /// characteristic-defining abilities that define power and/or toughness are applied." No layer

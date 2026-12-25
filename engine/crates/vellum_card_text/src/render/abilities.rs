@@ -518,6 +518,9 @@ impl Ctx {
             Modification::BorrowKeywords { keywords, from } => {
                 format!("{has} {}", self.borrowed_keywords(keywords, from))
             }
+            Modification::BorrowProtection(from) => {
+                format!("{has} {}", self.borrowed_protection(from))
+            }
             Modification::GrantMayhem => format!("{has} {GRANTED_MAYHEM}"),
             // "Land cards in your graveyard have dredge 2", as The Necrobloom says.
             Modification::GrantDredge(n) => format!("{has} dredge {n}"),

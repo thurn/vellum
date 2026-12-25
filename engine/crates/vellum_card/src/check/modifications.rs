@@ -357,9 +357,9 @@ impl Scope<'_> {
                 Modification::SetName(name) if name.is_empty() => Err(Malformed::NameOrControl),
                 Modification::SetName(_) => Ok(()),
                 Modification::AddProtection(protection) => self.resolved_protection(&protection),
-                Modification::BorrowKeywords { .. } => Err(Malformed::NotYet(
-                    "borrowing keywords in a resolving effect",
-                )),
+                Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_) => Err(
+                    Malformed::NotYet("borrowing keywords in a resolving effect"),
+                ),
                 Modification::GrantJumpStart => Err(Malformed::NotYet(
                     "granting jump-start in a resolving effect",
                 )),
@@ -499,15 +499,9 @@ impl Scope<'_> {
                 if keywords.is_empty() || keywords.0 & Keywords::INTRINSIC_MANA.0 != 0 {
                     return Err(Malformed::LostKeywords);
                 }
-                match from {
-                    crate::LentFrom::ExiledWithThis(filter)
-                    | crate::LentFrom::Graveyards(filter) => self.filter(filter),
-                    crate::LentFrom::Battlefield(_) => Err(Malformed::NotYet(
-                        "keywords borrowed from permanents on the battlefield",
-                    )),
-                    crate::LentFrom::LastChosen => Ok(()),
-                }
+                self.borrowed_from(from)
             }
+            Modification::BorrowProtection(from) => self.borrowed_from(from),
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -556,6 +550,21 @@ impl Scope<'_> {
             Modification::HexproofFromChosenColor => Err(Malformed::NotYet(
                 "a static ability that gives hexproof from the color chosen as its permanent entered",
             )),
+        }
+    }
+}
+
+impl Scope<'_> {
+    /// Checks the cards that keywords or protections are borrowed from.
+    const fn borrowed_from(&self, from: &crate::LentFrom) -> Result<(), Malformed> {
+        match from {
+            crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
+                self.filter(filter)
+            }
+            crate::LentFrom::Battlefield(_) => Err(Malformed::NotYet(
+                "keywords borrowed from permanents on the battlefield",
+            )),
+            crate::LentFrom::LastChosen => Ok(()),
         }
     }
 }

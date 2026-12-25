@@ -29,6 +29,7 @@ mod emblems;
 mod graveyards;
 mod inputs;
 mod mentions;
+mod namesakes;
 mod player_totals;
 mod refusals;
 mod results;
@@ -43,6 +44,7 @@ pub use graveyards::{
     GraveyardScope, HandScope, exiled_you_own, graveyard_cards, owned_quality, reads_printed,
 };
 pub use inputs::Inputs;
+pub use namesakes::{SHARES_ITS_NAME, namesakes};
 pub use results::{LayerResults, NoResults};
 
 /// Why the layers cannot apply a static ability: the part of it no code reads.
@@ -250,7 +252,8 @@ fn read_beside_this(filter: Filter, settled: Settled) -> bool {
 /// ([`Modification::ModifyPtBy`]) applies in layer 7c on any set, its amounts read as
 /// [`Modification::SetBasePt`]'s are: "each creature gets +1/+1 for each of its creature
 /// types" reads [`Amount::CreatureTypesOf`] of [`Objects::Those`], each permanent the ability
-/// affects.
+/// affects, and so does "for each other creature you control with the same name as that creature"
+/// ([`namesakes`]).
 pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
     for modification in spec.modifications {
         let Some((power, toughness)) = modification.pt_amounts() else {
@@ -366,7 +369,7 @@ fn reads_member(amount: &Amount) -> bool {
             Amount::ManaValue(Objects::Those)
                 | Amount::CreatureTypesOf(Objects::Those)
                 | Amount::Counters(Objects::Those, _)
-        )
+        ) || matches!(amount, Amount::Count(objects) if namesakes(objects).is_some())
     }
 }
 
@@ -471,6 +474,15 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // reads them ([`Inputs::LINKED`]).
         | Amount::Power(Objects::ExiledWithThis)
         | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => Ok(()),
+        // "Each other creature you control with the same name as that creature": no layer after the
+        // third changes a name, and each other part is read as any count's is.
+        Amount::Count(objects)
+            if namesakes(objects).is_some_and(|parts| {
+                (parts.iter()).all(|&part| part == SHARES_ITS_NAME || read_when(part, settled))
+            }) =>
+        {
+            Ok(())
+        }
         // Cards in graveyards have no layer results: their type lines are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).
@@ -724,7 +736,10 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
 /// settling it as the ability is listed. A characteristic-defining amount is always read
 /// as the layer applies. Base power and toughness can be settled when both are numbers.
 fn read_layer_amount(modification: Modification) -> bool {
-    if matches!(modification, Modification::BorrowKeywords { .. }) {
+    if matches!(
+        modification,
+        Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_)
+    ) {
         return true;
     }
     let Some((power, toughness)) = modification.pt_amounts() else {

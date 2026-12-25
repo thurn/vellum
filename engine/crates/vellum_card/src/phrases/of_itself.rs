@@ -36,6 +36,14 @@ pub const ATTACHED_CANT_BECOME_SUSPECTED: RuleChange = RuleChange {
     when: When::Never,
 };
 
+/// "Enchanted permanent can't ... crew Vehicles." ([`Governed::Crew`]): Intercessor's Arrest's, a
+/// static ability of the Aura.
+pub const ATTACHED_CANT_CREW: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::Crew(Objects::AttachedTo),
+    when: When::Never,
+};
+
 /// "As long as enchanted creature is face down, it can't be turned face up."
 /// ([`Governed::TurnFaceUp`]): Unable to Scream's.
 pub const ATTACHED_CANT_BE_TURNED_FACE_UP: RuleChange = RuleChange {

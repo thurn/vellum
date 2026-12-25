@@ -81,7 +81,16 @@ impl Ctx {
             Objects::Other(&Objects::All { zone, filter }) => {
                 let kind = Kind::of_zone(zone);
                 let noun = self.counted_noun(zone, filter);
-                format!("other {}", noun.singular_counted(kind))
+                let one = format!("other {}", noun.singular_counted(kind));
+                // "For each other creature you control with the same name as that creature": "it"
+                // would name the one that is counted.
+                match one.strip_suffix(" with the same name as it") {
+                    Some(namesake) if matches!(filter, Filter::All(parts) if parts.contains(&Filter::Types(crate::Types::CREATURE))) =>
+                    {
+                        format!("{namesake} with the same name as that creature")
+                    }
+                    _ => one,
+                }
             }
             Objects::InZoneOf {
                 zone,

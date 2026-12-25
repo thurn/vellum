@@ -541,6 +541,7 @@ impl crate::RuleChange {
             | Governed::BeSacrificed(objects)
             | Governed::CantPhaseIn(objects)
             | Governed::BecomeSuspected(objects)
+            | Governed::Crew(objects)
             | Governed::UmbraArmor(objects)
             | Governed::TurnFaceUp(objects)
             | Governed::IgnoreHexproof(objects)

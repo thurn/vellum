@@ -6,7 +6,7 @@
 //!
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 
-use crate::card::{CostPart, Words};
+use crate::card::{Ability, CostPart, Words};
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -16,17 +16,19 @@ use crate::table::GameTable;
 use super::super::parts;
 use super::super::x_options::counters_cover_x;
 
-/// Whether `player` has the objects to pay every part of the cost of an ability of the object
-/// in `slot` that is paid with objects.
+/// Whether `player` has the objects to pay every part of the cost of the ability `a` of the object
+/// in `slot` that is paid with objects, and for a crew ability enough creatures that can crew
+/// ([`parts::has_crew`]).
 pub(super) fn ability_payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    parts: &'static [CostPart],
+    a: &Ability,
     words: Words,
 ) -> bool {
-    parts.iter().all(|part| match part {
+    let parts = a.cost().parts();
+    let payable = parts.iter().all(|part| match part {
         CostPart::Chosen(action, chosen) => {
             let chosen = parts::beside_source(*action, chosen, parts);
             parts::payable_through(s, t, player, slot, *action, &chosen, words)
@@ -51,7 +53,8 @@ pub(super) fn ability_payable<L: Layout>(
         // `granter_payable` says whether it is there.
         | CostPart::ItsManaCost
         | CostPart::Granter(_) => true,
-    })
+    });
+    payable && parts::has_crew(s, t, player, slot, a, words)
 }
 
 /// Whether `player` can pay the parts that cost life or counters. [`life::can_pay`]

@@ -128,6 +128,7 @@ impl Ctx {
             .or_else(|| self.typed_with_base_pt(layer))
             .or_else(|| self.attached_becomes(layer))
             .or_else(|| self.types_and_ability(layer))
+            .or_else(|| self.keywords_and_protection_borrowed(layer))
     }
 
     /// "All Forests are 1/1 creatures that are still lands": lands that a static ability

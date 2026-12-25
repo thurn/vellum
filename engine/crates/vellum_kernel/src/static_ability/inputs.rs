@@ -168,7 +168,7 @@ impl Inputs {
                 Modification::BorrowKeywords {
                     from: LentFrom::Graveyards(_),
                     ..
-                }
+                } | Modification::BorrowProtection(LentFrom::Graveyards(_))
             )
         });
         if graveyards {
@@ -250,7 +250,9 @@ impl Inputs {
                 Modification::BorrowKeywords {
                     from: LentFrom::ExiledWithThis(_) | LentFrom::LastChosen,
                     ..
-                }
+                } | Modification::BorrowProtection(
+                    LentFrom::ExiledWithThis(_) | LentFrom::LastChosen
+                )
             )
         }) {
             inputs = inputs.union(Inputs::LINKED);

@@ -172,7 +172,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
             if let Some(reason) = x_from_cost::failure(s, t, player, slot, a, words, aimed) {
                 return Some(reason);
             }
-        } else if !ability_payable(s, t, player, slot, a.cost().parts(), words) {
+        } else if !ability_payable(s, t, player, slot, a, words) {
             return Some(Failure::Cost);
         }
     }

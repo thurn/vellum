@@ -324,7 +324,8 @@ impl<L: Layout> LayerChange<L> {
             | Modification::SetBaseToughness(_)
             | Modification::ModifyPtBy { .. }
             | Modification::Lend(_)
-            | Modification::BorrowKeywords { .. } => {
+            | Modification::BorrowKeywords { .. }
+            | Modification::BorrowProtection(_) => {
                 return Ok(Resolved::ReadInLayers);
             }
             Modification::ModifyPt(power, toughness) => {
@@ -685,7 +686,7 @@ pub fn read_layer(modification: Modification) -> Layer {
     match modification {
         Modification::DefinePt { .. } => Layer::PtDefining,
         Modification::ModifyPtBy { .. } => Layer::PtModifying,
-        Modification::BorrowKeywords { .. } => Layer::Ability,
+        Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_) => Layer::Ability,
         Modification::Control
         | Modification::AddTypes(_)
         | Modification::AddSupertypes(_)

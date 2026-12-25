@@ -80,6 +80,16 @@ was not found and fixed in the same session. Newest first.
   card every spell now records and carries them, as it does the total mana
   spent. Guard: none; the reader is found by the face being cast at two sites,
   and no type ties them to a reader that arrives by copying.
+- A game with Eater of Virtue would have crashed as soon as any effect removed
+  abilities, such as Humility's. "The same is true for ... protection" is read
+  of the exiled cards as its layer applies, by a function of its own
+  (`borrowed::protect`), but the test of whether two effects of one layer depend
+  on each other settles each effect's change first, and settling met an
+  `unreachable!` for this one. `settle` now leaves it as it is, as it does an
+  amount read of each permanent. A review found it before the card landed.
+  Guard: `an_effect_that_removes_abilities_applies_in_timestamp_order` in
+  `engine/crates/vellum_rules_tests/tests/all/borrowed_protection.rs`; no type
+  says which changes `settle` must finish.
 
 - A game crashed with "derived characteristics of a permanent" when a player
   activated an ability of a card in a hand, such as a discard ability on a land

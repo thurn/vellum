@@ -625,6 +625,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::HexproofFromChosenColor
             | Modification::Lend(_)
             | Modification::BorrowKeywords { .. }
+            | Modification::BorrowProtection(_)
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::GrantRetrace
@@ -702,6 +703,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BeSacrificed(_)
         | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
+        | Governed::Crew(_)
         | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }

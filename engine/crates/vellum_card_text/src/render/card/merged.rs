@@ -37,7 +37,9 @@ fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         ]));
     }
     if before.rule().is_some() && ability.rule().is_some() {
-        if let Some(text) = ctx.combat_only_with(before, ability) {
+        if let Some(text) = (ctx.combat_only_with(before, ability))
+            .or_else(|| ctx.cant_attack_block_or_crew(before, ability))
+        {
             return Some(text);
         }
         if let Some(text) = ctx.plays_from_zone(before, ability) {
@@ -165,7 +167,37 @@ pub(super) fn continues_paragraph(
     ability: &Ability,
     lines: &mut [String],
 ) -> bool {
-    third_rule(ctx, before, ability, lines) || and_with_haste(ability, lines)
+    third_rule(ctx, before, ability, lines)
+        || after_crew_ban(ctx, before, ability, lines)
+        || and_with_haste(ability, lines)
+}
+
+/// "Enchanted permanent can't attack, block, or crew Vehicles. Its activated abilities can't be
+/// activated unless they're mana abilities.": a rule about the abilities of the permanent that the
+/// sentence before keeps from crewing, said in a sentence of its own.
+fn after_crew_ban(
+    ctx: &mut Ctx,
+    before: &Ability,
+    ability: &Ability,
+    lines: &mut [String],
+) -> bool {
+    let crew = matches!(before.rule().map(|rule| rule.what), Some(Governed::Crew(_)));
+    if !crew || !ability.shares_paragraph() {
+        return false;
+    }
+    let Some(last) = lines.last_mut() else {
+        return false;
+    };
+    let said = ctx.paragraph(ability);
+    let Some((_, rest)) = said
+        .split_once("'s ")
+        .filter(|(whose, _)| last.starts_with(whose))
+    else {
+        return false;
+    };
+    last.push_str(" Its ");
+    last.push_str(rest);
+    true
 }
 
 /// "... on it and with haste.": a haste that a kicked permanent has, said at the end of the

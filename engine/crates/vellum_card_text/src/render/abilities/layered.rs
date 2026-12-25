@@ -178,15 +178,26 @@ impl Ctx {
             after_lose = false;
             // "has haste and ward {1}": a granted ability directly after the keywords the same
             // static ability adds joins their list instead of repeating the verb.
+            let together = if let Modification::Grant(ix) = modification {
+                self.granted_together(ix, layer.modifications.get(at + 1))
+            } else {
+                None
+            };
+            if together.is_some() {
+                said = at + 2;
+            }
             if let (Modification::Grant(ix), true) = (modification, after_keywords) {
-                listed.push(self.granted(ix));
+                listed.push(together.clone().unwrap_or_else(|| self.granted(ix)));
                 if let Some(last) = predicates.last_mut() {
                     *last = format!("{has}{}", list(&listed, "and"));
                     after_keywords = false;
                     continue;
                 }
             }
-            let part = self.layered_part(modification, &who, plural);
+            let part = match together {
+                Some(together) => Part::Predicate(format!("{has}{together}")),
+                None => self.layered_part(modification, &who, plural),
+            };
             // "has deathtouch and haste": keywords added by two parts, in the order Oracle
             // prints them rather than the order of the keyword bits, share one verb.
             if after_keywords

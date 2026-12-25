@@ -191,6 +191,9 @@ impl RuleKind {
             (Governed::BecomeSuspected(Objects::This | Objects::AttachedTo), When::Never) => {
                 for_controller(RuleKind::CantBecomeSuspected)
             }
+            (Governed::Crew(Objects::This | Objects::AttachedTo), When::Never) => {
+                for_controller(RuleKind::CantCrew)
+            }
             // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
             (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::UmbraArmor)
@@ -667,6 +670,7 @@ impl RuleKind {
                 | Governed::BeSacrificed(_)
                 | Governed::CantPhaseIn(_)
                 | Governed::BecomeSuspected(_)
+                | Governed::Crew(_)
                 | Governed::SpellXAtMost(_)
                 | Governed::UmbraArmor(_)
                 | Governed::UntapAtMost { .. }

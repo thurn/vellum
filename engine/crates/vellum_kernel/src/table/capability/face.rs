@@ -125,8 +125,8 @@ impl Capability {
         found |= Capabilities::when(grants_damage, Capability::GrantsDamageReplacement);
         let grants_rule = face.grants.iter().any(|a| a.rule().is_some());
         found |= Capabilities::when(grants_rule, Capability::GrantsRule);
-        let grants_look = (face.grants.iter()).any(crate::listener::is_look_at_top);
-        found |= Capabilities::when(grants_look, Capability::GrantsLibraryLook);
+        let grants_player_rule = (face.grants.iter()).any(crate::listener::changes_player_rules);
+        found |= Capabilities::when(grants_player_rule, Capability::GrantsPlayerRule);
         let leaving_again = (face.abilities.iter().chain(face.grants))
             .any(|a| a.rule().is_some_and(|rule| rule.what.asks_of_leaving()));
         found |= Capabilities::when(leaving_again, Capability::LeavingCausesAgain);

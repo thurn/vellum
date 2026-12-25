@@ -6,14 +6,15 @@
 use super::decision::{choices, pay_with};
 use super::{CastStep, Casting, OPTIONS, Opt, Pending, pay, step, top};
 use crate::bitboard::Bitboard;
-use crate::card::CostAction;
-use crate::continuous::rule_change::crew_power;
+use crate::card::{Ability, CostAction, CostPart, Measure, Words};
+use crate::continuous::rule_change::{cant_crew, crew_power};
 use crate::decision::{Candidates, DecisionKind};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::layout::Queue as _;
 use crate::replacement::event::Sink;
-use crate::state::State;
+use crate::state::{RuleKind, State};
 use crate::table::{Capability, GameTable};
 
 /// Taps one creature for a part measured in total power, as crewing or saddling does, and
@@ -33,6 +34,64 @@ pub(super) fn pay_with_power<L: Layout>(
     pay_with(s, t, sink, action, slot)?;
     crate::stack::trigger::tapped_for_mount(s, t, slot)?;
     Ok(left - u8::try_from(power.min(u64::from(left))).expect("bounded by the remaining cost"))
+}
+
+/// Those of `able`, the creatures that could pay a cost of `ability` measured in total power, that a
+/// rule change lets pay it: for a crew ability not those that can't crew Vehicles ([`cant_crew`]).
+/// Saddle's cost is crew's, so the ability says which it is. One test while no card of the game says
+/// that a creature can't crew.
+#[inline]
+pub(in crate::casting) fn crewers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    ability: &Ability,
+    able: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    if t.rules_of(RuleKind::CantCrew).is_empty() || !ability.is_crew() {
+        return able;
+    }
+    able.filter(|slot| !cant_crew(s, t, slot))
+}
+
+/// Whether the creatures that can crew the permanent in `slot` have the power that its crew ability
+/// asks for: what [`super::payable_through`] asks of any cost, without the creatures that can't crew
+/// Vehicles. Of another ability it says nothing, and is true. One test while no card of the game says
+/// that a creature can't crew.
+#[inline]
+pub(in crate::casting) fn has_crew<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: &Ability,
+    words: Words,
+) -> bool {
+    t.rules_of(RuleKind::CantCrew).is_empty()
+        || !ability.is_crew()
+        || enough_crew(s, t, player, slot, ability, words)
+}
+
+#[cold]
+#[inline(never)]
+fn enough_crew<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: &Ability,
+    words: Words,
+) -> bool {
+    ability.cost().parts().iter().all(|part| {
+        let CostPart::Chosen(action, chosen) = part else {
+            return true;
+        };
+        let Measure::TotalPower(n) = chosen.measure else {
+            return true;
+        };
+        let able = super::candidates_through(s, t, player, slot, *action, chosen, words);
+        let able = crewers(s, t, ability, able);
+        s.sum_objects(able, |slot| crew_power(s, t, slot)) >= u64::from(n)
+    })
 }
 
 /// Whether a player who has tapped enough power may tap more creatures for the same crew or saddle

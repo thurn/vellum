@@ -1,0 +1,133 @@
+//! The keywords and the protections that a static ability borrows from cards in exile or in
+//! graveyards: "As long as a card exiled with [this] has flying, equipped creature has flying."
+//!
+//! Implements: none. An ability borrowed is one the effect adds in layer 6 (see CR 613.1f).
+
+use vellum_card::{Filter, Keywords, LentFrom, Modification};
+use vellum_kernel::derive::Rederive;
+use vellum_kernel::filter::Evaluate as _;
+use vellum_kernel::memos::LinkKind;
+use vellum_kernel::protection;
+
+use super::{Reader, for_each_member};
+use crate::bitboard::Bitboard;
+use crate::fixed::Full;
+use crate::layout::Layout;
+use crate::state::{AbilityMask as _, LayerChange, Zone};
+use crate::table::GameTable;
+
+/// The face-up cards that `by`'s ability borrows from, as `from` names them (see CR 607.2a).
+fn lenders<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    from: LentFrom,
+    by: Reader,
+) -> Bitboard<L::Slot> {
+    let linked = |kind| {
+        by.at.map_or(Bitboard::EMPTY, |at| {
+            s.linked(kind, s.object_ref(s.battlefield()[at]))
+        })
+    };
+    let (pool, filter) = match from {
+        LentFrom::ExiledWithThis(filter) => (linked(LinkKind::ExiledWith), filter),
+        LentFrom::Graveyards(filter) => (s.in_zone(Zone::Graveyard), filter),
+        LentFrom::LastChosen => (linked(LinkKind::LastChosen), Filter::Any),
+        LentFrom::Battlefield(_) => {
+            unreachable!("the definition check refuses keywords borrowed from the battlefield")
+        }
+    };
+    pool.filter(|slot| {
+        !s.object(slot).face().is_face_down() && filter.matches(s, t, slot, by.you, &by.words)
+    })
+}
+
+/// The keywords from `keywords` that any card in `from` has on its front face, for
+/// [`Modification::BorrowKeywords`] (see CR 607.2a, CR 613.1f).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed front face of cards in exile or graveyards for borrowed keywords"
+)]
+pub(super) fn borrow_keywords<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    keywords: Keywords,
+    from: LentFrom,
+    by: Reader,
+) -> Keywords {
+    lenders(s, t, from, by).fold(Keywords::NONE, |borrowed, slot| {
+        let Some(def) = s.card_def(t, slot) else {
+            return borrowed;
+        };
+        let card_keywords = def.face(vellum_card::FaceIx::FRONT).keywords;
+        let mut matched = Keywords(card_keywords.0 & keywords.0);
+        // See CR 702.11f: an effect referring to "hexproof" refers to any hexproof ability,
+        // including "hexproof from [quality]". An ability that lists the qualities borrows each as
+        // it is.
+        if keywords.contains(Keywords::HEXPROOF)
+            && !keywords.hexproof_from_quality()
+            && card_keywords.hexproof_from_quality()
+        {
+            matched = matched.union(Keywords::HEXPROOF);
+        }
+        borrowed.union(matched)
+    })
+}
+
+/// The cards that `change`, a part of a static ability of `source`, borrows protection from, if it
+/// is a [`Modification::BorrowProtection`].
+#[inline]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads a static ability by the card, face and place its layer change recorded"
+)]
+pub(in crate::continuous::layers) fn borrows_protection<L: Layout>(
+    t: &GameTable,
+    source: L::Card,
+    change: LayerChange<L>,
+) -> Option<&'static LentFrom> {
+    let LayerChange::Read {
+        layer: vellum_card::Layer::Ability,
+        face,
+        ability,
+        part,
+    } = change
+    else {
+        return None;
+    };
+    let spec = t.def(source).face(face).abilities[ability.index()].layer()?;
+    if let Modification::BorrowProtection(from) = spec.modifications[usize::from(part)] {
+        Some(from)
+    } else {
+        None
+    }
+}
+
+/// Gives each permanent in `members` every protection that a card in `from` has on its front face
+/// ([`Modification::BorrowProtection`]), from the same quality (see CR 702.16a).
+#[cold]
+#[inline(never)]
+pub(super) fn protect<L: Layout>(
+    s: &mut Rederive<'_, L>,
+    t: &GameTable,
+    members: Bitboard<L::Slot>,
+    from: &LentFrom,
+    by: Option<Reader>,
+) -> Result<(), Full> {
+    let by = by.expect("a static ability that borrows has a reader");
+    let lenders = lenders(s, t, *from, by);
+    for_each_member(s, members, |s, i| {
+        let to = s.battlefield()[i];
+        for lender in lenders.sorted(|slot| slot) {
+            let (card, _) = s.definition(lender).record(t);
+            let bits = protection::borrowed(t, card, to, &mut |row| {
+                let k = s.add_grant(row)?;
+                let d = &mut s.results()[i];
+                d.granted = d.granted.with_row(k).ok_or(Full::here())?;
+                Ok(())
+            })?;
+            let d = &mut s.results()[i];
+            d.protection = d.protection.union(bits);
+        }
+        Ok(())
+    })
+}

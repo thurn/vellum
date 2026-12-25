@@ -214,6 +214,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BeSacrificed(_)
         | Governed::CantPhaseIn(_)
         | Governed::BecomeSuspected(_)
+        | Governed::Crew(_)
         | Governed::SpellXAtMost(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
