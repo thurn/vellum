@@ -34,6 +34,7 @@ from .mana_symbols import (
 from .xmage_behold import beholds
 from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
+from .xmage_mana_choice import combination_amounts
 from .xmage_tap_colors import MANA_SYMBOLS, extra_any_color_choices, extra_type_choices
 from .xmage_trace import ObjectPayment, Position
 
@@ -309,6 +310,7 @@ class Payments:
                         lines.append(f"setChoice({who}, {java_string(str(color))});")
                 for choice in extra_type_choices(name, text, mana):
                     lines.append(f"setChoice({who}, {java_string(choice)});")
+                lines.extend(combination_amounts(who, name, text, mana))
                 for choice in extra_any_color_choices(self.cards, name, text, mana):
                     lines.append(f"setChoice({who}, {java_string(choice)});")
                 if text.endswith(COMMANDER_IDENTITY):
@@ -488,6 +490,7 @@ class Payments:
                 lines.append(
                     f"setChoice({who}, {java_string(cast(str, made['color']))});"
                 )
+            lines.extend(combination_amounts(who, name, text, mana))
             for choice in extra_any_color_choices(self.cards, name, text, mana):
                 lines.append(f"setChoice({who}, {java_string(choice)});")
         self.as_made = True

@@ -58,7 +58,7 @@ from .card_facts import (
     payment_position,
 )
 from . import xmage_counters, xmage_start
-from .xmage_start import declined_transforms, life_setup
+from .xmage_start import life_setup
 from .xmage_take import (
     activated_take,
     flush_look_take,
@@ -359,14 +359,16 @@ class Exporter:
         for name in self.names:
             self.emit(f"removeAllCardsFromLibrary({name});")
         self.emit("skipInitShuffling();")
-        # XMage's shared random source starts unseeded, so a shuffle (such as Timetwister's) drew
-        # different cards on each run. Seeding it plays one game, as Forge's harness does.
+        # XMage's shared random source is unseeded, so a shuffle drew other cards each run.
         self.emit(f"mage.util.RandomUtil.setSeed({cast(int, self.setup['seed'])}L);")
         start = cast(str, self.setup["step"])
         self.export.seats = xmage_commander.seats_annotation(self.setup)
-        # XMage runs the opening main phase's turn-based action and triggers before giving priority.
+        # XMage runs the opening main phase's action and triggers before giving priority.
         if ORDER.index(start) >= ORDER.index("PrecombatMain"):
             self.emit("skipOpeningMainStart();")
+        # XMage would repeat the triggers of the steps of the start turn that Vellum passed.
+        if ORDER.index(start) > ORDER.index("Upkeep"):
+            self.emit(f"skipStepTriggersBefore(PhaseStep.{STEPS[start]});")
         self.lines += xmage_commander.first_draw_lines(self.setup)
         # XMage's duel skips its first draw (CR 103.8a). A later Vellum upkeep still has a draw.
         if self.restore_first_draw:
@@ -390,7 +392,6 @@ class Exporter:
                 self.setup, self.first_turn, self.player, self.cards
             )
         )
-        self.lines.extend(declined_transforms(self.setup, self.player, self.cards))
         self.cards.refuse_identical_damage_replacements(self.setup)
         for seat, setup in enumerate(cast(list[Json], self.setup["players"])):
             who = self.player(seat)
@@ -574,6 +575,9 @@ class Exporter:
         face = cast(int, action["face"])
         chosen = spell_cast(self.cards, card, face, p.supported_castings(action))
         xmage_retarget.cast_changer(self, card, who)
+        xmage_guards.refuse_payment_taken_unasked(
+            self.cards.card_of(card), self.faces.oracle.get(card, "")
+        )
         name = chosen.command
         name += xmage_exile.using_plot(self, action)
         if xmage_exile.own_ability_cast(self, action, p, face):

@@ -58,6 +58,21 @@ def combination_choice(exporter: Exporter, who: str, mana: str) -> str:
     return f"setChoiceAmount({who}, {amounts});"
 
 
+def combination_amounts(who: str, name: str, text: str, mana: list[Json]) -> list[str]:
+    """How much mana of each color XMage is to make with a combination ability that a payment
+    taps, from the mana the payment says `name` made."""
+    if COMBINATION not in text:
+        return []
+    symbols = re.findall(r"\{([WUBRG])\}", text.split(COMBINATION)[1].split(".")[0])
+    offered = ["WUBRG".index(s) for s in symbols] or list(range(len(COLORS)))
+    made = [m for m in mana if m["source"] == name]
+    amounts = [
+        sum(cast(int, m.get("amount", 1)) for m in made if m["color"] == COLORS[n])
+        for n in offered
+    ]
+    return [f"setChoiceAmount({who}, {', '.join(map(str, amounts))});"]
+
+
 def tapped_as_cost(
     exporter: Exporter, who: str, card: str, ability: tuple[str, str, int]
 ) -> list[str]:

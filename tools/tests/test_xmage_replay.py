@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import xmage_classes
+from vellum_tools import xmage_classes, xmage_take
 from vellum_tools.card_facts import Cards
 from vellum_tools.mana_symbols import cost_text, split_color_tap, sacrifice_tap_text
 from vellum_tools.xmage import Exporter
@@ -247,3 +247,25 @@ def test_a_disguise_cost_that_only_no_x_can_pay_answers_zero() -> None:
     assert written(check, resolve) == zero
     assert written(target) == zero
     assert written(check, announce) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "before", "together"),
+    [
+        ("Each player draws a card, then discards a card.", "Resolve", True),
+        ("Each player discards a card.", "Resolve", True),
+        # Earsplitting Rats's discard paid to activate its other ability is a choice.
+        ("Each player discards a card.", "Activate", False),
+    ],
+)
+def test_a_discard_of_each_player_comes_from_the_target_queue(
+    monkeypatch: pytest.MonkeyPatch, text: str, before: str, together: bool
+) -> None:
+    monkeypatch.setattr(xmage_take, "discards_as_targets", lambda card: True)
+    fake = SimpleNamespace(
+        faces=SimpleNamespace(oracle={"Card": text}),
+        actions=[{"action": before}, {"action": "Answer"}],
+        index=1,
+        cards=SimpleNamespace(card_of=lambda name: name),
+    )
+    assert xmage_take.discards_together(cast(Exporter, fake), "Card") is together

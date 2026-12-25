@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_guards
@@ -55,6 +57,7 @@ def leave_stack_unscripted(exporter: Exporter) -> None:
     from Vellum. Nothing is compared after this point."""
     if not exporter.trace or exporter.ending:
         return
+    leave_pending_target(exporter)
     last = exporter.trace[-1]
     if not last.stack or last.decider is None or last.kind != "Priority":
         return
@@ -63,3 +66,25 @@ def leave_stack_unscripted(exporter: Exporter) -> None:
         f'runCode("leave the stack to XMage", {exporter.at(last)}, {who}, '
         "(info, player, game) -> setStrictChooseMode(false));"
     )
+
+
+def leave_pending_target(exporter: Exporter) -> None:
+    """Lets XMage choose for itself where the scenario ends with a target still to be chosen,
+    of the spell or ability last cast or of a trigger it set off. XMage asks during that
+    command and cannot stop there. Vellum's assertions after it are not exported."""
+    if exporter.trace[-1].kind not in ("Target", "TargetCount"):
+        return
+    if exporter.actions[len(exporter.trace) - 1]["action"] != "Assert":
+        return
+    for index in range(len(exporter.lines) - 1, -1, -1):
+        command = re.match(
+            r"(?:castSpell|activateAbility|playLand)\((\d+, [\w.]+, \w+),",
+            exporter.lines[index],
+        )
+        if command:
+            exporter.lines.insert(
+                index,
+                f'runCode("leave the target to XMage", {command[1]}, '
+                "(info, player, game) -> setStrictChooseMode(false));",
+            )
+            return

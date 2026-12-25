@@ -585,5 +585,35 @@ pub(super) fn counters<L: Layout>(s: &mut Rederive<'_, L>) -> Result<(), Full> {
         d.power = adjust(d.power).ok_or(Full::here())?;
         d.toughness = adjust(d.toughness).ok_or(Full::here())?;
     }
-    Ok(())
+    other_counters(s)
+}
+
+/// The same for the counters of other sizes, such as +1/+2 ([CR 122.1a]): "A +X/+Y counter on
+/// a creature ... adds X to that object's power and Y to that object's toughness."
+///
+/// [CR 122.1a]: https://yawgatog.com/resources/magic-rules/#R1221a
+fn other_counters<L: Layout>(s: &mut Rederive<'_, L>) -> Result<(), Full> {
+    use vellum_kernel::Number as _;
+    let mut from = 0;
+    loop {
+        // The next row, so that nothing borrows the state while the results change.
+        let next = s.other_pt_counters().nth(from);
+        let Some((slot, (power, toughness), count)) = next else {
+            return Ok(());
+        };
+        from += 1;
+        let Some(position) = s.battlefield_position(slot) else {
+            continue;
+        };
+        let d = &mut s.results()[position];
+        let adjust = |v: L::Pt, each: i8| {
+            count
+                .to_i64()
+                .checked_mul(each.into())
+                .and_then(|change| v.to_i64().checked_add(change))
+                .and_then(L::Pt::try_from_i64)
+        };
+        d.power = adjust(d.power, power).ok_or(Full::here())?;
+        d.toughness = adjust(d.toughness, toughness).ok_or(Full::here())?;
+    }
 }

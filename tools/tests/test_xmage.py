@@ -314,6 +314,25 @@ def test_xmage_skips_opening_main_lore_only_when_the_setup_has_reached_main(
     assert ("skipOpeningMainStart();" in export.body) is skips_lore
 
 
+@pytest.mark.parametrize(
+    ("step", "skipped"),
+    [("Upkeep", False), ("Draw", True), ("PostcombatMain", True)],
+)
+def test_xmage_skips_the_triggers_of_steps_before_the_start(
+    step: str, skipped: bool
+) -> None:
+    """XMage plays the start turn from its untap step, so Verdant Force's upkeep token
+    would be made once more than in Vellum."""
+    entry = next(
+        e for e in json.loads(FIXTURE.read_text()) if e["card"] == "Mana Drain"
+    )
+    entry["setup"]["step"] = step
+    export = xmage_java.Export(entry["card"], entry["name"], "earlier_triggers")
+    xmage.Exporter(entry, fixture_faces(), export).arrange()
+    lines = [line for line in export.body if line.startswith("skipStepTriggersBefore")]
+    assert bool(lines) is skipped
+
+
 def test_a_command_after_the_opponents_spell_passes_priority_first() -> None:
     # Player 0 (playerB) casts Get Lost in player 1's (playerA's) main phase, then playerA
     # sacrifices a Map: without the pass, playerA would sacrifice before Get Lost was cast.
