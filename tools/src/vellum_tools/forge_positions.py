@@ -12,6 +12,7 @@ from typing import cast
 
 from .card_facts import Unsupported, payment_position
 from .forge_payment import payment
+from .payment_trace import paying_position
 
 JsonObject = dict[str, object]
 
@@ -156,12 +157,19 @@ def payment_doubt(
     if at is None:
         return None
     named = payment(action, actions, trace, index)
-    while actions[at].get("kind") == "ManaPayment" and at + 1 < len(trace):
+    # A waterbend payment's taps are all replayed, so its trace positions are joined into one.
+    waterbend = paying_position(actions, trace, index)
+    assert waterbend is not None
+    while (
+        actions[at].get("kind") == "ManaPayment"
+        and trace[at].get("purpose") != "waterbend"
+        and at + 1 < len(trace)
+    ):
         # `payment_position` stops at a convoke or improvise question, so the step replays
         # none of the taps that follow it.
         at += 1
         named = list(enumerate(cast(list[str], trace[at].get("taps", []))))
-    position = trace[at]
+    position = waterbend[1] if trace[at].get("purpose") == "waterbend" else trace[at]
     choices = [
         (str(answer.get("purpose")), cast(JsonObject, answer["pick"]).get("card"))
         for i in range(index, at + 1)

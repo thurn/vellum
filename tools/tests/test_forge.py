@@ -17,7 +17,7 @@ from vellum_tools import (
 )
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
 from vellum_tools.casting_facts import GIVEN_WARP, KEYED
-from vellum_tools.payment_trace import payment_position
+from vellum_tools.payment_trace import paying_position, payment_position
 from vellum_tools.forge_abilities import activate_step
 from vellum_tools.forge_payment import (
     floating_mana,
@@ -2767,6 +2767,31 @@ def test_a_waterbend_cost_left_to_mana_is_paid_after_the_answer() -> None:
     assert payment_position(actions, [[], [], ["Great Furnace"]], 0) == 2
 
 
+def test_forge_taps_every_source_of_a_waterbend_payment() -> None:
+    # Vellum is asked for one permanent at a time, and each answer's position has only the
+    # taps made since the one before. Left without the lands, Forge's AI paid with one that
+    # a later spell needed.
+    geyser = "Geyser Leaper"
+    pick = {"pick": "Card", "card": geyser}
+    actions: list[Json] = [
+        {"action": "Activate", "player": 0, "card": geyser},
+        {"action": "Answer", "kind": "ManaPayment", "pick": pick},
+        {"action": "Answer", "kind": "ManaPayment", "pick": {"pick": "Done"}},
+        {"action": "Resolve"},
+    ]
+    red: Json = {"source": "Great Furnace", "color": "Red", "tap": 0}
+    trace: list[Json] = [
+        {"taps": []},
+        {"taps": [], "purpose": "waterbend"},
+        {"taps": [geyser], "purpose": "waterbend"},
+        {"taps": ["Great Furnace"], "mana": [red], "purpose": "priority"},
+    ]
+    paying = paying_position(actions, trace, 0)
+    assert paying is not None
+    assert paying[1]["taps"] == ["Great Furnace"]
+    assert paying[1]["mana"] == [red]
+
+
 def test_forge_replays_a_sacrifice_that_made_mana_of_any_color() -> None:
     # A land like Archaeological Dig has {T}: Add {C} and {T}, Sacrifice: any color, so
     # white mana from it says it was sacrificed.
@@ -3021,6 +3046,8 @@ def test_forge_replays_a_sacrifice_that_made_two_colors_at_once() -> None:
         "Omni-Cheese Pizza",
         # The scenario ends with the spell's target still to be chosen.
         "Spectacle Mage",
+        # Unkicked, yet Forge wants a target for what only a kicked Probe does.
+        "Probe",
     ],
 )
 def test_forge_replays_what_vellum_played(

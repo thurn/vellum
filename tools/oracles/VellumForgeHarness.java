@@ -2470,6 +2470,15 @@ public final class VellumForgeHarness {
                 int min = tr.getMinTargets(part.getHostCard(), part);
                 int max = tr.getMaxTargets(part.getHostCard(), part);
                 List<GameObject> candidates = candidates(part);
+                // Forge wants a target for a part it will skip, as Probe's "If Probe was kicked,
+                // target player discards two cards" of an unkicked Probe, where Vellum asks for
+                // none (CR 702.33g: "the spell's controller chooses those targets only if that
+                // spell was kicked"). Any candidate will do: the part never resolves.
+                if ("Kicked".equals(part.getParam("Condition")) && !sa.getRootAbility().isKicked()
+                        && !candidates.isEmpty()) {
+                    part.getTargets().add(candidates.get(0));
+                    continue;
+                }
                 if (min == 0 && candidates.isEmpty()) {
                     // "Up to one target Mount card" with none there: Vellum asks nothing of it, so
                     // the next count is for a later part.

@@ -17,6 +17,7 @@ from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
 from .oracle_choices import name_counter
 from .payment_mana import made_by
 from .payment_trace import (
+    paying_position,
     TAPPED_AS_COST,
     turns_face_up,
 )
@@ -481,16 +482,15 @@ def taps(
     only on what its restriction allows, and that spell gets its rider. A card whose mana a
     priced tap spent from its owner's hand is `{"card", "hand": true}`, first.
     """
-    at = payment_position(
-        actions, [cast(list[str], t.get("taps", [])) for t in trace], index
-    )
-    if at is None:
+    paying = paying_position(actions, trace, index)
+    if paying is None:
         return []
+    at, position = paying
     found = payment(action, actions, trace, index, own_mana_tap=priced_activation)
-    mana = cast(list[JsonObject], trace[at].get("mana", []))
+    mana = cast(list[JsonObject], position.get("mana", []))
     recorded_prices = {
         price["tap"]: price["spent"]
-        for price in cast(list[JsonObject], trace[at].get("tap_payments", []))
+        for price in cast(list[JsonObject], position.get("tap_payments", []))
     }
     produced_taps = {m["tap"] for m in mana if "tap" in m}
     # Cost substitutions also tap permanents, but they must remain untapped until
@@ -761,16 +761,15 @@ def payment(
 ) -> list[tuple[int, str]]:
     """The trace index and name of each permanent tapped to pay for the cast or activation
     `action` at `actions[index]`, excluding a tap that pays the ability's own cost."""
-    at = payment_position(
-        actions, [cast(list[str], t.get("taps", [])) for t in trace], index
-    )
-    if at is None:
+    paying = paying_position(actions, trace, index)
+    if paying is None:
         return []
-    names = cast(list[str], trace[at].get("taps", []))
+    position = paying[1]
+    names = cast(list[str], position.get("taps", []))
     found = list(enumerate(names))
     if action["action"] == "Activate":
         name = cast(str, action["card"])
-        made = cast(list[JsonObject], trace[at].get("mana", []))
+        made = cast(list[JsonObject], position.get("mana", []))
         if name in names and (
             own_mana_tap
             or names.count(name) > sum(m.get("source") == name for m in made)
