@@ -19,6 +19,16 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/payment/any_color.rs`. No type
   says which parts of a cost are paid already, but the random games that shrink
   found this and still look for its class.
+- Fuzzed games with Fountain of Cho and Damping Sphere stopped with "the
+  payability prefilter disagrees with the sequence reference". The engine was
+  right. The reference removed every storage counter, since more mana is
+  otherwise never worse, but the Sphere turns two or more mana from a land into
+  one {C}, so {W} is paid only by removing one counter. `activation_on` in
+  `engine/crates/vellum_rules/src/reference/sequences/changes.rs` now tries
+  every number of counters where an effect replaces the mana. Guard:
+  `one_storage_counter_pays_under_a_damping_sphere` in
+  `engine/crates/vellum_search/tests/all/payment_references.rs`.
+
 - A player whose only mana was a tapped or newly arrived Morgue Toad ("Sacrifice
   this creature: Add {U}{R}.") was not offered a spell that costs {2}.
   `Funds::gather` in `engine/crates/vellum_rules/src/mana/pool.rs` looked for

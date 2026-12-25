@@ -199,8 +199,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     // Mana, life or both, which leave the source as it is. {0} is a price only with a limit.
     let bare = parts.iter().all(|part| matches!(part, CostPart::Life(_)))
         && !(parts.is_empty() && a.cost().mana.is_zero() && a.limit() == crate::card::Limit::None);
-    // The most counters a cost of any number of them removes: with more mana, a cost that fewer
-    // pay stays payable.
+    // The most counters a cost of any number of them removes.
     let removed = counted_removal(a).map(|kind| s.counters_of(slot, kind).to_u64());
     if removed.is_some_and(|n| n > super::super::UNITS as u64) {
         return None;
@@ -230,21 +229,70 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     if !payable {
         return None;
     }
+    let mut price =
+        crate::continuous::ability_cost::reduced_mana_at(s, t, s.controller(slot), slot, a, x);
+    price = crate::reference::reference_spends_to_activate(s, t, s.controller(slot), slot)
+        .matched(price);
+    let unchanged = ReferenceChanges::default();
+    let changes = if tapped { changes } else { &unchanged };
+    let most = u8::try_from(removed.unwrap_or(0)).ok()?;
+    // With more mana, a cost that fewer counters pay stays payable, unless an effect replaces
+    // the mana by how much of it there is, as Damping Sphere does: then each number is tried.
+    let least = if changes.replacements.is_empty() {
+        most
+    } else {
+        0
+    };
+    let mut result: Option<Activation> = None;
+    for removed in least..=most {
+        let terms = product_terms(
+            s,
+            t,
+            slot,
+            a,
+            &words,
+            (counted_removal(a).map(|_| removed), x),
+        )?;
+        let made = changed_activation(price, &terms, a.spend().is_some(), changes)?;
+        if let Some(all) = &mut result {
+            for way in made.makes {
+                if !all.makes.contains(&way) {
+                    all.makes.push(way);
+                }
+            }
+        } else {
+            result = Some(made);
+        }
+    }
+    result
+}
+
+/// What the mana ability `a` makes before any change, each term its kinds, how many units it
+/// makes and whether they are all one kind, with the number of counters its cost removes, if
+/// it says any number, and the X announced.
+fn product_terms<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &crate::card::Ability,
+    words: &Words,
+    (removed, x): (Option<u8>, u8),
+) -> Option<Vec<(u8, u8, bool)>> {
     let mut terms = Vec::new();
     for term in a.product() {
         let n = if let Amount::Fixed(n) = term.amount {
             n
         } else if let Some(removed) = removed {
-            u8::try_from(removed).ok()?
+            removed
         } else if let Amount::X = term.amount {
             x
         } else {
-            crate::interpret::amount_through(s, t, slot, term.amount, Some(words)).ok()?
+            crate::interpret::amount_through(s, t, slot, term.amount, Some(*words)).ok()?
         };
         let kinds = match term.kinds {
             vellum_card::Kinds::Fixed(bits) => bits,
             vellum_card::Kinds::CouldProduce(filter) => {
-                reference_could_produce(s, t, s.controller(slot), filter, &words)
+                reference_could_produce(s, t, s.controller(slot), filter, words)
             }
             vellum_card::Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
             vellum_card::Kinds::ColorsOfThis => s.colors(t, slot).0,
@@ -253,7 +301,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
             }
             vellum_card::Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
             vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
-                s.graveyard_colors(t, s.controller(slot), *filter, &words)
+                s.graveyard_colors(t, s.controller(slot), *filter, words)
             }
             vellum_card::Kinds::Chosen => {
                 crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
@@ -263,17 +311,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
             terms.push((kinds, n, term.uniform));
         }
     }
-    let mut price =
-        crate::continuous::ability_cost::reduced_mana_at(s, t, s.controller(slot), slot, a, x);
-    price = crate::reference::reference_spends_to_activate(s, t, s.controller(slot), slot)
-        .matched(price);
-    let unchanged = ReferenceChanges::default();
-    changed_activation(
-        price,
-        &terms,
-        a.spend().is_some(),
-        if tapped { changes } else { &unchanged },
-    )
+    Some(terms)
 }
 
 /// Enumerates the reference products directly by rewriting the list of mana terms.

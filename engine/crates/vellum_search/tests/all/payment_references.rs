@@ -4,6 +4,7 @@
 //! up is the whole test.
 
 use vellum_cards::{CARDS, names};
+use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::prelude::{ME, P0, P1, Permanent, Resolve, Scenario};
 use vellum_scenario::run;
@@ -106,6 +107,27 @@ fn a_tapped_toad_is_sacrificed_for_two_kinds_of_mana() {
             Resolve,
             ME.controls(names::LIGHTNING_GREAVES, 1),
             ME.controls(names::MORGUE_TOAD, 0),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}
+
+/// Fountain of Cho removes any number of storage counters to add that much {W}. Damping Sphere
+/// turns two or more mana from a land into one {C}, so with two counters only the removal of
+/// one of them pays {W} for Savannah Lions. The reference once removed every counter, since
+/// more mana is otherwise never worse, and said the Lions can't be paid for.
+#[test]
+fn one_storage_counter_pays_under_a_damping_sphere() {
+    const FOUNTAIN: Permanent =
+        Permanent::new(names::FOUNTAIN_OF_CHO).counters(CounterKind::Storage, 2);
+    const BOARD: Scenario = Scenario::new("A storage land pays {W} under a Damping Sphere")
+        .hand(P0, &[names::SAVANNAH_LIONS])
+        .permanents(P0, &[FOUNTAIN])
+        .battlefield(P1, &[names::DAMPING_SPHERE])
+        .actions(&[
+            ME.casts(names::SAVANNAH_LIONS),
+            Resolve,
+            ME.controls(names::SAVANNAH_LIONS, 1),
+            ME.counters(names::FOUNTAIN_OF_CHO, CounterKind::Storage, 1),
         ]);
     run(&CARDS, &BOARD).unwrap();
 }
