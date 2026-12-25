@@ -51,6 +51,13 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # One opponent alone controls that many exactly when the largest count among them
+    # does. This comes before "each opponent" is read as every opponent.
+    (
+        r"\bthe greatest the number of ([^,.]+?) you control among each opponent is at"
+        r" least (\w+)\b",
+        r"an opponent controls at least \2 \1",
+    ),
     # These two come first, so that the rewrites below read the result on both sides.
     # A card that goes back into its owner's library is shuffled there by its owner, or
     # just shuffled into it (Lembas, Dread).

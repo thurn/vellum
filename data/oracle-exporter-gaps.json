@@ -4115,5 +4115,59 @@
     "card": "Haytham Kenway",
     "scenario": "generated 10: cast from hand with no targets",
     "gap": "Haytham Kenway's enters-the-battlefield trigger targets up to one creature each opponent controls. When Vellum chooses zero targets, the exporter writes no TARGET command and XMage stops with 'Missing TARGET def'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mishra's Research Desk",
+    "scenario": "generated 57: pay exact targeted cost for ability 0 on the battlefield",
+    "gap": "XMage asks which exiled card to choose where Vellum asks nothing, so the script has no answer to the choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mishra, Lost to Phyrexia",
+    "scenario": "generated 104: attack on the battlefield with a creature of toughness 10",
+    "gap": "The script puts the melded permanent onto XMage's battlefield as one card, so only one card reaches the graveyard when it dies. A melded permanent is two cards, and both go there."
+  },
+  {
+    "oracle": "forge",
+    "card": "Steel Seraph",
+    "scenario": "generated 5: cast back face with options 1 from hand",
+    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Steel Seraph",
+    "scenario": "generated 6: cast back face with options 1 from hand",
+    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Steel Seraph",
+    "scenario": "generated 16: wait for a step on the battlefield",
+    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Steel Seraph",
+    "scenario": "generated 17: wait for a step on the battlefield",
+    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Steel Seraph",
+    "scenario": "generated 25: cast back face with options 1 from hand with filter partners",
+    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Steel Seraph",
+    "scenario": "generated 31: to BeginningOfCombat of turn 3 on the battlefield with filter partners",
+    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Steel Seraph",
+    "scenario": "generated 35: to BeginningOfCombat of turn 4 on the battlefield with filter partners",
+    "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
   }
 ]

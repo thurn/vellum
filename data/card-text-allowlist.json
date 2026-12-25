@@ -2975,5 +2975,15 @@
     "extra": [
       "much"
     ]
+  },
+  "Woodcaller Automaton": {
+    "reason": "wording",
+    "note": "The renderer lists the base power and toughness, haste and the creature type as separate changes, and says \"in addition to its other types\" for the added types. The same land changes in the same way.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "other",
+      "type"
+    ]
   }
 }

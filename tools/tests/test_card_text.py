@@ -513,6 +513,11 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "if the discarded card was an artifact card , exile it from your graveyard .",
             "if it's an artifact card , exile it .",
         ),
+        (
+            "draw a card if an opponent controls four or more nonbasic lands .",
+            "draw a card if the greatest the number of nonbasic lands you control "
+            "among each opponent is at least 4 .",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(
