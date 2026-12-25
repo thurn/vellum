@@ -288,6 +288,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
+            | Rewrite::ScryFirst(_)
             | Rewrite::ExileLinked
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay

@@ -31,7 +31,7 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 use vellum_kernel::reference::Spell;
 
-mod amounts;
+pub(crate) mod amounts;
 mod counters;
 pub(crate) mod damage;
 mod destinations;

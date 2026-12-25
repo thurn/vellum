@@ -41,6 +41,7 @@ impl Ctx {
             .or_else(|| self.chosen_then_countered(effect, next))
             .or_else(|| super::chosen::exiled_from_graveyard_with_counter(effect, next))
             .or_else(|| self.this_way_pair(effect, next))
+            .or_else(|| for_each_kept_on_top(previous, effect, next))
     }
 }
 
@@ -120,4 +121,43 @@ impl Ctx {
             clause
         })
     }
+}
+
+/// "Then for each card you put on top of your library, you draw a card and you lose 3 life": a
+/// draw and a loss of life counted by what a surveil left on top ([`Amount::KeptOnTop`]).
+fn for_each_kept_on_top(previous: Option<&Effect>, draw: &Effect, lose: &Effect) -> Option<String> {
+    if let (
+        Some(Effect::Surveil { .. }),
+        &Effect::Draw {
+            player: Players::You,
+            count: Amount::KeptOnTop,
+        },
+        &Effect::LoseLife {
+            player: Players::You,
+            amount: Amount::Times(life, &Amount::KeptOnTop),
+        },
+    ) = (previous, draw, lose)
+    {
+        Some(format!(
+            "then for each card you put on top of your library, you draw a card and you lose \
+             {life} life"
+        ))
+    } else {
+        None
+    }
+}
+
+/// Whether `effects` begins with a draw counted by what a surveil left on top, which is written
+/// with the loss of life after it ([`for_each_kept_on_top`]).
+pub(in crate::render) fn draws_kept_on_top(effects: &[Effect]) -> bool {
+    matches!(
+        effects,
+        [
+            Effect::Draw {
+                count: Amount::KeptOnTop,
+                ..
+            },
+            ..
+        ]
+    )
 }

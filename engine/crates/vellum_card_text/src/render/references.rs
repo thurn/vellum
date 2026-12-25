@@ -540,6 +540,7 @@ impl Ctx {
                 .unwrap_or_else(|| "that many".to_owned()),
             Amount::Carried => "that amount".to_owned(),
             Amount::CountersPaid => "the amount of {E} paid this way".to_owned(),
+            Amount::KeptOnTop => "the number of cards you put on top of your library".to_owned(),
             Amount::TimesResolvedThisTurn => {
                 "the number of times this ability has resolved this turn".to_owned()
             }

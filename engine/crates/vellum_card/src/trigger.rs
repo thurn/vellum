@@ -652,8 +652,8 @@ pub enum TriggerEvent {
     /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
     Cycles,
     /// "Whenever [whose] [act]" for any act of the set ([`Act`]): a player scries, surveils
-    /// or searches their library; a creature crews or saddles; a Vehicle or Mount becomes
-    /// crewed or saddled; day becomes night or night becomes day. A scry or surveil triggers
+    /// or searches their library; a creature crews, saddles or explores; a Vehicle or
+    /// Mount becomes crewed or saddled; day becomes night or night becomes day. A scry or surveil triggers
     /// it once the whole process is done ([CR 701.22d]): "An ability that triggers whenever a
     /// player scries triggers after the process described in rule 701.22a is complete, even
     /// if some or all of those actions were impossible." The player is the one who acts (for

@@ -377,6 +377,8 @@ vellum_card::bit_kinds! {
         /// player gaining the life may have to choose which applies first. Each such card also has
         /// [`ReplacementKind::LifeGain`].
         LifeGainPlus,
+        /// A permanent exploring (`vellum_card`'s `Replaced::Explore`).
+        Explore,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

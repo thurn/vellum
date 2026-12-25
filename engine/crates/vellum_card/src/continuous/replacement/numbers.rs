@@ -1,5 +1,6 @@
 //! Replacements of how many of something there are, and of what else happens with them: more
-//! cards milled, more life gained, more counters, one more token, and coins that come up heads.
+//! cards milled, more life gained, more counters, one more token, coins that come up heads,
+//! and a scry before an explore.
 
 use super::{Replaced, Replacement, Rewrite};
 use crate::characteristics::Types;
@@ -146,6 +147,21 @@ impl Replacement {
         token: &'static CardDef,
     ) -> Replacement {
         Replacement::tokens_created(players, Rewrite::PlusTokenTo(types, AddedToken(token)))
+    }
+
+    /// "If [a permanent the filter accepts] would explore, instead you scry [n], then that
+    /// creature explores." (Twists and Turns). It applies once to each time a permanent
+    /// explores ([CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly; it gets
+    /// only one opportunity to affect an event". Two such effects give two scries before one
+    /// explore, and several exploring permanents have a scry each. Whether the filter accepts a
+    /// permanent that has left is read from its last known information (see CR 701.44c).
+    ///
+    /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+    pub const fn scries_before_exploring(objects: &'static Filter, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Explore(objects),
+            rewrite: Rewrite::ScryFirst(n),
+        }
     }
 
     /// "[Objects] enter untapped", from a permanent already on the battlefield (The Wandering

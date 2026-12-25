@@ -2,17 +2,21 @@
 //!
 //! Implements: CR 701.44
 
-use vellum_card::{Objects, prompt};
+use vellum_card::{Act, Objects, prompt};
 
 use super::reveal::reveal;
+use super::scry;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Prompt, Purpose, Stop, Types};
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::Reason;
+use crate::replacement::amounts;
+use crate::replacement::event::{EventKind, Reason};
 use crate::resolution::Resolution;
+use crate::stack::trigger;
 use crate::state::{CounterKind, ObjectRef, Zone};
 use crate::zones;
 use crate::zones::counters::{self, Putter};
@@ -28,8 +32,12 @@ use crate::zones::counters::{self, Putter};
 /// revealed, so it gets the counter. [CR 701.44c](https://yawgatog.com/resources/magic-rules/#R70144c):
 /// "If a permanent is no longer on the battlefield as an effect instructs it to explore,
 /// its last known information is used to determine which object explored and who
-/// controlled it." Nothing keeps who last controlled a permanent that has left, so that is
+/// controlled it." Where nothing kept who last controlled a permanent that has left, that is
 /// taken to be the controller of what is resolving, as it is for one "you control".
+///
+/// Effects that have its controller scry first do so before anything is revealed
+/// ([`amounts::scries_before_exploring`]), and an ability that triggers on exploring
+/// ([`Act::ExploresLand`]) triggers once all of it is done.
 pub fn explore<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -38,8 +46,12 @@ pub fn explore<L: Layout>(
     let player = if game.state.permanent(explorer).is_some() {
         game.state.controller(explorer.slot)
     } else {
-        resolution.controller()
+        let row = game.state.last_known(explorer);
+        row.map_or(resolution.controller(), |row| row.derived.controller)
     };
+    for (seat, n) in amounts::scries_before_exploring(game, explorer, player)? {
+        scry::scry(game, resolution, seat, n)?;
+    }
     let top = game.state.library(player).last().copied();
     if let Some(slot) = top {
         reveal(game, player, slot);
@@ -53,7 +65,7 @@ pub fn explore<L: Layout>(
         {
             let card = game.state.object_ref(slot);
             zones::move_to_by(game, player, card, Zone::Hand, Reason::Effect)?;
-            return Ok(());
+            return explored(game, player, explorer, Act::ExploresLand);
         }
     }
     if let Some(permanent) = game.state().permanent(explorer) {
@@ -75,6 +87,26 @@ pub fn explore<L: Layout>(
     {
         let card = game.state.object_ref(slot);
         zones::move_to_by(game, player, card, Zone::Graveyard, Reason::Effect)?;
+    }
+    let act = if top.is_some() {
+        Act::ExploresNonland
+    } else {
+        Act::ExploresNoCard
+    };
+    explored(game, player, explorer, act)
+}
+
+/// `explorer` has explored under the control of `player`, revealing what `act` says. One test in a
+/// game whose cards listen for no act.
+#[inline]
+fn explored<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    explorer: ObjectRef<L>,
+    act: Act,
+) -> Flow {
+    if game.table.listens_anywhere().hears(EventKind::Acted) {
+        trigger::permanent_acted(game.state, game.table, player, act, explorer)?;
     }
     Ok(())
 }

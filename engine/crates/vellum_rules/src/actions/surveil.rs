@@ -20,17 +20,17 @@ use crate::{zones, zones::library};
 /// When a player surveils ([CR 701.25a](https://yawgatog.com/resources/magic-rules/#R70125a)):
 /// "To 'surveil N' means to look at the top N cards of your library, then put any number of
 /// them into your graveyard and the rest on top of your library in any order."
-/// Returns the cards that went to the graveyard.
+/// Returns the cards that went to the graveyard and how many it left on top of the library.
 fn surveil<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     count: u32,
-) -> Result<Bitboard<L::Slot>, Stop> {
+) -> Result<(Bitboard<L::Slot>, L::Count), Stop> {
     // CR 701.25c: "If a player is instructed to surveil 0, no surveil event occurs. Abilities
     // that trigger whenever a player surveils won't trigger."
     if count == 0 {
-        return Ok(Bitboard::EMPTY);
+        return Ok((Bitboard::EMPTY, L::Count::ZERO));
     }
     let looked = library::top(game.state, player, count);
     let prompt = Prompt::new(Purpose::Surveil)
@@ -63,11 +63,11 @@ fn surveil<L: Layout>(
     if game.table.listens_anywhere().hears(EventKind::Acted) {
         crate::stack::trigger::player_acted(game.state, game.table, player, Act::Surveil)?;
     }
-    Ok(buried)
+    Ok((buried, top))
 }
 
 /// [`Effect::Surveil`]: "[Player] surveils [count]." Later instructions can refer to the cards
-/// put into the graveyard this way.
+/// put into the graveyard this way, and count those left on top ([`Amount::KeptOnTop`]).
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -76,9 +76,13 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let count = run.scene().count_amount(count)?;
     let mut buried = Bitboard::EMPTY;
+    let mut kept = L::Count::ZERO;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        buried |= surveil(game, resolution, player, count)?;
+        let (put, top) = surveil(game, resolution, player, count)?;
+        buried |= put;
+        kept = kept.checked_add(top).ok_or(Full::here())?;
     }
+    run.keep_kept_on_top(kept);
     Ok(Outcome::acted_on(run.state(), buried))
 }

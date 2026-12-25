@@ -218,6 +218,7 @@ pub(super) fn defined<L: Layout>(
         }
         Amount::ThatMany
         | Amount::CountersPaid
+        | Amount::KeptOnTop
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Power(_)

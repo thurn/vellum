@@ -19,6 +19,7 @@ mod dealt_to;
 mod draws;
 mod entry_choice;
 mod numbers;
+mod of_ability;
 mod turned_up;
 pub use chosen_kind::ChosenKind;
 pub use damage_match::DamageMatch;
@@ -502,6 +503,9 @@ pub enum Replaced {
         /// ([`Replacement::first_each_turn`]).
         first_each_turn: bool,
     },
+    /// A permanent the filter accepts exploring, read for the controller of the one with the
+    /// ability ([`Replacement::scries_before_exploring`]).
+    Explore(&'static Filter),
     /// The card the ability is on being discarded, from its owner's hand: madness's first
     /// ability ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "If a
     /// player would discard this card, that player discards it, but exiles it instead of
@@ -527,34 +531,6 @@ pub enum Replaced {
     ThisTransforms,
     /// "As this creature is turned face up" ([`Replacement::turned_face_up_with_counters`]).
     ThisTurnedFaceUp,
-}
-
-impl crate::Ability {
-    /// Whether it replaces the move of the object it is on into a zone, from wherever it works
-    /// ([`Replaced::ThisPutInto`]): a move reads it of the moving object in any zone.
-    #[inline]
-    pub const fn replaces_own_move(&self) -> bool {
-        matches!(
-            self.replacement(),
-            Some(Replacement {
-                replaces: Replaced::ThisPutInto(_),
-                ..
-            })
-        )
-    }
-
-    /// Whether it replaces draws ([`Replaced::Draw`]). In its body, "that player"
-    /// ([`crate::Players::ThatPlayer`]) is the player who would draw.
-    #[inline]
-    pub const fn replaces_draws(&self) -> bool {
-        matches!(
-            self.replacement(),
-            Some(Replacement {
-                replaces: Replaced::Draw(..),
-                ..
-            })
-        )
-    }
 }
 
 /// What a replacement effect has happen instead of the event it replaces.
@@ -632,6 +608,9 @@ pub enum Rewrite {
     /// The coins ([`Replaced::CoinFlips`]) come up heads and their player wins the flips
     /// ([`Replacement::wins_flips`]).
     WinFlips,
+    /// The controller of the permanent with the ability scries N, then the event happens
+    /// ([`Replaced::Explore`], [`Replacement::scries_before_exploring`]).
+    ScryFirst(u8),
     /// Damage plus an amount read for the replacement's source.
     PlusAmount(&'static Amount),
     /// Raises the damage ([`Replaced::Damage`]) to an amount read for the replacement's source:

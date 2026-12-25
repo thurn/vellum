@@ -306,6 +306,20 @@ fn replacement_events(
             ));
         }
     }
+    // A creature of anyone's, or any permanent of yours, exploring.
+    if let Replaced::Explore(explorers) = replacement.replaces {
+        for (name, changed) in filters(*explorers) {
+            out.push((
+                "replacement event",
+                Kind::ReplacementEvent,
+                name,
+                Replacement {
+                    replaces: Replaced::Explore(leak(changed)),
+                    ..*replacement
+                },
+            ));
+        }
+    }
     if let Replaced::Counters {
         objects,
         kind,
@@ -377,6 +391,7 @@ pub(super) fn replacements(
         Rewrite::EntersTappedUnlessFewLands(n) => numbers(n, Rewrite::EntersTappedUnlessFewLands),
         Rewrite::EntersTappedUnlessPayLife(n) => numbers(n, Rewrite::EntersTappedUnlessPayLife),
         Rewrite::Dredge(n) => numbers(n, Rewrite::Dredge),
+        Rewrite::ScryFirst(n) => numbers(n, Rewrite::ScryFirst),
         Rewrite::Multiply(n) => numbers(n, Rewrite::Multiply),
         Rewrite::Plus(n) => numbers(n, Rewrite::Plus),
         Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => {

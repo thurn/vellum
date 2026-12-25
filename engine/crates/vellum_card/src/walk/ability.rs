@@ -152,6 +152,7 @@ impl Ability {
             Some(
                 Replaced::PutInto(filter, _)
                 | Replaced::Dies(filter)
+                | Replaced::Explore(filter)
                 | Replaced::Enters {
                     objects: filter, ..
                 },
@@ -243,6 +244,7 @@ impl Ability {
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
+                | Rewrite::ScryFirst(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Madness

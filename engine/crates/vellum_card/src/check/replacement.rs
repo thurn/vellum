@@ -90,6 +90,7 @@ impl Scope<'_> {
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
+                | Rewrite::ScryFirst(_)
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)

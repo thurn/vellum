@@ -16,7 +16,7 @@ impl Ctx {
         previous: Option<&Effect>,
         effects: &[Effect],
     ) -> Option<(String, usize)> {
-        if self.may {
+        if self.may || super::clauses::pairs::draws_kept_on_top(effects) {
             return None;
         }
         let (first, rest) = match effects {

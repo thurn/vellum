@@ -1,19 +1,20 @@
-//! Replacement effects of how many cards a player mills, how much life a player gains or loses
-//! and how a player's coins come up.
+//! Replacement effects of how many cards a player mills, how much life a player gains or loses,
+//! how a player's coins come up and who scries before a permanent explores.
 //!
-//! Implements: none. Applies replacement effects to milling, life totals and flipping coins.
+//! Implements: none. Applies replacement effects to milling, life totals, flipping coins and exploring.
 
 use vellum_card::{Ability, Players, Replaced, Replacement, Rewrite, Span};
 use vellum_kernel::Number;
 
 use crate::continuous::layers;
+use crate::departed::explorer_matches;
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::ReplacementKind;
-use crate::state::{Count, State};
+use crate::state::{Count, ObjectRef, State};
 use crate::table::GameTable;
 
 use super::tokens::{self, Candidate, Candidates, Change, Origin, OriginIn};
@@ -220,6 +221,56 @@ where
         crate::coverage::hit(ability);
     }
     Ok(n)
+}
+
+/// Who scries, and how many cards, before `explorer` explores under the control of `player`
+/// ([`Replacement::scries_before_exploring`]): the controller of each permanent with such an
+/// effect, once for each (see [CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly;
+/// it gets only one opportunity to affect an event". Every one of them has the permanent explore
+/// after its scry, so which applies first changes nothing and nobody is asked. One AND, and no
+/// allocation, in a game with no such card.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[inline]
+pub(crate) fn scries_before_exploring<L: Layout>(
+    game: &mut Game<'_, L>,
+    explorer: ObjectRef<L>,
+    player: Seat,
+) -> Result<Vec<(Seat, u32)>, Full> {
+    if !(game.table.replaces_any()).replaces(ReplacementKind::Explore) {
+        return Ok(Vec::new());
+    }
+    scries(game, explorer, player)
+}
+
+/// [`scries_before_exploring`] in a game with a card that says so.
+#[cold]
+#[inline(never)]
+fn scries<L: Layout>(
+    game: &mut Game<'_, L>,
+    explorer: ObjectRef<L>,
+    player: Seat,
+) -> Result<Vec<(Seat, u32)>, Full> {
+    layers::refresh(game.state, game.table, game.sink)?;
+    let (s, t) = (game.state(), game.table);
+    let pick = |slot, _: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::Explore(filter),
+            rewrite: Rewrite::ScryFirst(n),
+        } => {
+            let you = s.controller(slot);
+            let words = s.words_of(slot);
+            explorer_matches(s, t, *filter, (explorer, player), you, &words)
+                .then_some((you, u32::from(n)))
+        }
+        _ => None,
+    };
+    let mut found = Vec::new();
+    for (_, _, ability, scry) in super::replacements(s, t, ReplacementKind::Explore, pick) {
+        crate::coverage::hit(ability);
+        found.push(scry);
+    }
+    Ok(found)
 }
 
 /// Whether the coins `player` is about to flip for one instruction come up heads and win

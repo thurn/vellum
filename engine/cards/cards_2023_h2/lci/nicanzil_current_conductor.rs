@@ -1,0 +1,42 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Nicanzil, Current Conductor {G}{U}
+//! Legendary Creature — Merfolk Scout, 2/3
+//!
+//! Whenever a creature you control explores a land card, you may put a land card from your hand
+//! onto the battlefield tapped.
+//! Whenever a creature you control explores a nonland card, put a +1/+1 counter on Nicanzil.
+// End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::NicanzilCurrentConductor
+    .abilities(&[
+        Ability::triggered(&Trigger::explores_land(vellum_card::Subject::A(
+            creature_you_control(),
+        )))
+        .effect(&sequence(&[
+            may_choose_hidden(
+                you(),
+                cards_in(Zone::Hand, &you(), Filter::Types(Types::LAND)),
+                Prompt::new(Purpose::Look)
+                    .most(1)
+                    .places(Place::Battlefield, Place::None),
+            ),
+            put_onto_battlefield(&PutOnto {
+                objects: those(),
+                under: None,
+                tapped: true,
+                linked: false,
+                attacking: None,
+                counters: &[],
+                changed: &[],
+                attacking_if: None,
+            }),
+        ])),
+        Ability::triggered(&Trigger::explores_nonland(vellum_card::Subject::A(
+            creature_you_control(),
+        )))
+        .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+    ])
+    .card();

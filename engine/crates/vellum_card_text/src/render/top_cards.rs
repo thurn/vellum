@@ -142,6 +142,7 @@ impl Ctx {
             Amount::X => "X cards".to_owned(),
             other @ (Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

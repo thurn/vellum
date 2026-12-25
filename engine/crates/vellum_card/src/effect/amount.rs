@@ -57,6 +57,15 @@ pub enum Amount {
     ///
     /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
     CountersPaid,
+    /// "For each card you put on top of your library" after a surveil: how many cards the last
+    /// [`crate::Effect::Surveil`] of the resolution left on top, however many instructions have
+    /// followed it, and 0 with no surveil before ([CR 701.25a]): "To “surveil N” means to look at
+    /// the top N cards of your library, then put any number of them into your graveyard and the
+    /// rest on top". With fewer cards than N in the library it is less than N less those put into
+    /// the graveyard. Starving Revenant.
+    ///
+    /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
+    KeptOnTop,
     /// "That much", or "that spell's mana value" of a spell long gone, in a delayed triggered
     /// ability: the number it carries from the effect that made it ([`crate::Effect::Delay`]),
     /// settled as that effect was applied (CR 608.2h). A damage trigger can also carry the
@@ -474,6 +483,7 @@ impl Amount {
             Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::TimesResolvedThisTurn
@@ -545,6 +555,7 @@ impl Amount {
             | Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::KeptOnTop
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

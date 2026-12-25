@@ -92,7 +92,8 @@ impl Ctx {
             )
             | (Replaced::Tokens { .. }, Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..))
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
-            | (Replaced::Enters { .. }, Rewrite::EntersUntapped) => {
+            | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
+            | (Replaced::Explore(_), Rewrite::ScryFirst(_)) => {
                 vec![self.replaced_happening(replaces, rewrite)]
             }
             (_, Rewrite::EntersPrepared) => vec![format!("{this} enters prepared")],
@@ -295,6 +296,7 @@ impl Ctx {
                 | Replaced::GainLife(_)
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
+                | Replaced::Explore(_)
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
@@ -312,6 +314,7 @@ impl Ctx {
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::EntersUntapped
                 | Rewrite::WinFlips
+                | Rewrite::ScryFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
@@ -556,6 +559,7 @@ impl Ctx {
             | Replaced::GainLife(_)
             | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }
+            | Replaced::Explore(_)
             | Replaced::DamageToThis => String::new(),
         }
     }
@@ -763,6 +767,7 @@ impl Count {
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
+            | Rewrite::ScryFirst(_)
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst

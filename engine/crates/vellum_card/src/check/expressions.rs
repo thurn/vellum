@@ -126,6 +126,7 @@ impl Scope<'_> {
             | Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::KeptOnTop
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
             | Amount::CreatureTypesOf(Objects::Those)
