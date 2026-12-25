@@ -388,7 +388,7 @@ def test_setup_untaps_either_players_land_and_names_a_caverns_type() -> None:
         "{T}: Add one mana of any color. Spend this mana only to cast a creature spell "
         "of the chosen type."
     )
-    facts = Cards({}, {"Cavern": cavern, "Thicket": "This land enters tapped."})
+    facts: Cards = Cards({}, {"Cavern": cavern, "Thicket": "This land enters tapped."})
     faces: xmage_java.Faces = cast(
         xmage_java.Faces,
         SimpleNamespace(back={}, sagas={}, defense={}, loyalty={}, oracle={}),
