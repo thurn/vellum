@@ -1965,5 +1965,12 @@
     "scenario": "The Triad's ability is not offered for a total mana value of 29",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
     "reason": "XMage adds up the mana values of every card in the graveyard to say whether the ability can be activated, Grizzly Bears among them, though only historic cards can be exiled for it. So it offers an activation that no payment can complete. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Abu Ja'far",
+    "scenario": "Abu Ja'far spares a creature that was removed from combat",
+    "cr": "CR 701.19a (https://yawgatog.com/resources/magic-rules/#R70119a): \"If the effect of a resolving spell or ability regenerates a permanent, it creates a replacement effect that protects the permanent the next time it would be destroyed this turn. In this case, 'Regenerate [permanent]' means 'The next time [permanent] would be destroyed this turn, instead remove all damage marked on it and its controller taps it. If it's an attacking or blocking creature, remove it from combat.'\"",
+    "reason": "Forge has Abu Ja'far destroy the creature that it blocked although that creature has regenerated and so was removed from combat before Abu Ja'far died. Nothing was in a block with Abu Ja'far any more as it died, so nothing is destroyed."
   }
 ]

@@ -117,7 +117,6 @@ impl Scope<'_> {
     pub(super) const fn amount(self, amount: &Amount) -> Checked {
         match amount {
             Amount::Devoured(_)
-            | Amount::Blockers { .. }
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
@@ -128,8 +127,7 @@ impl Scope<'_> {
             {
                 Err(Malformed::CastCondition)
             }
-            // Only a permanent's own memo says what it devoured, and only its own combat which
-            // creatures block it, as rampage counts them.
+            // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)
             | Amount::CrewersThisTurn
             | Amount::X
@@ -138,10 +136,7 @@ impl Scope<'_> {
             | Amount::KeptOnTop
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
-            | Amount::CreatureTypesOf(Objects::Those)
-            | Amount::Blockers {
-                of: Objects::This, ..
-            } => Ok(()),
+            | Amount::CreatureTypesOf(Objects::Those) => Ok(()),
             Amount::PlayersAttacked => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Attacks,
@@ -173,7 +168,6 @@ impl Scope<'_> {
                 "Amount::ManaSpentFrom outside the object's own spell or enters ability",
             )),
             Amount::Devoured(_) => Err(Malformed::NotYet("Amount::Devoured of another object")),
-            Amount::Blockers { .. } => Err(Malformed::NotYet("Amount::Blockers of another object")),
             Amount::Carried => match self.ability.trigger() {
                 Some(trigger) if trigger.delayed => Ok(()),
                 // The value discovered (see CR 701.57a).

@@ -49,6 +49,13 @@ pub(super) fn compared_with<L: Layout>(
         // that has left ([`vellum_card::Filter::CrewedOrSaddledThisThisTurn`]). A game with such
         // a filter has both capabilities, so most games pay no test for it.
         Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
+    } else if t.can(Capability::ManaValueAmount)
+        && t.can(Capability::ReadsBlocks)
+        && spec.filter.reads_block()
+    {
+        // "Target creature blocking it": "it" is the ability's source, even one that has left
+        // ([`vellum_card::Filter::InCombatWith`]; see CR 608.2b).
+        Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
     } else if t.can(Capability::ReadsChosen) && spec.filter.reads_chosen() {
         // A target "of the chosen type" or "the chosen player controls" reads the value the
         // ability's source chose as it entered ([`State::chosen_x`]).

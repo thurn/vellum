@@ -343,17 +343,6 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 ("mana from any source".to_owned(), Amount::ManaSpent(of)),
             ]
         }
-        Amount::Blockers { of, beyond } => {
-            let mut out: Neighbours<Amount> = costs::unsigned(beyond)
-                .map(|beyond| (format!("beyond {beyond}"), Amount::Blockers { of, beyond }))
-                .collect();
-            out.extend(
-                objects(of)
-                    .into_iter()
-                    .map(|(name, of)| (name, Amount::Blockers { of, beyond })),
-            );
-            out
-        }
         Amount::Distinct(quality, which) => {
             let mut out = match quality {
                 Quality::Power => vec![("count, not powers".to_owned(), Amount::Count(which))],

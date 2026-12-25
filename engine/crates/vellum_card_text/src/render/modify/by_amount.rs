@@ -2,6 +2,7 @@
 //! control", "-X/-X, where X is your life total", "-0/-X".
 
 use super::super::Ctx;
+use super::super::block_keywords::{beyond, for_each};
 use super::super::filters::zone_name;
 use super::super::references::mentions_owner;
 use super::super::words::{number, plural};
@@ -98,6 +99,14 @@ impl Ctx {
         }
         if let Some(one_sided) = self.one_side_by(power, toughness) {
             return one_sided;
+        }
+        if let Some(each) = for_each(power, toughness) {
+            let ((power, toughness), one) = (each.by, self.one_of_counted(each.objects));
+            let beyond = match each.left_out {
+                0 => String::new(),
+                n => format!(" {}", beyond(n)),
+            };
+            return format!("+{power}/+{toughness} for each {one}{beyond}");
         }
         if power != toughness {
             return format!(

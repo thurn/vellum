@@ -1,0 +1,1232 @@
+{
+  "battle-scarred goblin": {
+    "name": "Battle-Scarred Goblin",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Goblin",
+        "Warrior"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever this creature becomes blocked, it deals 1 damage to each creature blocking it.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "BecomesBlocked",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DamageAll",
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "BlockingSource"
+                }
+              ]
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever ~ becomes blocked, it deals 1 damage to each creature blocking it.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "3e765710-e567-4af0-b5f5-7c182649b757",
+    "metadata": {
+      "source_printing_ids": [
+        "568ef3f1-6d19-4ea3-8395-1e47d06108d7",
+        "b91859de-1983-4c9c-a9e6-289c7dba1eb4"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "HOC",
+      "LTR"
+    ],
+    "rulings": [
+      {
+        "date": "2023-06-16",
+        "text": "The ability triggers only once, no matter how many creatures are blocking it. The ability resolves and deals damage to those creatures before combat damage is dealt. Even if that damage destroys all creatures blocking Battle-Scarred Goblin, Battle-Scarred Goblin doesn't become unblocked."
+      }
+    ],
+    "rarities": [
+      "common"
+    ]
+  },
+  "abu ja'far": {
+    "name": "Abu Ja'far",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature dies, destroy all creatures blocking or blocked by it. They can't be regenerated.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DestroyAll",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "CombatRelation",
+                  "relation": {
+                    "BlockPairing": {
+                      "direction": "Either"
+                    }
+                  },
+                  "subject": "Source"
+                }
+              ]
+            },
+            "cant_regenerate": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": "Battlefield",
+        "destination": "Graveyard",
+        "trigger_zones": [
+          "Graveyard"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ dies, destroy all creatures blocking or blocked by it. They can't be regenerated.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "White"
+    ],
+    "scryfall_oracle_id": "a2404d88-0621-49ae-9908-052c23a96ac6",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ARN",
+      "BCHR",
+      "CHR",
+      "PRM",
+      "RIN"
+    ]
+  },
+  "berserk murlodont": {
+    "name": "Berserk Murlodont",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Beast"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever a Beast becomes blocked, it gets +1/+1 until end of turn for each creature blocking it.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "BecomesBlocked",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Pump",
+            "power": {
+              "type": "Quantity",
+              "value": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ObjectCount",
+                  "filter": {
+                    "type": "Typed",
+                    "type_filters": [
+                      "Creature"
+                    ],
+                    "controller": null,
+                    "properties": [
+                      {
+                        "type": "CombatRelation",
+                        "relation": {
+                          "BlockPairing": {
+                            "direction": "CandidateIsBlocker"
+                          }
+                        },
+                        "subject": "EventParentTarget"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "toughness": {
+              "type": "Quantity",
+              "value": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ObjectCount",
+                  "filter": {
+                    "type": "Typed",
+                    "type_filters": [
+                      "Creature"
+                    ],
+                    "controller": null,
+                    "properties": [
+                      {
+                        "type": "CombatRelation",
+                        "relation": {
+                          "BlockPairing": {
+                            "direction": "CandidateIsBlocker"
+                          }
+                        },
+                        "subject": "EventParentTarget"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "target": {
+              "type": "ParentTarget"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            {
+              "Subtype": "Beast"
+            }
+          ],
+          "controller": null,
+          "properties": []
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a Beast becomes blocked, it gets +1/+1 until end of turn for each creature blocking it.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Green"
+    ],
+    "scryfall_oracle_id": "a762e8cb-9d33-41fc-b2e8-0c5ad4d7268e",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "LGN"
+    ]
+  },
+  "trial": {
+    "name": "Trial",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White",
+        "Blue"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Return all creatures blocking or blocked by target creature to their owner's hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "BounceAll",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "CombatRelation",
+                "relation": {
+                  "BlockPairing": {
+                    "direction": "Either"
+                  }
+                },
+                "subject": "ParentTarget"
+              }
+            ]
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Return all creatures blocking or blocked by target creature to their owner's hand.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Black",
+      "Blue",
+      "White"
+    ],
+    "scryfall_oracle_id": "a40bebe3-6f00-4754-9f70-351055e3b524",
+    "metadata": {
+      "source_printing_ids": [
+        "383451e1-9b97-4c85-a044-7c68b61c8c65"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "C16",
+      "DIS"
+    ],
+    "rulings": [
+      {
+        "date": "2022-12-08",
+        "text": "A split card's characteristics are a combination of its two halves while it is not on the stack. For example, Assault // Battery has a mana value of 5 while it is in your library. If an effect allows you to search your library for a card with mana value 4 or less, you can't find Assault // Battery."
+      },
+      {
+        "date": "2022-12-08",
+        "text": "Each split card has two names. If an effect instructs you to choose a card name, you may choose one of those names, but not both."
+      },
+      {
+        "date": "2022-12-08",
+        "text": "Each split card is a single card. For example, if you discard a split card, you've discarded one card, not two. If an effect counts the number of sorcery cards in your graveyard, Assault // Battery counts once, not twice."
+      },
+      {
+        "date": "2022-12-08",
+        "text": "If an effect allows you to cast a spell with certain characteristics, consider only the characteristics of the half you're casting. For example, if an effect allows you to cast a sorcery spell with mana value 2 or less from among cards in your graveyard, you could cast Assault this way, but not Battery."
+      },
+      {
+        "date": "2022-12-08",
+        "text": "If you copy a spell that's half of a split card, the copy copies that same half. For example, if you copy Assault, the copy is also Assault, not Battery."
+      },
+      {
+        "date": "2022-12-08",
+        "text": "Split cards have two card faces on a single card. The characteristics of the half you didn't cast are ignored while the spell is on the stack."
+      },
+      {
+        "date": "2022-12-08",
+        "text": "To cast a split card, choose one of its halves to cast. There's no way to cast both halves of this split card."
+      }
+    ],
+    "rarities": [
+      "uncommon"
+    ]
+  },
+  "wall of vapor": {
+    "name": "Wall of Vapor",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Wall"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Defender (This creature can't attack.)\nPrevent all damage that would be dealt to this creature by creatures it's blocking.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Defender"
+    ],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [
+      {
+        "event": "DamageDone",
+        "execute": null,
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "Prevent all damage that would be dealt to ~ by creatures it's blocking.",
+        "condition": null,
+        "damage_source_filter": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "CombatRelation",
+              "relation": {
+                "BlockPairing": {
+                  "direction": "SubjectIsBlocker"
+                }
+              },
+              "subject": "Source"
+            }
+          ]
+        },
+        "shield_kind": {
+          "Prevention": {
+            "amount": "All"
+          }
+        }
+      }
+    ],
+    "color_override": null,
+    "color_identity": [
+      "Blue"
+    ],
+    "scryfall_oracle_id": "7d08d128-863c-4cca-837f-847ff44acef5",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BCHR",
+      "CHR",
+      "LEG"
+    ]
+  },
+  "whip vine": {
+    "name": "Whip Vine",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Plant",
+        "Wall"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Defender; reach (This creature can block creatures with flying.)\nYou may choose not to untap this creature during your untap step.\n{T}: Tap target creature with flying blocked by this creature. That creature doesn't untap during its controller's untap step for as long as this creature remains tapped.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Defender",
+      "Reach"
+    ],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "SetTapState",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "WithKeyword",
+                "value": "Flying"
+              },
+              {
+                "type": "CombatRelation",
+                "relation": {
+                  "BlockPairing": {
+                    "direction": "SubjectIsBlocker"
+                  }
+                },
+                "subject": "Source"
+              }
+            ]
+          },
+          "scope": {
+            "type": "Single"
+          },
+          "state": {
+            "type": "Tap"
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "CantUntap",
+                "affected": {
+                  "type": "ParentTarget"
+                },
+                "modifications": [
+                  {
+                    "type": "AddStaticMode",
+                    "mode": "CantUntap"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "doesn't untap during its controller's untap step"
+              }
+            ],
+            "duration": {
+              "ForAsLongAs": {
+                "condition": {
+                  "type": "SourceIsTapped"
+                }
+              }
+            },
+            "target": {
+              "type": "ParentTarget"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": {
+            "ForAsLongAs": {
+              "condition": {
+                "type": "SourceIsTapped"
+              }
+            }
+          },
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "sub_link": "SequentialSibling"
+        },
+        "duration": null,
+        "description": "{T}: Tap target creature with flying blocked by ~. That creature doesn't untap during its controller's untap step for as long as ~ remains tapped.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "MayChooseNotToUntap",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "You may choose not to untap ~ during your untap step."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Green"
+    ],
+    "scryfall_oracle_id": "4e90ddce-1765-44e4-9b3c-e576f3a1bcd4",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ALL"
+    ]
+  },
+  "johtull wurm": {
+    "name": "Johtull Wurm",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 5
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Wurm"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 6
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Whenever this creature becomes blocked, it gets -2/-1 until end of turn for each creature blocking it beyond the first.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "BecomesBlocked",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Pump",
+            "power": {
+              "type": "Quantity",
+              "value": {
+                "type": "Multiply",
+                "factor": -2,
+                "inner": {
+                  "type": "ClampMin",
+                  "inner": {
+                    "type": "Offset",
+                    "inner": {
+                      "type": "Ref",
+                      "qty": {
+                        "type": "ObjectCount",
+                        "filter": {
+                          "type": "Typed",
+                          "type_filters": [
+                            "Creature"
+                          ],
+                          "controller": null,
+                          "properties": [
+                            {
+                              "type": "BlockingSource"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "offset": -1
+                  },
+                  "minimum": 0
+                }
+              }
+            },
+            "toughness": {
+              "type": "Quantity",
+              "value": {
+                "type": "Multiply",
+                "factor": -1,
+                "inner": {
+                  "type": "ClampMin",
+                  "inner": {
+                    "type": "Offset",
+                    "inner": {
+                      "type": "Ref",
+                      "qty": {
+                        "type": "ObjectCount",
+                        "filter": {
+                          "type": "Typed",
+                          "type_filters": [
+                            "Creature"
+                          ],
+                          "controller": null,
+                          "properties": [
+                            {
+                              "type": "BlockingSource"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "offset": -1
+                  },
+                  "minimum": 0
+                }
+              }
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever ~ becomes blocked, it gets -2/-1 until end of turn for each creature blocking it beyond the first.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Green"
+    ],
+    "scryfall_oracle_id": "ab5a8242-4e42-43e6-a6ee-eeb0a8db3d11",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "5ED",
+      "ICE",
+      "ME2"
+    ]
+  },
+  "rampaging cyclops": {
+    "name": "Rampaging Cyclops",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Cyclops"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "This creature gets -2/-0 as long as two or more creatures are blocking it.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "Continuous",
+        "affected": {
+          "type": "SelfRef"
+        },
+        "modifications": [
+          {
+            "type": "AddPower",
+            "value": -2
+          },
+          {
+            "type": "AddToughness",
+            "value": 0
+          }
+        ],
+        "condition": {
+          "type": "QuantityComparison",
+          "lhs": {
+            "type": "Ref",
+            "qty": {
+              "type": "ObjectCount",
+              "filter": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": [
+                  {
+                    "type": "BlockingSource"
+                  }
+                ]
+              }
+            }
+          },
+          "comparator": "GE",
+          "rhs": {
+            "type": "Fixed",
+            "value": 2
+          }
+        },
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "~ gets -2/-0 as long as two or more creatures are blocking it."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "cee8ad22-12a7-4da6-a7d9-e205ada16489",
+    "metadata": {
+      "source_printing_ids": [
+        "5c0d9e73-5ef7-4d8f-9b50-ac884a0458a2",
+        "7fdac0c6-bf72-4a9b-9fad-ae7bc2632a4a"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "pioneer": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DOM",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2018-04-27",
+        "text": "If all but one of Rampaging Cyclops’s blockers are removed from combat, Rampaging Cyclops’s effect immediately stops reducing its power."
+      }
+    ],
+    "rarities": [
+      "common"
+    ]
+  },
+  "cathedral membrane": {
+    "name": "Cathedral Membrane",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "PhyrexianWhite"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Phyrexian",
+        "Wall"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 0
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "({W/P} can be paid with either {W} or 2 life.)\nDefender\nWhen this creature dies during combat, it deals 6 damage to each creature it blocked this combat.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Defender"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DamageAll",
+            "amount": {
+              "type": "Fixed",
+              "value": 6
+            },
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "CombatRelation",
+                  "relation": {
+                    "BlockPairing": {
+                      "direction": "SubjectIsBlocker",
+                      "scope": "ThisCombat"
+                    }
+                  },
+                  "subject": "Source"
+                }
+              ]
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": "Battlefield",
+        "destination": "Graveyard",
+        "trigger_zones": [
+          "Graveyard"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ dies during combat, it deals 6 damage to each creature it blocked this combat.",
+        "constraint": null,
+        "condition": {
+          "type": "EventTime",
+          "condition": {
+            "type": "CurrentPhaseIs",
+            "phases": [
+              "BeginCombat",
+              "DeclareAttackers",
+              "DeclareBlockers",
+              "CombatDamage",
+              "EndCombat"
+            ]
+          }
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "White"
+    ],
+    "scryfall_oracle_id": "0297eeb2-47ec-4f9a-b1ad-4e7286994f00",
+    "metadata": {
+      "source_printing_ids": [
+        "07592731-68be-4218-bb2c-c2523c5a27f1"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "NPH"
+    ],
+    "rulings": [
+      {
+        "date": "2011-06-01",
+        "text": "A card with Phyrexian mana symbols in its mana cost is each color that appears in that mana cost, regardless of how that cost may have been paid."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "As you cast a spell or activate an activated ability with one or more Phyrexian mana symbols in its cost, you choose how to pay for each Phyrexian mana symbol at the same time you would choose modes or choose a value for X."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "Cathedral Membrane's ability will trigger no matter why it's put into a graveyard during the combat phase, not just because of combat damage."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "If you're at 1 life or less, you can't pay 2 life."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "Phyrexian mana is not a new color. Players can't produce Phyrexian mana."
+      },
+      {
+        "date": "2011-06-01",
+        "text": "To calculate the mana value of a card with Phyrexian mana symbols in its cost, count each Phyrexian mana symbol as 1."
+      }
+    ],
+    "rarities": [
+      "uncommon"
+    ]
+  }
+}

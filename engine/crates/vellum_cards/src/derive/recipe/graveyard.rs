@@ -433,7 +433,9 @@ pub(in crate::derive) fn graveyard_casting_option_openings(def: &'static CardDef
                 }
                 target.filter.walk(&mut |node| match node {
                     Node::Filter(Filter::Attacking) => attacking = true,
-                    Node::Filter(Filter::Blocking | Filter::Blocked) => blocking = true,
+                    Node::Filter(Filter::Blocking | Filter::Blocked | Filter::InCombatWith(..)) => {
+                        blocking = true;
+                    }
                     _ => {}
                 });
             }

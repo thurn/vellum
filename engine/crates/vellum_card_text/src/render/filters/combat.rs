@@ -1,8 +1,10 @@
 //! A creature's combat role as an adjective: "attacking", "unblocked", "blocking", "blocked",
 //! and the alternatives "attacking or blocking".
 
-use crate::effect::Players;
-use crate::filter::Filter;
+use super::super::Ctx;
+use crate::effect::{Objects, Players};
+use crate::filter::{CombatSide, Filter};
+use crate::trigger::Subject;
 
 /// The combat role filters and their adjectives.
 const ROLES: [(Filter, &str); 4] = [
@@ -35,4 +37,55 @@ pub(super) fn attacked(players: Players) -> &'static str {
         Players::EachOpponent => "one of your opponents",
         _ => "a player",
     }
+}
+
+/// The side of a block a creature is on, before the other creature: "blocking or blocked by" of
+/// Cromat's "target creature blocking or blocked by Cromat".
+fn words(side: CombatSide) -> &'static str {
+    match side {
+        CombatSide::Blocking => "blocking",
+        CombatSide::BlockedBy => "blocked by",
+        CombatSide::Either => "blocking or blocked by",
+    }
+}
+
+impl Ctx {
+    /// "Blocking it": the side of a block with `objects`. This object is "it" once the ability has
+    /// named it: "whenever this creature becomes blocked, it deals 1 damage to each creature
+    /// blocking it", but "destroy target creature blocking this creature".
+    pub(super) fn in_block(&mut self, side: CombatSide, objects: Objects) -> String {
+        let named = self.this_named.get()
+            || (self.trigger).is_some_and(|trigger| matches!(trigger.subject, Subject::This));
+        let with = if objects == Objects::This && named {
+            "it".to_owned()
+        } else {
+            self.objects(objects)
+        };
+        format!("{} {with}", words(side))
+    }
+
+    /// "Each creature blocking it", the subject of what a resolving ability does to the creatures
+    /// in a block, which Oracle text says one at a time. `None` for any other objects.
+    pub(in crate::render) fn each_in_block(&mut self, objects: Objects) -> Option<String> {
+        match objects {
+            Objects::All { filter, .. } if filter.reads_block() => {
+                Some(format!("each {}", self.one_of_counted(objects)))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// "Two or more creatures are blocking it", from how many and "creatures blocking it", as an "as
+/// long as" says it. `None` for a count of anything but blockers.
+pub(in crate::render) fn are_blocking(
+    many: &str,
+    objects: Objects,
+    things: &str,
+) -> Option<String> {
+    let Objects::All { filter, .. } = objects else {
+        return None;
+    };
+    let (creatures, with) = things.split_once(" blocking ")?;
+    (filter.reads_block()).then(|| format!("{many} {creatures} are blocking {with}"))
 }

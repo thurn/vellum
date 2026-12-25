@@ -338,18 +338,6 @@ pub enum Amount {
     ///
     /// [CR 103.4]: https://yawgatog.com/resources/magic-rules/#R1034
     StartingLife(Players),
-    /// "For each creature blocking [it] beyond the first": how many creatures block the first
-    /// object `of` names, less `beyond`, and never below zero, read as the instruction is
-    /// reached. Rampage reads it of its creature with `beyond` 1 ([CR 702.23a]): "Whenever
-    /// this creature becomes blocked, it gets +N/+N until end of turn for each creature
-    /// blocking it beyond the first." So the bonus is settled once, as the trigger resolves
-    /// ([CR 702.23b]): "Adding or removing blockers later in combat won't change the bonus."
-    /// Craw Giant and Wolverine Pack read it through rampage, and Gabriel Angelfire through
-    /// the rampage it may gain.
-    ///
-    /// [CR 702.23a]: https://yawgatog.com/resources/magic-rules/#R70223a
-    /// [CR 702.23b]: https://yawgatog.com/resources/magic-rules/#R70223b
-    Blockers { of: Objects, beyond: u8 },
     /// "The number of [tally] [players] [span]", summed over the players: how much of
     /// something happened this turn, last turn or this game for each of them. Silversmote
     /// Ghoul's "you gained 3 or more life this turn", Afflicted Deserter's "no spells were cast
@@ -561,7 +549,6 @@ impl Amount {
             | Amount::ManaSpent(objects)
             | Amount::ManaSpentFrom { objects, .. }
             | Amount::Devoured(objects)
-            | Amount::Blockers { of: objects, .. }
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
         }
@@ -633,7 +620,6 @@ impl Amount {
             | Amount::ManaSpent(objects)
             | Amount::ManaSpentFrom { objects, .. }
             | Amount::Devoured(objects)
-            | Amount::Blockers { of: objects, .. }
             | Amount::ExcessDamage(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects) => objects.names_paid(),

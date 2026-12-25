@@ -163,7 +163,6 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
-        | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)

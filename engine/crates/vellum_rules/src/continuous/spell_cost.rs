@@ -380,6 +380,7 @@ fn last_drop_in_filter(
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }

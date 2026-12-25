@@ -47,12 +47,7 @@ vellum_card::bit_kinds! {
         /// A card reads whether a permanent entered the battlefield this turn, so that is tracked.
         EnteredThisTurn = 0,
         /// A card has a loyalty ability, so whether one of a permanent's was activated this turn is
-        /// tracked (see [CR 606.3]): "A player may activate a loyalty ability of a permanent they
-        /// control any time they have priority and the stack is empty during a main phase of their
-        /// turn, but only if no player has previously activated a loyalty ability of that permanent
-        /// that turn."
-        ///
-        /// [CR 606.3]: https://yawgatog.com/resources/magic-rules/#R6063
+        /// tracked (see CR 606.3).
         LoyaltyActivated = 1,
         /// A card reads how many spells a player cast this turn
         /// ([`Amount::SpellsCast`]), so that is counted for each player.
@@ -240,10 +235,7 @@ vellum_card::bit_kinds! {
         /// force (`vellum_rules`' `combat_rules_on` and `combat_rules_for`). Menace and the
         /// keywords in [`vellum_card::Keywords::DECLARATION_RULES`] (defender, fear, intimidate,
         /// skulk, horsemanship) set it too, as a face has or grants them. Without it the
-        /// declarations ask nothing more than this one test (see [CR 508.1d], see [CR 509.1c]).
-        ///
-        /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
-        /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+        /// declarations ask nothing more than this one test (see CR 508.1d, see CR 509.1c).
         CombatRequirements = 46,
         /// A card grants another permanent a plain mana ability ([`crate::table::is_simple`]) or
         /// one whose mana is restricted ([`crate::table::is_restricted_grant`]), or
@@ -252,10 +244,8 @@ vellum_card::bit_kinds! {
         /// grants is in effect for [`crate::State::makes_card_mana`].
         GrantsMana = 47,
         /// A card reads [`vellum_card::Objects::Convoked`], the creatures that convoked a spell
-        /// (see [CR 702.51a]). Without it, tapping a creature for convoke writes no memo and
+        /// (see CR 702.51a). Without it, tapping a creature for convoke writes no memo and
         /// resolving a spell re-points none.
-        ///
-        /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
         ReadsConvokers = 48,
         /// A paid casting option creates a delayed ability as its spell becomes a permanent.
         CastResolutionTriggers = 49,
@@ -851,6 +841,8 @@ vellum_card::bit_kinds! {
         ReadsDamageTaken = 213,
         /// A card has compleated, so a spell has its [`crate::memos::Memo::PhyrexianLife`].
         Compleated = 214,
+        /// A card asks what is in a block with a creature, so that is kept as one leaves.
+        ReadsBlocks = 215,
     }
     numbers below Capabilities::BITS;
 }

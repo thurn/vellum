@@ -78,7 +78,7 @@ impl<L: Layout> Link<L> {
     }
 
     /// The link `x` stands for ([`Link::as_x`]), or none for 0.
-    fn of_x(x: u32) -> Option<Self> {
+    pub(super) fn of_x(x: u32) -> Option<Self> {
         let [low, high, generation, _] = x.to_le_bytes();
         let index = usize::from(u16::from_le_bytes([low, high])).checked_sub(1)?;
         Some(Link {
@@ -426,6 +426,8 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Mounted(link)
             | Memo::DamagedBy(link)
             | Memo::SoleTarget(link)
+            | Memo::WasBlocking(link)
+            | Memo::WasBlockedBy(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => {

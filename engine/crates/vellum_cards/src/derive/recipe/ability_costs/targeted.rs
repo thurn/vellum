@@ -499,7 +499,9 @@ pub(super) fn ability_combat_step(ability: &Ability) -> Option<TurnStep> {
     for target in ability.targets() {
         target.filter.walk(&mut |node| match node {
             Node::Filter(Filter::Attacking) => attacking = true,
-            Node::Filter(Filter::Blocking | Filter::Blocked) => blocking = true,
+            Node::Filter(Filter::Blocking | Filter::Blocked | Filter::InCombatWith(..)) => {
+                blocking = true;
+            }
             _ => {}
         });
     }

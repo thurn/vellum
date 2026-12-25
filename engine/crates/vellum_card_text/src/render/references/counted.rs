@@ -30,6 +30,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::EnteredThisTurn
                 | Filter::DealtDamageThisTurn
                 | Filter::AttachedTo(_)
+                | Filter::InCombatWith(..)
                 | Filter::OneOf(_)
                 | Filter::RingBearer(_)
                 | Filter::CrewedByThisThisTurn

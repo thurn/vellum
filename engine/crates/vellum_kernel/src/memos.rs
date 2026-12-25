@@ -36,6 +36,7 @@ use crate::state::{State, Zone};
 use crate::store::{Duration, Ended, Store};
 use crate::table::GameTable;
 
+mod blocks;
 mod combat;
 mod control;
 mod designation;
@@ -210,6 +211,8 @@ impl<L: Layout> Store<L> for Memos<L> {
                         | Memo::CrewedByKinds(_)
                         | Memo::Mounted(_)
                         | Memo::WasAttachedTo(_)
+                        | Memo::WasBlocking(_)
+                        | Memo::WasBlockedBy(_)
                         | Memo::BuriedWith(_)
                         | Memo::Drawn
                 )

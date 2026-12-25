@@ -616,9 +616,6 @@ impl Ctx {
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))
             }
-            Amount::Blockers { of, beyond } => {
-                format!("the number of creatures {}", self.blocking(of, beyond))
-            }
             Amount::PlayersAttacked => {
                 "the number of opponents you attacked with a creature this combat".to_owned()
             }

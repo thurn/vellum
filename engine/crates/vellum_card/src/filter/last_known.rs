@@ -33,6 +33,7 @@ impl Filter {
                 true
             }
             Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::Attacking

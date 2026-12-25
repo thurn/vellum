@@ -10,8 +10,8 @@ use vellum_card::PerPlayer;
 
 use vellum_card::words::{ColorWords, SubtypeWord, Words};
 use vellum_card::{
-    Ability, Colors, Comparison, CounterKind, Filter, Keywords, Players, Recipients, StatValue,
-    Subtype, Supertypes, TargetKind, TargetSpec, TriggerEvent, Types, Zone,
+    Ability, Colors, CombatSide, Comparison, CounterKind, Filter, Keywords, Players, Recipients,
+    StatValue, Subtype, Supertypes, TargetKind, TargetSpec, TriggerEvent, Types, Zone,
 };
 
 mod subject;
@@ -521,6 +521,23 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
+        // The other side of the block, one side of two, or a block with anything.
+        Filter::InCombatWith(side, objects) => {
+            let sides: &[CombatSide] = match side {
+                CombatSide::Blocking => &[CombatSide::BlockedBy],
+                CombatSide::BlockedBy => &[CombatSide::Blocking],
+                CombatSide::Either => &[CombatSide::Blocking, CombatSide::BlockedBy],
+            };
+            let anyone = match side {
+                CombatSide::Blocking => Some(Filter::Blocking),
+                CombatSide::BlockedBy => Some(Filter::Blocked),
+                CombatSide::Either => None,
+            };
+            (sides.iter())
+                .map(|&side| (format!("{side:?} it"), Filter::InCombatWith(side, objects)))
+                .chain(anyone.map(|role| (format!("{role:?} anything"), role)))
+                .collect()
+        }
         // Attached to anything else, or to nothing.
         Filter::AttachedTo(_) => vec![("not attached to it".to_owned(), Filter::Not(leak(filter)))],
         Filter::Enchanted { ours } => vec![(

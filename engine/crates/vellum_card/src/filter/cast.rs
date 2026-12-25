@@ -115,6 +115,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }

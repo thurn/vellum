@@ -75,7 +75,12 @@ fn combat_groups(def: &'static CardDef, out: &mut Vec<Opening>) {
         let mut subtype = None;
         let mut inspect = |filter: &Filter| {
             filter.walk(&mut |part| match part {
-                Node::Filter(Filter::Attacking | Filter::Blocking | Filter::Blocked) => {
+                Node::Filter(
+                    Filter::Attacking
+                    | Filter::Blocking
+                    | Filter::Blocked
+                    | Filter::InCombatWith(..),
+                ) => {
                     combat = true;
                 }
                 Node::Filter(f @ Filter::SubtypeWord(_)) => subtype = Some(*f),

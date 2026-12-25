@@ -1693,6 +1693,11 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-group-rules.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_combat_relation.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-combat-relation.json"
     ]
   }
 }

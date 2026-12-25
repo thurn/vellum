@@ -561,6 +561,8 @@ impl<L: Layout> State<L> {
                         | Memo::FirstEntry(..)
                         | Memo::PutIntoGraveyardThisTurn
                         | Memo::DamagedBy(_)
+                        | Memo::WasBlocking(_)
+                        | Memo::WasBlockedBy(_)
                         | Memo::CombatDamaged(_)
                         | Memo::ModeChosenThisTurn { .. }
                 )

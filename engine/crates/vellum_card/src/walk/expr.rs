@@ -77,7 +77,10 @@ impl Filter {
                     amount.walk(visit);
                 }
             }
-            Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
+            Filter::SameNameAs(objects)
+            | Filter::OneOf(objects)
+            | Filter::AttachedTo(objects)
+            | Filter::InCombatWith(_, objects) => {
                 objects.walk(visit);
             }
             Filter::Targets { what, .. } => match what {
@@ -273,7 +276,6 @@ impl Amount {
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)
-            | Amount::Blockers { of: objects, .. }
             | Amount::ManaValue(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects)

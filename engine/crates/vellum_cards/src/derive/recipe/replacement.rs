@@ -197,7 +197,10 @@ fn combat_exiled_instead_openings(def: &'static CardDef, out: &mut Vec<Opening>)
         let combat_target = ability.targets().iter().any(|t| {
             let mut found = false;
             t.filter.walk(&mut |node| {
-                if matches!(node, Node::Filter(Filter::Attacking | Filter::Blocking)) {
+                if matches!(
+                    node,
+                    Node::Filter(Filter::Attacking | Filter::Blocking | Filter::InCombatWith(..))
+                ) {
                     found = true;
                 }
             });

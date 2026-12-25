@@ -244,19 +244,6 @@ impl<L: Layout> Scene<'_, L> {
                 Some(spell) => self.s.colors_spent(spell.slot).count_ones().into(),
                 None => 0,
             },
-            // See CR 702.23b: "The rampage bonus is calculated only once per combat, when the
-            // triggered ability resolves." The creatures blocking it now, less those it
-            // leaves out.
-            Amount::Blockers { of, beyond } => self.total(
-                of,
-                |scene, slot| {
-                    let blocking = (scene.s.battlefield().iter())
-                        .filter(|&&blocker| scene.s.object(blocker).blocks(slot))
-                        .count();
-                    (i64::try_from(blocking).unwrap_or(i64::MAX) - i64::from(beyond)).max(0)
-                },
-                |_| 0,
-            ),
             // Divided amounts are read directly by the damage and counter interpreters.
             Amount::Divided { .. } => 0,
             // The total amount of mana spent to cast each spell (or the spell that became

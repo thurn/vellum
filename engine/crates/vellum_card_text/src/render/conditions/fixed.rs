@@ -1,6 +1,6 @@
 //! An amount compared with a fixed number: "if you control three or more artifacts".
 
-use super::super::filters::zone_name;
+use super::super::filters::{are_blocking, zone_name};
 use super::super::words::{how_many, with_article};
 use super::{Ctx, whole_zone};
 use crate::effect::{Amount, Comparison, Objects, Players, Quality};
@@ -146,7 +146,8 @@ impl Ctx {
                     "instant and/or sorcery cards",
                     1,
                 );
-                Some(format!("there are {many} {things}"))
+                are_blocking(&many, *objects, &things)
+                    .or_else(|| Some(format!("there are {many} {things}")))
             }
             // "Defending player controls three or more creatures that share a creature type".
             Amount::GreatestSharingCreatureType(objects) => self
@@ -259,7 +260,6 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
-            | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)

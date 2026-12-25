@@ -195,7 +195,9 @@ impl Ctx {
             }
             // "Destroy that creature at end of combat": the next end of combat step, which Oracle
             // text words without "the beginning of" or "step".
-            if trigger.delayed && trigger.whose == Players::EachPlayer {
+            // An ability that triggers at every end of combat is worded the same (Greater
+            // Werewolf, Kjeldoran Frostbeast).
+            if trigger.whose == Players::EachPlayer {
                 return "at end of combat".to_owned();
             }
         }

@@ -278,6 +278,7 @@ impl Evaluate for Filter {
             | Filter::Historic
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::InCombatWith(..)
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
@@ -499,6 +500,7 @@ fn matches_printed(
         | Filter::Commander
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::HasWarp
@@ -534,7 +536,7 @@ pub fn source_as_x<S: crate::ids::SlotId>(source: S) -> u32 {
     u32::try_from(source.index() + 1).expect("a slot fits in 32 bits")
 }
 
-/// The value of X that [`Filter::CrewedOrSaddledThisThisTurn`] reads as "it", the source of the
+/// The value of X that [`Filter::CrewedOrSaddledThisThisTurn`] and [`Filter::InCombatWith`] read as "it", the source of the
 /// ability it is part of: [`source_as_x`] with the incarnation's low byte above it, so that a
 /// source that has left still names the creatures that saddled it, and one that returned to the
 /// same slot names none of them (see CR 400.7).
@@ -631,6 +633,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Named(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

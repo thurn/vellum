@@ -5,6 +5,7 @@
 
 use super::{banding, block_cost, defenders};
 use crate::PlayerSet;
+use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{Event, EventKind, Sink};
@@ -71,7 +72,7 @@ pub(super) fn blocks_declared<L: Layout>(
 ) -> Result<(), Full> {
     s.settle_question();
     if t.can(Capability::BlockDeclarationRules) {
-        block_declaration_rules(s, t)?;
+        block_declaration_rules(s, t, sink)?;
     }
     if sink.records() {
         note_blocks(s, sink);
@@ -82,9 +83,14 @@ pub(super) fn blocks_declared<L: Layout>(
 /// Runs the optional steps after the declaration, spreading blocks before matching triggers.
 #[cold]
 #[inline(never)]
-fn block_declaration_rules<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+fn block_declaration_rules<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
     if t.can(Capability::Banding) && t.can(Capability::CombatRequirements) {
         banding::spread_blocks(s)?;
+        layers::refresh(s, t, sink)?;
     }
     if t.listens_anywhere().hears(EventKind::Block) {
         match_blocks(s, t)?;

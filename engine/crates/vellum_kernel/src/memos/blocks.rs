@@ -1,0 +1,94 @@
+//! Which creatures are in a block with one another ([`vellum_card::Filter::InCombatWith`]): by
+//! their combat roles while both are on the battlefield, and by what the one still there
+//! remembers once the other has left ([`Memo::WasBlocking`], [`Memo::WasBlockedBy`]).
+//!
+//! Implements: none. The rules' combat module declares the blocks.
+
+use vellum_card::CombatSide;
+
+use crate::fixed::Full;
+use crate::layout::{Layout, Queue};
+use crate::object::ObjectRef;
+use crate::state::State;
+
+use super::{Kinds, Link, Memo};
+
+impl<L: Layout> State<L> {
+    /// Whether the permanent in `slot` is on `side` of a block with the one in `other`, as their
+    /// roles in combat are now (see [CR 509.1g]): a blocking creature "remains a blocking creature
+    /// until it's removed from combat or the combat phase ends, whichever comes first."
+    ///
+    /// [CR 509.1g]: https://yawgatog.com/resources/magic-rules/#R5091g
+    #[cold]
+    #[inline(never)]
+    pub fn is_in_block_with(&self, slot: L::Slot, side: CombatSide, other: L::Slot) -> bool {
+        side.blocks() && self.object(slot).blocks(other)
+            || side.is_blocked() && self.object(other).blocks(slot)
+    }
+
+    /// Whether `this` is on `side` of a block with `other`. When one of the two has left the
+    /// battlefield, whether it was as that one left (see [CR 608.2h]): "if it's no longer in that
+    /// zone ... the effect uses the object's last known information." False when both have left.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    pub fn in_combat_with(
+        &self,
+        this: ObjectRef<L>,
+        side: CombatSide,
+        other: ObjectRef<L>,
+    ) -> bool {
+        self.in_block(Link::to(this), side, Link::to(other))
+    }
+
+    /// [`State::in_combat_with`] of the object `x` stands for ([`crate::filter::object_as_x`]).
+    pub fn in_combat_with_x(&self, this: ObjectRef<L>, side: CombatSide, x: u32) -> bool {
+        Link::of_x(x).is_some_and(|other| self.in_block(Link::to(this), side, other))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn in_block(&self, this: Link<L>, side: CombatSide, other: Link<L>) -> bool {
+        let here = |link: Link<L>| {
+            self.object(link.slot).on_battlefield() && link.is(self.object_ref(link.slot))
+        };
+        let remembers = |link: Link<L>, memo| self.memos.has(Kinds::CONVOKED, link.slot, memo);
+        match (here(this), here(other)) {
+            (true, true) => self.is_in_block_with(this.slot, side, other.slot),
+            (true, false) => {
+                side.blocks() && remembers(this, Memo::WasBlocking(other))
+                    || side.is_blocked() && remembers(this, Memo::WasBlockedBy(other))
+            }
+            (false, true) => {
+                side.blocks() && remembers(other, Memo::WasBlockedBy(this))
+                    || side.is_blocked() && remembers(other, Memo::WasBlocking(this))
+            }
+            (false, false) => false,
+        }
+    }
+
+    /// Has each creature in a block with the permanent in `slot`, which is about to leave the
+    /// battlefield, remember it, for the abilities that ask about it once it has left
+    /// ([`State::in_combat_with`]).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn record_blocks(&mut self, slot: L::Slot) -> Result<(), Full> {
+        if self.permanent_at(slot).is_none() {
+            return Ok(());
+        }
+        let leaving = Link::to(self.object_ref(slot));
+        for i in 0..self.battlefield.len() {
+            let other = self.battlefield.as_slice()[i];
+            let memo = if self.object(other).blocks(slot) {
+                Memo::WasBlocking(leaving)
+            } else if self.object(slot).blocks(other) {
+                Memo::WasBlockedBy(leaving)
+            } else {
+                continue;
+            };
+            if !self.memos.has(Kinds::CONVOKED, other, memo) {
+                self.remember(other, memo)?;
+            }
+        }
+        Ok(())
+    }
+}

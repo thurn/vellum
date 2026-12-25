@@ -11,9 +11,9 @@ pairs, ownership, spell targets and "with the same name as".
   at once (`same_name_removal`).
 - `PutAtLibraryPosition` of cards in your hand is `put_back`.
 
-A shape with no vocabulary stays refused: `BlockingSource`, `CombatRelation`,
-`ZoneChangedThisTurn`, "dealt damage this turn" and the shared color or creature type of
-another object.
+A shape with no vocabulary stays refused: `ZoneChangedThisTurn`, "dealt damage this turn" and
+the shared color or creature type of another object. `BlockingSource` and `CombatRelation` are
+read by `b15_combat_relation`.
 """
 
 from __future__ import annotations

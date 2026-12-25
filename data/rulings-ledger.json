@@ -2312,6 +2312,15 @@
       ]
     }
   ],
+  "Battle-Scarred Goblin": [
+    {
+      "published_at": "2023-06-16",
+      "hash": "22bd9b8193fa",
+      "scenario": [
+        "Battle-Scarred Goblin kills both blockers and stays blocked"
+      ]
+    }
+  ],
   "Bayou": [
     {
       "published_at": "2008-10-01",

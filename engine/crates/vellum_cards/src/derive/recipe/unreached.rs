@@ -153,7 +153,10 @@ fn two_blockers(def: &'static CardDef) -> Vec<Opening> {
         let count = ability.targets().iter().filter(|spec| {
             let mut found = false;
             spec.filter.walk(&mut |node| {
-                found |= matches!(node, Node::Filter(Filter::Blocking));
+                found |= matches!(
+                    node,
+                    Node::Filter(Filter::Blocking | Filter::InCombatWith(..))
+                );
             });
             found
         });

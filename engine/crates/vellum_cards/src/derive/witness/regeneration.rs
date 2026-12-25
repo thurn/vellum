@@ -466,7 +466,7 @@ fn combat_destroy_shield_openings(def: &'static CardDef, out: &mut Vec<Opening>)
         let (mut attacking, mut blocking) = (false, false);
         filter.walk(&mut |node| match node {
             Node::Filter(Filter::Attacking) => attacking = true,
-            Node::Filter(Filter::Blocking) => blocking = true,
+            Node::Filter(Filter::Blocking | Filter::InCombatWith(..)) => blocking = true,
             _ => {}
         });
         (attacking, blocking)

@@ -301,6 +301,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
+            | Filter::InCombatWith(..)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Not(_)

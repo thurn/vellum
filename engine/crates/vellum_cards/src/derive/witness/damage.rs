@@ -330,7 +330,10 @@ fn ability_boundaries(ability: &Ability) -> Vec<RecipientBoundary> {
 fn filter_has_blocking(filter: Filter) -> bool {
     let mut blocking = false;
     filter.walk(&mut |node| {
-        if matches!(node, Node::Filter(Filter::Blocking)) {
+        if matches!(
+            node,
+            Node::Filter(Filter::Blocking | Filter::InCombatWith(..))
+        ) {
             blocking = true;
         }
     });

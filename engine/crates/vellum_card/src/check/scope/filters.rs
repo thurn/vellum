@@ -56,6 +56,11 @@ impl Scope<'_> {
                 "what crewed or saddled this outside a target or the objects an ability names",
             ));
         }
+        if filter.reads_block() {
+            return Err(Malformed::NotYet(
+                "what blocks a creature or is blocked by it where its reader names no creature",
+            ));
+        }
         // Such a reader may ask it of an object that has left, whose base power nothing keeps.
         if filter.reads_base_power() {
             return Err(Malformed::NotYet(
@@ -106,6 +111,14 @@ impl Scope<'_> {
         if filter.reads_damaged_players() {
             return Err(DAMAGED_PLAYERS);
         }
+        // The reader passes the source as X, so nothing else in the filter may read X.
+        if filter.reads_block_of_another()
+            || (filter.reads_block() && (filter.stat_values() > 0 || filter.chosen_values() > 0))
+        {
+            return Err(Malformed::NotYet(
+                "a block with another object, or beside a compared value, outside an instruction",
+            ));
+        }
         self.set_filter(filter)
     }
 
@@ -153,9 +166,10 @@ impl Scope<'_> {
                 value: value @ StatValue::BasePower,
                 ..
             } => Err(Malformed::StatValue(*value)),
-            Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
-                self.objects(objects)
-            }
+            Filter::SameNameAs(objects)
+            | Filter::OneOf(objects)
+            | Filter::AttachedTo(objects)
+            | Filter::InCombatWith(_, objects) => self.objects(objects),
             Filter::SharesNameWithAnother(other) => self.compared_names(other),
             Filter::EquippedWith(equipment) => self.attached_equipment(equipment),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).

@@ -128,6 +128,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesNameWithAnother(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_) => (false, false),
         Filter::Not(part) => {

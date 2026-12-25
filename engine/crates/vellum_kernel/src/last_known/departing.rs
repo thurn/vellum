@@ -13,8 +13,9 @@ use crate::trackers::Tracker;
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 12] = [
+const DEPARTING_SOURCES: [Capability; 13] = [
     Capability::ReadsFormerAttachments,
+    Capability::ReadsBlocks,
     Capability::ReadsPaid,
     Capability::Lifelink,
     Capability::Deathtouch,
@@ -60,6 +61,9 @@ impl<L: Layout> State<L> {
         for slot in slots {
             if t.can(Capability::ReadsFormerAttachments) {
                 self.record_attachments(slot)?;
+            }
+            if t.can(Capability::ReadsBlocks) {
+                self.record_blocks(slot)?;
             }
             if t.can_any([
                 Capability::Deathtouch,

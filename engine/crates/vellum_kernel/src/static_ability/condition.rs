@@ -15,7 +15,9 @@ mod counted;
 
 use counted::{Counted, counted, different_powers};
 
-use super::mentions::{mentions_attacking, mentions_counter, mentions_entered, mentions_tapped};
+use super::mentions::{
+    mentions_attacking, mentions_block, mentions_counter, mentions_entered, mentions_tapped,
+};
 use super::player_totals::each_total;
 use super::{Inputs, LayerResults, read_by_the_layers};
 
@@ -310,6 +312,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             reads_filter(condition, mentions_attacking),
             Inputs::ATTACKERS,
         ),
+        (reads_filter(condition, mentions_block), Inputs::BLOCKS),
     ]
     .into_iter()
     .filter(|&(reads, _)| reads)

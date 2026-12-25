@@ -121,7 +121,6 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
-            | Amount::Blockers { .. }
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::UnspentMana(_)

@@ -221,6 +221,8 @@ fn numbers() {
         (Memo::CraftMaterial, 73),
         (Memo::DamageTaken(1), 74),
         (Memo::PhyrexianLife(1), 75),
+        (Memo::WasBlocking(link), 76),
+        (Memo::WasBlockedBy(link), 77),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

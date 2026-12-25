@@ -116,11 +116,12 @@ impl Ctx {
                 counted(n, singular, plural),
                 self.one_of_counted(**objects)
             ),
-            // "For each creature blocking it beyond the first" (rampage's count).
-            Amount::Blockers { of, beyond } => format!(
-                "{} for each creature {}",
+            // "For each creature blocking it beyond the first".
+            Amount::Difference(Amount::Count(objects), &Amount::Fixed(first)) => format!(
+                "{} for each {} {}",
                 super::super::words::with_article(singular),
-                self.blocking(of, beyond)
+                self.one_of_counted(**objects),
+                super::super::block_keywords::beyond(first)
             ),
             Amount::PlayersAttacked => format!(
                 "{} for each opponent you attacked with a creature this combat",

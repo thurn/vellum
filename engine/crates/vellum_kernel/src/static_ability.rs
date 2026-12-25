@@ -496,7 +496,6 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)
-        | Amount::Blockers { .. }
         | Amount::Divided { .. }
         | Amount::PlayersAttacked
         | Amount::UnspentMana(_)
@@ -589,6 +588,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // What a permanent is attached to, which no layer changes, and the host of the
         // permanent with the ability.
         | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
+        // A creature that becomes a blocker marks the results stale as an attacker does.
+        | Filter::InCombatWith(_, Objects::This)
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
         // A creature that becomes an attacking creature or stops being one marks the results
@@ -635,6 +636,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SharesColorWithThis
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         // Who controls an attacked planeswalker is no input of the layers.

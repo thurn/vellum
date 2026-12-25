@@ -218,7 +218,8 @@ impl<L: Layout> MatchSubject<'_, L> {
 
     /// [`MatchSubject::matches`] for a permanent about to leave the battlefield, which a filter
     /// may ask to be one the source dealt damage to this turn
-    /// ([`Filter::DealtDamageByThisThisTurn`]). One AND in a game with no such card.
+    /// ([`Filter::DealtDamageByThisThisTurn`]), or one in a block with the source
+    /// ([`Filter::InCombatWith`]). One AND each in a game with no such card.
     #[inline]
     pub(super) fn matches_dying(&self, left: ObjectRef<L>, words: &Words) -> bool {
         if self.table.can(Capability::ReadsDamagedBy)
@@ -226,6 +227,12 @@ impl<L: Layout> MatchSubject<'_, L> {
             && filter.reads_damaged_by()
         {
             return self.matches_by_source(left, filter, words);
+        }
+        if self.table.can(Capability::ReadsBlocks)
+            && let Some(filter) = self.filter()
+            && filter.reads_block()
+        {
+            return self.matches_by_block(left, filter, words);
         }
         self.matches(left, || *words)
     }
@@ -245,10 +252,31 @@ impl<L: Layout> MatchSubject<'_, L> {
     #[cold]
     #[inline(never)]
     fn matches_by_source(&self, object: ObjectRef<L>, filter: &Filter, words: &Words) -> bool {
-        let Some(source) = self.source else {
-            return false;
-        };
-        let x = crate::filter::source_as_x(source);
+        self.source.is_some_and(|source| {
+            let x = crate::filter::source_as_x(source);
+            self.matches_with(object, filter, words, (source, x))
+        })
+    }
+
+    /// [`MatchSubject::matches_by_source`] for a filter that asks what is in a block with the
+    /// source, which names the object as well as its slot ([`crate::filter::object_as_x`]).
+    #[cold]
+    #[inline(never)]
+    fn matches_by_block(&self, object: ObjectRef<L>, filter: &Filter, words: &Words) -> bool {
+        self.source.is_some_and(|source| {
+            let x = crate::filter::object_as_x(self.state.object_ref(source));
+            self.matches_with(object, filter, words, (source, x))
+        })
+    }
+
+    /// Whether `object` passes `filter`, which reads the source in this slot as this X.
+    fn matches_with(
+        &self,
+        object: ObjectRef<L>,
+        filter: &Filter,
+        words: &Words,
+        (source, x): (L::Slot, u32),
+    ) -> bool {
         let (s, t, you) = (self.state, self.table, self.controller);
         s.is_current(object)
             && (source != object.slot || matches!(self.subject, Subject::A(_)))
