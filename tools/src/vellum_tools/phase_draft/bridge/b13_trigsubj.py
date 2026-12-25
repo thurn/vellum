@@ -301,7 +301,7 @@ def attacks_you(node: Node, build: Build) -> list[Ability]:
     node.expect("destination", None)
     who = subject(valid_card, build)
     if found["walkers"]:
-        if who != "vellum_card::Subject::A(creature())":
+        if who != "vellum_card::Subject::A(Filter::Types(Types::CREATURE))":
             raise refuse("Attacks", "filtered-planeswalker-defender")
         who = "vellum_card::Subject::AttackingYouOrYourPlaneswalkers"
     trigger = f"Trigger::of(vellum_card::TriggerEvent::Attacks, {who})"

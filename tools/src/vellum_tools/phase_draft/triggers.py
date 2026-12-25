@@ -122,6 +122,12 @@ def read(value: object, build: Build) -> list[Ability]:
         result = TRIGGER_QUALIFIERS.reader(qualifier)(node, build)
         node.finish()
         return result
+    return dispatch(node, build, mode)
+
+
+def dispatch(node: Node, build: Build, mode: object) -> list[Ability]:
+    """Reads the trigger with its mode's reader. A `TRIGGER_QUALIFIERS` reader calls this
+    for a trigger that its condition alone does not make its own."""
     outer = build.trigger_mode, build.trigger_card
     build.trigger_mode = mode if isinstance(mode, str) else ""
     build.trigger_card = node.fields.get("valid_card")

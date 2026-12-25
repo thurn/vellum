@@ -88,4 +88,6 @@ def test_an_object_no_link_names_is_refused() -> None:
 
 
 def test_the_upkeep_of_the_hosts_controller_is_refused() -> None:
-    assert reasons(candidates(CARDS["soul bleed"])) == ["trigger:Phase.wording"]
+    assert reasons(candidates(CARDS["soul bleed"])) == [
+        "trigger:Phase.enchanted-controller"
+    ]
