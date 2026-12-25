@@ -29,9 +29,7 @@ const BETRAYED: Trigger = Trigger::of(
 pub static CARD: CardDef = Printed::CleopatraExiledPharaoh
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
-            .target(
-                &TargetSpec::up_to(2, TargetKind::Permanent, LEGENDARY_CREATURE).other(),
-            )
+            .target(&TargetSpec::up_to(2, TargetKind::Permanent, LEGENDARY_CREATURE).other())
             .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
         Ability::triggered(&BETRAYED).effect(&sequence(&[
             Effect::Draw {
@@ -41,8 +39,5 @@ pub static CARD: CardDef = Printed::CleopatraExiledPharaoh
             lose_life(you(), 2),
         ])),
     ])
-    .flavor_words(&[
-        FlavorWord::new(0, "Allies"),
-        FlavorWord::new(1, "Betrayal"),
-    ])
+    .flavor_words(&[FlavorWord::new(0, "Allies"), FlavorWord::new(1, "Betrayal")])
     .card();

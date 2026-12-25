@@ -15,14 +15,17 @@ pub static CARD: CardDef = Printed::MaryReadAndAnneBonny
     .keywords(Keywords::HASTE)
     .abilities(&[
         Ability::activated(Cost::TAP).effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
-        Ability::triggered(&Trigger::of(
-            TriggerEvent::Discards,
-            vellum_card::Subject::A(Filter::AnyOf(&[
-                Filter::Subtype(Subtype::Island),
-                Filter::Subtype(Subtype::Pirate),
-                Filter::Subtype(Subtype::Vehicle),
-            ])),
-        ).whose(Players::You))
+        Ability::triggered(
+            &Trigger::of(
+                TriggerEvent::Discards,
+                vellum_card::Subject::A(Filter::AnyOf(&[
+                    Filter::Subtype(Subtype::Island),
+                    Filter::Subtype(Subtype::Pirate),
+                    Filter::Subtype(Subtype::Vehicle),
+                ])),
+            )
+            .whose(Players::You),
+        )
         .effect(&create_tapped_tokens(you(), &TREASURE, 1)),
     ])
     .card()
