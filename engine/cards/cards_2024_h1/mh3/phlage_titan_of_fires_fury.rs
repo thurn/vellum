@@ -19,7 +19,10 @@ pub static CARD: CardDef = Printed::PhlageTitanOfFiresFury
         )),
         Ability::triggered(&Trigger::ENTERS.also(&Trigger::ATTACKS))
             .target(&TargetSpec::any_target())
-            .effect(&sequence(&[deal_damage_to_any_target(3), gain_life(you(), 3)])),
+            .effect(&sequence(&[
+                deal_damage_to_any_target(3),
+                gain_life(you(), 3),
+            ])),
         Ability::escape(),
     ])
     .casting(&[CastingOption::Escape {

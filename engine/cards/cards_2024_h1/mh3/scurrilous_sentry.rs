@@ -13,6 +13,6 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ScurrilousSentry
     .keywords(Keywords::MENACE)
     .abilities(&[
-        Ability::triggered(&Trigger::ENTERS.also(&Trigger::ATTACKS)).effect(&connives(this())),
+        Ability::triggered(&Trigger::ENTERS.also(&Trigger::ATTACKS)).effect(&connives(this()))
     ])
     .card();
