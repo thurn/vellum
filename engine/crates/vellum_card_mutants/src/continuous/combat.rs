@@ -24,10 +24,39 @@ pub(super) fn self_or_attached(
         .collect()
 }
 
+/// The neighbours of the filter of a rule about a set of permanents ([`Governed::group`]), but
+/// those that read more than a permanent has, which the card table refuses.
+fn other_groups(objects: Objects, build: impl Fn(Objects) -> Governed) -> Neighbours<Governed> {
+    affected(objects)
+        .into_iter()
+        .map(|(name, objects)| (name, build(objects)))
+        .filter(|(_, what)| {
+            (what.group()).is_some_and(|group| {
+                !group.filter.needs_a_resolution() && !group.filter.reads_source_power()
+            })
+        })
+        .collect()
+}
+
+/// The neighbours of the permanents that don't untap: of a set, other sets, and of the permanent
+/// itself or the one it is attached to, the other of the two.
+pub(super) fn kept_tapped(objects: Objects) -> Neighbours<Governed> {
+    let build = Governed::UntapInUntapStep;
+    match objects {
+        Objects::This | Objects::AttachedTo => self_or_attached(objects, build),
+        _ if build(objects).group().is_some() => other_groups(objects, build),
+        _ => objects_of(objects, build),
+    }
+}
+
 /// The neighbours of the creature that can't block: for the target of a resolving effect, the
 /// source or another target. The card table refuses an effect that bans what a target's other
-/// neighbours name, so a target's neighbour is always one object.
+/// neighbours name, so a target's neighbour is always one object. For a set of creatures, other
+/// sets.
 pub(super) fn banned_blocker(objects: Objects, is_static: bool) -> Neighbours<Governed> {
+    if Governed::Block(objects).group().is_some() {
+        return other_groups(objects, Governed::Block);
+    }
     if is_static || !matches!(objects, Objects::Target(_)) {
         return self_or_attached(objects, Governed::Block);
     }
@@ -62,6 +91,9 @@ pub(super) fn ban_on_attacking_you(attackers: Objects) -> Neighbours<Governed> {
 /// Neighbours of the creatures [`Governed::Attack`] bans.
 pub(super) fn attack_objects(attackers: Objects, is_static: bool) -> Neighbours<Governed> {
     if !is_static {
+        if Governed::Attack(attackers).group().is_some() {
+            return other_groups(attackers, Governed::Attack);
+        }
         let others = match attackers {
             Objects::Target(spec) => operands::other_targets(Some(spec)),
             _ => Vec::new(),
@@ -197,7 +229,9 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                     by: BlockedBy::AtLeast(2),
                 },
             )];
-            if is_static {
+            if what.group().is_some() {
+                out.extend(other_groups(o, G::BeBlocked));
+            } else if is_static {
                 out.extend(self_or_attached(o, G::BeBlocked));
             } else {
                 out.extend(
@@ -280,6 +314,12 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                         }),
                 );
             }
+            out
+        }
+        // Of a set of creatures, another rule of the same set, and the same rule of other sets.
+        G::MustAttack(o) if what.group().is_some() => {
+            let mut out = vec![("can't be blocked".to_owned(), G::BeBlocked(o))];
+            out.extend(other_groups(o, G::MustAttack));
             out
         }
         G::MustAttack(o) => {

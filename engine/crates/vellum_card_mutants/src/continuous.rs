@@ -574,7 +574,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::AttackOrBlock(o) => combat::either_ban(o),
         G::AttackYouOrYourPlaneswalkers(o) => combat::ban_on_attacking_you(o),
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
-        G::UntapInUntapStep(o) => objects_of(o, G::UntapInUntapStep),
+        G::UntapInUntapStep(o) => combat::kept_tapped(o),
         G::LegendRule(o) => objects_of(o, G::LegendRule),
         G::RemoveDamageInCleanup(o) => objects_of(o, G::RemoveDamageInCleanup),
         G::BeSacrificed(o) => objects_of(o, G::BeSacrificed),

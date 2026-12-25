@@ -119,6 +119,13 @@ impl Ctx {
                 );
             }
             Governed::UntapInUntapStep(objects) => {
+                // "Islands don't untap during their controllers' untap steps."
+                if rule.what.group().is_some() {
+                    let permanents = self.banned_creatures(objects);
+                    return format!(
+                        "{permanents} don't untap during their controllers' untap steps"
+                    );
+                }
                 // An Aura may be on another player's permanent, "this creature" is always yours.
                 let whose = if objects == Objects::AttachedTo {
                     "its controller's"
@@ -575,7 +582,7 @@ impl Ctx {
                 format!("{} must be blocked if able", self.objects(objects))
             }
             Governed::BeBlocked(objects) => {
-                let attackers = self.objects(objects);
+                let attackers = self.banned_creatures(objects);
                 format!("{attackers} can't be blocked")
             }
             Governed::BlockedBy { attackers, by } => self.blocking_restriction(attackers, by, ""),

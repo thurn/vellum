@@ -60,6 +60,8 @@ pub(crate) struct RuleChanges {
     /// types of each, by number: read without finding the permanents that make them.
     locking_types: Rules,
     locked_types: Vec<vellum_card::Types>,
+    /// Those about the permanents a filter accepts ([`Governed::group`]).
+    of_groups: Rules,
     /// Whether choosing X can change a spell's total cost or make the cast illegal.
     pub(crate) changes_x_options: bool,
     /// Everything a change to players themselves may do in this game, all the cards' together: so
@@ -87,6 +89,7 @@ impl Default for RuleChanges {
             counting_spells: Rules::NONE,
             locking_types: Rules::NONE,
             locked_types: Vec::new(),
+            of_groups: Rules::NONE,
             changes_x_options: false,
             for_players: vellum_card::PlayerRules::default(),
             conditions: Vec::new(),
@@ -185,6 +188,9 @@ impl RuleChanges {
         }
         if kind.of_players() {
             self.of_players = self.of_players.with(id);
+        }
+        if rule.what.group().is_some() {
+            self.of_groups = self.of_groups.with(id);
         }
         if kind.restricts_attacks() {
             self.restricting_attacks = self.restricting_attacks.with(id);
@@ -330,6 +336,11 @@ impl RuleChanges {
     #[inline]
     pub(crate) fn prohibiting_activation(&self) -> Rules {
         self.prohibiting_activation
+    }
+
+    #[inline]
+    pub(crate) fn of_groups(&self) -> Rules {
+        self.of_groups
     }
 
     #[inline]

@@ -56,11 +56,11 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
     Ok(replaces)
 }
 
-/// Whether `rule` says that the creatures a filter accepts can't attack or can't block, by a
-/// filter that a resolved effect can read as creatures are declared: one with no value of the
-/// object that started it.
-fn bans_a_group(rule: &RuleChange) -> bool {
-    matches!(rule.what.group_banned_from_combat(), Some(filter) if of_a_permanent(filter))
+/// Whether a resolved effect can start `rule`, about the permanents a filter accepts
+/// ([`Governed::started_group`]), and its filter can be read while the effect lasts: one with no
+/// value of the object that started it.
+fn starts_a_group(rule: &RuleChange) -> bool {
+    matches!(rule.what.started_group(), Some(filter) if of_a_permanent(filter))
 }
 
 /// Whether a change to what spells cost says all of it by itself, so that a resolved effect may
@@ -184,10 +184,12 @@ fn number_for(
         // too ("Creatures you control can't be blocked by Walls."): the declaration of blockers
         // reads the permanents and emblems that say it (the rules' `blocked_by_rules`). So may
         // "Each creature assigns combat damage equal to its toughness rather than its power.",
-        // which combat damage reads from the permanents that say it.
+        // which combat damage reads from the permanents that say it. And so may each rule of a
+        // group ([`Governed::group`]), as "Islands don't untap ..." is.
         (true, false)
             if kind.started_on_a_permanent()
                 && !matches!(rule.what.about(), Some(Objects::This | Objects::AttachedTo))
+                && rule.what.group().is_none()
                 && !matches!(
                     rule.what,
                     Governed::BlockedBy {
@@ -223,35 +225,47 @@ fn number_for(
         }
         // Started by the ability's effect, on the players it names as it resolves.
         (false, true) => Ok(Replaces::NONE),
-        // Started by the ability's effect, as an Effects entry on each creature it is about,
-        // which the combat declarations find (the rules' `combat_rules_on`).
-        (false, false) if matches!(kind, RuleKind::CantAttack) => {
-            if matches!(rule.what, Governed::Attack(Objects::Target(_))) {
+        // "Creatures you control can't be blocked this turn.": started on the player whose spell or
+        // ability says it, and read of the permanents its filter accepts from then on (the rules'
+        // `rule_change::groups`). "All other artifacts ... don't untap" is started on each that
+        // the effect finds, which no combat rule may be: it affects those that arrive later too
+        // (see CR 611.2c).
+        (false, false) if let Some(group) = rule.what.group() => {
+            let on_each = group.other && kind == RuleKind::StaysTapped;
+            if on_each || starts_a_group(rule) {
                 Ok(Replaces::NONE)
             } else {
                 Err(Unchecked::Rule)
             }
         }
-        // "Target creature can't block this turn.": of the creature the effect targeted, never of
-        // the ability's own source or what it is attached to, which only a static ability says. Or
-        // "Creatures without flying can't block this turn.": started on the player whose spell or
-        // ability says it (the rules' `banned_with_a_group`).
+        // Started by the ability's effect, as an Effects entry on each creature it is about,
+        // which the combat declarations find (the rules' `combat_rules_on`).
+        (false, false) if matches!(kind, RuleKind::CantAttack) => {
+            if matches!(
+                rule.what,
+                Governed::Attack(Objects::Target(_) | Objects::Those)
+            ) {
+                Ok(Replaces::NONE)
+            } else {
+                Err(Unchecked::Rule)
+            }
+        }
+        // "Target creature can't block this turn.": of the creature the effect targeted or acted
+        // on, never of the ability's own source or what it is attached to, which only a static
+        // ability says.
         (false, false) if matches!(kind, RuleKind::CantBlock) => {
-            if matches!(rule.what, Governed::Block(Objects::Target(_))) || bans_a_group(rule) {
+            if matches!(
+                rule.what,
+                Governed::Block(Objects::Target(_) | Objects::Those)
+            ) {
                 Ok(Replaces::NONE)
             } else {
                 Err(Unchecked::Rule)
             }
         }
         // "Only land creatures can attack during that combat phase": a restriction that comes with
-        // a phase the ability adds, which the declaration of attackers reads for that phase. Or
-        // "Creatures can't attack this turn.", started on a player as such a ban on blocking is.
-        (false, false)
-            if kind.started_on_a_permanent()
-                || (kind == RuleKind::CreaturesCantAttack && bans_a_group(rule)) =>
-        {
-            Ok(Replaces::NONE)
-        }
+        // a phase the ability adds, which the declaration of attackers reads for that phase.
+        (false, false) if kind.started_on_a_permanent() => Ok(Replaces::NONE),
         // "Face-down spells you cast this turn cost {1} less to cast.": started on the players it
         // names, as an Effects entry each, which the rules' `spell_cost` adds up.
         (false, false) if kind == RuleKind::SpellCost && prices_without_its_maker(rule) => {

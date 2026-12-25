@@ -158,7 +158,7 @@ fn untap_others<L: Layout>(
 /// [`untap_all`] in a game where a rule or effect can keep a permanent tapped, or the active
 /// player chose to keep some tapped (`kept`): a permanent's
 /// own "doesn't untap during your untap step", an effect's "doesn't untap during its
-/// controller's untap step for as long as ..." ([`locked_by_effects`]), or a mark from
+/// controller's untap step for as long as ..." ([`locked_apart`]), or a mark from
 /// "doesn't untap during its controller's next untap step" ([`skip_marked_untaps`]).
 #[cold]
 #[inline(never)]
@@ -177,25 +177,26 @@ fn untap_restricted<L: Layout>(
     }
     let stays_tapped = !t.rules_of(RuleKind::StaysTapped).is_empty();
     if stays_tapped {
-        skipped |= locked_by_effects(s, t);
+        skipped |= locked_apart(s, t);
     }
     untap_all::<L, true>(s, t, sink, skipped, stays_tapped)
 }
 
-/// The active player's permanents that an effect keeps tapped in this untap step, as "That
-/// creature doesn't untap during its controller's untap step for as long as ..." does
-/// ([CR 502.3]): "Then they untap them all simultaneously." So the set is found before
-/// anything untaps: a lock whose source untaps in this same step still keeps its permanent
-/// tapped in it, and ends at the next state-based check.
+/// The active player's permanents that an effect or another permanent keeps tapped in this untap
+/// step, as "That creature doesn't untap during its controller's untap step for as long as ..."
+/// and "Islands don't untap during their controllers' untap steps." do ([CR 502.3]): "Then they
+/// untap them all simultaneously." So the set is found before anything untaps: a lock whose
+/// source untaps in this same step still keeps its permanent tapped in it, and ends at the next
+/// state-based check.
 ///
 /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
-fn locked_by_effects<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
-    let of_kind = t.rules_of(RuleKind::StaysTapped);
+fn locked_apart<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
     let active = s.turn().active();
     let mut locked = Bitboard::EMPTY;
     for &slot in s.battlefield() {
         if s.controller(slot) == active
-            && !(s.effect_rules_on(s.object_ref(slot)).common(of_kind)).is_empty()
+            && s.object(slot).is_tapped()
+            && rule_change::untap_lock_apart(s, t, slot)
         {
             locked.insert(slot);
         }

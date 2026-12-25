@@ -44,6 +44,14 @@ impl GameTable {
         self.rule_changes.of_kind(kind)
     }
 
+    /// The rule changes of `kind` that are about the permanents a filter accepts
+    /// ([`vellum_card::Governed::group`]): empty, after one AND, in a game with no card that
+    /// makes one.
+    #[inline]
+    pub fn group_rules_of(&self, kind: RuleKind) -> Rules {
+        self.rules_of(kind).common(self.rule_changes.of_groups())
+    }
+
     /// The keyword costs the cards of the game give spells ([`Governed::KeyedCost`]), which a
     /// cast names by number ([`vellum_card::Castings::with_keyed`]).
     ///

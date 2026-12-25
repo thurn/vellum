@@ -12,7 +12,9 @@
 
 use vellum_card::{Governed, Keywords, ManaCost, Objects, Words};
 
-use super::rule_change::{maker_of, object_rules, own_condition_holds, restricted_by_an_effect};
+use super::rule_change::{
+    groups, maker_of, object_rules, own_condition_holds, restricted_by_an_effect,
+};
 
 mod blocked_by;
 use crate::filter::Evaluate;
@@ -131,39 +133,11 @@ pub fn combat_bans_from_effects<L: Layout>(
         !of_kind.is_empty()
             && (attached_ban(s, t, slot, of_kind) || restricted_by_an_effect(s, slot, of_kind))
     };
-    let with_others = |kind| banned_with_a_group(s, t, slot, t.rules_of(kind));
+    let with_others = |kind| groups::started_on(s, t, slot, kind);
     CombatBans {
         attack: banned(RuleKind::CantAttack) || with_others(RuleKind::CreaturesCantAttack),
         block: banned(RuleKind::CantBlock) || with_others(RuleKind::CantBlock),
     }
-}
-
-/// Whether an effect of a resolved spell or ability in force makes one of `rules`, a ban on
-/// attacking or on blocking, of a set of creatures that the creature in `slot` is one of now, as
-/// "Creatures without flying can't block this turn." does (see [CR 508.1c], see [CR 509.1b]). The
-/// filter is read for the player whose spell or ability it was, even one who has left the game
-/// since, and of a creature that entered after the effect began too (see [CR 611.2c]): it
-/// "modifies the rules of the game, so it can affect objects that weren't affected when that
-/// continuous effect began."
-///
-/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
-/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-/// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
-#[inline]
-pub(super) fn banned_with_a_group<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    rules: Rules,
-) -> bool {
-    !rules.is_empty()
-        && s.seated().in_seat_order().any(|you| {
-            let started = s.started_rules_for(you).common(rules);
-            started.iter().any(|id| {
-                (t.rule(id).what.group_banned_from_combat())
-                    .is_some_and(|filter| filter.matches(s, t, slot, you, &Words::NONE))
-            })
-        })
 }
 
 /// [`attached_ban`] in a game whose cards say it of an attached creature.
@@ -508,9 +482,8 @@ pub(crate) fn forbidden_by_a_permanent<L: Layout>(
 ) -> bool {
     let of_kind = t.rules_of(RuleKind::CreaturesCantAttack);
     !of_kind.is_empty()
-        && (forbidden_by_makers(s, t, slot, of_kind)
-            || forbidden_in_this_phase(s, t, slot, of_kind)
-            || banned_with_a_group(s, t, slot, of_kind))
+        && (groups::includes(s, t, slot, RuleKind::CreaturesCantAttack)
+            || forbidden_in_this_phase(s, t, slot, of_kind))
 }
 
 /// Whether a restriction that came with this combat phase says the creature in `slot` can't
@@ -528,29 +501,6 @@ fn forbidden_in_this_phase<L: Layout>(
             return false;
         };
         of_kind.contains(id) && filter.matches(s, t, slot, you, &vellum_card::Words::NONE)
-    })
-}
-
-/// [`forbidden_by_a_permanent`] in a game whose cards can say it: the permanents whose static
-/// abilities make one of `of_kind` whose condition holds and whose filter accepts the creature.
-#[cold]
-#[inline(never)]
-fn forbidden_by_makers<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    of_kind: Rules,
-) -> bool {
-    let lost = s.any_abilities_lost();
-    s.permanents_with_derived().any(|(maker, d)| {
-        object_rules(s, t, maker).common(of_kind).iter().any(|id| {
-            let Governed::Attack(vellum_card::Objects::All { filter, .. }) = t.rule(id).what else {
-                unreachable!("a rule change of the kind that forbids a set of creatures to attack");
-            };
-            (!lost || maker_of(s, t, maker, id).is_some())
-                && own_condition_holds(s, t, maker, id)
-                && filter.matches(s, t, slot, d.controller, &s.words_of(maker))
-        })
     })
 }
 

@@ -18,9 +18,11 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::SharesColorWithThis
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::SharesCreatureTypeWithThis => false,
-        // A printed number only: X, the source's power and an amount are another object's or
-        // a resolution's.
-        Filter::Stat { value, .. } => matches!(value, StatValue::Number(_)),
+        // A printed number or the permanent's own power: X, the source's power and an amount are
+        // another object's or a resolution's.
+        Filter::Stat { value, .. } => {
+            matches!(value, StatValue::Number(_) | StatValue::OwnPower)
+        }
         Filter::Any
         | Filter::HasActivatedAbility
         | Filter::NoAbilities

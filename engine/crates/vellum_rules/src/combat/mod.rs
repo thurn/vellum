@@ -513,10 +513,11 @@ fn unblockable<L: Layout>(
     }
     let kind = t.rules_of(crate::state::RuleKind::BeBlocked);
     (!kind.is_empty()
-        && !crate::continuous::combat_rules::combat_rules_on(s, t, attacker)
+        && (!combat_rules::combat_rules_on(s, t, attacker)
             .common(kind)
-            .is_empty())
-        || crate::continuous::combat_rules::refuses_blocker(s, t, attacker, blocker)
+            .is_empty()
+            || rule_change::groups::includes(s, t, attacker, crate::state::RuleKind::BeBlocked)))
+        || combat_rules::refuses_blocker(s, t, attacker, blocker)
 }
 
 /// Untapped creatures of the defending player `player` that can still be assigned a block.

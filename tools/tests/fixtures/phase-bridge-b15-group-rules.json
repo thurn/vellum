@@ -1,0 +1,1640 @@
+{
+  "falter": {
+    "name": "Falter",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Creatures without flying can't block this turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "CantBlock",
+              "affected": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": [
+                  {
+                    "type": "WithoutKeyword",
+                    "value": "Flying"
+                  }
+                ]
+              },
+              "modifications": [
+                {
+                  "type": "AddStaticMode",
+                  "mode": "CantBlock"
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": "can't block"
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "Creatures without flying can't block this turn.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "d4b50749-a016-4aff-8d70-a1707cabf57b",
+    "metadata": {
+      "source_printing_ids": [
+        "f010c37e-0160-4ef7-993b-de64ea65d13f"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PLST",
+      "USG",
+      "VMA"
+    ],
+    "rarities": [
+      "common"
+    ]
+  },
+  "meekstone": {
+    "name": "Meekstone",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Creatures with power 3 or greater don't untap during their controllers' untap steps.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "CantUntap",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "PtComparison",
+              "stat": "Power",
+              "scope": "Current",
+              "comparator": "GE",
+              "value": {
+                "type": "Fixed",
+                "value": 3
+              }
+            }
+          ]
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Creatures with power 3 or greater don't untap during their controllers' untap steps."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "scryfall_oracle_id": "5ba73182-30a7-4bad-9cb6-c0feecc2db33",
+    "metadata": {
+      "source_printing_ids": [
+        "017c0c3d-6b8a-4c3e-b803-3373b5da488d",
+        "0de14efd-ce55-4cb8-87d1-f3d1b127247e",
+        "0f62b22f-9c6f-4857-afb9-8ac5fe834d52",
+        "77b28da8-6d3b-4ffe-9bf0-e42ed030bfbf",
+        "f564f0da-db47-4552-be85-c29297809c7d",
+        "fdd20043-18e0-4e1f-9f9c-b5929ea3c7e7"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "2ED",
+      "30A",
+      "3ED",
+      "4BB",
+      "4ED",
+      "5ED",
+      "6ED",
+      "7ED",
+      "CED",
+      "CEI",
+      "FBB",
+      "LEA",
+      "LEB",
+      "MB2",
+      "MPS",
+      "PTC",
+      "SUM",
+      "WC00",
+      "WC01"
+    ],
+    "rarities": [
+      "rare"
+    ]
+  },
+  "goblin assault": {
+    "name": "Goblin Assault",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "At the beginning of your upkeep, create a 1/1 red Goblin creature token with haste.\nGoblin creatures attack each combat if able.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Goblin",
+            "power": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "types": [
+              "Creature",
+              "Goblin"
+            ],
+            "colors": [
+              "Red"
+            ],
+            "keywords": [
+              "Haste"
+            ],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your upkeep, create a 1/1 red Goblin creature token with haste.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "MustAttack",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature",
+            {
+              "Subtype": "Goblin"
+            }
+          ],
+          "controller": null,
+          "properties": []
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Goblin creatures attack each combat if able."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "d1255776-b88b-4f05-9b71-ff89a2eba453",
+    "metadata": {
+      "related_token_ids": [
+        "12a89d08-9938-5ef1-8c72-d8d57cff8cda",
+        "3b426fd6-6cdc-5529-a531-fb1df8aa6711",
+        "86b88555-4c47-554d-a097-dfb4854bb61f"
+      ],
+      "source_printing_ids": [
+        "26bccccc-f694-47a8-90fa-e3f1f62b9664",
+        "473fb06e-5c71-4370-a5d7-7753d84d0fd6",
+        "d039402e-2c74-4bea-b360-b93979b52698"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ALA",
+      "MM3",
+      "PLST"
+    ],
+    "rulings": [
+      {
+        "date": "2017-03-14",
+        "text": "Goblin Assault’s second ability affects all Goblin creatures controlled by all players. It’s not limited to the tokens created with the first ability."
+      }
+    ],
+    "rarities": [
+      "uncommon",
+      "rare"
+    ]
+  },
+  "goblin diplomats": {
+    "name": "Goblin Diplomats",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Goblin"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{T}: Each creature attacks this turn if able.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "MustAttack",
+              "affected": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": []
+              },
+              "modifications": [
+                {
+                  "type": "AddStaticMode",
+                  "mode": "MustAttack"
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": null
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": null
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "{T}: Each creature attacks this turn if able.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "84b55e6b-5ce3-49af-95fe-46c029e0260c",
+    "metadata": {
+      "source_printing_ids": [
+        "4620c581-fef7-45e8-ba20-d00903c2f4c5",
+        "4ad346cb-c3e5-4aea-8de6-bb62827e25a9"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DDT",
+      "M14",
+      "PM14",
+      "PRM"
+    ],
+    "rulings": [
+      {
+        "date": "2013-07-01",
+        "text": "Creatures that enter the battlefield (or noncreature permanents that become creatures) after the ability resolves are affected by the ability and must attack if able."
+      },
+      {
+        "date": "2013-07-01",
+        "text": "If, during a player’s declare attackers step, a creature is tapped, is affected by a spell or ability that says it can’t attack, or hasn’t been under that player’s control continuously since the turn began (and doesn’t have haste), then it doesn’t attack. If there’s a cost associated with having a creature attack, the player isn’t forced to pay that cost, so it doesn’t have to attack in that case either."
+      },
+      {
+        "date": "2013-07-01",
+        "text": "The controller of each creature still decides which player or planeswalker that creature attacks."
+      }
+    ],
+    "rarities": [
+      "rare"
+    ]
+  },
+  "deepchannel mentor": {
+    "name": "Deepchannel Mentor",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 5
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Merfolk",
+        "Rogue"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Blue creatures you control can't be blocked.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "CantBeBlocked",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "HasColor",
+              "color": "Blue"
+            }
+          ]
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Blue creatures you control can't be blocked."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Blue"
+    ],
+    "scryfall_oracle_id": "53b121df-3040-4ad0-a25d-587a299b4f8b",
+    "metadata": {
+      "source_printing_ids": [
+        "a929e370-f26e-4905-a335-e340103ad8ad",
+        "e8ae429d-c09d-4818-8eb8-7e1c97e4b0c9"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PLST",
+      "SHM"
+    ],
+    "rarities": [
+      "uncommon"
+    ]
+  },
+  "an-zerrin ruins": {
+    "name": "An-Zerrin Ruins",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red",
+        "Red"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "As this enchantment enters, choose a creature type.\nCreatures of the chosen type don't untap during their controllers' untap steps.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [],
+    "static_abilities": [
+      {
+        "mode": "CantUntap",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ],
+          "controller": null,
+          "properties": [
+            {
+              "type": "IsChosenCreatureType"
+            }
+          ]
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Creatures of the chosen type don't untap during their controllers' untap steps."
+      }
+    ],
+    "replacements": [
+      {
+        "event": "Moved",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Choose",
+            "choice_type": "CreatureType",
+            "persist": true
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "mode": {
+          "type": "Mandatory"
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "description": "As ~ enters, choose a creature type.",
+        "condition": null,
+        "destination_zone": "Battlefield"
+      }
+    ],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "f805b100-49b8-4d23-a768-e8de8bb0daa3",
+    "metadata": {
+      "source_printing_ids": [
+        "0d10002b-6142-49c7-b507-ad06634a1f3b"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "HML",
+      "ME2",
+      "PTC"
+    ],
+    "rarities": [
+      "rare"
+    ]
+  },
+  "goblin rabblemaster": {
+    "name": "Goblin Rabblemaster",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Goblin",
+        "Warrior"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Other Goblin creatures you control attack each combat if able.\nAt the beginning of combat on your turn, create a 1/1 red Goblin creature token with haste.\nWhenever this creature attacks, it gets +1/+0 until end of turn for each other attacking Goblin.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Token",
+            "name": "Goblin",
+            "power": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "types": [
+              "Creature",
+              "Goblin"
+            ],
+            "colors": [
+              "Red"
+            ],
+            "keywords": [
+              "Haste"
+            ],
+            "tapped": false,
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "owner": {
+              "type": "Controller"
+            },
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "BeginCombat",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of combat on your turn, create a 1/1 red Goblin creature token with haste.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "Attacks",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Pump",
+            "power": {
+              "type": "Quantity",
+              "value": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ObjectCount",
+                  "filter": {
+                    "type": "Typed",
+                    "type_filters": [
+                      {
+                        "Subtype": "Goblin"
+                      }
+                    ],
+                    "controller": null,
+                    "properties": [
+                      {
+                        "type": "Another"
+                      },
+                      {
+                        "type": "Attacking"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "target": {
+              "type": "SelfRef"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever ~ attacks, it gets +1/+0 until end of turn for each other attacking Goblin.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [
+      {
+        "mode": "MustAttack",
+        "affected": {
+          "type": "Typed",
+          "type_filters": [
+            "Creature",
+            {
+              "Subtype": "Goblin"
+            }
+          ],
+          "controller": "You",
+          "properties": [
+            {
+              "type": "Another"
+            }
+          ]
+        },
+        "modifications": [],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "Other Goblin creatures you control attack each combat if able."
+      }
+    ],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "24661b81-6bee-4ad8-b3ab-53cb65005c51",
+    "metadata": {
+      "related_token_ids": [
+        "03a4fd00-b35f-55ab-b5cb-7463ab6c5199",
+        "12a89d08-9938-5ef1-8c72-d8d57cff8cda",
+        "dcbda724-f208-5d0d-9faa-bb0f1eac5b07"
+      ],
+      "source_printing_ids": [
+        "aab03d01-ec92-473d-b983-18cf5f06ff39",
+        "bce84a87-093a-42de-9696-8c3250e0f33b",
+        "cba7f673-4dde-4165-80ef-be3ad967a6a6",
+        "ee9c697e-d2c0-413b-9142-ecf5d7cf5322"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "DDT",
+      "J22",
+      "J25",
+      "M15",
+      "P30A",
+      "PIO",
+      "PM15",
+      "PRM",
+      "SLD"
+    ],
+    "rulings": [
+      {
+        "date": "2014-07-18",
+        "text": "Although Goblin Rabblemaster doesn't force itself to attack, if you control two of them, they'll force each other to attack if able."
+      },
+      {
+        "date": "2014-07-18",
+        "text": "If, during your declare attackers step, a creature that must attack if able is tapped, is affected by a spell or ability that says it can't attack, or hasn't been under your control continuously since the turn began (and doesn't have haste), then it doesn't attack. If there's a cost associated with having a creature attack, you're not forced to pay that cost, so it doesn't have to attack in that case either."
+      },
+      {
+        "date": "2014-07-18",
+        "text": "The number of attacking Goblins is counted as the last ability resolves, and the bonus is locked in at that time."
+      }
+    ],
+    "rarities": [
+      "rare"
+    ]
+  },
+  "keeper of keys": {
+    "name": "Keeper of Keys",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Rogue",
+        "Mutant"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "When this creature enters, you become the monarch.\nAt the beginning of your upkeep, if you're the monarch, creatures you control can't be blocked this turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "BecomeMonarch"
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ enters, you become the monarch.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      },
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "CantBeBlocked",
+                "affected": {
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ],
+                  "controller": "You",
+                  "properties": []
+                },
+                "modifications": [
+                  {
+                    "type": "AddStaticMode",
+                    "mode": "CantBeBlocked"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "can't be blocked"
+              }
+            ],
+            "duration": "UntilEndOfTurn",
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "Upkeep",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "At the beginning of your upkeep, if you're the monarch, creatures you control can't be blocked this turn.",
+        "constraint": {
+          "type": "OnlyDuringYourTurn"
+        },
+        "condition": {
+          "type": "IsMonarch"
+        },
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Blue"
+    ],
+    "scryfall_oracle_id": "1fa0f877-e26c-4a26-8c69-4bf8fcdd30b5",
+    "metadata": {
+      "source_printing_ids": [
+        "990b343b-70a6-46d0-abae-f5faae75816a",
+        "c5d576b5-07a7-449b-b2e0-f4704d12306a"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "CN2",
+      "PLST",
+      "PZ2"
+    ],
+    "rulings": [
+      {
+        "date": "2016-08-23",
+        "text": "Abilities that trigger whenever you \"become the monarch\" trigger only if you aren't already the monarch. For example, if you are already the monarch as Custodi Lich enters the battlefield, its last ability won't trigger."
+      },
+      {
+        "date": "2016-08-23",
+        "text": "Being the monarch carries two inherent triggered abilities. \"At the beginning of the monarch's end step, that player draws a card\" and \"Whenever a creature deals combat damage to the monarch, its controller becomes the monarch.\""
+      },
+      {
+        "date": "2016-08-23",
+        "text": "If the triggered ability that causes the monarch to draw a card goes on the stack, and a different player becomes the monarch before that ability resolves, the first player will still draw the card."
+      },
+      {
+        "date": "2016-08-23",
+        "text": "The game starts with no monarch. Once an effect makes one player the monarch, the game will have exactly one monarch from that point forward."
+      },
+      {
+        "date": "2016-08-23",
+        "text": "The last ability of Keeper of Keys checks to see if you're the monarch as your upkeep begins. If you're not, the ability won't trigger at all. You won't be able to do anything that would make you the monarch during your upkeep in time to have that ability trigger. The ability will also check to see if you're the monarch as it tries to resolve. If you're not the monarch at that time, the ability will have no effect."
+      },
+      {
+        "date": "2016-08-23",
+        "text": "The last ability of Keeper of Keys will affect all creatures you control that turn, even if they weren't on the battlefield or weren't creatures as the ability resolved."
+      }
+    ],
+    "rarities": [
+      "rare"
+    ]
+  },
+  "extraction specialist": {
+    "name": "Extraction Specialist",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Rogue"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Lifelink\nWhen this creature enters, return target creature card with mana value 2 or less from your graveyard to the battlefield. That creature can't attack or block for as long as you control this creature.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Lifelink"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": "Graveyard",
+            "destination": "Battlefield",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "You",
+              "properties": [
+                {
+                  "type": "Cmc",
+                  "comparator": "LE",
+                  "value": {
+                    "type": "Fixed",
+                    "value": 2
+                  }
+                },
+                {
+                  "type": "InZone",
+                  "zone": "Graveyard"
+                }
+              ]
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "GenericEffect",
+              "static_abilities": [
+                {
+                  "mode": "CantAttack",
+                  "affected": {
+                    "type": "ParentTarget"
+                  },
+                  "modifications": [
+                    {
+                      "type": "AddStaticMode",
+                      "mode": "CantAttack"
+                    }
+                  ],
+                  "condition": null,
+                  "affected_zone": null,
+                  "effect_zone": null,
+                  "active_zones": [],
+                  "characteristic_defining": false,
+                  "description": "can't attack or block"
+                },
+                {
+                  "mode": "CantBlock",
+                  "affected": {
+                    "type": "ParentTarget"
+                  },
+                  "modifications": [
+                    {
+                      "type": "AddStaticMode",
+                      "mode": "CantBlock"
+                    }
+                  ],
+                  "condition": null,
+                  "affected_zone": null,
+                  "effect_zone": null,
+                  "active_zones": [],
+                  "characteristic_defining": false,
+                  "description": "can't attack or block"
+                }
+              ],
+              "duration": "WhileControllingHost",
+              "target": {
+                "type": "ParentTarget"
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": "WhileControllingHost",
+            "description": null,
+            "target_prompt": null,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false,
+            "sub_link": "SequentialSibling"
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": true
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ enters, return target creature card with mana value 2 or less from your graveyard to the battlefield. That creature can't attack or block for as long as you control ~.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "White"
+    ],
+    "scryfall_oracle_id": "4164034a-5e59-4e40-a150-2c1000b0bd0d",
+    "metadata": {
+      "source_printing_ids": [
+        "a3a1ca00-820f-4c2c-af3b-912bf7aca0a0",
+        "b404d6c7-0b65-4c6a-b141-9dffbeb120db"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "PRM",
+      "PSNC",
+      "SNC"
+    ],
+    "rulings": [
+      {
+        "date": "2022-04-29",
+        "text": "Once Extraction Specialist leaves the battlefield, the creature that is returned can attack and block as normal. If Extraction Specialist leaves the battlefield before its ability resolves, the creature that is returned will be able to attack and block as normal right away."
+      }
+    ],
+    "rarities": [
+      "rare"
+    ]
+  },
+  "droning bureaucrats": {
+    "name": "Droning Bureaucrats",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "White"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Advisor"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{X}, {T}: Each creature with mana value X can't attack or block this turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "CantAttack",
+              "affected": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": [
+                  {
+                    "type": "Cmc",
+                    "comparator": "EQ",
+                    "value": {
+                      "type": "Ref",
+                      "qty": {
+                        "type": "Variable",
+                        "name": "X"
+                      }
+                    }
+                  }
+                ]
+              },
+              "modifications": [
+                {
+                  "type": "AddStaticMode",
+                  "mode": "CantAttack"
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": "can't attack or block"
+            },
+            {
+              "mode": "CantBlock",
+              "affected": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": [
+                  {
+                    "type": "Cmc",
+                    "comparator": "EQ",
+                    "value": {
+                      "type": "Ref",
+                      "qty": {
+                        "type": "Variable",
+                        "name": "X"
+                      }
+                    }
+                  }
+                ]
+              },
+              "modifications": [
+                {
+                  "type": "AddStaticMode",
+                  "mode": "CantBlock"
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": "can't attack or block"
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": null
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "X"
+                ],
+                "generic": 0
+              }
+            },
+            {
+              "type": "Tap"
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "{X}, {T}: Each creature with mana value X can't attack or block this turn.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "White"
+    ],
+    "scryfall_oracle_id": "21dc394e-ba82-4f27-8014-9236690d10a4",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "GPT"
+    ],
+    "rulings": [
+      {
+        "date": "2006-02-01",
+        "text": "Creature lands and most token creatures have mana value 0. If a creature on the battlefield has {X} in its mana cost, treat X as 0."
+      },
+      {
+        "date": "2006-02-01",
+        "text": "Droning Bureaucrats's ability affects all creatures with mana value equal to exactly X, regardless of whether they were on the battlefield at the time the ability resolved. For example, if the ability resolves with an X of 4, then Giant Solifuge is put onto the battlefield, the Solifuge can't attack or block that turn."
+      },
+      {
+        "date": "2006-02-01",
+        "text": "If you use Droning Bureaucrats's ability after you have declared attackers but before your opponent declares blockers, the restriction will apply to only your opponent's creatures. Creatures that are already attacking will be unaffected."
+      }
+    ]
+  },
+  "instigator": {
+    "name": "Instigator",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Spellshaper"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 1
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "{1}{B}{B}, {T}, Discard a card: Creatures target player controls attack this turn if able.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "MustAttack",
+              "affected": {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": "TargetPlayer",
+                "properties": []
+              },
+              "modifications": [
+                {
+                  "type": "AddStaticMode",
+                  "mode": "MustAttack"
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": null
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": null
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "Black",
+                  "Black"
+                ],
+                "generic": 1
+              }
+            },
+            {
+              "type": "Tap"
+            },
+            {
+              "type": "Discard",
+              "count": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "filter": null,
+              "random": false,
+              "self_ref": false
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "{1}{B}{B}, {T}, Discard a card: Creatures target player controls attack this turn if able.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Black"
+    ],
+    "scryfall_oracle_id": "0fe1a1f7-41c9-415e-a5e3-b5ba0c0271e5",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "MMQ"
+    ],
+    "rulings": [
+      {
+        "date": "2004-10-04",
+        "text": "There is no penalty if the creatures are unable to attack."
+      }
+    ]
+  }
+}

@@ -10,6 +10,8 @@ use crate::facade::{
     Candidates, CardTable, Choice, DecisionKind, Decklist, GameTable, Opt, Replay, Step, TurnStep,
     apply, next,
 };
+use vellum_card::phrases::creature_you_control;
+use vellum_card::prelude::permanents;
 use vellum_card::{Filter, Governed, When};
 use vellum_kernel::format::Format;
 
@@ -113,7 +115,68 @@ static CANT_ATTACK_RULE: RuleChange = RuleChange {
     when: When::Never,
 };
 
+/// "Other creatures you control attack each combat if able."
+static OTHERS_ATTACK: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::MustAttack(Objects::Other(&permanents(creature_you_control()))),
+    when: When::AsUsual,
+};
+/// "All creatures attack each combat if able."
+static ALL_ATTACK: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::MustAttack(permanents(Filter::Types(Types::CREATURE))),
+    when: When::AsUsual,
+};
+/// "Creatures with flying attack each combat if able."
+static FLIERS_ATTACK: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::MustAttack(permanents(Filter::Keywords(Keywords::FLYING))),
+    when: When::AsUsual,
+};
+/// "Creatures with flying can't be blocked."
+static FLIERS_UNBLOCKABLE: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::BeBlocked(permanents(Filter::Keywords(Keywords::FLYING))),
+    when: When::AsUsual,
+};
+/// "Creatures with menace can't block."
+static MENACES_CANT_BLOCK: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::Block(permanents(Filter::Keywords(Keywords::MENACE))),
+    when: When::Never,
+};
+
 rule_card!(VANILLA, "Vanilla", Keywords::NONE, &[]);
+rule_card!(
+    HERDER,
+    "Herder",
+    Keywords::NONE,
+    &[Ability::rule_change(&OTHERS_ATTACK)]
+);
+rule_card!(
+    INCITER,
+    "Inciter",
+    Keywords::NONE,
+    &[Ability::rule_change(&ALL_ATTACK)]
+);
+rule_card!(
+    GALE,
+    "Gale",
+    Keywords::NONE,
+    &[Ability::rule_change(&FLIERS_ATTACK)]
+);
+rule_card!(
+    CLOUD,
+    "Cloud",
+    Keywords::NONE,
+    &[Ability::rule_change(&FLIERS_UNBLOCKABLE)]
+);
+rule_card!(
+    HUSH,
+    "Hush",
+    Keywords::NONE,
+    &[Ability::rule_change(&MENACES_CANT_BLOCK)]
+);
 rule_card!(
     THREE,
     "Three",
@@ -281,6 +344,11 @@ static ARBITER_BLK2: CardDef = CardDef {
 
 const POOL: &[&CardDef] = &[
     &VANILLA,
+    &HERDER,
+    &INCITER,
+    &GALE,
+    &CLOUD,
+    &HUSH,
     &THREE,
     &THREE_PREY,
     &FLIER_GUARD,
@@ -345,6 +413,24 @@ const BLOCKERS_IF_ABLE: &[&str] = &[
     "Eager",
     "EagerShy",
     "EagerGuard",
+];
+
+/// Creatures whose rules are of every creature a filter accepts, beside those whose own
+/// requirements and restrictions compete with them.
+const GROUP_MAKERS: &[&str] = &[
+    "Vanilla",
+    "Herder",
+    "Inciter",
+    "Gale",
+    "Cloud",
+    "Hush",
+    "Flier",
+    "Menace",
+    "Lured",
+    "PreyMenace",
+    "Reckless",
+    "Shy",
+    "NoAttack",
 ];
 
 fn next_rng(rng: &mut u64) -> u64 {
@@ -413,6 +499,61 @@ fn creatures_that_block_if_able_match_the_enumerating_reference() {
     // The small layout records three attackers for one blocker, which a creature that can block
     // any number of them reaches here.
     check_seeded_boards(BLOCKERS_IF_ABLE, 3);
+}
+
+#[test]
+fn rules_of_a_group_match_the_enumerating_reference() {
+    check_seeded_boards(GROUP_MAKERS, 4);
+}
+
+/// The places in `creatures` of the attackers offered to a player with them, of whom only one may
+/// attack, and whether the player may declare none. The engine makes a declaration with one legal
+/// answer itself, so `creatures` leaves two.
+fn offered_one_attack(creatures: &[&'static str]) -> (Vec<usize>, bool) {
+    let deck: &[(u8, &str)] = &[
+        (2, "Reckless"),
+        (2, "Herder"),
+        (2, "Gale"),
+        (2, "Flier"),
+        (2, "LuredFlier"),
+        (2, "Vanilla"),
+        (2, "ArbiterAtk"),
+    ];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).expect("a test table");
+    let mut g = Game::with_table(t, 1);
+    let active = g.attacker;
+    let slots: Vec<_> = creatures.iter().map(|name| g.put(active, name)).collect();
+    g.put(active, "ArbiterAtk");
+    g.pass_to_combat();
+    let decision = g.decide();
+    assert_eq!(decision.kind, DecisionKind::Attacker);
+    verify_all_paths(&g.s, &g.t);
+    let offered = options(&decision);
+    let attackers = (0..slots.len())
+        .filter(|&at| offered.contains(&Opt::attack(slots[at])))
+        .collect();
+    (attackers, offered.contains(&Opt::Done))
+}
+
+#[test]
+fn a_creature_that_makes_a_rule_of_others_is_not_one_of_them() {
+    let beside_others = offered_one_attack(&["Herder", "Flier", "Vanilla"]);
+    assert_eq!(beside_others, (vec![1, 2], false));
+    // The Herder alone may stay home.
+    assert_eq!(offered_one_attack(&["Herder"]), (vec![0], true));
+}
+
+/// See CR 508.1d: the declaration obeys the most requirements it can, and each permanent that
+/// says "creatures with flying attack each combat if able" makes one of its own.
+#[test]
+fn each_permanent_that_requires_an_attack_counts() {
+    let with = |gales: &[&'static str]| {
+        offered_one_attack(&[&["Reckless", "Flier", "LuredFlier"], gales].concat())
+    };
+    // Each has one requirement: its own, or the Gale's.
+    assert_eq!(with(&["Gale"]), (vec![0, 1, 2], false));
+    // Two Gales make two requirements of each flier.
+    assert_eq!(with(&["Gale", "Gale"]), (vec![1, 2], false));
 }
 
 /// Compares the declarations of 300 seeded boards of `creatures`, each side's drawn at random with

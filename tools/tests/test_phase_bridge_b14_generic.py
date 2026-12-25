@@ -92,18 +92,25 @@ def test_expression(phase: dict[str, Json], card: str, expected: str) -> None:
     assert expected in expressions(phase[card])
 
 
-def test_a_group_that_cant_block_is_refused(phase: dict[str, Json]) -> None:
-    """The engine asks "can't block this turn" only of a target."""
+def test_a_group_with_an_unknown_quality_is_refused(phase: dict[str, Json]) -> None:
+    """ "Can't block this turn" of the creatures with a property no reader knows."""
     entry = copy.deepcopy(phase["alchemist's vial"])
     ability = cast(list[Json], entry["abilities"])[0]
     effect = cast(Json, ability["effect"])
     block = cast(list[Json], effect["static_abilities"])[1]
     effect["static_abilities"] = [
-        {**block, "affected": {"type": "Typed", "type_filters": ["Creature"]}}
+        {
+            **block,
+            "affected": {
+                "type": "Typed",
+                "type_filters": ["Creature"],
+                "properties": [{"type": "NoSuchKind"}],
+            },
+        }
     ]
     effect["target"] = None
     kinds = {clause.node_kind for clause in candidates(entry).rejected}
-    assert "GenericEffect:CantBlock.Other" in kinds
+    assert any("NoSuchKind" in (kind or "") for kind in kinds)
 
 
 def test_an_unknown_mode_is_named(phase: dict[str, Json]) -> None:

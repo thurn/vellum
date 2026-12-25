@@ -138,7 +138,12 @@ fn makes(
 
 /// The openings from `place` in which `ability` goes on the stack and resolves on player 0's
 /// turn. Player 0's lands pay, and the ordinary walk of answers chooses each target.
-fn resolving(def: &'static CardDef, place: Place, ability: &Ability, index: u8) -> Vec<Opening> {
+pub(super) fn resolving(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+    index: u8,
+) -> Vec<Opening> {
     let played = |label: &str| {
         let mut opening = Opening::new(def, place, label);
         let action = if def.front().types.contains(Types::LAND) {

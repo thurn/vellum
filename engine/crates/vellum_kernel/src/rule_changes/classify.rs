@@ -3,8 +3,8 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 use vellum_card::{
-    AbilitySources, Assigns, CostPart, Filter, Governed, GraveyardGrant, Named, Objects, Players,
-    RuleChange, SpellCost, TriggerCause, TriggerSources, When,
+    AbilitySources, Assigns, CostPart, Filter, Governed, GraveyardGrant, Group, Named, Objects,
+    Players, RuleChange, SpellCost, TriggerCause, TriggerSources, When,
 };
 use vellum_card::{TurnStep, Zone};
 
@@ -126,18 +126,17 @@ impl RuleKind {
             // block."), or of the creature an effect names as it resolves ("Target creature
             // can't block this turn."), and is for "you" or for nobody.
             (
-                Governed::Block(Objects::This | Objects::AttachedTo | Objects::Target(_)),
+                Governed::Block(
+                    Objects::This | Objects::AttachedTo | Objects::Target(_) | Objects::Those,
+                ),
                 When::Never,
             ) => for_controller(RuleKind::CantBlock),
             // "Creatures without flying can't block this turn": the filter is read, for the player
-            // whose spell or ability said it, of each creature as blockers are declared.
-            (
-                Governed::Block(Objects::All {
-                    zone: Zone::Battlefield,
-                    filter,
-                }),
-                When::Never,
-            ) => {
+            // whose spell or ability said it or for the controller of the permanent that says it,
+            // of each creature as blockers are declared.
+            (what @ Governed::Block(_), When::Never)
+                if let Some(Group { filter, .. }) = what.group() =>
+            {
                 if !of_a_permanent(filter) {
                     return Err(Unchecked::Filter);
                 }
@@ -153,7 +152,16 @@ impl RuleKind {
             // "This creature doesn't untap during your untap step" as a static ability, and
             // "That creature doesn't untap during its controller's untap step for as long as
             // ..." as a resolved effect on each permanent it names.
-            (Governed::UntapInUntapStep(_), When::Never) => for_controller(RuleKind::StaysTapped),
+            // "Islands don't untap during their controllers' untap steps" is read of each
+            // permanent as the step begins, with the type the permanent that says it chose.
+            (what @ Governed::UntapInUntapStep(_), When::Never) => {
+                if (what.group())
+                    .is_some_and(|group| !of_a_permanent_or_the_chosen_type(group.filter))
+                {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::StaysTapped)
+            }
             // "You may choose not to untap this artifact during your untap step": the active
             // player chooses for the permanents they control (see CR 502.3), so the change is
             // asked of the permanent itself, and is for "you" or for nobody.
@@ -324,7 +332,9 @@ impl RuleKind {
             // Its controller declares the attack (see CR 508.1a), so the change is asked of the
             // creature, and is for "you" or for nobody.
             (
-                Governed::Attack(Objects::This | Objects::Target(_) | Objects::AttachedTo),
+                Governed::Attack(
+                    Objects::This | Objects::Target(_) | Objects::Those | Objects::AttachedTo,
+                ),
                 When::Never,
             ) => for_controller(RuleKind::CantAttack),
             // "Creatures you control can't attack": the filter says whose creatures, read for

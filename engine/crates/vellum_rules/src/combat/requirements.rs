@@ -20,6 +20,7 @@ use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
 use crate::continuous::combat_rules::{combat_rules_for, combat_rules_on};
+use crate::continuous::rule_change::groups;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::{collapse, interchangeable};
 use crate::fixed::Full;
@@ -351,8 +352,8 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
         .min(block_cost::most(s, t, player))
 }
 
-/// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements, if it
-/// is goaded those of each player who goaded it, those an effect makes of every creature
+/// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements and those
+/// of each group it is in ([`groups`]), if it is goaded those of each player who goaded it, those an effect makes of every creature
 /// ([`attacks_others`]), and of its requirements to attack some players those that attacking the
 /// best of the defending players obeys
 /// ([`goad::obeyed_by_attacking`]). None for a creature that owes a cost wherever it may attack
@@ -365,7 +366,8 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
     }
     let on = combat_rules_on(s, t, slot);
     let mut count = u32::try_from(on.common(t.rules_of(RuleKind::MustAttack)).iter().count())
-        .expect("fewer rule changes than fit in u32");
+        .expect("fewer rule changes than fit in u32")
+        + groups::count(s, t, slot, RuleKind::MustAttack);
     let goaded = !on.common(t.rules_of(RuleKind::Goaded)).is_empty();
     let toward_players = attacks_player::count(t, on);
     let others = attacks_others::count(s, t, slot);

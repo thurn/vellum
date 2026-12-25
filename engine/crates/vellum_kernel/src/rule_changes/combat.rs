@@ -33,7 +33,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // Of the creature with the ability, or of the creature an effect names as it
         // resolves: the card table refuses a static ability about another ([`super::registration::named_by`]).
         Governed::MustBeBlocked(_) => for_controller(rule, RuleKind::MustBeBlocked),
-        Governed::BeBlocked(_) => for_controller(rule, RuleKind::BeBlocked),
+        // Of a group too: "Blue creatures you control can't be blocked.", whose filter is read as
+        // blockers are declared.
+        what @ Governed::BeBlocked(_) => {
+            if (what.group()).is_some_and(|group| !of_a_permanent(group.filter)) {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::BeBlocked)
+        }
         // A filter of the blockers is read as blockers are declared, never with a resolution's
         // targets or the source's power.
         Governed::BlockedBy { by, .. } => {
@@ -63,6 +70,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // ("target creature attacks this turn if able", "that token attacks this combat if
         // able"): the card table refuses a static ability about another, as for `MustBeBlocked`.
         Governed::MustAttack(Objects::This | Objects::Target(_) | Objects::Those) => {
+            for_controller(rule, RuleKind::MustAttack)
+        }
+        // "Goblin creatures attack each combat if able.": the filter is read as attackers are
+        // declared.
+        what @ Governed::MustAttack(_) if let Some(group) = what.group() => {
+            if !of_a_permanent(group.filter) {
+                return Err(Unchecked::Filter);
+            }
             for_controller(rule, RuleKind::MustAttack)
         }
         // Of the same creatures as `MustAttack`: "target creature blocks this turn if able".

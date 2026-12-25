@@ -7356,6 +7356,38 @@
       ]
     }
   ],
+  "Goblin Assault": [
+    {
+      "published_at": "2017-03-14",
+      "hash": "eb81f7201f7c",
+      "scenario": [
+        "another player's Goblins must attack too, and their other creatures not"
+      ]
+    }
+  ],
+  "Goblin Diplomats": [
+    {
+      "published_at": "2013-07-01",
+      "hash": "583ba8521299",
+      "scenario": [
+        "a tapped creature and one that came this turn don't have to attack"
+      ]
+    },
+    {
+      "published_at": "2013-07-01",
+      "hash": "9e19e330a2d3",
+      "scenario": [
+        "the controller of a creature that must attack chooses what it attacks"
+      ]
+    },
+    {
+      "published_at": "2013-07-01",
+      "hash": "ca39b38d00c3",
+      "scenario": [
+        "a creature that enters after the ability resolves must attack"
+      ]
+    }
+  ],
   "Gold Myr": [],
   "Grafdigger's Cage": [
     {

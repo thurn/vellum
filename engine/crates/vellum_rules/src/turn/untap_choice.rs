@@ -69,10 +69,7 @@ pub(super) fn untapping<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::S
         }
         let locked = !locks.is_empty()
             && (rule_change::static_untap_lock(s, t, slot)
-                || !s
-                    .effect_rules_on(s.object_ref(slot))
-                    .common(locks)
-                    .is_empty());
+                || rule_change::untap_lock_apart(s, t, slot));
         let skipped = skips.contains(slot)
             || exerted.contains(slot) && s.marks(slot).exerter() == Some(active);
         if !locked && !skipped {

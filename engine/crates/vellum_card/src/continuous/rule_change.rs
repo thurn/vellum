@@ -26,6 +26,7 @@ mod spell_cost;
 mod when;
 mod words;
 pub use ability_sources::AbilitySources;
+pub use about::Group;
 pub use another_cost::GraveyardCasts;
 pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
@@ -63,11 +64,11 @@ pub enum Governed {
     /// Blocking with these creatures, as "This creature can't block." says
     /// ([CR 509.1a]): "The defending player chooses which creatures they control, if any,
     /// will block." The players are those who would declare the block: "you", the
-    /// creatures' controller.
+    /// creatures' controller. Falter says it of a [`Group`].
     ///
     /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
     Block(Objects),
-    /// Untapping these permanents during their controller's untap step.
+    /// Untapping these permanents, or a [`Group`], during their controller's untap step.
     UntapInUntapStep(Objects),
     /// "Untap this artifact during each other player's untap step.": the permanents untap in
     /// the untap step of each of these players, together with that player's own permanents
@@ -389,7 +390,7 @@ pub enum Governed {
     /// "[Objects] attacks each combat if able": a requirement of each of these creatures
     /// ([CR 508.1d]): "The active player checks each creature they control to see whether
     /// it's affected by any requirements (effects that say a creature attacks if able, or
-    /// that it attacks if some condition is met)." Made with [`When::AsUsual`].
+    /// that it attacks if some condition is met)." Made with [`When::AsUsual`]. Or of a [`Group`].
     ///
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     MustAttack(Objects),
@@ -609,9 +610,8 @@ pub enum Governed {
     /// Cannoneer's "It can't be blocked this turn." say ([CR 509.1b]): "The defending player
     /// checks each creature they control to see whether it's affected by any restrictions
     /// (effects that say a creature can't block, or that it can't block unless some condition
-    /// is met)." Made with [`When::AsUsual`], as the other combat restrictions are. The players
-    /// are the attackers' controller: "you".
-    /// Phantom Warrior and Slither Blade have it as a static ability.
+    /// is met)." Made with [`When::AsUsual`], for "you", the attackers'
+    /// controller. Phantom Warrior has it, and Deepchannel Mentor of a [`Group`].
     ///
     /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
     BeBlocked(Objects),

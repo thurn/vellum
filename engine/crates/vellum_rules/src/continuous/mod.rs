@@ -539,10 +539,10 @@ pub(crate) fn change_rule_instruction<L: Layout>(
         return blocks_if_able(run, rule, blockers, attackers, duration);
     }
     let about = run.game().table.rule_id(rule).and_then(|id| {
-        // A ban on a set of creatures is kept for the player who made it, and its filter is read
-        // as attackers or blockers are declared (see CR 611.2c).
-        let on_a_permanent = !run.game().table.player_rules().contains(id)
-            && rule.what.group_banned_from_combat().is_none();
+        // A rule of a set of permanents is kept for the player who made it, and its filter is
+        // read as the rule is applied (see CR 611.2c).
+        let on_a_permanent =
+            !run.game().table.player_rules().contains(id) && rule.what.started_group().is_none();
         on_a_permanent.then(|| rule.what.about()).flatten()
     });
     if let Some(objects) = about {
