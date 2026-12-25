@@ -247,7 +247,9 @@ def test_learn_is_declined_only_for_the_ability_that_learns() -> None:
 def test_a_waterbend_abilitys_mana_is_tapped_by_name() -> None:
     # Left to XMage, the mana paid beside the permanent picked could come from any land.
     def position(taps: list[str], purpose: str) -> Position:
-        return Position(1, "PrecombatMain", 0, None, purpose, [], [], taps, [], [], [], [])
+        return Position(
+            1, "PrecombatMain", 0, None, purpose, [], [], taps, [], [], [], []
+        )
 
     pick: Json = {
         "action": "Answer",
@@ -322,7 +324,9 @@ def test_an_opponents_grant_does_not_rename_a_lands_own_mana_ability() -> None:
             "Pool": {"faces": [{"name": "Pool", "abilities": []}]},
             "Guide": {"faces": [{"name": "Guide", "abilities": [], "grants": [grant]}]},
         },
-        {"Pool": "{T}: Add one mana of any type that a land you control could produce."},
+        {
+            "Pool": "{T}: Add one mana of any type that a land you control could produce."
+        },
     )
     mana: list[Json] = [
         {"source": "Pool", "color": "Green", "amount": 1, "restricted": False}
