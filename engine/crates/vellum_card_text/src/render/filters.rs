@@ -291,6 +291,9 @@ impl Ctx {
                 "that each share a color with it".to_owned(),
             ),
             Filter::Whose(players) => self.add_whose(noun, *players, kind),
+            // "Spells your opponents cast from graveyards": whose zone it is belongs to the words
+            // about casting (`cast_from`), not to the spell.
+            Filter::Owned(Players::EachPlayer) if kind == Kind::Spell => {}
             Filter::Owned(players) if kind == Kind::Card(Some(Zone::Graveyard)) => {
                 self.add_whose(noun, *players, kind);
             }
@@ -448,6 +451,7 @@ impl Ctx {
                     self.add(noun, each, kind);
                 }
             }
+            Filter::AnyOf(_) if kind == Kind::Spell && filter.is_cast_zone() => {}
             Filter::AnyOf(filters) => self.add_any_of(noun, filters, kind),
         }
     }

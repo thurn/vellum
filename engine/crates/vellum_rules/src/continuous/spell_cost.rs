@@ -221,7 +221,7 @@ impl<L: Layout> SpellCosts<L> {
         let own = face
             .abilities
             .iter()
-            .filter(|ability| ability.zones().contains(Zone::Stack))
+            .filter(|ability| ability.is_static_on_the_stack())
             .filter_map(|ability| ability.rule().and_then(drop_at))
             .max();
         external.max(own)
@@ -411,11 +411,12 @@ fn last_drop_in_filter(
     }
 }
 
-/// Whether `player` casts `spell` from the zone `spells` asks for ([`Filter::cast_zone`]), as
-/// "Spells you cast from your graveyard" does; true of a filter that asks for none. A card
+/// Whether `player` casts `spell` from a zone `spells` asks for ([`Filter::for_each_cast_zone`]),
+/// as "Spells you cast from your graveyard" does; true of a filter that asks for none. A card
 /// that is not on the stack yet would be cast from where it is, and a spell remembers its zone
 /// ([`State::cast_from`]) in a game with a card that asks. "Your graveyard" is the caster's
-/// own, so a spell cast from another player's is not one of these.
+/// own, so a spell cast from another player's is not one of these, but it is one of the spells
+/// cast "from graveyards".
 #[inline]
 pub(crate) fn cast_from_its_zone<L: Layout>(
     s: &State<L>,
@@ -430,8 +431,7 @@ pub(crate) fn cast_from_its_zone<L: Layout>(
 #[cold]
 #[inline(never)]
 fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells: Filter) -> bool {
-    let zones = spells.cast_zones();
-    if zones.is_empty() {
+    if !spells.asks_cast_zone() {
         return true;
     }
     let object = s.object(spell);
@@ -440,7 +440,11 @@ fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells:
     } else {
         (Some(object.zone()), s.holds(player, spell))
     };
-    from.is_some_and(|zone| zones.contains(zone) && (own || zone == Zone::Exile))
+    let mut accepted = false;
+    spells.for_each_cast_zone(&mut |zone, anyones| {
+        accepted |= from == Some(zone) && (own || anyones || zone == Zone::Exile);
+    });
+    accepted
 }
 
 /// The dynamic amount, with the object in `slot` as "this". A reduction reads the source's

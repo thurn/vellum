@@ -25,6 +25,7 @@ pub mod blighted_lands;
 pub mod block_triggers;
 mod cant_be_attacked;
 pub mod cases_and_combats;
+mod cast_from_anywhere;
 pub mod cast_memory;
 pub mod casting;
 pub mod choices;
@@ -119,6 +120,7 @@ mod mana_riders;
 mod mana_sources;
 pub mod mana_triggers;
 pub mod memory;
+mod modal_rules;
 pub mod modal_triggers;
 pub mod modified;
 pub mod mounted;
@@ -339,6 +341,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     mana_sources::BY_CARD,
     mana_triggers::BY_CARD,
     announced_costs::BY_CARD,
+    modal_rules::BY_CARD,
     modal_triggers::BY_CARD,
     modified::BY_CARD,
     mounted::BY_CARD,
@@ -396,6 +399,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     turned_and_cloaked::BY_CARD,
     odd_costs::BY_CARD,
     remembered_turn::BY_CARD,
+    cast_from_anywhere::BY_CARD,
     cast_memory::BY_CARD,
     removed_counters::BY_CARD,
     targets_and_piles::BY_CARD,

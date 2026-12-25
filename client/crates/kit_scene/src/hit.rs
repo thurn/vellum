@@ -19,7 +19,7 @@ use grid::Grid;
 mod margin;
 mod shear;
 use margin::near_card;
-pub use margin::{PRESS_MARGIN, press_area};
+pub use margin::{PRESS_MARGIN, has_press_square, press_area};
 use shear::Shear;
 
 /// The index of the element a press at `point` (in logical points) reaches, if any.

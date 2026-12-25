@@ -25,7 +25,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(
             rule.what,
             Governed::SpellCosts { spells, .. } | Governed::GrantPayment { spells, .. }
-                if !spells.cast_zones().is_empty()
+                if spells.asks_cast_zone()
         ),
         Capability::RemembersCastZone,
     );

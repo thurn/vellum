@@ -326,8 +326,7 @@ impl Capability {
             {
                 found |= Capability::TurnStructure.bit();
             }
-            if a.kind() == AbilityKind::Static
-                && a.zones().contains(vellum_card::Zone::Stack)
+            if a.is_static_on_the_stack()
                 && a.rule().is_some_and(|rule| {
                     matches!(rule.what, vellum_card::Governed::SpellCosts { .. })
                 })

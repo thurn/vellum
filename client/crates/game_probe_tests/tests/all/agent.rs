@@ -562,6 +562,35 @@ fn a_covered_button_is_a_fault() {
 }
 
 #[test]
+fn a_partly_covered_card_is_pressed_over_the_margin_beside_the_rest_of_it() {
+    // A card a little narrower than a compact layout's 40-point target, with another over its top edge,
+    // as an item of the stack stands over a creature.
+    let boxed = |x: f32, y: f32, width: f32, height: f32| {
+        move |element: &mut Resolved| {
+            element.corners = [
+                Vec2::new(x, y + height),
+                Vec2::new(x + width, y + height),
+                Vec2::new(x + width, y),
+                Vec2::new(x, y),
+            ];
+        }
+    };
+    let covered_by = |points: f32| {
+        frame(vec![
+            card("Ornithopter", 1, LANDS, 100.0, 100.0, 10.0).with(boxed(100.0, 100.0, 39.0, 54.0)),
+            card("Plains", 2, LANDS, 100.0, 40.0, 5.0).with(boxed(95.0, 40.0, 49.0, 60.0 + points)),
+        ])
+    };
+    let compact = context(SizeClass::Compact);
+    assert_eq!(summary(&reachable(&covered_by(2.0), &compact)), vec![]);
+    let uncovered = summary(&reachable(&covered_by(20.0), &compact));
+    assert_eq!(
+        uncovered,
+        one(Rule::Reachable, &["card \"Ornithopter\" #1"])
+    );
+}
+
+#[test]
 fn a_row_scrolled_partly_out_of_its_list_is_pressed_where_it_shows() {
     // A list over a screen's region shows only the top 2 points of its last row, whose box
     // centre lies over the region below the list.

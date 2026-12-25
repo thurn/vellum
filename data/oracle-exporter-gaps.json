@@ -3325,5 +3325,24 @@
     "card": "Rakdos, Patron of Chaos",
     "scenario": "generated 91: wait for a step twice on the battlefield",
     "gap": "Forge never asks the opponent the may-sacrifice question that Vellum answers, so the harness has no place for the answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roxanne, Starfall Savant",
+    "scenario": "generated 23: cast from hand with filter partners",
+    "gap": "The exporter scripts a color for each mana that the Meteorites and Roxanne add. XMage's test player settles those colors as it pays without asking, so the scripted answers are left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roxanne, Starfall Savant",
+    "scenario": "generated 27: create Meteorite and spend its mana from hand",
+    "gap": "The exporter scripts a color for each mana that the Meteorites and Roxanne add. XMage's test player settles those colors as it pays without asking, so the scripted answers are left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aven Interrupter",
+    "scenario": "A spell Aven Interrupter exiled is cast by its owner for {2} on a later turn",
+    "failure": "Can't find ability to activate command: Cast Wetland Sambar",
+    "gap": "XMage lists the cast of a plotted card as \"Cast <card> using Plot\". The exporter adds those words only for a card plotted with its own plot ability, not for one that Aven Interrupter plotted. Forge plays the scenario."
   }
 ]

@@ -123,13 +123,17 @@ fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
     into
 }
 
-/// Drops from `interaction` each card that the scenario's setup and actions never name.
-pub(crate) fn keep_named_interactions(scenario: &mut Scenario) {
+/// Drops from the `interaction` of a scenario of `def` each card that its setup and actions
+/// never name, and each whose name `def`, one of its tokens or a shared card has too: a
+/// Meteorite token beside the card Meteorite, which [`problems`] lets any scenario of `def` name.
+pub(crate) fn keep_named_interactions(def: &'static CardDef, scenario: &mut Scenario) {
     if scenario.interaction.is_empty() {
         return;
     }
+    let mut own = BTreeSet::new();
+    names_of(def, &mut own);
     let strings = scenario_strings(scenario);
-    let named = |card: &str| strings.contains(card);
+    let named = |card: &str| strings.contains(card) && !own.contains(card) && !is_shared(card);
     if !scenario.interaction.iter().all(|card| named(card)) {
         let kept: Vec<_> = (scenario.interaction.iter().copied())
             .filter(|card| named(card))

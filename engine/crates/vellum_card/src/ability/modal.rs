@@ -220,10 +220,13 @@ const fn started(modal: &Modal) -> Option<&'static crate::RuleChange> {
 }
 
 impl Ability {
-    /// A spell ability that chooses which instructions it will follow as it is cast.
+    /// A spell ability that chooses which instructions it will follow as it is cast. As for
+    /// [`Ability::activated_modal`], at most one mode may start a rule change: Jailbreak Scheme's
+    /// "It can't be blocked this turn."
     pub const fn modal(modal: &'static Modal) -> Ability {
         Ability {
             interface: Interface::Modal(modal),
+            rule: started(modal),
             ..Ability::spell()
         }
     }
@@ -281,8 +284,13 @@ impl Ability {
     #[must_use]
     pub const fn with_modes(self, modal: &'static Modal) -> Ability {
         assert!(self.modes().is_some(), "only a modal spell has modes");
+        let rule = match started(modal) {
+            Some(rule) => Some(rule),
+            None => self.rule,
+        };
         Ability {
             interface: Interface::Modal(modal),
+            rule,
             ..self
         }
     }

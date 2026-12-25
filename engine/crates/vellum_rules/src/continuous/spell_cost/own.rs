@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Adds up the changes of the rules `spell_cost` names.
 
-use vellum_card::{Ability, Castings, Condition, Face, Governed, Zone};
+use vellum_card::{Ability, Castings, Condition, Face, Governed};
 use vellum_kernel::layout::Layout;
 
 use super::changes::CostChanges;
@@ -76,12 +76,12 @@ pub(super) fn own_changes<L: Layout>(
         let Governed::SpellCosts { spells, change, .. } = rule.what else {
             continue;
         };
-        // Only an ability that functions on the stack changes its own spell's cost. A
+        // Only a static ability that functions on the stack changes its own spell's cost. A
         // permanent's rule about other spells may have a filter that means nothing here, as
         // "Spells with the chosen name cost {3} more to cast." has before a name is chosen
         // (see CR 113.6: "Abilities of all other objects usually function only while that
         // object is on the battlefield.").
-        if !ability.zones().contains(Zone::Stack) {
+        if !ability.is_static_on_the_stack() {
             continue;
         }
         // "If it targets a creature with flying" asks for the targets chosen so far, none

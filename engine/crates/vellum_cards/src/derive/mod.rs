@@ -200,7 +200,7 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     // A step may take out a card that an earlier one declared as an interaction, so what each
     // scenario declares is settled here, once its setup and actions are final.
     for scenario in &mut generated.scenarios {
-        crate::scenario_names::keep_named_interactions(scenario);
+        crate::scenario_names::keep_named_interactions(def, scenario);
     }
     generated
 }

@@ -7186,3 +7186,17 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_session/src/checkpoint.rs`). Guard:
   `a_card_exiled_from_a_hand_until_a_permanent_leaves_returns_there_after_recovery`
   in `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
+
+- A spell that lowers the cost of the spells its caster casts later in the turn
+  took that discount off its own cost too, in a game where some other spell has
+  a "This spell costs less to cast" ability. The readers of a spell's own cost
+  changes accepted any ability that works on the stack, and the spell ability
+  that starts such a rule change as it resolves is one. They now ask
+  `Ability::is_static_on_the_stack`. Guard:
+  `a_discount_that_a_mode_starts_is_for_later_spells_only` in
+  `engine/crates/vellum_rules_tests/tests/all/reduced_costs.rs`.
+
+- When a mode of an activated or triggered ability started two rule changes, the
+  game numbered only the first, so the second had no number to be found by.
+  `Ability::try_for_each_rule` now visits the instructions of every mode. The
+  same test guards it.
