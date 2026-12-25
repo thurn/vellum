@@ -3052,5 +3052,35 @@
     "missing": [],
     "extra": [],
     "order": "reveal, reveal -> reveal"
+  },
+  "Onakke Javelineer": {
+    "reason": "wording",
+    "note": "The renderer prints a player-or-battle target as \"battle\"; the ability's target kind still accepts a player or a battle.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Seer of Stolen Sight": {
+    "reason": "wording",
+    "note": "The renderer says \"die\" for artifacts and creatures put into a graveyard from the battlefield, which is the same event, tokens included.",
+    "missing": [
+      "battlefield",
+      "graveyard"
+    ],
+    "extra": [
+      "die"
+    ]
+  },
+  "Zimone and Dina": {
+    "reason": "wording",
+    "note": "The renderer writes the second pass out in full instead of \"repeat this process once\"; both draw and offer a land again when you control eight or more lands.",
+    "missing": [
+      "once",
+      "process",
+      "repeat"
+    ],
+    "extra": [],
+    "order": "sacrifice, draw -> sacrifice, draw, draw"
   }
 }
