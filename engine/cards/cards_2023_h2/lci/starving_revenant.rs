@@ -34,12 +34,12 @@ pub static CARD: CardDef = Printed::StarvingRevenant
                 Comparison::AtLeast,
                 Amount::Fixed(8),
             ))
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[
                 lose_life(target_player(), 1),
                 gain_life(you(), 1),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .flavor_words(&[FlavorWord::new(1, "Descend 8")])
     .card();

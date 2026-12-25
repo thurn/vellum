@@ -9,6 +9,6 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SerumVisionary
-    .abilities(&[when_enters(&sequence(&[draw(you(), 1), scry(you(), 2)]))
-        .joined(&[vellum_card::Join::Then])])
+    .abilities(&[when_enters(&sequence(&[draw(you(), 1), scry(you(), 2)]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

@@ -24,13 +24,10 @@ pub static CARD: CardDef = Printed::IzoniCenterOfTheWeb
     .abilities(&[
         when_enters(&PAIRED_EFFECT_1),
         whenever_attacks(&PAIRED_EFFECT_1).in_paragraph_before(),
-        Ability::activated(Cost::of_parts(&[CostPart::sacrifice_n(Filter::Token, 4)]))
-            .joined(&[vellum_card::Join::Then, vellum_card::Join::Stop])
-            .effect(&sequence(&[
-                surveil(you(), 2),
-                draw(you(), 2),
-                gain_life(you(), 2),
-            ])),
+        Ability::activated(Cost::of_parts(&[CostPart::sacrifice_n(Filter::Token, 4)])).effect(
+            &sequence(&[surveil(you(), 2), draw(you(), 2), gain_life(you(), 2)]),
+        ),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::Then, Join::Stop])])
     .card()
     .creating(&[&SPIDER]);

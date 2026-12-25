@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::TempestHarvester
             CostPart::TAP,
             CostPart::PayCounters(CounterKind::Energy, 1),
         ]))
-        .joined(&[vellum_card::Join::Then])
         .effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

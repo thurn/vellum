@@ -23,10 +23,10 @@ pub static CARD: CardDef = Printed::StayHiddenStaySilent
         }),
         Ability::activated(Cost::mana(mana("{4}{U}{U}")))
             .as_a_sorcery()
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[
                 shuffle_into(Players::OwnerOf(Objects::AttachedTo), Objects::AttachedTo),
                 manifest_dread(you()),
             ])),
     ])
+    .wordings(&[Wording::of(3).joined(&[Join::Then])])
     .card();

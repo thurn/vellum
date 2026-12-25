@@ -6,13 +6,14 @@
 //! order.
 //! {4}{U}: Return this creature to its owner's hand.
 // End of the generated card header.
-// Provisional (unread 4c814e27798f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d613ccde8d44, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CrystalSeer
     .abilities(&[
-        when_enters(&reorder_top(you(), 4)).joined(&[vellum_card::Join::Then]),
+        when_enters(&reorder_top(you(), 4)),
         Ability::activated(Cost::mana(mana("{4}{U}"))).effect(&return_to_hand(this())),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

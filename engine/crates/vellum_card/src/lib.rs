@@ -58,7 +58,7 @@ pub mod words;
 pub use ability::{
     Ability, AbilityKind, ActivationReduction, Behavior, CommanderKeyword, Custom, DeckCondition,
     Designation, EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED, ETERNALIZED, ExtraModes,
-    GraveyardCopy, Join, Limit, MADNESS_CAST, Modal, Mode, ModeCount, ModePicks, OpeningHand,
+    GraveyardCopy, Limit, MADNESS_CAST, Modal, Mode, ModeCount, ModePicks, OpeningHand,
     SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says, Timing,
 };
 pub use characteristics::{
@@ -83,8 +83,8 @@ pub use counter::CounterKind;
 pub use decision::DecisionKind;
 pub use definition::{
     BESTOW_ENCHANT, CardDef, Door, FACE_DOWN, FACE_DOWN_COPY, FACE_DOWN_WARD, FACE_DOWN_WARD_CARD,
-    Face, FaceAbility, FaceIx, FlavorWord, ObjectAbility, WordPlace, card, card_with_shape,
-    is_face_down_face,
+    Face, FaceAbility, FaceIx, FlavorWord, Join, ObjectAbility, Reference, ReferenceNoun,
+    WordPlace, Wording, card, card_with_shape, is_face_down_face,
 };
 pub use effect::CardGrant;
 pub use effect::CastSubstitute;
@@ -169,17 +169,17 @@ pub mod prelude {
         CostPart, CostedAbilities, CounterKind, CounteredTokens, CrewPower, DamageMatch,
         DeckCondition, Declared, Departure, DieResult, Duration, EMBALMED, ETERNALIZED, Effect,
         ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter, FlashbackCost, FlavorWord, Found,
-        Governed, GrantIx, HandSize, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent,
+        Governed, GrantIx, HandSize, Join, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent,
         LentFrom, LibraryOrder, LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost,
         ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named, Objects,
         OpeningHand, OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules,
         Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo,
-        Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST,
-        SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
-        ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, SourceClass, Span, SpellCost,
-        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
-        TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
-        TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types, When,
-        Zone, ZoneSet, card, card_with_shape, mana,
+        Quality, Recipients, Reference, ReferenceNoun, Replacement, Revealed, Rewrite, Room,
+        RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef,
+        ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, SourceClass,
+        Span, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken,
+        Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay,
+        Trigger, TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types,
+        When, Wording, Zone, ZoneSet, card, card_with_shape, mana,
     };
 }

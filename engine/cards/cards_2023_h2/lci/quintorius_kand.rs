@@ -20,7 +20,6 @@ const DISCOVER: Effect = discover!(Amount::Fixed(4));
 pub static CARD: CardDef = Printed::QuintoriusKand
     .abilities(&[
         Ability::triggered(&const { Trigger::casts_from(Players::You, Filter::Any, Zone::Exile) })
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[
                 Effect::DealDamage {
                     to: Recipients::Players(each_opponent()),
@@ -43,6 +42,7 @@ pub static CARD: CardDef = Printed::QuintoriusKand
                 ),
             ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card()
     .creating(&[&SPIRIT]);
 

@@ -39,22 +39,20 @@ pub static CARD: CardDef = Printed::KayaSpiritsJustice
                 duration: Duration::EndOfTurn,
             },
         ])),
-        Ability::loyalty(2)
-            .joined(&[vellum_card::Join::Then])
-            .effect(&sequence(&[
-                surveil(you(), 2),
-                sequence(&[
-                    choose(
-                        you(),
-                        Objects::All {
-                            zone: Zone::Graveyard,
-                            filter: Filter::Any,
-                        },
-                        Prompt::new(Purpose::Choose).most(1),
-                    ),
-                    exile(those()),
-                ]),
-            ])),
+        Ability::loyalty(2).effect(&sequence(&[
+            surveil(you(), 2),
+            sequence(&[
+                choose(
+                    you(),
+                    Objects::All {
+                        zone: Zone::Graveyard,
+                        filter: Filter::Any,
+                    },
+                    Prompt::new(Purpose::Choose).most(1),
+                ),
+                exile(those()),
+            ]),
+        ])),
         Ability::loyalty(1).effect(&create_tokens(you(), &SPIRIT, 1)),
         Ability::loyalty(-2)
             .targeting(&[
@@ -63,6 +61,7 @@ pub static CARD: CardDef = Printed::KayaSpiritsJustice
             ])
             .effect(&sequence(&[exile(target()), exile(nth_target(1))])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .excepts(&[CopyException(&[CopyChange::AddKeywords(Keywords::FLYING)])])
     .card()
     .creating(&[&SPIRIT]);

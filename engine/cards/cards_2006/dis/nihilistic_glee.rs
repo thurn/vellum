@@ -5,14 +5,13 @@
 //! {2}{B}, Discard a card: Target opponent loses 1 life and you gain 1 life.
 //! Hellbent — {1}, Pay 2 life: Draw a card. Activate only if you have no cards in hand.
 // End of the generated card header.
-// Provisional (unread 8c8f9c0b6ade, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 50a438d7ae48, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::NihilisticGlee
     .abilities(&[
         Ability::activated(Cost::of(mana("{2}{B}"), &[CostPart::discard(Filter::Any)]))
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[
                 lose_life(target_player(), 1),
@@ -26,5 +25,6 @@ pub static CARD: CardDef = Printed::NihilisticGlee
             ))
             .effect(&draw(you(), 1)),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .flavor_words(&[FlavorWord::new(1, "Hellbent")])
     .card();

@@ -4,13 +4,12 @@
 //!
 //! First Volley deals 1 damage to target creature and 1 damage to that creature's controller.
 // End of the generated card header.
-// Provisional (unread 567b1f7dec0d, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 39bfbafbb013, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FirstVolley
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::DealDamage {
@@ -19,4 +18,5 @@ pub static CARD: CardDef = Printed::FirstVolley
             },
             deal_damage_to(controller_of(target()), 1),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

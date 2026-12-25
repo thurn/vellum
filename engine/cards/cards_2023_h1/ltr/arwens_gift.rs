@@ -5,7 +5,7 @@
 //! This spell costs {1} less to cast if you control two or more legendary creatures.
 //! Scry 2, then draw two cards.
 // End of the generated card header.
-// Provisional (unread 795b4d44facc, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread a6b917ff72fc, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -27,8 +27,7 @@ pub static CARD: CardDef = Printed::ArwensGift
             Comparison::AtLeast,
             Amount::Fixed(2),
         )),
-        Ability::spell()
-            .joined(&[vellum_card::Join::Then])
-            .effect(&sequence(&[scry(you(), 2), draw(you(), 2)])),
+        Ability::spell().effect(&sequence(&[scry(you(), 2), draw(you(), 2)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

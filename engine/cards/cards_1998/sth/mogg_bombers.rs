@@ -5,7 +5,7 @@
 //! When another creature enters, sacrifice this creature and it deals 3 damage to target player or
 //! planeswalker.
 // End of the generated card header.
-// Provisional (unread b11b330e2176, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 45dd9a6915ff, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,6 @@ pub static CARD: CardDef = Printed::MoggBombers
             )
         },
     )
-    .joined(&[vellum_card::Join::And])
     .target(&TargetSpec::one(
         TargetKind::PermanentOrPlayer,
         Filter::Types(Types::PLANESWALKER),
@@ -27,4 +26,5 @@ pub static CARD: CardDef = Printed::MoggBombers
         sacrifice(this()),
         deal_damage_to_any_target(3),
     ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

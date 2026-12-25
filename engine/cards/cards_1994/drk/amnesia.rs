@@ -4,13 +4,12 @@
 //!
 //! Target player reveals their hand and discards all nonland cards.
 // End of the generated card header.
-// Provisional (unread 48b2f7e5834d, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 204c9135e64f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Amnesia
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::player())
         .effect(&sequence(&[
             reveal(cards_in(Zone::Hand, &target_player(), Filter::Any)),
@@ -20,4 +19,5 @@ pub static CARD: CardDef = Printed::Amnesia
                 Filter::Not(&Filter::Types(Types::LAND)),
             )),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

@@ -30,11 +30,11 @@ pub static CARD: CardDef = Printed::PopularEgotist
         Ability::triggered(
             &const { Trigger::sacrifices(Players::You, vellum_card::Subject::A(Filter::Any)) },
         )
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
             lose_life(target_player(), 1),
             gain_life(you(), 1),
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

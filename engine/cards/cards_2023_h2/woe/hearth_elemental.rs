@@ -28,14 +28,14 @@ pub static CARD: CardDef = card_with_shape(
     PrintedShape::HearthElemental,
     &[
         Printed::HearthElemental.abilities(&[Ability::rule_change(&LESS).on_the_stack()]),
-        Printed::StokeGenius.abilities(&[Ability::spell()
-            .effect(&sequence(&[
+        Printed::StokeGenius
+            .abilities(&[Ability::spell().effect(&sequence(&[
                 Effect::Discard {
                     player: you(),
                     count: Amount::Count(&hand_of(&you())),
                 },
                 draw(you(), 2),
-            ]))
-            .joined(&[vellum_card::Join::Then])]),
+            ]))])
+            .wordings(&[Wording::of(0).joined(&[Join::Then])]),
     ],
 );

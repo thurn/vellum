@@ -9,7 +9,6 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Brainsurge
-    .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Then])
-        .effect(&sequence(&[draw(you(), 4), put_back(you(), 2)]))])
+    .abilities(&[Ability::spell().effect(&sequence(&[draw(you(), 4), put_back(you(), 2)]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

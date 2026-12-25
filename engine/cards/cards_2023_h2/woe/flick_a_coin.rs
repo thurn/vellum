@@ -13,14 +13,13 @@ use crate::tokens::TREASURE;
 
 pub static CARD: CardDef = Printed::FlickACoin
     .abilities(&[Ability::spell()
-        .says_you()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::Stop])
         .target(&TargetSpec::any_target())
         .effect(&sequence(&[
             deal_damage_to_any_target(1),
             create_tokens(you(), &TREASURE, 1),
             draw(you(), 1),
         ]))])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::Stop, Join::Stop])])
     .card()
     .creating(&[&TREASURE]);
 

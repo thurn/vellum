@@ -15,8 +15,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ConductiveMachete
     .abilities(&[
-        when_enters(&sequence(&[manifest_dread(you()), attach(this(), those())]))
-            .joined(&[vellum_card::Join::Then]),
+        when_enters(&sequence(&[manifest_dread(you()), attach(this(), those())])),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
@@ -24,4 +23,5 @@ pub static CARD: CardDef = Printed::ConductiveMachete
         }),
         Ability::equip(mana("{4}")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

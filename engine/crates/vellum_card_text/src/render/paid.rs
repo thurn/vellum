@@ -55,6 +55,7 @@ impl Ctx {
         } else {
             self.this.clone()
         };
+        let it = self.naming(crate::effect::Objects::This, it);
         let name = match kind {
             CastingKind::Kicker | CastingKind::SecondKicker => {
                 let mut kickers = self
@@ -139,7 +140,7 @@ impl Ctx {
             | CastingKind::Mayhem
             | CastingKind::Freerunning => cost_name(kind),
         };
-        let whose = if it == "it" {
+        let whose = if super::words::is_it(&it) {
             "its".to_owned()
         } else {
             format!("{it}'s")

@@ -14,21 +14,20 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PlanTheHeist
     .abilities(&[
-        Ability::spell()
-            .joined(&[vellum_card::Join::StopThen])
-            .effect(&sequence(&[
-                if_then(
-                    Condition::Compare(
-                        Amount::Count(&hand_of(&Players::You)),
-                        Comparison::Equal,
-                        Amount::Fixed(0),
-                    ),
-                    &surveil(you(), 3),
+        Ability::spell().effect(&sequence(&[
+            if_then(
+                Condition::Compare(
+                    Amount::Count(&hand_of(&Players::You)),
+                    Comparison::Equal,
+                    Amount::Fixed(0),
                 ),
-                draw(you(), 3),
-            ])),
+                &surveil(you(), 3),
+            ),
+            draw(you(), 3),
+        ])),
         Ability::plot(mana("{3}{U}")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card();
 
 #[cfg(feature = "scenarios")]

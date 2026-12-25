@@ -12,21 +12,20 @@ use crate::prelude::*;
 static PLANT: CardDef = Token::PlantToken.card();
 
 pub static CARD: CardDef = Printed::AudienceWithTrostani
-    .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Then])
-        .effect(&sequence(&[
-            create_tokens(you(), &PLANT, 1),
-            Effect::Draw {
-                player: you(),
-                count: Amount::Distinct(
-                    Quality::Name,
-                    &permanents(Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Whose(&Players::You),
-                        Filter::Token,
-                    ])),
-                ),
-            },
-        ]))])
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        create_tokens(you(), &PLANT, 1),
+        Effect::Draw {
+            player: you(),
+            count: Amount::Distinct(
+                Quality::Name,
+                &permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                    Filter::Token,
+                ])),
+            ),
+        },
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card()
     .creating(&[&PLANT]);

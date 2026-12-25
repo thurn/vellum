@@ -5,7 +5,7 @@
 //! Metalcraft — When this creature enters, if you control three or more artifacts, target player
 //! loses 4 life and you gain 4 life.
 // End of the generated card header.
-// Provisional (unread fb3a760859b1, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1ecd980ffde4, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,11 +20,11 @@ pub static CARD: CardDef = Printed::BleakCovenVampires
             Comparison::AtLeast,
             Amount::Fixed(3),
         ))
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::player())
         .effect(&sequence(&[
             lose_life(target_player(), 4),
             gain_life(you(), 4),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .flavor_words(&[FlavorWord::new(0, "Metalcraft")])
     .card();

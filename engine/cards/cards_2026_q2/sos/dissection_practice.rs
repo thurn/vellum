@@ -6,13 +6,12 @@
 //! Up to one target creature gets +1/+1 until end of turn.
 //! Up to one target creature gets -1/-1 until end of turn.
 // End of the generated card header.
-// Provisional (unread 94b8f7582421, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 4c78bfaca210, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DissectionPractice
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And])
         .targeting(&[
             TargetSpec::opponent(),
             TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE)),
@@ -32,4 +31,5 @@ pub static CARD: CardDef = Printed::DissectionPractice
                 Duration::EndOfTurn,
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

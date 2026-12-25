@@ -5,7 +5,7 @@
 //! Repartee — Whenever you cast an instant or sorcery spell that targets a creature, each opponent
 //! loses 1 life and you gain 1 life.
 // End of the generated card header.
-// Provisional (unread 4f5154796577, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ee0497c5b7f3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::casts(
@@ -25,11 +25,10 @@ const TRIGGER_0: Trigger = Trigger::casts(
 );
 
 pub static CARD: CardDef = Printed::MelancholicPoet
-    .abilities(&[Ability::triggered(&TRIGGER_0)
-        .joined(&[vellum_card::Join::And])
-        .effect(&sequence(&[
-            lose_life(each_opponent(), 1),
-            gain_life(you(), 1),
-        ]))])
+    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+        lose_life(each_opponent(), 1),
+        gain_life(you(), 1),
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .flavor_words(&[FlavorWord::new(0, "Repartee")])
     .card();

@@ -7,7 +7,7 @@
 //! • Exile target attacking creature.
 //! • Draw a card, then discard a card.
 // End of the generated card header.
-// Provisional (unread 8ecf34b807fa, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 08d2b5a5c530, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,6 +28,6 @@ pub static CARD: CardDef = Printed::TrevasCharm
             )],
         ),
         Mode::new(&sequence(&[draw(you(), 1), discard(you(), 1)]), &[]),
-    ]))
-    .joined(&[vellum_card::Join::Then])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

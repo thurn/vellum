@@ -5,12 +5,11 @@
 //! You gain 4 life.
 //! Draw a card.
 // End of the generated card header.
-// Provisional (unread 18d64f8b6c02, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bc69c315c76f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RitualOfRejuvenation
-    .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop])
-        .effect(&sequence(&[gain_life(you(), 4), draw(you(), 1)]))])
+    .abilities(&[Ability::spell().effect(&sequence(&[gain_life(you(), 4), draw(you(), 1)]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

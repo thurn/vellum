@@ -5,7 +5,7 @@
 //! This spell costs {2} less to cast if it targets a red creature.
 //! Knockout Blow deals 4 damage to target attacking or blocking creature and you gain 2 life.
 // End of the generated card header.
-// Provisional (unread 721bfb5afdd9, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b18764293208, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -27,7 +27,6 @@ pub static CARD: CardDef = Printed::KnockoutBlow
         ))
         .on_the_stack(),
         Ability::spell()
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
                 Filter::All(&[
@@ -43,4 +42,5 @@ pub static CARD: CardDef = Printed::KnockoutBlow
                 gain_life(you(), 2),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

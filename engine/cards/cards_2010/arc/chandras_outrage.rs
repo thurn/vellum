@@ -4,13 +4,12 @@
 //!
 //! Chandra's Outrage deals 4 damage to target creature and 2 damage to that creature's controller.
 // End of the generated card header.
-// Provisional (unread 829e9d600047, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ee58b1b88034, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ChandrasOutrage
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::DealDamage {
@@ -19,4 +18,5 @@ pub static CARD: CardDef = Printed::ChandrasOutrage
             },
             deal_damage_to(controller_of(target()), 2),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

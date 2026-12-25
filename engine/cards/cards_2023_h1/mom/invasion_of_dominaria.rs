@@ -11,7 +11,7 @@
 //!
 //! Flying, vigilance
 // End of the generated card header.
-// Provisional (unread e09869584a75, proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 89d5aaa0375a, proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -19,11 +19,12 @@ pub static CARD: CardDef = card_with_shape(
     Card::InvasionOfDominaria,
     PrintedShape::InvasionOfDominaria,
     &[
-        Printed::InvasionOfDominaria.abilities(&[
-            Ability::siege(),
-            when_enters(&sequence(&[gain_life(you(), 4), draw(you(), 1)]))
-                .joined(&[vellum_card::Join::And]),
-        ]),
+        Printed::InvasionOfDominaria
+            .abilities(&[
+                Ability::siege(),
+                when_enters(&sequence(&[gain_life(you(), 4), draw(you(), 1)])),
+            ])
+            .wordings(&[Wording::of(1).joined(&[Join::And])]),
         Printed::SerraFaithkeeper.keywords(Keywords::FLYING.union(Keywords::VIGILANCE)),
     ],
 );

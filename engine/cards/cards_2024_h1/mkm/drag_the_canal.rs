@@ -13,18 +13,17 @@ use crate::tokens::investigate;
 static DETECTIVE: CardDef = Token::DetectiveToken.card();
 
 pub static CARD: CardDef = Printed::DragTheCanal
-    .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::Then])
-        .effect(&sequence(&[
-            create_tokens(you(), &DETECTIVE, 1),
-            if_then(
-                Condition::Compare(
-                    Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn),
-                    Comparison::AtLeast,
-                    Amount::Fixed(1),
-                ),
-                &sequence(&[gain_life(you(), 2), surveil(you(), 2), investigate()]),
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        create_tokens(you(), &DETECTIVE, 1),
+        if_then(
+            Condition::Compare(
+                Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
             ),
-        ]))])
+            &sequence(&[gain_life(you(), 2), surveil(you(), 2), investigate()]),
+        ),
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::Then])])
     .card()
     .creating(&[&DETECTIVE, &crate::tokens::CLUE]);

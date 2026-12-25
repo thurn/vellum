@@ -6,6 +6,7 @@ mod cleave;
 mod intrinsic;
 mod merged;
 mod printed_word;
+mod single;
 use crate::cost::CastingKind;
 pub use anchors::render_anchor;
 use casting::casting_line;
@@ -13,6 +14,12 @@ pub(super) use casting::dashed_cost;
 use intrinsic::{adds_lost_intrinsic_mana, intrinsic_line};
 use merged::merged;
 use printed_word::with_flavor_word;
+#[cfg(test)]
+pub(super) use single::render_worded;
+pub use single::{
+    render_ability, render_ability_of, render_ability_of_read, render_ability_read,
+    render_activation_of, render_granted_ability,
+};
 
 use super::Ctx;
 use super::abilities::{mode_of_shared, part_of_keyword, permissions_using};
@@ -469,65 +476,6 @@ pub(super) fn self_cast_line(ability: &Ability) -> Option<String> {
         format!("your {}", super::filters::zone_name(zone))
     };
     Some(format!("you may {verb} this card from {from}"))
-}
-
-/// One ability's rules text, for an ability with no card to read: it refers to itself as
-/// "this spell" or "this permanent", and what it names by its place on a face (a delayed
-/// or granted ability) renders as a marked placeholder.
-pub fn render_ability(ability: &Ability) -> String {
-    render_ability_read(ability, &Words::NONE)
-}
-
-/// [`render_ability`] with its color words and subtypes read through `words`.
-pub fn render_ability_read(ability: &Ability, words: &Words) -> String {
-    let mut ctx = Ctx::bare(ability.kind());
-    ctx.words = *words;
-    ctx.paragraph(ability)
-}
-
-/// An ability that `face` of `def` grants, as the object that has it reads. "This creature" in it
-/// is that object, so only a name in it is the granting card's (see CR 201.5a).
-pub fn render_granted_ability(
-    def: &CardDef,
-    face: FaceIx,
-    ability: &Ability,
-    words: &Words,
-) -> String {
-    let mut ctx = Ctx::bare(ability.kind());
-    def.face_name(face).clone_into(&mut ctx.name);
-    ctx.words = *words;
-    ctx.paragraph(ability)
-}
-
-/// One ability of a face of `def` as its rules text, the way [`render_face`] writes it.
-pub fn render_ability_of(def: &CardDef, face: FaceIx, ability: &Ability) -> String {
-    render_ability_of_read(def, face, ability, &Words::NONE)
-}
-
-/// [`render_ability_of`] with its color words and subtypes read through `words` ([CR 612.1]).
-///
-/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
-pub fn render_ability_of_read(
-    def: &CardDef,
-    face: FaceIx,
-    ability: &Ability,
-    words: &Words,
-) -> String {
-    let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
-    ctx.words = *words;
-    ctx.of_card(def);
-    ctx.paragraph(ability)
-}
-
-/// An ability as printed on its face, with the mana a particular activation costs.
-pub fn render_activation_of(
-    def: &CardDef,
-    face: FaceIx,
-    ability: &Ability,
-    words: &Words,
-    mana: crate::ManaCost,
-) -> String {
-    render_ability_of_read(def, face, &ability.with_mana_cost(mana), words)
 }
 
 /// One mode as it appears on the card when the player chooses it.

@@ -6,7 +6,7 @@
 //! Whenever you cast an instant or sorcery spell, put a verse counter on this enchantment, then it
 //! deals damage equal to the number of verse counters on it to target player or planeswalker.
 // End of the generated card header.
-// Provisional (unread 73b23d198bf2, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 4d4b7b8c8116, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
@@ -15,7 +15,6 @@ pub static CARD: CardDef = Printed::AriaOfFlame
     .abilities(&[
         when_enters(&gain_life(each_opponent(), 10)),
         Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery()))
-            .joined(&[vellum_card::Join::Then])
             .target(&TargetSpec::one(
                 TargetKind::PermanentOrPlayer,
                 Filter::Types(Types::PLANESWALKER),
@@ -28,4 +27,5 @@ pub static CARD: CardDef = Printed::AriaOfFlame
                 },
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

@@ -266,7 +266,9 @@ impl Ctx {
                 ""
             };
             // Here several targets said before are the subject, not the object.
-            let subject = if who == "them" { "they" } else { &who };
+            let they = who.replace("them", "they");
+            let is_them = super::named::unmarked(&who) == "them";
+            let subject = if is_them { &they } else { &who };
             clauses.insert(0, format!("{subject}{each} {}", list(&predicates, "and")));
         }
         self.plural = plural;

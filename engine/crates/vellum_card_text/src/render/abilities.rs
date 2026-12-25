@@ -60,17 +60,25 @@ impl Ctx {
         self.x_is = None;
         self.where_x = ability.says_where_x();
         self.recipient_first = ability.says_recipient_first();
-        let wording = self.wording.replace(*ability);
+        let wording = std::mem::replace(
+            &mut self.wording,
+            (self.recorded.take()).or_else(|| self.face?.wording_of(ability)),
+        );
+        let marked = self.marked.replace(*ability);
+        let named = self.named_objects.take();
         let written = std::mem::take(&mut self.joins_written);
         self.instead = self.instead_place(ability);
         let mut text = self.paragraph_here(ability);
         (self.where_x, self.recipient_first) = (false, false);
-        (self.wording, self.joins_written) = (wording, written);
         self.instead = None;
         if let Some(x) = self.x_is.take() {
             text = saying_x(&text, &x);
         }
         let text = self.apply_designation(ability, text);
+        let text = self.reworded(text);
+        self.named_objects.replace(named);
+        self.marked = marked;
+        (self.wording, self.joins_written) = (wording, written);
         if let Some(this) = this {
             (self.this, self.in_graveyard) = (this, false);
         }

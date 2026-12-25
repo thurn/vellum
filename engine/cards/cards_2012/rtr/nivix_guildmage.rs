@@ -6,14 +6,13 @@
 //! {2}{U}{R}: Copy target instant or sorcery spell you control. You may choose new targets for the
 //! copy.
 // End of the generated card header.
-// Provisional (unread 4e305899cc4b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 26f5c33405d0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::NivixGuildmage
     .abilities(&[
         Ability::activated(Cost::mana(mana("{1}{U}{R}")))
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
         Ability::activated(Cost::mana(mana("{2}{U}{R}")))
             .target(&TargetSpec::one(
@@ -22,4 +21,5 @@ pub static CARD: CardDef = Printed::NivixGuildmage
             ))
             .effect(&copy_spell(target())),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

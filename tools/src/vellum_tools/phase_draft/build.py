@@ -451,12 +451,6 @@ class Build:
         self.uses = set(uses)
 
 
-# The marks of `draft_wording.join_marks`.
-JOIN_MARK: re.Pattern[str] = re.compile(
-    r"\.says_you\(\)|\.joined\(\s*&\[[^\]]*\],?\s*\)"
-)
-
-
 def put_onto(
     build: Build,
     objects: str,
@@ -496,6 +490,8 @@ class Ability:
     # The `FlavorWord` constructor and word ("" for none) of a later sentence of it
     # (`bridge/b15_instead.py`).
     later_word: tuple[str, str] | None = None
+    # The calls that mark its `Wording` on the face (`draft_wording.worded`).
+    wording: str = ""
 
     @classmethod
     def with_relative_index(cls, builder: str, index: int, offset: int) -> Ability:
@@ -522,11 +518,8 @@ class Ability:
         result = self.effect_expression()
         if not result:
             return builder
-        # The marks that only join the text leave the shorthand as it is.
-        plain = JOIN_MARK.sub("", builder)
-        marks = "".join(JOIN_MARK.findall(builder))
-        if not self.targets and plain == "Ability::triggered(&Trigger::ENTERS)":
-            return f"when_enters(&{result}){marks}"
-        if not self.targets and plain == "Ability::triggered(&Trigger::ATTACKS)":
-            return f"whenever_attacks(&{result}){marks}"
+        if not self.targets and builder == "Ability::triggered(&Trigger::ENTERS)":
+            return f"when_enters(&{result})"
+        if not self.targets and builder == "Ability::triggered(&Trigger::ATTACKS)":
+            return f"whenever_attacks(&{result})"
         return f"{builder}.effect(&{result})"

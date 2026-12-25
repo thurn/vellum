@@ -4,16 +4,16 @@
 //!
 //! {T}: Target player draws a card, then discards a card.
 // End of the generated card header.
-// Provisional (unread f7825006b5cc, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 60d35927d904, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RecklessScholar
     .abilities(&[Ability::activated(Cost::TAP)
-        .joined(&[vellum_card::Join::Then])
         .target(&TargetSpec::player())
         .effect(&sequence(&[
             draw(target_player(), 1),
             discard(target_player(), 1),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

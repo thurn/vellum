@@ -7,7 +7,7 @@
 //! Whenever you cast a noncreature spell with mana value 3 or greater, Y'shtola deals 2 damage to
 //! each opponent and you gain 2 life.
 // End of the generated card header.
-// Provisional (unread 995f9fe58282, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 39545233eccc, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::casts(
@@ -27,16 +27,17 @@ pub static CARD: CardDef = Printed::YshtolaNightsBlessed
                 Comparison::AtLeast,
                 Amount::Fixed(4),
             ))
-            .says_you()
             .effect(&draw(you(), 1)),
-        Ability::triggered(&TRIGGER_0)
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                Effect::DealDamage {
-                    to: Recipients::Players(each_opponent()),
-                    amount: Amount::Fixed(2),
-                },
-                gain_life(you(), 2),
-            ])),
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+            Effect::DealDamage {
+                to: Recipients::Players(each_opponent()),
+                amount: Amount::Fixed(2),
+            },
+            gain_life(you(), 2),
+        ])),
+    ])
+    .wordings(&[
+        Wording::of(0).says_you(),
+        Wording::of(1).joined(&[Join::And]),
     ])
     .card();

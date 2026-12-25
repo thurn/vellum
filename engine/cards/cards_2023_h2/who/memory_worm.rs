@@ -6,7 +6,7 @@
 //! damage to target player. That player discards a card, then draws a card. Put a +1/+1 counter on
 //! this creature.
 // End of the generated card header.
-// Provisional (unread e757b8ae6aac, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3113b22791ad, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +14,6 @@ pub static CARD: CardDef = Printed::MemoryWorm
     .abilities(&[Ability::triggered(
         &const { Trigger::casts_outside_hand(Players::You, Filter::Any) },
     )
-    .joined(&[vellum_card::Join::Stop, vellum_card::Join::Then])
     .target(&TargetSpec::player())
     .effect(&sequence(&[
         deal_damage_to(target_player(), 2),
@@ -22,5 +21,6 @@ pub static CARD: CardDef = Printed::MemoryWorm
         draw(target_player(), 1),
         add_counters(this(), CounterKind::PlusOne, 1),
     ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::Then])])
     .flavor_words(&[FlavorWord::new(0, "Paradox")])
     .card();

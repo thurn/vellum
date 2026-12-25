@@ -15,28 +15,26 @@ const ALTANAK: Filter = Filter::Named("Altanak, the Thrice-Called");
 
 pub static CARD: CardDef = Printed::SayItsName
     .abilities(&[
-        Ability::spell()
-            .joined(&[vellum_card::Join::StopThen])
-            .effect(&sequence(&[
-                mill(you(), 3),
-                sequence(&[
-                    may_choose(
-                        you(),
-                        cards_in(
-                            Zone::Graveyard,
-                            &you(),
-                            Filter::AnyOf(&[
-                                Filter::Types(Types::CREATURE),
-                                Filter::Types(Types::LAND),
-                            ]),
-                        ),
-                        Prompt::new(Purpose::Choose)
-                            .most(1)
-                            .places(Place::Hand, Place::None),
+        Ability::spell().effect(&sequence(&[
+            mill(you(), 3),
+            sequence(&[
+                may_choose(
+                    you(),
+                    cards_in(
+                        Zone::Graveyard,
+                        &you(),
+                        Filter::AnyOf(&[
+                            Filter::Types(Types::CREATURE),
+                            Filter::Types(Types::LAND),
+                        ]),
                     ),
-                    return_to_hand(those()),
-                ]),
-            ])),
+                    Prompt::new(Purpose::Choose)
+                        .most(1)
+                        .places(Place::Hand, Place::None),
+                ),
+                return_to_hand(those()),
+            ]),
+        ])),
         Ability::activated(Cost::of(
             ManaCost::NONE,
             &[
@@ -56,4 +54,5 @@ pub static CARD: CardDef = Printed::SayItsName
             either: true,
         }),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card();

@@ -1,20 +1,9 @@
-//! The marks that word an ability's text as its card does, where Oracle text words one
-//! definition in two ways by the age of the card. No game reads any of them.
+//! The marks that worded an ability's joins before [`crate::Wording`] recorded them on the
+//! face. The renderer still reads them, so that a card file written with them keeps its text.
+//! A new card file uses [`crate::Face::wordings`].
 
 use super::{Ability, RECIPIENT_FIRST, WHERE_X};
-
-/// How Oracle text joins an instruction to the one before it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Join {
-    /// "Draw a card. Scry 1."
-    Stop,
-    /// "Draw a card, then scry 1."
-    Then,
-    /// "Draw a card and lose 1 life."
-    And,
-    /// "Draw a card. Then scry 1."
-    StopThen,
-}
+use crate::Join;
 
 const SAYS_YOU: u16 = 1 << 10;
 /// The five bits of the first two joins, a number in base [`CHOICES`] with the first join as

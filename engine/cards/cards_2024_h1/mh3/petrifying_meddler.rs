@@ -15,10 +15,10 @@ pub static CARD: CardDef = Printed::PetrifyingMeddler
     .keywords(Keywords::DEVOID.union(Keywords::REACH))
     .abilities(&[Ability::triggered(&Trigger::CAST)
         .on_the_stack()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::up_to_one(TargetKind::Permanent, creature()))
         .effect(&sequence(&[
             Effect::Tap(target()),
             add_counters(target(), CounterKind::Stun, 1),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

@@ -4,7 +4,7 @@
 //!
 //! Tap three untapped artifact creatures you control: You draw a card and lose 1 life.
 // End of the generated card header.
-// Provisional (unread 861ee97a75e8, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread fe388c6f8730, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};
@@ -23,6 +23,6 @@ pub static CARD: CardDef = Printed::CollationTrimatrix
             measure: Measure::Count(3),
         },
     )]))
-    .joined(&[vellum_card::Join::And])
     .effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

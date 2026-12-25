@@ -5,7 +5,7 @@
 //! Whenever you're dealt damage, you may put that many charge counters on this artifact.
 //! {2}, {T}, Remove four charge counters from this artifact: You gain 2 life and draw a card.
 // End of the generated card header.
-// Provisional (unread eb9b9e736f97, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f032713d3522, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::AngelheartVial
             mana("{2}"),
             &[CostPart::TAP, CostPart::remove_n(CounterKind::Charge, 4)],
         ))
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[gain_life(you(), 2), draw(you(), 1)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

@@ -9,8 +9,8 @@ use crate::effect::{Effect, Objects};
 use crate::index::SpecIx;
 use crate::target::{TargetKind, TargetSpec};
 
-fn check(face: Face) -> Result<(), Malformed> {
-    let face: &'static Face = Box::leak(Box::new(face));
+fn check(face: &Face) -> Result<(), Malformed> {
+    let face: &'static Face = Box::leak(Box::new(*face));
     CardDef {
         name: "Test",
         shape: Shape::Single,
@@ -25,19 +25,19 @@ const FLANKING: &[Ability] = &[Ability::flanking()];
 #[test]
 fn a_face_with_flanking_has_the_bit_and_the_ability() {
     let both = Face::EMPTY.keywords(Keywords::FLANKING).abilities(FLANKING);
-    assert_eq!(check(both), Ok(()));
+    assert_eq!(check(&both), Ok(()));
     assert_eq!(
-        check(Face::EMPTY.keywords(Keywords::FLANKING)),
+        check(&Face::EMPTY.keywords(Keywords::FLANKING)),
         Err(Malformed::Flanking),
         "the bit with no ability"
     );
     assert_eq!(
-        check(Face::EMPTY.abilities(FLANKING)),
+        check(&Face::EMPTY.abilities(FLANKING)),
         Err(Malformed::Flanking),
         "the ability with no bit"
     );
     assert_eq!(
-        check(Face::EMPTY.abilities(&const { [Ability::bushido(1)] })),
+        check(&Face::EMPTY.abilities(&const { [Ability::bushido(1)] })),
         Ok(()),
         "bushido is not flanking"
     );
@@ -72,9 +72,9 @@ fn a_grant_of_flanking_gives_the_bit_and_the_ability() {
         let abilities: &'static [Ability] = Box::leak(Box::new([gains(modifications)]));
         Face::EMPTY.abilities(abilities).grants(FLANKING)
     };
-    assert_eq!(check(face(BOTH)), Ok(()));
-    assert_eq!(check(face(BIT)), Err(Malformed::FlankingGrant));
-    assert_eq!(check(face(ABILITY)), Err(Malformed::FlankingGrant));
+    assert_eq!(check(&face(BOTH)), Ok(()));
+    assert_eq!(check(&face(BIT)), Err(Malformed::FlankingGrant));
+    assert_eq!(check(&face(ABILITY)), Err(Malformed::FlankingGrant));
 
     // An equipment's "Equipped creature has flanking" says the same in a static ability.
     let equipment = |modifications| {
@@ -87,6 +87,6 @@ fn a_grant_of_flanking_gives_the_bit_and_the_ability() {
         )]));
         Face::EMPTY.abilities(abilities).grants(FLANKING)
     };
-    assert_eq!(check(equipment(BOTH)), Ok(()));
-    assert_eq!(check(equipment(BIT)), Err(Malformed::FlankingGrant));
+    assert_eq!(check(&equipment(BOTH)), Ok(()));
+    assert_eq!(check(&equipment(BIT)), Err(Malformed::FlankingGrant));
 }

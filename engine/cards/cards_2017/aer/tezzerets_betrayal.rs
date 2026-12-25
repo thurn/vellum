@@ -6,13 +6,12 @@
 //! Master of Metal, reveal it, and put it into your hand. If you search your library this way,
 //! shuffle.
 // End of the generated card header.
-// Provisional (unread 687a3b2827ea, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c397acf88ecd, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TezzeretsBetrayal
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             destroy(target()),
@@ -29,4 +28,5 @@ pub static CARD: CardDef = Printed::TezzeretsBetrayal
                 },
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])])
     .card();

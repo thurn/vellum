@@ -1,8 +1,15 @@
-from vellum_tools.draft_wording import join_marks, same_but_for_joins
+from vellum_tools import render_diff
+from vellum_tools.draft_wording import (
+    join_marks,
+    reference_marks,
+    same_but_for_wordings,
+    wordings,
+)
+from vellum_tools.phase_draft.build import Ability
 
 
 def joins(*names: str) -> str:
-    listed = ", ".join(f"vellum_card::Join::{name}" for name in names)
+    listed = ", ".join(f"Join::{name}" for name in names)
     return f".joined(&[{listed}])"
 
 
@@ -29,13 +36,54 @@ def test_a_timing_restriction_is_no_instruction() -> None:
     assert join_marks(["{T}: Draw a card. Activate only as a sorcery."]) == ""
 
 
+def test_every_join_of_the_line_is_recorded() -> None:
+    line = "Draw a card, then discard a card. Then scry 1 and you gain 1 life."
+    assert join_marks([line]) == joins("Then", "StopThen", "And")
+
+
 def test_a_file_without_the_marks_is_the_same_draft() -> None:
     marked = (
-        "Ability::spell()\n    .effect(&A)\n    .joined(&[\n        "
-        "vellum_card::Join::Then,\n    ])\n    .says_you()"
+        "Printed::Opt\n    .abilities(&[A])\n    .wordings(&[\n        "
+        "Wording::of(0)\n            .joined(&[Join::Then])\n            "
+        ".refers(&[(1, Reference::That(ReferenceNoun::Card))]),\n    ])\n    .card()"
     )
-    assert same_but_for_joins("Ability::spell().effect(&A)", marked)
-    assert not same_but_for_joins("Ability::spell().effect(&B)", marked)
+    assert same_but_for_wordings("Printed::Opt.abilities(&[A]).card()", marked)
+    assert not same_but_for_wordings("Printed::Opt.abilities(&[B]).card()", marked)
+    older = (
+        "Printed::Opt.abilities(&[A.joined(&[\n vellum_card::Join::Then,\n])]).card()"
+    )
+    assert same_but_for_wordings(older, marked)
+
+
+def references(line: str, name: str = "Test Card") -> str:
+    return reference_marks([line], render_diff.context_of(name, [name], False))
+
+
+def test_words_for_an_object_are_numbered_as_the_text_says_them() -> None:
+    ghoul = (
+        "Whenever a creature dealt damage by Abattoir Ghoul this turn dies, you gain "
+        "life equal to that creature's toughness. (It died.)"
+    )
+    assert "(1, Reference::That(ReferenceNoun::Creature))" in references(
+        ghoul, "Abattoir Ghoul"
+    )
+    mage = "Whenever this creature deals damage to a player, you may have it fight."
+    assert "(1, Reference::It)" in references(mage)
+    # "Equipped creature" is counted, and no mark says it.
+    ring = "Equipped creature gets +1/+1 as long as it's blue."
+    assert references(ring) == ".refers(&[(1, Reference::It)])"
+
+
+def test_a_player_or_a_new_object_is_no_word_for_an_object() -> None:
+    assert references("Target creature's controller discards that player's card.") == ""
+
+
+def test_a_face_lists_the_wordings_of_its_marked_abilities() -> None:
+    marked = Ability("Ability::spell()", wording=".says_you()")
+    assert wordings([Ability("A"), marked]) == (
+        ".wordings(&[Wording::of(1).says_you()])"
+    )
+    assert wordings([Ability("A")]) == ""
 
 
 def test_a_keyword_grant_is_no_instruction_of_its_own() -> None:

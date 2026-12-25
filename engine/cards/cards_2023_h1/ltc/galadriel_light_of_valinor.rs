@@ -8,7 +8,7 @@
 //! • Put a +1/+1 counter on each creature you control.
 //! • Scry 2, then draw a card.
 // End of the generated card header.
-// Provisional (unread 842724265824, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5dc89e95fc11, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -20,28 +20,27 @@ const TRIGGER_0: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::GaladrielLightOfValinor
-    .abilities(&[Ability::triggered(&TRIGGER_0)
-        .choosing(&Modal::choose(
-            ModeCount::ONE_UNCHOSEN_THIS_TURN,
-            &[
-                Mode::new(
-                    &add_mana_of_kind(you(), ManaColor::Green, Amount::Fixed(3)),
-                    &[],
+    .abilities(&[Ability::triggered(&TRIGGER_0).choosing(&Modal::choose(
+        ModeCount::ONE_UNCHOSEN_THIS_TURN,
+        &[
+            Mode::new(
+                &add_mana_of_kind(you(), ManaColor::Green, Amount::Fixed(3)),
+                &[],
+            ),
+            Mode::new(
+                &add_counters(
+                    permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ])),
+                    CounterKind::PlusOne,
+                    1,
                 ),
-                Mode::new(
-                    &add_counters(
-                        permanents(Filter::All(&[
-                            Filter::Types(Types::CREATURE),
-                            Filter::Whose(&Players::You),
-                        ])),
-                        CounterKind::PlusOne,
-                        1,
-                    ),
-                    &[],
-                ),
-                Mode::new(&sequence(&[scry(you(), 2), draw(you(), 1)]), &[]),
-            ],
-        ))
-        .joined(&[vellum_card::Join::Then])])
+                &[],
+            ),
+            Mode::new(&sequence(&[scry(you(), 2), draw(you(), 1)]), &[]),
+        ],
+    ))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .flavor_words(&[FlavorWord::new(0, "Alliance")])
     .card();

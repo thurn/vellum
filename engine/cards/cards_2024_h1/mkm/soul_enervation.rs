@@ -28,10 +28,10 @@ pub static CARD: CardDef =
                         .batched()
                 },
             )
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[
                 lose_life(each_opponent(), 1),
                 gain_life(you(), 1),
             ])),
         ])
+        .wordings(&[Wording::of(1).joined(&[Join::And])])
         .card();

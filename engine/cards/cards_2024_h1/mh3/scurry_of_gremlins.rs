@@ -22,8 +22,7 @@ pub static CARD: CardDef = Printed::ScurryOfGremlins
                 kind: CounterKind::Energy,
                 count: Amount::Count(&permanents(creature_you_control())),
             },
-        ]))
-        .joined(&[vellum_card::Join::StopThen]),
+        ])),
         Ability::activated(Cost::of_parts(&[CostPart::PayCounters(
             CounterKind::Energy,
             4,
@@ -37,5 +36,6 @@ pub static CARD: CardDef = Printed::ScurryOfGremlins
             Duration::EndOfTurn,
         )),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card()
     .creating(&[&GREMLIN]);

@@ -5,7 +5,7 @@
 //! {5}, {T}: Scry 1, then draw a card. This ability costs {1} less to activate for each legendary
 //! creature you control.
 // End of the generated card header.
-// Provisional (unread be2eee858f72, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d72172ccc162, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::MirrorOfGaladriel
                 Filter::Whose(&Players::You),
                 Filter::Supertypes(Supertypes::LEGENDARY),
             ]))))
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[scry(you(), 1), draw(you(), 1)]))],
     )
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

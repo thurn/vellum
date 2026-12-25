@@ -289,7 +289,7 @@ impl Ctx {
     /// the battlefield").
     fn condition_subject(&mut self, objects: Objects) -> String {
         match objects {
-            Objects::This => "it".to_owned(),
+            Objects::This => self.naming(objects, "it".to_owned()),
             objects @ (Objects::Target(_)
             | Objects::AttachedTo
             | Objects::Those

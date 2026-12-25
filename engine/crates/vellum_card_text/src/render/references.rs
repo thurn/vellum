@@ -29,7 +29,7 @@ impl Ctx {
     /// cast it".
     fn cast_object(&mut self, objects: Objects) -> String {
         if objects == Objects::This {
-            "it".to_owned()
+            self.naming(objects, "it".to_owned())
         } else {
             self.objects(objects)
         }
@@ -43,7 +43,8 @@ impl Ctx {
             return None;
         }
         *said = true;
-        Some(self.target_phrase(spec))
+        let phrase = self.target_phrase(spec);
+        Some(self.naming(Objects::Target(n), phrase))
     }
 
     /// Whether the `n`th target may be several objects or players.
@@ -55,8 +56,13 @@ impl Ctx {
 
     /// Objects as the object of a verb: "target creature" the first time and "it" after,
     /// "this creature", "all creatures", "the cards exiled with this artifact".
-    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     pub(super) fn objects(&mut self, objects: Objects) -> String {
+        let said = self.objects_named(objects);
+        self.naming(objects, said)
+    }
+
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
+    fn objects_named(&mut self, objects: Objects) -> String {
         match objects {
             Objects::This => {
                 // "It" no longer means the discarded card once this object is named.
@@ -296,6 +302,11 @@ impl Ctx {
 
     /// Whose they are: "its", "this creature's", "target creature's".
     pub(super) fn objects_possessive(&mut self, objects: Objects) -> String {
+        let said = self.possessive_named(objects);
+        self.naming(objects, said)
+    }
+
+    fn possessive_named(&mut self, objects: Objects) -> String {
         if let Some(named) = self.possessive_by_kind(objects) {
             return named;
         }
@@ -455,11 +466,12 @@ impl Ctx {
     pub(super) fn this_word(&self) -> String {
         let it_next = self.it_next.replace(false);
         self.this_named.set(true);
-        if self.this_is_it || it_next {
+        let said = if self.this_is_it || it_next {
             "it".to_owned()
         } else {
             self.this.clone()
-        }
+        };
+        self.naming(Objects::This, said)
     }
 
     /// A target said before: "it", or "them" for several, and "that player" for a player.
@@ -639,8 +651,8 @@ impl Ctx {
                     self.possessive(players)
                 )
             }
-            Amount::Power(Objects::Target(n)) if self.named_graveyard_card(n) => {
-                "that card's power".to_owned()
+            Amount::Power(objects @ Objects::Target(n)) if self.named_graveyard_card(n) => {
+                format!("{} power", self.naming(objects, "that card's".to_owned()))
             }
             // "The power of the chosen creature or card" (Close Encounter).
             Amount::Power(Objects::Paid(action @ crate::CostAction::Choose)) => {
@@ -660,8 +672,11 @@ impl Ctx {
                 format!("{} toughness", self.objects_possessive(objects))
             }
             // After naming one target card in a graveyard, Oracle says "that card's mana value".
-            Amount::ManaValue(Objects::Target(n)) if self.named_graveyard_card(n) => {
-                "that card's mana value".to_owned()
+            Amount::ManaValue(objects @ Objects::Target(n)) if self.named_graveyard_card(n) => {
+                format!(
+                    "{} mana value",
+                    self.naming(objects, "that card's".to_owned())
+                )
             }
             // "The total mana value of other permanents you control", "the total mana value of
             // cards you own in exile".
@@ -707,7 +722,7 @@ impl Ctx {
             // number of charge counters on it": the object the sentence has named is "it".
             Amount::Counters(objects, kind) => {
                 let on = if objects == Objects::This && self.this_named.get() {
-                    "it".to_owned()
+                    self.naming(objects, "it".to_owned())
                 } else {
                     self.objects(objects)
                 };

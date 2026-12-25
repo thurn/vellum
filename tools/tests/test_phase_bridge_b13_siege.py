@@ -28,8 +28,8 @@ def test_a_siege_lists_its_intrinsic_ability_first_on_its_front_face() -> None:
         "        Printed::InvasionOfDominaria.abilities(&[\n"
         "    Ability::siege(),\n"
         "    when_enters(&sequence(&[gain_life(you(), 4), draw(you(), 1)]))"
-        ".joined(&[vellum_card::Join::And]),\n"
-        "]),\n"
+        ",\n"
+        "]).wordings(&[Wording::of(1).joined(&[Join::And])]),\n"
         "        Printed::SerraFaithkeeper.keywords("
         "Keywords::FLYING.union(Keywords::VIGILANCE)),\n"
         "    ],\n"
@@ -41,7 +41,7 @@ FAR = (
     "Printed::Far.abilities(&[\n"
     "    Ability::spell().target(&TargetSpec::creature())"
     ".effect(&return_to_hand(target())),\n"
-    "])"
+    "]).wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])"
 )
 AWAY = (
     "Printed::Away.abilities(&[\n"

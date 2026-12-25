@@ -15,18 +15,17 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::AmaliaBenavidesAguirre
     .abilities(&[
         Ability::ward(Cost::of_parts(&[CostPart::Life(3)])),
-        Ability::triggered(&Trigger::YOU_GAIN_LIFE)
-            .joined(&[vellum_card::Join::StopThen])
-            .effect(&sequence(&[
-                explore(this()),
-                if_then(
-                    Condition::Compare(
-                        Amount::Power(Objects::This),
-                        Comparison::Equal,
-                        Amount::Fixed(20),
-                    ),
-                    &destroy(Objects::Other(&permanents(Filter::Types(Types::CREATURE)))),
+        Ability::triggered(&Trigger::YOU_GAIN_LIFE).effect(&sequence(&[
+            explore(this()),
+            if_then(
+                Condition::Compare(
+                    Amount::Power(Objects::This),
+                    Comparison::Equal,
+                    Amount::Fixed(20),
                 ),
-            ])),
+                &destroy(Objects::Other(&permanents(Filter::Types(Types::CREATURE)))),
+            ),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::StopThen])])
     .card();

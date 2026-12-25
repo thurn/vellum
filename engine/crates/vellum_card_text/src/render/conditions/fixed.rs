@@ -206,7 +206,7 @@ impl Ctx {
                     || (n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost)) =>
             {
                 let subject = if matches!(objects, Objects::This | Objects::TriggeredOn) {
-                    "it".to_owned()
+                    self.naming(objects, "it".to_owned())
                 } else {
                     self.condition_subject(objects)
                 };

@@ -5,7 +5,7 @@
 //! Artifact creatures you control have "Whenever this creature attacks, each opponent loses 1 life
 //! and you gain 1 life."
 // End of the generated card header.
-// Provisional (unread 08f6bfd1fadd, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 9ddbcc5a4a0c, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,8 +18,8 @@ pub static CARD: CardDef = Printed::BioAssetAllocator
         ])),
         condition: None,
         modifications: &[Modification::grant(0)],
-    })
-    .joined(&[vellum_card::Join::And])])
+    })])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .grants(&[whenever_attacks(&sequence(&[
         lose_life(each_opponent(), 1),
         gain_life(you(), 1),

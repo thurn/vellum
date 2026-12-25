@@ -5,14 +5,13 @@
 //! Touch of Death deals 1 damage to target player or planeswalker. You gain 1 life.
 //! Draw a card at the beginning of the next turn's upkeep.
 // End of the generated card header.
-// Provisional (unread 5901aaadf895, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 848d3c798596, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TouchOfDeath
     .abilities(&[
         Ability::spell()
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::Stop])
             .target(&TargetSpec::one(
                 TargetKind::PermanentOrPlayer,
                 Filter::Types(Types::PLANESWALKER),
@@ -24,4 +23,5 @@ pub static CARD: CardDef = Printed::TouchOfDeath
             ])),
         Ability::triggered(&Trigger::next_turn_step(TurnStep::Upkeep)).effect(&draw(you(), 1)),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::Stop])])
     .card();

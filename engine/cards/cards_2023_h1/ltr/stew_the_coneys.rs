@@ -6,14 +6,13 @@
 //! control. Create a Food token. (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3
 //! life.")
 // End of the generated card header.
-// Provisional (unread 1ff523719dfb, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e64fd1694b59, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;
 
 pub static CARD: CardDef = Printed::StewTheConeys
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop])
         .targeting(&[
             TargetSpec::one(
                 TargetKind::Permanent,
@@ -35,5 +34,6 @@ pub static CARD: CardDef = Printed::StewTheConeys
             ),
             create_tokens(you(), &FOOD, 1),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card()
     .creating(&[&FOOD]);

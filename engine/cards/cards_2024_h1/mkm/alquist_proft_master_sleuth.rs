@@ -7,7 +7,7 @@
 //! Sacrifice this token: Draw a card.")
 //! {X}{W}{U}{U}, {T}, Sacrifice a Clue: You draw X cards and gain X life.
 // End of the generated card header.
-// Provisional (unread e62fb55dcf1e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3ec11a14fd02, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::investigate;
@@ -23,7 +23,6 @@ pub static CARD: CardDef = Printed::AlquistProftMasterSleuth
                 CostPart::sacrifice(Filter::Subtype(Subtype::Clue)),
             ],
         ))
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[
             Effect::Draw {
                 player: you(),
@@ -35,5 +34,6 @@ pub static CARD: CardDef = Printed::AlquistProftMasterSleuth
             },
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card()
     .creating(&[&crate::tokens::CLUE]);

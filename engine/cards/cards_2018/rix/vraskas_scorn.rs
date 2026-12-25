@@ -6,13 +6,12 @@
 //! Vraska, Scheming Gorgon, reveal it, and put it into your hand. If you search your library this
 //! way, shuffle.
 // End of the generated card header.
-// Provisional (unread 04bb58f4cdb0, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6fcbdaef3d6f, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::VraskasScorn
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
             lose_life(target_player(), 4),
@@ -29,4 +28,5 @@ pub static CARD: CardDef = Printed::VraskasScorn
                 },
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])])
     .card();

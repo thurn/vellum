@@ -16,16 +16,15 @@ pub static CARD: CardDef = Printed::FugitiveCodebreaker
     .keywords(Keywords::HASTE)
     .abilities(&[
         Ability::prowess(),
-        Ability::triggered(&Trigger::TURNED_FACE_UP)
-            .joined(&[vellum_card::Join::Then])
-            .effect(&sequence(&[
-                Effect::Discard {
-                    player: you(),
-                    count: Amount::Count(&hand_of(&Players::You)),
-                },
-                draw(you(), 3),
-            ])),
+        Ability::triggered(&Trigger::TURNED_FACE_UP).effect(&sequence(&[
+            Effect::Discard {
+                player: you(),
+                count: Amount::Count(&hand_of(&Players::You)),
+            },
+            draw(you(), 3),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .casting(&[CastingOption::DisguiseReduced {
         cost: Cost::mana(mana("{5}{R}")),
         less: &Amount::Count(&cards_in(

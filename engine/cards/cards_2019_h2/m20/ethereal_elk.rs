@@ -7,7 +7,7 @@
 //! Nature's Avenger, reveal it, and put it into your hand. If you search your library this way,
 //! shuffle.
 // End of the generated card header.
-// Provisional (unread db939a55a199, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 57dc82cb37bc, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,6 +24,6 @@ pub static CARD: CardDef = Printed::EtherealElk
             found: Found::RevealToHand,
             either: true,
         },
-    ))
-    .joined(&[vellum_card::Join::And, vellum_card::Join::And])])
+    ))])
+    .wordings(&[Wording::of(0).joined(&[Join::And, Join::And])])
     .card();

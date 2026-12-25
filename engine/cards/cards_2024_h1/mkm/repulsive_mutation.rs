@@ -8,7 +8,6 @@
 // Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-use vellum_card::Join;
 
 const YOUR_CREATURES: Objects = permanents(creature_you_control());
 
@@ -18,22 +17,20 @@ const TARGETS: &[TargetSpec] = &[
 ];
 
 pub static CARD: CardDef = Printed::RepulsiveMutation
-    .abilities(&[Ability::spell()
-        .targeting(TARGETS)
-        .joined(&[Join::StopThen])
-        .effect(&sequence(&[
-            Effect::AddCounters {
-                objects: target(),
-                kind: CounterKind::PlusOne,
-                count: Amount::X,
-            },
-            unless(
-                &counter(nth_target(1)),
-                Players::ControllerOf(nth_target(1)),
-                Cost::part(&CostPart::GenericFor(&Amount::Greatest(
-                    Stat::Power,
-                    &YOUR_CREATURES,
-                ))),
-            ),
-        ]))])
+    .abilities(&[Ability::spell().targeting(TARGETS).effect(&sequence(&[
+        Effect::AddCounters {
+            objects: target(),
+            kind: CounterKind::PlusOne,
+            count: Amount::X,
+        },
+        unless(
+            &counter(nth_target(1)),
+            Players::ControllerOf(nth_target(1)),
+            Cost::part(&CostPart::GenericFor(&Amount::Greatest(
+                Stat::Power,
+                &YOUR_CREATURES,
+            ))),
+        ),
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card();

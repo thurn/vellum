@@ -6,7 +6,7 @@
 //! • Foil Their Scheme — Counter target spell.
 //! • Learn Their Secrets — Draw two cards, then discard two cards.
 // End of the generated card header.
-// Provisional (unread 006025999e35, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d0e83de7afb0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,6 +16,6 @@ pub static CARD: CardDef = Printed::YouFindTheVillainsLair
             .costed(ManaCost::NONE, Some("Foil Their Scheme")),
         Mode::new(&sequence(&[draw(you(), 2), discard(you(), 2)]), &[])
             .costed(ManaCost::NONE, Some("Learn Their Secrets")),
-    ]))
-    .joined(&[vellum_card::Join::Then])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

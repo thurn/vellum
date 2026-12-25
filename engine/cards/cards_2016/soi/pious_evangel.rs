@@ -11,7 +11,7 @@
 //! Whenever this creature or another creature you control dies, target opponent loses 1 life and
 //! you gain 1 life.
 // End of the generated card header.
-// Provisional (unread dee4ae15ec48, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b68c68710455, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -41,12 +41,13 @@ pub static CARD: CardDef = card_with_shape(
             ))
             .effect(&transform(this())),
         ]),
-        Printed::WaywardDisciple.abilities(&[Ability::triggered(&TRIGGER_100)
-            .joined(&[vellum_card::Join::And])
-            .target(&TargetSpec::opponent())
-            .effect(&sequence(&[
-                lose_life(target_player(), 1),
-                gain_life(you(), 1),
-            ]))]),
+        Printed::WaywardDisciple
+            .abilities(&[Ability::triggered(&TRIGGER_100)
+                .target(&TargetSpec::opponent())
+                .effect(&sequence(&[
+                    lose_life(target_player(), 1),
+                    gain_life(you(), 1),
+                ]))])
+            .wordings(&[Wording::of(0).joined(&[Join::And])]),
     ],
 );

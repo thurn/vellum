@@ -5,7 +5,7 @@
 //! {2}, {T}, Sacrifice a land: Draw a card and put a charge counter on this artifact.
 //! Remove three charge counters from this artifact: Draw a card.
 // End of the generated card header.
-// Provisional (unread e6b7359d2c91, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3b3410c0dcee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,6 @@ pub static CARD: CardDef = Printed::ArcaneSpyglass
                 CostPart::sacrifice(Filter::Types(Types::LAND)),
             ],
         ))
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[
             draw(you(), 1),
             add_counters(this(), CounterKind::Charge, 1),
@@ -29,4 +28,5 @@ pub static CARD: CardDef = Printed::ArcaneSpyglass
         )]))
         .effect(&draw(you(), 1)),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

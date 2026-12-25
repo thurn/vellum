@@ -9,7 +9,7 @@
 //! haste. Exile it at the beginning of the next end step or if it would leave the battlefield.
 //! Unearth only as a sorcery.)
 // End of the generated card header.
-// Provisional (unread cbc1e76caef7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6ea30db15885, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Kathari Bomber
@@ -18,14 +18,13 @@ static GOBLIN: CardDef = Token::GoblinToken.card();
 pub static CARD: CardDef = Printed::KathariBomber
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                create_tokens(you(), &GOBLIN, 2),
-                sacrifice(this()),
-            ])),
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
+            create_tokens(you(), &GOBLIN, 2),
+            sacrifice(this()),
+        ])),
         Ability::unearth(mana("{3}{B}{R}"), 2),
         Ability::unearth_exile(),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card()
     .creating(&[&GOBLIN]);

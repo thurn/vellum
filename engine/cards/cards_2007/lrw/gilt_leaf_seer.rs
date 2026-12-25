@@ -4,14 +4,13 @@
 //!
 //! {G}, {T}: Look at the top two cards of your library, then put them back in any order.
 // End of the generated card header.
-// Provisional (unread a05878349cdf, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0cc453af843b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GiltLeafSeer
-    .abilities(
-        &[Ability::activated(Cost::of(mana("{G}"), &[CostPart::TAP]))
-            .joined(&[vellum_card::Join::Then])
-            .effect(&reorder_top(you(), 2))],
-    )
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{G}"), &[CostPart::TAP])).effect(&reorder_top(you(), 2))
+    ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

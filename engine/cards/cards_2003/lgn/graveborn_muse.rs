@@ -5,7 +5,7 @@
 //! At the beginning of your upkeep, you draw X cards and lose X life, where X is the number of
 //! Zombies you control.
 // End of the generated card header.
-// Provisional (unread 2aef6f6a3090, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8a5f61c36cac, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,7 +13,6 @@ pub static CARD: CardDef = Printed::GravebornMuse
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
             .where_x()
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[
                 Effect::Draw {
                     player: you(),
@@ -31,4 +30,5 @@ pub static CARD: CardDef = Printed::GravebornMuse
                 },
             ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

@@ -4,14 +4,13 @@
 //!
 //! {W}, {T}: Exile target land you control, then return it to the battlefield under your control.
 // End of the generated card header.
-// Provisional (unread 9785dbb3193a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e222de95b9c5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RuinGhost
     .abilities(
         &[Ability::activated(Cost::of(mana("{W}"), &[CostPart::TAP]))
-            .joined(&[vellum_card::Join::Then])
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
                 Filter::All(&[Filter::Types(Types::LAND), Filter::Whose(&Players::You)]),
@@ -21,4 +20,5 @@ pub static CARD: CardDef = Printed::RuinGhost
                 put_onto_battlefield(&onto_battlefield_under(those(), you())),
             ]))],
     )
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

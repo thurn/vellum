@@ -7,7 +7,7 @@
 //! −9: You get an emblem with "Whenever a creature you control deals combat damage to a player,
 //! that player loses the game."
 // End of the generated card header.
-// Provisional (unread ed63b853dc87, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d2cf9ea524ad, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
@@ -28,15 +28,13 @@ pub static EMBLEM: CardDef = card(
 
 pub static CARD: CardDef = Printed::VraskaGolgariQueen
     .abilities(&[
-        Ability::activated(Cost::loyalty(2))
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
-            .effect(&sequence(&[
-                may(you(), &sacrifice_another(you(), Filter::Any)),
-                if_then(
-                    Condition::Did,
-                    &sequence(&[gain_life(you(), 1), draw(you(), 1)]),
-                ),
-            ])),
+        Ability::activated(Cost::loyalty(2)).effect(&sequence(&[
+            may(you(), &sacrifice_another(you(), Filter::Any)),
+            if_then(
+                Condition::Did,
+                &sequence(&[gain_life(you(), 1), draw(you(), 1)]),
+            ),
+        ])),
         Ability::activated(Cost::loyalty(-3))
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
@@ -48,5 +46,6 @@ pub static CARD: CardDef = Printed::VraskaGolgariQueen
             .effect(&destroy(target())),
         Ability::activated(Cost::loyalty(-9)).effect(&get_emblem(you(), &EMBLEM)),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])])
     .card()
     .creating(&[&EMBLEM]);

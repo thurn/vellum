@@ -109,14 +109,16 @@ impl Ctx {
                 || "counters".to_owned(),
                 |kind| with_article(&format!("{} counter", kind.name())),
             );
-            return Some(format!("it had {counters} on it"));
+            let it = self.naming(objects, "it".to_owned());
+            return Some(format!("{it} had {counters} on it"));
         }
         // "When this creature dies, if it wasn't a Demon": what it was as it died.
         if let (Objects::TriggeredOn, Filter::SubtypeWord(word)) = (objects, filter)
             && self.trigger.map(|trigger| trigger.event) == Some(TriggerEvent::Dies)
         {
             let name = with_article(word.read(&self.words).name());
-            return Some(format!("it was {name}"));
+            let it = self.naming(objects, "it".to_owned());
+            return Some(format!("{it} was {name}"));
         }
         // "Draw a card if it was attacking": what the creature that left was.
         if filter == Filter::Attacking
@@ -232,7 +234,8 @@ impl Ctx {
             && (self.ability.and_then(|ability| ability.trigger()))
                 .is_some_and(|trigger| trigger.event == crate::trigger::TriggerEvent::Dies)
         {
-            return format!("it was {}", crate::render::words::a_types(set));
+            let it = self.naming(objects, "it".to_owned());
+            return format!("{it} was {}", crate::render::words::a_types(set));
         }
         if let Filter::WithCounter(kind) = filter
             && let Some(said) = self.has_counter(objects, kind)
@@ -252,7 +255,7 @@ impl Ctx {
             Some(spec) => {
                 let head = self.noun(kind_of(spec.filter), Kind::Permanent);
                 (
-                    format!("that {}", head.singular(Kind::Permanent)),
+                    self.naming(objects, format!("that {}", head.singular(Kind::Permanent))),
                     Kind::Permanent,
                 )
             }
@@ -332,11 +335,11 @@ impl Ctx {
     /// "If it isn't a token", "if this creature hasn't dealt damage yet".
     pub(super) fn is_not_condition(&mut self, objects: Objects, filter: Filter) -> String {
         if let Some(said) = self.said_of_what_left(objects, filter) {
-            return said.replacen("it was ", "it wasn't ", 1).replacen(
-                "it had ",
-                "it didn't have ",
-                1,
-            );
+            return if said.contains(" was ") {
+                said.replacen(" was ", " wasn't ", 1)
+            } else {
+                said.replacen(" had ", " didn't have ", 1)
+            };
         }
         let what = self.objects(objects);
         if filter == Filter::AttackedThisTurn {

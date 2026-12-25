@@ -19,8 +19,7 @@ const DELIRIUM: Condition = Condition::Compare(
 
 pub static CARD: CardDef = Printed::FearOfMissingOut
     .abilities(&[
-        when_enters(&sequence(&[discard(you(), 1), draw(you(), 1)]))
-            .joined(&[vellum_card::Join::Then]),
+        when_enters(&sequence(&[discard(you(), 1), draw(you(), 1)])),
         whenever_attacks(&sequence(&[
             Effect::Untap(target()),
             Effect::AdditionalPhases {
@@ -33,5 +32,6 @@ pub static CARD: CardDef = Printed::FearOfMissingOut
         .first_time_each_turn()
         .only_if(&DELIRIUM),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .flavor_words(&[FlavorWord::new(1, "Delirium")])
     .card();

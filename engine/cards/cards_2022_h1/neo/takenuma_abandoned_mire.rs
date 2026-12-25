@@ -7,7 +7,7 @@
 //! card from your graveyard to your hand. This ability costs {1} less to activate for each
 //! legendary creature you control.
 // End of the generated card header.
-// Provisional (unread 724f9a64e1cb, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ce4c66baf92f, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,7 +20,6 @@ pub static CARD: CardDef = Printed::TakenumaAbandonedMire
                 Filter::Whose(&Players::You),
                 Filter::Supertypes(Supertypes::LEGENDARY),
             ]))))
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[
                 mill(you(), 3),
                 sequence(&[
@@ -42,4 +41,5 @@ pub static CARD: CardDef = Printed::TakenumaAbandonedMire
                 ]),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

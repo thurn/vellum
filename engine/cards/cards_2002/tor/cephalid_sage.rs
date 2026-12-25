@@ -5,7 +5,7 @@
 //! Threshold — As long as there are seven or more cards in your graveyard, this creature has "When
 //! this creature enters, draw three cards, then discard two cards."
 // End of the generated card header.
-// Provisional (unread 15373b88a13a, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 91045d7e954a, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,8 +18,8 @@ pub static CARD: CardDef = Printed::CephalidSage
             Amount::Fixed(7),
         )),
         modifications: &[Modification::grant(0)],
-    })
-    .joined(&[vellum_card::Join::Then])])
+    })])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .flavor_words(&[FlavorWord::new(0, "Threshold")])
     .grants(&[when_enters(&sequence(&[draw(you(), 3), discard(you(), 2)]))])
     .card();

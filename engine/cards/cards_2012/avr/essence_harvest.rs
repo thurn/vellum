@@ -5,14 +5,13 @@
 //! Target player loses X life and you gain X life, where X is the greatest power among creatures
 //! you control.
 // End of the generated card header.
-// Provisional (unread 6fde478a4e8e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0489d12749ae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EssenceHarvest
     .abilities(&[Ability::spell()
         .where_x()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::player())
         .effect(&sequence(&[
             Effect::LoseLife {
@@ -36,4 +35,5 @@ pub static CARD: CardDef = Printed::EssenceHarvest
                 ),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

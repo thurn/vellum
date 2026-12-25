@@ -6,7 +6,7 @@
 //! • You draw a card and you lose 1 life.
 //! • This creature deals 2 damage to any target and you gain 2 life.
 // End of the generated card header.
-// Provisional (unread fa04bd6c06c9, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f0dfa537e657, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -18,13 +18,14 @@ const TRIGGER_0: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::DreadPresence
-    .abilities(&[Ability::triggered(&TRIGGER_0)
-        .choosing(&Modal::choose_one(&[
+    .abilities(&[
+        Ability::triggered(&TRIGGER_0).choosing(&Modal::choose_one(&[
             Mode::new(&sequence(&[draw(you(), 1), lose_life(you(), 1)]), &[]),
             Mode::new(
                 &sequence(&[deal_damage_to_any_target(2), gain_life(you(), 2)]),
                 &[TargetSpec::any_target()],
             ),
-        ]))
-        .joined(&[vellum_card::Join::And, vellum_card::Join::Stop])])
+        ])),
+    ])
+    .wordings(&[Wording::of(0).joined(&[Join::And, Join::Stop])])
     .card();

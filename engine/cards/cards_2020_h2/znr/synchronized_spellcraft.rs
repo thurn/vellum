@@ -6,14 +6,13 @@
 //! controller, where X is the number of creatures in your party. (Your party consists of up to one
 //! each of Cleric, Rogue, Warrior, and Wizard.)
 // End of the generated card header.
-// Provisional (unread 168400cefb9c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c573f6b81d46, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SynchronizedSpellcraft
     .abilities(&[Ability::spell()
         .where_x()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::DealDamage {
@@ -25,4 +24,5 @@ pub static CARD: CardDef = Printed::SynchronizedSpellcraft
                 amount: Amount::Party(Players::You),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

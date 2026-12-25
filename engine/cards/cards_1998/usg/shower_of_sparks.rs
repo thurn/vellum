@@ -5,14 +5,13 @@
 //! Shower of Sparks deals 1 damage to target creature and 1 damage to target player or
 //! planeswalker.
 // End of the generated card header.
-// Provisional (unread beab131811b7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e790212e671e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::ShowerOfSparks
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And])
         .targeting(&[
             TargetSpec::creature(),
             TargetSpec::one(
@@ -30,4 +29,5 @@ pub static CARD: CardDef = Printed::ShowerOfSparks
                 amount: Amount::Fixed(1),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

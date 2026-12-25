@@ -14,6 +14,18 @@ use crate::{ChosenKind, Condition, Keywords, Modification, Objects, Players};
 /// "enters with counters", "This creature enters tapped with a stun counter on it."
 /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
 pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    // The wording recorded for the first of the two is that of the whole paragraph.
+    let recorded = ctx.face.and_then(|face| face.wording_of(before));
+    let wording = std::mem::replace(&mut ctx.wording, recorded);
+    let written = std::mem::take(&mut ctx.joins_written);
+    let named = ctx.named_objects.take();
+    let text = as_one(ctx, before, ability).map(|text| ctx.reworded(text));
+    ctx.named_objects.replace(named);
+    (ctx.wording, ctx.joins_written) = (wording, written);
+    text
+}
+
+fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
     if prohibitions_join(before, ability) {
         return ctx.joined_prohibitions(before, ability);
     }

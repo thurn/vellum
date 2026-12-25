@@ -7,7 +7,7 @@
 //! counter would become untapped, remove one from it instead.)
 //! Draw a card.
 // End of the generated card header.
-// Provisional (unread 5ea73801c1a4, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 98cd4b00f0fa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -23,7 +23,6 @@ pub static CARD: CardDef = Printed::RimeChill
         ))
         .on_the_stack(),
         Ability::spell()
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::Stop])
             .target(&TargetSpec::up_to(
                 2,
                 TargetKind::Permanent,
@@ -35,5 +34,6 @@ pub static CARD: CardDef = Printed::RimeChill
                 draw(you(), 1),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop, Join::Stop])])
     .flavor_words(&[FlavorWord::new(0, "Vivid")])
     .card();

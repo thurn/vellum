@@ -16,8 +16,6 @@ pub static CARD: CardDef = Printed::BarbedServitor
     .abilities(&[
         when_enters(&Effect::Keyword(&KeywordEffect::Suspect(this()))),
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-            .says_you()
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)])),
         Ability::triggered(&Trigger::IS_DEALT_DAMAGE)
             .target(&TargetSpec::opponent())
@@ -26,4 +24,5 @@ pub static CARD: CardDef = Printed::BarbedServitor
                 amount: Amount::Carried,
             }),
     ])
+    .wordings(&[Wording::of(1).says_you().joined(&[Join::And])])
     .card();

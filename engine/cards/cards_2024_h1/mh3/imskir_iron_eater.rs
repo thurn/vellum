@@ -18,8 +18,6 @@ pub static CARD: CardDef = Printed::ImskirIronEater
         Ability::affinity(&AFFINITY_FOR_ARTIFACTS),
         Ability::triggered(&Trigger::ENTERS)
             .where_x()
-            .says_you()
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[
                 Effect::Draw {
                     player: you(),
@@ -52,4 +50,5 @@ pub static CARD: CardDef = Printed::ImskirIronEater
             amount: Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
         }),
     ])
+    .wordings(&[Wording::of(1).says_you().joined(&[Join::And])])
     .card();

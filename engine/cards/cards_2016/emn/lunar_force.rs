@@ -4,17 +4,15 @@
 //!
 //! When an opponent casts a spell, sacrifice this enchantment and counter that spell.
 // End of the generated card header.
-// Provisional (unread f2da89c38aa5, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1bf0a2fd8cc5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LunarForce
     .abilities(&[
-        Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Any))
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                sacrifice(this()),
-                counter(Objects::TriggeredOn),
-            ])),
+        Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Any)).effect(&sequence(
+            &[sacrifice(this()), counter(Objects::TriggeredOn)],
+        )),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

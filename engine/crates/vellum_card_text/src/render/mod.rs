@@ -76,6 +76,7 @@ mod mana_changes;
 mod mobilize;
 mod modify;
 mod moves;
+mod named;
 mod one_color;
 mod opening;
 mod paid;
@@ -116,6 +117,8 @@ mod tests;
 pub use abilities::render_gift;
 pub use arrival::{render_counters, render_created_tokens};
 pub use attack_keywords::trigger_keyword_label;
+#[cfg(test)]
+use card::render_worded;
 pub use card::{
     render, render_ability, render_ability_of, render_ability_of_read, render_ability_read,
     render_activation_of, render_anchor, render_cast_choice, render_casting_option,
@@ -182,13 +185,20 @@ struct Ctx {
     /// other than you is not said again: "each player shuffles ..., then draws seven
     /// cards".
     continued: bool,
-    /// The ability whose recorded wording ([`Ability::joined`]) the text follows, and how
-    /// many of its joins have been written.
-    wording: Option<crate::Ability>,
     /// How the ability words an instruction that replaces the one before it, until that
     /// instruction is written ([`crate::WordPlace::Instead`]).
     instead: Option<crate::WordPlace>,
+    /// The recorded wording ([`Face::wordings`]) of the ability being written, and how many
+    /// of its joins have been written.
+    wording: Option<crate::Wording>,
+    /// The ability being written, for the marks of older card files ([`Ability::joined`]).
+    marked: Option<crate::Ability>,
+    /// The wording of the next ability written, when it is a changed copy of the face's own,
+    /// which the face cannot find by its place.
+    recorded: Option<crate::Wording>,
     joins_written: usize,
+    /// What the marks in the text being written name ([`Ctx::naming`]).
+    named_objects: std::cell::RefCell<Vec<named::NamedObject>>,
     /// The players an [`crate::Effect::ForEachPlayer`] names, when its clauses say them as
     /// their subject: "each player shuffles", not "that player shuffles".
     group: Option<Players>,
@@ -468,7 +478,10 @@ impl Ctx {
             continued: false,
             wording: None,
             instead: None,
+            marked: None,
+            recorded: None,
             joins_written: 0,
+            named_objects: std::cell::RefCell::default(),
             group: None,
             plural: false,
             those_yours: false,

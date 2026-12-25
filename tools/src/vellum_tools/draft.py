@@ -48,7 +48,7 @@ from .draft_wording import SENTENCE
 from .draft_wording import clauses as clauses
 from .draft_wording import lines_saying as lines_saying
 from .draft_wording import worded as worded
-from .draft_wording import worded_apart
+from .draft_wording import wordings, worded_apart
 
 Json = card_store.Json
 Ability = phase_draft.Ability
@@ -343,7 +343,7 @@ def face_expression(
         listed = [*listed, "Ability::flanking()"]
     if listed:
         lines = "\n".join(f"    {ability}," for ability in listed)
-        expression += f".abilities(&[\n{lines}\n])"
+        expression += f".abilities(&[\n{lines}\n])" + wordings(abilities)
     if flavored := b15_instead.face_words(abilities):
         expression += f".flavor_words(&[{', '.join(flavored)}])"
     for method, parts in (
@@ -424,6 +424,10 @@ def compose_face(
     name: str = str(record["name"])
     context: render_diff.Context = render_diff.context_of(
         name, [f.name for f in faces], oracle.spell
+    )
+    # A legendary card's short name, "Riku" of "Riku of Many Paths", is its name too.
+    wording = render_diff.context_of(
+        name, [f.name for f in faces], oracle.spell, legendary=oracle.legendary
     )
     face = cast(list[Json], record["faces"])[index]
     types, _, subtypes = str(face.get("type_line", "")).partition(" — ")
@@ -542,7 +546,9 @@ def compose_face(
             abilities = [ability, *candidate.following]
             if not candidate.keyword:
                 lines = lines_saying(text[index : index + size], oracle.text, context)
-                abilities = worded_apart(abilities, lines)
+                abilities = worded_apart(abilities, lines, wording)
+                if audited and audited[-1][0] is ability:
+                    audited[-1] = (abilities[0], *audited[-1][1:])
             covered.extend(abilities)
             # A keyword, or a rule about the spell itself, is no part of the spell body.
             if (
@@ -605,7 +611,8 @@ def compose_face(
                 flavor_word=body[0].flavor_word,
                 later_word=later,
             )
-            spell = worded(spell, lines_saying(spell_clauses, oracle.text, context))
+            lines = lines_saying(spell_clauses, oracle.text, context)
+            spell = worded(spell, lines, wording)
             # The merged ability is audited only when one audited card says every clause
             # of the spell.
             whole = (

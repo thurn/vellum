@@ -1,0 +1,78 @@
+//! The text of one ability, on its own or as its face words it.
+
+use super::super::Ctx;
+use crate::ability::Ability;
+use crate::definition::{CardDef, FaceIx};
+use crate::words::Words;
+
+/// One ability's rules text, for an ability with no card to read: it refers to itself as
+/// "this spell" or "this permanent", and what it names by its place on a face (a delayed
+/// or granted ability) renders as a marked placeholder.
+pub fn render_ability(ability: &Ability) -> String {
+    render_ability_read(ability, &Words::NONE)
+}
+
+/// [`render_ability`] with its color words and subtypes read through `words`.
+pub fn render_ability_read(ability: &Ability, words: &Words) -> String {
+    let mut ctx = Ctx::bare(ability.kind());
+    ctx.words = *words;
+    ctx.paragraph(ability)
+}
+
+/// [`render_ability`] as a face that records `wording` for it says it, for a test.
+#[cfg(test)]
+pub(in crate::render) fn render_worded(ability: &Ability, wording: crate::Wording) -> String {
+    let mut ctx = Ctx::bare(ability.kind());
+    ctx.recorded = Some(wording);
+    ctx.paragraph(ability)
+}
+
+/// An ability that `face` of `def` grants, as the object that has it reads. "This creature" in it
+/// is that object, so only a name in it is the granting card's (see CR 201.5a).
+pub fn render_granted_ability(
+    def: &CardDef,
+    face: FaceIx,
+    ability: &Ability,
+    words: &Words,
+) -> String {
+    let mut ctx = Ctx::bare(ability.kind());
+    def.face_name(face).clone_into(&mut ctx.name);
+    ctx.words = *words;
+    ctx.recorded = def.face(face).wording_of(ability);
+    ctx.paragraph(ability)
+}
+
+/// One ability of a face of `def` as its rules text, the way [`render_face`] writes it.
+pub fn render_ability_of(def: &CardDef, face: FaceIx, ability: &Ability) -> String {
+    render_ability_of_read(def, face, ability, &Words::NONE)
+}
+
+/// [`render_ability_of`] with its color words and subtypes read through `words` ([CR 612.1]).
+///
+/// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
+pub fn render_ability_of_read(
+    def: &CardDef,
+    face: FaceIx,
+    ability: &Ability,
+    words: &Words,
+) -> String {
+    let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
+    ctx.words = *words;
+    ctx.of_card(def);
+    ctx.paragraph(ability)
+}
+
+/// An ability as printed on its face, with the mana a particular activation costs.
+pub fn render_activation_of(
+    def: &CardDef,
+    face: FaceIx,
+    ability: &Ability,
+    words: &Words,
+    mana: crate::ManaCost,
+) -> String {
+    let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
+    ctx.words = *words;
+    ctx.of_card(def);
+    ctx.recorded = def.face(face).wording_of(ability);
+    ctx.paragraph(&ability.with_mana_cost(mana))
+}

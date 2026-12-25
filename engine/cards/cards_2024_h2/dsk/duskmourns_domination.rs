@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::DuskmournsDomination
                 Modification::LoseAllAbilities,
                 Modification::ModifyPt(-3, 0),
             ],
-        })
-        .joined(&[vellum_card::Join::And]),
+        }),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::And])])
     .card();

@@ -6,15 +6,13 @@
 //! At the beginning of your upkeep, if you control four or more Demons with different names, you
 //! win the game.
 // End of the generated card header.
-// Provisional (unread f845750f098b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ec4a4738d9aa, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LilianasContract
     .abilities(&[
-        when_enters(&sequence(&[draw(you(), 4), lose_life(you(), 4)]))
-            .says_you()
-            .joined(&[vellum_card::Join::And]),
+        when_enters(&sequence(&[draw(you(), 4), lose_life(you(), 4)])),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
             .only_if(&Condition::Compare(
                 Amount::Distinct(
@@ -29,4 +27,5 @@ pub static CARD: CardDef = Printed::LilianasContract
             ))
             .effect(&win_game(you())),
     ])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::And])])
     .card();

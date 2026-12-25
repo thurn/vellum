@@ -22,11 +22,11 @@ pub static CARD: CardDef =
                         .batched()
                 },
             )
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[
                 create_tokens(you(), &DETECTIVE, 1),
                 investigate(),
             ])),
         ])
+        .wordings(&[Wording::of(0).joined(&[Join::Then])])
         .card()
         .creating(&[&DETECTIVE, &crate::tokens::CLUE]);

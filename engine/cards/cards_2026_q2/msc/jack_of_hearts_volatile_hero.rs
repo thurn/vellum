@@ -8,7 +8,7 @@
 //! of Hearts. (Activate each power-up ability only once. Reduce the cost by his mana cost if he
 //! entered this turn.)
 // End of the generated card header.
-// Provisional (unread 3cbb3d33d061, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 102065aac834, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -21,7 +21,6 @@ pub static CARD: CardDef = Printed::JackOfHeartsVolatileHero
         }),
         Ability::activated(Cost::mana(mana("{4}{R}{R}")))
             .power_up()
-            .joined(&[vellum_card::Join::Then, vellum_card::Join::Stop])
             .effect(&sequence(&[
                 Effect::Discard {
                     player: you(),
@@ -31,4 +30,5 @@ pub static CARD: CardDef = Printed::JackOfHeartsVolatileHero
                 add_counters(this(), CounterKind::PlusOne, 2),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then, Join::Stop])])
     .card();

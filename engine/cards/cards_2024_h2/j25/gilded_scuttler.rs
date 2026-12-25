@@ -6,7 +6,7 @@
 //! When this creature enters, tap target creature an opponent controls and put a stun counter on
 //! it. (If a permanent with a stun counter would become untapped, remove one from it instead.)
 // End of the generated card header.
-// Provisional (unread a20ce065cd63, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ec656961eb3f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,6 @@ pub static CARD: CardDef = Printed::GildedScuttler
             when: When::AsUsual,
         }),
         Ability::triggered(&Trigger::ENTERS)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
                 Filter::All(&[
@@ -31,4 +30,5 @@ pub static CARD: CardDef = Printed::GildedScuttler
                 add_counters(target(), CounterKind::Stun, 1),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

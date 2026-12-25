@@ -7,7 +7,7 @@
 //! Whenever you draw a card, Niv-Mizzet deals 1 damage to any target.
 //! Whenever a player casts an instant or sorcery spell, you draw a card.
 // End of the generated card header.
-// Provisional (unread bc26c594ab0d, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b01bb056bf3a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::NivMizzetParun
             .target(&TargetSpec::any_target())
             .effect(&deal_damage_to_any_target(1)),
         Ability::triggered(&Trigger::casts(each_player(), instant_or_sorcery()))
-            .says_you()
             .effect(&draw(you(), 1)),
     ])
+    .wordings(&[Wording::of(2).says_you()])
     .card();

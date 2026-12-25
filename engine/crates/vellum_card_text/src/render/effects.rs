@@ -148,13 +148,14 @@ impl Ctx {
                                 | crate::TriggerEvent::IsDealtDamageAtLeast(_)
                         )
                     }) {
-                    "it".to_owned()
+                    self.naming(from, "it".to_owned())
                 } else {
                     self.objects(from)
                 };
                 let verb = if plural { "each deal" } else { "deals" };
                 let damage = if amount == Amount::Power(from) {
                     let whose = if plural { "their" } else { "its" };
+                    let whose = self.naming(from, whose.to_owned());
                     format!("damage equal to {whose} power")
                 } else {
                     self.quantity(amount, "damage")
@@ -326,7 +327,7 @@ impl Ctx {
                 // named the card in its trigger, so the effect says "it" (Dread: "When Dread
                 // is put into a graveyard from anywhere, shuffle it into its owner's library").
                 let card = if cards == Objects::This && self.in_graveyard {
-                    "it".to_owned()
+                    self.naming(cards, "it".to_owned())
                 } else {
                     self.objects(cards)
                 };
