@@ -5,13 +5,13 @@
 //! each copy replaces only its own move, an exile is no move to a graveyard, and a token copy
 //! ceases to exist in the library as any token would.
 
-use vellum_card::effect::build::{create_copy, target, you};
-use vellum_card::{Regeneration, Replacement, SpecIx, Subject, TriggerEvent};
+use vellum_card::effect::build::{create_copy, shuffle_into, target, you};
+use vellum_card::{Players, Regeneration, Replacement, SpecIx, Subject, TriggerEvent};
 
 use super::LAND;
 use super::cast::{Game, cast, object_index};
 use crate::facade::card::{
-    Ability, CardDef, Effect, Face, Keywords, Objects, TargetKind, TargetSpec, Trigger, Types,
+    Ability, CardDef, Cost, Effect, Face, Keywords, Objects, TargetKind, TargetSpec, Trigger, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
@@ -101,8 +101,40 @@ static FRACTURE: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// A free instant: "Target creature's owner shuffles it into their library."
+static TIDE: CardDef = vellum_card::definition::card(
+    "Test Tide",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .targeting(ANY_CREATURE)
+            .effect(&shuffle_into(
+                Players::OwnerOf(Objects::Target(SpecIx::new(0))),
+                Objects::Target(SpecIx::new(0)),
+            ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+const BOTH: Objects = Objects::And(&Objects::This, &Objects::Target(SpecIx::new(0)));
+/// A creature: "Shuffle this creature and target creature into their owners' libraries."
+static EDDY: CardDef = vellum_card::definition::card(
+    "Test Eddy",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::activated(Cost::NONE)
+            .targeting(ANY_CREATURE)
+            .effect(&shuffle_into(Players::OwnerOf(BOTH), BOTH))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &COLOSSUS, &MOURNER, &REST, &COUNTER, &SLAY, &FRACTURE,
+    &LAND, &COLOSSUS, &MOURNER, &REST, &COUNTER, &SLAY, &FRACTURE, &TIDE, &EDDY,
 ]);
 
 const DECK: &Decklist = &[
@@ -113,6 +145,8 @@ const DECK: &Decklist = &[
     (1, COUNTER.name),
     (1, SLAY.name),
     (1, FRACTURE.name),
+    (1, TIDE.name),
+    (1, EDDY.name),
 ];
 
 fn game() -> Game {
@@ -212,6 +246,51 @@ fn countered_it_is_shuffled_into_its_owners_library() {
     assert_eq!(g.s.object(colossus).zone(), Zone::Library);
     assert_eq!(g.s.library(g.me).len(), library + 1);
     assert_eq!(g.s.graveyard(g.me), &[counter]);
+}
+
+/// "Its owner" is read from the card before it moves, when it becomes a new object
+/// (CR 400.7), so the library is still shuffled.
+#[test]
+fn a_shuffle_whose_player_is_read_from_the_shuffled_card_still_shuffles() {
+    let mut g = game();
+    let colossus = g.give(g.them, COLOSSUS.name, Zone::Battlefield);
+    let tide = g.give(g.me, TIDE.name, Zone::Hand);
+    g.main(g.me);
+    g.pick(cast(tide));
+    g.pass_both();
+    assert_eq!(g.s.object(colossus).zone(), Zone::Library);
+    let (shuffled, _) = shuffled_and_revealed(&mut g);
+    assert_eq!(shuffled, vec![g.them]);
+}
+
+/// CR 701.24c: the library of an object that has left before the shuffle is still shuffled.
+#[test]
+fn a_source_that_left_still_has_its_owners_library_shuffled() {
+    let mut g = game();
+    let eddy = g.give(g.me, EDDY.name, Zone::Battlefield);
+    let colossus = g.give(g.them, COLOSSUS.name, Zone::Battlefield);
+    let fodder = g.give(g.me, SLAY.name, Zone::Hand);
+    g.main(g.me);
+    g.pick(Opt::Activate {
+        slot: eddy,
+        ability: crate::facade::card::ObjectAbility::own(0),
+    });
+    let target = (0..g.current().len() as u16)
+        .map(Choice)
+        .find(|&c| g.current().candidates.option(c) == Some(Opt::Object(colossus)));
+    if let Some(target) = target {
+        g.choose(target);
+    }
+    g.pick(cast(fodder));
+    let dies = (0..g.current().len() as u16)
+        .map(Choice)
+        .find(|&c| g.current().candidates.option(c) == Some(Opt::Object(eddy)));
+    g.choose(dies.expect("the creature can be destroyed"));
+    g.pass_both();
+    g.pass_both();
+    assert_eq!(g.s.object(colossus).zone(), Zone::Library);
+    let (shuffled, _) = shuffled_and_revealed(&mut g);
+    assert_eq!(shuffled, vec![g.me, g.them]);
 }
 
 #[test]

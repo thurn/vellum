@@ -99,6 +99,16 @@ impl Ctx {
             }
         };
         match trigger.event {
+            // Who turned it, rather than whose it is: "whenever you turn a permanent face up".
+            TriggerEvent::TurnedFaceUp if trigger.whose != Players::EachPlayer => {
+                let Subject::A(filter) = trigger.subject else {
+                    return String::new();
+                };
+                let noun = self
+                    .noun(filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                format!("whenever {} {noun} face up", player_verb("turn"))
+            }
             TriggerEvent::AbilityTriggers {
                 cause: crate::Cause::Attacking,
             } => {

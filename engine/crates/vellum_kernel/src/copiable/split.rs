@@ -89,7 +89,7 @@ impl<L: Layout> Copiable<L> {
             let changes = addition.changes(t);
             if changes
                 .iter()
-                .any(|change| matches!(change, CopyChange::Colors(_)))
+                .any(|change| matches!(change, CopyChange::Colors(_) | CopyChange::AddColors(_)))
             {
                 keywords = keywords.minus(Keywords::DEVOID);
             }

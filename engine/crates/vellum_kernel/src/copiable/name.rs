@@ -50,6 +50,7 @@ impl<L: Layout> Copiable<L> {
                 CopyChange::Name(set) => Some(set),
                 CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
+                | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::WithoutSupertypes(_)

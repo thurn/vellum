@@ -63,6 +63,29 @@ impl<C: CardId> Addition<C> {
         }
     }
 
+    /// The exception at `except` that the face `face` of the card at `card` lists, as an
+    /// ability of that face names it. A Room with both doors unlocked or neither lists the
+    /// exceptions of the half that has them (see [CR 709.5]), so the addition is that half's.
+    ///
+    /// # Panics
+    ///
+    /// As [`Addition::new`] does.
+    ///
+    /// [CR 709.5]: https://yawgatog.com/resources/magic-rules/#R7095
+    #[must_use]
+    pub fn listed(t: &GameTable, card: C, face: FaceIx, except: ExceptIx) -> Addition<C> {
+        let face = if face == FaceIx::FUSED || face == FaceIx::LOCKED {
+            if t.def(card).face(FaceIx::FRONT).excepts.is_empty() {
+                FaceIx::BACK
+            } else {
+                FaceIx::FRONT
+            }
+        } else {
+            face
+        };
+        Addition::new(card, face, except)
+    }
+
     /// Every ability of the face `face` of the card at `card`: what a card under a merged
     /// permanent adds to its values (see [CR 702.140e]): "A mutated permanent has all abilities of
     /// each card and token that represents it." It changes nothing else, so

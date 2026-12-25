@@ -352,6 +352,8 @@ pub enum Event<L: Layout = Small> {
     /// happen, before anything that triggers on it.
     TurnedFaceUp {
         object: ObjectRef<L>,
+        /// Who turned it: the player of the special action or of the effect.
+        by: Seat,
     },
     /// A permanent became a Class level (see CR 717.2a).
     ClassLevel {

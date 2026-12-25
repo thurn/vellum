@@ -3464,5 +3464,11 @@
     "card": "Ezrim, Agency Chief",
     "scenario": "generated 15: sacrifice exact targeted fodder for ability 1 on the battlefield",
     "gap": "The script's activation of the sacrifice ability puts nothing on Forge's stack, so the following Resolve finds it empty."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Say Its Name",
+    "scenario": "Say Its Name finds Altanak in the hand",
+    "gap": "XMage does not ask which zones to search as one numbered choice, so the script's answer to Vellum's zone question does not drive it and Altanak stays in the hand. Forge plays the scenario."
   }
 ]

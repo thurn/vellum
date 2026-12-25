@@ -758,7 +758,8 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     if let Some(ix) = except {
         // Its color words read through the text changes of the spell or ability (see CR 612.1).
         let words = run.state().entry_words(entry);
-        let addition = Addition::new(source, entry.face(), ix);
+        let face = entry.face();
+        let addition = Addition::listed(run.game().table, source, face, ix);
         values = values.with_addition_read(addition, run.game().table, &words)?;
     }
     let mut copies = run.permanents(objects);

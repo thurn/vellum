@@ -147,7 +147,7 @@ fn relayout_additions<L: Layout, M: Layout>(additions: L::Additions) -> M::Addit
 fn read_colors<C: CardId>(addition: Addition<C>, t: &GameTable, words: &Words) -> Option<Colors> {
     let mut read = None;
     for change in addition.changes(t) {
-        if let CopyChange::Colors(set) = *change {
+        if let CopyChange::Colors(set) | CopyChange::AddColors(set) = *change {
             let colors = set.read(words);
             if colors != set.read(&Words::NONE) {
                 read = Some(colors);
@@ -318,6 +318,7 @@ impl<L: Layout> Copiable<L> {
                 last
             }
             CopyChange::Colors(_) => last && self.read.at(place) == read,
+            CopyChange::AddColors(_) => self.read.at(place) == read,
         })
     }
 
@@ -422,6 +423,7 @@ impl<L: Layout> Copiable<L> {
                         CopyChange::Has(grant) => Some((addition.card(), addition.face(), grant)),
                         CopyChange::PowerToughness(..)
                         | CopyChange::Colors(_)
+                        | CopyChange::AddColors(_)
                         | CopyChange::WithoutSupertypes(_)
                         | CopyChange::WithSupertypes(_)
                         | CopyChange::CreatureType(_)
@@ -665,6 +667,7 @@ impl<L: Layout> Copiable<L> {
             .fold(None, |pt, (place, change)| match *change {
                 CopyChange::PowerToughness(power, toughness) => Some((place, (power, toughness))),
                 CopyChange::Colors(_)
+                | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::CreatureType(_)

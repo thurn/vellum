@@ -4,6 +4,7 @@
 
 use vellum_card::{Objects, Players};
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -37,7 +38,8 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
 ) -> Result<Outcome<L>, Full> {
-    let shuffled = shuffle_for_players(run, players)?;
+    let who = run.scene().players(players);
+    let shuffled = shuffle_for_players(run, who)?;
     Outcome::of(Bitboard::EMPTY, shuffled)
 }
 
@@ -66,18 +68,26 @@ pub(crate) fn into_instruction<L: Layout>(
     let cards = run.elsewhere_than(cards, Zone::Library);
     // A card that leaves a shared graveyard is taken by the player who shuffles it in, or by
     // the controller of the spell or ability when several players do.
-    let taker = (run.scene().players(players).sole()).unwrap_or_else(|| run.taker());
+    // The players are read once, before the cards move: "its owner" of the card being shuffled
+    // in can't be read after it has moved (see CR 400.7): "An object that moves from one zone to
+    // another becomes a new object with no memory of, or relation to, its previous existence."
+    let who = if let Players::OwnerOf(objects) = players {
+        run.scene().owners_to_shuffle(objects)
+    } else {
+        run.scene().players(players)
+    };
+    let taker = (who.sole()).unwrap_or_else(|| run.taker());
     zones::move_all_by(run.game(), taker, cards, Zone::Library, Reason::Effect)?;
-    shuffle_for_players(run, players)?;
+    shuffle_for_players(run, who)?;
     Ok(run.now_in(cards, Zone::Library))
 }
 
 #[inline]
-fn shuffle_for_players<L: Layout>(run: &mut Run<'_, '_, L>, players: Players) -> Result<u32, Full> {
+fn shuffle_for_players<L: Layout>(run: &mut Run<'_, '_, L>, who: PlayerSet) -> Result<u32, Full> {
     let libraries = run.state().zone_owners(Zone::Library).count();
     let libraries = usize::try_from(libraries).unwrap_or(usize::MAX);
     let mut shuffled = 0;
-    for player in run.in_turn_order(players).take(libraries) {
+    for player in run.state().players_in_turn_order(who).take(libraries) {
         shuffle(run.game(), player)?;
         shuffled += 1;
     }

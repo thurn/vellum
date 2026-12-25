@@ -841,6 +841,11 @@ vellum_card::bit_kinds! {
         /// A card's cost collects evidence ([`vellum_card::CostPart::evidence`]), so views count
         /// its player's graveyard.
         CollectsEvidence = 206,
+        /// An ability asks whether its own source is tapped (`vellum_card`'s `Filter::Tapped` of
+        /// `Objects::This`), as Rip, Spawn Hunter's does, so a tapped permanent that an ability
+        /// waiting or on the stack has as its source keeps its last-known information as it
+        /// leaves the battlefield.
+        ReadsTappedSource = 207,
     }
     numbers below Capabilities::BITS;
 }

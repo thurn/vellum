@@ -258,6 +258,29 @@ was not found and fixed in the same session. Newest first.
   `the_sequence_reference_sacrifices_each_token_of_a_stack` in
   `engine/crates/vellum_rules_tests/tests/all/sacrifice_mana.rs`.
 
+- **A shuffle whose player was read from a shuffled card never happened.** Stay
+  Hidden, Stay Silent's "Shuffle enchanted creature into its owner's library"
+  moved the creature and shuffled nothing, so manifest dread then offered the
+  very creature from the top of the library. The players were read after the
+  cards had moved and become new objects, with the Aura attached to nothing.
+  `into_instruction` now reads them once, before the move. Guard:
+  `a_shuffle_whose_player_is_read_from_the_shuffled_card_still_shuffles`. An
+  object that had already left, such as a source destroyed in response, lost its
+  owner's shuffle the same way (CR 701.24c). Guard:
+  `a_source_that_left_still_has_its_owners_library_shuffled`.
+
+- **"If this creature is untapped" was false once the creature had left.** Nim
+  Abomination destroyed in response to its end step trigger cost its controller
+  no life. A condition on whether the source is tapped now reads the last-known
+  information of a source that has left. Guard: the two Nim Abomination
+  scenarios in `engine/crates/vellum_cards/src/library/duskmourn_clauses.rs`.
+
+- **A copy exception listed on one half of a Room panicked.** With both doors
+  unlocked, an ability of the half that lists an exception named the combined
+  face, which lists it under no half ("an addition of a face neither front nor
+  back"). `Addition::listed` resolves it to the half. Guard: the Mirror Room
+  scenario in the same file, and every copy effect makes its addition with it.
+
 - **The game froze when a spell with X targets could be cast beside a card whose
   price reads targets.** With Malicious Advice ("Tap X target artifacts,
   creatures, and/or lands") in hand and Luminous Rebuke ("This spell costs {3}

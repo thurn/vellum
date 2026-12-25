@@ -9,10 +9,10 @@ use crate::memos::ObjectMarks;
 use crate::object::ObjectRef;
 use crate::state::{State, Zone};
 
-/// Whether the permanent of a [`LastKnown`] row was attacking, had attacked, was modified or was
-/// suspected, in the byte a `bool` of whether it was attacking took: a row that says only that
-/// hashes as it did with the `bool`. The high four bits hold the zone it was cast from, as one
-/// more than [`Zone::index`], or 0 for a permanent that remembers none.
+/// Whether the permanent of a [`LastKnown`] row was attacking, had attacked, was modified, was
+/// suspected or was tapped, in the byte a `bool` of whether it was attacking took: a row that
+/// says only that it is attacking hashes as it did with the `bool`. The high three bits hold the zone
+/// it was cast from ([`Standing::zone_code`]), or 0 for a permanent that remembers none.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Standing(u8);
 
@@ -29,6 +29,8 @@ impl Standing {
     pub const ATTACKED_THIS_COMBAT: Standing = Standing(1 << 2);
     /// It was suspected (see CR 701.60b): "Suspected is a designation a permanent can have."
     pub const SUSPECTED: Standing = Standing(1 << 3);
+    /// It was tapped (see CR 608.2h: "the effect uses the object's last known information").
+    pub const TAPPED: Standing = Standing(1 << 4);
 
     /// `flag` if `on`, else none.
     #[inline]
@@ -45,7 +47,20 @@ impl Standing {
     }
 
     /// The first of the bits that hold the zone it was cast from.
-    const ZONE_SHIFT: u32 = 4;
+    const ZONE_SHIFT: u32 = 5;
+
+    /// The number that the three bits keep for a zone a spell can be cast from, and 0 for any
+    /// other.
+    const fn zone_code(zone: Zone) -> u8 {
+        match zone {
+            Zone::Library => 1,
+            Zone::Hand => 2,
+            Zone::Graveyard => 3,
+            Zone::Exile => 4,
+            Zone::Command => 5,
+            Zone::Battlefield | Zone::Stack | Zone::Nowhere | Zone::Merged => 0,
+        }
+    }
 
     /// The same, for a permanent whose spell was cast from `zone` ([`State::cast_from`]).
     #[inline]
@@ -53,7 +68,7 @@ impl Standing {
     pub const fn cast_from(self, zone: Option<Zone>) -> Standing {
         let low = self.0 & ((1 << Standing::ZONE_SHIFT) - 1);
         match zone {
-            Some(zone) => Standing(low | (zone as u8 + 1) << Standing::ZONE_SHIFT),
+            Some(zone) => Standing(low | Standing::zone_code(zone) << Standing::ZONE_SHIFT),
             None => Standing(low),
         }
     }
@@ -77,13 +92,20 @@ impl<L: Layout> LastKnown<L> {
     /// cast from the hand of a player who then lost control of the spell.
     #[inline]
     pub fn was_cast_from(&self, zone: Zone) -> bool {
-        self.standing.0 >> Standing::ZONE_SHIFT == zone as u8 + 1
+        let code = Standing::zone_code(zone);
+        code != 0 && self.standing.0 >> Standing::ZONE_SHIFT == code
     }
 
     /// Whether it was suspected as it left (see CR 701.60b).
     #[inline]
     pub fn was_suspected(&self) -> bool {
         self.standing.0 & Standing::SUSPECTED.0 != 0
+    }
+
+    /// Whether it was tapped as it left.
+    #[inline]
+    pub fn was_tapped(&self) -> bool {
+        self.standing.0 & Standing::TAPPED.0 != 0
     }
 
     /// Whether it was modified as it left. Kept only of what a cost sacrificed, in a game
@@ -104,15 +126,17 @@ impl<L: Layout> State<L> {
     }
 
     /// What the row of the permanent in `slot` keeps of its standing as it leaves: whether it is
-    /// attacking, attacked this combat and is suspected, and the zone it was cast from.
+    /// attacking, attacked this combat, is suspected and is tapped, and the zone it was cast from.
     #[inline]
     pub(super) fn standing(&self, slot: L::Slot) -> Standing {
         let marks = self.marks(slot);
         let attacked = marks.contains(ObjectMarks::ATTACKED_THIS_COMBAT);
         let suspected = marks.contains(ObjectMarks::SUSPECTED);
+        let tapped = self.object(slot).is_tapped();
         Standing::when(self.object(slot).is_attacking(), Standing::ATTACKING)
             .union(Standing::when(attacked, Standing::ATTACKED_THIS_COMBAT))
             .union(Standing::when(suspected, Standing::SUSPECTED))
+            .union(Standing::when(tapped, Standing::TAPPED))
             .cast_from(self.known_cast_from(slot))
     }
 

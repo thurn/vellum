@@ -182,6 +182,18 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(vellum_kernel::state::LastKnown::attacked_this_combat);
                 attacked == (filter == Filter::AttackedThisCombat)
             }
+            // "If this creature is tapped", of a source that has left: whether it was tapped as
+            // it last existed, as Rip, Spawn Hunter's ruling says (see CR 608.2h): "if it's no
+            // longer in that zone ... the effect uses the object's last known information." A
+            // tapped permanent keeps a row as it leaves, so one with no row was untapped.
+            Condition::Is(
+                Objects::This,
+                filter @ (Filter::Tapped | Filter::Not(&Filter::Tapped)),
+            ) if self.source().is_none() => {
+                let row = (self.subject.of.source).and_then(|source| self.s.last_known(source));
+                row.is_some_and(vellum_kernel::state::LastKnown::was_tapped)
+                    == (filter == Filter::Tapped)
+            }
             // See CR 608.2h: "the effect uses the object’s last known information."
             Condition::Is(names, Filter::DealtDamageThisTurn) => {
                 let objects = self.objects(names);

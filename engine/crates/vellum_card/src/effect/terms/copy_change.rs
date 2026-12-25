@@ -16,6 +16,9 @@ pub enum CopyChange {
     ///
     /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
     Colors(ColorWords),
+    /// "Except it's [colors] in addition to its other colors" (CR 707.9b): the copy has these
+    /// colors as well as the original's. The Jolly Balloon Man.
+    AddColors(ColorWords),
     /// "Except it's a [subtype] in addition to its other types" (CR 707.9b).
     AddSubtype(Subtype),
     /// "Except it's an artifact in addition to its other types" ([CR 707.9b]): the copy has these

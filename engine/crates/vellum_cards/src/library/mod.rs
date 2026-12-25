@@ -66,6 +66,7 @@ pub mod designations;
 pub mod devotion;
 pub mod do_once;
 pub mod dungeons;
+pub mod duskmourn_clauses;
 pub mod either_payment;
 mod eldrazi_aggro;
 mod elsewhere;
@@ -421,6 +422,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     x_counters::BY_CARD,
     zone_triggers::BY_CARD,
     zones::BY_CARD,
+    duskmourn_clauses::BY_CARD,
 ];
 
 /// The scenarios by the card that has the effect, as a card's own are listed

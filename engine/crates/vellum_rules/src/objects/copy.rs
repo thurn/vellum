@@ -91,11 +91,12 @@ pub(crate) fn instruction<L: Layout>(
     let count = run.scene().amount(count)?;
     let chosen = run.scene().objects(spells);
     let abilities = run.scene().abilities(spells);
+    let table = run.game().table;
     let entry = &run.resolution().entry;
     // See CR 707.9b: the exception is one the ability's own face lists, and the copy takes it
     // after those of what it copies. Its color words read through the text changes of the
     // spell or ability making the copy (see CR 612.1), as they are now.
-    let addition = except.map(|ix| Addition::new(entry.card(), entry.face(), ix));
+    let addition = except.map(|ix| Addition::listed(table, entry.card(), entry.face(), ix));
     let words = run.state().entry_words(entry);
     let departed = departed_original(run, spells);
     let copies = Copies {

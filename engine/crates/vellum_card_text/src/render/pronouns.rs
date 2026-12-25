@@ -132,6 +132,9 @@ impl Ctx {
                     )
                     || matches!(trigger.subject, Subject::Another(_))
                         && trigger.event == TriggerEvent::Attacks
+                    // "Whenever you turn a permanent face up, put a +1/+1 counter on it."
+                    || trigger.event == TriggerEvent::TurnedFaceUp
+                        && trigger.whose != Players::EachPlayer
             })
     }
 

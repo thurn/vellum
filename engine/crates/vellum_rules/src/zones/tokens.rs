@@ -429,11 +429,11 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     // See CR 707.9b: "The final set of values for that characteristic becomes part of the
     // copiable values of the copy." The exception is one the ability's own face lists, and
     // the copy takes it after those of what it copies (see CR 707.9b).
+    let table = run.game().table;
     let entry = &run.resolution().entry;
-    let addition = except.map(|ix| Addition::new(entry.card(), entry.face(), ix));
+    let addition = except.map(|ix| Addition::listed(table, entry.card(), entry.face(), ix));
     // Its color words read through the text changes of the spell or ability (see CR 612.1).
     let words = run.state().entry_words(entry);
-    let table = run.game().table;
     let excepted = |what: Copiable<L>| match addition {
         Some(addition) => what.with_addition_read(addition, table, &words),
         None => Ok(what),

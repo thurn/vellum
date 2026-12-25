@@ -356,7 +356,7 @@ impl<L: Layout> Offer<L> {
         let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
         if let Some(except) = self.except {
             let (card, face) = self.own.record(t);
-            copy = copy.with_addition(Addition::new(card, face, except))?;
+            copy = copy.with_addition(Addition::listed(t, card, face, except))?;
         }
         Ok((copy, x))
     }

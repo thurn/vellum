@@ -92,6 +92,7 @@ pub enum MatchedEvent<L: Layout> {
     },
     TurnedFaceUp {
         object: ObjectRef<L>,
+        by: Seat,
     },
     /// `object` transformed ([`Event::Transformed`]). Matched as its own kind, and against
     /// the "enters or transforms into" abilities indexed under entries.
@@ -433,7 +434,7 @@ impl<L: Layout> Event<L> {
                 place,
             },
             &Event::Mutated { object, controller } => MatchedEvent::Mutated { object, controller },
-            &Event::TurnedFaceUp { object } => MatchedEvent::TurnedFaceUp { object },
+            &Event::TurnedFaceUp { object, by } => MatchedEvent::TurnedFaceUp { object, by },
             &Event::Transformed { object } => MatchedEvent::Transformed { object },
             &Event::DoorChanged {
                 object,

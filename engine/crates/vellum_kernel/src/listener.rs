@@ -144,7 +144,6 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     let kind = classified.kind();
     let (about, has_player) = match classified {
         ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped)
-        | ClassifiedTrigger::TurnedFaceUp
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::Untapped
@@ -231,7 +230,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The Room, and the player who unlocked its door.
         | ClassifiedTrigger::DoorUnlocked { .. }
         // The permanent counters are put on, and the player who puts them.
-        | ClassifiedTrigger::CountersPut(_) => (About::Either, true),
+        | ClassifiedTrigger::CountersPut(_)
+        // The permanent turned face up, and the player who turned it.
+        | ClassifiedTrigger::TurnedFaceUp => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
         ClassifiedTrigger::Expended(_)
         | ClassifiedTrigger::Step(_)

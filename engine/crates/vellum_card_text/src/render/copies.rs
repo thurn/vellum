@@ -92,6 +92,7 @@ impl Ctx {
             let pt = changes.iter().rev().find_map(|change| match *change {
                 CopyChange::PowerToughness(p, t) => Some((p, t)),
                 CopyChange::Colors(_)
+                | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::Name(_)
@@ -102,21 +103,7 @@ impl Ctx {
                 | CopyChange::WithoutManaCost
                 | CopyChange::AddKeywords(_) => None,
             });
-            // "Except it's a 5/5 black Demon": power, toughness, colors and creature type in one.
-            let whole = match changes {
-                [
-                    CopyChange::PowerToughness(p, t),
-                    CopyChange::Colors(colors),
-                    CopyChange::CreatureType(subtype),
-                ] if count == Amount::Fixed(1) => {
-                    let colors = super::words::color_words(colors.read(&c.words));
-                    Some(with_article(&format!(
-                        "{p}/{t} {colors} {}",
-                        subtype.name()
-                    )))
-                }
-                _ => None,
-            };
+            let whole = c.whole_exception(changes, count);
             let pt = if whole.is_some() { None } else { pt };
             // Offspring makes "a 1/1 token copy" (CR 702.175a); another card's same copy is
             // "a token that's a copy of that creature, except it's 1/1".
@@ -210,6 +197,44 @@ impl Ctx {
         }
     }
 
+    /// The exceptions said as one description of the token, where they make one: "it's a 5/5
+    /// black Demon", with power, toughness, colors and creature type in one.
+    fn whole_exception(&mut self, changes: &[CopyChange], count: Amount) -> Option<String> {
+        match changes {
+            [
+                CopyChange::PowerToughness(p, t),
+                CopyChange::Colors(colors),
+                CopyChange::CreatureType(subtype),
+            ] if count == Amount::Fixed(1) => {
+                let colors = super::words::color_words(colors.read(&self.words));
+                Some(with_article(&format!(
+                    "{p}/{t} {colors} {}",
+                    subtype.name()
+                )))
+            }
+            // "Except it's a 1/1 red Balloon creature in addition to its other colors and
+            // types", then what it has.
+            [
+                CopyChange::PowerToughness(p, t),
+                CopyChange::AddColors(colors),
+                CopyChange::AddSubtype(subtype),
+                rest @ ..,
+            ] if count == Amount::Fixed(1) => {
+                let colors = super::words::color_words(colors.read(&self.words));
+                let what = with_article(&format!("{p}/{t} {colors} {}", subtype.name()));
+                let mut has = String::new();
+                for &change in rest {
+                    has.push_str(" and ");
+                    has.push_str(&self.copy_change(change, false));
+                }
+                Some(format!(
+                    "{what} creature in addition to its other colors and types{has}"
+                ))
+            }
+            _ => None,
+        }
+    }
+
     /// How many copies: "", " twice", " 3 times", " X times" or " for each of [amount]".
     fn copy_times(&mut self, count: Amount) -> String {
         match count {
@@ -291,7 +316,8 @@ impl Ctx {
         // The colors the last change that sets them sets (CR 707.9b).
         let colors = changes.iter().rev().find_map(|change| match *change {
             CopyChange::Colors(colors) => Some(colors.read(&self.words)),
-            CopyChange::PowerToughness(..)
+            CopyChange::AddColors(_)
+            | CopyChange::PowerToughness(..)
             | CopyChange::AddSubtype(_)
             | CopyChange::AddCardTypes(_)
             | CopyChange::Name(_)
@@ -310,6 +336,7 @@ impl Ctx {
                 | CopyChange::CreatureType(_)
                 | CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
+                | CopyChange::AddColors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::Name(_)
@@ -406,6 +433,13 @@ impl Ctx {
                 let words = super::words::colors(colors.read(&self.words));
                 format!("{is} {}", super::words::list(&words, "and"))
             }
+            CopyChange::AddColors(colors) => {
+                let words = super::words::colors(colors.read(&self.words));
+                format!(
+                    "{is} {} in addition to {possessive} other colors",
+                    super::words::list(&words, "and")
+                )
+            }
             CopyChange::AddKeywords(keywords) => format!(
                 "{has} {}",
                 super::words::list(&super::words::keywords(keywords), "and")
@@ -488,6 +522,7 @@ impl Ctx {
                     CopyChange::PowerToughness(..)
                     | CopyChange::AddCardTypes(_)
                     | CopyChange::Colors(_)
+                    | CopyChange::AddColors(_)
                     | CopyChange::Name(_)
                     | CopyChange::WithoutSupertypes(_)
                     | CopyChange::WithSupertypes(_)

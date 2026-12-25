@@ -486,7 +486,7 @@ fn resolve_linear<L: Layout>(
                 let players = scene.players(player);
                 let base = resolve_this_copiable(run, &scene);
                 let words = run.state().entry_words(entry);
-                let addition = except.map(|ix| Addition::new(entry.card(), entry.face(), ix));
+                let addition = except.map(|ix| Addition::listed(t, entry.card(), entry.face(), ix));
                 let what = match addition {
                     Some(add) => base.with_addition_read(add, t, &words)?,
                     None => base,

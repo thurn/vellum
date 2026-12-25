@@ -45,11 +45,18 @@ impl<L: Layout> Copiable<L> {
     fn colors_of_additions(self, t: &GameTable) -> Colors {
         let changes = (self.additions.iter().enumerate())
             .flat_map(|(place, addition)| addition.changes(t).iter().map(move |c| (place, c)));
+        // An exception that adds colors keeps the printed ones, those of the mana cost and color
+        // indicator. Devoid is not copied (`Copiable::with_keyword_additions`; see CR 707.9d):
+        // "any characteristic-defining ability (see rule 604.3) of the object being copied that
+        // defines that characteristic is not copied."
         changes.fold(
             self.printed_colors(t),
             |colors, (place, change)| match *change {
                 CopyChange::Colors(set) => {
                     (self.read.at(place)).unwrap_or_else(|| set.read(&Words::NONE))
+                }
+                CopyChange::AddColors(add) => {
+                    colors.union((self.read.at(place)).unwrap_or_else(|| add.read(&Words::NONE)))
                 }
                 CopyChange::PowerToughness(..)
                 | CopyChange::AddSubtype(_)

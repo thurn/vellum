@@ -61,6 +61,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::LorePutBy,
         Capability::ReadsDamagedPlayers,
         Capability::RemembersModes,
+        Capability::ReadsTappedSource,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -111,8 +112,9 @@ pub(crate) fn match_look_back<L: Layout>(
             Capability::ReadsCrewedBy,
             Capability::ReadsDamagedPlayers,
             Capability::AttackedThisCombat,
+            Capability::ReadsTappedSource,
         ]) {
-            keep_marked_sources(s, leaving.map(to))?;
+            keep_marked_sources(s, t, leaving.map(to))?;
         }
     }
     Ok(())
@@ -516,7 +518,8 @@ fn keep_sharing_targets<L: Layout>(
     Ok(())
 }
 
-/// Keeps the last-known information of each departing permanent that was saddled, suspected, crewed this turn
+/// Keeps the last-known information of each departing permanent that was tapped, saddled,
+/// suspected, crewed this turn
 /// or cast, attacked this combat, or dealt combat damage to a player this turn, and is the source of an ability waiting
 /// or on the stack, which asks that of it once it has left, or how many creatures crewed it
 /// ([`vellum_card::Amount::CrewersThisTurn`]), or whom it damaged
@@ -530,8 +533,10 @@ fn keep_sharing_targets<L: Layout>(
 #[inline(never)]
 fn keep_marked_sources<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
+    let tapped = t.can(Capability::ReadsTappedSource);
     for (slot, _) in leaving {
         let Some(permanent) = s.permanent_at(slot) else {
             continue;
@@ -540,6 +545,7 @@ fn keep_marked_sources<L: Layout>(
             && s.cast_from(slot).is_none()
             && s.crewers(slot) == 0
             && s.combat_damaged(slot).is_empty()
+            && !(tapped && s.object(slot).is_tapped())
             && !s.marks(slot).intersects(
                 vellum_kernel::memos::ObjectMarks::SADDLED
                     .union(vellum_kernel::memos::ObjectMarks::SUSPECTED)

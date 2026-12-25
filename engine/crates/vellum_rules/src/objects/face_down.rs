@@ -679,6 +679,7 @@ fn turn_up<L: Layout>(
     crate::game::designations::check_permanents(s, t, sink)?;
     let turned = Event::TurnedFaceUp {
         object: permanent.into(),
+        by,
     };
     event::settle(s, t, sink, turned)
 }

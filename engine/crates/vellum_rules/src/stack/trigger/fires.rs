@@ -286,12 +286,12 @@ pub(super) fn fires<L: Layout>(
                 && subject.matches(object, words))
             .then(|| info(Some(object), player, L::Count::ZERO))
         }
-        MatchedEvent::TurnedFaceUp { object } => {
+        // The trigger's players are who turned it: "Whenever you turn a permanent face up".
+        MatchedEvent::TurnedFaceUp { object, by } => {
             let ClassifiedTrigger::TurnedFaceUp = classified else {
                 return Ok(None);
             };
-            subject
-                .matches(object, words)
+            (whose(by) && subject.matches(object, words))
                 .then(|| info(Some(object), you, L::Count::ZERO))
         }
         MatchedEvent::Step { step, active } => {

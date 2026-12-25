@@ -403,8 +403,9 @@ impl<L: Layout> Relayout for Event<L> {
                 player,
                 sources: bits(sources),
             },
-            &Event::TurnedFaceUp { object } => Event::TurnedFaceUp {
+            &Event::TurnedFaceUp { object, by } => Event::TurnedFaceUp {
                 object: object.relayout(),
+                by,
             },
             &Event::Transformed { object } => Event::Transformed {
                 object: object.relayout(),

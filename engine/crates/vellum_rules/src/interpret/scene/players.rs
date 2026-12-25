@@ -14,6 +14,35 @@ use crate::layout::Layout;
 use crate::state::{Zone, ZoneKey};
 
 impl<L: Layout> Scene<'_, L> {
+    /// The owners of `objects` as a shuffle of them asks, which include the owner of one that
+    /// has left (see CR 701.24c): "If an effect would cause a player to shuffle one or more
+    /// specific objects into a library, that library is shuffled even if none of those objects
+    /// are in the zone they're expected to be in". A card's owner is the same wherever it went.
+    pub(crate) fn owners_to_shuffle(&self, objects: Objects) -> PlayerSet {
+        if let Objects::And(first, second) = objects {
+            let mut who = self.owners_to_shuffle(*first);
+            for player in self
+                .s
+                .players_in_turn_order(self.owners_to_shuffle(*second))
+            {
+                who.insert(player);
+            }
+            return who;
+        }
+        let gone = if matches!(objects, Objects::This) && self.source().is_none() {
+            self.subject.of.source.map(|r| r.slot)
+        } else if matches!(objects, Objects::AttachedTo) && self.objects(objects).is_empty() {
+            self.departed_host().map(|row| row.object().slot)
+        } else {
+            None
+        };
+        let mut who = self.players(Players::OwnerOf(objects));
+        if let Some(owner) = gone.and_then(|slot| self.s.object(slot).owner()) {
+            who.insert(owner);
+        }
+        who
+    }
+
     /// The players `players` names.
     pub(crate) fn players(&self, players: Players) -> PlayerSet {
         match players {
