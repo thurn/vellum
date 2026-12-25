@@ -53,6 +53,11 @@ NEXT_MEMBER: re.Pattern[str] = re.compile(
 CREATING_LIST: re.Pattern[str] = re.compile(
     rf"\bcreates? (?P<list>{NUMBER} [^.\"“]*?\btokens?\b[^.\"“]*)\.", re.I
 )
+# Refusals that stand: a printed record that contradicts the quoted ability, and two
+# records that fit, both of which say that what Phase reads is in doubt.
+IN_DOUBT: re.Pattern[str] = re.compile(
+    r"differs from the record's text|\b(?:[2-9]|[1-9][0-9]+) store records match"
+)
 # Words that read the listed tokens together, which a sequence of creations cannot.
 READ_TOGETHER: re.Pattern[str] = re.compile(r"\b(?:them|they|those|each of)\b", re.I)
 # Phase's scope and counter kind of a number of tokens, with its `Amount`; no kind counts
@@ -322,7 +327,9 @@ def token(code: Node, build: Build) -> str:
     try:
         return token_before(code, build)
     except Unsupported as error:
-        if not error.node_kind.startswith("effect:Token"):
+        if not error.node_kind.startswith("effect:Token") or IN_DOUBT.search(
+            str(error)
+        ):
             raise
         code.fields.clear()
         code.fields.update(fields)
