@@ -83,13 +83,14 @@ impl Landing {
                 families: &[],
                 sides: &Sides::default(),
                 known: &[],
+                held: &[],
                 gated_on: recheck.gated_on,
             };
             match self.verdicts_at(ctx, holder, candidate, onto, &first, options, turns) {
-                Ok(Ok((verdicts, seconds, tree))) => {
-                    turns.note_on_staging(seconds);
-                    turns.kept.set(tree);
-                    Ok(verdicts)
+                Ok(Ok(ran)) => {
+                    turns.note_on_staging(ran.seconds);
+                    turns.kept.set(ran.tree);
+                    Ok(ran.verdicts)
                 }
                 Ok(Err(why)) => Err(Ok(Checked::TurnOver(why))),
                 Err(stop) => Err(Err(stop)),

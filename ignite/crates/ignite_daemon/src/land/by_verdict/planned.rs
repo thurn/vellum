@@ -1,0 +1,81 @@
+//! What a landing by verdict runs again on its replayed commit.
+
+use ignite_core::ids::{CheckName, Commit};
+
+use super::super::both_sides::Sides;
+use super::super::env::CheckVerdict;
+
+/// What a replay runs again before it is pushed.
+pub(super) struct Recheck<'a> {
+    pub repairs: &'a [CheckName],
+    /// `recheck_on_overlap`, when the ticket and the commits since its gated base change a
+    /// common path, and the checks the gate left to the replay because they fail at its base.
+    pub checks: &'a [CheckName],
+    /// The families declared `builds = true` that the gate judged, when commits have landed
+    /// since its base (`recheck_builds`). The gate compiled the change only on its base, so
+    /// these say whether it still compiles with what landed since.
+    pub families: &'a [String],
+    /// What the change and the commits landed since its gated base edit. Of `families`, only
+    /// the checks whose inputs both touch run (see [`crate::land::both_sides`]).
+    pub sides: &'a Sides,
+    /// The checks this pass already found failing on the `staging` commit under the replay, so
+    /// that their result on the replay decides nothing (see [`Landing::judge_on_staging`]).
+    pub known: &'a [CheckName],
+    /// The switched-off checks that the ticket holds and the gate passed, when the replay is onto
+    /// another commit than the gate's base. Each has to pass on the replayed commit (see
+    /// [`super::held`]).
+    pub held: &'a [CheckName],
+    /// The base of the gate, which did not fail these checks or found them failing there.
+    pub gated_on: &'a Commit,
+}
+
+impl Recheck<'_> {
+    pub(super) fn is_empty(&self) -> bool {
+        self.held.is_empty() && self.judges_nothing()
+    }
+
+    /// Whether only the held checks run.
+    pub(super) fn judges_nothing(&self) -> bool {
+        self.checks.is_empty() && self.families.is_empty()
+    }
+
+    /// The configured checks, then every check of the families that the replay gave a verdict.
+    pub(super) fn judged(&self, replay: &[CheckVerdict]) -> Vec<CheckName> {
+        let mut checks = self.checks.to_vec();
+        for result in replay {
+            if self.families.iter().any(|f| f == result.check.family())
+                && !checks.contains(&result.check)
+                && !self.known.contains(&result.check)
+            {
+                checks.push(result.check.clone());
+            }
+        }
+        checks
+    }
+
+    /// The configured checks, then each family as `<family>:*`, for a replay that could not run.
+    pub(super) fn planned(&self) -> Vec<CheckName> {
+        let families = self
+            .families
+            .iter()
+            .filter_map(|family| CheckName::new(format!("{family}:*")).ok());
+        let named = self.held.iter().chain(self.checks);
+        named.cloned().chain(families).collect()
+    }
+
+    /// What the replay ran, for the `recheck` line: the configured checks by name and, of each
+    /// family, the checks both sides touch.
+    pub(super) fn describe(&self) -> String {
+        self.held
+            .iter()
+            .chain(self.checks.iter().filter(|c| !self.held.contains(c)))
+            .map(|check| check.as_str().to_owned())
+            .chain(
+                self.families
+                    .iter()
+                    .map(|family| format!("the {family} checks the change and staging both touch")),
+            )
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}

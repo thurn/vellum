@@ -444,7 +444,8 @@ pub(super) fn retire_deleted(
 }
 
 /// Switches on each check in `landed.switch_on`, the checks of the landing ticket's own
-/// regressions that the hub had switched off and that the landing's gate ran and passed. It
+/// regressions that the hub had switched off and that passed on the pushed commit: in the
+/// landing's gate, or on its replay when the gate ran on an older base. It
 /// records the landing's session and machine as who did it, as `ignite flaky on` records its
 /// caller. A check that is not off, or whose open regression another ticket holds, is left
 /// alone. The worker used to switch such a check on before landing, and every tip round
@@ -454,26 +455,23 @@ pub(super) fn switch_on_fixed(
     landed: &Landed,
     now: Timestamp,
 ) -> Result<(), Response> {
-    // A replay verdict describes the inputs before the replay. Only a gate on
-    // the commit actually pushed can put a held check back into service.
-    if landed.switch_on.is_empty()
-        || landed.work.gated_base.is_some()
-        || landed.work.commits.is_empty()
-    {
+    if landed.switch_on.is_empty() || landed.work.commits.is_empty() {
         return Ok(());
     }
+    // A gate before a replay describes the inputs before the replay. Only a pass on the commit
+    // actually pushed can put a held check back into service.
+    let proofs = if landed.work.gated_base.is_some() {
+        &landed.work.replay_passes
+    } else {
+        &landed.work.repair_passes
+    };
     let ticket = load(tx, landed.ticket.as_str())?;
     let families = super::family_platforms(tx).map_err(|e| store_failure(&e))?;
     for check in &landed.switch_on {
         if landed.still_failing.contains(check) {
             continue;
         }
-        let Some(key) = landed
-            .work
-            .repair_passes
-            .iter()
-            .find(|key| key.check == *check)
-        else {
+        let Some(key) = proofs.iter().find(|key| key.check == *check) else {
             continue;
         };
         let switch = Switch {

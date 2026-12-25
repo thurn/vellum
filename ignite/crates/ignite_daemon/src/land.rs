@@ -647,6 +647,8 @@ impl Landing {
                 note: note.clone(),
                 gated_base: None,
                 repair_passes: off.repair_passes(&gated.run),
+                // The gate ran on the pushed commit itself.
+                replay_passes: Vec::new(),
                 displaced_catches: gated.displaced_catches.clone(),
                 emergency_heard: Some(heard),
             };

@@ -612,3 +612,33 @@ fn restored_orphaned_check_stays_open_until_gate_switches_it_on() {
         Some(CheckState::On)
     );
 }
+
+/// A landing by verdict gates the change on the ticket's base, and proves the held check on the
+/// commit it pushes. Only that second pass switches the check on.
+#[test]
+fn a_pass_on_the_replayed_commit_switches_on_a_check_and_closes_its_ticket() {
+    let mut conn = disabled_pkg(r#""any""#);
+    previous_regression(&mut conn, None);
+    let owner = restored_owner(&mut conn, None, "");
+    let owner = owner.as_str();
+    assert_eq!(
+        post(&mut conn, "/claims", &claim(owner, "local_a"), at(4.0)).0,
+        200
+    );
+    let key =
+        |hash: &str| json!([{"check": "pkg:orphan", "hash": hash.repeat(64), "platform": null}]);
+    let mut body = landed(owner, "local_a", "replayed");
+    body["switch_on"] = json!(["pkg:orphan"]);
+    body["work"]["gated_base"] = json!("cccc");
+    body["work"]["repair_passes"] = key("1");
+    body["work"]["replay_passes"] = key("2");
+
+    assert_eq!(post(&mut conn, "/landed", &body, at(5.0)).0, 200);
+
+    assert_eq!(
+        check_state::state(&conn, "pkg:orphan").unwrap(),
+        Some(CheckState::On)
+    );
+    let ticket = tickets::load(&conn, owner).unwrap().unwrap();
+    assert_eq!(ticket.status, Status::Closed);
+}

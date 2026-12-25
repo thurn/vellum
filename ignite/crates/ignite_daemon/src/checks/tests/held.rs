@@ -198,3 +198,47 @@ check_inputs = ["src"]
         Some(&[name("held:alive")].into_iter().collect())
     );
 }
+
+/// A landing by verdict runs a held check again on its replay. A family whose commands name the
+/// stage keys its results by that stage, so the run has to be the gate's to find its result.
+#[test]
+fn a_replay_answers_a_held_check_from_the_gate_of_a_family_that_names_its_stage() {
+    let mut world = world(
+        r#"
+[family.held]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+list = "lister --{stage}"
+run = "runner --{stage} {checks}"
+inputs = ["src"]
+"#,
+        &["src/a.py"],
+        FakeHistory::default(),
+    );
+    world.ctx.config.gate.family_shares = true;
+    *world.launcher.listing.lock().unwrap() = "{\"check\":\"held:a\"}\n".to_owned();
+    let landing = RunOptions {
+        verb: "land".to_owned(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        ticket: Some("T1".parse().unwrap()),
+        ..options(false)
+    };
+    let tree = "tree-01".parse().unwrap();
+    let gate = world.checks.gate(&world.ctx, &tree, &landing);
+    assert_eq!(gate.run.passed_keys.len(), 1, "{:?}", gate.run.outcomes);
+
+    let replay = RunOptions {
+        verb: "replay".to_owned(),
+        ..landing
+    };
+    let checks = [name("held:a")];
+    let run = world
+        .checks
+        .verify_held(&world.ctx, &tree, &checks, &[], &replay);
+
+    assert_eq!((run.ran, run.from_cache), (0, 1));
+    assert_eq!(run.passed_keys, gate.run.passed_keys);
+}

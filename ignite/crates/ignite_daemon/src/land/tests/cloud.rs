@@ -323,12 +323,16 @@ fn a_cloud_gate_proves_the_held_checks_on_the_pushed_inputs() {
     let reply = container.land();
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     let landed = &container.hub.hub.landings()[0];
-    assert_eq!(landed.work.gated_base, None);
+    // The gate ran on the ticket's base, and the held checks again on the pushed commit.
+    assert!(landed.work.gated_base.is_some());
+    assert_eq!(container.gate.judged.lock().unwrap().len(), 2);
     assert_eq!(landed.switch_on.len(), 2);
-    assert_eq!(landed.work.repair_passes.len(), 2);
+    assert_eq!(landed.work.replay_passes.len(), 2);
+    let pushed = landed.work.commits.last().unwrap();
+    crate::trees::tests::git(path, &["checkout", "--detach", pushed.as_str()]);
     for (name, file) in [("unit:a", "a.txt"), ("unit:b", "b.txt")] {
         let expected = super::fakes::key(&container.ctx, path, name, &[file]);
-        assert!(landed.work.repair_passes.contains(&expected));
+        assert!(landed.work.replay_passes.contains(&expected));
     }
 }
 

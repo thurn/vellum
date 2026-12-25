@@ -28,7 +28,7 @@ pub(super) fn unfinished(check: &CheckName, reason: String) -> CheckVerdict {
 /// Why `family` gave its checks no verdict in `run`: its listing failed, with the end of the
 /// listing's output, or the build its listing needs failed. `None` when neither happened, as
 /// for a check the tree's manifests no longer declare.
-pub(super) fn family_fault(run: &CheckRun, family: &str) -> Option<String> {
+pub(in crate::land) fn family_fault(run: &CheckRun, family: &str) -> Option<String> {
     if let Some((_, output)) = run.incomplete_families.iter().find(|(f, _)| f == family) {
         let mut lines = vec![format!("listing the {family} checks failed")];
         lines.extend(output_tail(output));
@@ -54,7 +54,7 @@ pub(super) fn output_tail(path: impl AsRef<Path>) -> Vec<String> {
 
 /// The lines of a regression ticket's output a failure gives: where it failed, its message,
 /// and the end of the file that holds its whole output, when that can be read.
-pub(super) fn failure_text(failure: &Failure) -> String {
+pub(in crate::land) fn failure_text(failure: &Failure) -> String {
     let mut lines: Vec<String> = failure.at.iter().chain(&failure.message).cloned().collect();
     if let Some(path) = &failure.output {
         lines.extend(output_tail(path));
@@ -63,7 +63,7 @@ pub(super) fn failure_text(failure: &Failure) -> String {
 }
 
 /// The end of each failed build's output in `run`, under the product's name.
-pub(super) fn build_failure_text(run: &CheckRun) -> String {
+pub(in crate::land) fn build_failure_text(run: &CheckRun) -> String {
     let mut lines = Vec::new();
     for (product, output) in &run.build_failures {
         lines.push(format!("the build of {product} failed:"));

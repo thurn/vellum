@@ -32,6 +32,7 @@ mod moving_tip;
 mod older_base;
 mod rebased;
 mod recheck;
+mod switched_off;
 mod turn;
 const TREE: &str = "/ignite-test-trees/tree-01";
 

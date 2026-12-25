@@ -36,10 +36,10 @@ pub(super) fn other_lands(hub: &LeaseHub, git: &TestGit, n: u32) -> bool {
 }
 
 /// A recheck too long for a turn.
-const LONG_S: f64 = 241.0;
+pub(super) const LONG_S: f64 = 241.0;
 
 /// The longest recheck that fits in a turn.
-const SHORT_S: f64 = 240.0;
+pub(super) const SHORT_S: f64 = 240.0;
 
 /// Has another machine try to land during every recheck, which is so slower than each of its
 /// landings. Each recheck that loses takes `seconds`. The lease of a turn is renewed by a thread
@@ -50,7 +50,7 @@ fn others_land_during_rechecks(world: &World, seconds: f64) -> Arc<Mutex<Vec<boo
 }
 
 /// As [`others_land_during_rechecks`], but only during the first `rechecks`.
-fn others_land_during_first_rechecks(
+pub(super) fn others_land_during_first_rechecks(
     world: &World,
     rechecks: u32,
     seconds: f64,

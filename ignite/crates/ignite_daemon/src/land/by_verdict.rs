@@ -12,11 +12,12 @@
 //!    checks that the change can replay onto the current tip, then runs the gate in the ticket
 //!    tree as it is, comparing a failure with the base (see [`super::base`]). It stores the verdict
 //!    when the gate passes. When `staging` comes to hold the whole change while the gate runs,
-//!    the gate ends and the landing answers that there is nothing to land (see [`held`]). If
+//!    the gate ends and the landing answers that there is nothing to land (see [`super::watch`]). If
 //!    every failure also occurs at a base older than the tip, or a check is incomplete there, the
 //!    gate runs again without those checks, and step 4 runs them on the replayed commit.
 //!    A ticket that holds checks the hub has switched off skips the lookup, so its gate runs
-//!    them (see [`crate::claim::off_checks`]).
+//!    them (see [`crate::claim::off_checks`]), and step 4 runs them again on the replayed commit
+//!    ([`held`]).
 //! 4. Uses the earlier replay if the tip and ticket head still match, otherwise rebases the
 //!    change onto the tip in git's object database ([`Git::replay`]). If the ticket
 //!    and the commits since its gated base change a common path, runs `recheck_on_overlap` on
@@ -73,9 +74,11 @@ use crate::checks::{Excused, GateRun, RunOptions};
 use crate::server::{Context, error_reply};
 use crate::steps;
 
+mod held;
 mod lines;
 mod mixed;
 mod on_staging;
+mod planned;
 mod rebased;
 pub(super) mod recheck;
 
@@ -196,15 +199,9 @@ impl Landing {
             None => {}
         }
         let mut off = Self::off_checks(ctx, &ticket, args)?;
-        // A replay may change the inputs of a check we would switch back on.
-        // Gate these repairs on the exact commit that will be pushed.
-        if off.any() && !start.changed.is_empty() {
-            return self.land_at(ctx, req, args, held);
-        }
         if start.changed.is_empty() {
             return self.settle_without_commits(ctx, args, held, &mut off);
         }
-        // Only now, because `land_at` above begins a timeline of its own.
         let gate = self.gate.as_ref();
         let mut timeline = Timeline::start(ctx, gate, &self.records, &ticket, Mode::ByVerdict);
         // Landing by verdict asks about an emergency at its start and its push as a checked
@@ -545,7 +542,7 @@ impl Landing {
                 head: replayed,
                 landed_since,
             } = candidate;
-            let mut replay_lines = Vec::new();
+            let (mut replay_lines, mut replay_passes) = (Vec::new(), Vec::new());
             let overlaps = gated_on != onto
                 && !ticket_paths.is_empty()
                 && ctx
@@ -587,7 +584,10 @@ impl Landing {
                     landed: ctx.git.changed(&gated_on, &onto).map_err(io)?,
                 }
             };
+            // The gate passed the held checks on its own base only (see `held`).
+            let rechecks_held = gated_on != onto;
             let recheck = recheck::Recheck {
+                held: if rechecks_held { &switch_on } else { &[] },
                 repairs: &repairs,
                 checks: &named,
                 families,
@@ -604,8 +604,8 @@ impl Landing {
                 match self.check_replay(
                     ctx, &holder, &candidate, &recheck, &options, &switch_on, &mut turns,
                 )? {
-                    recheck::Checked::Ready(lines) => {
-                        replay_lines = lines;
+                    recheck::Checked::Ready(lines, passes) => {
+                        (replay_lines, replay_passes) = (lines, passes);
                     }
                     recheck::Checked::Moved(now) => {
                         last_cause =
@@ -660,6 +660,7 @@ impl Landing {
                     Judged::Ran { gated, .. } => off.repair_passes(&gated.run),
                     Judged::Reused { .. } => Vec::new(),
                 },
+                replay_passes,
                 emergency_heard: Some(heard),
             };
             self.bundle(ctx, held, &onto, &replayed, &mut work)?;

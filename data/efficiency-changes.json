@@ -3870,5 +3870,10 @@
     "label": "A landing, `ignite check` or `ignite test` that edits the engine lists the `card-scenarios` checks from the names of the card files instead of generating every card's scenarios, and the generator no longer reads every card again for each card's partners, which cut a full listing from 114 to 81 CPU-seconds on a Mac. Baseline, in the 24 hours to 2:40 PM Pacific on December 24, 2026: 12.4 hours and 21.3 CPU-hours of this family in landings, 10.9 hours and 20.1 CPU-hours in workers' own commands, and a mean of 125 seconds for the long landing commands from 10 AM to 2 PM. Judge it after 10 landings that edit the engine, by that mean and by the family's CPU-hours a day (about 41).",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A ticket that holds switched-off checks runs its gate once, on its own base, and runs only those checks again on the replayed commit. Its whole gate used to run on the newest `staging` commit, again whenever `staging` moved: on December 24, 2026 (Pacific) two finished changes lost 12 passes and 331 minutes that way. Judge it by the passes that the next 10 landings of such tickets lose to a moved `staging`, and by the median and ninth in ten of all landings (17 and 69 minutes in the 6 hours to 5:30 PM that day), which must not rise.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

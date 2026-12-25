@@ -12,94 +12,39 @@ use ignite_core::traits::Error;
 
 use super::super::base::NO_FREE_TREE;
 use super::super::base::{ConfirmError, file_confirmed_failures};
-use super::super::both_sides::Sides;
 use super::super::comparison::{Compared, Question, fails_by_regression};
 use super::super::env::{CheckVerdict, GateTree, WaitGuard};
 use super::super::evidence::{self, Passes};
 use super::super::kept_tree::KeptTree;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
+use super::held;
 use super::on_staging::OnStaging;
+pub(super) use super::planned::Recheck;
 use super::turn::{self, Turns};
 use super::{Landing, Rebased, Stop, line, short, stopped};
 use crate::checks::verbs::render;
-use crate::checks::{Excused, RunOptions, UnfiledRegression};
+use crate::checks::{CheckRun, Excused, RunOptions, UnfiledRegression};
 use crate::server::{Context, error_reply};
 use crate::steps;
 
 pub(super) enum Checked {
-    Ready(Vec<(String, String)>),
+    /// The replay may be pushed: the reply's lines, and the exact passes of the held checks.
+    Ready(Vec<(String, String)>, Vec<ResultKey>),
     Moved(Commit),
     /// The landing's turn ended before the recheck did, for this reason (see [`super::turn`]).
     TurnOver(String),
 }
 
-/// What a replay runs again before it is pushed.
-pub(super) struct Recheck<'a> {
-    pub repairs: &'a [CheckName],
-    /// `recheck_on_overlap`, when the ticket and the commits since its gated base change a
-    /// common path, and the checks the gate left to the replay because they fail at its base.
-    pub checks: &'a [CheckName],
-    /// The families declared `builds = true` that the gate judged, when commits have landed
-    /// since its base (`recheck_builds`). The gate compiled the change only on its base, so
-    /// these say whether it still compiles with what landed since.
-    pub families: &'a [String],
-    /// What the change and the commits landed since its gated base edit. Of `families`, only
-    /// the checks whose inputs both touch run (see [`crate::land::both_sides`]).
-    pub sides: &'a Sides,
-    /// The checks this pass already found failing on the `staging` commit under the replay, so
-    /// that their result on the replay decides nothing (see [`Landing::judge_on_staging`]).
-    pub known: &'a [CheckName],
-    /// The base of the gate, which did not fail these checks or found them failing there.
-    pub gated_on: &'a Commit,
+/// What a run in a landing tree found.
+pub(super) struct Ran {
+    pub verdicts: Vec<CheckVerdict>,
+    /// The run of [`Recheck::held`].
+    pub held: CheckRun,
+    /// How long the checks ran.
+    pub seconds: f64,
+    pub tree: KeptTree,
 }
-
-impl Recheck<'_> {
-    pub(super) fn is_empty(&self) -> bool {
-        self.checks.is_empty() && self.families.is_empty()
-    }
-
-    /// The configured checks, then every check of the families that the replay gave a verdict.
-    fn judged(&self, replay: &[CheckVerdict]) -> Vec<CheckName> {
-        let mut checks = self.checks.to_vec();
-        for result in replay {
-            if self.families.iter().any(|f| f == result.check.family())
-                && !checks.contains(&result.check)
-                && !self.known.contains(&result.check)
-            {
-                checks.push(result.check.clone());
-            }
-        }
-        checks
-    }
-
-    /// The configured checks, then each family as `<family>:*`, for a replay that could not run.
-    fn planned(&self) -> Vec<CheckName> {
-        let families = self
-            .families
-            .iter()
-            .filter_map(|family| CheckName::new(format!("{family}:*")).ok());
-        self.checks.iter().cloned().chain(families).collect()
-    }
-
-    /// What the replay ran, for the `recheck` line: the configured checks by name and, of each
-    /// family, the checks both sides touch.
-    fn describe(&self) -> String {
-        self.checks
-            .iter()
-            .map(|check| check.as_str().to_owned())
-            .chain(
-                self.families
-                    .iter()
-                    .map(|family| format!("the {family} checks the change and staging both touch")),
-            )
-            .collect::<Vec<_>>()
-            .join(", ")
-    }
-}
-
-/// The verdicts of a run, the seconds its checks ran, and the landing tree it ran in.
-pub(super) type Ran = (Vec<CheckVerdict>, f64, KeptTree);
 
 #[derive(Default)]
 pub(super) struct ReplayRegressions {
@@ -125,8 +70,9 @@ const TREE_POLL_S: f64 = 15.0;
 impl Landing {
     /// Runs `recheck` at `commit`, the replayed commit or the `staging` commit under it, in a
     /// landing tree: the tree kept from the pass before, or one it waits for. A turn without a
-    /// kept tree ends first, so that the lease is not held for a cold build. Returns the tree
-    /// and the seconds the checks ran. `Ok(Err)` says why the landing's turn ended first.
+    /// kept tree ends first, so that the lease is not held for a cold build. The held checks run
+    /// first, and nothing else runs when one of them did not pass. `Ok(Err)` says why the
+    /// landing's turn ended first.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn verdicts_at(
         &self,
@@ -149,26 +95,37 @@ impl Landing {
         } else {
             TREE_WAIT_S
         };
+        let mut families = recheck.families.to_vec();
+        families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
         let ran = turns.limited(ctx, || {
             let replay = self
-                .wait_for_tree(ctx, &holder, commit, recheck.families, limit_s)
+                .wait_for_tree(ctx, &holder, commit, &families, limit_s)
                 .map(|leased| {
                     let tree = leased?;
                     if let Some(kept) = kept {
                         kept.leased_again(&tree);
                     }
                     let started = ctx.clock.now();
-                    let verdicts = self.gate.run_checks_and_families(
-                        ctx,
-                        &tree,
-                        recheck.checks,
-                        recheck.families,
-                        Some(recheck.sides),
-                        options,
-                    );
-                    let tree = KeptTree::new(self.trees.clone(), tree, commit.clone());
-                    let seconds = ctx.clock.now().seconds_since(started);
-                    Some((verdicts, seconds, tree))
+                    let held = self.run_held(ctx, &tree, recheck.held, options);
+                    let refused = !held::unproven(recheck.held, &held).is_empty();
+                    let verdicts = if refused || recheck.judges_nothing() {
+                        Vec::new()
+                    } else {
+                        self.gate.run_checks_and_families(
+                            ctx,
+                            &tree,
+                            recheck.checks,
+                            recheck.families,
+                            Some(recheck.sides),
+                            options,
+                        )
+                    };
+                    Some(Ran {
+                        verdicts,
+                        held,
+                        seconds: ctx.clock.now().seconds_since(started),
+                        tree: KeptTree::new(self.trees.clone(), tree, commit.clone()),
+                    })
                 });
             if steps::stop_requested() {
                 return Err(stopped());
@@ -202,16 +159,18 @@ impl Landing {
         recheck: &Recheck<'_>,
         options: &RunOptions,
         turns: &mut Turns,
-    ) -> Result<Result<Vec<CheckVerdict>, String>, Stop> {
+    ) -> Result<Result<(Vec<CheckVerdict>, CheckRun), String>, Stop> {
         let head = &candidate.head;
         let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, options, turns)?;
-        Ok(ran.map(|(verdicts, seconds, tree)| {
-            turns.note_recheck(seconds);
+        Ok(ran.map(|ran| {
+            turns.note_recheck(ran.seconds);
             let keep = turns.keeps_tree() || self.trees.lends_only_tree();
-            if keep && all_passed(&recheck.judged(&verdicts), &verdicts) {
-                turns.kept.set(tree);
+            let passed = held::unproven(recheck.held, &ran.held).is_empty()
+                && all_passed(&recheck.judged(&ran.verdicts), &ran.verdicts);
+            if keep && passed {
+                turns.kept.set(ran.tree);
             }
-            verdicts
+            (ran.verdicts, ran.held)
         }))
     }
 
@@ -295,8 +254,12 @@ impl Landing {
             .gate
             .run_checks_and_families(ctx, &tree, checks, &[], None, options);
         let seconds = ctx.clock.now().seconds_since(started);
-        let tree = KeptTree::new(self.trees.clone(), tree, commit.clone());
-        Ok((verdicts, seconds, tree))
+        Ok(Ran {
+            verdicts,
+            held: CheckRun::default(),
+            seconds,
+            tree: KeptTree::new(self.trees.clone(), tree, commit.clone()),
+        })
     }
 
     /// Runs `recheck` on the replayed commit. A confirmed failure, or a build that fails, is
@@ -359,12 +322,23 @@ impl Landing {
             if !turns.keeps_tree() && !self.trees.lends_only_tree() {
                 turns.kept.free();
             }
-            return Ok(Checked::Ready(lines));
+            return Ok(Checked::Ready(lines, Vec::new()));
         }
-        let replay = match self.replay_verdicts(ctx, holder, candidate, recheck, options, turns)? {
-            Ok(replay) => replay,
-            Err(why) => return Ok(Checked::TurnOver(why)),
-        };
+        let (replay, held) =
+            match self.replay_verdicts(ctx, holder, candidate, recheck, options, turns)? {
+                Ok(replay) => replay,
+                Err(why) => return Ok(Checked::TurnOver(why)),
+            };
+        // What such a check does on `staging` decides nothing, so it is not compared.
+        let unproven = held::unproven(recheck.held, &held);
+        if !unproven.is_empty() {
+            let failed = unproven.iter().filter(|(_, o, _)| *o == Outcome::Fail);
+            let failed: Vec<_> = failed.map(|(check, ..)| (*check).clone()).collect();
+            self.gate.gate_history(options, &failed, &[]);
+            let next = held::next(&unproven);
+            return Err(refused(candidate, unproven, next));
+        }
+        let held = held::passes(recheck.held, &held);
         if !recheck.repairs.is_empty() {
             super::super::recovery::require_passes(recheck.repairs, &replay)?;
         }
@@ -378,7 +352,7 @@ impl Landing {
                     short(&candidate.head)
                 ),
             ));
-            return Ok(Checked::Ready(lines));
+            return Ok(Checked::Ready(lines, held));
         }
 
         turns.end();
@@ -408,13 +382,12 @@ impl Landing {
             };
             self.compare_once(ctx, &question, |left| {
                 let holder = format!("{holder}:replay");
-                let (ran, seconds, tree) =
-                    self.run_at_base(ctx, &holder, &candidate.onto, left, options)?;
+                let ran = self.run_at_base(ctx, &holder, &candidate.onto, left, options)?;
                 // With checks left over, the landing may wait for the one that compares them,
                 // which may itself wait for a tree. So this one is freed now.
-                compared_in = (left.len() == uncompared.len()).then_some(tree);
-                turns.note_on_staging(seconds);
-                Ok(ran)
+                compared_in = (left.len() == uncompared.len()).then_some(ran.tree);
+                turns.note_on_staging(ran.seconds);
+                Ok(ran.verdicts)
             })
         };
         if steps::stop_requested() {
@@ -509,6 +482,7 @@ impl Landing {
             switch_on,
             lines,
         )
+        .map(|lines| Checked::Ready(lines, held))
     }
 }
 
@@ -555,7 +529,7 @@ fn report_recheck(
     options: &RunOptions,
     switch_on: &[CheckName],
     mut lines: Vec<(String, String)>,
-) -> Result<Checked, Stop> {
+) -> Result<Vec<(String, String)>, Stop> {
     let mut failures = Vec::new();
     let mut needs_rebase = false;
     let mut fleet_only = false;
@@ -625,7 +599,7 @@ fn report_recheck(
         failures.push((check, outcome, message));
     }
     if failures.is_empty() {
-        return Ok(Checked::Ready(lines));
+        return Ok(lines);
     }
     let unresolved = regressions
         .unfiled

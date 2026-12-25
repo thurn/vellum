@@ -20,7 +20,7 @@ use crate::server::Context;
 use crate::trees::{self, Trees};
 
 mod checks_gate;
-mod output;
+pub(super) mod output;
 pub use checks_gate::ChecksGate;
 
 /// A ticket tree and who holds it.

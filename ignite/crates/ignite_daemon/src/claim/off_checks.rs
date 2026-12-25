@@ -16,6 +16,10 @@
 //! hour. So `ignite land` refuses only for a check its gate did not run and pass, such as one
 //! that is not in the tree's listing.
 //!
+//! A landing by verdict runs its gate on the ticket's own base. Before it pushes the change
+//! replayed onto a newer tip, it runs each check it would switch on again on the replayed commit,
+//! and only that pass switches the check on (see `crate::land::by_verdict`).
+//!
 //! A check the ticket holds that fails in the gate and also fails at the landing's base was not
 //! broken by the change, so it does not refuse the landing either (see `crate::land::base`).
 //! The landing pushes, and the hub releases the ticket instead of closing it, with a comment
@@ -69,7 +73,8 @@ pub fn ticket_regressions(
 /// How a landing settles its ticket's regression checks with the hub.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Settled {
-    /// Switched-off regressions that the landing's gate ran and passed.
+    /// Switched-off regressions that the landing's gate ran and passed. A replay has to pass them
+    /// again.
     pub switch_on: Vec<CheckName>,
     /// Open regressions explicitly retired after a successful authoritative listing at the
     /// candidate confirmed their deletion.

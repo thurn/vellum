@@ -85,6 +85,9 @@ impl CacheGate {
         if let Some(hook) = hook {
             hook();
         }
+        if let Some(during) = self.on_recheck.lock().unwrap().as_ref() {
+            during();
+        }
         if crate::steps::stop_requested() {
             self.passes.lock().unwrap().push(Vec::new());
             return CheckRun {

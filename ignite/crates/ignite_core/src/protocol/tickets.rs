@@ -143,6 +143,11 @@ pub struct LandedWork {
     /// A verdict used for replay can come from the gate before the replay.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub repair_passes: Vec<super::hub::ResultKey>,
+    /// Exact passes, on the pushed commit, of the switched-off checks the ticket holds, from a
+    /// landing whose gate ran on another base (`gated_base`). Only these switch a check on after
+    /// a replay, because `repair_passes` then describes the inputs before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub replay_passes: Vec<super::hub::ResultKey>,
     /// Recent product witnesses left to the next candidate by this landing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub displaced_catches: Vec<crate::ids::CheckName>,

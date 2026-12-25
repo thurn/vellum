@@ -218,7 +218,8 @@ impl Checks {
 
     /// Judges only the held `checks` to restore and authoritatively lists only `retire_families`
     /// to confirm explicit check retirements, without listing, building or running unrelated
-    /// families.
+    /// families. Of a family it does not retire from, it lists only the groups or packages that
+    /// hold `checks`, where the family can be listed so (see [`Checks::named_scopes`]).
     pub fn verify_held(
         &self,
         ctx: &Context,
@@ -247,7 +248,9 @@ impl Checks {
             .map(CheckName::family)
             .filter(|family| !retire_set.contains(family))
             .collect();
-        let empty_scopes = std::collections::BTreeMap::new();
+        let empty_scopes = BTreeMap::new();
+        let retiring: Vec<&str> = retire_set.iter().copied().collect();
+        let scopes = runner.named_scopes(&open, checks, &retiring);
         let mut prepared = Vec::new();
         if !retire_set.is_empty() {
             let among: Vec<_> = runner
@@ -280,7 +283,7 @@ impl Checks {
                     options,
                     &mut run,
                     None,
-                    &empty_scopes,
+                    &scopes,
                     Some(&check_set),
                 ));
             }
