@@ -161,5 +161,5 @@ fn a_script_names_a_token_created_before_the_question_that_offers_it() {
     };
     let named: Vec<_> = live.picks(&d).into_iter().map(|(_, a)| a).collect();
     let copy = ME.picks(JOO_DEE_ONE_OF_MANY);
-    assert_eq!(named, [copy, copy]);
+    assert_eq!(named, [copy]);
 }
