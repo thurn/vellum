@@ -68,6 +68,7 @@ pub mod scenarios {
                 ME.casts(SALVO),
                 ME.casts(Card::Twincast),
                 Resolve,
+                Resolve,
                 THEM.controls(WURM, 0),
             ]),
     ];
