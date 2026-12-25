@@ -579,12 +579,12 @@ pub enum Filter {
 }
 
 mod cast;
+mod chosen;
 mod colors;
 mod combat_side;
 mod crewed;
 mod damaged;
 mod last_known;
-mod chosen;
 mod queries;
 pub mod stat;
 
