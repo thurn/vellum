@@ -24,8 +24,7 @@ pub static CARD: CardDef = Printed::WrithingChrysalis
         Ability::triggered(&Trigger::CAST)
             .on_the_stack()
             .effect(&create_tokens(you(), &ELDRAZI_SPAWN, 2)),
-        Ability::triggered(&ANOTHER_ELDRAZI)
-            .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+        Ability::triggered(&ANOTHER_ELDRAZI).effect(&add_counters(this(), CounterKind::PlusOne, 1)),
     ])
     .card()
     .creating(&[&ELDRAZI_SPAWN]);

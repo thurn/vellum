@@ -12,11 +12,12 @@
 use crate::prelude::*;
 use crate::tokens::ELDRAZI_SPAWN;
 
-pub static CARD: CardDef = Printed::EmrakulsMessenger
-    .keywords(Keywords::DEVOID.union(Keywords::FLYING))
-    .abilities(&[
-        Ability::triggered(&const { Trigger::draws_nth(Players::You, 2) })
-            .effect(&create_tokens(you(), &ELDRAZI_SPAWN, 1)),
-    ])
-    .card()
-    .creating(&[&ELDRAZI_SPAWN]);
+pub static CARD: CardDef =
+    Printed::EmrakulsMessenger
+        .keywords(Keywords::DEVOID.union(Keywords::FLYING))
+        .abilities(&[
+            Ability::triggered(&const { Trigger::draws_nth(Players::You, 2) })
+                .effect(&create_tokens(you(), &ELDRAZI_SPAWN, 1)),
+        ])
+        .card()
+        .creating(&[&ELDRAZI_SPAWN]);
