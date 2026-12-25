@@ -297,6 +297,7 @@ impl<L: Layout> Scene<'_, L> {
             // How many permanents a part of the ability's cost took, of one that takes any
             // number, is kept as its X (`casting::parts::object_picks`).
             Amount::Count(Objects::Paid(_)) => self.x.to_i64(),
+            Amount::Count(Objects::Convoked) => self.convokers(),
             Amount::Count(objects) => self.s.count_objects(self.objects(*objects)).to_i64(),
             Amount::Times(n, amount) => self
                 .value(*amount)?

@@ -331,6 +331,43 @@ impl<L: Layout> State<L> {
         }
         Ok(())
     }
+
+    /// How many creatures convoked the spell in `slot`, or the spell that became the permanent
+    /// in `slot`, those that have since left the battlefield among them ([`Memo::ConvokedBy`];
+    /// see CR 702.51a); 0 for a copy of the spell and for a permanent that was not cast. Kept
+    /// only in a game with [`crate::Capability::ReadsConvokers`].
+    #[inline]
+    pub fn convoked_by(&self, slot: L::Slot) -> L::Count {
+        let creatures = |memo| {
+            if let Memo::ConvokedBy(creatures) = memo {
+                Some(creatures)
+            } else {
+                None
+            }
+        };
+        (self.memos.find(Kinds::MANA_SPENT, slot, creatures)).unwrap_or(L::Count::ZERO)
+    }
+
+    /// Counts one more creature that convoked the spell in `slot` ([`Memo::ConvokedBy`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room, or the sum exceeds `L::Count`.
+    #[cold]
+    #[inline(never)]
+    pub fn count_convoker(&mut self, slot: L::Slot) -> Result<(), Full> {
+        let had = self.convoked_by(slot);
+        let sum = had.checked_add(L::Count::from(1)).ok_or(Full::here())?;
+        if had.is_zero() {
+            return self.remember(slot, Memo::ConvokedBy(sum));
+        }
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot && matches!(e.memo, Memo::ConvokedBy(_)) {
+                e.memo = Memo::ConvokedBy(sum);
+            }
+        }
+        Ok(())
+    }
 }
 
 /// The player a [`Memo::SpellTakenFrom`] names.

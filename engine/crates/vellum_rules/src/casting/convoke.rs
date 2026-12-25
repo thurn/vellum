@@ -598,6 +598,12 @@ pub(super) fn pay_with<L: Layout>(
     }
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     if let Some(permanent) = s.permanent_at(slot) {
+        // The spell counts its creatures, because each one's own memo ends as it leaves.
+        if t.can(Capability::ReadsConvokers)
+            && let Some(spell) = spell
+        {
+            s.count_convoker(spell.slot)?;
+        }
         event::tap_together(s, t, sink, permanent)?;
         if t.can(Capability::ReadsConvokers)
             && s.permanent_at(slot).is_some()

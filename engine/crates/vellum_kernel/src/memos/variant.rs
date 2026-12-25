@@ -17,6 +17,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(x)
             | Memo::ColorSpent(_, x)
             | Memo::ManaSpentFrom(_, x)
+            | Memo::ConvokedBy(x)
             | Memo::DamageTaken(x)
             | Memo::AmountAsCast(_, x)
             | Memo::Kicked(x)
@@ -127,6 +128,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::ManaSpent(_)
                     | Memo::ColorSpent(_, _)
                     | Memo::ManaSpentFrom(_, _)
+                    | Memo::ConvokedBy(_)
                     | Memo::Cast
                     | Memo::CastFrom(_)
                     | Memo::EnteredFrom(_)
@@ -241,6 +243,7 @@ impl<L: Layout> Memo<L> {
             Memo::ManaSpent(total) => Memo::ManaSpent(number(total)),
             Memo::ColorSpent(color, count) => Memo::ColorSpent(color, number(count)),
             Memo::ManaSpentFrom(mark, count) => Memo::ManaSpentFrom(mark, number(count)),
+            Memo::ConvokedBy(creatures) => Memo::ConvokedBy(number(creatures)),
             Memo::Drawn => Memo::Drawn,
             Memo::CostAttackedPlayer(player) => Memo::CostAttackedPlayer(player),
             Memo::CostAttackedPlaneswalker(link) => Memo::CostAttackedPlaneswalker(link.relayout()),

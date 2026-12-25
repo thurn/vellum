@@ -491,6 +491,14 @@ pub enum Memo<L: Layout = Small> {
     /// The object the link names chose this permanent as it entered (see CR 607.2d), for
     /// [`vellum_card::Objects::ChosenPermanent`], one memo for each that did.
     ChosenAsEntered(Link<L>),
+    /// How many creatures convoked the spell, or the spell that became the permanent
+    /// (see [CR 702.51a]), for a count of [`vellum_card::Objects::Convoked`]. Never 0. Each
+    /// creature has its own [`Memo::Convoked`], which ends as it leaves the battlefield, so this
+    /// also counts those that have left. Written only in a game with
+    /// [`crate::Capability::ReadsConvokers`]; a copy of the spell has none.
+    ///
+    /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
+    ConvokedBy(L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -569,6 +577,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
+            | Memo::ConvokedBy(_)
             | Memo::PhyrexianLife(_) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
@@ -619,6 +628,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
+            | Memo::ConvokedBy(_)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::RingBearer(_)
@@ -720,6 +730,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::ManaSpentFrom(_, _)
+            | Memo::ConvokedBy(_)
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::CostAttackedPlaneswalker(_)
@@ -760,100 +771,6 @@ impl<L: Layout> Memo<L> {
             | Memo::SpellTakenFrom(_)
             | Memo::ExiledBy(_)
             | Memo::PhyrexianLife(_) => false,
-        }
-    }
-
-    /// The slot it names beside the object that remembers it: what exiled the card. A
-    /// kind that names one has its bit in [`Kinds::NAMING`], which the store's invariant
-    /// holds it to.
-    #[inline]
-    pub(super) fn names(self) -> Option<L::Slot> {
-        match self {
-            Memo::Paid(_)
-            | Memo::X(_)
-            | Memo::Chosen(_)
-            | Memo::SecretChoice { .. }
-            | Memo::NotedType(_)
-            | Memo::Really(_)
-            | Memo::PhasedOutUnder(_)
-            | Memo::ControlledBy(_)
-            | Memo::FaceDownUnder(_)
-            | Memo::Morphed
-            | Memo::TurnsUpWhenUsed
-            | Memo::DamageTaken(_)
-            | Memo::Damaged
-            | Memo::NoncombatDamaged
-            | Memo::Resolutions(..)
-            | Memo::AbilityUsedThisTurn(_)
-            | Memo::AbilityTriggered { .. }
-            | Memo::CastFromGraveyard(_)
-            | Memo::Cast
-            | Memo::ClassLevel(_)
-            | Memo::CombatBand(_)
-            | Memo::Solved
-            | Memo::Monstrous
-            | Memo::AttackedBattle
-            | Memo::Marks(_)
-            | Memo::Modes(_)
-            | Memo::ColorsSpent(_)
-            | Memo::ManaSpent(_)
-            | Memo::ColorSpent(_, _)
-            | Memo::ManaSpentFrom(_, _)
-            | Memo::Drawn
-            | Memo::CostAttackedPlayer(_)
-            | Memo::RingBearer(_)
-            | Memo::Protector(_)
-            | Memo::PairedUnder(_)
-            | Memo::Manifested
-            | Memo::CraftMaterial
-            | Memo::TurnedFaceDown
-            | Memo::CastFrom(_)
-            | Memo::EnteredFrom(_)
-            | Memo::Spliced(_)
-            | Memo::Kicked(_)
-            | Memo::Devoured(_)
-            | Memo::GiftTo(_)
-            | Memo::AbilityUsedOnce(_)
-            | Memo::ModeChosen { .. }
-            | Memo::ModeChosenThisTurn { .. }
-            | Memo::Holds(_)
-            | Memo::DiscardedOn { .. }
-            | Memo::LorePutBy(_)
-            | Memo::TargetedBy(_)
-            | Memo::Doors(_)
-            | Memo::TributePaid
-            | Memo::CastRank(..)
-            | Memo::FirstCast(..)
-            | Memo::PutIntoGraveyardThisTurn(_)
-            | Memo::CombatDamaged(_)
-            | Memo::Met(..)
-            | Memo::FirstEntry(..)
-            | Memo::HeldAsCast(_)
-            | Memo::AmountAsCast(..)
-            | Memo::CrewedByKinds(_)
-            | Memo::SpellTakenFrom(_)
-            | Memo::ExiledBy(_)
-            | Memo::PhyrexianLife(_) => None,
-            Memo::Prepared(copy) => copy,
-            Memo::ExiledWith(link)
-            | Memo::LastChosenBy(link)
-            | Memo::PutOntoBattlefieldWith(link)
-            | Memo::ExiledUntil(link)
-            | Memo::ExiledFromPileOf(link)
-            | Memo::Convoked(link)
-            | Memo::WasAttachedTo(link)
-            | Memo::ChosenAsEntered(link)
-            | Memo::CrewedBy(link)
-            | Memo::BuriedWith(link)
-            | Memo::Mounted(link)
-            | Memo::DamagedBy(link)
-            | Memo::SoleTarget(link)
-            | Memo::WasBlocking(link)
-            | Memo::WasBlockedBy(link)
-            | Memo::CostAttackedPlaneswalker(link)
-            | Memo::PairedWith(link)
-            | Memo::ReducedWith(link) => Some(link.slot),
-            Memo::PartOf(of) => Some(of),
         }
     }
 }

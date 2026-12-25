@@ -106,6 +106,9 @@ pub struct Entry<L: Layout = Small> {
     /// see CR 702.157a), which the permanent remembers ([`Memo::Kicked`]) before any of its enters
     /// abilities checks an intervening "if" that counts them.
     pub kicked: L::Count,
+    /// How many creatures convoked its spell (see CR 702.51a), which the permanent remembers
+    /// ([`Memo::ConvokedBy`]) before any of its enters abilities reads the number.
+    pub convoked: L::Count,
     /// The permanent this card was as craft exiled it, whose exiled cards are then exiled with
     /// this permanent (see CR 702.167c) before anything reads them.
     pub crafted: Option<vellum_kernel::memos::Link<L>>,
@@ -210,6 +213,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if !vellum_kernel::Number::is_zero(entry.kicked) {
         s.remember(slot, Memo::Kicked(entry.kicked))?;
+    }
+    if !vellum_kernel::Number::is_zero(entry.convoked) {
+        s.remember(slot, Memo::ConvokedBy(entry.convoked))?;
     }
     if let Some(from) = entry.crafted {
         s.relink_exiled(from, s.object_ref(slot));

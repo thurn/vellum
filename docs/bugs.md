@@ -38,6 +38,15 @@ was not found and fixed in the same session. Newest first.
   now asks for no X, and the kernel refuses such a permission whose filter reads
   the mana value (`paid_beside`). Guard: the scenario "Falco Spara asks no more
   of X than the spell does beside another permission".
+- Knight-Errant of Eos found creature cards of too low a mana value when a
+  creature that convoked it had left the battlefield, for example when an
+  opponent returned that creature to its owner's hand in response to the spell.
+  The engine kept only a memo on each tapped creature, which ends as the
+  creature leaves, and counted those memos. The spell now keeps the number
+  itself, and so does the permanent it becomes (`Memo::ConvokedBy`). Guard: the
+  scenarios `COUNTED` in
+  `engine/crates/vellum_cards/src/library/costs/convoke.rs`. No type separates a
+  count of past events from a count of objects that are still there.
 
 - A game crashed with "derived characteristics of a permanent" when a player
   activated an ability of a card in a hand, such as a discard ability on a land

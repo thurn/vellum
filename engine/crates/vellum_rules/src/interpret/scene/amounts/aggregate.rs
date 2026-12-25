@@ -10,6 +10,20 @@ use super::super::{Scene, party};
 use crate::layout::Layout;
 
 impl<L: Layout> Scene<'_, L> {
+    /// The number of creatures that convoked this spell or permanent (see CR 702.51a), those that
+    /// have left the battlefield since among them, by Knight-Errant's ruling: "It doesn't matter
+    /// if the creatures that convoked Knight-Errant of Eos are still on the battlefield or not as
+    /// the enters-the-battlefield ability is resolving." The enters ability of a permanent that
+    /// has left carries the number (`stack::trigger`'s `entered`; see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn convokers(&self) -> i64 {
+        match self.source() {
+            Some(this) => self.s.convoked_by(this.slot).to_i64(),
+            None => self.subject.info.amount.to_i64(),
+        }
+    }
+
     /// "The greatest [stat] among [objects]" ([`vellum_card::Amount::Greatest`]): the largest
     /// of the objects' current values, and 0 with no object. A negative power is read as it is
     /// and becomes 0 only where the amount sizes an effect (see CR 107.1b): "If a calculation

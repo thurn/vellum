@@ -682,6 +682,9 @@ pub(super) fn enter_battlefield<L: Layout>(
         how.spent_from = casting::mana_sources(s, t, spell.slot, entry.card(), entry.face());
     }
     how.kicked = casting::times_kicked(s, t, spell.slot);
+    if t.can(Capability::ReadsConvokers) {
+        how.convoked = s.convoked_by(spell.slot);
+    }
     let gift = casting::gift::promised(s, t, spell.slot);
     // Read while it is still the spell, for the permanent to remember.
     let first_cast = (t.tallies().ranks_casts())
