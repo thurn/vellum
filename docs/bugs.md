@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   keeps its {X} count. Guard:
   `a_manifested_creature_with_x_turns_face_up_with_the_mana` in
   `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+
 - A card with craft counted cards that it had exiled itself among "the exiled
   cards used to craft it". Locus of Enlightenment, crafted with Agatha's Soul
   Cauldron, used the Cauldron's "exile target card from a graveyard" and gained
