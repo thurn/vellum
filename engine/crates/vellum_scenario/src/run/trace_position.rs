@@ -480,10 +480,13 @@ impl<L: Layout> Runner<L> {
             Step::Decide(d)
                 if d.kind == DecisionKind::ChooseObject && d.prompt.purpose == Purpose::Arrange =>
             {
-                (0..d.len())
+                let mut names: Vec<_> = (0..d.len())
                     .filter_map(|i| d.candidates.object(Choice::at(i)))
                     .map(|slot| shown.name(table, slot))
-                    .collect()
+                    .collect();
+                // Not in slot order, which differs between two ways of dealing the same game.
+                names.sort_unstable();
+                names
             }
             _ => Vec::new(),
         }
