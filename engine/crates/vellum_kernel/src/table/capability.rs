@@ -849,6 +849,8 @@ vellum_card::bit_kinds! {
         ReadsDamagedByKinds = 217,
         /// An ability notes a creature type for its source ([`crate::State::has_noted_type`]).
         NotesCreatureTypes = 218,
+        /// Damage may leave a planeswalker one counter ([`vellum_card::Rewrite::LeaveOneLoyalty`]).
+        LeavesOneLoyalty = 219,
     }
     numbers below Capabilities::BITS;
 }

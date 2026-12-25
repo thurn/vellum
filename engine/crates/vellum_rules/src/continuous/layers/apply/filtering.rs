@@ -330,10 +330,6 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::Historic => Characteristics::TYPES
             .union(Characteristics::SUPERTYPES)
             .union(Characteristics::SUBTYPES),
-        Filter::SubtypeWord(_)
-        | Filter::Chosen(ChosenKind::CreatureType | ChosenKind::BasicLandType) => {
-            Characteristics::SUBTYPES
-        }
         Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::SharesColorWithThis
@@ -343,7 +339,12 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Chosen(ChosenKind::Color) => Characteristics::COLORS,
         // The subtypes of what is attached, and for an Aura whether its controller is the
         // permanent's or the reader.
-        Filter::Equipped | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
+        Filter::SubtypeWord(_)
+        | Filter::Chosen(
+            ChosenKind::CreatureType | ChosenKind::PlaneswalkerType | ChosenKind::BasicLandType,
+        )
+        | Filter::Equipped
+        | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
         Filter::EquippedWith(accepted) => Characteristics::SUBTYPES.union(filter_reads(*accepted)),
         Filter::Modified | Filter::Enchanted { ours: true } | Filter::EnchantedByYou => {
             Characteristics::SUBTYPES.union(Characteristics::CONTROLLER)

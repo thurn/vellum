@@ -4314,9 +4314,10 @@ public final class VellumForgeHarness {
 
         /**
          * Vellum's basic land type for a text change (purposes "replace-word", "new-word"), or
-         * its answer to a choice of a creature type (its purpose "creature-type"), the type by
-         * name. Vellum's "Another creature type", one no card of the game has, is a Kithkin
-         * here: no card a scenario uses is one.
+         * its answer to a choice of a creature type or a planeswalker type (its purposes
+         * "creature-type" and "planeswalker-type"), the type by name. Vellum's "Another creature
+         * type", one no card of the game has, is a Kithkin here, and its "Another planeswalker
+         * type" an Estrid: no card a scenario uses is one.
          */
         @Override
         public String chooseSomeType(String kindOfType, SpellAbility sa, Collection<String> validTypes, boolean isOptional) {
@@ -4344,15 +4345,20 @@ public final class VellumForgeHarness {
                 return named;
             }
             JsonObject pick = run.takeFollowingFor(player, "creature-type");
+            if (pick == null) {
+                pick = run.takeFollowingFor(player, "planeswalker-type");
+            }
             if (pick == null || !pick.has("name")) {
                 return super.chooseSomeType(kindOfType, sa, validTypes, isOptional);
             }
             String type = pick.get("name").getAsString();
             if (type.equals("Another creature type")) {
                 type = "Kithkin";
+            } else if (type.equals("Another planeswalker type")) {
+                type = "Estrid";
             }
             if (!validTypes.contains(type)) {
-                throw new StepFailed("creature type " + type + " among " + validTypes.size() + " offered");
+                throw new StepFailed("type " + type + " among " + validTypes.size() + " offered");
             }
             return type;
         }

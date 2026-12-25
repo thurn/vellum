@@ -16,6 +16,12 @@ pub enum ChosenKind {
     /// an effect instructs a player to choose a subtype, that player must choose one, and
     /// only one, existing subtype".
     CreatureType,
+    /// A planeswalker type, as "As this enchantment enters, choose a planeswalker type." asks (see
+    /// CR 205.3e). [CR 205.3j]: "Planeswalkers have their own unique set of subtypes; these
+    /// subtypes are called planeswalker types."
+    ///
+    /// [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
+    PlaneswalkerType,
     /// A card name ([CR 201.4](https://yawgatog.com/resources/magic-rules/#R2014)): "If an
     /// effect instructs a player to choose a card name, the player must choose the name of a
     /// card in the Oracle card reference."
@@ -77,6 +83,7 @@ impl ChosenKind {
         match self {
             ChosenKind::Color => Purpose::Color,
             ChosenKind::CreatureType => Purpose::CreatureType,
+            ChosenKind::PlaneswalkerType => Purpose::PlaneswalkerType,
             ChosenKind::CardName => Purpose::CardName,
             ChosenKind::Word => Purpose::ReplaceWord,
             ChosenKind::Player | ChosenKind::Opponent => Purpose::ChoosePlayer,
@@ -94,6 +101,7 @@ impl ChosenKind {
         match purpose {
             Purpose::Color | Purpose::ManaColor => Some(ChosenKind::Color),
             Purpose::CreatureType => Some(ChosenKind::CreatureType),
+            Purpose::PlaneswalkerType => Some(ChosenKind::PlaneswalkerType),
             Purpose::CardName | Purpose::CardNameOfKind => Some(ChosenKind::CardName),
             Purpose::ReplaceWord | Purpose::NewWord => Some(ChosenKind::Word),
             // An opponent is a player chosen among fewer options.

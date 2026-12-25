@@ -64,6 +64,14 @@ def creature_type(name: object) -> str:
     return "Kithkin" if text == "Another creature type" else text
 
 
+def planeswalker_type(name: object) -> str:
+    """The planeswalker type XMage names (`ChoicePlaneswalkerType`) for Vellum's `name` of one: the
+    same, but for Vellum's "Another planeswalker type", which is an Estrid: no card a scenario uses
+    is one."""
+    text = cast(str, name)
+    return "Estrid" if text == "Another planeswalker type" else text
+
+
 # Vellum's TurnStep names to XMage's PhaseStep, in turn order.
 STEPS: dict[str, str] = {
     "Untap": "UNTAP",
@@ -632,7 +640,12 @@ def battlefield_card(
     if cards.chooses_as_it_enters(name, "card name", "nonland card name"):
         lines.append(f"setChoice({who}, {java_string(ANOTHER_CARD)});")
     elif cards.chooses_as_it_enters(
-        name, "color", "creature type", "basic land type", "card type"
+        name,
+        "color",
+        "creature type",
+        "planeswalker type",
+        "basic land type",
+        "card type",
     ):
         lines.append(f'setChoice({who}, "[choice_skip]");')
     elif cards.enters_as_copy(name):

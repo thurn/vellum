@@ -452,6 +452,9 @@ pub enum Replaced {
     /// dealt to [this permanent]", with [`Rewrite::PreventAndAddCounters`]
     /// ([`Replacement::prevents_damage_for_counters`]).
     DamageToThis,
+    /// The removal, because of damage, of all loyalty counters on a planeswalker the filter
+    /// accepts ([`Replacement::leave_one_loyalty`]).
+    AllLoyaltyFromDamage(&'static Filter),
     /// One or more tokens an effect would create under the control of `players`, "you" being
     /// the permanent's controller
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use the
@@ -678,6 +681,9 @@ pub enum Rewrite {
     /// [`Rewrite::PreventAndMill`], the cards are drawn immediately after the damage would have
     /// been dealt (see CR 615.5), and also for damage that can't be prevented (see CR 615.12).
     PreventAndBothDrawHalf,
+    /// Leaves one of the loyalty counters ([`Replaced::AllLoyaltyFromDamage`]). All the damage is
+    /// still dealt.
+    LeaveOneLoyalty,
     /// Deals the damage ([`Replaced::DamageTo`], [`Replaced::Damage`]) to this permanent instead, a redirection effect
     /// ([CR 614.9]): "Some effects replace damage dealt to one battle, creature, planeswalker, or
     /// player with the same damage dealt to another battle, creature, planeswalker, or player;

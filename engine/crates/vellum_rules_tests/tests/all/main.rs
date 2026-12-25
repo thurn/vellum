@@ -244,6 +244,7 @@ mod no_mana_cost;
 mod off_battlefield_static;
 mod omen;
 mod once_each_turn;
+mod one_loyalty;
 mod opening_hand;
 mod opponent_counts;
 mod optional_draws;

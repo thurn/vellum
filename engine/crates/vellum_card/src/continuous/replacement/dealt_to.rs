@@ -4,6 +4,7 @@
 use super::{DamageMatch, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Objects, Players};
+use crate::filter::Filter;
 
 impl Replacement {
     /// "Prevent all damage that would be dealt to [players]" (Glacial Chasm, Solitary
@@ -45,6 +46,20 @@ impl Replacement {
         Replacement {
             replaces: Replaced::Damage(matching),
             rewrite: Rewrite::PreventAndBothDrawHalf,
+        }
+    }
+
+    /// "If damage dealt to [a planeswalker `matching` accepts] would result in all loyalty counters
+    /// on it being removed, instead all but one of those counters are removed"
+    /// ([`Rewrite::LeaveOneLoyalty`]). See [CR 614.1a]: "Effects that use the word 'instead' are
+    /// replacement effects." It prevents no damage: what the damage does besides, such as
+    /// lifelink, still happens.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn leave_one_loyalty(matching: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::AllLoyaltyFromDamage(matching),
+            rewrite: Rewrite::LeaveOneLoyalty,
         }
     }
 

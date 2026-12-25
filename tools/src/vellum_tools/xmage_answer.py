@@ -64,6 +64,7 @@ from .xmage_java import (
     CHOICE_KINDS,
     YES_NO_KINDS,
     creature_type,
+    planeswalker_type,
     java_string,
     return_cost_choice,
     trigger_order_choice,
@@ -632,6 +633,9 @@ def queue_answer(
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
     elif action.get("purpose", p.purpose) == "creature-type" and what == "Named":
         exporter.emit(f"setChoice({who}, {java_string(creature_type(pick['name']))});")
+    elif purpose_of(action, p) == "planeswalker-type" and what == "Named":
+        name = java_string(planeswalker_type(pick["name"]))
+        exporter.emit(f"setChoice({who}, {name});")
     elif action.get("purpose", p.purpose) == "mutate" and what in ("Yes", "No"):
         # XMage asks "UNDER or OVER" (`PermanentImpl.mutate`), yes for under; Vellum's yes
         # is over.

@@ -1,7 +1,7 @@
 //! The rollout policy's answers to a catalog question ([`DecisionKind::ChooseObject`] with
 //! [`Opt::Number`] options, one per value): the words of a text-changing effect, a card name,
-//! a card name of a kind, and the card type whose permanents a resolving spell destroys. Each
-//! other catalog question (a color, a creature type, a basic land type, another card type)
+//! a card name of a kind, a planeswalker type, and the card type whose permanents a resolving spell
+//! destroys. Each other catalog question (a color, a creature type, a basic land type, another card type)
 //! takes its first value. A player a permanent or a resolution chooses
 //! ([`Purpose::ChoosePlayer`]) is the first opponent in turn order, never the chooser, whom
 //! option 0 would often be (Stuffy Doll dealing damage to its own controller).
@@ -9,7 +9,7 @@
 //! [`DecisionKind::ChooseObject`]: vellum_engine::DecisionKind::ChooseObject
 
 use vellum_engine::card::{
-    ChosenKind, Effect, Filter, Objects, Purpose, Quantities, Subtypes, TextWord,
+    ChosenKind, Effect, FaceIx, Filter, Objects, Purpose, Quantities, Subtypes, TextWord,
 };
 use vellum_engine::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_engine::{Candidates, Decision, Layout, Opt, PlayerSet, SlotId, Zone, ZoneKey};
@@ -32,6 +32,8 @@ pub(super) enum Catalog {
     },
     /// The card name ([`card_name`]), by its number.
     CardName(u8),
+    /// The planeswalker type ([`planeswalker_type`]), by its number.
+    PlaneswalkerType(u8),
     /// The card type whose permanents are destroyed: each type's score is how many more of its
     /// permanents the opponents control than the chooser.
     DestroyType([i32; CARD_TYPES.len()]),
@@ -53,6 +55,7 @@ impl Catalog {
             },
             Purpose::CardName => Catalog::CardName(on_page(d, card_name(p))),
             Purpose::CardNameOfKind => Catalog::CardName(hand_name(p, d)),
+            Purpose::PlaneswalkerType => Catalog::PlaneswalkerType(planeswalker_type(p)),
             Purpose::CardType => Catalog::DestroyType(destroyed_types(p)?),
             Purpose::ChoosePlayer => Catalog::Opponent(p.obs.shown().opponents_of(d.player)),
             _ => return None,
@@ -87,11 +90,34 @@ impl Catalog {
                     -mine.saturating_add(theirs)
                 }
             }
-            Catalog::CardName(name) => i32::from(n == name),
+            Catalog::CardName(best) | Catalog::PlaneswalkerType(best) => i32::from(n == best),
             Catalog::DestroyType(swing) => *swing.get(usize::from(n))?,
             Catalog::Opponent(_) => return None,
         })
     }
+}
+
+/// The number of the planeswalker type to choose: the one that most planeswalkers the player
+/// controls have, and among equals the one that most cards of the player's deck list have. With
+/// neither, no type the game names is worth choosing ([`ANOTHER`]).
+#[cold]
+#[inline(never)]
+fn planeswalker_type<L: Layout>(p: &Policy<'_, L>) -> u8 {
+    let mut best = ((0, 0), ANOTHER);
+    for (n, _) in p.t.subtypes().planeswalker_types() {
+        let controlled = (p.obs.battlefield().iter())
+            .filter(|&&slot| {
+                p.obs.controller(slot) == p.me && p.obs.derived(slot).subtypes.has_numbered(n)
+            })
+            .count();
+        let in_deck = (p.t.deck::<L::Card>(p.me))
+            .filter(|&card| p.t.face_subtypes(card, FaceIx::FRONT).has_numbered(n))
+            .count();
+        if (controlled, in_deck) > best.0 {
+            best = ((controlled, in_deck), n);
+        }
+    }
+    best.1
 }
 
 /// The basic land types the text of an object `d` is about names: those it has and those a

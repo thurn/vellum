@@ -611,6 +611,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Chosen(
             ChosenKind::Color
             | ChosenKind::CreatureType
+            | ChosenKind::PlaneswalkerType
             | ChosenKind::BasicLandType
             | ChosenKind::CardType,
         )

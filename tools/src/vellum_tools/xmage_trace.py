@@ -37,6 +37,8 @@ FORCED_COSTS = (
     "delve",
     "convoke",
     "improvise",
+    # The one type offered where no card of the game is a planeswalker.
+    "planeswalker-type",
 )
 # Others XMage asks when the one answer stands for several identical cards.
 FORCED_CHOICES = ("ChooseObject", "ChooseUpTo")

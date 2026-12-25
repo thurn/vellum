@@ -209,6 +209,19 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// Leaves one loyalty counter on the permanent in `slot` when damage has just removed all of
+    /// them, for an effect that says "instead all but one of those counters are removed"
+    /// ([`vellum_card::Rewrite::LeaveOneLoyalty`]). The damage has already marked the layer results
+    /// stale for the counters it removed.
+    #[cold]
+    #[inline(never)]
+    pub fn leave_one_loyalty(&mut self, slot: L::Slot) {
+        let loyalty = &mut self.object_mut(slot).counters.loyalty;
+        if loyalty.is_zero() {
+            *loyalty = L::Count::ONE;
+        }
+    }
+
     /// Consumes the deathtouch marks observed by a state-based action check (see CR 704.5h).
     /// Regular marked damage stays until cleanup or regeneration (see CR 120.6).
     pub fn clear_deathtouch_damage(&mut self, slots: crate::bitboard::Bitboard<L::Slot>) {

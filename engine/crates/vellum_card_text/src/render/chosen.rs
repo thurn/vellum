@@ -50,6 +50,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
     match kind {
         ChosenKind::Color => "a color".to_owned(),
         ChosenKind::CreatureType => "a creature type".to_owned(),
+        ChosenKind::PlaneswalkerType => "a planeswalker type".to_owned(),
         ChosenKind::CardName => "a card name".to_owned(),
         ChosenKind::Word => "a color word or a basic land type".to_owned(),
         ChosenKind::Player => "a player".to_owned(),
@@ -66,13 +67,14 @@ pub(super) fn kind(kind: ChosenKind) -> String {
 /// What [`crate::Filter::Chosen`] of `kind` says after its noun: "creature spell of the chosen
 /// type", "card of the chosen type", "creatures you control of the chosen color", and "all
 /// cards with that name", as Cabal Therapy says of the name it chose. Oracle text says "type"
-/// for a creature type, a basic land type and a card type alike.
+/// for a creature type, a planeswalker type, a basic land type and a card type alike.
 pub(super) const fn filter(kind: ChosenKind) -> &'static str {
     match kind {
         ChosenKind::Color => "of the chosen color",
-        ChosenKind::CreatureType | ChosenKind::BasicLandType | ChosenKind::CardType => {
-            "of the chosen type"
-        }
+        ChosenKind::CreatureType
+        | ChosenKind::PlaneswalkerType
+        | ChosenKind::BasicLandType
+        | ChosenKind::CardType => "of the chosen type",
         ChosenKind::CardName => "with that name",
         // `check` refuses a filter of these: a chosen player is `Filter::Whose`.
         ChosenKind::Player | ChosenKind::Opponent => "of the chosen player",
@@ -89,9 +91,10 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
 pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool) -> String {
     let (noun, others) = match kind {
         ChosenKind::Color => ("color", "colors"),
-        ChosenKind::CreatureType | ChosenKind::BasicLandType | ChosenKind::CardType => {
-            ("type", "types")
-        }
+        ChosenKind::CreatureType
+        | ChosenKind::PlaneswalkerType
+        | ChosenKind::BasicLandType
+        | ChosenKind::CardType => ("type", "types"),
         ChosenKind::CardName => ("name", "names"),
         ChosenKind::Word | ChosenKind::Anchor => ("word", "words"),
         ChosenKind::Player | ChosenKind::Opponent => ("player", "players"),

@@ -276,6 +276,14 @@ impl Ctx {
                      {name} counters on it"
                 )]
             }
+            (Replaced::AllLoyaltyFromDamage(filter), Rewrite::LeaveOneLoyalty) => {
+                let kind = Kind::Permanent;
+                let whom = self.noun(*filter, kind).indefinite(kind);
+                vec![format!(
+                    "if damage dealt to {whom} would result in all loyalty counters on it being \
+                     removed, instead all but one of those counters are removed"
+                )]
+            }
             (Replaced::Damage(matching), Rewrite::DealtTo(objects)) => {
                 vec![self.redirected_damage(*matching, objects)]
             }
@@ -307,6 +315,7 @@ impl Ctx {
                 | Replaced::Damage(_)
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
+                | Replaced::AllLoyaltyFromDamage(_)
                 | Replaced::Tokens { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
@@ -338,6 +347,7 @@ impl Ctx {
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndBothDrawHalf
+                | Rewrite::LeaveOneLoyalty
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_),
             ) => self.body(ability.body()),
@@ -365,8 +375,10 @@ impl Ctx {
             }
             // "As long as a permanent left the battlefield under your control this turn, if a source
             // you control would deal noncombat damage": revolt's condition stands before the "if".
-            if matches!(replaces, Replaced::Damage(_))
-                && ability.designation() == crate::ability::Designation::Revolt
+            // "As long as you control a creature, if damage dealt to a planeswalker" does too.
+            if matches!(replaces, Replaced::AllLoyaltyFromDamage(_))
+                || matches!(replaces, Replaced::Damage(_))
+                    && ability.designation() == crate::ability::Designation::Revolt
             {
                 let condition = self.condition(condition);
                 if let Some(first) = clauses.first_mut() {
@@ -487,6 +499,7 @@ impl Ctx {
             | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }
             | Replaced::Explore(_)
+            | Replaced::AllLoyaltyFromDamage(_)
             | Replaced::DamageToThis => String::new(),
         }
     }
@@ -581,6 +594,7 @@ impl Count {
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
+            | Rewrite::LeaveOneLoyalty
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)

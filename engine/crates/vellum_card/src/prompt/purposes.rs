@@ -661,4 +661,10 @@ purposes! {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ChooseNumber = "choose-number" => Number,
+    /// A planeswalker type, chosen as a permanent enters ([CR 205.3j]): "Planeswalkers have their
+    /// own unique set of subtypes; these subtypes are called planeswalker types." Asked as
+    /// [`Purpose::CreatureType`] is.
+    ///
+    /// [CR 205.3j]: https://yawgatog.com/resources/magic-rules/#R2053j
+    PlaneswalkerType = "planeswalker-type" => Catalog,
 }
