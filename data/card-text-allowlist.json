@@ -3660,13 +3660,10 @@
   },
   "Bring the Ending": {
     "reason": "wording",
-    "note": "The spell is countered outright if its controller has three or more poison counters, and otherwise unless its controller pays {2}: the replacement is written as one branch.",
+    "note": "The spell is countered unless its controller pays {2}, and countered outright instead if that player has three or more poison counters.",
     "missing": [
-      "corrupted",
-      "instead"
+      "corrupted"
     ],
-    "extra": [
-      "otherwise"
-    ]
+    "extra": []
   }
 }
