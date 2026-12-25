@@ -43,6 +43,7 @@ pub static CARD: CardDef = Printed::BeseechTheMirror
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
+    use crate::tokens::FOOD_TOKEN;
 
     const BESEECH: &str = Card::BeseechTheMirror;
     const BOLT: &str = Card::LightningBolt;
@@ -53,6 +54,15 @@ pub mod scenarios {
         costs: Castings::only(0),
     };
 
+    const RAGE: &str = Card::MonstrousRage;
+    /// The Role token that Monstrous Rage attaches to its target.
+    const ROLE: &str = "Monster";
+    /// An enchantment, and the maker of the creature token `KNIGHT_TOKEN`.
+    const VIGIL: &str = Card::HopefulVigil;
+    const KNIGHT_TOKEN: &str = "Knight Token";
+
+    // A token on the battlefield needs its maker in the setup, so a maker that is not in play
+    // lies in the graveyard.
     pub const SCENARIOS: &[Scenario] = &[
         // Mishra's Bauble is the sacrificed artifact. The found Lightning Bolt is cast free at
         // once, so it is not put into the hand.
@@ -127,6 +137,135 @@ pub mod scenarios {
                 ME.picks(BOLT),
                 ME.has(Zone::Hand, BOLT, 1),
                 THEM.has(Zone::Hand, BOLT, 0),
+            ]),
+        // The creature is neither an artifact, an enchantment nor a token, so it can't be
+        // sacrificed, but the Role behind it can.
+        Scenario::new(
+            "Bargain gives up any of four permanents, a Role behind a creature among them",
+        )
+        .interaction(&[RAGE, VIGIL, Card::ProvisionsMerchant])
+        .battlefield(
+            P0,
+            &[
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Mountain,
+                Prop::Vanilla,
+                VIGIL,
+            ],
+        )
+        .permanents(
+            P0,
+            &[Permanent::token(FOOD_TOKEN), Permanent::token(KNIGHT_TOKEN)],
+        )
+        .graveyard(P0, &[Card::ProvisionsMerchant])
+        .hand(P0, &[BESEECH, RAGE])
+        .library(P0, &[Card::Mountain, Card::Swamp])
+        .actions(&[
+            ME.casts(RAGE),
+            ME.targets(Prop::Vanilla),
+            Resolve,
+            BARGAINED,
+            ME.picks(ROLE),
+            ME.controls(ROLE, 0),
+            ME.controls(Prop::Vanilla, 1),
+            Resolve,
+            ME.picks(Card::Mountain),
+            ME.has(Zone::Hand, Card::Mountain, 1),
+        ]),
+        // The creature token is given up, and its Role goes to the graveyard after it.
+        Scenario::new("Bargain gives up a creature token or the Role behind it")
+            .interaction(&[RAGE, VIGIL])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                ],
+            )
+            .permanents(P0, &[Permanent::token(KNIGHT_TOKEN)])
+            .graveyard(P0, &[VIGIL])
+            .hand(P0, &[BESEECH, RAGE])
+            .library(P0, &[Card::Mountain, Card::Swamp])
+            .actions(&[
+                ME.casts(RAGE),
+                Resolve,
+                BARGAINED,
+                ME.picks(KNIGHT_TOKEN),
+                ME.controls(KNIGHT_TOKEN, 0),
+                Resolve,
+                ME.picks(Card::Mountain),
+                ME.has(Zone::Hand, Card::Mountain, 1),
+                ME.controls(ROLE, 0),
+            ]),
+        // A player sacrifices only permanents they control, so the opponent's Role stays.
+        Scenario::new("Bargain can't give up the opponent's Role on the same creature")
+            .interaction(&[RAGE, Card::ProvisionsMerchant])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Prop::Vanilla,
+                ],
+            )
+            .permanents(P0, &[Permanent::token(FOOD_TOKEN)])
+            .graveyard(P0, &[Card::ProvisionsMerchant])
+            .hand(P0, &[BESEECH, RAGE])
+            .library(P0, &[Card::Mountain, Card::Swamp])
+            .battlefield(P1, &[Card::Mountain])
+            .hand(P1, &[RAGE])
+            .actions(&[
+                ME.casts(RAGE),
+                ME.passes(),
+                THEM.casts(RAGE),
+                Resolve,
+                Resolve,
+                ME.controls(ROLE, 1),
+                THEM.controls(ROLE, 1),
+                BARGAINED,
+                ME.picks(ROLE),
+                ME.controls(ROLE, 0),
+                ME.controls(FOOD_TOKEN, 1),
+                THEM.controls(ROLE, 1),
+                Resolve,
+                ME.picks(Card::Mountain),
+                ME.has(Zone::Hand, Card::Mountain, 1),
+            ]),
+        // A human is asked to pick the Role even though nothing else can be given up. No human
+        // plays a scenario, so here the engine takes the Role without a question.
+        Scenario::new("Bargain with only a Role to give up")
+            .interaction(&[RAGE])
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Mountain,
+                    Prop::Vanilla,
+                ],
+            )
+            .hand(P0, &[BESEECH, RAGE])
+            .library(P0, &[Card::Mountain, Card::Swamp])
+            .actions(&[
+                ME.casts(RAGE),
+                Resolve,
+                BARGAINED,
+                ME.controls(ROLE, 0),
+                ME.controls(Prop::Vanilla, 1),
+                Resolve,
+                ME.picks(Card::Mountain),
+                ME.has(Zone::Hand, Card::Mountain, 1),
             ]),
     ];
 }

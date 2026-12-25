@@ -58,6 +58,8 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 /// player casts or an ability they activate, while [`Profile::asks_targets`] names them,
 /// or a costed mode or payment even when only one is available to the human. So is the only
 /// card in hand to behold, as beholding it reveals it (see CR 701.4a); a lone permanent is not.
+/// So is the only permanent a human can sacrifice for bargain, so that they see what they give
+/// up before it is gone. Any other sacrifice cost with one candidate is paid unasked.
 /// A human also sees the first choice of a range when only one mode is legal.
 /// The chooser shows why the other modes are unavailable (see [CR 700.2a]):
 /// "If one of the modes would be illegal (due to an inability to choose legal
@@ -81,7 +83,10 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
         && (matches!(
             d.prompt.purpose,
             Purpose::Waterbend | Purpose::ReturnToHandCost
-        ) || matches!(d.prompt.part, Part::CostedMode)))
+        ) || matches!(d.prompt.part, Part::CostedMode)
+            || d.prompt.purpose == Purpose::Sacrifice
+                && matches!((s.pending(), s.stack().last()), (Pending::Casting(c), Some(entry))
+                    if crate::casting::parts::pays_bargain(t, entry, c))))
         || (profile.asks_payment.contains(s.decider(d.player))
             && d.kind == DecisionKind::PaymentPlan
             && d.prompt.purpose == Purpose::Mana)

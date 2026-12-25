@@ -401,6 +401,40 @@ fn bargain_is_not_offered_without_something_to_sacrifice() {
     assert!(index_of(&d, cast_with(wish, FIRST)).is_none());
 }
 
+/// A human is asked what to give up for bargain even when only one permanent can be sacrificed,
+/// as Arena asks (`Ex72dU81FNg` 1:12:32), and casualty's lone creature is taken unasked.
+#[test]
+fn a_human_picks_the_lone_permanent_given_up_for_bargain() {
+    let mut g = game(Payment::KeepMostPayable);
+    g.s.set_profile(Profile {
+        taps_mana: crate::facade::PlayerSet::only(g.me),
+        ..Profile::EXACT
+    });
+    islands(&mut g, 2);
+    let charm = g.give(g.me, CHARM.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let wish = g.give(g.me, WISH.name, Zone::Hand);
+    let mend = g.give(g.me, MEND.name, Zone::Hand);
+
+    // `Game::pick` settles a question with one answer, so each cast is applied by itself.
+    let cast = |g: &mut Game, slot| {
+        let choice = index_of(&g.decide(), cast_with(slot, FIRST)).unwrap();
+        crate::facade::apply(&mut g.s, &g.t, &mut g.x, &mut crate::facade::Replay, choice);
+        g.decide()
+    };
+    let d = cast(&mut g, wish);
+    assert_eq!(d.prompt.purpose, Purpose::Sacrifice);
+    assert_eq!(d.len(), 1);
+    assert_eq!(d.candidates.object(Choice(0)), Some(charm));
+    assert_eq!(g.s.object(charm).zone(), Zone::Battlefield);
+    g.pick_object(charm);
+    assert_eq!(g.s.object(charm).zone(), Zone::Graveyard);
+
+    let d = cast(&mut g, mend);
+    assert_eq!(d.kind, DecisionKind::Priority);
+    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+}
+
 #[test]
 fn casualty_takes_a_creature_with_enough_power_and_copies_a_countered_spell() {
     let mut g = game(Payment::KeepMostPayable);

@@ -113,7 +113,7 @@ pub(super) fn client(update: GameUpdate) -> Client {
 }
 
 /// A tap of one finger at `at`.
-fn tap(client: &mut Client, at: Vec2) {
+pub(super) fn tap(client: &mut Client, at: Vec2) {
     for phase in [PointerPhase::Down, PointerPhase::Up] {
         client.handle(Input::Device(DeviceInput::Pointer(Pointer {
             id: 1,
@@ -128,7 +128,7 @@ fn tap(client: &mut Client, at: Vec2) {
 }
 
 /// The clicks the client queued since the last call, in order.
-fn clicks(client: &mut Client) -> Vec<Click> {
+pub(super) fn clicks(client: &mut Client) -> Vec<Click> {
     std::iter::from_fn(|| client.next_command())
         .filter_map(|command| match command {
             SessionCommand::Click(ClickRequest { click, .. }) => Some(click),

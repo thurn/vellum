@@ -11,7 +11,7 @@ use crate::card::{AbilityKind, CostAction, CostPart, Purpose};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{StackEntry, StackItem, State};
+use crate::state::{CastStep, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 /// What a player is asked as they pay a keyword ability's cost whose shape another keyword's
@@ -26,6 +26,20 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
     } else {
         None
     }
+}
+
+/// Whether the casting `c` of `entry` is choosing the permanent whose sacrifice pays for bargain
+/// (see CR 702.166a), rather than one that another cost of the spell sacrifices.
+pub(crate) fn pays_bargain<L: Layout>(
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> bool {
+    let CastStep::Objects(paying) = c.step else {
+        return false;
+    };
+    super::part_at(t, entry, paying.part)
+        .is_some_and(|part| std::ptr::eq(part, &raw const vellum_card::cost::BARGAIN_PARTS[0]))
 }
 
 /// Whether the stack keeps what the part of `entry`'s cost that does `action` took

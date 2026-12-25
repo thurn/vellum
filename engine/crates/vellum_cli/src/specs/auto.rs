@@ -23,7 +23,9 @@ use vellum_engine::TurnStep;
 use vellum_engine::card::{CardDef, CastingOption, Governed, Purpose};
 use vellum_scenario::{Action, P0, Permanent, Scenario};
 use vellum_session::prompt::ShapeBody;
-use vellum_session::protocol::{Combat, PlayerView, Status, ViewDigest, ZoneName};
+use vellum_session::protocol::{
+    Candidate as ViewCandidate, Combat, ObjectView, PlayerView, Status, ViewDigest, ZoneName,
+};
 use vellum_session::script::Subject;
 
 use super::describe::{Reached, play_to_decision_from};
@@ -237,6 +239,8 @@ struct Recorded {
     /// The zones the choices of an exile cost lie in. A craft that takes permanents, one that
     /// takes graveyard cards and one that takes either ask one question in three layouts.
     cost_zones: Vec<ZoneName>,
+    /// The names of what can be sacrificed, where some of it lies behind another permanent.
+    attached_sacrifices: Vec<String>,
 }
 
 impl Recorded {
@@ -244,6 +248,7 @@ impl Recorded {
         self.step_choices == other.step_choices
             && self.split_pick_count == other.split_pick_count
             && self.cost_zones == other.cost_zones
+            && self.attached_sacrifices == other.attached_sacrifices
             && question_of(&self.conditions[0]) == question_of(&other.conditions[0])
     }
 }
@@ -303,6 +308,35 @@ fn cost_zones(view: &PlayerView) -> Vec<ZoneName> {
     }
     zones.sort_unstable_by_key(|&zone| zone as u8);
     zones
+}
+
+/// The permanents the open decision can sacrifice, or none when it asks for no sacrifice.
+pub(super) fn sacrifices(view: &PlayerView) -> Vec<&ObjectView> {
+    let Status::Deciding { decision } = &view.status else {
+        return Vec::new();
+    };
+    if decision.prompt.purpose != Purpose::Sacrifice {
+        return Vec::new();
+    }
+    (decision.candidates.iter())
+        .filter_map(|candidate| match candidate.option {
+            ViewCandidate::Object { slot } => view.objects.iter().find(|o| o.slot == slot),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Keep a sacrifice that can take an Aura, Equipment or Role behind another permanent once for
+/// each set of candidates: whether the permanent in front is one too changes what a press on it
+/// does. Empty when nothing that can be sacrificed is attached.
+fn attached_sacrifices(view: &PlayerView) -> Vec<String> {
+    let candidates = sacrifices(view);
+    if candidates.iter().all(|o| o.attached_to.is_none()) {
+        return Vec::new();
+    }
+    let mut names: Vec<String> = candidates.iter().filter_map(|o| o.name.clone()).collect();
+    names.sort_unstable();
+    names
 }
 
 /// Each candidate played from both seats to its first live decision, and what held there; each
@@ -368,6 +402,7 @@ fn record(
                 step_choices: step_choices(&yours, def).or_else(|| step_choices(&theirs, def)),
                 split_pick_count: split_pick_count(&yours),
                 cost_zones: cost_zones(&yours),
+                attached_sacrifices: attached_sacrifices(&yours),
                 conditions: [snapshot(&yours, def), snapshot(&theirs, def)],
             })
         })

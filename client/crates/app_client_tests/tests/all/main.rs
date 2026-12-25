@@ -26,6 +26,7 @@ mod about;
 mod amethyst;
 mod amethyst_gallery;
 mod analytics;
+mod attached_pick;
 mod avatar_glow;
 mod background_mute;
 mod bug_hint;

@@ -779,14 +779,19 @@ restore the old behavior.
   before mana taps, over every card of the graveyard, titled "Delve" with "Each
   card you exile from your graveyard pays for {1}" under it, and with "Submit"
   and "Cancel"; a sacrifice cost is chosen after the lands tap, as "Sacrifice a
-  land." over Cancel and Submit 0 (Crop Rotation) (by-jqd). Treasure Cruise's
+  land." over Cancel and Submit 0 (Crop Rotation). The permanent pressed is lit
+  as selected, and Submit 1 sacrifices it. A sacrifice that an effect asks for
+  has no Cancel and is answered by the press alone (by-jqd). Treasure Cruise's
   Delve chooser opens before any land taps and lays out the whole graveyard face
   up under its "Delve" title and subtitle, with a dim "Submit 0" and "Cancel";
   Natural Order's lands send their mana, then "Sacrifice a green creature."
   opens. Uro sends mana before the five-card escape chooser; Psychic Frog puts
-  its ability on the stack before its three-card graveyard chooser (5UHzpVvUkfI
-  47:31.0, RwKoGGUmw2k 39:26.0, RwKoGGUmw2k 1:07:02.25, T83EnnSBzLA 8:57.7,
-  9-iWvWANENU 34:25.7, s8bAMcK1U9c 7:32.0, y1U1ASq94mY 17:45.0).
+  its ability on the stack before its three-card graveyard chooser. Sweettooth
+  Witch's Food and every bargained permanent turn orange when pressed and leave
+  a moment later, once Submit is pressed. Archon of Cruelty's effect takes the
+  creature as it is pressed (5UHzpVvUkfI 47:31.0, RwKoGGUmw2k 39:26.0,
+  RwKoGGUmw2k 1:07:02.25, T83EnnSBzLA 8:57.7, 9-iWvWANENU 34:25.7, s8bAMcK1U9c
+  7:32.0, y1U1ASq94mY 17:45.0, LegP5lqmrmY 1:06:53.5, SswBO8aOOgc 46:37.0).
 - **Airbend.** As airbend resolves, rings of wind circle the permanent, which
   then turns up whole, lifts, tilts and flies off with a white streak behind it,
   in about 1.4 s. Several leave together. A card you own lands at the right end
@@ -1072,18 +1077,18 @@ restore the old behavior.
   GMOLhMTuijg 10:56.0, pA-b71DMGcs 26:20.5).
 - **Choosing how to cast.** A card or permanent with more than one way to cast
   or use it opens "Choose One" with one face per option and a Cancel button.
-  Kicker and gift say "Choose options." and the other casting and payment
-  choices shown here say "Click an option below to select it." The alternate
-  casting face has "Cast With" over "Kicker", "Dash", "Warp", "Impending",
-  "Evoke" or "Alternate Cost", with mana symbols when the option has a mana
-  cost. The ordinary cast has no such caption, nor do the two halves of an
-  Adventure card, which stand as two cards with the Adventure at the left. An
-  alternative cost without a keyword appears in the rules text of the copy that
-  pays it. A spell already on the stack stays dimmed beside the chooser, which
-  can be put aside with View Battlefield. An artifact that can pay by
-  improvising or making mana opens the same chooser during payment. The left
-  option reads "Pay With" over "Improvise", and the right shows the mana the
-  artifact makes. A permanent with two or more activated abilities, a mana
+  Kicker, gift and bargain say "Choose options." and the other casting and
+  payment choices shown here say "Click an option below to select it." The
+  alternate casting face has "Cast With" over "Kicker", "Bargain", "Dash",
+  "Warp", "Impending", "Evoke" or "Alternate Cost", with mana symbols when the
+  option has a mana cost. The ordinary cast has no such caption, nor do the two
+  halves of an Adventure card, which stand as two cards with the Adventure at
+  the left. An alternative cost without a keyword appears in the rules text of
+  the copy that pays it. A spell already on the stack stays dimmed beside the
+  chooser, which can be put aside with View Battlefield. An artifact that can
+  pay by improvising or making mana opens the same chooser during payment. The
+  left option reads "Pay With" over "Improvise", and the right shows the mana
+  the artifact makes. A permanent with two or more activated abilities, a mana
   ability among them, shows them in their card's order on every click, with an
   unusable ability dimmed and unpressable. A planeswalker shows each loyalty
   ability with its cost, the one it cannot pay dimmed. A level 1 Class shows its
@@ -1103,17 +1108,19 @@ restore the old behavior.
   dimmed. The same Class at level 2 activates level 3 directly. A land with a
   mana ability and a second ability (Wasteland, Ugin's Labyrinth) and a creature
   whose mana ability taps an artifact (Urza, Lord High Artificer) open it with
-  the mana ability as one face. Ugin, Eye of the Storms shows +2, 0 and −11
-  (SN9QFe2kM4Y 42:44.2, 3sEoP_s4DQE 50:44.3, 3sEoP_s4DQE 46:50.2, MnhyzykajXw
-  35:43, 2VW6ZzmS8U4 6:24.5, TbrYIs2juCw 1:10:20.5, FHDdnadkX70 10:59.0,
-  FHDdnadkX70 36:54.5, f3lG55afpgI 14:33.0, mO8wiR8IHXU 24:56.66, jD7VqaT8VC8
-  35:23.5, FHDdnadkX70 41:38, RwKoGGUmw2k 54:21, 3sEoP_s4DQE 31:59, EyXrltZ1IBE
-  4:56.0, 6aai5sMxV1o 4:23.9, rjPyWNcNT_Y 17:27.15, 3SEgIYXJgdQ 8:28.0,
-  sybcO8S7x6A 3:45.0, EyXrltZ1IBE 15:38.5, hLEgbzXzmhM 9:15.0, MnhyzykajXw
-  31:19.7, IHPV6yRaFlk 26:50.7, SswBO8aOOgc 22:20.7, FGsR_FGChOU 7:08.2,
-  hLEgbzXzmhM 9:19.4, EyXrltZ1IBE 4:05.6, TbrYIs2juCw 55:26.45, 3sEoP_s4DQE
-  26:32.3). The cards a `mode` prompt is about are the one thing on screen
-  twice: the duplicate audit allows them while it is open.
+  the mana ability as one face. Ugin, Eye of the Storms shows +2, 0 and −11.
+  Hamlet Glutton shows its ordinary cast without a caption and its bargained
+  cast under "Cast With" over "Bargain" (SN9QFe2kM4Y 42:44.2, 3sEoP_s4DQE
+  50:44.3, 3sEoP_s4DQE 46:50.2, MnhyzykajXw 35:43, 2VW6ZzmS8U4 6:24.5,
+  TbrYIs2juCw 1:10:20.5, FHDdnadkX70 10:59.0, FHDdnadkX70 36:54.5, f3lG55afpgI
+  14:33.0, mO8wiR8IHXU 24:56.66, jD7VqaT8VC8 35:23.5, FHDdnadkX70 41:38,
+  RwKoGGUmw2k 54:21, 3sEoP_s4DQE 31:59, EyXrltZ1IBE 4:56.0, 6aai5sMxV1o 4:23.9,
+  rjPyWNcNT_Y 17:27.15, 3SEgIYXJgdQ 8:28.0, sybcO8S7x6A 3:45.0, EyXrltZ1IBE
+  15:38.5, hLEgbzXzmhM 9:15.0, MnhyzykajXw 31:19.7, IHPV6yRaFlk 26:50.7,
+  SswBO8aOOgc 22:20.7, FGsR_FGChOU 7:08.2, hLEgbzXzmhM 9:19.4, EyXrltZ1IBE
+  4:05.6, TbrYIs2juCw 55:26.45, 3sEoP_s4DQE 26:32.3, Ex72dU81FNg 1:12:30). The
+  cards a `mode` prompt is about are the one thing on screen twice: the
+  duplicate audit allows them while it is open.
 - **Choosing modes.** The caster chooses modes from copies of the spell, each
   showing one mode in printed order. Unavailable modes stay visible and dimmed.
   A chosen mode stays available when repeats are allowed, and the lower-left row
@@ -1655,6 +1662,26 @@ restore the old behavior.
   its side (0f6xcsv1cA8 16:27.0, 0f6xcsv1cA8 16:34.0, 0f6xcsv1cA8 17:09.0,
   0f6xcsv1cA8 17:14.7, 0f6xcsv1cA8 43:00.0, 0f6xcsv1cA8 43:02.7, 0f6xcsv1cA8
   30:49.0).
+- **Sacrificing something attached.** A Role, an Aura or an Equipment behind a
+  permanent is picked by itself when it can be sacrificed. On desktop the strip
+  that shows beside its host has the outline, a press on the strip selects it,
+  and the whole card is shown while the pointer is over the strip. A host that
+  can't be sacrificed has no outline and can't be selected. On the phone a
+  permanent and what is attached to it are one touch target, so the host shows
+  the outline for what lies behind it, and a press opens the viewer with the
+  host and its attachments. Only what can be sacrificed has an outline there and
+  can be selected. The press opens the viewer also when the host can be
+  sacrificed itself. When the viewer closes, the host shows the outline of a
+  selected card if it or something behind it is selected. A cast with bargain
+  asks "Sacrifice an artifact, enchantment, or token." after the mana is paid,
+  even when only one permanent can be given up. Any other sacrifice cost with
+  one candidate is paid without a question. Hamlet Glutton is bargained with a
+  Royal Role behind Rootrider Faun as the only permanent that can be given up.
+  The question appears all the same. The strip of the Role has a cyan outline
+  and the Faun in front of it has none. The whole Role is shown while the
+  pointer is over the strip, and the outline turns orange once the Role is
+  selected. The Role leaves from behind the Faun before the spell resolves
+  (Ex72dU81FNg 1:12:32).
 - **Saddle.** Activating a saddle ability opens crew's creature pick under the
   title "Saddle {count}", with Auto Pay and Submit. Activating Caustic Bronco's
   Saddle 3 titles the creature pick "Saddle 3" (3sEoP_s4DQE 54:04.0, 3sEoP_s4DQE
