@@ -9666,8 +9666,8 @@ ignite tell --all "The oracle engines are down until noon. Skip oracle checks."
   message is queued. Its next turn receives the message text.
 - A worker that ended its turn to wait for a command hears an ordinary tell when
   the command ends. `ignite tell --now` wakes it at once beside a detached
-  `run`, `test` or `check`, which keeps running, but never during a `land`. A person working
-  from a desktop session can read the comment with
+  `run`, `test` or `check`, which keeps running, but never during a `land`. A
+  person working from a desktop session can read the comment with
   `ignite ticket show <ticket> --comments`.
 - `ignite tell <session>` does the same for the ticket that session holds, and
   `--all` for every ticket in progress, on every machine.
