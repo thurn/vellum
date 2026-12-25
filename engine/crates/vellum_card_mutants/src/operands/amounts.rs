@@ -284,6 +284,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, of)| (name, Amount::OfEach(leak(of))))
             .collect(),
+        // Counted as the spell resolves, not as it was cast.
+        Amount::AsCast(of) => std::iter::once(("counted later".to_owned(), *of))
+            .chain((amounts(*of).into_iter()).map(|(name, of)| (name, Amount::AsCast(leak(of)))))
+            .collect(),
         Amount::Toughness(which) => {
             let mut out: Neighbours<Amount> = objects(which)
                 .into_iter()
@@ -629,6 +633,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::KeptOnTop
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::CrewersThisTurn
         | Amount::PlayersAttacked => {
             vec![(format!("{amount:?} + 1"), Amount::Plus(1, leak(amount)))]

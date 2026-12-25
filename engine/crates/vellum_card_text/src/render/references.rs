@@ -617,6 +617,11 @@ impl Ctx {
             Amount::DamageTakenThisTurn(Objects::This) => {
                 "the amount of damage dealt to it this turn".to_owned()
             }
+            Amount::DamageDealtByThisToPlayerThisTurn(players) => format!(
+                "the amount of damage it has dealt to {} this turn",
+                self.player(players)
+            ),
+            Amount::AsCast(amount) => format!("{} as you cast this spell", self.amount(*amount)),
             Amount::DamageTakenThisTurn(objects) => {
                 format!(
                     "the amount of damage dealt to {} this turn",

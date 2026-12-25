@@ -116,6 +116,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
+            | TriggerEvent::ReturnedToHand
             | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksBattle
@@ -231,6 +232,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
+            | TriggerEvent::ReturnedToHand
             | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksBattle

@@ -32,6 +32,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::InPhase(player, ..)
             | Continuous::Damage(player, _)
             | Continuous::Replacing(player, _)
+            | Continuous::DamageToPlayer(player, ..)
             | Continuous::DamageSource(player, _) => Affects::Player(player),
             Continuous::Mana(_) => Affects::Game,
         }
@@ -62,6 +63,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
             Continuous::Replacing(_, effect) => Payload::Replacing(effect),
             Continuous::DamageSource(_, source) => Payload::DamageSource(source),
+            Continuous::DamageToPlayer(_, source, n) => Payload::DamageToPlayer(source, n),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
         }
     }

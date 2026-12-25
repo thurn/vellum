@@ -88,6 +88,8 @@ impl Ctx {
             | Amount::Counters(..)
             | Amount::AllCounters(_)
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageDealtByThisToPlayerThisTurn(_)
+            | Amount::AsCast(_)
             | Amount::BasePower(_)
             | Amount::OfEach(_)
             | Amount::PlayerCounters(..)

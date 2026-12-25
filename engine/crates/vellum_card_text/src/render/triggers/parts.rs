@@ -459,14 +459,16 @@ impl Ctx {
                 TriggerEvent::Dies
                 | TriggerEvent::DiesTotalingPower
                 | TriggerEvent::Leaves
-                | TriggerEvent::LeavesWithoutDying,
+                | TriggerEvent::LeavesWithoutDying
+                | TriggerEvent::ReturnedToHand,
                 Players::You,
             ) => " you control",
             (
                 TriggerEvent::Dies
                 | TriggerEvent::DiesTotalingPower
                 | TriggerEvent::Leaves
-                | TriggerEvent::LeavesWithoutDying,
+                | TriggerEvent::LeavesWithoutDying
+                | TriggerEvent::ReturnedToHand,
                 Players::EachOpponent,
             ) => " your opponents control",
             _ => "",

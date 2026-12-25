@@ -44,14 +44,18 @@ impl Ctx {
                 );
             }
             Governed::CastSpells(filter) => {
-                let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
-                if rule.players == Players::EachPlayer
-                    && rule.when == When::Never
-                    && filter.has_cast_mana_value_limit()
-                {
-                    return format!("{spells} can't be cast");
+                if filter.is_mana_value_of_that_spell() {
+                    "cast spells with the same mana value as that spell".to_owned()
+                } else {
+                    let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+                    if rule.players == Players::EachPlayer
+                        && rule.when == When::Never
+                        && filter.has_cast_mana_value_limit()
+                    {
+                        return format!("{spells} can't be cast");
+                    }
+                    format!("cast {spells}")
                 }
-                format!("cast {spells}")
             }
             Governed::CastFromZone { zones, spells } => {
                 let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);

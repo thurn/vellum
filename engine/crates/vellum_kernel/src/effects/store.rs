@@ -41,7 +41,7 @@ impl<L: Layout> Store<L> for Effects<L> {
 
     /// Sources chosen for prevention shields, and the objects a rule change for another is
     /// about ([`Payload::RuleWith`]), and the sources of this turn's damage
-    /// ([`Payload::DamageSource`]). Such an entry distinguishes the object it names from an
+    /// ([`Payload::DamageSource`], [`Payload::DamageToPlayer`]). Such an entry distinguishes the object it names from an
     /// otherwise interchangeable object, even when both have the same characteristics.
     #[inline]
     fn names(&self) -> Bitboard<L::Slot> {
@@ -52,7 +52,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                     trigger.source
                 } else if let Payload::RuleWith(_, other) = entry.payload {
                     Some(other)
-                } else if let Payload::DamageSource(source) = entry.payload {
+                } else if let Payload::DamageSource(source) | Payload::DamageToPlayer(source, _) =
+                    entry.payload
+                {
                     Some(source)
                 } else {
                     entry.chosen_shield_source()
@@ -101,6 +103,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::Layer(change) => change.fits::<M>()?,
                 Payload::EntersWith(_, count) => {
                     fits_number::<M::Count>("additional counters", count.to_i64())?;
+                }
+                Payload::DamageToPlayer(_, amount) => {
+                    fits_number::<M::Count>("damage dealt to a player", amount.to_i64())?;
                 }
                 Payload::Move(_)
                 | Payload::Rule(_)
@@ -156,6 +161,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::Damage(_)
                                 | Payload::Replacing(_)
                                 | Payload::DamageSource(_)
+                                | Payload::DamageToPlayer(..)
                         ),
                         "an effect on a player that is no rule change, shield, damage change, move \
                          replacement, source of damage, control or extra turn",
@@ -310,7 +316,12 @@ impl<L: Layout> Store<L> for Effects<L> {
         };
         let damage_source = || {
             let mut sources = self.of(Kinds::DAMAGE_SOURCE).iter();
-            let e = sources.find(|e| matches!(e.payload, Payload::DamageSource(_)))?;
+            let e = sources.find(|e| {
+                matches!(
+                    e.payload,
+                    Payload::DamageSource(_) | Payload::DamageToPlayer(..)
+                )
+            })?;
             Some(format!(
                 "damage dealt by {} this turn",
                 t.def(e.source).name

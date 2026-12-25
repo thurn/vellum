@@ -2,7 +2,7 @@
 
 use super::Filter;
 use crate::Amount;
-use crate::effect::Comparison;
+use crate::effect::{Comparison, Objects};
 
 /// A number characteristic of an object that a [`Filter::Stat`] reads ([CR 202.3]): "The mana
 /// value of an object is a number equal to the total amount of mana in its mana cost,
@@ -269,6 +269,30 @@ impl Filter {
             None
         }
     }
+
+    /// Whether this is [`mana_value_of_that_spell`], whose number a rule change keeps from the
+    /// time its effect began.
+    pub const fn is_mana_value_of_that_spell(&self) -> bool {
+        matches!(
+            self,
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp: Comparison::Equal,
+                value: StatValue::Amount(Amount::ManaValue(Objects::TriggeredOn)),
+            }
+        )
+    }
+}
+
+/// "With the same mana value as that spell": the spells a cast trigger's effect stops players
+/// from casting. The mana value is read once, of the spell the ability triggered on, as the
+/// effect begins (see CR 608.2h).
+pub const fn mana_value_of_that_spell() -> Filter {
+    Filter::stat(
+        Stat::ManaValue,
+        Comparison::Equal,
+        StatValue::Amount(&Amount::ManaValue(Objects::TriggeredOn)),
+    )
 }
 
 /// "With mana value N or less".

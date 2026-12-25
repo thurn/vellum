@@ -252,6 +252,9 @@ impl<L: Layout> Scene<'_, L> {
                 Some(slot) => self.s.damage_taken(slot).to_i64(),
                 None => self.departed_this(|row| row.damage_taken.to_i64()),
             },
+            // Remembered by the spell as it became cast (`casting::steps::counts`).
+            Amount::AsCast(amount) => self.amount_as_cast(amount),
+            Amount::DamageDealtByThisToPlayerThisTurn(players) => self.dealt_by_this(players),
             // The colors of mana spent to cast this spell, which it remembers on the stack
             // while it resolves; a copy remembers none, and an ability is no spell.
             Amount::ColorsSpent => match self.source() {

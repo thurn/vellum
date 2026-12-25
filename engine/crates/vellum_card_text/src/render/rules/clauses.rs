@@ -1,11 +1,32 @@
 //! Clauses that more than one rule change's template uses: whose activated abilities, how many
 //! creatures can attack or block, which can't attack, and a list of zones.
 
-use crate::continuous::When;
+use crate::continuous::{Duration, Governed, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::number;
+
+impl Ctx {
+    /// "Your opponents can't cast spells with the same mana value as that spell until your next
+    /// turn."
+    pub(in crate::render) fn stops_that_mana_value(
+        &mut self,
+        rule: &RuleChange,
+        duration: Duration,
+    ) -> Option<String> {
+        let Governed::CastSpells(filter) = rule.what else {
+            return None;
+        };
+        if !filter.is_mana_value_of_that_spell() || duration != Duration::UntilYourNextTurn {
+            return None;
+        }
+        let clause = self
+            .rule_change(rule)
+            .replacen("each opponent", "your opponents", 1);
+        Some(format!("{clause} until your next turn"))
+    }
+}
 
 /// "Activated abilities of sources with the chosen name can't be activated unless they're mana
 /// abilities", "activated abilities of artifacts can't be activated": of the abilities, not of

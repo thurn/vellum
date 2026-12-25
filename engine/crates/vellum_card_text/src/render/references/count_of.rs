@@ -201,6 +201,8 @@ impl Ctx {
             | Amount::Distinct(..)
             | Amount::ExcessDamage(_)
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageDealtByThisToPlayerThisTurn(_)
+            | Amount::AsCast(_)
             | Amount::UnspentMana(_)
             | Amount::GreatestSharingCreatureType(_)
             | Amount::UnlockedDoors(_)) => {

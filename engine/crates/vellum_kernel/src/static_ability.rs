@@ -528,6 +528,8 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageDealtByThisToPlayerThisTurn(_)
+        | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent

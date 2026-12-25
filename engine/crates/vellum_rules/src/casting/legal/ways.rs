@@ -16,7 +16,7 @@ use crate::state::ZoneKey;
 use crate::state::{Permitted, RuleKind, Rules, State, Zone};
 use crate::table::{Capability, GameTable};
 
-use super::super::costs::{From, Only, option_sets, x_range_start};
+use super::super::costs::{From, Only, option_sets};
 use super::super::start;
 use super::super::{commander, graveyard, land};
 use super::{cast_condition_holds, copies, library_top};
@@ -621,7 +621,7 @@ fn graveyard_permits<L: Layout>(
                 slot,
                 face,
                 costs,
-                x_range_start(face, costs, t.keyed_grants(), false).unwrap_or(0),
+                graveyard::least_x(s, t, player, face, costs),
             ))
 }
 

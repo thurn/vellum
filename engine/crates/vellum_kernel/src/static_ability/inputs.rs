@@ -410,6 +410,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)
+            | Amount::DamageDealtByThisToPlayerThisTurn(_)
+            | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::Greatest(..)
@@ -524,6 +526,8 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageDealtByThisToPlayerThisTurn(_)
+        | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
@@ -589,6 +593,8 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageDealtByThisToPlayerThisTurn(_)
+        | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
@@ -656,6 +662,8 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::DamageDealtByThisToPlayerThisTurn(_)
+        | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent

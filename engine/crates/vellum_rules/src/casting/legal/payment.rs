@@ -550,7 +550,13 @@ pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
         .last_x_cost_drop(t, face);
     let limited = t.can(Capability::DynamicCastLimit);
     last_drop.is_some_and(|last| {
-        (u64::from(least) + 1..=last).any(|x| {
+        // Where the last drop's own X is stopped, the next one allowed has the drop too.
+        let end = if limited && face.cost.x > 0 {
+            rule_change::least_allowed_x(s, t, now.player, face, last)
+        } else {
+            last
+        };
+        (u64::from(least) + 1..=end).any(|x| {
             if (limited && rule_change::prohibits_cast_at_x(s, t, now.player, face, x, &now.probe))
                 || !can_pay(x)
             {

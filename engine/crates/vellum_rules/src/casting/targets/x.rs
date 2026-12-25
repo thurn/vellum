@@ -101,7 +101,8 @@ impl<'a, L: Layout> XTargets<'a, L> {
             })
     }
 
-    /// Split the X range wherever the target set can change or the cost can fall.
+    /// Split the X range wherever the target set can change, the cost can fall or one value of
+    /// X is stopped.
     /// A comparison can change only at a candidate's stat or the next integer, even
     /// when negated. Within each interval only affordability and upper limits can
     /// rule out a larger X, and an X that counts the targets has such a limit. This keeps a
@@ -131,6 +132,13 @@ impl<'a, L: Layout> XTargets<'a, L> {
                 SpellCosts::of(self.s, self.t, self.player).last_x_cost_drop(self.t, face)
         {
             starts.extend(least + 1..=last);
+        }
+        if self.t.can(Capability::DynamicCastLimit)
+            && let Of::Spell(face) = self.of
+        {
+            for x in rule_change::prohibited_x_values(self.s, self.t, self.player, face) {
+                starts.extend([x, x + 1].into_iter().filter(|&x| x >= least));
+            }
         }
         vellum_kernel::sorting::sort(&mut starts);
         starts.dedup();

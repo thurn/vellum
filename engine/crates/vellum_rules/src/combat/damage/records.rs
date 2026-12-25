@@ -13,6 +13,7 @@ use crate::table::{Capability, GameTable};
 use vellum_card::Words;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::Met;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Notes that `player` was dealt damage this turn, for bloodthirst ([CR 702.54a]): "If an
 /// opponent was dealt damage this turn, this permanent enters with N +1/+1 counters on it."
@@ -46,7 +47,33 @@ pub(super) fn note_dealt_damage<L: Layout>(
         s.count_by(t, Count::CombatDamageSinceOwnTurn, player, amount)?;
     }
     s.flag_turn(t, crate::state::TurnFlag::DealtDamage, player);
+    if t.can(Capability::DamageToPlayersBySource) {
+        note_dealer(game.state, source, player, amount)?;
+    }
     Ok(())
+}
+
+/// Adds `amount` to the damage `source` has dealt `player` this turn
+/// ([`vellum_card::Amount::DamageDealtByThisToPlayerThisTurn`]). Each token of a stack is a source
+/// of its own, and `amount` is what all of them dealt, so each dealt its share.
+#[cold]
+#[inline(never)]
+fn note_dealer<L: Layout>(
+    s: &mut State<L>,
+    source: ObjectRef<L>,
+    player: Seat,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let tokens = if s.is_current(source) && s.object(source.slot).on_battlefield() {
+        s.multiplicity(source.slot).max(1)
+    } else {
+        1
+    };
+    let each = L::Count::try_from_u64(amount.to_u64() / tokens).ok_or(Full::here())?;
+    if each.is_zero() {
+        return Ok(());
+    }
+    s.note_damage_to_player(source, player, each)
 }
 
 /// Notes what a card of the game asks of the damage a permanent was dealt this turn: that it was,

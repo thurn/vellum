@@ -149,7 +149,7 @@ pub struct Tallies {
     /// Whether some card asks that without counting the spell it was
     /// ([`Tallies::ranks_casts`]).
     ranks_casts: bool,
-    /// The conditions the cards of the game ask as their spells become cast
+    /// What the cards of the game ask as their spells become cast
     /// ([`GameTable::asked_as_cast`]).
     pub(super) as_cast: Vec<AsCast>,
 }
@@ -182,7 +182,7 @@ pub(crate) struct HistoryFilters {
     pub(crate) first_casts: bool,
     /// Whether some card asks that without counting the spell it was.
     pub(crate) ranks_casts: bool,
-    /// The conditions each face asks as its spell becomes cast.
+    /// What each face asks as its spell becomes cast.
     pub(crate) as_cast: Vec<AsCast>,
 }
 

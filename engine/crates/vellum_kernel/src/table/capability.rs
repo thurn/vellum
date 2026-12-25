@@ -321,10 +321,13 @@ with_first_capabilities! {
     /// locked doors: an entering one is given its face by the half cast, and a priority
     /// decision looks for a door to unlock.
     Rooms = 179,
-    /// A spell's ability asks whether a condition held as the spell was cast
-    /// ([`Condition::AsCast`]), so such a spell remembers it as it becomes cast
-    /// ([`crate::Memo::HeldAsCast`]).
+    /// A spell's ability asks what was so "as you cast this spell" ([`Condition::AsCast`],
+    /// [`vellum_card::Amount::AsCast`]), so such a spell remembers it as it becomes cast
+    /// ([`crate::Memo::HeldAsCast`], [`crate::Memo::AmountAsCast`]).
     HeldAsCast = 182,
+    /// A card asks how much damage it dealt a player this turn, so damage dealt to a player is
+    /// added up for its source ([`crate::State::note_damage_to_player`]).
+    DamageToPlayersBySource = 227,
     /// A card asks which creatures crewed or saddled its source this turn
     /// ([`vellum_card::Filter::CrewedOrSaddledThisThisTurn`]), so each creature tapped for
     /// such a cost remembers what for ([`crate::Memo::Mounted`]).

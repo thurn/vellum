@@ -1,0 +1,40 @@
+//! An exile of the permanent a cost is on, said together with others it takes.
+
+use super::{CostAction, CostPart, Ctx, Kind, Measure, Zone, number};
+
+impl Ctx {
+    /// "Exile this Vehicle and four other artifact creatures and/or Vehicles you control": the
+    /// permanent and several others leave the battlefield, which the text says with one verb.
+    /// `actions` are the two parts of `parts` as each reads alone.
+    pub(super) fn this_and_others_exiled(
+        &mut self,
+        parts: &[CostPart],
+        actions: &[String],
+    ) -> Option<String> {
+        let [
+            CostPart::This(CostAction::Exile),
+            CostPart::Chosen(CostAction::Exile, others),
+        ] = parts
+        else {
+            return None;
+        };
+        let Measure::Count(n @ 2..) = others.measure else {
+            return None;
+        };
+        if !others.other
+            || others.zone != Zone::Battlefield
+            || super::super::references::mentions_owner(others.filter)
+        {
+            return None;
+        }
+        let [this, _] = actions else {
+            return None;
+        };
+        let kind = Kind::Permanent;
+        let things = self.noun(others.filter, kind).some_of_each(kind);
+        Some(format!(
+            "{this} and {} other {things} you control",
+            number(n)
+        ))
+    }
+}

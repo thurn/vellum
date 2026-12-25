@@ -69,6 +69,7 @@ impl Trigger {
                     | TriggerEvent::DiesOrExiled
                     | TriggerEvent::Leaves
                     | TriggerEvent::LeavesWithoutDying
+                    | TriggerEvent::ReturnedToHand
                     | TriggerEvent::Sacrifices
             )
     }

@@ -233,6 +233,7 @@ fn numbers() {
         (Memo::NotedType(1), 79),
         (Memo::AttackedBattle, 80),
         (Memo::NoncombatDamaged, 81),
+        (Memo::AmountAsCast(1, 1), 82),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

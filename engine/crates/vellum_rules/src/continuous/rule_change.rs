@@ -55,7 +55,9 @@ use composed::accepts_composed;
 use conditions::own_condition_holds_against;
 pub(super) use conditions::{any_maker_holds, in_a_scene, maker_of, own_condition_holds};
 
-pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
+pub(crate) use cast_limit::{
+    CastProbe, least_allowed_x, prohibited_x_values, prohibits_cast_at_x, raised_least_x,
+};
 pub(crate) use counter::protects_abilities;
 pub use crews::crew_power;
 pub(crate) use equip::{equip_begun, equips_as_instant, first_equip_is_free};
@@ -126,7 +128,7 @@ pub(crate) fn prohibits_cast<L: Layout>(
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
-    spell: impl FnOnce() -> Copiable<L>,
+    spell: impl Fn() -> Copiable<L>,
     face: &Face,
     min_x: impl FnOnce() -> u64,
     probe: &CastProbe,
@@ -137,8 +139,15 @@ pub(crate) fn prohibits_cast<L: Layout>(
     if cant.union(named).union(zones).is_empty() {
         return false;
     }
-    (!cant.is_empty() && prohibits_cast_at_x(s, t, player, face, min_x(), probe))
-        || (!named.is_empty() && named::casts_a_prohibited_name(s, t, named, player, spell()))
+    (!cant.is_empty() && {
+        // A spell cast transformed has the mana value of its front face (see CR 712.6b).
+        let valued = if face.uses_front_mana_value() {
+            spell().front_face(t)
+        } else {
+            face
+        };
+        cast_limit::prohibits_cast_valued(s, t, player, face, valued, min_x(), probe)
+    }) || (!named.is_empty() && named::casts_a_prohibited_name(s, t, named, player, spell()))
         || prohibits_cast_from_zone(s, t, player, slot, face)
 }
 

@@ -135,6 +135,7 @@ impl<L: Layout> State<L> {
                 | Payload::EntersWith(..)
                 | Payload::Replacing(_)
                 | Payload::DamageSource(_)
+                | Payload::DamageToPlayer(..)
                 | Payload::CardAbility(..)
                 | Payload::Mana(_) => continue,
             };

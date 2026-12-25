@@ -772,20 +772,23 @@ impl Filter {
         types.intersects(Types::ARTIFACT) || supertypes.intersects(Supertypes::LEGENDARY) || saga()
     }
 
-    /// Whether this filter includes a comparison that can cap the X of a spell being cast.
+    /// Whether this filter includes a comparison that can rule out values of the X of a spell
+    /// being cast: an upper limit, or one mana value ([`Filter::is_mana_value_of_that_spell`]).
     pub fn has_cast_mana_value_limit(&self) -> bool {
-        matches!(
-            self,
-            Filter::Stat {
-                stat: Stat::ManaValue,
-                cmp: crate::effect::Comparison::MoreThan,
-                value: StatValue::Amount(_),
+        self.is_mana_value_of_that_spell()
+            || matches!(
+                self,
+                Filter::Stat {
+                    stat: Stat::ManaValue,
+                    cmp: crate::effect::Comparison::MoreThan,
+                    value: StatValue::Amount(_),
+                }
+            )
+            || if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+                filters.iter().any(Self::has_cast_mana_value_limit)
+            } else {
+                false
             }
-        ) || if let Filter::All(filters) | Filter::AnyOf(filters) = self {
-            filters.iter().any(Self::has_cast_mana_value_limit)
-        } else {
-            false
-        }
     }
 
     /// Has `subtype`, as the card's text prints it.

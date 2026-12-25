@@ -433,6 +433,15 @@ pub enum TriggerEvent {
     /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     LeavesWithoutDying,
+    /// "When [subject] is returned to hand": a permanent, token or card, goes from the battlefield
+    /// to its owner's hand, whoever's hand that is and for whatever reason, a cost among them. A
+    /// card that goes to a hand from another zone is no permanent. It looks back in time (see
+    /// [CR 603.10a]), and may be batched: "whenever one or more noncreature permanents are
+    /// returned to hand". The object is the permanent and the player its controller, as
+    /// [`TriggerEvent::Leaves`] has them. Tameshi, Reality Architect.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    ReturnedToHand,
     /// "When [subject] is exiled from the battlefield while you're activating a craft ability":
     /// as one of its materials, as the permanent with the ability, or by a mana ability its
     /// player activates to pay for it. It looks back in time (see [CR 603.10a]), and goes on the

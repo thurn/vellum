@@ -76,6 +76,21 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::CAST, slot, held).unwrap_or(0)
     }
 
+    /// How much the amount its face asks for with the bit `asked` was as the spell in `slot`
+    /// became cast ([`Memo::AmountAsCast`]); 0 for a copy, which was not cast (see CR 707.10).
+    pub(crate) fn counted_as_cast(&self, slot: L::Slot, asked: u8) -> L::Count {
+        let counted = |memo| {
+            if let Memo::AmountAsCast(bit, amount) = memo
+                && bit == asked
+            {
+                Some(amount)
+            } else {
+                None
+            }
+        };
+        (self.memos.find(Kinds::CAST, slot, counted)).unwrap_or(L::Count::ZERO)
+    }
+
     /// The zone other than the stack that the permanent in `slot` was put onto the battlefield
     /// from ([`Memo::EnteredFrom`]), in a game with a card that asks. None for one that
     /// resolved from the stack and for a token, which was in no zone.

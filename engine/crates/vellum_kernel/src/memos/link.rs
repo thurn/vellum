@@ -495,6 +495,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::ModeChosenThisTurn { .. }
             | Memo::CastRank(..)
             | Memo::HeldAsCast(_)
+            | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
             | Memo::PhyrexianLife(_)
             | Memo::PutIntoGraveyardThisTurn(_)

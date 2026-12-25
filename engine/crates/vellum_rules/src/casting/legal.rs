@@ -223,8 +223,14 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         }
     };
     let min_x = || {
-        let least = x_range_start(face, costs, t.keyed_grants(), from.free()).unwrap_or(0);
-        u64::from(least.max(library_x()))
+        let start = x_range_start(face, costs, t.keyed_grants(), from.free());
+        let least = start.unwrap_or(0).max(library_x());
+        // Where no X is announced, X is 0, whether or not an effect stops that value.
+        u64::from(if start.is_some() {
+            rule_change::raised_least_x(s, t, player, face, least)
+        } else {
+            least
+        })
     };
     if !timing_checked && !in_time(s, t, now, slot, face, from) {
         return Some(Refusal::Timing { by: None });
@@ -261,6 +267,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     } else {
         least
     };
+    // An effect may stop single values of X (see CR 601.3).
+    let least = least.map(|least| rule_change::raised_least_x(s, t, player, face, least));
     // A permission may ask for a larger X than the spell's own text allows.
     let within_max =
         |x| super::costs::within_x_max(s, t, player, Some(slot), face, x).unwrap_or(true);

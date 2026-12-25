@@ -5,14 +5,14 @@
 use std::cell::Cell;
 use vellum_card::{Comparison, Stat, StatValue};
 
-use vellum_card::{Amount, Governed, Types};
+use vellum_card::{Amount, Governed, RuleChange, Types};
 
 use crate::card::Face;
 use crate::filter::Filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, UnsignedNumber as _};
-use crate::state::{Count, RuleKind, State, TurnFlag};
-use crate::table::GameTable;
+use crate::state::{Count, RuleId, RuleKind, State, TurnFlag};
+use crate::table::{Capability, GameTable};
 
 use super::{accepts, spells_of};
 
@@ -61,12 +61,27 @@ impl CastProbe {
 ///
 /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
 /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
-#[inline(never)]
+#[inline]
 pub(crate) fn prohibits_cast_at_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     face: &Face,
+    x: u64,
+    probe: &CastProbe,
+) -> bool {
+    prohibits_cast_valued(s, t, player, face, face, x, probe)
+}
+
+/// [`prohibits_cast_at_x`] for a spell whose mana value is that of the mana cost of `valued`
+/// rather than of the face being cast: the front face of one cast transformed.
+#[inline(never)]
+pub(super) fn prohibits_cast_valued<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    valued: &Face,
     x: u64,
     probe: &CastProbe,
 ) -> bool {
@@ -98,14 +113,92 @@ pub(crate) fn prohibits_cast_at_x<L: Layout>(
                 } else {
                     s.casts_matching(t, &spells, player).to_u32_saturating() >= u32::from(limit)
                 }
+        } else if keeps_a_number(rule) {
+            // See CR 601.3: each effect that started the rule stops its own mana value.
+            let value = valued.cost.mana_value_with_x(x);
+            s.started_rules_each(player, rules)
+                .any(|(of, by)| of == id && u64::from(by) == value)
         } else {
             prohibits_face(spells_of(rule), face, x, &lands)
         }
     })
 }
 
+/// Whether `rule` stops spells of the one mana value each effect that started it kept.
+fn keeps_a_number(rule: &RuleChange) -> bool {
+    matches!(rule.what, Governed::CastSpells(filter) if filter.is_mana_value_of_that_spell())
+}
+
+/// The values of X at which `face`, which has {X}, has a mana value that an effect stops
+/// `player` casting (see CR 202.3e), in no order. Each rules out one value, so a larger X may
+/// still be chosen.
+fn barred_xs<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+    face: &Face,
+) -> impl Iterator<Item = u64> + 'a {
+    let rules = s.rules_for(player).common(t.rules_of(RuleKind::CantCast));
+    let base = face.cost.mana_value_with_x(0);
+    let per = u64::from(face.cost.x);
+    let barred = move |(id, by): (RuleId, u32)| {
+        let over = u64::from(by).checked_sub(base)?;
+        let whole = keeps_a_number(t.rule(id)) && over.checked_rem(per) == Some(0);
+        whole.then(|| over / per)
+    };
+    s.started_rules_each(player, rules).filter_map(barred)
+}
+
+/// The least X from `least` whose mana value no effect's number stops.
+#[cold]
+#[inline(never)]
+pub(crate) fn least_allowed_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    least: u64,
+) -> u64 {
+    let mut x = least;
+    while barred_xs(s, t, player, face).any(|barred| barred == x) {
+        x += 1;
+    }
+    x
+}
+
+/// [`least_allowed_x`] of the least X a cast announces, in a game where an effect can rule out
+/// one value of it. Past the values a byte holds, the X given is still one to refuse.
+#[inline]
+pub(crate) fn raised_least_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    least: u8,
+) -> u8 {
+    if face.cost.x == 0 || !t.can(Capability::DynamicCastLimit) {
+        return least;
+    }
+    u8::try_from(least_allowed_x(s, t, player, face, least.into())).unwrap_or(u8::MAX)
+}
+
+/// Every X that an effect's number stops.
+#[cold]
+#[inline(never)]
+pub(crate) fn prohibited_x_values<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+) -> Vec<u64> {
+    if face.cost.x == 0 {
+        return Vec::new();
+    }
+    barred_xs(s, t, player, face).collect()
+}
+
 /// A cast restriction combines printed characteristics with the proposed mana value.
-/// Only the upper limit reads the proposed X, so crossing it can only add a prohibition.
+/// Of these limits only the upper one reads the proposed X, so crossing it can only add one.
 fn prohibits_face(filter: Filter, face: &Face, x: u64, lands: &impl Fn() -> u64) -> bool {
     if let Filter::Stat {
         stat: Stat::ManaValue,

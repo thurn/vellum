@@ -442,6 +442,25 @@ pub enum Amount {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ChosenNumber,
+    /// "[The damage] it has dealt to that player this turn": how much damage, combat damage or
+    /// not, the source of the ability has dealt to these players this turn, added up as it was
+    /// dealt ([CR 120.1]): "An object that deals damage is the source of that damage." Damage
+    /// that was prevented is none. A permanent that left and returned is another source (see
+    /// CR 400.7), and one that has left since still dealt what it dealt. Vessel of the
+    /// All-Consuming.
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    DamageDealtByThisToPlayerThisTurn(Players),
+    /// "[amount] as you cast this spell": the amount as it was when this spell became cast
+    /// ([CR 601.2i]): "the spell becomes cast." Its costs were paid by then, and nothing that
+    /// happens later changes the number. A copy of the spell was never cast, so it reads 0
+    /// ([CR 707.10]): "a copy of a spell isn't cast". Only a spell's own ability asks it, as
+    /// [`crate::Condition::AsCast`] is asked. Lethal Exploit reads it of the modified creatures
+    /// you control.
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    AsCast(&'static Amount),
 }
 
 impl Amount {
@@ -515,6 +534,7 @@ impl Amount {
             | Amount::Divided { .. }
             | Amount::ExcessDamage(_)
             | Amount::OfEach(_)
+            | Amount::AsCast(_)
             | Amount::PlayersAttacked => true,
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
@@ -536,6 +556,7 @@ impl Amount {
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
+            | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => players.needs_a_resolution(),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
                 players.needs_a_resolution() || amount.needs_a_resolution()
@@ -603,7 +624,8 @@ impl Amount {
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. }
-            | Amount::OfEach(amount) => amount.names_paid(),
+            | Amount::OfEach(amount)
+            | Amount::AsCast(amount) => amount.names_paid(),
             Amount::Difference(from, less) | Amount::Sum(from, less) => {
                 from.names_paid() || less.names_paid()
             }
@@ -616,6 +638,7 @@ impl Amount {
             | Amount::PlayerCount(players)
             | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
+            | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => players.names_paid(),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
                 players.names_paid() || amount.names_paid()

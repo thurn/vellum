@@ -166,7 +166,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         ClassifiedTrigger::Dies
         | ClassifiedTrigger::Leaves
         | ClassifiedTrigger::DiesOrExiled
-        | ClassifiedTrigger::LeavesWithoutDying => (
+        | ClassifiedTrigger::LeavesWithoutDying
+        | ClassifiedTrigger::ReturnedToHand => (
             About::Either,
             trigger.batched || matches!(trigger.subject, Subject::Carried(_)),
         ),

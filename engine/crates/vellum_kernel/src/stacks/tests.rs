@@ -179,6 +179,9 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     let _ = s.add_counters(obj, CounterKind::Charge, 4, false).unwrap();
     // Each token of a stack that dealt damage this turn dealt it.
     assert!(s.note_damage_source(Seat::P0, s.object_ref(slot)).unwrap());
+    let dealer = s.object_ref(slot);
+    s.note_damage_to_player(dealer, Seat::P1, 2).unwrap();
+    s.note_damage_to_player(dealer, Seat::P1, 3).unwrap();
     s.flags.derived_dirty = false;
 
     let mut sink = Sink::recording();
@@ -186,6 +189,10 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     assert_ne!(new_slot, slot);
     assert!(s.was_damage_source(s.object_ref(slot)));
     assert!(s.was_damage_source(s.object_ref(new_slot)));
+    for token in [slot, new_slot] {
+        assert_eq!(s.damage_dealt_to(s.object_ref(token), Seat::P1), 5);
+        assert_eq!(s.damage_dealt_to(s.object_ref(token), Seat::P0), 0);
+    }
     assert_eq!(s.multiplicity(slot), 999_999);
     assert_eq!(s.multiplicity(new_slot), 1);
     assert!(s.stacked.contains(slot));
