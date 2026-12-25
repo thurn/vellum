@@ -62,10 +62,14 @@ def enters_with_lore(raw: object) -> bool:
     body = dict(cast(Json, execute))
     if body.pop("effect", None) != LORE_COUNTER or body.pop("kind", None) != "Spell":
         return False
-    return not any(body.values()) and all(
-        value == ENTERS_WITH_LORE.get(key) or (not value and key != "description")
-        for key, value in fields.items()
-    ) and fields.get("description") == ENTERS_WITH_LORE["description"]
+    return (
+        not any(body.values())
+        and all(
+            value == ENTERS_WITH_LORE.get(key) or (not value and key != "description")
+            for key, value in fields.items()
+        )
+        and fields.get("description") == ENTERS_WITH_LORE["description"]
+    )
 
 
 # The one wording with which a later chapter returns what an earlier one exiled, which

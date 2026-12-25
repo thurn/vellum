@@ -273,9 +273,7 @@ def band(
         field, _, node = matches[0]
         others.remove(matches[0])
 
-        def granted(
-            field: str = field, node: Json = node, line: str = line
-        ) -> Ability:
+        def granted(field: str = field, node: Json = node, line: str = line) -> Ability:
             found = one(field, node, line, build)
             if len(found) != 1 or build.following:
                 raise Unsupported(
@@ -286,9 +284,7 @@ def band(
         modifications.append(hoisted(build, granted))
     if keywords or others:
         raise Unsupported("level symbol: a node no line says", "leveler:band.unsaid")
-    spec = (
-        f"leveled::<{low}, {high}>" if high is not None else f"leveled_from::<{low}>"
-    )
+    spec = f"leveled::<{low}, {high}>" if high is not None else f"leveled_from::<{low}>"
     listed_modifications = ", ".join(modifications)
     return f"Ability::static_ability(&LayerSpec::{spec}(&[{listed_modifications}]))"
 
