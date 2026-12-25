@@ -141,7 +141,7 @@ impl<L: Layout> State<L> {
     /// donor's abilities it is, and not by its place among the abilities lent now, since donors
     /// come and go between two uses.
     #[inline]
-    pub fn ability_key(&self, t: &GameTable, ability: ObjectAbility) -> AbilityKey {
+    pub fn ability_key(&self, t: &GameTable, ability: ObjectAbility) -> AbilityKey<L> {
         if let ObjectAbility::Lent(row, k) = ability {
             self.lent_key(t, row, k)
         } else {
@@ -151,7 +151,7 @@ impl<L: Layout> State<L> {
 
     #[cold]
     #[inline(never)]
-    fn lent_key(&self, t: &GameTable, row: u8, k: u8) -> AbilityKey {
+    fn lent_key(&self, t: &GameTable, row: u8, k: u8) -> AbilityKey<L> {
         self.read_lent(t, usize::from(row), k).map_or_else(
             || AbilityKey::of(ObjectAbility::Lent(row, k)),
             |(donor, has, (_, _, printed, _))| {

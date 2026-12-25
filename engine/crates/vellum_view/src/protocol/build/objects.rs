@@ -2,7 +2,7 @@
 
 use vellum_card::{Amount, Designation, FaceIx, Limit, Node, Players};
 use vellum_engine::state::{
-    AbilityKey, AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
+    AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
 };
 use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
@@ -203,7 +203,7 @@ fn exhausts_left<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slo
     let s = obs.shown();
     let left = (s.abilities(t, slot))
         .filter(|(at, ability)| {
-            ability.limit() == Limit::Exhaust && !s.ability_used_once(slot, AbilityKey::of(*at))
+            ability.limit() == Limit::Exhaust && !s.ability_used_once(slot, s.ability_key(t, *at))
         })
         .count();
     u8::try_from(left).unwrap_or(u8::MAX)

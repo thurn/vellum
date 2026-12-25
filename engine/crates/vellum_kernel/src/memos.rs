@@ -218,6 +218,9 @@ impl<L: Layout> Store<L> for Memos<L> {
             if let Memo::X(x) = e.memo {
                 crate::fit::fits_number::<M::Count>("remembered X", x.to_i64())?;
             }
+            if let Memo::AbilityUsedThisTurn(key) | Memo::AbilityUsedOnce(key) = e.memo {
+                key.fits::<M>()?;
+            }
         }
         room(
             "the memos",

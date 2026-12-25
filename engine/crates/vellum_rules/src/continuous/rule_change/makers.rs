@@ -71,7 +71,7 @@ pub(crate) fn unused_this_turn<L: Layout>(
     kind: RuleKind,
     id: RuleId,
     player: Seat,
-) -> Option<(L::Slot, AbilityKey)> {
+) -> Option<(L::Slot, AbilityKey<L>)> {
     makers(s, t, kind)
         .filter(|&(_, made, controller)| made == id && controller == player)
         .find_map(|(maker, ..)| {
@@ -91,7 +91,7 @@ pub(crate) fn unused_library_maker<L: Layout>(
     t: &GameTable,
     player: Seat,
     id: RuleId,
-) -> Option<(L::Slot, AbilityKey)> {
+) -> Option<(L::Slot, AbilityKey<L>)> {
     makers(s, t, RuleKind::CastFromLibraryTop)
         .filter(|&(_, made, controller)| {
             made == id && filter::is_for(&t.rule(id).players, player, controller)

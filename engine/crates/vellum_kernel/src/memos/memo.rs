@@ -213,7 +213,7 @@ pub enum Memo<L: Layout = Small> {
     /// the battlefield since is attacked by nothing (see CR 508.4a).
     CostAttackedPlaneswalker(Link<L>),
     /// The permanent used this ability in the current turn.
-    AbilityUsedThisTurn(super::AbilityKey),
+    AbilityUsedThisTurn(super::AbilityKey<L>),
     /// Statuses of the permanent that no copy effect copies and that end with it, a bit each
     /// ([`ObjectMarks`]), such as "doesn't untap during its controller's next untap step".
     /// Never empty, and at most one on a permanent: a new status joins the one memo
@@ -257,7 +257,7 @@ pub enum Memo<L: Layout = Small> {
     /// This permanent activated this ability, one that can be activated only
     /// once, as exhaust and power-up abilities can. The turn does not end it, unlike
     /// [`Memo::AbilityUsedThisTurn`].
-    AbilityUsedOnce(super::AbilityKey),
+    AbilityUsedOnce(super::AbilityKey<L>),
     /// This permanent was chosen to be sacrificed for the emerge cost, or tapped for the
     /// harmonize cost, of the spell the link names, which is being cast (see [CR 702.119c]):
     /// "You choose which permanent to sacrifice as you choose to pay a spell's emerge cost (see

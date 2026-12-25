@@ -87,7 +87,7 @@ fn unused<L: Layout>(
     t: &GameTable,
     player: Seat,
     id: RuleId,
-) -> Option<(L::Slot, AbilityKey)> {
+) -> Option<(L::Slot, AbilityKey<L>)> {
     rule_change::unused_this_turn(s, t, RuleKind::KeyedCost, id, player)
 }
 

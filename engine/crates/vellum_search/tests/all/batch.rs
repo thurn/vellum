@@ -641,6 +641,71 @@ mod tests {
         );
     }
 
+    /// Agatha's Soul Cauldron lends a creature the exhaust ability of an exiled Stampeding
+    /// Scurryfoot, which can be activated only once. Its use names the exiled card's slot, whose
+    /// number differs between the layouts.
+    #[test]
+    fn a_use_of_a_lent_ability_is_remembered_alike_in_both_layouts() {
+        let decks = [
+            &[
+                "Duskfang Mentor",
+                "Two-Headed Sliver",
+                "Ugin's Labyrinth",
+                "Ultros, Obnoxious Octopus",
+                "Wrath of God",
+                "Hate Weaver",
+                "Torbran, Thane of Red Fell",
+                "Stealer of Secrets",
+                "Scrounging Skyray",
+                "Seething Song",
+                "Tornado Elemental",
+                "Mechan Shieldmate",
+                "Rising of the Day",
+                "Clash of Titans",
+                "Hired Claw",
+                "Dawnbringer Charioteers",
+                "Battered Golem",
+                "Aviation Pioneer",
+                "Expanded Anatomy",
+                "Sephiroth's Intervention",
+                "Vulshok Sorcerer",
+                "Ertha Jo, Frontier Mentor",
+                "Trigon of Rage",
+            ],
+            &[
+                "False Defeat",
+                "Sulfur Elemental",
+                "The Legend of Kyoshi",
+                "Leech Gauntlet",
+                "Birchlore Rangers",
+                "Rictus Robber",
+                "Shattered Dreams",
+                "Desecration Elemental",
+                "Frog Butler",
+                "Vinelasher Kudzu",
+                "Sentinel of the Nameless City",
+                "Glorious Decay",
+                "Restoration Magic",
+                "Abyssal Specter",
+                "Stampeding Scurryfoot",
+                "Icetill Explorer",
+                "Orcish Bloodpainter",
+                "Glidedive Duo",
+                "Agatha's Soul Cauldron",
+                "Battlewand Oak",
+                "Hot Dog Cart",
+                "Lunar Convocation",
+                "Aphetto Grifter",
+            ],
+        ]
+        .map(|names: &[&str; 23]| {
+            let cards = names.map(|name| CARDS.get(name).expect("a card of the pool"));
+            fuzz_deck_from(24, &with_basics(&cards))
+        });
+        let line = play(103_079_215_136, [&decks[0], &decks[1]], false);
+        assert_eq!(line.failure, None);
+    }
+
     /// The budget of a game counts its decisions, so the same game passes or fails it on every
     /// run, and the failure is what `card ingest`'s fuzz step rejects a card for.
     #[test]

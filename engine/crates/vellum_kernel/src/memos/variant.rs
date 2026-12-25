@@ -167,7 +167,7 @@ impl<L: Layout> Memo<L> {
             Memo::CastFromGraveyard(card_type) => Memo::CastFromGraveyard(card_type),
             Memo::Damaged => Memo::Damaged,
             Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
-            Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability),
+            Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability.relayout()),
             Memo::Convoked(link) => Memo::Convoked(link.relayout()),
             Memo::WasAttachedTo(link) => Memo::WasAttachedTo(link.relayout()),
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
@@ -195,7 +195,7 @@ impl<L: Layout> Memo<L> {
             Memo::Kicked(times) => Memo::Kicked(number(times)),
             Memo::Devoured(count) => Memo::Devoured(number(count)),
             Memo::GiftTo(player) => Memo::GiftTo(player),
-            Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability),
+            Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability.relayout()),
             Memo::ModeChosen { ability, mode } => Memo::ModeChosen { ability, mode },
             Memo::ModeChosenThisTurn { ability, mode } => {
                 Memo::ModeChosenThisTurn { ability, mode }

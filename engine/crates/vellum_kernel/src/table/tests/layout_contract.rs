@@ -228,10 +228,11 @@ fn numbers() {
         [0x41, 3]
     );
     assert_eq!(
-        after_variant(Memo::AbilityUsedThisTurn(AbilityKey::of(
-            ObjectAbility::Lent(2, 3)
+        after_variant(Memo::AbilityUsedThisTurn(AbilityKey::lent_by(
+            Slot::new(9),
+            ObjectAbility::own(3)
         ))),
-        [0x82, 3]
+        [0x83, 9]
     );
 }
 

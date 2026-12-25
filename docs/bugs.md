@@ -42,6 +42,22 @@ was not found and fixed in the same session. Newest first.
   becomes cast (`casting/steps.rs`). No type separates the two kinds of copy, so
   the guard is the pair of scenarios in Thunder Salvo's card file, one for a
   cast copy and one for an uncast copy.
+- **A game that outgrew the small state forgot the use of a lent ability.**
+  Agatha's Soul Cauldron lent a creature the exhaust ability of an exiled
+  Stampeding Scurryfoot, and the creature used it. Once the game had more
+  objects than the `Small` layout holds and went on in `Large`, the creature
+  could use the ability again, though an exhaust ability can be activated only
+  once. The memo of the use names the card that lent the ability by the low
+  eight bits of its slot number, and the same card has another slot number in
+  `Large`. In `Large`, two cards whose slots were 256 apart also shared one
+  limit. The key now holds the whole slot in its layout's own type
+  (`AbilityKey<L>` in
+  `engine/crates/vellum_kernel/src/memos/graveyard_cast.rs`). Guard: the type,
+  since a key of one layout no longer compiles as a key of the other and
+  `AbilityKey::relayout` must convert it; the
+  `a_lent_abilitys_use_is_remembered_from_small_to_large_and_back` test in
+  `engine/crates/vellum_kernel/src/memos/tests.rs`; and the comparison of both
+  layouts that random games run.
 
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the

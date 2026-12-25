@@ -3,8 +3,10 @@
 
 use std::hash::{Hash, Hasher};
 
-use crate::ids::Seat;
-use crate::layout::Number;
+use crate::fit::Misfit;
+use crate::ids::{Seat, SlotId};
+use crate::layout::{Number, Small};
+use crate::relayout::slot;
 use vellum_card::ObjectAbility;
 
 use super::{Bitboard, Full, Kinds, Layout, Memo, Queue, State};
@@ -12,50 +14,63 @@ use crate::object::ObjectRef;
 use crate::player_set::PlayerSet;
 
 /// The ability of a permanent that a use memo ([`Memo::AbilityUsedThisTurn`],
-/// [`Memo::AbilityUsedOnce`]) names, in two bytes of alignment 1, so an entry of the store
-/// stays 4 bytes. It tells apart every kind of [`ObjectAbility`]: an own ability, one granted
+/// [`Memo::AbilityUsedOnce`]) names, in two bytes of alignment 1 in [`Small`], so an entry of
+/// its store stays 4 bytes. It tells apart every kind of [`ObjectAbility`]: an own ability, one granted
 /// by another object, one of a card under a merged permanent and one lent from another card
 /// can each be at the same index, and each has its own activation limit (see [CR 602.5b]):
 /// "If an activated ability has a restriction on its use ... the restriction continues to
 /// apply to that object even if its controller changes."
 ///
-/// The first byte says the kind and the second the index. An own ability is kind 0 and its
-/// index, and hashes as that index alone, as before other kinds were told apart.
+/// The first byte says the kind and the second field the index. An own ability is kind 0 and
+/// its index, and hashes as that index alone, as before other kinds were told apart. A lent
+/// ability's index is the slot of the object that lends it, whose number differs between
+/// layouts, so the key belongs to one layout and [`AbilityKey::relayout`] takes it to another.
 ///
 /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct AbilityKey {
+pub struct AbilityKey<L: Layout = Small> {
     kind: u8,
-    index: u8,
+    index: L::Index,
 }
 
-impl AbilityKey {
+impl<L: Layout> AbilityKey<L> {
     /// The kind byte of an ability granted by another object.
     const GRANTED: u8 = 1;
     /// The kind byte of an ability an effect gave a card that is no permanent.
     const CARD_GRANT: u8 = 2;
+    /// The kind byte of a lent ability named by its place among those lent now, whose donor is
+    /// not known ([`AbilityKey::of`]).
+    const LENT_NOW: u8 = 3;
     /// The kind bit of an ability of a card under a merged permanent; its place in the pile
     /// takes the low six bits.
     const MERGED: u8 = 0x40;
-    /// The kind bit of a lent ability; its row in the table of grants takes the low seven
-    /// bits, or which ability of the object that lends it ([`AbilityKey::lent_by`]).
+    /// The kind bit of a lent ability; which ability of the object that lends it takes the low
+    /// seven bits ([`AbilityKey::lent_by`]).
     const LENT: u8 = 0x80;
+
+    /// The key with this kind and index. An index is a byte or a slot of the layout, and
+    /// [`Layout::Index`] holds either.
+    #[inline]
+    fn new(kind: u8, index: usize) -> Self {
+        let Ok(index) = L::Index::try_from(index) else {
+            unreachable!("an index holds a byte and every slot of its layout")
+        };
+        AbilityKey { kind, index }
+    }
 
     /// The key of an ability that a stack entry or a trigger names by the byte its face gives
     /// it: an own ability's index, or 128 more than a grant's ([`vellum_card::FaceAbility::number`]). It
     /// is the key of the own ability at that index.
-    pub const fn numbered(number: u8) -> AbilityKey {
-        AbilityKey {
-            kind: 0,
-            index: number,
-        }
+    #[inline]
+    pub fn numbered(number: u8) -> Self {
+        Self::new(0, usize::from(number))
     }
 
     /// The number of the ability its face gives it, for an own ability
     /// ([`AbilityKey::numbered`]).
-    pub(super) const fn own(self) -> Option<u8> {
+    pub(super) fn own(self) -> Option<u8> {
         if self.kind == 0 {
-            Some(self.index)
+            u8::try_from(Into::<usize>::into(self.index)).ok()
         } else {
             None
         }
@@ -64,9 +79,8 @@ impl AbilityKey {
     /// The key of a lent ability by the object that lends it and which of its abilities it is, as
     /// that object's own use of it is told apart. The ability is in the low seven bits of the
     /// kind: a granted one above the 64 own abilities a face may have, and one of a card under a
-    /// merged permanent 16 places above those of the card over it. The slot is in the index:
-    /// every slot of the `Small` layout fits, and the low eight bits of another layout's.
-    pub(crate) fn lent_by<S: crate::ids::SlotId>(donor: S, ability: ObjectAbility) -> AbilityKey {
+    /// merged permanent 16 places above those of the card over it. The slot is the index.
+    pub(crate) fn lent_by(donor: L::Slot, ability: ObjectAbility) -> Self {
         let number = match ability {
             ObjectAbility::Own(i) => i.get() & 0x3f,
             ObjectAbility::Merged(place, i) => {
@@ -78,15 +92,13 @@ impl AbilityKey {
                 0x40 | (k & 0x3f)
             }
         };
-        AbilityKey {
-            kind: Self::LENT | number,
-            index: u8::try_from(donor.index() & 0xff).expect("eight bits"),
-        }
+        Self::new(Self::LENT | number, donor.index())
     }
 
     /// The key of an ability of an object, as a decision to activate it names it. The rules ask
     /// [`State::ability_key`], which names a lent ability by its donor.
-    pub const fn of(ability: ObjectAbility) -> AbilityKey {
+    #[inline]
+    pub fn of(ability: ObjectAbility) -> Self {
         let (kind, index) = match ability {
             ObjectAbility::Own(i) => (0, i.get()),
             ObjectAbility::Granted(k) => (Self::GRANTED, k),
@@ -94,19 +106,41 @@ impl AbilityKey {
                 debug_assert!(place < Self::MERGED, "a pile of at most 64 cards");
                 (Self::MERGED | (place & (Self::MERGED - 1)), i.get())
             }
-            ObjectAbility::Lent(row, k) => {
-                debug_assert!(row < Self::LENT, "at most 128 rows of lent abilities");
-                (Self::LENT | (row & (Self::LENT - 1)), k)
-            }
+            ObjectAbility::Lent(_, k) => (Self::LENT_NOW, k),
             ObjectAbility::CardGrant(k) => (Self::CARD_GRANT, k),
         };
-        AbilityKey { kind, index }
+        Self::new(kind, usize::from(index))
+    }
+
+    /// The slot of the object that lends the ability, for a lent one.
+    fn donor(self) -> Option<L::Slot> {
+        (self.kind & Self::LENT != 0).then(|| L::Slot::from_index(self.index.into()))
+    }
+
+    /// Whether layout `M` has a slot for the object that lends the ability. That object may have
+    /// left the game since, so the check of the game's objects does not cover it.
+    pub(super) fn fits<M: Layout>(self) -> Result<(), Misfit> {
+        match self.donor() {
+            Some(donor) if donor.to::<M::Slot>().is_none() => Err(Misfit::PoolTooSmall {
+                slots: M::Slot::COUNT - M::Slot::POOL,
+            }),
+            _ => Ok(()),
+        }
+    }
+
+    /// The key of the same ability in layout `M`: a donor keeps its place, not its number.
+    pub(super) fn relayout<M: Layout>(self) -> AbilityKey<M> {
+        let index = match self.donor() {
+            Some(donor) => slot::<_, M::Slot>(donor).index(),
+            None => self.index.into(),
+        };
+        AbilityKey::new(self.kind, index)
     }
 }
 
-/// An own ability hashes as its index byte alone, as the memo's `u8` did, so the hash of a
-/// game with no granted, merged or lent limit is unchanged.
-impl Hash for AbilityKey {
+/// An own ability hashes as its index alone, one byte in [`Small`] as the memo's `u8` was, so
+/// the hash of a game with no granted, merged or lent limit is unchanged.
+impl<L: Layout> Hash for AbilityKey<L> {
     fn hash<H: Hasher>(&self, state: &mut H) {
         if self.kind != 0 {
             self.kind.hash(state);
@@ -136,7 +170,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether this ability of the permanent has been used this turn.
-    pub fn ability_used_this_turn(&self, slot: L::Slot, ability: AbilityKey) -> bool {
+    pub fn ability_used_this_turn(&self, slot: L::Slot, ability: AbilityKey<L>) -> bool {
         self.memos.has(
             Kinds::USED_THIS_TURN,
             slot,
@@ -148,7 +182,7 @@ impl<L: Layout> State<L> {
     pub fn mark_ability_used(
         &mut self,
         slot: L::Slot,
-        ability: AbilityKey,
+        ability: AbilityKey<L>,
     ) -> Result<(), crate::fixed::Full> {
         self.remember(slot, Memo::AbilityUsedThisTurn(ability))
     }
@@ -180,7 +214,7 @@ impl<L: Layout> State<L> {
     /// Whether this ability of the permanent, one that can be activated only once, as an
     /// exhaust or power-up ability, has been activated since the object came to be
     /// ([`Memo::AbilityUsedOnce`]).
-    pub fn ability_used_once(&self, slot: L::Slot, ability: AbilityKey) -> bool {
+    pub fn ability_used_once(&self, slot: L::Slot, ability: AbilityKey<L>) -> bool {
         self.memos
             .has(Kinds::USED_THIS_TURN, slot, Memo::AbilityUsedOnce(ability))
     }
@@ -190,7 +224,7 @@ impl<L: Layout> State<L> {
     pub fn mark_ability_used_once(
         &mut self,
         slot: L::Slot,
-        ability: AbilityKey,
+        ability: AbilityKey<L>,
     ) -> Result<(), crate::fixed::Full> {
         self.remember(slot, Memo::AbilityUsedOnce(ability))
     }
@@ -208,7 +242,7 @@ impl<L: Layout> State<L> {
         &mut self,
         slot: L::Slot,
         limit: vellum_card::Limit,
-        ability: AbilityKey,
+        ability: AbilityKey<L>,
     ) -> Result<(), crate::fixed::Full> {
         if limit.is_once() {
             // One activated again, as an effect may allow (see CR 702.177b), has its memo.

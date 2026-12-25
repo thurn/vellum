@@ -1,7 +1,7 @@
 //! The Memos store's tests: what ends a memo, what it tells apart, what it keeps across
 //! layouts and when it is full.
 
-use vellum_card::{CardDef, Face, Types};
+use vellum_card::{CardDef, Face, ObjectAbility, Types};
 
 use super::*;
 use crate::chosen::ChosenValue;
@@ -468,6 +468,56 @@ fn new_memos_and_second_byte_kinds_survive_small_to_large_and_back() {
     let back: State<Small> = large.relayout();
     assert_eq!(back, small);
     assert_eq!(back.memos.keys(), small.keyed);
+}
+
+/// A use of a lent ability names the object that lent it, whose slot has another number in each
+/// layout. Tried for the first and last deck slot of each player and of the pool.
+#[test]
+fn a_lent_abilitys_use_is_remembered_from_small_to_large_and_back() {
+    let (t, small, slots) = bears(1);
+    let ability = ObjectAbility::own(2);
+    let last = Slot::DECK_SLOTS - 1;
+    for donor in [
+        Slot::deck(Seat::P0, 0),
+        Slot::deck(Seat::P0, last),
+        Slot::deck(Seat::P1, 0),
+        Slot::deck(Seat::P1, last),
+        Slot::from_index(Slot::POOL),
+        Slot::from_index(Slot::COUNT - 1),
+    ] {
+        let mut small = small;
+        let key = AbilityKey::lent_by(donor, ability);
+        small.mark_ability_used(slots[0], key).unwrap();
+        small.mark_ability_used_once(slots[0], key).unwrap();
+        derive(&t, &mut small);
+
+        let large: State<Large> = small.widen();
+        let user = slots[0].to::<LargeSlot>().unwrap();
+        let wide = AbilityKey::lent_by(donor.to::<LargeSlot>().unwrap(), ability);
+        assert!(large.ability_used_this_turn(user, wide), "{donor}");
+        assert!(large.ability_used_once(user, wide), "{donor}");
+        assert_eq!(large.try_relayout::<Small>(&t).as_ref(), Ok(&small));
+    }
+}
+
+/// Two objects whose slots in [`Large`] are 256 apart lend two abilities, each with its own
+/// limit. A donor in a slot that [`Small`] lacks keeps the game in [`Large`], even once the
+/// donor has left it.
+#[test]
+fn a_lent_abilitys_use_names_the_whole_slot_of_its_donor() {
+    let (t, mut small, slots) = bears(1);
+    derive(&t, &mut small);
+    let mut large: State<Large> = small.widen();
+    let user = slots[0].to::<LargeSlot>().unwrap();
+    let key = |donor| AbilityKey::lent_by(LargeSlot::from_index(donor), ObjectAbility::own(0));
+    let far = LargeSlot::COUNT - 1;
+    large.mark_ability_used_once(user, key(far)).unwrap();
+    assert!(large.ability_used_once(user, key(far)));
+    assert!(!large.ability_used_once(user, key(far - 256)));
+    assert!(matches!(
+        large.try_relayout::<Small>(&t),
+        Err(Misfit::PoolTooSmall { .. })
+    ));
 }
 
 /// A permanent that leaves while a "choose one that hasn't been chosen this turn" ability of it
