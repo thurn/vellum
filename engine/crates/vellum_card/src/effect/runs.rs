@@ -199,14 +199,16 @@ impl Ability {
         })
     }
 
-    /// Whether the ability's effect can let a player play a card ([`CastFace::Played`]), as
-    /// Shelldock Isle's and Mosswort Bridge's play of the card they hid.
+    /// Whether the ability's effect can let a player play one card ([`CastFace::Played`]), as
+    /// Shelldock Isle's and Mosswort Bridge's play of the card they hid. Playing any number of
+    /// the cards an ability exiled is not this.
     pub fn plays_a_card(&self) -> bool {
         self.runs_effect(&|effect| {
             matches!(
                 effect,
                 Effect::MayCast {
                     face: CastFace::Played,
+                    any_number: false,
                     ..
                 }
             )

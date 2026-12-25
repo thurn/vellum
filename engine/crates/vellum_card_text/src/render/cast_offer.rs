@@ -140,6 +140,26 @@ impl Ctx {
         })
     }
 
+    /// "You may play lands and cast spells from among cards exiled this way without paying their
+    /// mana costs."
+    pub(super) fn play_any_number(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+    ) -> String {
+        self.may = true;
+        self.clause(player, ("play", "plays"), |c| {
+            let cards = c.objects(cards);
+            let free = if terms.free {
+                " without paying their mana costs"
+            } else {
+                ""
+            };
+            format!("lands and cast spells from among {cards}{free}")
+        })
+    }
+
     /// "You may cast up to two spells from among them without paying their mana costs".
     pub(super) fn cast_up_to(
         &mut self,

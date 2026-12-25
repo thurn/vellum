@@ -47,6 +47,7 @@ mod mcts;
 mod mill_costs;
 mod miniature;
 mod multiplayer;
+mod offered_land;
 mod omni_aluren;
 mod omni_aluren_positions;
 mod outgrow;

@@ -54,6 +54,8 @@ impl RolloutPolicy {
             DecisionKind::CastOffer => pick.choose(d, |c| match c.option() {
                 Some(Opt::Cast { slot, face, costs }) => Some(p.cast(slot, face, costs)),
                 Some(Opt::Pass) => Some(0),
+                // "You may play the exiled card" offers a land beside the spells.
+                Some(o @ Opt::PlayLand(_)) => Some(p.action(o)),
                 _ => None,
             }),
             DecisionKind::PlayOrDraw => {

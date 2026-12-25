@@ -749,8 +749,9 @@ def plays_offer(cards: Cards, card: str | None) -> bool:
     """Whether resolving `card` offers to play a card rather than cast it, as hideaway's "you
     may play the exiled card without paying its mana cost" does: Vellum asks one pick of the
     card or none, and XMage which card to play, from the choice queue, then plays it without
-    asking more."""
-    if card is None:
+    asking more. A card that plays any number of cards has XMage ask of each as it does of a
+    cast."""
+    if card is None or xmage_classes.uses(card, "castMultipleWithAttributeForFree("):
         return False
     return any(
         i["kind"] == "MayCast" and i.get("cast_face") == "Played"

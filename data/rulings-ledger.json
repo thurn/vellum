@@ -7276,6 +7276,29 @@
       ]
     }
   ],
+  "Gix, Yawgmoth Praetor": [
+    {
+      "published_at": "2022-10-14",
+      "hash": "02ea05bc3555",
+      "scenario": [
+        "a land and a creature exiled this way are both played as the ability resolves"
+      ]
+    },
+    {
+      "published_at": "2022-10-14",
+      "hash": "6f6741b41906",
+      "scenario": [
+        "X is 0 in a spell cast this way"
+      ]
+    },
+    {
+      "published_at": "2022-10-14",
+      "hash": "923fada95006",
+      "scenario": [
+        "with a land already played this turn, only the spell is offered"
+      ]
+    }
+  ],
   "Glacial Chasm": [
     {
       "published_at": "2008-08-01",

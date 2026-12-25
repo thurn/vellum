@@ -729,6 +729,9 @@ impl Ctx {
             if copy {
                 return self.cast_copies(player, card, terms);
             }
+            if face == CastFace::Played {
+                return vec![self.play_any_number(player, card, terms)];
+            }
             return vec![self.cast_any_number(player, card, terms, free_below)];
         }
         if within_x || face != CastFace::Up {

@@ -95,6 +95,7 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
             Some(p.cast(slot, face, costs))
         }
         (DecisionKind::CastOffer, Opt::Pass) => Some(0),
+        (DecisionKind::CastOffer, Opt::PlayLand(_)) => Some(p.action_with::<RESTRICTED>(o)),
         (DecisionKind::CastOffer, _) => None,
         _ => Some(p.action_with::<RESTRICTED>(o)),
     }
