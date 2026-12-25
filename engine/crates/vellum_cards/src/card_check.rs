@@ -13,6 +13,8 @@
 //!   ([`scenario_names`]);
 //! - its generated scenarios ([`crate::derive`]) could all be played, and play out the same in
 //!   both layouts;
+//! - its generated scenarios start with no card that its plan lacks ([`derive::unplanned`]), since
+//!   the listing of these checks reads the plan to say which edits rerun which check;
 //! - it has some scenario, and a card with no hand-written or rules-library scenario has
 //!   generated ones that the oracles can tell from each of its mutants, but those
 //!   [`mutation::ORACLE_BLIND`] lists, each of which still needs its entry;
@@ -104,6 +106,7 @@ pub fn check_with(
                 .iter()
                 .map(|why| format!("{}: a generated run could not be played: {why}", def.name)),
         );
+        failures.extend(derive::unplanned(def, &made.scenarios));
         made.scenarios
     };
     let written = crate::written_scenarios_for(def.name);

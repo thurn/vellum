@@ -1,8 +1,9 @@
-//! Direct structural SHA-256 hashing of generated [`Scenario`]s for `vellum_scenario sources`.
+//! Structural SHA-256 hashing of scenarios and of the positions they start from, for
+//! `vellum_scenario sources`.
 //!
-//! Hashing fields directly avoids allocating JSON trees, formatting strings, and copying
-//! `all_permanents` vectors for every generated scenario on every listing, while destructuring
-//! every type exhaustively so any new field or variant must be hashed.
+//! Hashing fields directly avoids allocating JSON trees and formatting strings for every scenario
+//! on every listing. Every type is destructured in full, so that a new field or variant does not
+//! compile until it is hashed.
 
 use std::fmt::Write as _;
 
@@ -15,20 +16,16 @@ use vellum_scenario::{
 };
 
 /// The SHA-256 hex digest of `scenarios`, covering every field that affects scenario playback.
-pub(crate) fn scenarios(scenarios: &[Scenario]) -> String {
-    let mut h = Hasher(Sha256::new());
+pub fn scenarios(scenarios: &[Scenario]) -> String {
+    let mut h = Hasher::new();
     h.usize(scenarios.len());
     for scenario in scenarios {
         h.scenario(scenario);
     }
-    let mut hex = String::with_capacity(64);
-    for byte in h.0.finalize() {
-        let _ = write!(hex, "{byte:02x}");
-    }
-    hex
+    h.hex()
 }
 
-struct Hasher(Sha256);
+pub(super) struct Hasher(Sha256);
 
 impl std::fmt::Write for Hasher {
     fn write_str(&mut self, s: &str) -> std::fmt::Result {
@@ -38,6 +35,28 @@ impl std::fmt::Write for Hasher {
 }
 
 impl Hasher {
+    pub(super) fn new() -> Self {
+        Self(Sha256::new())
+    }
+
+    /// The digest of everything hashed.
+    pub(super) fn finish(self) -> [u8; 32] {
+        self.0.finalize().into()
+    }
+
+    /// [`Self::finish`] in hexadecimal.
+    pub(super) fn hex(self) -> String {
+        let mut hex = String::with_capacity(64);
+        for byte in self.finish() {
+            let _ = write!(hex, "{byte:02x}");
+        }
+        hex
+    }
+
+    pub(super) fn bytes(&mut self, bytes: &[u8]) {
+        self.0.update(bytes);
+    }
+
     fn u8(&mut self, v: u8) {
         self.0.update([v]);
     }
@@ -58,11 +77,11 @@ impl Hasher {
         self.0.update(v.to_le_bytes());
     }
 
-    fn usize(&mut self, v: usize) {
+    pub(super) fn usize(&mut self, v: usize) {
         self.u64(v as u64);
     }
 
-    fn str(&mut self, s: &str) {
+    pub(super) fn str(&mut self, s: &str) {
         self.usize(s.len());
         self.0.update(s.as_bytes());
     }
@@ -102,7 +121,7 @@ impl Hasher {
         self.u8(count);
     }
 
-    fn scenario(&mut self, scenario: &Scenario) {
+    pub(super) fn scenario(&mut self, scenario: &Scenario) {
         let Scenario {
             name,
             setup,
@@ -117,7 +136,7 @@ impl Hasher {
         }
     }
 
-    fn setup(&mut self, setup: &Setup) {
+    pub(super) fn setup(&mut self, setup: &Setup) {
         let Setup {
             seed,
             turn,
@@ -233,7 +252,7 @@ impl Hasher {
         self.bool(manifested);
     }
 
-    fn action(&mut self, action: Action) {
+    pub(super) fn action(&mut self, action: Action) {
         match action {
             Action::PlayLand { player, card } => {
                 self.u8(0);

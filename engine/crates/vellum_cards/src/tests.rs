@@ -28,6 +28,7 @@ mod knowledge;
 mod library_lists;
 mod naming;
 mod piles;
+mod plan;
 mod playable;
 mod props;
 mod render;

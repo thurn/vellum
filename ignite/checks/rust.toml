@@ -344,23 +344,25 @@ inputs = [
 # 0.1 CPU-seconds a card, and reran whenever any card changed. The adapter is
 # tools/src/vellum_tools/ignite/card_scenarios.py.
 #
-# Each check's own inputs are its card file and the files of the cards its scenarios list as
-# `interaction`, and its `digest` hashes its generated scenarios as `vellum_scenario sources`
-# prints them, which an edit to another card's definition can change. The card files are the
+# Each check's own inputs are its card file and the files of the cards its hand-written scenarios
+# list as `interaction`, and its `digest` is what `vellum_scenario sources` prints: a hash of the
+# positions its generated scenarios start from, what is done from each, and the definitions of
+# the cards there, which an edit to another card's file can change. The card files are the
 # family's `digest_inputs`, so a check does not inherit them from `engine-bins`, and an edit to
 # one card file reruns only the checks whose own inputs or digest it changed. Every other input
 # of `engine-bins`, the engine crates and the data they embed, is hashed into every check, so an
 # edit there reruns them all.
 #
-# `list` generates every card's scenarios for the digests, 94 CPU-seconds in a cloud container on
-# 2026-12-22 with 7,601 cards and about 246 on 2026-12-24 with 11,209, so it asks for 4 cores: a
-# listing gets one unless it asks. The digests decide nothing when a change edits the engine, so
-# a landing, `ignite check` or `ignite test` of one runs `list_names`, which reads only the names
-# of the card files and takes about a second. A check it lists hashes every card file, so no
-# check keeps a pass that the change could alter. `list` still runs for a change to card files
-# alone, for a deleted card file and in tip verification. The generator finds the partner cards
-# it needs with searches kept from card to card (engine/crates/vellum_cards/src/derive/searches.rs):
-# a new search over every card for each card makes the listing grow with the square of their number.
+# `list` chooses every card's starting positions for the digests but does not play them: 14
+# CPU-seconds on 2026-12-25 with 17,182 cards, against 80 when it played every generated scenario.
+# It asks for 4 cores, on which it takes 4 seconds, since a listing gets one unless it asks. The
+# digests decide nothing when a change edits the engine, so a landing, `ignite check` or `ignite
+# test` of one runs `list_names`, which reads only the names of the card files and takes about a
+# second. A check it lists hashes every card file, so no check keeps a pass that the change could
+# alter. `list` still runs for a change to card files alone, for a deleted card file and in tip
+# verification. The generator finds the partner cards it needs with searches kept from card to card
+# (engine/crates/vellum_cards/src/derive/searches.rs): a new search over every card for each card
+# makes the listing grow with the square of their number.
 [family.card-scenarios]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.

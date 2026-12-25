@@ -50,18 +50,21 @@ pub(super) fn candidates(def: &'static CardDef, place: Place) -> Vec<Permanent> 
     }
 }
 
+/// What [`names_apart`] may add to each player's side.
+pub(in crate::derive) const APART: [(Seat, [&str; 2]); 2] = [
+    (P0, [names::SNOW_COVERED_PLAINS, props::GREEN_CREATURE.card]),
+    (
+        P1,
+        [names::SNOW_COVERED_ISLAND, props::GREEN_WHITE_CREATURE.card],
+    ),
+];
+
 /// `start` with a land and a creature for each player that share their names with nothing else
 /// there, untapped: the ones a script can name where a question takes a land or a creature and
 /// each of the others has a double, as after a spell's mana has tapped one land of each type.
 pub(in crate::derive) fn names_apart(def: &CardDef, start: &Scenario) -> Scenario {
     let (mut battlefield, graveyards) = zones(start);
-    for (seat, added) in [
-        (P0, [names::SNOW_COVERED_PLAINS, props::GREEN_CREATURE.card]),
-        (
-            P1,
-            [names::SNOW_COVERED_ISLAND, props::GREEN_WHITE_CREATURE.card],
-        ),
-    ] {
+    for (seat, added) in APART {
         for card in added {
             if card != def.name && !battlefield.iter().flatten().any(|p| p.card == card) {
                 battlefield[seat.index()].push(Permanent::new(card));

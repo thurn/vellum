@@ -5,7 +5,7 @@ use std::collections::{BTreeSet, VecDeque};
 use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, Scenario};
 
-use super::play::{Answers, Walk, openings, walk};
+use super::play::{Answers, Walk, walk};
 use super::position::Place;
 use super::unreached::Alike;
 use super::{Generator, MOST_RUNS, PREFIX, play, recipe};
@@ -35,8 +35,7 @@ impl Generator<'_> {
         mut make_label: impl FnMut(String) -> String,
         seen: &mut BTreeSet<String>,
     ) {
-        let (base, list) = openings(self.cards, self.def, place, start, prelude, preamble);
-        self.base = base;
+        let list = self.discover(self.def, place, start, prelude, preamble);
         for (label, stimuli) in list {
             let label = make_label(label);
             if self.opening(place, start, prelude, &label, &stimuli, seen) && stop_early {
@@ -57,6 +56,11 @@ impl Generator<'_> {
         stimuli: &[play::Stimulus],
         seen: &mut BTreeSet<String>,
     ) -> bool {
+        if let Some(plan) = &mut self.plan {
+            // The player counters of the second play below come from the definition alone.
+            plan.opening(label, place, start, prelude, stimuli);
+            return false;
+        }
         if self.play_opening(place, start, prelude, label, stimuli, seen) {
             return true;
         }

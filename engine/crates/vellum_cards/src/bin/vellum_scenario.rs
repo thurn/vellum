@@ -45,9 +45,11 @@
 //!
 //! `vellum_scenario sources`: prints one JSON object per card file and line, `{"card": NAME,
 //! "interaction": [..], "digest": HASH}`, in the order of the card files: the cards the
-//! scenarios its check plays list as `interaction`, and a hash of its generated scenarios as the
-//! dump writes their setup and actions. The `card-scenarios` family puts the hash in each check's
-//! digest, so an edit to one card file reruns only the checks whose sources it changed.
+//! hand-written scenarios its check plays list as `interaction`, and a hash of what decides its
+//! generated scenarios ([`vellum_cards::derive::plan`]), which are not played. The few cards
+//! that need play to say what decides them get the hash of the scenarios, whose `interaction`
+//! cards are listed too. The `card-scenarios` family puts the hash in each check's digest, so an
+//! edit to one card file reruns only the checks whose sources it changed.
 //!
 //! `vellum_scenario inventory` lists the runtime card definitions and their face names,
 //! including definitions generated from the store.
@@ -64,8 +66,6 @@
 //! ([`vellum_cards::agree`]). Each line also holds both abilities as `Debug` prints them, under
 //! `"draft_debug"` and `"audited_debug"`. An unknown card or index exits 2.
 
-#[path = "vellum_scenario/digest.rs"]
-mod digest;
 #[path = "vellum_scenario/selectors.rs"]
 mod selectors;
 
@@ -474,12 +474,17 @@ fn sources() -> ExitCode {
 }
 
 /// The `sources` line of `def`: the cards named as `interaction` by the scenarios its check
-/// plays, the rules library's among them, and the digest of its generated scenarios.
+/// plays, the rules library's among them, and the digest of its generated scenarios' plan
+/// ([`derive::plan`]), or of the scenarios themselves for a card that has no plan.
 fn sources_of(
     def: &'static vellum_card::CardDef,
     library_by_card: &BTreeMap<&'static str, Vec<&'static [Scenario]>>,
 ) -> String {
-    let generated = derive_card(def).map(|d| d.scenarios).unwrap_or_default();
+    let plan = derive::plan(def);
+    let generated = match &plan {
+        Some(_) => Vec::new(),
+        None => derive_card(def).map(|d| d.scenarios).unwrap_or_default(),
+    };
     let mut interaction: Vec<&str> = vellum_cards::written_scenarios_for(def.name)
         .iter()
         .chain(
@@ -496,11 +501,12 @@ fn sources_of(
         }))
         .chain(&generated)
         .flat_map(|s| s.interaction.iter().copied())
+        .chain(plan.iter().flat_map(|plan| plan.custom.iter().copied()))
         .filter(|&card| card != def.name)
         .collect();
     interaction.sort_unstable();
     interaction.dedup();
-    let digest = digest::scenarios(&generated);
+    let digest = plan.map_or_else(|| derive::digest::scenarios(&generated), |plan| plan.digest);
     let mut line = String::with_capacity(128 + interaction.len() * 24);
     line.push_str("{\"card\":");
     line.push_str(&json_string(def.name));

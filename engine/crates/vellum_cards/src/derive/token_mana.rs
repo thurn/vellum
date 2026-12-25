@@ -49,6 +49,18 @@ impl Generator<'_> {
             else {
                 continue;
             };
+            if let Some(plan) = &mut self.plan {
+                // Which position creates the token is known only once it is played, but the spell
+                // that the token pays for is not chosen by position, unless the token restricts
+                // its mana, and then the card has no plan (`plays_for_token_mana`).
+                plan.note(&one_colored_spell(self.def, color));
+                plan.names([names::ISLAND, names::MANA_REFLECTION]);
+                plan.names(one_colored_spell(self.def, color));
+                if let Some(opening) = cast_a_red_spell(self.def, token) {
+                    self.play_recipe(&opening);
+                }
+                continue;
+            }
             let spent = format!("create {} and spend its mana", token.name);
             let activated = format!("create {} and activate a colorless ability", token.name);
             let mut names = self.generated.scenarios.iter().map(|s| s.name);
@@ -217,6 +229,15 @@ impl Generator<'_> {
             );
         }
     }
+}
+
+/// Whether a token of `def` makes mana that only some spells and abilities may be paid with. What
+/// that mana pays for is a card that costs exactly what the token and its controller's other
+/// sources make, so which card it is depends on how a scenario played.
+pub(super) fn plays_for_token_mana(def: &CardDef) -> bool {
+    (def.tokens.iter())
+        .filter_map(|token| (token.front().abilities.iter()).find(|a| mana_payment(a).is_some()))
+        .any(|ability| ability.spend().is_some())
 }
 
 /// The game after `actions` from `start`, at a decision with an empty stack.

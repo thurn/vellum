@@ -5,7 +5,6 @@ use std::collections::BTreeSet;
 
 use vellum_scenario::Scenario;
 
-use super::play::openings;
 use super::position::targets::{
     has_optional_target, unavailable, with_exclusive_partners, without_targets,
 };
@@ -42,9 +41,7 @@ impl Generator<'_> {
                 ));
                 let mut seen = BTreeSet::new();
                 let preamble = preamble(venturer, place);
-                let (base_walk, list) =
-                    openings(self.cards, venturer, place, &start, &[], &preamble);
-                self.base = base_walk;
+                let list = self.discover(venturer, place, &start, &[], &preamble);
                 for (label, stimuli) in list {
                     let label = format!("{label} {} by {}", place.words(), venturer.name);
                     self.opening(place, &start, &[], &label, &stimuli, &mut seen);
@@ -97,6 +94,11 @@ impl Generator<'_> {
     /// Add the scenario that the card can't be cast or activated from `bare`, when it can be from
     /// `start` ([`unavailable`]).
     pub(super) fn push_unavailable(&mut self, place: Place, start: &Scenario, bare: &Scenario) {
+        if let Some(plan) = &mut self.plan {
+            plan.opening("available", place, start, &[], &[]);
+            plan.opening("unavailable", place, bare, &[], &[]);
+            return;
+        }
         if let Some(action) = unavailable(self.cards, self.def, place, start, bare) {
             let name = String::leak(format!(
                 "{PREFIX} {}: unavailable {} without targets",
@@ -137,9 +139,10 @@ impl Generator<'_> {
                 let failures = self.generated.failures.len();
                 let mut seen = BTreeSet::new();
                 let preamble = preamble(def, place);
-                let (base_walk, list) =
-                    openings(self.cards, def, place, &start, witness.prelude, &preamble);
-                self.base = base_walk;
+                if let Some(plan) = &mut self.plan {
+                    plan.note(&(&followed.only, followed.then));
+                }
+                let list = self.discover(def, place, &start, witness.prelude, &preamble);
                 for (label, mut stimuli) in list {
                     if (followed.only.as_ref()).is_some_and(|only| !only.contains(&label)) {
                         continue;
@@ -160,7 +163,7 @@ impl Generator<'_> {
     /// other card's scenario numbers move.
     /// The openings for costs come after these.
     pub(super) fn paid_target_positions(&mut self) {
-        if self.generated.scenarios.is_empty() {
+        if self.may_lack_scenarios() {
             self.play_paid_targets();
         }
         self.cost_openings();

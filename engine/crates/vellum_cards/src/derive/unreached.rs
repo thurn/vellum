@@ -9,7 +9,8 @@ use vellum_scenario::{Action, Scenario};
 
 use super::position::Place;
 use super::position::apart::names_apart;
-use super::{Generator, openings, play, recipe, without_targets, witness};
+use super::position::targets::without_targets;
+use super::{Generator, play, recipe, witness};
 
 /// An opening of [`Generator::names_apart_openings`].
 pub(super) struct Alike {
@@ -82,7 +83,7 @@ impl Generator<'_> {
     /// [`recipe::unreached_openings`] and [`recipe::unreached_position`]. Where a graveyard card
     /// is the target it lacked, a scenario also shows that the card can't be cast without it.
     fn unreached(&mut self) {
-        if !self.generated.scenarios.is_empty() {
+        if !self.may_lack_scenarios() {
             return;
         }
         let def = self.def;
@@ -95,8 +96,7 @@ impl Generator<'_> {
                 continue;
             };
             let mut seen = BTreeSet::new();
-            let (base, list) = openings(self.cards, def, place, &start, &[], &[]);
-            self.base = base;
+            let list = self.discover(def, place, &start, &[], &[]);
             for (label, stimuli) in list {
                 let label = format!("{label} {} with what it needs", place.words());
                 self.opening(place, &start, &[], &label, &stimuli, &mut seen);
@@ -112,11 +112,12 @@ impl Generator<'_> {
     /// scenario above already starts with a tapped copy.
     pub(super) fn named_copies(&mut self) {
         let name = self.def.name;
-        let beside_a_copy = self.generated.scenarios.iter().any(|scenario| {
-            (scenario.setup.players.iter())
-                .flat_map(|player| player.permanents)
-                .any(|p| p.card == name && p.tapped)
-        });
+        let beside_a_copy = self.plan.is_none()
+            && self.generated.scenarios.iter().any(|scenario| {
+                (scenario.setup.players.iter())
+                    .flat_map(|player| player.permanents)
+                    .any(|p| p.card == name && p.tapped)
+            });
         if !beside_a_copy && let Some(opening) = recipe::named_copies(self.def) {
             self.play_recipe(&opening);
         }

@@ -35,7 +35,9 @@ use vellum_scenario::{Counters, Scenario};
 use crate::CARDS;
 
 mod dice;
+pub mod digest;
 mod passes;
+mod plan;
 mod play;
 mod position;
 mod recipe;
@@ -46,14 +48,16 @@ mod touch;
 mod unreached;
 mod witness;
 
-use play::{Walk, openings};
-use position::targets::without_targets;
+use plan::Plan;
+use play::Walk;
 use position::{
     Place, early, preamble, start, with_face_down_partner, with_filter_partners,
     with_graveyard_payment, with_object_payment,
 };
 use unreached::Alike;
 use witness::{Witness, witnesses};
+
+pub use plan::{Planned, plan, plan_with, unplanned};
 
 /// Each resolving instruction with the targets its indices refer to. Target zero
 /// can mean a different object or player in every mode.
@@ -196,7 +200,7 @@ pub fn malformed(def: &CardDef) -> Vec<String> {
 }
 
 pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Generated {
-    let mut generated = play_all(cards, def);
+    let (mut generated, _) = play_all(cards, def, None);
     // A step may take out a card that an earlier one declared as an interaction, or add a land
     // for {C}, so what each scenario declares is settled here, once its setup and actions are
     // final.
@@ -207,8 +211,14 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     generated
 }
 
+/// Every opening of `def`, played, or with a `plan`, added to it and not played. The scenarios of
+/// a plan are only those that no opening made.
 #[allow(clippy::too_many_lines)]
-fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
+fn play_all(
+    cards: &'static CardTable,
+    def: &'static CardDef,
+    plan: Option<Plan>,
+) -> (Generated, Option<Plan>) {
     let mut generated = Generated {
         scenarios: Vec::new(),
         failures: Vec::new(),
@@ -221,6 +231,7 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
         generated: &mut generated,
         alike: Vec::new(),
         base: None,
+        plan,
     };
     if def
         .faces
@@ -228,7 +239,8 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
         .is_some_and(|face| face.types.contains(vellum_card::Types::DUNGEON))
     {
         generator.dungeon();
-        return generated;
+        let plan = generator.plan;
+        return (generated, plan);
     }
     let witnesses = witnesses(def);
     for (place, witness, rolled) in dice::with_rolls(def, positions(def, &witnesses)) {
@@ -324,7 +336,8 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
     witness::condition_contrasts(&mut generator);
     generator.closing_openings();
     generator.final_openings();
-    generated
+    let plan = generator.plan;
+    (generated, plan)
 }
 
 struct Generator<'a> {
@@ -337,6 +350,10 @@ struct Generator<'a> {
     alike: Vec<Alike>,
     /// Reusable starting walk for the position currently being explored.
     base: Option<Walk>,
+    /// Where the openings go instead of being played, when only a digest of them is wanted.
+    /// Then no opening leaves a scenario, so a stage that asks what earlier ones showed must
+    /// ask [`Generator::may_lack_scenarios`] or read the plan.
+    plan: Option<Plan>,
 }
 
 impl Generator<'_> {
