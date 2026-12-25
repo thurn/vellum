@@ -3,8 +3,10 @@ where the oracle is wrong (`data/oracle-divergences.json`) taken out of the fail
 
 from __future__ import annotations
 
+import functools
 import json
-from collections.abc import Mapping, Sequence
+import re
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -28,6 +30,25 @@ def divergences(path: Path, oracle: str) -> dict[str, Divergence]:
     entries = cast(list[dict[str, str]], json.loads(path.read_text()))
     found = [Divergence(**e) for e in entries]
     return {f"{d.card} / {d.scenario}": d for d in found if d.oracle == oracle}
+
+
+def database_fault(
+    failures: Iterable[str | None], implemented: Callable[[], set[str]]
+) -> str | None:
+    """The first of XMage's failure messages that shows that it could not load its card
+    database, which is a fault of the machine and no verdict on any scenario. A card XMage
+    cannot find counts only when `implemented` (read only then) says XMage has it: otherwise
+    the scenario named a card wrongly."""
+    cards = functools.cache(implemented)
+    for failure in filter(None, failures):
+        if "can't find card names in database" in failure or (
+            'expansionDao" is null' in failure
+        ):
+            return failure
+        missing = re.search(r"Couldn't find a card: (.+)", failure)
+        if missing and missing[1].strip() in cards():
+            return failure
+    return None
 
 
 def summarize(

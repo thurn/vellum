@@ -4,6 +4,7 @@ yields and how the oracles' reports become results. None of these tests needs th
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import json
 import os
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from typing import IO, cast
 
 import pytest
@@ -653,11 +655,13 @@ def run_with_harness(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
     harness: str | None,
+    failure: str | None = None,
 ) -> list[dict[str, str]]:
     """Runs one XMage and one Forge check with `check_xmage` compiling `harness` as the base
     class (a missing checkout when None), and returns the result lines. A fake `javac` fails
-    on a source that defines a method twice, as the real one does."""
-    import contextlib
+    on a source that defines a method twice, as the real one does. With `failure`, the real
+    `check_xmage` runs instead, over an XMage that fails its one test with that message.
+    """
     import re
 
     from vellum_tools import oracle_runner
@@ -695,8 +699,18 @@ def run_with_harness(
         )
         raise AssertionError("the harness compiled")
 
-    monkeypatch.setattr(oracle_runner.subprocess, "run", javac)
-    monkeypatch.setattr(adapter.oracles, "check_xmage", check_xmage)
+    oracles = adapter.oracles
+    export = SimpleNamespace(card="Trinket Mage", scenario="finds nothing")
+    vars(export).update(method="m", unsupported=None, skipped=[])
+    if failure is None:
+        monkeypatch.setattr(oracle_runner.subprocess, "run", javac)
+        monkeypatch.setattr(oracles, "check_xmage", check_xmage)
+    else:
+        key = (oracles.xmage_java.class_name("Trinket Mage"), "m")
+        monkeypatch.setattr(oracle_runner, "write_xmage_tests", lambda *_: [key[0]])
+        monkeypatch.setattr(oracle_runner, "run_xmage_tests", lambda *_: {key: failure})
+        monkeypatch.setattr(oracles.xmage_java, "xmage_cards", lambda _: {"Island"})
+        monkeypatch.setattr(oracles, "java_home", lambda: tmp_path)
     monkeypatch.setattr(adapter.oracles, "root", lambda: tmp_path)
     monkeypatch.setattr(adapter.oracles, "log_dir", lambda: tmp_path)
     monkeypatch.setattr(adapter.oracles, "checkout", lambda _oracle: tmp_path)
@@ -704,7 +718,7 @@ def run_with_harness(
     monkeypatch.setattr(
         adapter.oracle_exports.Exports,
         "prepare",
-        classmethod(lambda cls, entries, checkout: object()),
+        classmethod(lambda cls, entries, checkout: SimpleNamespace(xmage=[export])),
     )
     monkeypatch.setattr(
         adapter.oracles, "check_forge", lambda *_: {"scenarios": [], "stale": []}
@@ -739,6 +753,29 @@ def test_a_machine_without_the_oracles_reports_nothing(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     assert run_with_harness(monkeypatch, tmp_path, None) == []
+
+
+@pytest.mark.parametrize(
+    ("failure", "outcomes"),
+    [
+        ("[TEST] Couldn't find a card: Island", []),
+        ("Critical error, can't find card names in database.", []),
+        ('because "this.expansionDao" is null', []),
+        ("[TEST] Couldn't find a card: Islnad", ["fail"]),
+    ],
+)
+def test_an_xmage_without_its_card_database_fails_no_scenario(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    failure: str,
+    outcomes: list[str],
+) -> None:
+    found = run_with_harness(monkeypatch, tmp_path, "", failure)
+    assert [r["outcome"] for r in found if r["check"].endswith("xmage")] == outcomes
+    if not outcomes:
+        said = capsys.readouterr().err
+        assert "could not load its card database" in said and failure in said
 
 
 def test_the_runner_and_the_adapter_hash_a_side_the_same_way(tmp_path: Path) -> None:
