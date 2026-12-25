@@ -131,6 +131,7 @@ pub(super) fn pairable<L: Layout>(
 /// otherwise not follow it (see CR 115.7a).
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn narrow_host<L: Layout>(
     s: &State<L>,
     t: &GameTable,

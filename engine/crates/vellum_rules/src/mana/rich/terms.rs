@@ -12,7 +12,6 @@ use crate::card::{
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
     Capability, GameTable, counted_removal, counted_term, is_bare_mana_price, is_consumed,
@@ -569,21 +568,17 @@ fn eval_activation<L: Layout>(
             continue;
         }
         let kinds = match term.kinds {
-            vellum_card::Kinds::Fixed(bits) => bits,
             vellum_card::Kinds::CouldProduce(filter) => {
                 changes::could_produce(s, t, s.controller(slot), filter, &words())
             }
-            vellum_card::Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
-            vellum_card::Kinds::ColorsOfThis => s.colors(t, slot).0,
-            vellum_card::Kinds::IfExiledWithThis(color) => {
-                exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
-            }
-            vellum_card::Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
-            vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
-                s.graveyard_colors(t, s.controller(slot), *filter, &words())
-            }
-            vellum_card::Kinds::Chosen => {
-                super::super::chosen_color(s, slot).map_or(0, |c| 1 << c.index())
+            kinds @ (vellum_card::Kinds::Fixed(_)
+            | vellum_card::Kinds::ColorsOfExiledWithThis
+            | vellum_card::Kinds::ColorsOfThis
+            | vellum_card::Kinds::IfExiledWithThis(_)
+            | vellum_card::Kinds::CommanderIdentity
+            | vellum_card::Kinds::Chosen
+            | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)) => {
+                changes::own_kinds(s, t, slot, kinds, &words)
             }
         };
         if kinds != 0 {

@@ -652,7 +652,7 @@ pub(super) fn dynamic_kinds<L: Layout>(
 
 /// The kinds of mana of `kinds` for the permanent in `slot`, but for [`Kinds::CouldProduce`],
 /// which reads other permanents: none here.
-fn own_kinds<L: Layout>(
+pub(super) fn own_kinds<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,

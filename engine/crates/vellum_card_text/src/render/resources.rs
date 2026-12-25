@@ -475,6 +475,20 @@ impl Ctx {
         parts.join(" and ")
     }
 
+    /// "One mana of any type that a land you control could produce".
+    fn mana_others_could_produce(&mut self, count: &str, filter: crate::filter::Filter) -> String {
+        let kind = super::filters::Kind::Permanent;
+        let what = self.noun(filter, kind).indefinite(kind);
+        format!("{count} mana of any type that {what} could produce")
+    }
+
+    /// "One mana of any color among legendary creature cards in your graveyard".
+    fn mana_among_graveyard(&mut self, count: &str, filter: crate::filter::Filter) -> String {
+        let kind = super::filters::Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        format!("{count} mana of any color among {cards} in your graveyard")
+    }
+
     /// One term of a mana ability's product ([`Term`]).
     fn term(&mut self, term: Term) -> String {
         let count = |this: &mut Self| {
@@ -487,9 +501,11 @@ impl Ctx {
         let bits = match term.kinds {
             crate::mana::Kinds::Fixed(bits) => bits,
             crate::mana::Kinds::CouldProduce(filter) => {
-                let kind = super::filters::Kind::Permanent;
-                let what = self.noun(*filter, kind).indefinite(kind);
-                return format!("{} mana of any type that {what} could produce", count(self));
+                let count = count(self);
+                return self.mana_others_could_produce(&count, *filter);
+            }
+            crate::mana::Kinds::CommanderIdentity => {
+                return commander_colors(&count(self));
             }
             crate::mana::Kinds::ColorsOfExiledWithThis => {
                 return format!("{} mana of any of the exiled card's colors", count(self));
@@ -498,19 +514,11 @@ impl Ctx {
                 return format!("{} mana of any of {}'s colors", count(self), self.this);
             }
             crate::mana::Kinds::ColorsOfMatchingInGraveyard(filter) => {
-                let kind = super::filters::Kind::Card(None);
-                let cards = self.noun(*filter, kind).plural(kind);
                 let count = count(self);
-                return format!("{count} mana of any color among {cards} in your graveyard");
+                return self.mana_among_graveyard(&count, *filter);
             }
             crate::mana::Kinds::IfExiledWithThis(color) => {
                 return format!("{} if an exiled card is that color", symbol(color));
-            }
-            crate::mana::Kinds::CommanderIdentity => {
-                return format!(
-                    "{} mana of any color in your commander's color identity",
-                    count(self)
-                );
             }
             crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
         };
@@ -738,4 +746,9 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
         }
     }
     found
+}
+
+/// What [`crate::mana::Kinds::CommanderIdentity`] says after its count.
+fn commander_colors(count: &str) -> String {
+    format!("{count} mana of any color in your commander's color identity")
 }

@@ -85,7 +85,7 @@ fn mana_value_of<L: Layout>(s: &State<L>, t: &GameTable, that: ObjectRef<L>) -> 
         return Some(s.mana_value(t, that.slot));
     }
     if let Some(spell) = s.departed_spell(that) {
-        return u64::try_from(vellum_kernel::query::spell_mana_value(t, &spell.entry)).ok();
+        return Some(vellum_kernel::query::spell_mana_value(t, &spell.entry));
     }
     u64::try_from(known_mana_value(t, s.last_known(that)?)).ok()
 }
