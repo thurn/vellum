@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Counts mana for the payability check in `mana::rich`.
 
-use vellum_card::mana::{HybridCounts as _, SymbolCount};
+use vellum_card::mana::{HybridCounts as _, ManaColor, SymbolCount};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::card::ManaCost;
@@ -419,8 +419,11 @@ pub(super) fn exact_concrete_spend<M: vellum_kernel::UnsignedNumber>(
             return None;
         }
     }
+    // Generic mana takes colorless mana first, so that what is left floating is colored mana,
+    // which pays more costs.
     let mut generic = cost.generic.to_u64();
-    for k in 0..KINDS {
+    let colorless = ManaColor::Colorless as usize;
+    for k in std::iter::once(colorless).chain((0..KINDS).filter(|&k| k != colorless)) {
         let take = left[k].min(generic);
         left[k] -= take;
         spend[k] += take;

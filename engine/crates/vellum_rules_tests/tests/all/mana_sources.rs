@@ -526,40 +526,46 @@ static TWO_COLORLESS: CardDef = card(
             2,
         ))])],
 );
-static THREE_WHITE: CardDef = card(
-    "Test Three White",
+/// "{T}: Add {W}{R}.", which only the sequencing solver can plan.
+static WHITE_AND_RED: CardDef = card(
+    "Test White And Red",
     &[Face::EMPTY
         .types(Types::ARTIFACT)
-        .abilities(&[Ability::tap_for_mana(ManaSet::of(ManaColor::White, 3))])],
+        .abilities(&[Ability::mana_of(
+            Cost::TAP,
+            &[
+                vellum_card::Term::one(ManaColor::White),
+                vellum_card::Term::one(ManaColor::Red),
+            ],
+        )])],
 );
-static FOUR: CardDef = card(
-    "Test Four Mana Spell",
+static THREE: CardDef = card(
+    "Test Three Mana Spell",
     &[Face::EMPTY
-        .cost(mana("{2}{W}{W}"))
+        .cost(mana("{2}{W}"))
         .types(Types::SORCERY)
         .abilities(&[Ability::spell()])],
 );
 
-/// Five mana pays {2}{W}{W}. The colorless mana pays the generic part, so the mana left
-/// floating is white, which can pay more than {C} can.
+/// Four mana pays {2}{W}. The colorless mana pays the generic part, so the mana left
+/// floating is red, which can pay more than {C} can.
 #[test]
 fn colorless_mana_pays_generic_before_spare_colored_mana() {
-    static CARDS: CardTable = CardTable::new(&[&ISLAND, &TWO_COLORLESS, &THREE_WHITE, &FOUR]);
+    static CARDS: CardTable = CardTable::new(&[&ISLAND, &TWO_COLORLESS, &WHITE_AND_RED, &THREE]);
     let deck = &[
         (37, ISLAND.name),
-        (1, FOUR.name),
+        (1, THREE.name),
         (1, TWO_COLORLESS.name),
-        (1, THREE_WHITE.name),
+        (1, WHITE_AND_RED.name),
     ];
     let mut g = Game::with(&CARDS, deck, Profile::EXACT);
-    // The white source comes first, which is the order spare mana was once spent in.
-    g.give(g.me, THREE_WHITE.name, Zone::Battlefield);
     g.give(g.me, TWO_COLORLESS.name, Zone::Battlefield);
-    let spell = g.give(g.me, FOUR.name, Zone::Hand);
+    g.give(g.me, WHITE_AND_RED.name, Zone::Battlefield);
+    let spell = g.give(g.me, THREE.name, Zone::Hand);
     g.pick(cast(spell));
     while g.current().kind != DecisionKind::Priority {
         g.choose(crate::facade::Choice(0));
     }
-    assert_eq!(g.s.player(g.me).mana()[ManaColor::White], 1);
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::Red], 1);
     assert_eq!(g.s.player(g.me).mana()[ManaColor::Colorless], 0);
 }

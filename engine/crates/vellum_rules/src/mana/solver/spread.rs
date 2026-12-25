@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Spreads the mana a plan spends over its sources.
 
-use vellum_card::mana::{ManaColor, SymbolCount};
+use vellum_card::mana::SymbolCount;
 use vellum_kernel::UnsignedNumber;
 
 use super::super::CLASSES;
@@ -58,11 +58,8 @@ pub(in crate::mana) fn spent_by_class<L: Layout>(
     (spent, false)
 }
 
-/// Gives each tapped class of several mana from `i` on as much of `rest` as it can make, those
-/// that make only colorless mana first, and says whether `fits` accepts the result. The spread
-/// [`spent_by_class`] tries first. What is left floating is then colored mana where it can be,
-/// which pays more costs: Sol Ring's {C}{C} and two Plains' worth of {W}{W} paying {2}{W} leave
-/// {W} floating, not {C}.
+/// Gives each tapped class of several mana from `i` on as much of `rest` as it can make, and
+/// says whether `fits` accepts the result. The spread [`spent_by_class`] tries first.
 fn spread<L: Layout>(
     classes: &[Class<L>],
     plan: &Plan<L>,
@@ -71,15 +68,12 @@ fn spread<L: Layout>(
     spent: &mut L::Table<u32, CLASSES>,
     fits: &mut dyn FnMut(&L::Table<u32, CLASSES>) -> bool,
 ) -> bool {
-    let colorless = 1 << ManaColor::Colorless as usize;
-    for only_colorless in [true, false] {
-        for (j, c) in classes.iter().enumerate().skip(i) {
-            if c.amount > 1 && plan.taps[j] > 0 && (c.kinds == colorless) == only_colorless {
-                let room = u32::from(plan.taps[j]) * u32::from(c.amount - 1);
-                let more = room.min(rest);
-                spent[j] += more;
-                rest -= more;
-            }
+    for (j, c) in classes.iter().enumerate().skip(i) {
+        if c.amount > 1 && plan.taps[j] > 0 {
+            let room = u32::from(plan.taps[j]) * u32::from(c.amount - 1);
+            let more = room.min(rest);
+            spent[j] += more;
+            rest -= more;
         }
     }
     rest == 0 && fits(spent)
