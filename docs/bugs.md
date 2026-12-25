@@ -126,8 +126,8 @@ was not found and fixed in the same session. Newest first.
   `two_permanents_naming_a_spell_each_increase_its_cost` in
   `engine/crates/vellum_rules_tests/tests/all/spell_costs.rs`.
 - **Three crashes in fuzzed Commander games.** A Curse stayed attached to a
-  player who conceded while a question was open, because state-based actions
-  had not run yet. A subgame dealt no commanders, so one with anything in its
+  player who conceded while a question was open, because state-based actions had
+  not run yet. A subgame dealt no commanders, so one with anything in its
   command zone held none of the table's. A copy token that left the game with
   its owner carried its copy effect along, which then pointed at the next token
   in its slot. The Curse is now unattached as the player leaves, the subgame's
