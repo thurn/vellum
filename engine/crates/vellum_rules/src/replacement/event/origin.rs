@@ -27,9 +27,10 @@ pub(super) fn cast_from<L: Layout>(
 }
 
 /// Whether the spell in `slot`, which leaves the stack, is one its controller cast, in a game
-/// whose permanents remember it. Read before the move, which ends the spell's memos. Only a copy
-/// of a spell, which is a token, was not cast (see CR 707.10), and one another player took
-/// was not cast by its controller, whom "if you cast it" asks about.
+/// whose permanents remember it. Read before the move, which ends the spell's memos. A copy of
+/// a spell, which is a token, was not cast (see CR 707.10), though a copy of a card that was
+/// cast remembers it (see CR 707.12). A spell another player took was not cast by its
+/// controller, whom "if you cast it" asks about.
 #[inline]
 pub(super) fn was_cast_by_controller<L: Layout>(
     s: &State<L>,
@@ -37,7 +38,7 @@ pub(super) fn was_cast_by_controller<L: Layout>(
     slot: L::Slot,
 ) -> bool {
     t.can(Capability::RemembersCast)
-        && !s.object(slot).is_token()
+        && (!s.object(slot).is_token() || s.was_cast(slot))
         && s.spell_taken_from(slot).is_none()
 }
 

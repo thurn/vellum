@@ -435,8 +435,9 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Whether the permanent in `slot` was a spell its controller cast
-    /// ([`Memo::Cast`]). With no permanent in the game that remembers one, one AND.
+    /// Whether the permanent in `slot` was a spell its controller cast, or the spell in `slot`
+    /// is a copy of a card that was cast ([`Memo::Cast`]). With no object in the game that
+    /// remembers one, one AND.
     #[inline]
     pub fn was_cast(&self, slot: L::Slot) -> bool {
         self.memos.has(Kinds::CAST, slot, Memo::Cast)

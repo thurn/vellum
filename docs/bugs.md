@@ -34,6 +34,14 @@ was not found and fixed in the same session. Newest first.
   with a fresh recompute, two such games of The Seriema are played in
   `engine/crates/vellum_search/tests/all/batch.rs`, and `Inputs::of_effect` is
   the one list of inputs for printed abilities, granted ones and emblems.
+- **A cast copy of a card was treated as not cast.** A prototyped Arcane Proxy
+  copies a Thunder Salvo in its graveyard and casts the copy (CR 707.12), and
+  the Salvo dealt one damage too much because it counted itself among the other
+  spells cast. The copy is a token, as a copy of a spell is, and every token on
+  the stack was taken to be uncast. A token now remembers that it was cast as it
+  becomes cast (`casting/steps.rs`). No type separates the two kinds of copy, so
+  the guard is the pair of scenarios in Thunder Salvo's card file, one for a
+  cast copy and one for an uncast copy.
 
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the

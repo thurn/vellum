@@ -22,5 +22,49 @@ pub static CARD: CardDef = Printed::ThunderSalvo
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SALVO: &str = Card::ThunderSalvo;
+    /// A 6/4, which survives 3 damage and dies to 4.
+    const WURM: &str = Card::CrawWurm;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Arcane Proxy's ability copies the card in the graveyard and casts the copy (CR
+        // 707.12), so the copy is one of P0's two spells and counts one other: the Proxy.
+        Scenario::new("a cast copy does not count itself among the other spells")
+            .interaction(&[Card::ArcaneProxy])
+            .battlefield(P0, &[Card::Island; 3])
+            .hand(P0, &[Card::ArcaneProxy])
+            .graveyard(P0, &[SALVO])
+            .battlefield(P1, &[WURM])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: Card::ArcaneProxy,
+                    face: FaceIx::PROTOTYPE,
+                    costs: Castings::only(0),
+                },
+                Resolve,
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, SALVO),
+                ME.targets(WURM),
+                Resolve,
+                THEM.controls(WURM, 1),
+            ]),
+        // Twincast puts its copy on the stack without casting it (CR 707.10), so the copy
+        // counts both spells P0 cast and deals 4 damage.
+        Scenario::new("an uncast copy counts every spell cast this turn")
+            .interaction(&[Card::Twincast])
+            .battlefield(
+                P0,
+                &[Card::Mountain, Card::Mountain, Card::Island, Card::Island],
+            )
+            .hand(P0, &[SALVO, Card::Twincast])
+            .battlefield(P1, &[WURM])
+            .actions(&[
+                ME.casts(SALVO),
+                ME.casts(Card::Twincast),
+                Resolve,
+                Resolve,
+                THEM.controls(WURM, 0),
+            ]),
+    ];
 }
