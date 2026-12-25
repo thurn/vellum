@@ -1,7 +1,8 @@
 //! Which cards a scenario may name.
 //!
-//! A card's scenarios may name that card, its faces and its tokens, basic lands and the
-//! designated props ([`crate::props`]). To name any other handwritten card, a scenario must
+//! A card's scenarios may name that card, its faces, its tokens and the cards its own definition
+//! copies by name ([`CardDef::copies_by_name`]), basic lands and the designated props
+//! ([`crate::props`]). To name any other handwritten card, a scenario must
 //! list it in `Scenario::interaction`. Otherwise a card's tests would depend on another card's
 //! definition with nothing in either file saying so, and a change to that card would fail
 //! scenarios in files nobody thought to look at. Every declared interaction must also appear in
@@ -29,7 +30,7 @@ const FIX: &str = "Use a `Prop::` stand-in when its contract in \
                    in the scenario. If the scenario is about how this card meets that card in \
                    particular, list that card in the scenario's `interaction`.";
 
-/// `def`'s name, its faces' names and those of the tokens it makes.
+/// `def`'s name, its faces' names and those of the tokens it makes and the cards it copies by name.
 fn names_of(def: &'static CardDef, into: &mut BTreeSet<&'static str>) {
     into.insert(def.name);
     into.extend(
@@ -43,6 +44,9 @@ fn names_of(def: &'static CardDef, into: &mut BTreeSet<&'static str>) {
             names_of(token, into);
         }
     }
+    def.copies_by_name(&mut |name| {
+        into.insert(name);
+    });
 }
 
 /// The card called `name`, or what a card file creates under that name, such as an emblem,

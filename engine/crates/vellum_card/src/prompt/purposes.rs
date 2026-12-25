@@ -704,4 +704,10 @@ purposes! {
     /// ([`crate::Protection::ColorlessOrChosenColor`]). The five colors are offered as
     /// [`Purpose::Color`] offers them, and colorless after them.
     ColorOrColorless = "color-or-colorless" => Catalog,
+    /// Which card to copy, of those an instruction names
+    /// ([`crate::ChoiceEffect::ChooseUnchosenCardCopy`]), chosen as the ability resolves (see
+    /// CR 608.2d). Each option is the number the game table gives the card's definition, in the
+    /// card's order. It is no [`Purpose::CardName`], which numbers names by their place in the
+    /// game table and so has no number for a name past the 254th.
+    CardToCopy = "card-to-copy" => Mode,
 }

@@ -42,6 +42,14 @@ impl Ctx {
                 let tokens: Vec<String> = tokens.iter().copied().map(one).collect();
                 format!("create your choice of {}", list(&tokens, "or"))
             }
+            ChoiceEffect::ChooseUnchosenCardCopy(names) => {
+                let names: Vec<String> = names.iter().map(|&name| name.to_owned()).collect();
+                format!(
+                    "choose a card name that hasn't been chosen from among {}. Create a copy of \
+                     the card with the chosen name. You may cast the copy",
+                    list(&names, "and")
+                )
+            }
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

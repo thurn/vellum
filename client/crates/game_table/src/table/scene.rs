@@ -344,7 +344,8 @@ impl Table {
         self.placed.0.take()
     }
 
-    /// Copies the resting places that placement stored for the view the table shows.
+    /// Copies the resting places that placement stored for the view the table shows. It stores none
+    /// for a card in no zone (`Rest::in_no_zone`), which only a prompt's tray shows.
     pub fn rests(&self) -> Placement {
         let mut placement = Placement {
             piles: self.objects.piles,
@@ -369,13 +370,15 @@ impl Table {
                 .cards
                 .iter()
                 .map(|object| {
-                    object.map(|object| Rest {
-                        pose: object.pose,
-                        place: object.place,
-                        visible: object.visible,
-                        copies: object.copies,
-                        overlapped: object.overlapped,
-                    })
+                    object
+                        .filter(|card| card.place.in_a_zone())
+                        .map(|object| Rest {
+                            pose: object.pose,
+                            place: object.place,
+                            visible: object.visible,
+                            copies: object.copies,
+                            overlapped: object.overlapped,
+                        })
                 })
                 .collect(),
             // Only placing a group reads the zooms (`Motion::place` keeps its own).

@@ -2,11 +2,11 @@
 //! the table rests them while the tray is up, and how they move into it and back out of it.
 //! Where in the tray each card lies is `tray_layout`'s.
 
-use vellum_protocol::protocol::{ObjectId, PlayerView};
+use vellum_protocol::protocol::{ObjectId, PlayerView, Side, ZoneName};
 
 use super::scene::SceneObject;
 use super::tray_layout::{Held, TrayArrangement, TrayKind, TrayPoses, Turned, tray_poses};
-use super::{Placement, Rest, Table};
+use super::{Place, Placement, Rest, Table};
 use kit_base::pose::between;
 use kit_base::pose::{Curve, Pose};
 use kit_frame::frame::{Band, Draw, FrameBuilder, OBJECTS};
@@ -15,10 +15,32 @@ use kit_ui::input::FaceSize;
 mod grid;
 pub use grid::TrayScroll;
 
+impl Rest {
+    /// The rest of a card in no zone, such as a copy created outside the game that a prompt offers
+    /// to cast: hidden, because only the prompt's tray shows it.
+    pub(super) fn in_no_zone(owner: Side) -> Self {
+        Self {
+            pose: Pose::default(),
+            place: Place::Card {
+                zone: ZoneName::Nowhere,
+                side: owner,
+                row: None,
+            },
+            visible: false,
+            copies: 1,
+            overlapped: false,
+        }
+    }
+}
+
 impl Placement {
-    /// A card keeps its zone's `Place` so that a script can still find it there.
+    /// A card keeps its zone's `Place` so that a script can still find it there. A card in no
+    /// zone has no rest until it is held.
     fn hold(&mut self, cards: &[(ObjectId, Pose)]) {
         for &(slot, pose) in cards {
+            if self.get(slot).is_none() {
+                self.set(slot, Rest::in_no_zone(Side::YOU));
+            }
             if let Some(rest) = self.get(slot).copied() {
                 self.set(
                     slot,

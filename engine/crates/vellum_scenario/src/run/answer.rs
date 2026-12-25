@@ -240,8 +240,8 @@ fn pick_among<L: Layout>(
     option_index(d, |o| o == wanted)
 }
 
-/// The option of `d` that stands for the value named `name`: a dungeon, a room, a token to create
-/// or a value of a catalog.
+/// The option of `d` that stands for the value named `name`: a dungeon, a room, a token to create,
+/// a card to copy or a value of a catalog.
 fn named_pick<L: Layout>(
     t: &GameTable,
     s: &State<L>,
@@ -250,7 +250,7 @@ fn named_pick<L: Layout>(
 ) -> Option<Choice> {
     if matches!(
         d.prompt.purpose,
-        Purpose::Dungeon | Purpose::Room | Purpose::CreateTokenKind
+        Purpose::Dungeon | Purpose::Room | Purpose::CreateTokenKind | Purpose::CardToCopy
     ) {
         return option_index(d, |o| match o {
             Opt::Number(n) => {

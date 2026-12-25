@@ -16,7 +16,7 @@ use kit_probe::agent::checks::{
     KeptArrow, arrows_held, check_and_keep_arrows, duplicates, keep_arrows, lines_hold,
     minimum_sizes, named, on_screen, overlap, reachable,
 };
-use kit_probe::agent::choosers::hidden_in_chooser;
+use kit_probe::agent::choosers::{empty_boxes, hidden_in_chooser};
 use kit_probe::agent::locate::LocateError;
 use kit_probe::agent::text_overlap::text_overlap;
 use kit_probe::agent::tree::line;
@@ -672,6 +672,24 @@ fn a_chooser_that_hides_a_card_it_has_room_for_is_a_fault() {
     );
     assert_eq!(faults(300.0, 60.0), vec![], "every card shows");
     assert_eq!(faults(170.0, 7.0), vec![], "too narrow, so it scrolls");
+}
+
+#[test]
+fn a_box_of_a_chooser_whose_card_is_not_drawn_is_a_fault() {
+    let at = rect(0.0, 0.0, 96.0, 134.0);
+    let tray = |drawn: bool| {
+        let grid = rect(0.0, 0.0, 300.0, 200.0);
+        let mut specs = vec![
+            layer(Role::Region, "tray grid 1", TRAY_GRID_IDS, grid),
+            layer(Role::Region, "card box #1", TRAY_CARD_BOX_IDS + 1, at).parent(0),
+        ];
+        specs.extend(drawn.then(|| card("Island", 1, LANDS, 0.0, 0.0, 10.0)));
+        frame(specs)
+    };
+    let faults = |drawn| summary(&empty_boxes(&tray(drawn), &regular_context()));
+    let empty = format!("region \"card box #1\" #{}", TRAY_CARD_BOX_IDS + 1);
+    assert_eq!(faults(false), one(Rule::Drawn, &[&empty]));
+    assert_eq!(faults(true), vec![]);
 }
 
 #[test]

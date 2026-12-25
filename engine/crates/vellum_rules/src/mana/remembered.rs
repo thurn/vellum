@@ -425,7 +425,7 @@ impl<L: Layout> Paying<L> {
         if restriction.from != ZoneSet::ALL
             && !self
                 .from
-                .is_some_and(|zone| restriction.from.contains(zone))
+                .is_some_and(|zone| restriction.from.takes_cast_from(zone))
         {
             return false;
         }

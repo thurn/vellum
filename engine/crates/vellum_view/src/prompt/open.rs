@@ -196,6 +196,7 @@ fn show_answers<L: Layout>(
         | Purpose::RemoveCounterKind
         | Purpose::AddCounterKind
         | Purpose::CreateTokenKind
+        | Purpose::CardToCopy
         | Purpose::ChooseKeyword
         | Purpose::Anchor
         | Purpose::ReadAhead => show_choices(view, t, obs, d),
@@ -461,9 +462,9 @@ fn show_modes<L: Layout>(
 /// A venture into a room that leads to more than one is chosen in the chooser a modal spell's
 /// modes use, one option for each room the venture marker may move to, each its name and text.
 /// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, tokens to
-/// create, the forms a permanent may become and anchor words, each with the abilities it gives,
-/// the chapters a Saga may start on, the doors an effect may unlock or lock, and the
-/// instructions of "[do this] or [do that]".
+/// create, cards to copy, the forms a permanent may become and anchor words, each with the
+/// abilities it gives, the chapters a Saga may start on, the doors an effect may unlock or lock,
+/// and the instructions of "[do this] or [do that]".
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
@@ -489,8 +490,11 @@ fn show_choices<L: Layout>(
                 return None;
             };
             let number = vellum_engine::UnsignedNumber::to_u8_saturating(room);
-            let token = (d.prompt.purpose == Purpose::CreateTokenKind)
-                .then(|| t.token_choice::<L::Card>(number))
+            let offers_card = matches!(
+                d.prompt.purpose,
+                Purpose::CreateTokenKind | Purpose::CardToCopy
+            );
+            let token = (offers_card.then(|| t.token_choice::<L::Card>(number)))
                 .flatten()
                 .map(|(_, token)| token);
             // A dungeon is named with how many rooms its venture marker passes through to
@@ -542,7 +546,14 @@ fn show_choices<L: Layout>(
                 additional_cost: None,
                 name: None,
                 pawprints: None,
-                token_printing: token.and_then(|token| token_record_key(t.cards(), token)),
+                // A card to copy has a record of its own, under its name.
+                token_printing: token.and_then(|token| {
+                    if d.prompt.purpose == Purpose::CardToCopy {
+                        Some(token.name.into())
+                    } else {
+                        token_record_key(t.cards(), token)
+                    }
+                }),
             })
         })
         .collect();

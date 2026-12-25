@@ -36,7 +36,7 @@ pub(crate) fn prohibits_cast_from_zone<L: Layout>(
 fn cast_from_zone(t: &GameTable, rules: Rules, from: Zone, face: &Face) -> bool {
     rules.iter().any(|id| {
         matches!(t.rule(id).what, Governed::CastFromZone { zones, spells }
-            if zones.contains(from) && accepts(spells, face, 0))
+            if zones.takes_cast_from(from) && accepts(spells, face, 0))
             || stops_playing(t.rule(id), from)
     })
 }

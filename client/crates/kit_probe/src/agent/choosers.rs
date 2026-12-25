@@ -1,12 +1,12 @@
 //! The part of the "reachable" interface check (docs/vellum-3d.md, "Interface checks") that
 //! finds a card hidden in a card chooser. A chooser's fan that scrolls stacks cards at its ends,
 //! where they take no press and so are not interactive, and the rest of the check judges only
-//! interactive cards.
+//! interactive cards. Beside it is the check that every card a chooser holds up is drawn.
 
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
 use kit_frame::frame::{Frame, Resolved, Role, TRAY_CARD_BOX_IDS, TRAY_GRID_IDS};
-use kit_scene::hit::bounds;
+use kit_scene::hit::{bounds, visible_bounds};
 use kit_ui::input::Rect;
 
 /// The gap a chooser keeps beside each card's press target, as a fraction of a card's width: a
@@ -59,6 +59,25 @@ pub fn hidden_in_chooser(frame: &Frame, context: &Context) -> Vec<Fault> {
         }
     }
     faults
+}
+
+/// Empty box: each card box on the window of a prompt's tray grid has its card drawn. A box stands
+/// where the prompt holds a card up, so one with no card asks about something the player can't
+/// see, as an offer to cast a copy created outside the game did.
+#[must_use]
+pub fn empty_boxes(frame: &Frame, context: &Context) -> Vec<Fault> {
+    (frame.resolved.iter().enumerate())
+        .filter(|(_, grid)| (TRAY_GRID_IDS..TRAY_CARD_BOX_IDS).contains(&grid.id.0))
+        .flat_map(|(index, _)| boxes(frame, index as u32))
+        .filter(|&(at, _)| {
+            visible_bounds(&frame.resolved[at as usize]).is_some() && card_in(frame, at).is_none()
+        })
+        .map(|(at, _)| {
+            let empty = subject(frame, at);
+            let message = format!("{} holds up a card that is not drawn", empty.describe());
+            fault(Rule::Drawn, context, message, vec![empty])
+        })
+        .collect()
 }
 
 fn grid_width(grid: &Resolved) -> f32 {

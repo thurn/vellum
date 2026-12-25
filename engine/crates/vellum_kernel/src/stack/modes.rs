@@ -166,11 +166,11 @@ impl<L: Layout> State<L> {
     }
 
     /// Keeps the last-known information of `source`, a permanent about to leave the battlefield,
-    /// with the modes chosen for its triggered ability `of`, which waits.
+    /// with the modes chosen for its ability `of`, which waits or is on the stack.
     pub fn keep_modes_chosen(
         &mut self,
         source: Permanent<L>,
-        of: &AbilityRef<L, TriggeredAbility>,
+        of: &AbilityRef<L, impl Into<TriggeredAbility> + Copy>,
         this_turn: bool,
     ) -> Result<(), Full> {
         let modes = self.modes_chosen_before(of, this_turn);
@@ -187,7 +187,8 @@ impl<L: Layout> State<L> {
     /// Has the source of the triggered or activated ability `of` remember that `picks` were
     /// chosen for it: for the rest of the turn with `this_turn`, else for as long as it is the same object. For
     /// a source that has left the battlefield, its last known information remembers them for as
-    /// long as another trigger of it waits.
+    /// long as another ability of it waits or is on the stack. A phased-out source is still the
+    /// same object, and remembers them itself (see CR 702.26d).
     pub fn remember_modes_chosen(
         &mut self,
         of: &AbilityRef<L, impl Into<TriggeredAbility> + Copy>,
@@ -197,7 +198,7 @@ impl<L: Layout> State<L> {
         let Some(source) = of.source else {
             return Ok(());
         };
-        if self.permanent(source).is_none() {
+        if !self.is_current(source) {
             let row =
                 (self.last_known.as_mut_slice().iter_mut()).find(|row| row.object() == source);
             if let Some(row) = row {

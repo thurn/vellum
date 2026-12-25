@@ -290,6 +290,9 @@ pub enum Malformed {
     /// A [`crate::ChoiceEffect::CreateOneOf`] of fewer than two tokens, or of two with the same
     /// name.
     TokenChoice,
+    /// A [`crate::ChoiceEffect::ChooseUnchosenCardCopy`] of no name, of more than eight, or of one
+    /// name twice.
+    CopiedNames,
     /// [`crate::Duration::EndOfTheirNextTurn`] on an instruction other than an
     /// [`crate::Effect::PermitCast`] to one player: only that permission has a player for "their"
     /// to be.

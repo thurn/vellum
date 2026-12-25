@@ -73,6 +73,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
             | Purpose::RemoveCounterKind
             | Purpose::AddCounterKind
             | Purpose::CreateTokenKind
+            | Purpose::CardToCopy
             | Purpose::Fabricate
             | Purpose::Endure
             | Purpose::PutOrRemoveCounter

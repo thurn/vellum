@@ -392,6 +392,10 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         elif purpose == "create-token-kind":
             # Forge names the choice after the token, without the word "Token".
             pick = dict(pick, name=cast(str, pick["name"]).removesuffix(" Token"))
+        elif purpose == "card-to-copy":
+            # Forge asks it as a choice of a card name among those listed.
+            purpose = "card-name"
+            pick = {"pick": "Card", "card": pick["name"]}
         elif purpose == "choose-keyword":
             pick = {
                 "pick": "Named",

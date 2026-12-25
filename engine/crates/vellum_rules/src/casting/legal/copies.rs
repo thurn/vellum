@@ -14,7 +14,7 @@ use super::From;
 /// to cast a copy of an object ... follows the rules for casting spells, except that the copy is
 /// created in the same zone the object is in and then cast while another spell or ability is
 /// resolving." A copy of a card is a token off the battlefield and the stack, which nothing
-/// else lets a player cast.
+/// else lets a player cast. One of a card defined by name is outside the game (see CR 707.13).
 #[inline]
 pub(super) fn castable_def<L: Layout>(
     s: &State<L>,

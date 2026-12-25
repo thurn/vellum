@@ -9,7 +9,8 @@ use super::taken_filters::{first_taken_of, taken_of};
 use crate::PutOnto;
 use crate::cost::{Chosen, Cost, CostPart};
 use crate::effect::{
-    Amount, Arrival, Attacking, Branches, Condition, Effect, Objects, Players, Recipients, Taken,
+    Amount, Arrival, Attacking, Branches, ChoiceEffect, Condition, Effect, Objects, Players,
+    Recipients, Taken,
 };
 use crate::filter::Filter;
 
@@ -196,10 +197,11 @@ impl Effect {
             | Effect::Proliferate
             | Effect::Adapt(_)
             | Effect::Choice(
-                crate::ChoiceEffect::ChooseSecretly { .. }
-                | crate::ChoiceEffect::NoteUnnotedCreatureType
-                | crate::ChoiceEffect::CreateOneOf { .. }
-                | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses,
+                ChoiceEffect::ChooseSecretly { .. }
+                | ChoiceEffect::NoteUnnotedCreatureType
+                | ChoiceEffect::CreateOneOf { .. }
+                | ChoiceEffect::ChooseUnchosenCardCopy(_)
+                | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses,
             )
             | Effect::RollAgain
             | Effect::EndTurn => Operands::NONE,
@@ -565,15 +567,13 @@ impl Effect {
             Effect::KeepByPowerSacrificeRest { players, among, .. }
             | Effect::KeepByTypeSacrificeRest { players, among, .. }
             | Effect::Choice(
-                crate::ChoiceEffect::ChooseForEachPlayer { players, among, .. }
-                | crate::ChoiceEffect::ChooseOneForEachPlayer { players, among, .. },
+                ChoiceEffect::ChooseForEachPlayer { players, among, .. }
+                | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. },
             ) => {
                 Operands::of_players(players).filter(Some(among))
             }
-            Effect::Choice(crate::ChoiceEffect::PutOrRemoveCounter { on, .. }) => {
-                Operands::of_objects(on)
-            }
-            Effect::Choice(crate::ChoiceEffect::SeparatePermanents {
+            Effect::Choice(ChoiceEffect::PutOrRemoveCounter { on, .. }) => Operands::of_objects(on),
+            Effect::Choice(ChoiceEffect::SeparatePermanents {
                 whose,
                 among,
                 chooser,

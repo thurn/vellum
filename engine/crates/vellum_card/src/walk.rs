@@ -232,6 +232,27 @@ impl CardDef {
         }
     }
 
+    /// Calls `visit` with the name of every card that an instruction of the card's faces may copy
+    /// by name ([`ChoiceEffect::ChooseUnchosenCardCopy`]), in the card's order.
+    pub fn copies_by_name(&self, visit: &mut dyn FnMut(&'static str)) {
+        let visit = std::cell::RefCell::new(visit);
+        for face in self.faces {
+            let abilities = face.abilities.iter().chain(face.grants);
+            for effect in abilities.flat_map(crate::Ability::data_effects) {
+                effect.any(&|instruction| {
+                    if let Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(names)) =
+                        *instruction
+                    {
+                        for name in names {
+                            (visit.borrow_mut())(name);
+                        }
+                    }
+                    false
+                });
+            }
+        }
+    }
+
     /// Calls `visit` with each designation the effect data of the card's faces gives a
     /// player ([`Effect::TakeDesignation`]): the card must list the designation's definition
     /// among what it creates ([`CardDef::tokens`]) for a game to have its abilities.

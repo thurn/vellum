@@ -213,6 +213,7 @@ fn lights_legal(purpose: Purpose) -> bool {
             | Purpose::ReadAhead
             | Purpose::Form
             | Purpose::CreateTokenKind
+            | Purpose::CardToCopy
             | Purpose::Door
             | Purpose::OneOf
     )

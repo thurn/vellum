@@ -161,6 +161,9 @@ impl Malformed {
             Malformed::TokenChoice => {
                 "`ChoiceEffect::CreateOneOf` offers two or more tokens, each with a name of its own"
             }
+            Malformed::CopiedNames => {
+                "`ChoiceEffect::ChooseUnchosenCardCopy` offers one to eight card names, each once"
+            }
             Malformed::TheirNextTurn => {
                 "`Duration::EndOfTheirNextTurn` is only for `Effect::PermitCast` to one player, who is \"they\": say `Duration::EndOfYourNextTurn` where the ability's controller is meant"
             }

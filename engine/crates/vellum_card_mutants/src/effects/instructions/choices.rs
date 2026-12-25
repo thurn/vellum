@@ -117,6 +117,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::SearchFilter, name, build(separator, changed, chooser));
             }
         }
+        // One card name fewer to choose, each in turn.
+        ChoiceEffect::ChooseUnchosenCardCopy(names) => {
+            for (i, left_out) in names.iter().enumerate() {
+                let mut names = names.to_vec();
+                names.remove(i);
+                let fewer = Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(leak_slice(names)));
+                if accepted(fewer) {
+                    add(Kind::SearchFilter, format!("without {left_out}"), fewer);
+                }
+            }
+        }
         // One token fewer to choose, each in turn.
         ChoiceEffect::CreateOneOf { tokens } => {
             for (i, left_out) in tokens.iter().enumerate() {

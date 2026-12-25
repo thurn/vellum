@@ -147,6 +147,18 @@ impl Ability {
         })
     }
 
+    /// Whether its effect has its controller choose the name of a card to copy among those not
+    /// chosen before ([`super::ChoiceEffect::ChooseUnchosenCardCopy`]), so that it must know which
+    /// were chosen even once its source has left.
+    pub fn copies_unchosen_card(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::Choice(super::ChoiceEffect::ChooseUnchosenCardCopy(_))
+            )
+        })
+    }
+
     /// The objects this ability has a player choose any number of ([`Effect::ChooseCards`] with
     /// [`PickLimit::UpTo`]), as "you may sacrifice any number of other creatures" does.
     pub fn any_number_of(&self) -> Option<Objects> {

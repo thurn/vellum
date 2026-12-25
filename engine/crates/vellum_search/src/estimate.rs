@@ -238,7 +238,10 @@ impl Effects {
             } => {
                 e.cards = cards_from_look(look, take);
             }
-            Effect::ManifestDread(Players::You) | Effect::Wish { .. } => e.cards = 1,
+            // The copy is a card to cast beyond those drawn, for its cost.
+            Effect::ManifestDread(Players::You)
+            | Effect::Wish { .. }
+            | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_)) => e.cards = 1,
             Effect::CreateTokens {
                 player: Players::You,
                 token,

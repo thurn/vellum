@@ -208,6 +208,22 @@ impl ZoneSet {
         ZoneSet(self.0 & !other.0)
     }
 
+    /// Whether a spell cast from `from` was cast from one of these zones. A copy of a card defined
+    /// by name is cast from outside the game, which is no zone ([CR 400.11]): "Outside the game is
+    /// not a zone." It is still "anywhere other than your hand", so a set of every zone but a hand
+    /// that a card can be cast from takes it.
+    ///
+    /// [CR 400.11]: https://yawgatog.com/resources/magic-rules/#R40011
+    #[inline]
+    pub const fn takes_cast_from(self, from: Zone) -> bool {
+        const ELSEWHERE: ZoneSet = ZoneSet::LIBRARY
+            .union(ZoneSet::GRAVEYARD)
+            .union(ZoneSet::EXILE)
+            .union(ZoneSet::of(Zone::Command));
+        self.contains(from)
+            || matches!(from, Zone::Nowhere) && ELSEWHERE.without(self).0 == ZoneSet::NONE.0
+    }
+
     /// Whether `zone` is in the set.
     #[inline]
     pub const fn contains(self, zone: Zone) -> bool {

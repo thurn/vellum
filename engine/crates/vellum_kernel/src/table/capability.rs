@@ -387,7 +387,7 @@ with_first_capabilities! {
     /// A card asks whether a permanent is or was modified ([`vellum_card::Filter::Modified`]),
     /// so what a cost sacrifices keeps whether it was ([`crate::state::LastKnown::was_modified`]).
     ReadsModified = 201,
-    /// A triggered ability says "choose one that hasn't been chosen"
+    /// An ability chooses a mode or a card name "that hasn't been chosen"
     /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]), so a permanent that leaves while one of
     /// its own waits keeps the modes chosen for it ([`crate::LastKnown::modes_chosen`]).
     RemembersModes = 202,

@@ -1,12 +1,13 @@
 //! The modes chosen for "choose one that hasn't been chosen", of an ability whose source leaves
-//! while it waits.
+//! while it waits, and the card names chosen for "choose a card name that hasn't been chosen", of
+//! one whose source leaves while it is on the stack.
 //!
 //! Implements: none. The modes are chosen under the rules declared by `casting::modal`.
 
 use super::ability;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::state::{State, Zone};
+use crate::state::{StackItem, State, Zone};
 use crate::table::GameTable;
 
 /// Keeps the last-known information of each departing permanent that is the source of a waiting
@@ -15,6 +16,10 @@ use crate::table::GameTable;
 /// ([`vellum_kernel::LastKnown::modes_chosen`]). A permanent that leaves together with others
 /// can trigger for each of them, and the ruling of Genku, Future Shaper says "you must still
 /// choose different modes for each instance of the triggered ability that's put onto the stack".
+///
+/// So is the source of an activated ability on the stack that copies a card by a name "that hasn't
+/// been chosen", which is chosen only as it resolves. Each name is remembered as a mode is, by its
+/// place in the list ([`vellum_card::ChoiceEffect::ChooseUnchosenCardCopy`]).
 #[cold]
 #[inline(never)]
 pub(super) fn keep_sources<L: Layout>(
@@ -34,6 +39,18 @@ pub(super) fn keep_sources<L: Layout>(
         });
         if let Some((of, this_turn)) = waiting {
             s.keep_modes_chosen(permanent, &of, this_turn)?;
+        }
+        let copying = s.stack().iter().find_map(|entry| match entry.item {
+            StackItem::Activated { of, .. } if of.source == source => {
+                let ability = entry.ability_in(t)?;
+                ability.copies_unchosen_card().then_some(of)
+            }
+            StackItem::Activated { .. } | StackItem::Triggered { .. } | StackItem::Spell { .. } => {
+                None
+            }
+        });
+        if let Some(of) = copying {
+            s.keep_modes_chosen(permanent, &of, false)?;
         }
     }
     Ok(())

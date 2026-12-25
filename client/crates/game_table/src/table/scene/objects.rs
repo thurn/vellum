@@ -8,7 +8,7 @@ use crate::table::Camera;
 use crate::table::stack::card_bounds;
 
 use super::{Objects, Place, SceneObject, Table};
-use crate::table::place::Placement;
+use crate::table::place::{Placement, Rest};
 use crate::table::shadows::Floors;
 
 impl Objects {
@@ -105,11 +105,14 @@ impl Table {
         }
     }
 
-    /// The scene objects of `view`'s cards, each at its resting place in `placement`, by slot.
+    /// The scene objects of `view`'s cards, each at its resting place in `placement`, by slot. A
+    /// card in no zone has none there, and rests hidden until a prompt's tray holds it up.
     fn cards_for(view: &PlayerView, placement: &Placement) -> Vec<Option<SceneObject>> {
         let mut objects = Vec::new();
         for (index, object) in view.objects.iter().enumerate() {
-            let Some(rest) = placement.get(object.slot) else {
+            let nowhere =
+                (object.zone == ZoneName::Nowhere).then(|| Rest::in_no_zone(object.owner));
+            let Some(rest) = placement.get(object.slot).copied().or(nowhere) else {
                 continue;
             };
             let slot = usize::from(object.slot.0);

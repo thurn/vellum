@@ -4856,5 +4856,17 @@
     "card": "Angelic Intervention",
     "scenario": "a creature may gain protection from colorless",
     "gap": "Vellum asks once for colorless or a color. The Forge harness has no handler for that question, so the answer is left over and the harness stops."
+  },
+  {
+    "oracle": "forge",
+    "card": "Garth One-Eye",
+    "scenario": "a copy of Braingeyser draws the X its caster pays",
+    "gap": "The harness chooses the targets of a spell cast from an offer without taking the script's answer for X first, so it finds no answer for the target of a copy of Braingeyser."
+  },
+  {
+    "oracle": "forge",
+    "card": "Garth One-Eye",
+    "scenario": "mana for spells cast from anywhere but a hand pays for the copy",
+    "gap": "The harness chooses the targets of a spell cast from an offer without taking the script's answer for X first, so it finds no answer for the target of a copy of Braingeyser."
   }
 ]

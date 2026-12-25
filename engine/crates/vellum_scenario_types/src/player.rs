@@ -241,6 +241,12 @@ impl Player {
         self.answers(DecisionKind::Mode, Pick::Named { name: token })
     }
 
+    /// Copies the card named `card`, where an instruction names several
+    /// ([`vellum_card::Purpose::CardToCopy`]).
+    pub const fn chooses_card_to_copy(self, card: &'static str) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Named { name: card })
+    }
+
     /// Chooses the anchor word `word` as a permanent enters ([`vellum_card::Purpose::Anchor`]).
     pub const fn chooses_anchor(self, word: &'static str) -> Action {
         self.answers(DecisionKind::Mode, Pick::Named { name: word })
