@@ -156,6 +156,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::SharesColorWithThis
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility

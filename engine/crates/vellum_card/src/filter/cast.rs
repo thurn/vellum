@@ -150,6 +150,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::ColorCount(_)
             | Filter::InZone(_) => false,
         }
     }

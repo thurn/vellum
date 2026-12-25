@@ -493,7 +493,9 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::AttackingYouOrYourPlaneswalkers => {
             vec![("filter attacking anyone".to_owned(), Filter::Attacking)]
         }
-        Filter::Modified | Filter::Equipped | Filter::Multicolored => modified::swaps(filter),
+        Filter::Modified | Filter::Equipped | Filter::Multicolored | Filter::ColorCount(_) => {
+            modified::swaps(filter)
+        }
         // Damage dealt to it by anything, and not by this creature alone.
         Filter::DealtDamageByThisThisTurn => vec![(
             "dealt damage by anything".to_owned(),

@@ -357,6 +357,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::NoAbilities

@@ -40,6 +40,15 @@ pub struct KeyedGrant {
 }
 
 impl KeyedGrant {
+    /// Granted jump-start ([`crate::Modification::GrantJumpStart`]): cast an instant or sorcery
+    /// card from a graveyard by discarding a card in addition to paying its other costs, then
+    /// exile it ([CR 702.133a](https://yawgatog.com/resources/magic-rules/#R702133a)).
+    pub const JUMP_START: KeyedGrant = KeyedGrant {
+        keyword: GrantedKeyword::Keyed(CostKeyword::JumpStart),
+        cost: ManaCost::NONE,
+        parts: &[],
+    };
+
     /// The casting option that a cast for this cost pays, as though the face listed it.
     pub const fn option(self) -> CastingOption {
         match self.keyword {
@@ -200,6 +209,13 @@ impl KeyedGrants {
             .zip(self.0)
             .filter_map(|(number, grant)| Some((number, grant?)))
     }
+
+    /// The number of [`KeyedGrant::JUMP_START`], if this game has a card that grants jump-start.
+    #[inline]
+    pub fn jump_start(&self) -> Option<u8> {
+        self.iter()
+            .find_map(|(number, grant)| (grant == KeyedGrant::JUMP_START).then_some(number))
+    }
 }
 
 impl Castings {
@@ -317,6 +333,15 @@ impl Castings {
         self.granted_keyed()
             .and_then(|number| grants.get(number))
             .is_some_and(|grant| grant.keyword == GrantedKeyword::Warp)
+    }
+
+    /// Whether the cast pays the jump-start an effect grants ([`crate::Modification::GrantJumpStart`]),
+    /// one of `grants`, the game's.
+    #[inline]
+    pub fn pays_granted_jump_start(self, grants: &KeyedGrants) -> bool {
+        self.granted_keyed()
+            .and_then(|number| grants.get(number))
+            .is_some_and(|grant| grant == KeyedGrant::JUMP_START)
     }
 }
 

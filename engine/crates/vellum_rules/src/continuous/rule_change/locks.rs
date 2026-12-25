@@ -356,6 +356,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::NoAbilities

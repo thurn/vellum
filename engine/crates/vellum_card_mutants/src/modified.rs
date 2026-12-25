@@ -43,6 +43,10 @@ pub(super) fn swaps(filter: Filter) -> Neighbours<Filter> {
             .map(|&(each, name)| (format!("modification {name}"), each))
             .collect(),
         Filter::Multicolored => vec![("colors Filter::Colored".to_owned(), Filter::Colored)],
+        Filter::ColorCount(_) => vec![(
+            "colors Filter::Multicolored".to_owned(),
+            Filter::Multicolored,
+        )],
         Filter::Not(inner) => swaps(*inner)
             .into_iter()
             .map(|(name, inner)| (name, Filter::Not(leak(inner))))

@@ -37,6 +37,7 @@ pub(super) fn accepts_composed(
         Filter::SharesColorWithThis => u64::from(face.defined_colors().0) & x != 0,
         Filter::Colored => !face.defined_colors().is_empty(),
         Filter::Multicolored => face.defined_colors().is_multicolored(),
+        Filter::ColorCount(n) => face.defined_colors().0.count_ones() == u32::from(n),
         Filter::Not(filter) => !inner(*filter),
         Filter::All(filters) => filters.iter().all(|&filter| inner(filter)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| inner(filter)),

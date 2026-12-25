@@ -135,6 +135,8 @@ impl Ctx {
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
+                | Modification::GrantJumpStart
+                | Modification::BorrowKeywords { .. }
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }

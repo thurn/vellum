@@ -70,6 +70,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::Colorless => known.colors.is_empty(),
         Filter::Colored => !known.colors.is_empty(),
         Filter::Multicolored => known.colors.is_multicolored(),
+        Filter::ColorCount(n) => known.colors.0.count_ones() == u32::from(n),
         Filter::Historic => Filter::is_historic(known.types, known.supertypes, || {
             known.subtypes.contains(t.subtypes(), Subtype::Saga)
         }),

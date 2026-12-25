@@ -318,6 +318,12 @@ impl Scope<'_> {
                 Modification::SetName(name) if name.is_empty() => Err(Malformed::NameOrControl),
                 Modification::SetName(_) => Ok(()),
                 Modification::AddProtection(protection) => self.resolved_protection(&protection),
+                Modification::BorrowKeywords { .. } => Err(Malformed::NotYet(
+                    "borrowing keywords in a resolving effect",
+                )),
+                Modification::GrantJumpStart => Err(Malformed::NotYet(
+                    "granting jump-start in a resolving effect",
+                )),
                 Modification::Control
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
@@ -377,6 +383,10 @@ impl Scope<'_> {
         }
     }
 
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, an arm per modification"
+    )]
     pub(super) const fn modification(self, modification: &Modification) -> Checked {
         match modification {
             Modification::Grant(grant) if grant.index() >= self.face.grants.len() => {
@@ -436,6 +446,19 @@ impl Scope<'_> {
                 },
                 crate::LentFrom::LastChosen => Ok(()),
             },
+            Modification::BorrowKeywords { keywords, from } => {
+                if keywords.is_empty() || keywords.0 & Keywords::INTRINSIC_MANA.0 != 0 {
+                    return Err(Malformed::LostKeywords);
+                }
+                match from {
+                    crate::LentFrom::ExiledWithThis(filter)
+                    | crate::LentFrom::Graveyards(filter) => self.filter(filter),
+                    crate::LentFrom::Battlefield(_) => Err(Malformed::NotYet(
+                        "keywords borrowed from permanents on the battlefield",
+                    )),
+                    crate::LentFrom::LastChosen => Ok(()),
+                }
+            }
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -464,6 +487,7 @@ impl Scope<'_> {
             | Modification::SwitchPt
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantJumpStart
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
@@ -650,6 +674,7 @@ const fn about_the_object(filter: &crate::Filter, permanents: bool) -> bool {
             | Filter::Colorless
             | Filter::Colored
             | Filter::Multicolored
+            | Filter::ColorCount(_)
             | Filter::Token
             | Filter::Named(_)
             | Filter::Owned(Players::You)

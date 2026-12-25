@@ -604,9 +604,11 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::SwitchPt
             | Modification::GrantEscape
             | Modification::Lend(_)
+            | Modification::BorrowKeywords { .. }
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::GrantRetrace
+            | Modification::GrantJumpStart
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }

@@ -2222,5 +2222,20 @@
     "extra": [
       "controller"
     ]
+  },
+  "Spark Rupture": {
+    "reason": "wording",
+    "note": "Planeswalkers with loyalty counters on them losing all abilities, becoming creatures and losing all other card types, and having base power and toughness equal to their loyalty counters is the same continuous effect as Spark Rupture's Oracle text.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": [
+      "base",
+      "card",
+      "other",
+      "type"
+    ],
+    "order": "lose -> lose, lose"
   }
 }

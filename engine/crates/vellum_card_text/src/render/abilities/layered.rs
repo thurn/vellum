@@ -58,7 +58,10 @@ impl Ctx {
             (self.noun(filter, card).plural(card), true)
         } else if let Objects::Everywhere(filter) = layer.affected
             && let Some(zone) = crate::render::filters::zone_of(filter)
-            && matches!(layer.modifications, [Modification::GrantFlashback { .. }])
+            && matches!(
+                layer.modifications,
+                [Modification::GrantFlashback { .. } | Modification::GrantJumpStart]
+            )
         {
             // "Each non-Lesson instant and sorcery card in your graveyard has flashback", as
             // Iroh, Grand Lotus says.

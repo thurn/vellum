@@ -204,6 +204,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::ColorCount(_)
             | Filter::Stat {
                 value: StatValue::Number(_) | StatValue::OwnPower | StatValue::BasePower,
                 ..
@@ -410,6 +411,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::ColorCount(_)
             | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis

@@ -53,6 +53,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Colorless
         | Filter::Colored
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Tapped
         | Filter::Named(_)
         | Filter::Stat {

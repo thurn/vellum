@@ -163,6 +163,12 @@ impl Inputs {
             }) || matches!(
                 m,
                 Modification::Lend(lent) if matches!(lent.from, LentFrom::Graveyards(_))
+            ) || matches!(
+                m,
+                Modification::BorrowKeywords {
+                    from: LentFrom::Graveyards(_),
+                    ..
+                }
             )
         });
         if graveyards {
@@ -239,6 +245,12 @@ impl Inputs {
                     lent.from,
                     LentFrom::ExiledWithThis(_) | LentFrom::LastChosen
                 )
+            ) || matches!(
+                m,
+                Modification::BorrowKeywords {
+                    from: LentFrom::ExiledWithThis(_) | LentFrom::LastChosen,
+                    ..
+                }
             )
         }) {
             inputs = inputs.union(Inputs::LINKED);
@@ -340,7 +352,7 @@ fn counts_others_counters(amount: &Amount) -> bool {
     amount.walk(&mut |node| {
         found |= matches!(
             node,
-            vellum_card::Node::Amount(Amount::Counters(Objects::All { .. }, _))
+            vellum_card::Node::Amount(Amount::Counters(Objects::All { .. } | Objects::Those, _))
         );
     });
     found

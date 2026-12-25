@@ -602,6 +602,13 @@ pub enum Filter {
     /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     InCombatWith(CombatSide, &'static crate::Objects),
+    /// Has this exact number of colors ([CR 105.2a], [CR 105.2b]): Niv-Mizzet, Supreme's "that's
+    /// exactly two colors" (`ColorCount(2)`). Read of the object's colors after
+    /// characteristic-defining abilities and continuous effects, as [`Filter::Multicolored`] is.
+    ///
+    /// [CR 105.2a]: https://yawgatog.com/resources/magic-rules/#R1052a
+    /// [CR 105.2b]: https://yawgatog.com/resources/magic-rules/#R1052b
+    ColorCount(u8),
 }
 
 mod cast;
@@ -695,4 +702,9 @@ pub const fn with_counter(kind: CounterKind) -> Filter {
 /// Heartless Act's "with no counters on it".
 pub const fn with_any_counter() -> Filter {
     Filter::WithCounter(None)
+}
+
+/// [`Filter::ColorCount`] of 2: "that's exactly two colors", as Niv-Mizzet, Supreme says.
+pub const fn two_colors() -> Filter {
+    Filter::ColorCount(2)
 }

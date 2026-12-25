@@ -412,6 +412,7 @@ fn last_drop_in_filter(
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::NoAbilities

@@ -361,7 +361,9 @@ fn reads_member(amount: &Amount) -> bool {
     } else {
         matches!(
             amount,
-            Amount::ManaValue(Objects::Those) | Amount::CreatureTypesOf(Objects::Those)
+            Amount::ManaValue(Objects::Those)
+                | Amount::CreatureTypesOf(Objects::Those)
+                | Amount::Counters(Objects::Those, _)
         )
     }
 }
@@ -448,7 +450,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         Amount::Fixed(_)
         | Amount::ManaValue(Objects::Those)
         | Amount::CreatureTypesOf(Objects::Those)
-        | Amount::Counters(Objects::This, _)
+        | Amount::Counters(Objects::This | Objects::Those, _)
         | Amount::Life(vellum_card::Players::You)
         | Amount::Speed(vellum_card::Players::You)
         | Amount::Devotion {
@@ -557,6 +559,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Colorless
         | Filter::Colored
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
@@ -694,6 +697,9 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
 /// settling it as the ability is listed. A characteristic-defining amount is always read
 /// as the layer applies. Base power and toughness can be settled when both are numbers.
 fn read_layer_amount(modification: Modification) -> bool {
+    if matches!(modification, Modification::BorrowKeywords { .. }) {
+        return true;
+    }
     let Some((power, toughness)) = modification.pt_amounts() else {
         return false;
     };

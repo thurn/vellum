@@ -171,6 +171,7 @@ impl Ctx {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::ColorCount(_)
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
             | Filter::NoAbilities

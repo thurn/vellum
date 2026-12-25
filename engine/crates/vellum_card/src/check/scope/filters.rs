@@ -261,6 +261,7 @@ impl Scope<'_> {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::ColorCount(_)
             | Filter::InZone(_) => Ok(()),
         }
     }

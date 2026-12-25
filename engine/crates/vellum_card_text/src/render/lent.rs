@@ -58,6 +58,54 @@ impl Ctx {
             format!("{from} except mana abilities")
         }
     }
+
+    /// "Flying as long as a card exiled with it has flying. The same is true for ..."
+    /// ([`crate::Modification::BorrowKeywords`]).
+    pub(super) fn borrowed_keywords(
+        &mut self,
+        set: crate::Keywords,
+        from: &crate::LentFrom,
+    ) -> String {
+        let mut names = super::words::keywords(set);
+        // "The same is true for ..." lists flying first, then first strike and double strike,
+        // then the rest alphabetically (Urborg Scavengers, Soulflayer, Odric).
+        names.sort_by(|a, b| {
+            let rank = |s: &str| match s {
+                "flying" => 0,
+                "first strike" => 1,
+                "double strike" => 2,
+                _ => 3,
+            };
+            rank(a).cmp(&rank(b)).then_with(|| a.cmp(b))
+        });
+        let Some((first, rest)) = names.split_first() else {
+            return String::new();
+        };
+        let kind = Kind::Card(None);
+        let source = match *from {
+            crate::LentFrom::ExiledWithThis(filter) => {
+                let card = self.noun(filter, kind).singular(kind);
+                format!("{} exiled with it", super::words::with_article(&card))
+            }
+            crate::LentFrom::Graveyards(filter) => {
+                let card = self.noun(filter, kind).singular(kind);
+                format!("{} in a graveyard", super::words::with_article(&card))
+            }
+            crate::LentFrom::Battlefield(filter) => {
+                let perm = self.permanents_but_its_namesakes(filter);
+                format!("one of {perm}")
+            }
+            crate::LentFrom::LastChosen => "the last chosen card".to_owned(),
+        };
+        if rest.is_empty() {
+            format!("{first} as long as {source} has {first}")
+        } else {
+            format!(
+                "{first} as long as {source} has {first}. The same is true for {}",
+                super::words::list(rest, "and")
+            )
+        }
+    }
 }
 
 impl Ctx {

@@ -116,6 +116,23 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 }
             }
         }
+        M::BorrowKeywords { keywords, from } => {
+            if let LentFrom::ExiledWithThis(filter) = *from {
+                for (_, filter) in super::filters(filter) {
+                    add(M::BorrowKeywords {
+                        keywords,
+                        from: leak(LentFrom::ExiledWithThis(filter)),
+                    });
+                }
+            } else if let LentFrom::Graveyards(filter) = *from {
+                for (_, filter) in super::filters(filter) {
+                    add(M::BorrowKeywords {
+                        keywords,
+                        from: leak(LentFrom::Graveyards(filter)),
+                    });
+                }
+            }
+        }
         M::ModifyPtBy {
             power,
             toughness,

@@ -71,6 +71,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
@@ -171,6 +172,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::NoAbilities

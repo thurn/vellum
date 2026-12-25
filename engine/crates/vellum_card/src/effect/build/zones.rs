@@ -627,6 +627,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Historic
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis

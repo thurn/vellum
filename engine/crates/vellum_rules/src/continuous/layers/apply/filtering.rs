@@ -49,6 +49,7 @@ pub(super) fn passes<L: Layout>(
         Filter::SharesColorWithThis | Filter::HasFlashback | Filter::Modal => false,
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
+        Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
         // Noted as the permanent entered, and forgotten as the next turn begins.
         Filter::EnteredThisTurn => s.tracked(Tracker::EnteredThisTurn, s.battlefield()[i]),
         Filter::Whose(vellum_card::Players::Chosen) => chosen_by(s, by) == Some(d.controller),
@@ -335,6 +336,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Chosen(ChosenKind::Color) => Characteristics::COLORS,
         // The subtypes of what is attached, and for an Aura whether its controller is the
         // permanent's or the reader.

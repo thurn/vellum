@@ -66,6 +66,8 @@ pub(super) fn defined<L: Layout>(
                 .expect("a layer changes a permanent on the battlefield");
             s.rows()[at].subtypes.creature_type_count(t.subtypes())
         }
+        // "The number of [kind] counters on it", of each permanent the ability affects.
+        Amount::Counters(Objects::Those, kind) => s.counters_on_each(read_member(member), kind),
         Amount::AtMost(most, amount) => defined(s, t, amount, by, member)?.min(usize::from(most)),
         Amount::Plus(n, amount) => defined(s, t, amount, by, member)?
             .checked_add(usize::from(n))

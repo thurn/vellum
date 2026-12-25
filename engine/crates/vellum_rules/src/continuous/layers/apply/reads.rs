@@ -69,7 +69,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             // by one of those cards counts is settled before layer 7a, where this is read.
             | Amount::Power(Objects::ExiledWithThis)
             | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
-            | Amount::Counters(Objects::This, _) => Characteristics::NONE,
+            | Amount::Counters(Objects::This | Objects::Those, _) => Characteristics::NONE,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
@@ -197,6 +197,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantJumpStart
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
@@ -205,6 +206,16 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::SetName(_)
         | LayerChange::Lend { .. } => return Characteristics::NONE,
     };
+    if let vellum_card::Modification::BorrowKeywords { from, .. } =
+        spec.modifications[usize::from(part)]
+    {
+        return match *from {
+            vellum_card::LentFrom::ExiledWithThis(filter)
+            | vellum_card::LentFrom::Graveyards(filter)
+            | vellum_card::LentFrom::Battlefield(filter) => filter_reads(filter),
+            vellum_card::LentFrom::LastChosen => Characteristics::NONE,
+        };
+    }
     let (power, toughness) = static_ability::amounts_of(spec, part);
     [power, toughness]
         .into_iter()

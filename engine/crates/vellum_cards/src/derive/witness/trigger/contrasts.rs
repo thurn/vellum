@@ -339,7 +339,7 @@ fn subjects(
                         .iter()
                         .filter_map(|&part| recipe::cast_partner(def, player, part, Zone::Stack))
                         .collect(),
-                    Filter::Multicolored => vec![props::VANILLA.card],
+                    Filter::Multicolored | Filter::ColorCount(_) => vec![props::VANILLA.card],
                     // One spell for each part of "historic" that has no other, and one with none.
                     filter if partners::names_historic(filter) => {
                         partners::exclusive_subjects(filter)

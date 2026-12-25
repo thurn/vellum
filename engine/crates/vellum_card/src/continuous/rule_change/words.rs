@@ -333,6 +333,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility

@@ -128,7 +128,7 @@ fn with_one_color(filter: Filter) -> Option<Filter> {
         })
     };
     match filter {
-        Filter::Multicolored => Some(Filter::Colored),
+        Filter::Multicolored | Filter::ColorCount(_) => Some(Filter::Colored),
         Filter::All(parts) => each(parts).map(Filter::All),
         Filter::AnyOf(parts) => each(parts).map(Filter::AnyOf),
         _ => None,

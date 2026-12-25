@@ -233,6 +233,7 @@ impl<L: Layout> State<L> {
                 change,
                 LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
+                    | LayerChange::GrantJumpStart
                     | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::GrantFlashback
@@ -421,6 +422,18 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn retrace_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<Reach<L>> {
         self.granted_from(t, card.slot(), |m| m == Modification::GrantRetrace)
+    }
+
+    /// The first effect that gives this graveyard card jump-start now (see [CR 702.133a]):
+    /// "Jump-start appears on some instants and sorceries. It represents two static abilities:
+    /// one that functions while the card is in a player's graveyard and another that functions
+    /// while the card is on the stack." Read as [`State::retrace_from`] is.
+    ///
+    /// [CR 702.133a]: https://yawgatog.com/resources/magic-rules/#R702133a
+    #[cold]
+    #[inline(never)]
+    pub fn jump_start_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<Reach<L>> {
+        self.granted_from(t, card.slot(), |m| m == Modification::GrantJumpStart)
     }
 
     /// The first effect that gives this graveyard card mayhem now, for a mayhem cost equal to
@@ -659,6 +672,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantJumpStart
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
@@ -685,6 +699,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::AddKeywords(_)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantJumpStart
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback

@@ -305,13 +305,89 @@ fn a_creature_made_two_colors_is_multicolored_and_a_colorless_one_is_neither() {
     refresh(&mut g);
     assert!(passes(&g, Filter::Colored, bear));
     assert!(!passes(&g, Filter::Multicolored, bear));
+    assert!(passes(&g, Filter::ColorCount(1), bear));
+    assert!(!passes(&g, Filter::ColorCount(2), bear));
+    assert!(passes(&g, Filter::ColorCount(0), golem));
     put(&mut g, true, PAINT.name);
     refresh(&mut g);
     assert!(passes(&g, Filter::Multicolored, bear));
+    assert!(passes(&g, Filter::ColorCount(2), bear));
+    assert!(!passes(&g, Filter::ColorCount(1), bear));
+    assert!(!passes(&g, Filter::ColorCount(3), bear));
     // White alone is one color.
     assert!(!passes(&g, Filter::Multicolored, golem));
+    assert!(passes(&g, Filter::ColorCount(1), golem));
     let unpainted = put(&mut g, false, GOLEM.name);
     refresh(&mut g);
     assert!(!passes(&g, Filter::Colored, unpainted));
     assert!(!passes(&g, Filter::Multicolored, unpainted));
+    assert!(passes(&g, Filter::ColorCount(0), unpainted));
+}
+
+#[test]
+fn member_counters_in_static_set_base_pt() {
+    use vellum_card::filter::with_counter;
+    use vellum_card::{Amount, CounterKind, Objects, Types};
+
+    const LOYALTY: Amount = Amount::Counters(Objects::Those, CounterKind::Loyalty);
+    static WALKER: CardDef = CardDef {
+        name: "Test Loyalty Walker",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::PLANESWALKER,
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static RUPTURE: CardDef = CardDef {
+        name: "Test Spark Rupture",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::ENCHANTMENT,
+            abilities: &[Ability::static_ability(&LayerSpec {
+                affected: Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::All(&[
+                        Filter::Types(Types::PLANESWALKER),
+                        with_counter(CounterKind::Loyalty),
+                    ]),
+                },
+                modifications: &[
+                    Modification::LoseAllAbilities,
+                    Modification::SetTypes(Types::CREATURE),
+                    Modification::SetBasePt(&LOYALTY, &LOYALTY),
+                ],
+                condition: None,
+            })],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static TABLE: CardTable = CardTable::new(&[&LAND, &WALKER, &RUPTURE]);
+    const LIST: &Decklist = &[(30, LAND.name), (4, WALKER.name), (4, RUPTURE.name)];
+
+    let mut g = Game::with(&TABLE, LIST, Profile::EXACT);
+    let w1 = g.give(g.me, WALKER.name, Zone::Battlefield);
+    let w2 = g.give(g.me, WALKER.name, Zone::Battlefield);
+    let _r = g.give(g.me, RUPTURE.name, Zone::Battlefield);
+    let w1_obj = g.s.current(g.s.object_ref(w1)).unwrap();
+    let w2_obj = g.s.current(g.s.object_ref(w2)).unwrap();
+    g.s.add_counters(w1_obj, CounterKind::Loyalty, 3, false)
+        .unwrap();
+    g.s.add_counters(w2_obj, CounterKind::Loyalty, 5, false)
+        .unwrap();
+    refresh(&mut g);
+    assert_eq!(g.s.power(&g.t, w1), 3);
+    assert_eq!(g.s.toughness(&g.t, w1), 3);
+    assert_eq!(g.s.power(&g.t, w2), 5);
+    assert_eq!(g.s.toughness(&g.t, w2), 5);
+    assert!(g.s.types(&g.t, w1).contains(Types::CREATURE));
+    assert!(!g.s.types(&g.t, w1).contains(Types::PLANESWALKER));
+    g.s.add_counters(w1_obj, CounterKind::Loyalty, 2, false)
+        .unwrap();
+    refresh(&mut g);
+    assert_eq!(g.s.power(&g.t, w1), 5);
+    assert_eq!(g.s.toughness(&g.t, w1), 5);
 }

@@ -225,6 +225,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
@@ -287,6 +288,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Colorless
         | Filter::Colored
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Named(_)
         | Filter::Keywords(_)
         | Filter::FaceDown

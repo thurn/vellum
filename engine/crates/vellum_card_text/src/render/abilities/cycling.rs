@@ -111,6 +111,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Historic
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis

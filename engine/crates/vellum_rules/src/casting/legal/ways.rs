@@ -59,6 +59,9 @@ pub(super) struct Ways {
     /// With the retrace an effect grants a card in a graveyard
     /// ([`Castings::GRANTED_RETRACE`]).
     pub(super) granted_retrace: bool,
+    /// With the jump-start an effect grants an instant or sorcery card in a graveyard
+    /// ([`vellum_card::KeyedGrant::JUMP_START`]).
+    pub(super) granted_jump_start: bool,
     /// With the mayhem an effect grants a card this player discarded this turn
     /// ([`Castings::GRANTED_MAYHEM`]).
     pub(super) granted_mayhem: bool,
@@ -109,6 +112,7 @@ impl Ways {
             free: false,
             granted_escape: false,
             granted_retrace: false,
+            granted_jump_start: false,
             granted_mayhem: false,
             granted_harmonize: false,
             by_objects: false,
@@ -141,6 +145,10 @@ impl Ways {
                 let granted_retrace = s.reaches_elsewhere()
                     && s.holds(player, slot)
                     && granted::has(s, t, player, slot, Granted::Retrace);
+                // See CR 702.133a: jump-start functions while the card is in a player's graveyard.
+                let granted_jump_start = s.reaches_elsewhere()
+                    && s.holds(player, slot)
+                    && granted::has(s, t, player, slot, Granted::JumpStart);
                 let granted_mayhem = s.reaches_elsewhere()
                     && s.holds(player, slot)
                     && granted::has(s, t, player, slot, Granted::Mayhem);
@@ -171,6 +179,7 @@ impl Ways {
                     plain: !foretold
                         && (!(granted_escape
                             || granted_retrace
+                            || granted_jump_start
                             || granted_mayhem
                             || granted_harmonize
                             || printed_graveyard)
@@ -183,6 +192,7 @@ impl Ways {
                     free: permission.is_some_and(|p| p.terms.waives_mana_cost()),
                     granted_escape,
                     granted_retrace,
+                    granted_jump_start,
                     granted_mayhem,
                     granted_harmonize,
                     by_objects,
@@ -250,6 +260,7 @@ impl Ways {
     pub(super) fn casts_from_graveyard(self) -> bool {
         self.granted_escape
             | self.granted_retrace
+            | self.granted_jump_start
             | self.granted_mayhem
             | self.granted_harmonize
             | self.by_objects
@@ -350,6 +361,13 @@ impl Ways {
         let retrace = self.granted_retrace.then(|| {
             option_sets::<false>(face, false, || false, |_| false).map(Castings::with_retrace)
         });
+        let jump_start = (self.granted_jump_start && face.is_instant_or_sorcery())
+            .then(|| grants.jump_start())
+            .flatten()
+            .map(|number| {
+                option_sets::<false>(face, false, || false, |_| false)
+                    .map(move |costs| costs.with_keyed(number))
+            });
         // Mayhem and harmonize are each an alternative cost (see CR 702.180a), so no other joins
         // it. A face with no mana cost has no cost to pay for either (see CR 118.6).
         let for_mana_cost = ((self.granted_mayhem | self.granted_harmonize) && face.has_mana_cost)
@@ -377,6 +395,7 @@ impl Ways {
             .into_iter()
             .flatten()
             .chain(retrace.into_iter().flatten())
+            .chain(jump_start.into_iter().flatten())
             .chain(for_mana_cost.into_iter().flatten())
             .chain(by_objects.into_iter().flatten())
             .chain(printed.into_iter().flatten())
@@ -396,6 +415,7 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
         plain: false,
         granted_escape: false,
         granted_retrace: false,
+        granted_jump_start: false,
         granted_mayhem: false,
         granted_harmonize: false,
         by_objects: false,
@@ -791,6 +811,7 @@ pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
         .any(|p| p.terms.player == player && p.card.slot == slot)
         || granted(Granted::Escape)
         || granted(Granted::Retrace)
+        || granted(Granted::JumpStart)
         || flashback::granted_cost(s, t, player, slot).is_some()
         || t.can(Capability::CastsFromGraveyard)
             && graveyard::sources(s, t, player).contains(slot)

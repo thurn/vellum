@@ -236,6 +236,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantJumpStart
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
@@ -325,6 +326,10 @@ fn read<L: Layout>(
                 signed(toughness, signs.lowers_toughness())?,
             )
         }
+        // "Has flying as long as a card exiled with it has flying..." (see CR 607.2a, CR 613.1f).
+        Modification::BorrowKeywords { keywords, from } => {
+            LayerChange::AddKeywords(borrow_keywords(s, t, keywords, *from, by))
+        }
         Modification::Control
         | Modification::AddTypes(_)
         | Modification::AddSupertypes(_)
@@ -350,6 +355,7 @@ fn read<L: Layout>(
         | Modification::AddProtection(_)
         | Modification::GrantEscape
         | Modification::GrantRetrace
+        | Modification::GrantJumpStart
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
@@ -417,6 +423,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::Protect { .. }
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantJumpStart
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
@@ -515,9 +522,11 @@ fn modify<L: Layout>(
         // effects, and effects that say an object can't have an ability are applied."
         LayerChange::AddKeywords(k) => d.keywords = d.keywords.union(k),
         LayerChange::AddProtection(from) => d.protection = d.protection.union(from),
-        // Escape (see CR 702.138a), retrace, mayhem and flashback work only from a graveyard.
+        // Escape (see CR 702.138a), retrace, jump-start, mayhem and flashback work only from a
+        // graveyard.
         LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantJumpStart
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
@@ -626,4 +635,71 @@ fn other_counters<L: Layout>(s: &mut Rederive<'_, L>) -> Result<(), Full> {
         d.power = adjust(d.power, power).ok_or(Full::here())?;
         d.toughness = adjust(d.toughness, toughness).ok_or(Full::here())?;
     }
+}
+
+/// The keywords from `keywords` that any face-up card in `from` has on its front face, for
+/// [`Modification::BorrowKeywords`] (see CR 607.2a, CR 613.1f).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the printed front face of cards in exile or graveyards for borrowed keywords"
+)]
+fn borrow_keywords<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    keywords: Keywords,
+    from: vellum_card::LentFrom,
+    by: Reader,
+) -> Keywords {
+    let (pool, filter) = match from {
+        vellum_card::LentFrom::ExiledWithThis(filter) => {
+            let Some(at) = by.at else {
+                return Keywords::NONE;
+            };
+            let source = s.battlefield()[at];
+            (
+                s.linked(
+                    vellum_kernel::memos::LinkKind::ExiledWith,
+                    s.object_ref(source),
+                ),
+                filter,
+            )
+        }
+        vellum_card::LentFrom::Graveyards(filter) => {
+            (s.in_zone(crate::state::Zone::Graveyard), filter)
+        }
+        vellum_card::LentFrom::LastChosen => {
+            let Some(at) = by.at else {
+                return Keywords::NONE;
+            };
+            let source = s.battlefield()[at];
+            (
+                s.linked(
+                    vellum_kernel::memos::LinkKind::LastChosen,
+                    s.object_ref(source),
+                ),
+                vellum_card::Filter::Any,
+            )
+        }
+        vellum_card::LentFrom::Battlefield(_) => {
+            unreachable!("the definition check refuses keywords borrowed from the battlefield")
+        }
+    };
+    pool.fold(Keywords::NONE, |borrowed, slot| {
+        if s.object(slot).face().is_face_down()
+            || !vellum_kernel::filter::Evaluate::matches(&filter, s, t, slot, by.you, &by.words)
+        {
+            return borrowed;
+        }
+        let Some(def) = s.card_def(t, slot) else {
+            return borrowed;
+        };
+        let card_keywords = def.face(vellum_card::FaceIx::FRONT).keywords;
+        let mut matched = Keywords(card_keywords.0 & keywords.0);
+        // See CR 702.11f: an effect referring to "hexproof" refers to any hexproof ability,
+        // including "hexproof from [quality]".
+        if keywords.contains(Keywords::HEXPROOF) && card_keywords.hexproof_from_quality() {
+            matched = matched.union(Keywords::HEXPROOF);
+        }
+        borrowed.union(matched)
+    })
 }

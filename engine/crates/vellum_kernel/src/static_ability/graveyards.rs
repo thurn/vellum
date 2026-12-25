@@ -210,6 +210,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::SharesColorWithThis
         | Filter::Colored
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

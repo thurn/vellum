@@ -20,6 +20,7 @@ pub(super) enum Granted {
     Escape,
     Retrace,
     Mayhem,
+    JumpStart,
 }
 
 /// The effect that gives the card in `slot` the ability `granted` now, if it is in a graveyard
@@ -35,6 +36,7 @@ fn reach<L: Layout>(
         Granted::Escape => s.escape_from(t, card),
         Granted::Retrace => s.retrace_from(t, card),
         Granted::Mayhem => s.mayhem_from(t, card),
+        Granted::JumpStart => s.jump_start_from(t, card),
     }
 }
 
@@ -48,7 +50,9 @@ pub(super) fn has<L: Layout>(
     granted: Granted,
 ) -> bool {
     match granted {
-        Granted::Escape | Granted::Retrace => reach(s, t, slot, granted).is_some(),
+        Granted::Escape | Granted::Retrace | Granted::JumpStart => {
+            reach(s, t, slot, granted).is_some()
+        }
         Granted::Mayhem => {
             t.can(Capability::Mayhem)
                 && mayhem_is_open(s, t, player, slot)
@@ -81,9 +85,14 @@ fn mayhem_is_open<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L:
 #[inline(never)]
 pub(super) fn sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
     s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|slot| {
-        [Granted::Escape, Granted::Retrace, Granted::Mayhem]
-            .into_iter()
-            .any(|granted| has(s, t, player, slot, granted))
+        [
+            Granted::Escape,
+            Granted::Retrace,
+            Granted::Mayhem,
+            Granted::JumpStart,
+        ]
+        .into_iter()
+        .any(|granted| has(s, t, player, slot, granted))
             || flashback::granted_cost(s, t, player, slot).is_some()
     })
 }
@@ -106,6 +115,8 @@ pub(in crate::casting) fn hit_granted<L: Layout>(
         Granted::Retrace
     } else if costs.has_granted_mayhem() {
         Granted::Mayhem
+    } else if costs.pays_granted_jump_start(t.keyed_grants()) {
+        Granted::JumpStart
     } else {
         return;
     };

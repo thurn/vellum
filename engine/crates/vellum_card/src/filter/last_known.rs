@@ -74,6 +74,7 @@ impl Filter {
             | Filter::Modal
             | Filter::Modified
             | Filter::Multicolored
+            | Filter::ColorCount(_)
             | Filter::Named(_)
             | Filter::OneOf(_)
             | Filter::Owned(_)

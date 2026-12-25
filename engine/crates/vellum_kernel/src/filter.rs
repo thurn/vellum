@@ -194,6 +194,8 @@ impl Evaluate for Filter {
             Filter::Colored => !s.colors(t, slot).is_empty(),
             // See CR 105.2b: "A multicolored object is two or more of the five colors."
             Filter::Multicolored => s.colors(t, slot).is_multicolored(),
+            // See CR 105.2a, see CR 105.2b: exact count of colors.
+            Filter::ColorCount(n) => s.colors(t, slot).0.count_ones() == u32::from(n),
             // See CR 108.4a: a card that is no permanent or spell has no controller, and "its
             // owner" is used instead, which is what the query answers ([`State::controller`]).
             // A card in a shared library or graveyard has no owner and is each player's, as
@@ -446,6 +448,9 @@ fn matches_printed(
         Filter::Multicolored => {
             printed_colors().is_multicolored()
         }
+        Filter::ColorCount(n) => {
+            printed_colors().0.count_ones() == u32::from(n)
+        }
         // X is the colors of the spell the filter is part of (see CR 702.78a).
         Filter::SharesColorWithThis => {
             u32::from(printed_colors().0) & x != 0
@@ -674,6 +679,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
         | Filter::NoAbilities

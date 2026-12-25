@@ -313,13 +313,15 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantJumpStart
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
             | Modification::SetName(_)
             | Modification::AddEveryCreatureType
-            | Modification::Lend(_)) => {
+            | Modification::Lend(_)
+            | Modification::BorrowKeywords { .. }) => {
                 // The definition check refuses `Modification::Chosen` in a resolving effect.
                 let chosen = || unreachable!("a resolving effect with a chosen modification");
                 match LayerChange::resolve(modification, run.game().table, you, &words, &chosen)? {

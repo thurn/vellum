@@ -265,7 +265,8 @@ const fn of_a_face(kind: &Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
-        | Filter::Multicolored => true,
+        | Filter::Multicolored
+        | Filter::ColorCount(_) => true,
         Filter::Not(inner) => of_a_face(inner),
         Filter::All(kinds) | Filter::AnyOf(kinds) => {
             let mut i = 0;

@@ -102,6 +102,7 @@ impl Scope<'_> {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::ColorCount(_)
             | Filter::HasActivatedAbility
             | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis
@@ -293,6 +294,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::HasActivatedAbility
         | Filter::NoAbilities
         | Filter::SharesCreatureTypeWithThis

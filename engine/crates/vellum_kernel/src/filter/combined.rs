@@ -220,6 +220,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Colorless
         | Filter::Colored
         | Filter::Multicolored
+        | Filter::ColorCount(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
@@ -503,6 +504,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::Colorless => so_far.colors.is_empty(),
         Filter::Colored => !so_far.colors.is_empty(),
         Filter::Multicolored => so_far.colors.is_multicolored(),
+        Filter::ColorCount(n) => so_far.colors.0.count_ones() == u32::from(n),
         Filter::Historic => Filter::is_historic(so_far.types, so_far.supertypes, || {
             so_far.subtypes.contains(t.subtypes(), Subtype::Saga)
         }),

@@ -395,6 +395,23 @@ impl GameTable {
                 card: def.name,
                 unapplied,
             })?;
+            if def.faces.iter().any(|face| {
+                face.abilities
+                    .iter()
+                    .chain(face.grants)
+                    .filter_map(vellum_card::Ability::layer)
+                    .any(|spec| {
+                        spec.modifications
+                            .contains(&vellum_card::Modification::GrantJumpStart)
+                    })
+            }) {
+                rule_changes
+                    .add_jump_start_grant()
+                    .map_err(|unchecked| TableError::Rule {
+                        card: def.name,
+                        unchecked,
+                    })?;
+            }
             if !crate::filter::reads_players_of(def) {
                 return Err(TableError::Players { card: def.name });
             }

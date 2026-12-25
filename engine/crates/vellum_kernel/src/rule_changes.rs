@@ -118,6 +118,15 @@ impl RuleChanges {
         self.for_players.intersects(changes)
     }
 
+    /// Registers [`vellum_card::KeyedGrant::JUMP_START`] in the game's keyed grants when a card
+    /// grants jump-start ([`vellum_card::Modification::GrantJumpStart`]).
+    pub(crate) fn add_jump_start_grant(&mut self) -> Result<(), Unchecked> {
+        if !self.keyed_grants.add(vellum_card::KeyedGrant::JUMP_START) {
+            return Err(Unchecked::KeyedGrants);
+        }
+        Ok(())
+    }
+
     /// The number of `rule`, a new one if no card before named it, or why the engine
     /// cannot check it. A rule change is the one written at its address. The compiler may
     /// give two cards that say the same words one address, so one number may be made by

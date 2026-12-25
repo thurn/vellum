@@ -166,6 +166,10 @@ pub enum LayerChange<L: Layout = Small> {
     /// that names it ([`crate::object::GrantRow::protection`]). Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
     Protect { number: u8, you: Seat, words: Words },
+    /// Layer 6: "has jump-start", of a card in a graveyard ([`Modification::GrantJumpStart`]). It
+    /// changes nothing of a permanent, as [`LayerChange::GrantRetrace`] doesn't. Last, for the
+    /// same reason as [`LayerChange::SetSubtype`].
+    GrantJumpStart,
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -290,7 +294,8 @@ impl<L: Layout> LayerChange<L> {
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
             | Modification::ModifyPtBy { .. }
-            | Modification::Lend(_) => {
+            | Modification::Lend(_)
+            | Modification::BorrowKeywords { .. } => {
                 return Ok(Resolved::ReadInLayers);
             }
             Modification::ModifyPt(power, toughness) => {
@@ -328,6 +333,7 @@ impl<L: Layout> LayerChange<L> {
             }
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
+            Modification::GrantJumpStart => LayerChange::GrantJumpStart,
             Modification::GrantMayhem => LayerChange::GrantMayhem,
             Modification::GrantDredge(_) => LayerChange::GrantDredge,
             Modification::GrantFlashback { .. } => LayerChange::GrantFlashback,
@@ -362,6 +368,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::Grant(..)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantJumpStart
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
@@ -422,6 +429,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::Protect { .. }
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantJumpStart
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::AddEveryBasicLandType
@@ -479,6 +487,7 @@ impl<L: Layout> LayerChange<L> {
             }
             LayerChange::GrantEscape => LayerChange::GrantEscape,
             LayerChange::GrantRetrace => LayerChange::GrantRetrace,
+            LayerChange::GrantJumpStart => LayerChange::GrantJumpStart,
             LayerChange::GrantMayhem => LayerChange::GrantMayhem,
             LayerChange::GrantDredge => LayerChange::GrantDredge,
             LayerChange::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
@@ -529,12 +538,17 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::Grant(..)
                     | LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
+                    | LayerChange::GrantJumpStart
                     | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::AddEveryBasicLandType
                     | LayerChange::GrantFlashback
                     | LayerChange::AddEveryCreatureType
                     | LayerChange::Lend { .. }
+                    | LayerChange::Read {
+                        layer: Layer::Ability,
+                        ..
+                    }
                     | LayerChange::AddColors(_)
                     | LayerChange::ModifyPt(..)
             )
@@ -583,10 +597,15 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::Grant(..)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantJumpStart
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
-            | LayerChange::Lend { .. } => Characteristics::ADDS_ABILITIES,
+            | LayerChange::Lend { .. }
+            | LayerChange::Read {
+                layer: Layer::Ability,
+                ..
+            } => Characteristics::ADDS_ABILITIES,
             LayerChange::LoseAllAbilities | LayerChange::LoseAbility(_) => {
                 Characteristics::REMOVES_ABILITIES
             }
@@ -617,6 +636,7 @@ pub fn read_layer(modification: Modification) -> Layer {
     match modification {
         Modification::DefinePt { .. } => Layer::PtDefining,
         Modification::ModifyPtBy { .. } => Layer::PtModifying,
+        Modification::BorrowKeywords { .. } => Layer::Ability,
         Modification::Control
         | Modification::AddTypes(_)
         | Modification::AddSupertypes(_)
@@ -643,6 +663,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::AddProtection(_)
         | Modification::GrantEscape
         | Modification::GrantRetrace
+        | Modification::GrantJumpStart
         | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType

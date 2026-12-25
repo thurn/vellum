@@ -30,6 +30,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::AddKeywords(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
+                | Modification::GrantJumpStart
                 | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
@@ -53,6 +54,7 @@ const fn grants_graveyard_casts(modifications: &[Modification]) -> bool {
             modifications[i],
             Modification::GrantEscape
                 | Modification::GrantRetrace
+                | Modification::GrantJumpStart
                 | Modification::GrantMayhem
                 | Modification::GrantFlashback { .. }
         ) {

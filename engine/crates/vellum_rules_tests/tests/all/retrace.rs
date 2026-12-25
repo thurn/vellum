@@ -213,3 +213,88 @@ fn a_creature_retraced_with_the_grant_can_be_retraced_again_after_it_dies() {
     g.pass_both();
     assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
 }
+
+#[test]
+fn granted_jump_start_casts_two_color_instant_from_graveyard_and_exiles() {
+    use vellum_card::Colors;
+    use vellum_card::filter::two_colors;
+
+    static TWO_COLOR_INSTANT: CardDef = vellum_card::card(
+        "Test Two-Color Instant",
+        &[Face {
+            types: Types::INSTANT,
+            colors: Colors::BLUE.union(Colors::RED),
+            cost: ManaCost::generic(1),
+            abilities: &[Ability::spell().effect(&gain_life(you(), 2))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static MONO_INSTANT: CardDef = vellum_card::card(
+        "Test Mono Instant",
+        &[Face {
+            types: Types::INSTANT,
+            colors: Colors::BLUE,
+            cost: ManaCost::generic(1),
+            abilities: &[Ability::spell().effect(&gain_life(you(), 2))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static JS_GRANT: LayerSpec = LayerSpec {
+        affected: Objects::Everywhere(Filter::All(&[
+            Filter::Types(Types::INSTANT.union(Types::SORCERY)),
+            Filter::InZone(Zone::Graveyard),
+            Filter::Whose(&Players::You),
+            two_colors(),
+        ])),
+        condition: None,
+        modifications: &[Modification::GrantJumpStart],
+    };
+    static JS_GRANTER: CardDef = vellum_card::card(
+        "Test Jump-Start Granter",
+        &[Face {
+            types: Types::CREATURE,
+            power: Some(5),
+            toughness: Some(5),
+            abilities: &[Ability::static_ability(&JS_GRANT)],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    );
+    static JS_CARDS: CardTable = CardTable::new(&[
+        &LAND,
+        &TWO_COLOR_INSTANT,
+        &MONO_INSTANT,
+        &WASTE,
+        &JS_GRANTER,
+    ]);
+    const JS_DECK: &Decklist = &[
+        (30, LAND.name),
+        (2, TWO_COLOR_INSTANT.name),
+        (2, MONO_INSTANT.name),
+        (4, WASTE.name),
+        (1, JS_GRANTER.name),
+    ];
+
+    let mut g = Game::with(&JS_CARDS, JS_DECK, Profile::EXACT);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.me, JS_GRANTER.name, Zone::Battlefield);
+    let two = g.give(g.me, TWO_COLOR_INSTANT.name, Zone::Graveyard);
+    let mono = g.give(g.me, MONO_INSTANT.name, Zone::Graveyard);
+    let discard = g.give(g.me, WASTE.name, Zone::Hand);
+    g.main(g.me);
+
+    let js_ix =
+        g.t.keyed_grants()
+            .jump_start()
+            .expect("jump-start grant registered");
+    let js_costs = Castings::NONE.with_keyed(js_ix);
+    assert!(index_of(&g.current(), cast_with(two, js_costs)).is_some());
+    assert!(index_of(&g.current(), cast_with(mono, js_costs)).is_none());
+
+    g.pick(cast_with(two, js_costs));
+    assert_eq!(g.s.object(discard).zone(), Zone::Graveyard);
+    g.pass_both();
+    assert_eq!(g.s.object(two).zone(), Zone::Exile);
+}

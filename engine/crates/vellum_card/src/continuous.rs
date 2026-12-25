@@ -328,6 +328,28 @@ pub enum Modification {
     ///
     /// [CR 702.81a]: https://yawgatog.com/resources/magic-rules/#R70281a
     GrantRetrace,
+    /// Layer 6: "has jump-start", of a card in a graveyard, as Niv-Mizzet, Supreme's "Each
+    /// instant and sorcery card in your graveyard that's exactly two colors has jump-start."
+    /// says ([CR 702.133a]): "Jump-start appears on some instants and sorceries. It represents
+    /// two static abilities: one that functions while the card is in a player's graveyard and
+    /// another that functions while the card is on the stack." Like
+    /// [`Modification::GrantRetrace`], only an effect on [`crate::Objects::Everywhere`] reaches
+    /// it.
+    ///
+    /// [CR 702.133a]: https://yawgatog.com/resources/magic-rules/#R702133a
+    GrantJumpStart,
+    /// Layer 6: "has [keywords] as long as a card [from] has [keyword]" ([CR 613.1f]), as
+    /// Urborg Scavengers's "This creature has flying as long as a card exiled with it has
+    /// flying. The same is true for ...". Borrows each keyword in `keywords` that any matching
+    /// card in `from` has on its front face.
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    BorrowKeywords {
+        /// The keywords that may be borrowed.
+        keywords: Keywords,
+        /// Which cards lend their keywords.
+        from: &'static LentFrom,
+    },
     /// Layer 6: "has mayhem. The mayhem cost is equal to its mana cost.", of a card in a
     /// graveyard, as "Each nonland card in your graveyard has mayhem." says ([CR 702.187b]):
     /// "“Mayhem [cost]” means “As long as you discarded this card this turn, you may cast it
@@ -476,6 +498,8 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantJumpStart
+            | Modification::BorrowKeywords { .. }
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }
@@ -523,6 +547,8 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantJumpStart
+            | Modification::BorrowKeywords { .. }
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
@@ -573,6 +599,8 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantJumpStart
+            | Modification::BorrowKeywords { .. }
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType

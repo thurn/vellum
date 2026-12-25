@@ -608,3 +608,77 @@ fn renders_lent_static_abilities() {
         "unexpected ooze text: {ooze_text}"
     );
 }
+
+#[test]
+fn borrow_keywords_borrows_listed_keywords_and_hexproof_from_quality() {
+    use vellum_card::Keywords;
+
+    const LISTED: Keywords = Keywords::FLYING
+        .union(Keywords::HEXPROOF)
+        .union(Keywords::TRAMPLE);
+    static SCAVENGER: CardDef = CardDef {
+        name: "Test Keyword Scavenger",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            abilities: &[
+                Ability::static_ability(&LayerSpec {
+                    affected: this(),
+                    modifications: &[Modification::BorrowKeywords {
+                        keywords: LISTED,
+                        from: &LentFrom::ExiledWithThis(Filter::Any),
+                    }],
+                    condition: None,
+                }),
+                Ability::activated(Cost::TAP)
+                    .target(&TargetSpec::one(TargetKind::GraveyardCard, Filter::Any))
+                    .effect(&exile_linked(target())),
+            ],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static KEYWORD_DONOR: CardDef = CardDef {
+        name: "Test Keyword Donor",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            keywords: Keywords::FLYING
+                .union(Keywords::HEXPROOF_FROM_MONOCOLORED)
+                .union(Keywords::DEFENDER),
+            power: Some(1),
+            toughness: Some(1),
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static TABLE: CardTable = CardTable::new(&[&LAND, &SCAVENGER, &KEYWORD_DONOR]);
+    const LIST: &Decklist = &[
+        (30, LAND.name),
+        (4, SCAVENGER.name),
+        (4, KEYWORD_DONOR.name),
+    ];
+
+    let mut g = Game::with(&TABLE, LIST, Profile::EXACT);
+    let s1 = g.give(g.me, SCAVENGER.name, StateZone::Battlefield);
+    let s2 = g.give(g.me, SCAVENGER.name, StateZone::Battlefield);
+    let donor = g.give(g.me, KEYWORD_DONOR.name, StateZone::Graveyard);
+    refresh(&mut g);
+    assert!(!g.s.keywords(&g.t, s1).contains(Keywords::FLYING));
+    assert!(!g.s.keywords(&g.t, s1).contains(Keywords::HEXPROOF));
+
+    exile_with_cauldron(&mut g, s1, donor);
+    refresh(&mut g);
+
+    // s1 borrows flying and hexproof (via CR 702.11f from hexproof from monocolored), not defender.
+    assert!(g.s.keywords(&g.t, s1).contains(Keywords::FLYING));
+    assert!(g.s.keywords(&g.t, s1).contains(Keywords::HEXPROOF));
+    assert!(!g.s.keywords(&g.t, s1).contains(Keywords::DEFENDER));
+    // A second copy s2 has no cards exiled with it, so it borrows nothing.
+    assert!(!g.s.keywords(&g.t, s2).contains(Keywords::FLYING));
+    assert!(!g.s.keywords(&g.t, s2).contains(Keywords::HEXPROOF));
+}
