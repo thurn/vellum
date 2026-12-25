@@ -2558,17 +2558,6 @@
     ],
     "extra": []
   },
-  "Love Song of Night and Day": {
-    "reason": "wording",
-    "note": "You draw two cards and target opponent draws two cards, which the renderer says as two instructions and the card says as one; nothing happens between the two draws.",
-    "missing": [
-      "you"
-    ],
-    "extra": [
-      "2"
-    ],
-    "order": "draw 2 -> draw 2, draw 2"
-  },
   "Kaito, Dancing Shadow": {
     "reason": "wording",
     "note": "The renderer words the choice and the return as two instructions, \"you may choose that card. Return it\", where the card says \"you may return one of them\". The choice is among the creatures that dealt the damage.",
