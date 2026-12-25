@@ -9,12 +9,8 @@ use super::shared_subject::join_shared_subject;
 use super::words::{colors, list};
 use crate::Join;
 use crate::PlayerDesignation::CitysBlessing;
-use crate::effect::{
-    Amount, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken, Tally,
-};
+use crate::effect::{Condition, Effect, Objects, Players, PutTo, Regeneration, Taken};
 use crate::filter::Filter;
-use crate::ids::TurnStep;
-use crate::trigger::TriggerEvent;
 use crate::{Duration, Modification};
 use conditionals::trails;
 
@@ -32,6 +28,7 @@ mod looks;
 mod moved;
 mod named_x;
 pub(super) mod pairs;
+mod players;
 mod plays;
 mod plot_one;
 mod riders;
@@ -43,157 +40,6 @@ mod unless;
 pub(super) use subject::subject_of;
 
 impl Ctx {
-    /// A clause about `player`: "draw a card" for you, "you may draw a card" after a "may",
-    /// "each opponent loses 2 life" for another player. Within `rest`, a player's things are
-    /// "your" or "their" things when they are the subject's.
-    pub(super) fn clause(
-        &mut self,
-        player: Players,
-        (base, third): (&str, &str),
-        rest: impl FnOnce(&mut Ctx) -> String,
-    ) -> String {
-        let may = std::mem::take(&mut self.may);
-        let continued = std::mem::take(&mut self.continued);
-        let state_you = std::mem::take(&mut self.state_you);
-        let subject = (player != Players::You).then(|| self.player(player));
-        self.other_subject |= subject.is_some();
-        let saved = self.subject.replace(player);
-        let rest = rest(self);
-        self.subject = saved;
-        let rest = if rest.is_empty() {
-            rest
-        } else {
-            format!(" {rest}")
-        };
-        // "They" of a gift (see CR 702.174d) takes the plural verb: "they draw a card".
-        let third = if player == Players::GiftRecipient {
-            base
-        } else {
-            third
-        };
-        match (subject, may) {
-            (Some(_), false) if continued => format!("{third}{rest}"),
-            (None, false) if (state_you || self.names_you()) && !continued => {
-                format!("you {base}{rest}")
-            }
-            (None, false) => format!("{base}{rest}"),
-            (None, true) => format!("you may {base}{rest}"),
-            (Some(who), false) => format!("{who} {third}{rest}"),
-            (Some(who), true) => format!("{who} may {base}{rest}"),
-        }
-    }
-
-    /// A clause that says "you" where another would say nothing: "you gain 2 life", "you
-    /// win the game", as Oracle text words these.
-    pub(super) fn stated(
-        &mut self,
-        player: Players,
-        verb: (&str, &str),
-        rest: impl FnOnce(&mut Ctx) -> String,
-    ) -> String {
-        let plain = player == Players::You
-            && !self.may
-            && !self.continued
-            && !self.state_you
-            && !self.names_you();
-        let clause = self.clause(player, verb, rest);
-        if plain {
-            format!("you {clause}")
-        } else {
-            clause
-        }
-    }
-
-    /// "Each player shuffles ...": the players as the subject of each clause about one of
-    /// them, or "for each opponent, ..." when the clauses are about someone else.
-    pub(super) fn for_each_player(&mut self, players: Players, effect: &Effect) -> Vec<String> {
-        // "Each player returns to the battlefield all cards they own exiled with it" (Parallax
-        // Wave, Parallax Tide): each player's own cards among those exiled with this permanent
-        // return, as the card says it, rather than as one group "under their owners' control".
-        if players == Players::EachPlayer
-            && let Effect::ReturnToBattlefield(Objects::Matching(
-                Objects::ExiledWithThis,
-                Filter::Owned(Players::You),
-            )) = effect
-        {
-            return vec![
-                "each player returns to the battlefield all cards they own exiled with it"
-                    .to_owned(),
-            ];
-        }
-        if subject_of(effect) == Some(Players::ThatPlayer) {
-            let saved = self.group.replace(players);
-            let clauses = self.effect(effect);
-            self.group = saved;
-            return clauses;
-        }
-        let each = match players {
-            Players::EachOpponent => "opponent".to_owned(),
-            Players::EachPlayer => "player".to_owned(),
-            // "For each opponent who can't", not "for each each opponent who can't".
-            Players::Unable => self.player(players).replacen("each ", "", 1),
-            other @ (Players::You
-            | Players::Target(_)
-            | Players::ControllerOf(_)
-            | Players::OwnerOf(_)
-            | Players::Enchanted
-            | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::MostLife
-            | Players::ThatPlayer
-            | Players::SubgameNonwinners
-            | Players::Unpaid
-            | Players::DealtCombatDamageByThisThisTurn
-            | Players::OpponentsWhoAttackedYou
-            | Players::EachOther(_)) => self.player(other),
-        };
-        let mut clauses = self.effect(effect);
-        // "For each opponent who can't, you draw a card", where "you" is not the one spoken of.
-        if players == Players::Unable && subject_of(effect) == Some(Players::You) {
-            prefix(&mut clauses, "you ");
-        }
-        prefix(&mut clauses, &format!("for each {each}, "));
-        clauses
-    }
-
-    /// "Draw two cards", or "draw two additional cards" in an ability that triggers at the
-    /// beginning of a draw step, beside the draw the turn-based action makes.
-    pub(super) fn draw(&mut self, player: Players, count: Amount) -> String {
-        if count == Amount::ThatMany
-            && let Some(from) = self.counted_exile.take()
-        {
-            return Self::draw_for_exiled(from);
-        }
-        let additional = self
-            .trigger
-            .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Step(TurnStep::Draw)));
-        // "Whenever an opponent draws their second card each turn, you draw two cards." After
-        // "if you do", which has said who acts, it is "draw a card" again (Mind's Eye).
-        self.state_you |= !self.after_if_you_do
-            && self.trigger.is_some_and(|trigger| {
-                matches!(trigger.event, TriggerEvent::Draws(_))
-                    && trigger.whose == Players::EachOpponent
-                    // "If one or more of them entered from exile ..., you draw a card."
-                    || matches!(trigger.event, TriggerEvent::EntersFromOrCastFrom(_))
-            });
-        self.state_you |= self.opponent_attacks();
-        if !additional {
-            return self.cards(player, ("draw", "draws"), count);
-        }
-        self.discarded = None;
-        self.those_named = None;
-        let clause = self.clause(player, ("draw", "draws"), |c| {
-            if matches!(count, Amount::Fixed(1)) {
-                "an additional card".to_owned()
-            } else {
-                c.count_of(count, "additional card", "additional cards")
-            }
-        });
-        self.plural = !matches!(count, Amount::Fixed(1));
-        clause
-    }
-
     /// A conditional instruction, followed by its alternative when it has one.
     #[allow(clippy::too_many_lines, reason = "one arm per shape of condition")]
     pub(super) fn conditional(
@@ -743,49 +589,6 @@ impl Ctx {
             }
             _ => self.effect_after(previous, effect),
         }
-    }
-
-    /// The verb for the clause being written: `base` for you or after "may", `third`
-    /// otherwise.
-    pub(super) fn verb<'a>(&self, base: &'a str, third: &'a str) -> &'a str {
-        match self.subject {
-            // "They" of a gift (see CR 702.174d) takes the plural verb: "they draw a card".
-            Some(Players::You | Players::GiftRecipient) | None => base,
-            Some(_) => third,
-        }
-    }
-
-    /// "Destroy target creature", an instruction you carry out on objects, with `rest` after
-    /// them. What it acted on is what "it" or "them" means next.
-    pub(super) fn acts(&mut self, verb: (&str, &str), objects: Objects, rest: &str) -> String {
-        // What this instruction acts on is what "those" means next, not a discarded card.
-        self.discarded = None;
-        self.those_named = None;
-        let lead = self.per_lead(objects);
-        // One for each player is said of one at a time: "into its owner's library".
-        let every_other = matches!(objects, Objects::Other(Objects::All { .. }));
-        let plural = lead.is_empty() && (every_other || self.is_plural(objects));
-        let clause = self.clause(Players::You, verb, |c| {
-            format!("{}{rest}", c.moved(objects))
-        });
-        self.plural = plural;
-        format!("{lead}{clause}")
-    }
-
-    /// "Draw two cards", "target player mills two cards".
-    pub(super) fn cards(&mut self, player: Players, verb: (&str, &str), count: Amount) -> String {
-        self.discarded = None;
-        self.those_named = None;
-        let clause = self.clause(player, verb, |c| {
-            // "Draw a card for each creature that died this turn."
-            if count == Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn) {
-                "a card for each creature that died this turn".to_owned()
-            } else {
-                c.count_of(count, "card", "cards")
-            }
-        });
-        self.plural = !matches!(count, Amount::Fixed(1));
-        clause
     }
 }
 

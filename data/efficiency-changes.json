@@ -3955,5 +3955,10 @@
     "label": "Unit tests for `vellum_kernel` and `vellum_cards` now compile at `opt-level = 0` in dedicated test packages (`vellum_kernel_tests` and `vellum_cards_tests`) with `test = false` on both libraries, while both libraries stay at `opt-level = 1` and the hot `vellum_cards` unit tests call the optimized `vellum_cards::derive` and `vellum_cards::decks` functions. On December 24, 2026 (Pacific, to 10:45 PM), `vellum_cards` and `vellum_kernel` unit test compiles cost 31.6 CPU-hours (22.0 for `vellum_cards` at 63 fleet and 102 cloud CPU-seconds each, ~17 CPU-hours at 70 CPU-seconds after the card-library split, and 9.6 for `vellum_kernel` at 40 fleet and 61 cloud CPU-seconds each). On `cygnus` (`CARGO_INCREMENTAL=0`, three alternating pairs), combined single-unit compile CPU fell 67.1% from 136.56 to 44.95 CPU-seconds (`vellum_kernel` 70.87 to 16.48, `vellum_cards` 65.70 to 28.47), while test execution CPU went from 2.78 to 4.22 CPU-seconds for `vellum_kernel` and 154.21 to 142.95 CPU-seconds for `vellum_cards`. Judge it by the CPU-hours a day of those two test units.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Three engine files within 60 lines of the 860-line landing limit (`render/clauses.rs`, `render/replacements.rs` and `derive/mod.rs`) now keep their stable methods in submodules, so a finished change is no longer refused when its lines join what landed meanwhile. Judge it by landings that `source:file-length` refuses on these files.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

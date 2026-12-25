@@ -1,0 +1,142 @@
+//! Two replacements of one paragraph about a permanent entering, written as one sentence,
+//! and the look at a hand that one of them starts with.
+
+use super::super::Ctx;
+use super::super::abilities::sentences;
+use crate::ability::Ability;
+use crate::continuous::{Replacement, Rewrite};
+use crate::effect::Players;
+
+impl Ctx {
+    /// "This creature enters with N +1/+1 counters on it", or "with a +1/+1 counter on it for
+    /// each instant and sorcery card exiled with it", where the count follows "on it".
+    /// "This creature enters tapped with a stun counter on it": an "enters tapped" replacement
+    /// and, in the same paragraph after it, an "enters with counters" one
+    /// ([`crate::phrases::enters_tapped_with_counters`]).
+    pub(in crate::render) fn enters_tapped_with_counters(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (
+            Some(Replacement {
+                rewrite: Rewrite::EntersTapped,
+                ..
+            }),
+            Some(Replacement {
+                rewrite: Rewrite::EntersWithCounters(kind, n),
+                ..
+            }),
+        ) = (before.replacement(), ability.replacement())
+        else {
+            return None;
+        };
+        let this = self.this.clone();
+        let text = self.enters_with_counters(&this, *kind, **n);
+        let text = text.replacen(" enters with ", " enters tapped with ", 1);
+        Some(sentences(&[text]))
+    }
+
+    /// "If you control five or more untapped lands, this creature enters with two +1/+1
+    /// counters and a lifelink counter on it": two "enters with counters" replacements of one
+    /// paragraph with the same condition.
+    pub(in crate::render) fn two_counters_under_one_condition(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let counters = |a: &Ability| {
+            matches!(
+                a.replacement(),
+                Some(Replacement {
+                    rewrite: Rewrite::EntersWithCounters(..),
+                    ..
+                })
+            )
+        };
+        if !counters(before)
+            || !counters(ability)
+            || before.condition().is_none()
+            || before.condition() != ability.condition()
+        {
+            return None;
+        }
+        let first = self.paragraph(before);
+        let second = self.paragraph(ability);
+        // "If this creature was kicked, it enters with two +1/+1 counters and a trample
+        // counter on it."
+        if first.starts_with("If ") {
+            let first = first.strip_suffix(" on it.")?;
+            let (_, more) = second.split_once(" enters with ")?;
+            return Some(format!("{first} and {more}"));
+        }
+        let (first, condition) = first.strip_suffix('.')?.split_once(" if ")?;
+        let (second, _) = second.strip_suffix('.')?.split_once(" if ")?;
+        let first = first.strip_suffix(" on it")?;
+        let (_, more) = second.split_once(" enters with ")?;
+        let first = match first.strip_prefix("This ") {
+            Some(rest) => format!("this {rest}"),
+            None => first.to_owned(),
+        };
+        Some(format!("If {condition}, {first} and {more}."))
+    }
+
+    /// "Look at an opponent's hand", of one player of several.
+    pub(super) fn look_at_hand(&mut self, players: Players) -> String {
+        let whose = if players == Players::EachOpponent {
+            "an opponent's".to_owned()
+        } else {
+            self.possessive(players).clone()
+        };
+        format!("look at {whose} hand")
+    }
+
+    /// "As this creature enters, look at an opponent's hand, then choose a card type other
+    /// than creature": a look at a hand and, in the same paragraph after it, a choice, both as
+    /// the permanent enters.
+    pub(in crate::render) fn looks_then_chooses(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (Rewrite::LookAtHand(_), Rewrite::Choose(..)) = (
+            before.replacement()?.rewrite,
+            ability.replacement()?.rewrite,
+        ) else {
+            return None;
+        };
+        let look = self.replacement(before).pop()?;
+        let choose = self.replacement(ability).pop()?;
+        let choose = choose.strip_prefix(&format!("as {} enters, ", self.this))?;
+        // Sorcerous Spyglass says "any card name" after a look.
+        let choose = choose.replace("choose a card name", "choose any card name");
+        Some(sentences(&[format!("{look}, then {choose}")]))
+    }
+
+    /// "As this land enters, choose a basic land type. Then you may pay 2 life. If you don't, it
+    /// enters tapped.": a choice as the permanent enters and, in the same paragraph after it, an
+    /// "enters tapped unless you pay life" replacement.
+    pub(in crate::render) fn chooses_then_may_pay_life(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (
+            Some(Replacement {
+                rewrite: Rewrite::Choose(..),
+                ..
+            }),
+            Some(Replacement {
+                rewrite: Rewrite::EntersTappedUnlessPayLife(n),
+                ..
+            }),
+        ) = (before.replacement(), ability.replacement())
+        else {
+            return None;
+        };
+        let choose = self.paragraph(before);
+        Some(format!(
+            "{choose} Then you may pay {n} life. If you don't, it enters tapped."
+        ))
+    }
+}
