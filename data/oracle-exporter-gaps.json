@@ -3556,5 +3556,11 @@
     "card": "Digsite Conservator",
     "scenario": "generated 25: activate ability 0 on the battlefield with filter partners",
     "gap": "The script taps an Island for mana that Forge does not have untapped at that point."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spelunking",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
   }
 ]
