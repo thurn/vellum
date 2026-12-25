@@ -33,7 +33,7 @@ DAMAGE: dict[str, tuple[bool, str]] = {
     "CombatDamage": (True, "combat damage"),
 }
 # The card types a chosen source may be limited to.
-SOURCE_TYPES: tuple[list[str], ...] = ([], ["Artifact"], ["Creature"])
+SOURCE_TYPES: tuple[list[str], ...] = ([], ["Artifact"], ["Creature"], ["Land"])
 
 
 def refuse(detail: str) -> Unsupported:
