@@ -61,6 +61,7 @@ impl Total {
             | Measure::AtLeast(_)
             | Measure::UpTo(_)
             | Measure::ExactlyX
+            | Measure::TotalManaValueX
             | Measure::TargetsManaValue => None,
         }
     }

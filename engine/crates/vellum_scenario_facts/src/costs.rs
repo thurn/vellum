@@ -15,6 +15,7 @@ pub struct CostFacts {
 }
 
 /// One part of a cost that is not mana.
+#[allow(clippy::struct_excessive_bools, reason = "each is a fact of its own")]
 #[derive(Debug, Default, Serialize)]
 #[expect(
     clippy::struct_excessive_bools,
@@ -58,6 +59,10 @@ pub struct PartFacts {
     /// "Tap X untapped artifacts you control": as many as the announced X.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub exactly_x: bool,
+    /// "Exile one or more other artifacts you control with total mana value X": chosen objects
+    /// whose mana values come to the announced X.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub total_mana_value_x: bool,
     /// Chosen objects, this many or more, as Radiant Lotus's "Sacrifice one or more artifacts".
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at_least: Option<u8>,
@@ -141,6 +146,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 // No printed cost has it: convoke's part is the rules', not a face's.
                 Measure::ForMana => {}
                 Measure::ExactlyX => out.exactly_x = true,
+                Measure::TotalManaValueX => out.total_mana_value_x = true,
             }
             out
         }

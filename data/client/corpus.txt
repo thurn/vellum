@@ -3144,6 +3144,7 @@ everflowing-chalice/kicked-once-has-one-charge-counter-and-taps-for-c
 everflowing-chalice/kicked-twice-has-two-charge-counters-and-taps-for-cc
 everflowing-chalice/kicked-twice-has-two-charge-counters-and-taps-for-cc-0
 evidence-payment
+exact-total-exile
 exalted-angel/a-countered-morph-goes-to-the-graveyard-revealed
 exalted-angel/a-face-down-creature-attacks-before-it-turns-face-up-1
 exalted-angel/a-morph-can-turn-face-up-in-response-to-removal

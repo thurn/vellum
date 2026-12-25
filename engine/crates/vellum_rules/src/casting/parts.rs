@@ -50,6 +50,9 @@ pub(super) use decision::decision;
 use decision::{after_delve, next_substitute, pay_with};
 mod crew;
 mod eligibility;
+mod exact_total;
+pub use exact_total::exact_total_being_paid;
+pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
 pub(in crate::casting) mod graveyard;
 mod materials;
 mod mill;
@@ -518,6 +521,12 @@ pub(super) fn pay<L: Layout>(
                         ask_for_objects(s, c, index, n);
                         return Ok(());
                     }
+                }
+                // X was announced too, and even 0 takes an object.
+                Measure::TotalManaValueX => {
+                    let n = step_count(top(s).x.to_u64())?;
+                    ask_for_objects(s, c, index, n);
+                    return Ok(());
                 }
                 Measure::Count(n)
                 | Measure::TotalPower(n)

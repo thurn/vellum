@@ -132,6 +132,7 @@ fn resolve_top<L: Layout>(
         | Pending::OrderEntered { .. }
         | Pending::EnterChoosing { .. }
         | Pending::EnterPaying { .. }
+        | Pending::EnterCopying { .. }
         | Pending::ManaAction(_)
         | Pending::ManaColor { .. }
         | Pending::Outlet { .. }

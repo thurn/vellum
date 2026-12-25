@@ -39,19 +39,27 @@ impl<L: Layout> Relayout for Pending<L> {
                 slot: s,
                 page,
                 pay_life,
+                copied,
             } => Pending::EnterChoosing {
                 slot: slot(s),
                 page,
                 pay_life,
+                copied: copied.map(slot),
             },
             &Pending::EnterPaying {
                 slot: s,
                 pay_life,
                 picked,
+                copied,
             } => Pending::EnterPaying {
                 slot: slot(s),
                 pay_life,
                 picked: picked.map(bits),
+                copied: copied.map(slot),
+            },
+            &Pending::EnterCopying { slot: s, pay_life } => Pending::EnterCopying {
+                slot: slot(s),
+                pay_life,
             },
             &Pending::ManaColor { slot: s, ability } => Pending::ManaColor {
                 slot: slot(s),

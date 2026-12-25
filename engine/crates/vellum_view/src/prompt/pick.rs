@@ -112,6 +112,11 @@ impl Pick {
                     table, purpose, decision,
                 ))))
             }
+            // "Exile one or more other artifacts you control with total mana value 3": permanents,
+            // each picked where it lies.
+            (Purpose::ExileCost, PartName::Pick) if limits::exact(table).is_some() => Some(
+                Pick::Objects(Box::new(Objects::on_table(table, purpose, decision))),
+            ),
             // A yes or no before the picks, and cards of a hand or a library: looked over
             // and confirmed (`zone.rs`). A cost's cards are too, whose graveyard the engine
             // takes them from in its own order.
@@ -365,7 +370,7 @@ impl Objects {
         let offered = if whether {
             prompt.about.clone()
         } else {
-            offered(decision)
+            limits::exact(table).unwrap_or_else(|| offered(decision))
         };
         let (at_least, ends) = limits::ends(table, purpose, decision);
         let mut eligible: Vec<Subject> = offered.iter().copied().map(card).collect();
@@ -470,6 +475,9 @@ impl Objects {
     /// Whether the prompt may answer with nothing: no target, no pick where the decision
     /// offers an end, or a no to whether to pick at all.
     fn declines(&self) -> bool {
+        if self.limit.total(&self.picked).is_some() {
+            return false;
+        }
         match self.opens {
             Opens::Whether => true,
             Opens::Count => self.ends || self.least == 0,
@@ -486,6 +494,9 @@ impl Objects {
     fn ready(&self) -> bool {
         if let Some((total, limit)) = self.limit.power(&self.picked) {
             return total <= limit;
+        }
+        if let Some(ready) = self.limit.makes_total(&self.picked) {
+            return ready;
         }
         if let Some(evidence) = &self.evidence {
             return (self.picked.is_empty() && self.ends) || evidence.ready(&self.picked);

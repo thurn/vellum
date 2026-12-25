@@ -1312,6 +1312,9 @@
       "tools/tests/fixtures/scenario-xmage-paid-onto-stack.json",
       "tools/tests/fixtures/scenarios-xmage.json"
     ],
+    "tools/tests/test_xmage_chosen_x.py": [
+      "data/oracle-token-names.json"
+    ],
     "tools/tests/test_xmage_commander.py": [
       "data/card-store.tsv",
       "data/oracle-token-names.json",
@@ -1422,6 +1425,7 @@
     ],
     "tools/tests/test_additions_merge.py": [
       ".gitattributes",
+      "ignite/rustfmt.toml",
       "rustfmt.toml"
     ],
     "tools/tests/test_phase_bridge_b14_multi.py": [
@@ -1584,6 +1588,10 @@
     "tools/tests/test_phase_bridge_b14_eventtarget.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-eventtarget.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_historic.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b14-historic.json"
     ]
   }
 }

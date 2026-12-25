@@ -1650,5 +1650,26 @@
     "scenario": "The Wolf is still blocked after the creature that attacked beside it has died",
     "cr": "CR 509.1c (https://yawgatog.com/resources/magic-rules/#R5091c): \"If the number of requirements that are being obeyed is fewer than the maximum possible number of requirements that could be obeyed without disobeying any restrictions, the declaration of blockers is illegal.\"",
     "reason": "XMage's effect for this ability answers no when asked whether it makes a creature block, so XMage ignores the attacker it names and lets the target creature not block. Forge makes it block."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Echoing Deeps",
+    "scenario": "The copy pays the cost the copied land enters only for",
+    "cr": "CR 707.5 (https://yawgatog.com/resources/magic-rules/#R7075): \"If the text that’s being copied includes any abilities that replace the enters-the-battlefield event (such as “enters with” or “as [this] enters” abilities), those abilities will take effect.\"",
+    "reason": "XMage's EchoingDeepsEffect makes Echoing Deeps a copy as it enters but never applies the copied Heart of Yavimaya's own replacement effect, so the copy enters and no Forest is sacrificed. Vellum and Forge ask for the Forest."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Echoing Deeps",
+    "scenario": "The copy is put into the graveyard when the copied land's cost can't be paid",
+    "cr": "CR 707.5 (https://yawgatog.com/resources/magic-rules/#R7075): \"If the text that’s being copied includes any abilities that replace the enters-the-battlefield event (such as “enters with” or “as [this] enters” abilities), those abilities will take effect.\"",
+    "reason": "XMage's EchoingDeepsEffect makes Echoing Deeps a copy as it enters but never applies the copied Heart of Yavimaya's own replacement effect, so the copy enters and no Forest is sacrificed. Vellum and Forge ask for the Forest."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fabrication Foundry",
+    "scenario": "The Foundry can't be exiled for its own ability",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can’t pay a cost without having the necessary resources to pay it fully.\"",
+    "reason": "Forge's CostExile.canPay lets any cost with a total mana value of X pass while X is not announced yet, so Forge offers the ability to a player with no other artifact to exile."
   }
 ]

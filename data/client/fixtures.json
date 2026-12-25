@@ -82,6 +82,13 @@
       "clicks": ["Brainstorm", "Counterspell"]
     },
     {
+      "name": "exact-total-exile",
+      "board": "exact-total-exile",
+      "until": "first chooseUpTo decision for seat 0",
+      "where": ["prompt exile-cost"],
+      "clicks": ["Leonin Scimitar", "Sky Skiff"]
+    },
+    {
       "name": "targets-sharing-a-type",
       "board": "targets-sharing-a-type",
       "until": "first target decision for seat 0",

@@ -18,7 +18,7 @@ use crate::facade::{
     Scratch, State, Step, apply, concede, next,
 };
 use vellum_card::effect::build::{destroy, sacrifice_chosen, target};
-use vellum_card::{Players, Purpose};
+use vellum_card::{ChosenKind, Players, Purpose, Replacement};
 use vellum_kernel::format::Format;
 use vellum_kernel::state::{CastStep, Pending};
 
@@ -141,9 +141,30 @@ static SIEGE: CardDef = card(
         .defense(3)],
 );
 
+/// "You may have this land enter tapped as a copy of any land card in a graveyard."
+static MIMIC: CardDef = card(
+    "Test Mimic",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[Ability::replacing(
+            &Replacement::enter_tapped_as_copy_of_card(&Filter::Types(Types::LAND), None),
+        )])],
+);
+
+/// "As this land enters, choose a color."
+static GROVE: CardDef = card(
+    "Test Grove",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[Ability::replacing(&Replacement::choose_as_enters(
+            ChosenKind::Color,
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &LEGEND, &BEAR, &WOLF, &OWL, &EXERTER, &KILL, &EDICT, &PETAL, &ALTAR, &COMMANDER,
 ]);
+static COPY_CARDS: CardTable = CardTable::new(&[&LAND, &MIMIC, &GROVE]);
 static BAND_CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WOLF, &BANDER]);
 static SIEGE_CARDS: CardTable = CardTable::new(&[&LAND, &SIEGE]);
 
@@ -168,6 +189,7 @@ const BAND_DECK: &Decklist = &[
     (10, "Test Bander"),
 ];
 
+const COPY_DECK: &Decklist = &[(40, "Test Land"), (10, "Test Mimic"), (10, "Test Grove")];
 const SIEGE_DECK: &Decklist = &[(50, "Test Land"), (10, "Test Siege")];
 
 struct Table {
@@ -690,4 +712,80 @@ fn a_player_leaves_while_choosing_a_protector() {
     let (mut g, _) = unprotected_siege();
     g.concede(Seat::P0);
     g.plays_on_without(Seat::P0);
+}
+
+/// P0 plays the mimic with a land card in their own graveyard and a grove in P1's, and is asked
+/// what it copies.
+fn mimic_played() -> Table {
+    let mut g = Table::with(&COPY_CARDS, COPY_DECK, TurnStep::PrecombatMain);
+    g.put(Seat::P0, "Test Mimic", 1, Zone::Hand);
+    g.put(Seat::P0, "Test Land", 1, Zone::Graveyard);
+    g.put(Seat::P1, "Test Grove", 1, Zone::Graveyard);
+    let d = g.decide();
+    let mimic = (0..d.len()).map(Choice::at).find(|&c| {
+        matches!(d.candidates.option(c), Some(Opt::PlayLand(land))
+            if g.s.definition_name(&g.t, land) == "Test Mimic")
+    });
+    g.choose(mimic.expect("the mimic to play"));
+    let d = g.decide();
+    assert_eq!(
+        (d.player, d.prompt.purpose),
+        (Seat::P0, Purpose::EnterAsCopy)
+    );
+    assert_eq!(d.len(), 3, "nothing, the land and the grove: {d:?}");
+    g
+}
+
+impl Table {
+    fn choose(&mut self, choice: Choice) {
+        apply(&mut self.s, &self.t, &mut self.x, &mut Replay, choice);
+    }
+
+    /// Answers the open question with the land card named `name`.
+    fn copies(&mut self, name: &str) {
+        let d = self.decide();
+        let card = (0..d.len()).map(Choice::at).find(|&c| {
+            matches!(d.candidates.option(c), Some(Opt::Object(land))
+                if self.s.definition_name(&self.t, land) == name)
+        });
+        self.choose(card.expect("a card to copy"));
+    }
+}
+
+/// CR 800.4a: the owner of a land card leaves with it while P0 is asked what the land they play
+/// copies, or what the copy chooses as it enters. P0 is asked again, of the cards that are left.
+#[test]
+fn what_a_land_copies_is_asked_again_when_a_card_leaves_with_its_owner() {
+    for chosen in [false, true] {
+        let mut g = mimic_played();
+        if chosen {
+            g.copies("Test Grove");
+            assert_eq!(g.decide().prompt.purpose, Purpose::Color, "the grove's own");
+        }
+        g.concede(Seat::P1);
+        let d = g.decide();
+        assert_eq!(
+            (d.player, d.prompt.purpose),
+            (Seat::P0, Purpose::EnterAsCopy)
+        );
+        assert_eq!(d.len(), 2, "nothing or the land: {d:?}");
+        g.copies("Test Land");
+        g.decide();
+        let entered = *g.s.battlefield().last().unwrap();
+        assert_eq!(
+            g.s.copiable(entered).names(&g.t)[0],
+            Some("Test Land"),
+            "a copy"
+        );
+        assert!(g.s.object(entered).is_tapped());
+    }
+}
+
+/// CR 800.4j: the player asked what the land they play copies leaves, and the land with them.
+#[test]
+fn a_player_leaves_as_the_land_they_play_asks_what_to_copy() {
+    let mut g = mimic_played();
+    g.concede(Seat::P0);
+    g.reaches_the_next_turn();
+    assert!(g.s.battlefield().is_empty());
 }

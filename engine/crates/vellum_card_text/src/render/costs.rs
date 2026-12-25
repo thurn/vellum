@@ -549,6 +549,7 @@ impl Ctx {
         let among = match chosen.measure {
             Measure::CardTypes(n) => format!(" with {} or more card types among them", number(n)),
             Measure::TotalManaValue(n) => format!(" with total mana value {n} or greater"),
+            Measure::TotalManaValueX => " with total mana value X".to_owned(),
             Measure::Count(_)
             | Measure::TotalPower(_)
             | Measure::ForGeneric(_)
@@ -660,6 +661,11 @@ impl Ctx {
                 )
             }
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
+            Measure::TotalManaValueX => format!(
+                "one or more {}{}",
+                if chosen.other { "other " } else { "" },
+                noun.plural(kind)
+            ),
             // Harmonize's "up to one untapped creature".
             Measure::UpTo(1) => format!("up to one untapped {}", noun.singular(kind)),
             Measure::UpTo(n) => format!("up to {} untapped {}", number(n), noun.plural(kind)),

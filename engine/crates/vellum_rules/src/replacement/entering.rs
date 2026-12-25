@@ -19,6 +19,7 @@ mod copying;
 mod others;
 pub(crate) use choose::player as choose_player;
 pub(super) use copying::entering_copy;
+pub(crate) use copying::{copy_question, values_copied};
 pub(crate) use others::enters_with_additional;
 
 use vellum_card::{Amount, Behavior, ChosenKind, Condition, Effect, Filter, Objects};
@@ -392,7 +393,7 @@ pub(crate) fn entering_values<L: Layout>(
 }
 
 /// What `find` reads of an entering replacement of the object in `slot`, entering as `entry`
-/// says, if its face has one: none when the object would not have that ability on the
+/// says, as a copy of `copied` if it chose one, if its face has one: none when the object would not have that ability on the
 /// battlefield ([`layers::lost_entering`], CR 614.12).
 ///
 /// [`Full`] if finding what it would have ran out of room.
@@ -405,13 +406,14 @@ fn kept_entering<L: Layout, T>(
     t: &GameTable,
     slot: L::Slot,
     entry: Entry<L>,
+    copied: Option<Copiable<L>>,
     find: impl FnOnce(&crate::card::Face) -> Option<(AbilityIx, T)>,
 ) -> Result<Option<T>, Full> {
-    let face = entering_values(s, t, slot, entry, None).face(t);
+    let face = entering_values(s, t, slot, entry, copied).face(t);
     let Some((ability, found)) = find(face) else {
         return Ok(None);
     };
-    let lost = layers::lost_entering(s, t, slot, entry, face, None)?;
+    let lost = layers::lost_entering(s, t, slot, entry, face, copied)?;
     Ok((!lost.contains(ability)).then_some(found))
 }
 
@@ -507,7 +509,7 @@ pub fn life_to_enter<L: Layout>(
     slot: L::Slot,
     entry: Entry<L>,
 ) -> Result<Option<u8>, Full> {
-    let life = kept_entering(s, t, slot, entry, life_asked)?;
+    let life = kept_entering(s, t, slot, entry, None, life_asked)?;
     if life.is_some() && told_to_enter_untapped(s, t, slot, entry)? {
         return Ok(None);
     }
@@ -571,15 +573,16 @@ fn choose_value<L: Layout>(
     }
 }
 
-/// What the object in `slot` chooses as it enters as `entry` says, if it chooses
-/// ([`kept_entering`]): the kind of value, and the filter of the card names it offers.
+/// What the object in `slot` chooses as it enters as `entry` says, as a copy of `copied` if it
+/// chose one, if it chooses ([`kept_entering`]): the kind of value, and the filter of the card names it offers.
 pub(crate) fn chosen_to_enter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     entry: Entry<L>,
+    copied: Option<Copiable<L>>,
 ) -> Result<Option<(ChosenKind, Option<&'static Filter>)>, Full> {
-    kept_entering(s, t, slot, entry, chooses)
+    kept_entering(s, t, slot, entry, copied, chooses)
 }
 
 /// The kind of value the face `face` chooses as it enters, if it chooses one

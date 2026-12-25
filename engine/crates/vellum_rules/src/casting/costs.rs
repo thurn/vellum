@@ -512,6 +512,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::OrderEntered { .. }
         | Pending::EnterChoosing { .. }
         | Pending::EnterPaying { .. }
+        | Pending::EnterCopying { .. }
         | Pending::ManaAction(_)
         | Pending::ManaColor { .. }
         | Pending::Outlet { .. }

@@ -273,11 +273,13 @@ pub enum Pending<L: Layout = Small> {
     /// pause in the middle of it to ask. A catalog longer than one decision holds is asked a
     /// page at a time, and `page` counts the pages the player has passed over with "another
     /// card". `pay_life` is the answer to [`Pending::EnterPayingLife`] of a land that also has a
-    /// cost to enter; any other land that asks both asks for the value first.
+    /// cost to enter; any other land that asks both asks for the value first. `copied` is the
+    /// answer to [`Pending::EnterCopying`]: the value is one the copied card asks for.
     EnterChoosing {
         slot: L::Slot,
         page: u8,
         pay_life: bool,
+        copied: Option<L::Slot>,
     },
     /// The controller of the permanent in `slot` activates its mana ability `ability`, one
     /// activated only as an instant that makes one mana of any color, and chooses the color
@@ -348,12 +350,20 @@ pub enum Pending<L: Layout = Small> {
     /// action, so nothing can pause in the middle of it to ask. While `picked` is `None`, an
     /// optional cost asks whether they pay; then each answer picks one more object to pay
     /// with, `picked` holding those picked so far, until there are enough. `pay_life` is the
-    /// answer to [`Pending::EnterPayingLife`], asked first where the land asks both.
+    /// answer to [`Pending::EnterPayingLife`], asked first where the land asks both. `copied` is
+    /// the answer to [`Pending::EnterCopying`]: the cost is the copied card's.
     EnterPaying {
         slot: L::Slot,
         pay_life: bool,
         picked: Option<Bitboard<L::Slot>>,
+        copied: Option<L::Slot>,
     },
+    /// A land being played that may enter as a copy of a card
+    /// ([`vellum_card::Rewrite::EnterAsCopy`]) asks its controller which, if any, before every
+    /// other question of its entering: playing a land is a special action, so nothing can
+    /// pause in the middle of it to ask. `pay_life` is the answer to
+    /// [`Pending::EnterPayingLife`], as in [`Pending::EnterPaying`].
+    EnterCopying { slot: L::Slot, pay_life: bool },
     /// An explicit mana activation paused at a replacement choice.
     ManaAction(ManaAction<L>),
     /// State-based actions ask each owner of a commander put into a graveyard or exile whether
@@ -433,6 +443,7 @@ impl<L: Layout> Pending<L> {
             | Pending::OrderEntered { .. }
             | Pending::EnterChoosing { .. }
             | Pending::EnterPaying { .. }
+            | Pending::EnterCopying { .. }
             | Pending::ManaAction(_)
             | Pending::ManaColor { .. }
             | Pending::Outlet { .. }

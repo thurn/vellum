@@ -316,7 +316,11 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         Measure::AtLeast(n) => Some((n, Measure::AtLeast)),
         // The X announced is no number of the card's. No printed cost has the others: convoke's
         // part is the rules', not a face's, and harmonize's "up to one" is its keyword's.
-        Measure::ForGenericX | Measure::ForMana | Measure::UpTo(_) | Measure::ExactlyX => None,
+        Measure::ForGenericX
+        | Measure::ForMana
+        | Measure::UpTo(_)
+        | Measure::ExactlyX
+        | Measure::TotalManaValueX => None,
         // Fixed evidence instead: none, and one more than none.
         Measure::TargetsManaValue => Some((1, Measure::TotalManaValue)),
     };

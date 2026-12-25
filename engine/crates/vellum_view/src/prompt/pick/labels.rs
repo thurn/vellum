@@ -11,6 +11,9 @@ impl Objects {
         if let Some((total, limit)) = self.limit.power(&self.picked) {
             return Msg::prompt_submit_total(total, limit);
         }
+        if let Some((total, need)) = self.limit.total(&self.picked) {
+            return Msg::prompt_submit_total(total, need);
+        }
         if let Some(total) = (self.together.as_ref()).and_then(|all| all.submit(&self.picked)) {
             return total;
         }

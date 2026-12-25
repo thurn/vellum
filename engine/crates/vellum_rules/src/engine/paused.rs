@@ -59,6 +59,7 @@ fn replay_paused<'a, L: Layout>(
         | Pending::OrderEntered { .. }
         | Pending::EnterChoosing { .. }
         | Pending::EnterPaying { .. }
+        | Pending::EnterCopying { .. }
         | Pending::ManaColor { .. }
         | Pending::Outlet { .. }
         | Pending::ManaType(_)

@@ -6,8 +6,8 @@ use crate::bitboard::Bitboard;
 use crate::card::{ChosenKind, FaceIx, Prompt, Purpose, Types};
 use crate::casting::color_for_life::special;
 use crate::casting::land::{
-    answer_paying, choosing_page, enter_chosen, enter_or_choose, enter_with_choice,
-    paying_decision, permitted_lands, rule_lands, self_permitted_lands,
+    Asked, answer_paying, choosing_page, copying_decision, enter_answered, enter_as, enter_chosen,
+    enter_or_choose, paying_decision, permitted_lands, rule_lands, self_permitted_lands,
 };
 use crate::continuous::land_plays;
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
@@ -153,7 +153,13 @@ fn decision_of<L: Layout>(
             Prompt::new(Purpose::PayLife).count(u16::from(life)),
         )?
         .about(Bitboard::single(slot))),
-        Pending::EnterPaying { slot, picked, .. } => paying_decision(s, t, slot, picked),
+        Pending::EnterPaying {
+            slot,
+            picked,
+            copied,
+            ..
+        } => paying_decision(s, t, slot, picked, copied),
+        Pending::EnterCopying { slot, .. } => copying_decision(s, t, slot),
         // The question is about the permanent whose mana ability is being activated.
         Pending::ManaColor { slot, ability } => {
             // Only the colors the ability names: "Add {U} or {B}." asks between those two.
@@ -215,7 +221,9 @@ fn decision_of<L: Layout>(
             remaining,
         } => mana::mana_price_decision(s, t, sink, slot, ability, remaining),
         // The question is about the land entering.
-        Pending::EnterChoosing { slot, page, .. } => Ok(choosing_page(s, t, slot, page)?.0),
+        Pending::EnterChoosing {
+            slot, page, copied, ..
+        } => Ok(choosing_page(s, t, slot, page, copied)?.0),
         Pending::DeclareAttackers { attacker } => combat::attack_decision(s, t, attacker),
         Pending::PayingToAttack { remaining } => {
             combat::attack_cost::decision(s, t, sink, remaining)
@@ -612,7 +620,10 @@ pub(super) fn perform_machine<L: Layout>(
             let pay = d.candidates.option(c) == Some(Opt::Yes);
             act(s, &mut x.events, d.player, None);
             let done = match chosen {
-                Some(chosen) => enter_with_choice(s, t, &mut x.events, slot, chosen, pay),
+                Some(chosen) => {
+                    let asked = Asked::life(pay);
+                    enter_answered(s, t, &mut x.events, slot, Some(chosen), asked)
+                }
                 None => enter_or_choose(s, t, &mut x.events, slot, pay),
             };
             x.events.leave();
@@ -622,11 +633,24 @@ pub(super) fn perform_machine<L: Layout>(
             slot,
             pay_life,
             picked,
+            copied,
         } => {
             s.settle_question();
             let answer = (d.candidates.option(c), d.candidates.object(c));
             act(s, &mut x.events, d.player, None);
-            let done = answer_paying(s, t, &mut x.events, slot, pay_life, picked, answer);
+            let asked = Asked { pay_life, copied };
+            let done = answer_paying(s, t, &mut x.events, slot, asked, picked, answer);
+            x.events.leave();
+            done
+        }
+        Pending::EnterCopying { slot, pay_life } => {
+            s.settle_question();
+            let copied = match d.candidates.option(c) {
+                Some(Opt::Object(copied)) => Some(copied),
+                _ => None,
+            };
+            act(s, &mut x.events, d.player, None);
+            let done = enter_as(s, t, &mut x.events, slot, Asked { pay_life, copied });
             x.events.leave();
             done
         }
@@ -683,9 +707,10 @@ pub(super) fn perform_machine<L: Layout>(
             slot,
             page,
             pay_life,
+            copied,
         } => {
             // "Another card" on a page with a later one opens that page.
-            let more = match choosing_page(s, t, slot, page) {
+            let more = match choosing_page(s, t, slot, page, copied) {
                 Ok((_, more)) => more,
                 Err(full) => return Some(Err(full)),
             };
@@ -697,13 +722,17 @@ pub(super) fn perform_machine<L: Layout>(
                     slot,
                     page: page + 1,
                     pay_life,
+                    copied,
                 });
                 x.events.leave();
                 return Some(Ok(()));
             }
             let done = match c {
                 Choice::Index(i) => match u8::try_from(i) {
-                    Ok(i) => enter_chosen(s, t, &mut x.events, slot, (page, i), pay_life),
+                    Ok(i) => {
+                        let asked = Asked { pay_life, copied };
+                        enter_chosen(s, t, &mut x.events, slot, (page, i), asked)
+                    }
                     Err(_) => Err(Full::here()),
                 },
                 Choice::Number(_) => Err(Full::here()),

@@ -7,6 +7,7 @@ use crate::layout::Layout;
 // The original derived hash wrote each variant's tag as an isize. The enum now has a
 // byte-sized tag in memory, but the benchmark pins still read the original hash format.
 impl<L: Layout> std::hash::Hash for Pending<L> {
+    #[allow(clippy::too_many_lines, reason = "an arm for each kind of question")]
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         match self {
             Self::None => 0_isize.hash(state),
@@ -61,8 +62,12 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 slot,
                 page,
                 pay_life,
+                copied,
             } => {
                 (15_isize, slot, page, pay_life).hash(state);
+                if let Some(copied) = copied {
+                    copied.hash(state);
+                }
             }
             Self::ManaColor { slot, ability } => (16_isize, slot, ability).hash(state),
             Self::ExactCombatDamage(dividing) => (18_isize, dividing).hash(state),
@@ -89,7 +94,14 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 slot,
                 pay_life,
                 picked,
-            } => (26_isize, slot, pay_life, picked).hash(state),
+                copied,
+            } => {
+                (26_isize, slot, pay_life, picked).hash(state);
+                if let Some(copied) = copied {
+                    copied.hash(state);
+                }
+            }
+            Self::EnterCopying { slot, pay_life } => (36_isize, slot, pay_life).hash(state),
             Self::CommandZone { chosen } => (28_isize, chosen).hash(state),
             Self::Exert { attacker } => (29_isize, attacker).hash(state),
             Self::KeepTapped { kept } => (30_isize, kept).hash(state),

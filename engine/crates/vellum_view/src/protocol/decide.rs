@@ -447,7 +447,7 @@ fn paid_what(
     // it is however many could be picked.
     let left = vellum_card::Chosen {
         measure: match chosen.measure {
-            measure @ Measure::AtLeast(_) => measure,
+            measure @ (Measure::AtLeast(_) | Measure::TotalManaValueX) => measure,
             _ => Measure::Count(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
         },
         ..*chosen
@@ -483,6 +483,12 @@ fn paid_what(
         (Purpose::Sacrifice, CostAction::Sacrifice) => render_cost_permanents(left, words),
         (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(kind)) => {
             render_counters_among(kind, left, words)
+        }
+        // "Exile one or more other artifacts you control with total mana value 5.": the X
+        // announced stands for the cost's own "X".
+        (Purpose::ExileCost, CostAction::Exile) if chosen.measure == Measure::TotalManaValueX => {
+            render_cost_permanents(left, words)
+                .map(|what| format!("{what} with total mana value {}", prompt.count))
         }
         // "Exile a creature you control.": permanents, as the cost's own text names them.
         (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile)

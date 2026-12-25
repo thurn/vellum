@@ -19,6 +19,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/turn_plan.rs`, and
   `a_game_whose_layers_change_as_combat_ends_reads_no_stale_rules` in
   `engine/crates/vellum_search/tests/all/batch.rs`.
+
 - **A creature kept or lacked an ability after it was tapped or untapped beside
   The Seriema.** At seven charge counters, The Seriema has "Other tapped
   legendary creatures you control have indestructible", which its station
@@ -256,6 +257,7 @@ was not found and fixed in the same session. Newest first.
   (`casting::targets::costs`). Guard: `target_life.rs` in
   `engine/crates/vellum_rules_tests/tests/all/`. No type can say that a later
   question will have an answer.
+
 - A stack of identical tokens that blocked triggered "whenever this creature is
   dealt damage" for the tokens that survived undamaged, with the damage dealt to
   all of them as the amount. Combat damage splits the damaged tokens from their

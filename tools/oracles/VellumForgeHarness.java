@@ -1766,9 +1766,24 @@ public final class VellumForgeHarness {
 
             @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                // "One or more other artifacts you control with total mana value X": the total is no
+                // property of a card, and the picks say how many there are.
+                String type = getType().split("\\+withTotalCMCEQ")[0];
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(getFrom()),
-                        getType().split(";"), payer, ability.getHostCard(), ability);
+                        type.split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.canExiledBy(ability, effect));
+                if (!type.equals(getType())) {
+                    CardCollection exiled = new CardCollection();
+                    while (!picks.isEmpty()) {
+                        Card card = (Card) resolvePick(picks.poll(), List.copyOf(candidates));
+                        candidates.remove(card);
+                        exiled.add(card);
+                    }
+                    if (exiled.isEmpty() || CardLists.getTotalCMC(exiled) != ability.getXManaCostPaid()) {
+                        throw new StepFailed(exiled + " do not pay " + this + " for X = " + ability.getXManaCostPaid());
+                    }
+                    return super.payAsDecided(payer, PaymentDecision.card(exiled), ability, effect);
+                }
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
             }
         }

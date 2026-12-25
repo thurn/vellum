@@ -22,6 +22,12 @@
       ],
       "shows": "The graveyard picker shows Collect evidence 3 and Mana value 3/3 after Brainstorm and Counterspell are selected."
     },
+    "Exiling permanents for an exact total mana value": {
+      "recording": "exact-total-exile",
+      "at": "end",
+      "do": ["press card \"Leonin Scimitar\"", "press card \"Sky Skiff\""],
+      "shows": "button \"Submit 3/3\""
+    },
     "Forage or pay mana": {
       "recording": "forage-or-pay",
       "at": "end+600ms",

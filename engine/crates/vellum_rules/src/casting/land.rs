@@ -3,12 +3,13 @@
 //! Implements: CR 116.2a, CR 116.3, CR 305.1, CR 702.187c
 
 use crate::bitboard::Bitboard;
-use crate::decision::{Decision, Opt};
+use crate::decision::{Choice, Decision, Opt};
 use crate::engine::land_face;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::catalog;
-use crate::layout::{Layout, index};
+use crate::layout::{Layout, Queue as _, index};
+use crate::profile::Stops;
 use crate::replacement::{
     self,
     event::{self, Entry, Reason, Sink},
@@ -16,10 +17,11 @@ use crate::replacement::{
 use crate::state::{Pending, RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use vellum_card::Governed;
+use vellum_kernel::query::Copiable;
 
 /// Plays a land: a special action that puts it onto the battlefield. A land that enters
-/// tapped unless its controller pays life asks them first, and one that chooses a value as it
-/// enters asks them for it.
+/// tapped unless its controller pays life asks them first, and one that chooses a value or a card
+/// to copy as it enters asks them for it.
 ///
 /// [CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051): "Playing a land is a
 /// special action; it doesn't use the stack (see rule 116). Rather, the player simply puts the
@@ -75,7 +77,7 @@ pub(crate) fn play_land<L: Layout>(
     match life_to_ask(s, t, player, slot, entry)? {
         // "As this land enters, choose a basic land type. Then you may pay 2 life."
         Some(_) if t.can(Capability::ChoosesAsEnters) && chooses_only(s, t, slot, entry)? => {
-            choose_or_enter(s, t, sink, slot, false)
+            choose_or_enter(s, t, sink, slot, Asked::life(false))
         }
         Some(life) => {
             s.ask(Pending::EnterPayingLife {
@@ -113,14 +115,53 @@ fn chooses_only<L: Layout>(
     slot: L::Slot,
     entry: Entry<L>,
 ) -> Result<bool, Full> {
-    Ok(replacement::chosen_to_enter(s, t, slot, entry)?.is_some()
-        && replacement::cost_to_enter(s, t, slot, entry, None)?.is_none())
+    Ok(
+        replacement::chosen_to_enter(s, t, slot, entry, None)?.is_some()
+            && replacement::cost_to_enter(s, t, slot, entry, None)?.is_none(),
+    )
+}
+
+/// What a land being played has asked before, for its next question and its entering to read.
+#[derive(Clone, Copy)]
+pub(crate) struct Asked<L: Layout> {
+    /// Its controller pays the life it asked for ([`Pending::EnterPayingLife`]).
+    pub pay_life: bool,
+    /// The card it enters as a copy of ([`Pending::EnterCopying`]).
+    pub copied: Option<L::Slot>,
+}
+
+impl<L: Layout> Asked<L> {
+    /// The answer to whether to pay life alone, of a land that copies nothing.
+    pub(crate) const fn life(pay_life: bool) -> Asked<L> {
+        Asked {
+            pay_life,
+            copied: None,
+        }
+    }
+
+    /// The values the land in `slot` enters with as a copy, if it is to be one. Its other
+    /// questions are those of the copied card (see [CR 707.5]): "If the text that’s being
+    /// copied includes any abilities that replace the enters-the-battlefield event (such as
+    /// “enters with” or “as [this] enters” abilities), those abilities will take effect."
+    ///
+    /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
+    fn values(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+    ) -> Result<Option<Copiable<L>>, Full> {
+        match self.copied {
+            None => Ok(None),
+            Some(copied) => replacement::values_copied(s, t, slot, played(s, t, slot), copied),
+        }
+    }
 }
 
 /// Goes on with the land being played once its controller chose the value it asks for, option
 /// `chosen.1` on page `chosen.0` of its catalog: asks for the life it also wants, unless
-/// `pay_life` says that they already agreed to pay it, and otherwise puts it onto the
-/// battlefield.
+/// `asked` says that they already agreed to pay it, and otherwise puts it onto the
+/// battlefield. A copy that enters tapped asks for no life, which would change nothing.
 #[cold]
 #[inline(never)]
 pub(crate) fn enter_chosen<L: Layout>(
@@ -129,11 +170,12 @@ pub(crate) fn enter_chosen<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     chosen: (u8, u8),
-    pay_life: bool,
+    asked: Asked<L>,
 ) -> Result<(), Full> {
     let entry = played(s, t, slot);
     let player = s.turn().active();
-    if !pay_life
+    if !asked.pay_life
+        && asked.copied.is_none()
         && chooses_only(s, t, slot, entry)?
         && let Some(life) = life_to_ask(s, t, player, slot, entry)?
     {
@@ -144,39 +186,59 @@ pub(crate) fn enter_chosen<L: Layout>(
         });
         return Ok(());
     }
-    enter_with_choice(s, t, sink, slot, chosen, pay_life)
+    enter_answered(s, t, sink, slot, Some(chosen), asked)
 }
 
-/// Puts the land being played onto the battlefield with the value its controller chose. Its
-/// entering asks the same questions again, page by page, of the same candidates: each page
-/// passed over was answered with its last option, "another card", and the last with this
-/// answer.
+/// Puts the land being played onto the battlefield with what its controller chose: the card it
+/// copies, and the value, option `chosen.1` on page `chosen.0` of its catalog. Its entering
+/// asks the same questions again, of the same candidates: first what to copy, then the value
+/// page by page, where each page passed over was answered with its last option, "another card",
+/// and the last with this answer.
 #[cold]
 #[inline(never)]
-pub(crate) fn enter_with_choice<L: Layout>(
+pub(crate) fn enter_answered<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
-    (page, picked): (u8, u8),
-    pay_life: bool,
+    chosen: Option<(u8, u8)>,
+    asked: Asked<L>,
 ) -> Result<(), Full> {
-    let mut record = [index::<L>(catalog::PAGE); 8];
-    let pages = usize::from(page);
-    let begun = match record.get_mut(pages) {
-        Some(last) => {
-            *last = index::<L>(picked.into());
-            sink.asking.begin(&record[..=pages], false)
+    let mut record: L::Queue<L::Index, ANSWERS> = Default::default();
+    if let Some(d) = replacement::copy_question(s, t, slot, played(s, t, slot))?
+        && asks(s, &d)
+    {
+        let copies = |c: Choice| d.candidates.option(c) == asked.copied.map(Opt::Object);
+        let position = (0..d.len())
+            .position(|i| copies(Choice::at(i)))
+            .unwrap_or(0);
+        record.push(index::<L>(position))?;
+    }
+    if let Some((page, picked)) = chosen {
+        for _ in 0..page {
+            record.push(index::<L>(catalog::PAGE))?;
         }
-        None => Err(Full::here()),
-    };
-    let done = begun.and_then(|()| enter_played(s, t, sink, slot, pay_life));
+        record.push(index::<L>(picked.into()))?;
+    }
+    let done = (sink.asking.begin(record.as_slice(), false))
+        .and_then(|()| enter_played(s, t, sink, slot, asked.pay_life));
     sink.asking.end();
     done
 }
 
-/// Puts the land being played onto the battlefield, or first asks for the cost it enters only
-/// if its controller pays ([`Pending::EnterPaying`]) or the value it chooses as it enters
+/// The most answers a land being played gives before it enters: what it copies, and eight pages
+/// of a catalog.
+const ANSWERS: usize = 9;
+
+/// Whether the choice `d` is put to its player: one with a single answer is taken silently,
+/// except by a profile that stops at every choice ([`replacement::answer`]).
+fn asks<L: Layout>(s: &State<L>, d: &Decision<L>) -> bool {
+    d.len() > 1 || s.profile().stops == Stops::Forced
+}
+
+/// Puts the land being played onto the battlefield, or first asks what it enters as a copy of
+/// ([`Pending::EnterCopying`]), for the cost it enters only if its controller pays
+/// ([`Pending::EnterPaying`]) or for the value it chooses as it enters
 /// ([`Pending::EnterChoosing`]).
 pub(crate) fn enter_or_choose<L: Layout>(
     s: &mut State<L>,
@@ -185,10 +247,47 @@ pub(crate) fn enter_or_choose<L: Layout>(
     slot: L::Slot,
     pay_life: bool,
 ) -> Result<(), Full> {
-    if t.can(Capability::ChoosesAsEnters) && asks_cost(s, t, sink, slot, pay_life)? {
+    if t.can(Capability::ChoosesAsEnters) {
+        // What it copies comes first, since the other questions are the copied card's (see
+        // CR 616.1c). With no card to copy there is no question.
+        if let Some(d) = replacement::copy_question(s, t, slot, played(s, t, slot))?
+            && d.len() > 1
+        {
+            s.ask(Pending::EnterCopying { slot, pay_life });
+            return Ok(());
+        }
+        return enter_as(s, t, sink, slot, Asked::life(pay_life));
+    }
+    choose_or_enter(s, t, sink, slot, Asked::life(pay_life))
+}
+
+/// Goes on with the land being played once it is known what it enters as a copy of, if
+/// anything: asks for the cost and the value of the card it copies, or its own.
+#[cold]
+#[inline(never)]
+pub(crate) fn enter_as<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    asked: Asked<L>,
+) -> Result<(), Full> {
+    if asks_cost(s, t, sink, slot, asked)? {
         return Ok(());
     }
-    choose_or_enter(s, t, sink, slot, pay_life)
+    choose_or_enter(s, t, sink, slot, asked)
+}
+
+/// The question of [`Pending::EnterCopying`].
+#[cold]
+#[inline(never)]
+pub(crate) fn copying_decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<Decision<L>, Full> {
+    let d = replacement::copy_question(s, t, slot, played(s, t, slot))?;
+    Ok(d.expect("a land that may enter as a copy"))
 }
 
 /// Asks the controller of the land being played for the cost it enters only if they pay
@@ -203,9 +302,10 @@ fn asks_cost<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
-    pay_life: bool,
+    asked: Asked<L>,
 ) -> Result<bool, Full> {
-    let Some((cost, may)) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), None)?
+    let copied = asked.values(s, t, slot)?;
+    let Some((cost, may)) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), copied)?
     else {
         return Ok(false);
     };
@@ -215,8 +315,9 @@ fn asks_cost<L: Layout>(
     }
     s.ask(Pending::EnterPaying {
         slot,
-        pay_life,
+        pay_life: asked.pay_life,
         picked: (!may).then_some(Bitboard::EMPTY),
+        copied: asked.copied,
     });
     Ok(true)
 }
@@ -272,9 +373,15 @@ pub(crate) fn paying_decision<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     picked: Option<Bitboard<L::Slot>>,
+    copied: Option<L::Slot>,
 ) -> Result<Decision<L>, Full> {
     let player = s.turn().active();
-    let (cost, _) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), None)?
+    let copied = Asked {
+        pay_life: false,
+        copied,
+    }
+    .values(s, t, slot)?;
+    let (cost, _) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), copied)?
         .expect("a land that enters only if paid");
     let able = replacement::payable_with(s, t, player, slot, cost).unwrap_or(Bitboard::EMPTY);
     match picked {
@@ -291,12 +398,13 @@ pub(crate) fn answer_paying<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
-    pay_life: bool,
+    asked: Asked<L>,
     picked: Option<Bitboard<L::Slot>>,
     answer: (Option<Opt<L>>, Option<L::Slot>),
 ) -> Result<(), Full> {
     let player = s.turn().active();
-    let (cost, _) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), None)?
+    let copied = asked.values(s, t, slot)?;
+    let (cost, _) = replacement::cost_to_enter(s, t, slot, played(s, t, slot), copied)?
         .expect("a land that enters only if paid");
     let paying = match (picked, answer) {
         (None, (Some(Opt::Yes), _)) => Some(Bitboard::EMPTY),
@@ -312,13 +420,14 @@ pub(crate) fn answer_paying<L: Layout>(
     if !replacement::enough_to_enter::<L>(cost, picked) {
         s.ask(Pending::EnterPaying {
             slot,
-            pay_life,
+            pay_life: asked.pay_life,
             picked: Some(picked),
+            copied: asked.copied,
         });
         return Ok(());
     }
     replacement::pay_to_enter(s, t, sink, slot, player, cost, picked)?;
-    choose_or_enter(s, t, sink, slot, pay_life)
+    choose_or_enter(s, t, sink, slot, asked)
 }
 
 /// Puts the land being played onto the battlefield, or first asks for the value it chooses as
@@ -328,18 +437,21 @@ fn choose_or_enter<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
-    pay_life: bool,
+    asked: Asked<L>,
 ) -> Result<(), Full> {
-    match crate::replacement::chosen_to_enter(s, t, slot, played(s, t, slot))? {
+    let copied = asked.values(s, t, slot)?;
+    match replacement::chosen_to_enter(s, t, slot, played(s, t, slot), copied)? {
         Some(_) => {
             s.ask(Pending::EnterChoosing {
                 slot,
                 page: 0,
-                pay_life,
+                pay_life: asked.pay_life,
+                copied: asked.copied,
             });
             Ok(())
         }
-        None => enter_played(s, t, sink, slot, pay_life),
+        None if asked.copied.is_some() => enter_answered(s, t, sink, slot, None, asked),
+        None => enter_played(s, t, sink, slot, asked.pay_life),
     }
 }
 
@@ -354,8 +466,14 @@ pub(crate) fn choosing_page<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     page: u8,
+    copied: Option<L::Slot>,
 ) -> Result<(Decision<L>, bool), Full> {
-    let chosen = crate::replacement::chosen_to_enter(s, t, slot, played(s, t, slot))?;
+    let copied = Asked {
+        pay_life: false,
+        copied,
+    }
+    .values(s, t, slot)?;
+    let chosen = replacement::chosen_to_enter(s, t, slot, played(s, t, slot), copied)?;
     let chosen = chosen.expect("a land that chooses as it enters");
     let player = s.turn().active();
     let start = usize::from(page) * catalog::PAGE;

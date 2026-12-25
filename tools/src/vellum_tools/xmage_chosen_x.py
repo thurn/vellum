@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json
+from .xmage_java import java_string
 from .xmage_optional import optional_answer
 
 if TYPE_CHECKING:
@@ -49,6 +50,20 @@ def picked_from(exporter: Exporter, step: int) -> int:
     return picks
 
 
+def exile(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
+    """Queues one of Vellum's picks of artifacts with total mana value X, or nothing for the Done
+    that ends them. Vellum ends them itself where no other artifact could be added, so each pick
+    is followed by an end that XMage may not ask for, in place of the one after the pick before.
+    """
+    if card is None:
+        return
+    end = f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
+    if exporter.lines and exporter.lines[-1] == end:
+        exporter.lines.pop()
+    exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+    exporter.emit(end)
+
+
 def answered(
     exporter: Exporter,
     who: str,
@@ -61,7 +76,10 @@ def answered(
     whether that is the whole answer. Vellum asks for "sacrifice one or more artifacts" one pick
     at a time and then for an end, where XMage takes X and that many picks. The X of "exile X
     artifact cards from your graveyard" is Vellum's own question, which it settles unasked where
-    X can only be 0, as XMage does where the graveyard has no such card."""
+    X can only be 0, as XMage does where the graveyard has no such card. XMage asks for no X of
+    "exile one or more other artifacts you control with total mana value X": its cost takes
+    artifacts until it is told to stop, and checks that they come to the target's mana value.
+    """
     pick = cast(Json, action["pick"])
     if (
         action["kind"] == "X"
@@ -70,6 +88,12 @@ def answered(
     ):
         exporter.emit(optional_answer(exporter, who, p, f"X={pick['n']}"))
         return True
+    if pays_with(exporter, source, "Exile", "total_mana_value_x"):
+        if action["kind"] == "X":
+            return True
+        if purpose == "exile-cost":
+            exile(exporter, who, p, cast("str | None", pick.get("card")))
+            return True
     if purpose != "sacrifice" or not pays_with(
         exporter, source, "Sacrifice", "at_least"
     ):

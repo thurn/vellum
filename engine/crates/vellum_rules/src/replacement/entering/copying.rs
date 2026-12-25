@@ -11,7 +11,7 @@ use vellum_kernel::query::Copiable;
 use super::super::{Move, answer};
 use super::{entering_player, entering_values};
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityIx, FaceIx, Rewrite};
+use crate::card::{Ability, AbilityIx, ExceptIx, FaceIx, Rewrite};
 use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate;
@@ -39,12 +39,14 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
     }
     let mut taken = None;
     let mut listing = proposal.slot;
-    if let Some((copy, x, copied)) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)? {
-        listing = copied;
-        if !vellum_kernel::Number::is_zero(x) {
-            proposal.entry.x = x;
+    if let Some(chosen) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)? {
+        listing = chosen.copied;
+        if !vellum_kernel::Number::is_zero(chosen.x) {
+            proposal.entry.x = chosen.x;
         }
-        taken = Some(copy);
+        // "Enter tapped as a copy": tapped only if it copies something.
+        proposal.entry.tapped |= chosen.tapped;
+        taken = Some(chosen.values);
     }
     let Some(form) = form_to_enter(s, t, sink, proposal, taken, listing)? else {
         return Ok(taken);
@@ -181,10 +183,6 @@ fn shown_with_forms<L: Layout>(
 /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face the permanent enters with (see CR 614.12)"
-)]
 fn copy_to_enter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -192,74 +190,10 @@ fn copy_to_enter<L: Layout>(
     slot: L::Slot,
     entry: Entry<L>,
 ) -> Result<Option<ChosenCopy<L>>, Full> {
-    let values = entering_values(s, t, slot, entry, None);
-    let face = values.face(t);
-    let Some((n, ability, of, zone, except, when_you_do, duration)) = (0u8..)
-        .zip(face.abilities)
-        .find_map(|(n, a)| match a.replacement()?.rewrite {
-            Rewrite::EnterAsCopy {
-                of,
-                zone,
-                except,
-                when_you_do,
-                duration,
-            } => Some((n, a, of, zone, except, when_you_do, duration)),
-            Rewrite::None
-            | Rewrite::ToZone(_)
-            | Rewrite::ToZoneWithCounter(..)
-            | Rewrite::ExileLinked
-            | Rewrite::EntersTapped
-            | Rewrite::EntersUntapped
-            | Rewrite::PlusToken(_)
-            | Rewrite::WinFlips
-            | Rewrite::EntersPrepared
-            | Rewrite::BecomesDay
-            | Rewrite::Sunburst
-            | Rewrite::ForEach { .. }
-            | Rewrite::Tribute(_)
-            | Rewrite::LookAtHand(_)
-            | Rewrite::MayAddCounter { .. }
-            | Rewrite::EntersTappedUnlessFewLands(_)
-            | Rewrite::EntersTappedUnlessYouControl(..)
-            | Rewrite::EntersTappedUnlessPayLife(_)
-            | Rewrite::EntersWithCounters(..)
-            | Rewrite::Instead
-            | Rewrite::Also
-            | Rewrite::Dredge(_)
-            | Rewrite::Choose(..)
-            | Rewrite::MaySkipTurnToUntap
-            | Rewrite::Multiply(_)
-            | Rewrite::MayCreateCopiesOf(_)
-            | Rewrite::Madness
-            | Rewrite::RevealAndShuffleIntoLibrary
-            | Rewrite::DealtTo(_)
-            | Rewrite::PreventAll
-            | Rewrite::PreventAndAddCounters(_)
-            | Rewrite::PreventAndMill(_)
-            | Rewrite::EntersUnless { .. }
-            | Rewrite::PlusAmount(_)
-            | Rewrite::EntersAsForm(_)
-            | Rewrite::AtLeast(_)
-            | Rewrite::Plus(_) => None,
-        })
-    else {
+    let Some(offer) = Offer::of(s, t, slot, entry)? else {
         return Ok(None);
     };
-    if layers::lost_entering(s, t, slot, entry, face, None)?.contains(AbilityIx::new(n)) {
-        return Ok(None);
-    }
-    let player = entering_player(s, slot, entry.controller);
-    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-    options.push(Opt::Done)?;
-    let eligible = copyable(s, t, slot, entry, player, (of, zone));
-    Candidates::<L>::extend_options(&mut options, eligible, |out, p| out.push(Opt::Object(p)))?;
-    let d = Decision::options(
-        player,
-        DecisionKind::ChooseUpTo,
-        options,
-        Prompt::new(Purpose::EnterAsCopy).most(1),
-    )
-    .about(Bitboard::single(slot));
+    let d = offer.decision(s, t, slot, entry)?;
     let choice = answer(s, sink, &d).inspect_err(|_| {
         if s.profile().stops == Stops::Forced {
             sink.asking.mark_enter_as_copy();
@@ -268,31 +202,164 @@ fn copy_to_enter<L: Layout>(
     let Some(Opt::Object(copied)) = d.candidates.option(choice) else {
         return Ok(None);
     };
-    crate::coverage::hit(ability);
-    let mut copy = s
-        .copiable(copied)
-        .recorded(t)
-        .with_flipped_status(t, false)
-        .as_entering(t);
-    let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
-    let (card, face) = values.record(t);
-    if let Some(except) = except {
-        copy = copy.with_addition(Addition::new(card, face, except))?;
-    }
+    crate::coverage::hit(offer.ability);
+    let (values, x) = offer.values_of(s, t, copied)?;
     // A choice made again, as when the move paused to ask, takes the earlier one's place.
     sink.linked.retain(|linked| linked.copier != slot);
-    if let Some(ability) = when_you_do {
+    if let Some(ability) = offer.when_you_do {
+        let (card, face) = offer.own.record(t);
         sink.linked.push(LinkedCopy {
             copier: slot,
             card,
             face,
             ability,
-            controller: player,
+            controller: d.player,
             copied: s.object_ref(copied),
         });
     }
-    let taken = (copy, crate::continuous::lasting(duration, player));
-    Ok(Some((taken, x, copied)))
+    Ok(Some(ChosenCopy {
+        values: (values, crate::continuous::lasting(offer.duration, d.player)),
+        x,
+        copied,
+        tapped: offer.tapped,
+    }))
+}
+
+/// The question a land being played asks before it enters, whether to enter as a copy and of
+/// what ([`Pending::EnterCopying`](crate::state::Pending::EnterCopying)): the one its entering
+/// asks again ([`copy_to_enter`]). `None` when the land has no such replacement, or would not
+/// have it on the battlefield.
+#[cold]
+#[inline(never)]
+pub(crate) fn copy_question<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+) -> Result<Option<Decision<L>>, Full> {
+    (Offer::of(s, t, slot, entry)?)
+        .map(|offer| offer.decision(s, t, slot, entry))
+        .transpose()
+}
+
+/// The copiable values the land in `slot` enters with once its controller chose to have it
+/// enter as a copy of the object in `copied` ([`copy_question`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn values_copied<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: L::Slot,
+) -> Result<Option<Copiable<L>>, Full> {
+    let Some(offer) = Offer::of(s, t, slot, entry)? else {
+        return Ok(None);
+    };
+    Ok(Some(offer.values_of(s, t, copied)?.0))
+}
+
+/// The replacement that may have an object enter as a copy ([`Rewrite::EnterAsCopy`]), with
+/// the values it enters with otherwise.
+struct Offer<L: Layout> {
+    own: Copiable<L>,
+    ability: &'static Ability,
+    of: &'static Filter,
+    zone: Zone,
+    tapped: bool,
+    except: Option<ExceptIx>,
+    when_you_do: Option<AbilityIx>,
+    duration: vellum_card::Duration,
+}
+
+impl<L: Layout> Offer<L> {
+    /// The replacement of the object in `slot`, entering as `entry` says, if it has one and
+    /// would have it on the battlefield ([`layers::lost_entering`]).
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face the permanent enters with (see CR 614.12)"
+    )]
+    fn of(
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        entry: Entry<L>,
+    ) -> Result<Option<Offer<L>>, Full> {
+        let own = entering_values(s, t, slot, entry, None);
+        let face = own.face(t);
+        let found = (0u8..).zip(face.abilities).find_map(|(n, ability)| {
+            let Rewrite::EnterAsCopy {
+                of,
+                zone,
+                tapped,
+                except,
+                when_you_do,
+                duration,
+            } = ability.replacement()?.rewrite
+            else {
+                return None;
+            };
+            let offer = Offer {
+                own,
+                ability,
+                of,
+                zone,
+                tapped,
+                except,
+                when_you_do,
+                duration,
+            };
+            Some((AbilityIx::new(n), offer))
+        });
+        let Some((n, offer)) = found else {
+            return Ok(None);
+        };
+        let lost = layers::lost_entering(s, t, slot, entry, face, None)?;
+        Ok((!lost.contains(n)).then_some(offer))
+    }
+
+    /// Asks the prospective controller which object to copy, if any.
+    fn decision(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        entry: Entry<L>,
+    ) -> Result<Decision<L>, Full> {
+        let player = entering_player(s, slot, entry.controller);
+        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+        options.push(Opt::Done)?;
+        let eligible = copyable(s, t, slot, entry, player, (self.of, self.zone));
+        Candidates::<L>::extend_options(&mut options, eligible, |out, p| out.push(Opt::Object(p)))?;
+        Ok(Decision::options(
+            player,
+            DecisionKind::ChooseUpTo,
+            options,
+            Prompt::new(Purpose::EnterAsCopy).most(1),
+        )
+        .about(Bitboard::single(slot)))
+    }
+
+    /// The values of a copy of the object in `copied` with the replacement's exception, and the
+    /// X an X/X token's copy takes with them.
+    fn values_of(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        copied: L::Slot,
+    ) -> Result<(Copiable<L>, L::Count), Full> {
+        let mut copy = s
+            .copiable(copied)
+            .recorded(t)
+            .with_flipped_status(t, false)
+            .as_entering(t);
+        let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
+        if let Some(except) = self.except {
+            let (card, face) = self.own.record(t);
+            copy = copy.with_addition(Addition::new(card, face, except))?;
+        }
+        Ok((copy, x))
+    }
 }
 
 /// The objects of `zone`, the battlefield or every graveyard, that the filter `of` lets the
@@ -324,9 +391,17 @@ fn copyable<L: Layout>(
     })
 }
 
-/// The copiable values a permanent chose to enter as a copy of and how long it has them, the X it
-/// takes with them, and the object it copies ([`copy_to_enter`]).
-type ChosenCopy<L> = (Taken<L>, <L as Layout>::Count, <L as Layout>::Slot);
+/// What a permanent chose to enter as a copy of ([`copy_to_enter`]).
+struct ChosenCopy<L: Layout> {
+    /// The copiable values it enters with, and how long it has them.
+    values: Taken<L>,
+    /// The X it takes with them.
+    x: L::Count,
+    /// The object it copies.
+    copied: L::Slot,
+    /// Whether the copy enters tapped, as "enter tapped as a copy" says.
+    tapped: bool,
+}
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])
 /// before the permanent enters (CR 614.12): `Amount::ManaSpent(Objects::This)` reads the mana

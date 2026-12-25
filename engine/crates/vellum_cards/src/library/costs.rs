@@ -14,6 +14,7 @@ mod cost_slots;
 mod evidence_kinds;
 mod evidence_rules;
 mod evidence_strive;
+mod exact_total;
 mod less_for_each;
 mod mana_spent;
 mod taken;
@@ -25,6 +26,7 @@ pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
 pub use evidence_kinds::{EXAMINED, INCINERATED, MONITORED, REDUCED, RISEN, WARD};
 pub use evidence_rules::{EXILED_WITH, FOR_MANA, INSTEAD, NAMED, OF_TARGETS};
 pub use evidence_strive::{EVIDENCE, STRIVE};
+pub use exact_total::EXILE_TOTAL_X;
 pub use mana_spent::{
     ABILITY_MANA, EXILE_GRANTER, RANDOM_DISCARD, SPENT_ON_COUNTERED, SPENT_TARGET, TAP_X,
 };
@@ -668,6 +670,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::RUINOUS_WATERBENDING, OPTIONAL),
     (names::SECLUDED_STARFORGE, TAP_X),
     (names::WINTER_CURSED_RIDER, EXILE_X),
+    (exact_total::FOUNDRY, EXILE_TOTAL_X),
     (names::BASRI_TOMORROWS_CHAMPION, EXERT_COST),
     (names::HELLISH_SIDESWIPE, SACRIFICED_KIND),
     (names::RADIANT_LOTUS, SACRIFICE_ANY_NUMBER),

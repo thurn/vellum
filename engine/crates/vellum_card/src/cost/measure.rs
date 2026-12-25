@@ -1,7 +1,8 @@
-//! [`Measure`]: how many objects pay a cost part.
+//! How many objects pay a cost part, and the parts measured by the X announced for an ability.
 
 #[cfg(doc)]
-use super::{CostPart, GrantedKeyword};
+use super::GrantedKeyword;
+use super::{Chosen, CostAction, CostPart, Filter, Zone};
 #[cfg(doc)]
 use crate::effect::Objects;
 
@@ -77,4 +78,30 @@ pub enum Measure {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     TargetsManaValue,
+    /// One or more whose total mana value is exactly the X announced for the ability: "Exile one
+    /// or more other artifacts you control with total mana value X". X is announced before the
+    /// targets and the objects are chosen ([CR 601.2b]): "If the spell has a variable cost that
+    /// will be paid as it's being cast (such as an {X} in its mana cost; see rule 107.3), the
+    /// player announces the value of that variable." It may be 0 and still takes an object, one
+    /// with mana value 0. Fabrication Foundry.
+    ///
+    /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
+    TotalManaValueX,
+}
+
+impl CostPart {
+    /// "Exile one or more other [filter] with total mana value X"
+    /// ([`Measure::TotalManaValueX`]), permanents of the player paying, never the one the cost
+    /// is on.
+    pub const fn exile_other_with_total_mana_value_x(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Exile,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: true,
+                measure: Measure::TotalManaValueX,
+            },
+        )
+    }
 }

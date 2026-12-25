@@ -662,8 +662,18 @@ fn an_ability_has_one_part_of_exactly_x_objects() {
         CostPart::exile(1, Zone::Graveyard, Filter::Any),
     ];
     static ALONE: &[CostPart] = &[CostPart::TAP, CostPart::exile_x_from_graveyard(CREATURE)];
+    static TOTAL: &[CostPart] = &[
+        CostPart::TAP,
+        CostPart::exile_other_with_total_mana_value_x(CREATURE),
+    ];
+    static TOTAL_AND_X: &[CostPart] = &[
+        CostPart::exile_other_with_total_mana_value_x(CREATURE),
+        CostPart::exile_x_from_graveyard(CREATURE),
+    ];
     let of = |parts| ability(&activated(Cost::of_parts(parts)));
     assert_eq!(of(TWO_XS), Err(Unpayable::Part(TWO_XS[1])));
     assert_eq!(of(SHARED), Err(Unpayable::Part(SHARED[1])));
     assert_eq!(of(ALONE), Ok(()));
+    assert_eq!(of(TOTAL), Ok(()));
+    assert_eq!(of(TOTAL_AND_X), Err(Unpayable::Part(TOTAL_AND_X[1])));
 }

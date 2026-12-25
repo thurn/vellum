@@ -191,6 +191,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             candidates_through(s, t, player, itself, action, chosen, words),
             super::Total::ManaValue(n),
         ),
+        // Whichever X they come to: one object is enough for some X ([`super::exact_total`]).
+        Measure::TotalManaValueX => {
+            !candidates_through(s, t, player, itself, action, chosen, words).is_empty()
+        }
         // Up to some number is paid with none, as harmonize's tap, and X may be 0. Evidence of a
         // spell's targets is 0 until they are chosen, and then read as evidence X.
         Measure::ExactlyX
@@ -225,7 +229,8 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             Measure::Count(_)
             | Measure::ExactlyX
             | Measure::CardTypes(_)
-            | Measure::TotalManaValue(_),
+            | Measure::TotalManaValue(_)
+            | Measure::TotalManaValueX,
         ) => Purpose::ExileCost,
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
         (CostAction::Sacrifice, Measure::Count(_) | Measure::AtLeast(_)) => Purpose::Sacrifice,

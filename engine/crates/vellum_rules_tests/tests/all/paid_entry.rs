@@ -96,7 +96,21 @@ static DUPLICATE: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DUAL, &DIAMOND, &VALE, &REANIMATE, &DUPLICATE]);
+/// "You may have this land enter tapped as a copy of any land card in a graveyard."
+static MIMIC: CardDef = vellum_card::card(
+    "Test Mimic",
+    &[Face {
+        types: Types::LAND,
+        abilities: &[Ability::replacing(
+            &Replacement::enter_tapped_as_copy_of_card(&LANDS, None),
+        )],
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &DUAL, &DIAMOND, &VALE, &REANIMATE, &DUPLICATE, &MIMIC,
+]);
 const DECK: &Decklist = &[
     (28, "Test Land"),
     (2, "Test Dual"),
@@ -104,6 +118,7 @@ const DECK: &Decklist = &[
     (2, "Test Vale"),
     (2, "Test Artifact Return"),
     (2, "Test Artifact Copy"),
+    (1, "Test Mimic"),
 ];
 
 fn game() -> Game {
@@ -278,4 +293,47 @@ fn a_played_land_that_cannot_be_paid_for_goes_to_the_graveyard() {
         index_of(&d, Opt::PlayLand(next)).is_none(),
         "the land play is used"
     );
+}
+
+/// A land played as a copy of the land in a graveyard asks what the copied land asks: the two
+/// lands to sacrifice, which join it in the graveyard before the copy enters. It enters as the
+/// copy all the same, tapped, and the copied trigger sees it (see CR 707.5).
+#[test]
+fn a_land_played_as_a_copy_pays_for_the_copied_land() {
+    let mut g = game();
+    let mimic = g.give(g.me, MIMIC.name, Zone::Hand);
+    let vale = g.give(g.me, VALE.name, Zone::Graveyard);
+    let lands = [
+        g.give(g.me, LAND.name, Zone::Battlefield),
+        g.give(g.me, DUAL.name, Zone::Battlefield),
+    ];
+    g.pick(Opt::PlayLand(mimic));
+    assert!(matches!(g.s.pending(), Pending::EnterCopying { .. }));
+    assert_eq!(g.current().prompt.purpose, Purpose::EnterAsCopy);
+    g.pick(Opt::Object(vale));
+    assert!(matches!(
+        g.s.pending(),
+        Pending::EnterPaying { copied: Some(copied), .. } if *copied == vale
+    ));
+    g.pick_object(lands[1]);
+    for land in lands {
+        assert_eq!(g.s.object(land).zone(), Zone::Graveyard, "sacrificed");
+    }
+    assert_eq!(g.s.object(mimic).zone(), Zone::Battlefield);
+    assert_eq!(g.s.copiable(mimic).names(&g.t)[0], Some(VALE.name));
+    assert!(g.s.object(mimic).is_tapped());
+    assert_eq!(g.s.stack().len(), 1, "the copied enters trigger");
+}
+
+/// Declined, the land enters as itself and untapped, with no cost to pay.
+#[test]
+fn a_land_that_copies_nothing_asks_nothing_more() {
+    let mut g = game();
+    let mimic = g.give(g.me, MIMIC.name, Zone::Hand);
+    g.give(g.me, VALE.name, Zone::Graveyard);
+    g.pick(Opt::PlayLand(mimic));
+    g.pick(Opt::Done);
+    assert_eq!(g.s.object(mimic).zone(), Zone::Battlefield);
+    assert!(!g.s.object(mimic).is_tapped());
+    assert!(g.s.stack().is_empty());
 }

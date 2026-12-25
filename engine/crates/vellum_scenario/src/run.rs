@@ -427,7 +427,12 @@ impl<L: Layout> Runner<L> {
             if let Some(comparison) = &mut self.comparison {
                 comparison.check_next(&self.s, &step)?;
             }
-            self.enter_as_copy = self.x.events.asking.take_enter_as_copy();
+            // A land being played asks what to copy before it enters, as a question of its own.
+            self.enter_as_copy = self.x.events.asking.take_enter_as_copy()
+                || matches!(
+                    self.s.pending(),
+                    vellum_engine::state::Pending::EnterCopying { .. }
+                );
             if CHECKS_ENGINE.get() {
                 check_references(&self.s, &self.t)?;
             }
