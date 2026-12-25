@@ -65,7 +65,7 @@ mod targets_filter;
 mod trigger;
 use everywhere::admits_everywhere;
 pub use malformed::Malformed;
-use movement::{Moved, moved_by};
+use movement::{Moved, Those, moved_by};
 use rooms::check_rooms;
 
 type Checked = Result<(), Malformed>;
@@ -193,6 +193,7 @@ const fn check_abilities(
                 Source::None
             },
             moved: Moved::NONE,
+            those: Those::Other,
         };
         if let Err(malformed) = both(
             both(scope.ability(), coin_flips::ability(&abilities[i])),
@@ -347,6 +348,8 @@ struct Scope<'a> {
     source: Source,
     /// What the instructions before this one may have moved.
     moved: Moved,
+    /// What the instruction before did to [`crate::Objects::Those`].
+    those: Those,
 }
 
 impl Scope<'_> {

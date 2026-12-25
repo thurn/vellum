@@ -5,7 +5,7 @@ mod filters;
 
 use super::{
     Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,
-    Modification, Moved, Objects, Scope, SpecIx, TargetKind, Zone, admits_everywhere, both,
+    Modification, Moved, Objects, Scope, SpecIx, TargetKind, Those, Zone, admits_everywhere, both,
     flanking, moved_by, trigger, valid_rule,
 };
 use crate::{Players, StatValue};
@@ -230,7 +230,13 @@ impl Scope<'_> {
         let mut i = 0;
         while i < effects.len() {
             match scope.effect(&effects[i]) {
-                Ok(moved) => scope = Scope { moved, ..scope },
+                Ok(moved) => {
+                    scope = Scope {
+                        moved,
+                        those: Those::after(&effects[i]),
+                        ..scope
+                    }
+                }
                 Err(malformed) => return Err(malformed),
             }
             i += 1;

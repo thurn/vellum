@@ -303,6 +303,11 @@ pub enum Malformed {
     /// of a target, the ability's source, what that is attached to or what it triggered on,
     /// once moved, and the controller, the owner or a number of any of those but a target.
     LastKnown,
+    /// The power, toughness or counters of [`Objects::Those`] right after an instruction that
+    /// sacrificed them. They are then cards in a graveyard, which have none of what the
+    /// permanents had. [`Objects::Sacrificed`] keeps the numbers from before the sacrifice
+    /// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
+    ReadsSacrificed,
     /// An effect on [`Objects::Everywhere`] cannot change a characteristic the kernel
     /// does not compute outside the battlefield. It can change types, colors or keywords,
     /// or grant escape or retrace in a graveyard.

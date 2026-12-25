@@ -18,9 +18,10 @@ pub(crate) mod party;
 mod players;
 mod registers;
 pub(crate) use registers::Registers;
+mod sacrificed;
+pub(crate) use sacrificed::Sacrificed;
 
 use vellum_card::{CastingKind, Objects, Players, SpecIx, Words};
-use vellum_kernel::Number as _;
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Current;
@@ -76,28 +77,6 @@ impl<L: Layout> Known<L> {
             (Some(name), _) => [Some(name), None],
             (None, Some(copiable)) => copiable.names(t),
             (None, None) => [None, None],
-        }
-    }
-}
-
-/// What the last instruction to sacrifice anything sacrificed ([`Objects::Sacrificed`]): the
-/// objects it became, and the totals of its numbers as it last was on the battlefield (see
-/// CR 608.2h).
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Sacrificed<L: Layout> {
-    pub(crate) objects: Bitboard<L::Slot>,
-    pub(crate) power: i64,
-    pub(crate) toughness: i64,
-    pub(crate) mana_value: i64,
-}
-
-impl<L: Layout> Default for Sacrificed<L> {
-    fn default() -> Self {
-        Sacrificed {
-            objects: Bitboard::EMPTY,
-            power: 0,
-            toughness: 0,
-            mana_value: 0,
         }
     }
 }
@@ -434,7 +413,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             .map_or(Bitboard::EMPTY, Bitboard::single),
             Objects::Those => self.registers.outcome.objects,
-            Objects::Sacrificed => self.registers.sacrificed.objects,
+            Objects::Sacrificed => self.sacrificed_objects(),
             Objects::CounteredSources => self
                 .registers
                 .countered_sources
@@ -628,25 +607,6 @@ impl<L: Layout> Scene<'_, L> {
             mana_spent: self.kept_mana_spent(slot),
             counters: self.s.counters(slot).held(),
             x: self.s.x_of(slot),
-        }
-    }
-
-    /// The permanents in `slots`, about to be sacrificed, as [`Objects::Sacrificed`] reads them
-    /// afterward (see CR 608.2h).
-    pub(crate) fn sacrificing(&self, slots: Bitboard<L::Slot>) -> Sacrificed<L> {
-        let total = |of: &dyn Fn(L::Slot) -> i64| {
-            slots.fold(0i64, |sum, slot| {
-                let copies = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
-                sum.saturating_add(of(slot).saturating_mul(copies))
-            })
-        };
-        Sacrificed {
-            objects: slots,
-            power: total(&|slot| self.s.power(self.t, slot).to_i64()),
-            toughness: total(&|slot| self.s.toughness(self.t, slot).to_i64()),
-            mana_value: total(&|slot| {
-                i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX)
-            }),
         }
     }
 

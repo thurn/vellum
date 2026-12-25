@@ -731,7 +731,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
 
     /// Keeps what an instruction sacrificed for the rest of the effect.
     pub(crate) fn keep_sacrificed(&mut self, sacrificed: Sacrificed<L>) {
-        self.registers.sacrificed = sacrificed;
+        self.registers.sacrificed = Some(Box::new(sacrificed));
     }
 
     /// Keeps the permanents whose abilities an instruction countered

@@ -4,7 +4,7 @@ use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::target::TargetKind;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 
-use super::{Checked, Malformed, Scope, both};
+use super::{Checked, Malformed, Scope, Those, both};
 
 impl Scope<'_> {
     pub(super) const fn players(self, players: &Players) -> Checked {
@@ -264,6 +264,15 @@ impl Scope<'_> {
                 }) => Ok(()),
                 _ => Err(Malformed::CastBefore),
             },
+            // `Those` is by now a card in a graveyard, with no counters and its printed power.
+            Amount::Power(Objects::Those)
+            | Amount::Toughness(Objects::Those)
+            | Amount::Counters(Objects::Those, _)
+            | Amount::AllCounters(Objects::Those)
+                if matches!(self.those, Those::Sacrificed) =>
+            {
+                Err(Malformed::ReadsSacrificed)
+            }
             Amount::Count(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)

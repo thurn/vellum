@@ -165,7 +165,10 @@ impl Malformed {
                 "`Duration::EndOfTheirNextTurn` is only for `Effect::PermitCast` to one player, who is \"they\": say `Duration::EndOfYourNextTurn` where the ability's controller is meant"
             }
             Malformed::LastKnown => {
-                "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target or `Objects::Those`, whose controller and numbers are kept"
+                "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target, whose numbers are kept, or of `Objects::Those`, whose controller is kept, or read a number of what was sacrificed of `Objects::Sacrificed`"
+            }
+            Malformed::ReadsSacrificed => {
+                "the power, toughness or counters of what the instruction before sacrificed are those of `Objects::Sacrificed`, not of `those()`, which are cards in a graveyard by now"
             }
             Malformed::StaleFlip => {
                 "\"If you win the flip\" and \"if you lose the flip\" read the outcome of the instruction before, so ask right after `flip_coin`, and write both results as one `if_else(if_you_win_the_flip(), &won, &lost)`"

@@ -82,6 +82,7 @@ impl Ctx {
             }
             .to_owned(),
             Objects::LastOfThose => "that card".to_owned(),
+            Objects::Sacrificed if self.sacrificed_this => self.objects_named(Objects::This),
             Objects::Sacrificed => self.sacrificed_noun(),
             Objects::DestroyedBySpell => "the cards put into a graveyard this way".to_owned(),
             Objects::CounteredSources => "that permanent".to_owned(),

@@ -45,8 +45,8 @@ pub fn sacrifice_all<L: Layout>(
 }
 
 /// Sacrifices what an instruction chose, and keeps what the rest of the effect may still ask
-/// of it ([`Objects::Sacrificed`], see CR 608.2h): its power, toughness and mana value as it was
-/// on the battlefield. The outcome is the permanents that left the battlefield.
+/// of it ([`Objects::Sacrificed`], see CR 608.2h): its power, toughness, mana value and
+/// counters as it was on the battlefield. The outcome is the permanents that left the battlefield.
 fn carry_out<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,

@@ -16,6 +16,7 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         granted: false,
         source: Source::of_ability(has_source),
         moved: Moved::NONE,
+        those: super::Those::Other,
     };
     let as_it_is_cast = [face.cast_condition, face.flash_if];
     let mut i = 0;

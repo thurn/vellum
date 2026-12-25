@@ -3,8 +3,9 @@
 
 use super::{one_face, render};
 use crate::prelude::{
-    Ability, CardDef, Effect, Face, Filter, Players, TargetSpec, Types, defending_player, discard,
-    draw, gain_life, lose_life, sacrifice_chosen, sequence, target_player, when_enters,
+    Ability, Amount, CardDef, Condition, CounterKind, Effect, Face, Filter, Objects, Players,
+    TargetSpec, Types, defending_player, discard, draw, exile, gain_life, if_then, lose_life, may,
+    sacrifice, sacrifice_chosen, sequence, target_player, this, top_of_library_amount, when_enters,
     whenever_attacks, you,
 };
 
@@ -251,5 +252,25 @@ fn the_players_who_cant_sacrifice_are_among_those_the_sacrifice_names() {
         "Each opponent sacrifices a creature of their choice. Each opponent who can't discards a \
          card.\nEach player sacrifices a creature of their choice. Each player who can't discards \
          a card."
+    );
+}
+
+/// Rotisserie Elemental counts the counters it had, and names itself, not "the sacrificed
+/// permanent".
+#[test]
+fn a_sacrificed_source_is_named_as_itself() {
+    use crate::render::render_ability;
+    static COUNTERS: Amount = Amount::Counters(Objects::Sacrificed, CounterKind::Skewer);
+    static EFFECT: Effect = sequence(&[
+        may(you(), &sacrifice(this())),
+        if_then(
+            Condition::Did,
+            &exile(top_of_library_amount(&Players::You, &COUNTERS)),
+        ),
+    ]);
+    assert_eq!(
+        render_ability(&when_enters(&EFFECT)),
+        "When this permanent enters, you may sacrifice it. If you do, exile the top X cards of \
+         your library, where X is the number of skewer counters on this permanent."
     );
 }

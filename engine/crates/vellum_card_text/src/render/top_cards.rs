@@ -131,6 +131,7 @@ impl Ctx {
         // A counted number is said after the library, as X.
         if let Amount::Count(_)
         | Amount::Times(2, &Amount::Count(_))
+        | Amount::Counters(..)
         | Amount::ManaValue(Objects::All { .. }) = count
         {
             let whose = self.possessive(player);

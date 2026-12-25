@@ -2000,5 +2000,12 @@
     "scenario": "Goldberry returned to hand has no counters left to move",
     "cr": "CR 122.5 (https://yawgatog.com/resources/magic-rules/#R1225): \"If an effect says to 'move' a counter, it means to remove that counter from the object it's currently on and put it onto a second object. If either of these actions isn't possible, it's not possible to move a counter, and no counter is removed from or put onto anything. This may occur if the first and second objects are the same object; if the first object doesn't have the appropriate kind of counter on it; if the second object can't have counters put onto it; or if either object is no longer in the correct zone.\"",
     "reason": "Forge reads the counters of the Goldberry that has left from its last known information, puts as many on the target and draws a card, though the first object is no longer in the correct zone and no counter can move."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restless Cottage",
+    "scenario": "generated 43: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "Restless Cottage says it is still a land, so a creature type it already had stays beside Horror. XMage replaces it with Horror."
   }
 ]
