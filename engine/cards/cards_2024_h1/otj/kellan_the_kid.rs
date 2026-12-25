@@ -60,18 +60,18 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const KELLAN: &str = Card::KellanTheKid;
-    const GIANT: &str = Card::BonecrusherGiant;
+    const PAIR: &str = Card::CuriousPair;
     const ANALYSIS: &str = Card::DeepAnalysis;
 
     /// Deep Analysis cast for its flashback is a spell of mana value 4 from outside the hand. Of
-    /// Bonecrusher Giant's two faces only the creature is a permanent spell, so the offer is to
-    /// decline or to cast that: Stomp, an instant, is not in it.
+    /// Curious Pair's two faces only the creature is a permanent spell, so the offer is to
+    /// decline or to cast that: Treats to Share, a sorcery, is not in it.
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "a permanent card's instant face is not offered as a permanent spell",
+        "a permanent card's sorcery face is not offered as a permanent spell",
     )
-    .interaction(&[GIANT, ANALYSIS])
+    .interaction(&[PAIR, ANALYSIS])
     .battlefield(P0, &[KELLAN, Card::Island, Card::Island])
-    .hand(P0, &[GIANT])
+    .hand(P0, &[PAIR])
     .graveyard(P0, &[ANALYSIS])
     .actions(&[
         Action::Cast {
@@ -83,15 +83,8 @@ pub mod scenarios {
         ME.targets_player(ME),
         Resolve,
         ME.deciding(DecisionKind::CastOffer, 2),
-        ME.answers(
-            DecisionKind::CastOffer,
-            Pick::Cast {
-                card: GIANT,
-                face: FaceIx::FRONT,
-                costs: Castings::NONE,
-            },
-        ),
+        ME.chooses(DecisionKind::CastOffer, PAIR),
         Resolve,
-        ME.controls(GIANT, 1),
+        ME.controls(PAIR, 1),
     ])];
 }
