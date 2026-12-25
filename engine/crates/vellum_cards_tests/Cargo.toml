@@ -1,0 +1,53 @@
+[package]
+name = "vellum_cards_tests"
+version = "0.1.0"
+description = "Unit tests for vellum_cards, compiled at opt-level 0 while vellum_cards keeps opt-level 1"
+edition.workspace = true
+license.workspace = true
+publish = false
+autotests = false
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+bench = false
+doctest = false
+
+[features]
+default = ["scenarios"]
+scenarios = []
+
+# Compile the private unit tests from the same crate root as Cargo's default library
+# test target. They can still reach private items without exposing a testing API, and
+# `src/lib.rs` links the optimized `vellum_cards` library for the card registry under cfg(test).
+[[test]]
+name = "cards_unit"
+path = "../vellum_cards/src/lib.rs"
+
+[dev-dependencies]
+vellum_card = { path = "../vellum_card" }
+vellum_card_text = { path = "../vellum_card_text" }
+vellum_card_names = { path = "../vellum_card_names" }
+vellum_card_shared = { path = "../vellum_card_shared" }
+vellum_engine = { path = "../vellum_engine" }
+vellum_kernel = { path = "../vellum_kernel" }
+vellum_card_mutants = { path = "../vellum_card_mutants" }
+serde_json = "1"
+sha2 = "0.11.1"
+vellum_scenario = { path = "../vellum_scenario" }
+vellum_scenario_types = { path = "../vellum_scenario_types" }
+vellum_scenario_facts = { path = "../vellum_scenario_facts" }
+# Links the already-compiled `vellum_cards` library for `CARDS`, `SHORTCUTS`, and `scenarios`.
+vellum_cards = { path = "../vellum_cards", features = ["scenarios"] }
+# Set crates referenced directly by `derive/witness`, `library/tokens`, and `tests/facts`.
+cards_2003 = { path = "../../cards/cards_2003", features = ["scenarios"] }
+cards_2013 = { path = "../../cards/cards_2013", features = ["scenarios"] }
+cards_2023_h1 = { path = "../../cards/cards_2023_h1", features = ["scenarios"] }
+cards_2025_h1 = { path = "../../cards/cards_2025_h1", features = ["scenarios"] }
+# Opens repository files and records each read, so Ignite reruns the tests when one changes.
+vellum_test_files = { path = "../vellum_test_files" }
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

@@ -11,7 +11,7 @@ use vellum_card::{
 use vellum_engine::CardTable;
 
 use super::super::{Seen, killed_as, mutants, result};
-use crate::{CARDS, derive};
+use crate::CARDS;
 
 const CREATURE: Filter = Filter::Types(Types::CREATURE);
 const YOURS: Filter = Filter::Whose(&Players::You);
@@ -168,7 +168,7 @@ pub(super) fn assert_told_apart(fixtures: &'static [&'static CardDef]) {
     let cards: &'static CardTable = Box::leak(Box::new(CardTable::overriding(&CARDS, fixtures)));
     let mut wrong = Vec::new();
     for &def in fixtures {
-        let generated = derive::for_card_with(cards, def);
+        let generated = vellum_cards::derive::for_card_with(cards, def);
         wrong.extend((generated.failures.iter()).map(|f| format!("{}: {f}", def.name)));
         let mut baseline = Vec::new();
         for scenario in &generated.scenarios {

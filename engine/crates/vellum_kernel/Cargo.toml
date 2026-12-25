@@ -6,6 +6,11 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+[lib]
+# `vellum_kernel_tests` builds `src/lib.rs` as its `kernel_unit` test target at opt-level 0.
+test = false
+bench = false
+
 [lints]
 workspace = true
 

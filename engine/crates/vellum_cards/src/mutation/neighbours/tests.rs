@@ -54,7 +54,7 @@ fn detected_change(name: &str, at: &str, index: usize, changed: impl Fn(&Effect)
         .unwrap_or_else(|| panic!("{name}: no valid change at {at}"));
     let table = cards_with_mutant(mutant.def);
     assert!(
-        crate::derive::of_card(def).iter().any(|scenario| {
+        vellum_cards::derive::of_card(def).iter().any(|scenario| {
             let original = result(&CARDS, scenario).expect("the original play succeeds");
             result(table, scenario).is_ok_and(|other| other.snapshot != original.snapshot)
         }),

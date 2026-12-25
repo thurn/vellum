@@ -8,7 +8,8 @@ use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, Pick, Scenario};
 
 use super::{Seen, expected, killed, killed_as, mutants, neighbours::Kind};
-use crate::{CARDS, derive, tests::fixtures};
+use crate::{CARDS, tests::fixtures};
+use vellum_cards::derive;
 
 mod boundaries;
 mod combat_bans;

@@ -13,7 +13,8 @@ use vellum_engine::{CardTable, DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve};
 
-use crate::{CARDS, derive, names, props};
+use crate::{CARDS, names, props};
+use vellum_cards::derive;
 
 const ARTIFACT: Filter = Filter::Types(Types::ARTIFACT);
 const LAND: Filter = Filter::Types(Types::LAND);

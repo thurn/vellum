@@ -212,7 +212,7 @@ fn counted_mana_includes_each_copy_and_excludes_other_artifacts() {
 
     let def = CARDS.get(names::POWERSTONE_SHARD).unwrap();
     let mut results = Vec::new();
-    for scenario in crate::derive::of_card(def) {
+    for scenario in vellum_cards::derive::of_card(def) {
         let board = scenario.setup.players[P0.index()].permanents;
         if !board.iter().any(|p| {
             p.card != def.name

@@ -6,7 +6,8 @@ use vellum_engine::card::CardDef;
 use vellum_engine::coverage::{self, address};
 use vellum_scenario::{Json, Scenario};
 
-use crate::{CARDS, derive};
+use crate::CARDS;
+use vellum_cards::derive;
 
 #[path = "../../tests/fixtures/optional_payment.rs"]
 mod optional_payment;

@@ -471,6 +471,11 @@ codegen-units = 16
 [profile.test.package.vellum_cards]
 debug = 0
 codegen-units = 1
+# The unit test target compiles at opt-level 0 while `vellum_cards` keeps opt-level 1 for
+# `vellum_scenario` and card checks.
+[profile.test.package.vellum_cards_tests]
+opt-level = 0
+debug = "line-tables-only"
 # Kept at the test profile's opt-level 1: at opt-level 0 its monomorphized `core::slice::Iter`
 # and `RefCell` drop symbols were picked by the linker over `vellum_cards`'s optimized copies,
 # adding ~5% CPU to `vellum_scenario sources`.
@@ -486,6 +491,10 @@ debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
 debug = "line-tables-only"
 codegen-units = 16
+# The unit and query test targets compile at opt-level 0 while `vellum_kernel` keeps opt-level 1.
+[profile.test.package.vellum_kernel_tests]
+opt-level = 0
+debug = "line-tables-only"
 [profile.test.package.vellum_link]
 debug = "line-tables-only"
 [profile.test.package.vellum_link_iroh]

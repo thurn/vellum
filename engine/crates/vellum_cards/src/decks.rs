@@ -342,7 +342,7 @@ mod tests {
     /// cards and play lands of the colors their spells need.
     #[test]
     fn pool_decks_are_legal_and_follow_their_spells_colors() {
-        let pool = keystone_pool();
+        let pool = vellum_cards::decks::keystone_pool();
         for &(name, cards) in KEYSTONE_FAMILIES {
             for card in cards {
                 assert!(pool.iter().any(|c| c.name == *card), "{name}: {card}");
@@ -352,7 +352,7 @@ mod tests {
             assert!(pool[i + 1..].iter().all(|b| b.name != a.name), "{}", a.name);
         }
         for seed in 0..50 {
-            let deck = pool_deck(seed);
+            let deck = vellum_cards::decks::pool_deck(seed);
             let size: usize = deck.iter().map(|&(n, _)| usize::from(n)).sum();
             assert_eq!(size, FUZZ_DECK, "seed {seed}: {deck:?}");
             for (_, name) in &deck {
@@ -372,18 +372,24 @@ mod tests {
                 .sum();
             assert_eq!(lands, FUZZ_DECK - POOL_NONBASICS, "seed {seed}: {deck:?}");
         }
-        assert_ne!(pool_deck(0), pool_deck(1));
+        assert_ne!(
+            vellum_cards::decks::pool_deck(0),
+            vellum_cards::decks::pool_deck(1)
+        );
     }
 
     #[test]
     fn fuzz_decks_are_legal_and_vary_by_seed() {
         for seed in 0..20 {
-            let deck = fuzz_deck(seed);
+            let deck = vellum_cards::decks::fuzz_deck(seed);
             assert_eq!(
                 deck.iter().map(|&(n, _)| usize::from(n)).sum::<usize>(),
                 FUZZ_DECK
             );
         }
-        assert_ne!(fuzz_deck(0), fuzz_deck(1));
+        assert_ne!(
+            vellum_cards::decks::fuzz_deck(0),
+            vellum_cards::decks::fuzz_deck(1)
+        );
     }
 }

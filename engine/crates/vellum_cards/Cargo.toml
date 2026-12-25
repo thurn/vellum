@@ -8,6 +8,11 @@ publish = false
 # The integration tests are one binary, tests/main.rs, which says why.
 autotests = false
 
+[lib]
+# `vellum_cards_tests` builds `src/lib.rs` as its `cards_unit` test target at opt-level 0.
+test = false
+bench = false
+
 [lints]
 workspace = true
 

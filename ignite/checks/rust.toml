@@ -57,7 +57,7 @@
 # a release train ranks checks by value within `[train] verify_minutes`.
 severity = 10
 # Generated card checks may be the only test of a card's behavior.
-preserve_prefixes = ["vellum_cards::", "vellum_cards:"]
+preserve_prefixes = ["vellum_cards::", "vellum_cards:", "vellum_cards_tests::"]
 stage = "gate"
 # A gate family's share also limits it in the candidate, so a test past the share waits for
 # Nightly. In the 30 days to 2026-12-13 the family caught 57 product defects, more than any
@@ -90,7 +90,7 @@ needs = ["rust-tests"]
 # this: five of their parts were among the checks that held train 34 on 2026-12-23.
 list_needs = ["rust-tests"]
 gate_inputs_direct_nextest = true
-gate_inputs = { "rust:vellum_kernel::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"], "rust:vellum_cards::tests::naming::" = ["engine/cards/**/*.rs", "engine/crates/vellum_cards/src/library/**/*.rs", "engine/crates/vellum_card_shared/src/props.rs"] }
+gate_inputs = { "rust:vellum_kernel_tests::kernel_unit::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"], "rust:vellum_cards_tests::cards_unit::tests::naming::" = ["engine/cards/**/*.rs", "engine/crates/vellum_cards/src/library/**/*.rs", "engine/crates/vellum_card_shared/src/props.rs"] }
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").
