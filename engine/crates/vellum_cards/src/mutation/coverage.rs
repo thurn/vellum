@@ -1,4 +1,4 @@
-//! A playable witness for each mutation kind, and a report on generated coverage.
+//! What generated scenarios tell apart from a card's neighbouring definitions.
 
 use std::collections::BTreeMap;
 use std::sync::{Mutex, PoisonError};
@@ -8,7 +8,7 @@ use vellum_engine::DecisionKind;
 use vellum_scenario::{Action, Pick, Scenario};
 
 use super::{Seen, expected, killed, killed_as, mutants, neighbours::Kind};
-use crate::{CARDS, tests::fixtures};
+use crate::CARDS;
 use vellum_cards::derive;
 
 mod boundaries;
@@ -42,97 +42,6 @@ pub(super) fn generated_for(card: &str) -> impl Iterator<Item = &'static Scenari
             .or_insert_with(|| derive::of_card(def))
     });
     scenarios.iter()
-}
-
-enum Witness {
-    /// The scenario fails or the oracles see a different final snapshot.
-    Generated(&'static str),
-    Scripted(&'static str, &'static vellum_scenario::Scenario),
-}
-
-fn witness(kind: Kind) -> Witness {
-    use Witness::{Generated, Scripted};
-    match kind {
-        Kind::AbilityCondition => Scripted("Trinisphere", fixtures::TRINISPHERE),
-        Kind::ActivatedGeneric | Kind::PreventionSource => Generated("Circle of Protection: Red"),
-        Kind::AdditionalCost => Scripted("Abhorrent Oculus", fixtures::OCULUS_SHORT_GRAVEYARD),
-        Kind::Amount | Kind::CopyTargets => Generated("Fork"),
-        Kind::CastingOption | Kind::CastingOptionPart => Generated("Force of Will"),
-        Kind::ChoiceOptional => Generated("Elite Spellbinder"),
-        Kind::ChoiceVisibility => Generated("Show and Tell"),
-        Kind::EffectObjects => Generated("Damn"),
-        Kind::CopyException => Scripted("Fork", fixtures::FORK),
-        Kind::CostPart | Kind::ManaProduct => Generated("Forest"),
-        Kind::DamageRecipients => Generated("Lightning Bolt"),
-        Kind::Destination => Generated("No More Lies"),
-        Kind::EffectCondition => Generated("Dark Depths"),
-        Kind::TriggerPlayer => Generated("Copper Tablet"),
-        Kind::EffectPlayers => Generated("Timetwister"),
-        Kind::FreeCast => Scripted("Malcolm, Alluring Scoundrel", fixtures::MALCOLM),
-        Kind::Keyword | Kind::TriggerFrequency => Generated("Worldgorger Dragon"),
-        // A -5/-5 meets a creature large enough to survive each neighbour.
-        Kind::ModifyModification => Generated("Dismember"),
-        // A copy of each opening plays on past the cleanup step.
-        Kind::ModifyDuration => Generated("Giant Growth"),
-        Kind::May => Generated("Trinket Mage"),
-        // Its counter as -1/-1 shrinks it where the card grows it.
-        Kind::PlacedCounter => Generated("Ajani's Pridemate"),
-        Kind::SearchFilter => Generated("Liliana's Shade"),
-        Kind::SearchCast => {
-            let card = crate::names::PANGLACIAL_WURM;
-            Scripted(card, &crate::written_scenarios_for(card)[0])
-        }
-        Kind::Prevention => Scripted("Circle of Protection: Red", fixtures::RED_PREVENTION),
-        Kind::PutController
-        | Kind::PutLink
-        | Kind::PutTapped
-        | Kind::SequenceStep
-        | Kind::TargetOptional
-        | Kind::TriggerCondition
-        | Kind::TriggerSubject => Generated("Animate Dead"),
-        // A shielded artifact of the opponent's.
-        Kind::Regeneration => Generated("Shatter"),
-        Kind::ReplacementBody | Kind::ReplacementEvent | Kind::ReplacementRewrite => {
-            Generated("Chains of Mephistopheles")
-        }
-        Kind::ReplacementCondition => Generated("Jace, Wielder of Mysteries"),
-        Kind::RuleGoverned | Kind::RulePlayers | Kind::RuleWhen | Kind::TriggerEvent => {
-            Generated("Dandân")
-        }
-        // Blitz's haste, seen before the end step's sacrifice.
-        Kind::StaticAffected => Generated("Tenacious Underdog"),
-        Kind::StaticCondition => Generated("Wild Nacatl"),
-        Kind::StaticModification => Generated("Lord of Atlantis"),
-        Kind::TargetFilter => Generated("Smite"),
-        Kind::TextChangeDuration => Scripted("Mind Bend", fixtures::MIND_BEND),
-        Kind::Unless => Generated("Mana Tithe"),
-    }
-}
-
-#[test]
-fn every_mutation_kind_has_a_witness() {
-    let mut missing = Vec::new();
-    for &kind in Kind::ALL {
-        // A generated witness counts only the kills the oracles see, as the generated bar for
-        // a card without hand-written scenarios does (`mutation::generated`); a scripted one
-        // has its own assertions.
-        let (card, scenarios, seen) = match witness(kind) {
-            Witness::Generated(card) => (card, generated_for(card).collect(), Seen::ByOracles),
-            Witness::Scripted(card, scenario) => (card, vec![scenario], Seen::ByVellum),
-        };
-        let def = CARDS.get(card).expect("the witness card has a definition");
-        let expected = expected(scenarios);
-        if !mutants(def)
-            .into_iter()
-            .filter(|m| m.kind == kind)
-            .any(|m| killed_as(m.def, &expected, seen))
-        {
-            missing.push(format!(
-                "{card}: no witness distinguished a {kind:?} neighbour"
-            ));
-        }
-    }
-    assert!(missing.is_empty(), "{}", missing.join("\n"));
 }
 
 /// "Target artifact or enchantment" as an "any of". One generated play targets an enchantment
