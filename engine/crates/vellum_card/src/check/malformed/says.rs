@@ -193,6 +193,9 @@ impl Malformed {
             Malformed::TargetsTogether => {
                 "`TargetSpec::sharing` takes `Quality::CreatureType` of a fixed number of permanents, and `TargetSpec::total_at_most` an optional number of permanents or graveyard cards and `Amount::Fixed`, `Amount::X` or `Amount::Carried`"
             }
+            Malformed::BatchedTaps => {
+                "\"you tap one or more\" needs \"triggers only once each turn\""
+            }
             Malformed::BatchedTrigger => {
                 "a batched trigger needs a filtered subject and a supported zone-change event"
             }

@@ -16,6 +16,7 @@ mod doors;
 mod event;
 mod identity;
 mod mana;
+mod named;
 mod room;
 mod subject;
 
@@ -503,6 +504,15 @@ pub enum TriggerEvent {
     /// that become tapped together, by a declaration of attackers, one instruction or the
     /// payment of one cost.
     BecomesTapped,
+    /// "Whenever [whose] tap(s) an untapped [subject]" ([`Trigger::taps`]): the player is the one
+    /// who tapped it, for the effect of a spell or ability its controller ([CR 608.2c]): "The
+    /// controller of the spell or ability follows its instructions in the order written." Its own
+    /// controller taps a permanent for a cost, for mana or to attack. The object is the permanent.
+    /// [`Trigger::batched`] is "one or more untapped [subject]", only of an ability that triggers
+    /// once each turn. Icewrought Sentry's and Sharae of Numbing Depths's.
+    ///
+    /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+    Taps,
     /// "Whenever one or more [subject] are dealt excess noncombat damage", always
     /// [`Trigger::batched`]: once for all the damage one instruction deals. Excess damage is
     /// what goes past lethal damage ([CR 120.10]): "If those sources together dealt an amount of
@@ -725,111 +735,4 @@ pub enum TriggerEvent {
         to: &'static Filter,
         no_greater_mana_value: bool,
     },
-}
-
-impl Trigger {
-    /// Each event that can trigger the ability, with its subject and player in text order.
-    pub fn events(&self) -> impl Iterator<Item = &Self> {
-        std::iter::successors(Some(self), |trigger| trigger.alternative)
-    }
-
-    /// "When this enters."
-    pub const ENTERS: Trigger = Trigger::of(TriggerEvent::Enters, Subject::This);
-    /// "When this enters untapped."
-    pub const ENTERS_UNTAPPED: Trigger = Trigger::of(TriggerEvent::EntersUntapped, Subject::This);
-    /// "When you cast this spell", which works on the stack ([`crate::Ability::on_the_stack`]).
-    pub const CAST: Trigger = Trigger::of(TriggerEvent::Casts, Subject::This);
-    /// "When this dies."
-    pub const DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::This);
-    /// "When this leaves the battlefield."
-    pub const LEAVES: Trigger = Trigger::of(TriggerEvent::Leaves, Subject::This);
-    /// "Whenever you gain life" ([`TriggerEvent::GainsLife`]): Ajani's Pridemate's and
-    /// Heliod, Sun-Crowned's.
-    pub const YOU_GAIN_LIFE: Trigger = Trigger::gains_life(Players::You);
-    /// "Whenever this attacks."
-    pub const ATTACKS: Trigger = Trigger::of(TriggerEvent::Attacks, Subject::This);
-
-    /// Whether it triggers on one creature's attack or on becoming blocked, and so records the
-    /// defending player that creature attacks ([CR 508.5]), which [`Players::DefendingPlayer`]
-    /// names in its effect.
-    ///
-    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
-    pub const fn records_defending_player(&self) -> bool {
-        matches!(
-            self.event,
-            TriggerEvent::Attacks | TriggerEvent::BecomesBlocked { by: None }
-        ) && matches!(self.subject, Subject::This | Subject::AttachedTo)
-            && !self.delayed
-    }
-    /// "Whenever this blocks."
-    pub const BLOCKS: Trigger = Trigger::of(TriggerEvent::Blocks { what: None }, Subject::This);
-    /// "Whenever this creature becomes blocked."
-    pub const BECOMES_BLOCKED: Trigger =
-        Trigger::of(TriggerEvent::BecomesBlocked { by: None }, Subject::This);
-    /// "Whenever this creature blocks or becomes blocked."
-    pub const BLOCKS_OR_BECOMES_BLOCKED: Trigger = Trigger::of(
-        TriggerEvent::BlocksOrBecomesBlocked { by: None },
-        Subject::This,
-    );
-    /// "Whenever this creature attacks and isn't blocked."
-    pub const ATTACKS_AND_ISNT_BLOCKED: Trigger =
-        Trigger::of(TriggerEvent::AttacksAndIsntBlocked, Subject::This);
-    /// "When this becomes the target of a spell or ability."
-    pub const BECOMES_TARGET: Trigger = Trigger::of(TriggerEvent::BecomesTarget, Subject::This);
-    /// "Whenever this becomes the target of a spell."
-    pub const BECOMES_TARGET_OF_SPELL: Trigger =
-        Trigger::of(TriggerEvent::BecomesTargetOfSpell, Subject::This);
-    /// "Whenever this becomes the target of a spell or ability."
-    pub const BECOMES_TARGET_OF_SPELL_OR_ABILITY: Trigger =
-        Trigger::of(TriggerEvent::BecomesTargetOfSpellOrAbility, Subject::This);
-    /// "Whenever this creature mutates."
-    pub const MUTATES: Trigger = Trigger::of(TriggerEvent::Mutates, Subject::This);
-    /// "When you reveal this card this way" ([`TriggerEvent::Miracle`]).
-    pub const MIRACLE: Trigger = Trigger::of(TriggerEvent::Miracle, Subject::This);
-    pub const TURNED_FACE_UP: Trigger = Trigger::of(TriggerEvent::TurnedFaceUp, Subject::This);
-    /// "Whenever this becomes tapped."
-    pub const BECOMES_TAPPED: Trigger = Trigger::becomes_tapped(Subject::This);
-    /// "Whenever this becomes untapped."
-    pub const BECOMES_UNTAPPED: Trigger = Trigger::becomes_untapped(Subject::This);
-    /// "When this becomes monstrous."
-    pub const BECOMES_MONSTROUS: Trigger =
-        Trigger::of(TriggerEvent::BecomesMonstrous, Subject::This);
-    /// "When this card becomes plotted."
-    pub const BECOMES_PLOTTED: Trigger = Trigger::of(TriggerEvent::BecomesPlotted, Subject::This);
-
-    /// The trigger of a reflexive triggered ability, "when [something happens] this way",
-    /// which an [`crate::Effect::Reflexive`] of its face names and makes trigger (CR 603.12).
-    /// It is delayed: no object has it printed, and it waits for no event.
-    pub const REFLEXIVE: Trigger =
-        Trigger::of(TriggerEvent::Reflexive, Subject::A(Filter::Any)).next();
-
-    /// `event` happening to `subject`, whoever the player.
-    pub const fn of(event: TriggerEvent, subject: Subject) -> Trigger {
-        Trigger {
-            event,
-            alternative: None,
-            subject,
-            whose: Players::EachPlayer,
-            batched: false,
-            delayed: false,
-            next_turn: false,
-            exact_turn: false,
-            this_turn: false,
-            cast_number: None,
-            until: None,
-            chosen_name: false,
-        }
-    }
-
-    /// "When lore put on this Saga crosses any chapter from `first` through `last`."
-    pub(crate) const fn chapters(first: u8, last: u8) -> Trigger {
-        Trigger::of(TriggerEvent::Chapter { first, last }, Subject::This)
-    }
-
-    /// Whether this is `event` happening to the object the ability is on, as
-    /// [`Trigger::ENTERS`] is of [`TriggerEvent::Enters`].
-    #[inline]
-    pub fn is_this(&self, event: TriggerEvent) -> bool {
-        matches!(self.subject, Subject::This) && self.event == event
-    }
 }

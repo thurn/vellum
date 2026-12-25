@@ -10,6 +10,7 @@ use super::entered::entered_amount;
 use super::subject::MatchSubject;
 use super::{
     acts, attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents,
+    tapping,
 };
 use crate::card::{CastingKinds, Castings, Trigger, Words};
 use crate::filter::is_for;
@@ -497,8 +498,8 @@ pub(super) fn fires<L: Layout>(
             };
             blocked::last_counter(&subject, wanted, object, kind, words)
         }
-        MatchedEvent::Tapped { object } | MatchedEvent::Untapped { object } => {
-            permanents::turned(&subject, &classified, e, object, words)
+        MatchedEvent::Tapped { object, .. } | MatchedEvent::Untapped { object } => {
+            tapping::turned(&subject, &classified, e, object, whose, words)
         }
         // One of the permanents that the trigger is about together, so it names none of them.
         MatchedEvent::TappedTogether { object } | MatchedEvent::ExcessDamage { object } => subject

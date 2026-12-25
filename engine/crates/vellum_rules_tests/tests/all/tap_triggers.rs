@@ -461,6 +461,7 @@ fn the_events_classify_as_tapped_and_untapped_and_decks_without_them_do_not_list
             .kind()
     };
     assert_eq!(kind(TriggerEvent::BecomesTapped), EventKind::Tapped);
+    assert_eq!(kind(TriggerEvent::Taps), EventKind::Tapped);
     assert_eq!(kind(TriggerEvent::BecomesUntapped), EventKind::Untapped);
     let deck: &Decklist = &[(30, LAND.name), (10, BEAR.name)];
     let g = Game::with(&CARDS, deck, Profile::EXACT);

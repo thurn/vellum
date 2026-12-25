@@ -500,7 +500,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             name: kind.name().to_owned(),
             count: vellum_engine::UnsignedNumber::to_u64(count),
         },
-        Event::Tap { object } => GameEvent::Tap {
+        Event::Tap { object, .. } => GameEvent::Tap {
             slot: ObjectId(object.slot.num()),
         },
         Event::Untap { object } => GameEvent::Untap {

@@ -271,6 +271,15 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesTapped, subject)
     }
 
+    /// "Whenever [whose] tap(s) an untapped [subject]" ([`TriggerEvent::Taps`]), as on Icewrought
+    /// Sentry and Solitary Sanctuary. The subject leaves "untapped" out, because it is matched just
+    /// after the permanent turned ([CR 701.26a]): "Only untapped permanents can be tapped."
+    ///
+    /// [CR 701.26a]: https://yawgatog.com/resources/magic-rules/#R70126a
+    pub const fn taps(whose: Players, subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Taps, subject).whose(whose)
+    }
+
     /// "Whenever [subject] becomes untapped" ([`TriggerEvent::BecomesUntapped`]), as on Pain
     /// Seer and Hollowsage.
     pub const fn becomes_untapped(subject: Subject) -> Trigger {

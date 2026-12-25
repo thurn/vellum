@@ -104,7 +104,7 @@ fn secondary_events_classify_only_through_matched_secondary() {
         incarnation: 1,
     };
     let events: [(Event<Small>, EventKind); 5] = [
-        (Event::Tap { object }, EventKind::Tapped),
+        (Event::Tap { object, by: None }, EventKind::Tapped),
         (Event::Untap { object }, EventKind::Untapped),
         (
             Event::LifeGain {

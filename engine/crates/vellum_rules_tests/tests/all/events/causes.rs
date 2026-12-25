@@ -374,7 +374,7 @@ fn a_spell_cast_with_mana_is_its_casters_doing_and_its_mana_a_lands_effect() {
     assert_eq!(who(&events, |e| matches!(e, Event::Cast { .. })), casting);
     // CR 605.3b: the mana ability "resolves immediately after it is activated": the mana is
     // its effect, and pays for the spell (CR 605.3a).
-    let Event::Tap { object: tapped } = events
+    let Event::Tap { object: tapped, .. } = events
         .iter()
         .find(|(e, _)| matches!(e, Event::Tap { .. }))
         .unwrap()

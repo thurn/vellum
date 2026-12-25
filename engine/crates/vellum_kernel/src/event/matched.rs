@@ -154,8 +154,10 @@ pub enum MatchedEvent<L: Layout> {
         combat: bool,
     },
     /// `object` became tapped ([`Event::Tap`]): from [`Event::matched_secondary`] only.
+    /// `by` is the player who tapped it, or `None` for its controller.
     Tapped {
         object: ObjectRef<L>,
+        by: Option<Seat>,
     },
     /// `object` became untapped ([`Event::Untap`]): from [`Event::matched_secondary`] only.
     Untapped {
@@ -548,7 +550,7 @@ impl<L: Layout> Event<L> {
     #[cold]
     pub fn matched_secondary(&self) -> Option<MatchedEvent<L>> {
         Some(match *self {
-            Event::Tap { object } => MatchedEvent::Tapped { object },
+            Event::Tap { object, by } => MatchedEvent::Tapped { object, by },
             Event::Untap { object } => MatchedEvent::Untapped { object },
             Event::LifeGain { player, amount } => MatchedEvent::LifeGained {
                 player,

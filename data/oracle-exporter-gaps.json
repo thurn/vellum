@@ -3562,5 +3562,11 @@
     "card": "Spelunking",
     "scenario": "generated 15: cast from hand with filter partners",
     "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hylda of the Icy Crown",
+    "scenario": "Two creatures tapped at once give Hylda two payments and two choices",
+    "gap": "As the ability that Hylda's \"When you do\" made resolves, the exporter takes it for the ability that offers the payment, because the stack snapshot names the card and not the ability, and it queues a \"No\" for a payment XMage never asks for there. XMage then declines the second trigger's payment with it. Without that line XMage plays the scenario and agrees with Vellum. Forge plays it as it is."
   }
 ]

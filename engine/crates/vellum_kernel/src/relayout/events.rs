@@ -216,8 +216,9 @@ impl<L: Layout> Relayout for Event<L> {
                 kind,
                 amount: number(amount),
             },
-            Event::Tap { object } => Event::Tap {
+            &Event::Tap { object, by } => Event::Tap {
                 object: object.relayout(),
+                by,
             },
             Event::Untap { object } => Event::Untap {
                 object: object.relayout(),

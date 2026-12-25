@@ -358,6 +358,7 @@ impl Ctx {
                     format!("whenever {} {what} for mana", player_verb("tap"))
                 }
             }
+            TriggerEvent::Taps => self.taps_trigger_text(trigger, &player_verb("tap")),
             TriggerEvent::RingTempts => format!("whenever the Ring tempts {who}"),
             TriggerEvent::ChoosesRingBearer => super::ring::chosen(&player_verb("choose"), third),
             TriggerEvent::UnlocksDoor => format!("when {} this door", player_verb("unlock")),
@@ -536,6 +537,7 @@ impl Ctx {
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTapped
+            | TriggerEvent::Taps
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::Sacrifices
@@ -737,6 +739,7 @@ impl Ctx {
             TriggerEvent::BecomesPlotted => "becomes plotted".to_owned(),
             TriggerEvent::AbilityTriggers { .. }
             | TriggerEvent::PlayerAttacks(_)
+            | TriggerEvent::Taps
             | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::PlaysLand

@@ -104,6 +104,15 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if trigger.delayed && matches!(trigger.event, TriggerEvent::LeavesWithoutDying) {
         return Err(Malformed::NotYet("a delayed \"leaves without dying\""));
     }
+    // Each tap is matched by itself, so only the limit keeps "one or more" to one trigger for all
+    // that one instruction taps (see CR 603.2c): "An ability triggers only once each time its
+    // trigger event occurs."
+    if trigger.batched
+        && matches!(trigger.event, TriggerEvent::Taps)
+        && !ability.is_once_each_turn()
+    {
+        return Err(Malformed::BatchedTaps);
+    }
     if !exiles_looked_back_on(trigger) {
         return Err(Malformed::BatchedTrigger);
     }
@@ -144,6 +153,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::PutIntoExile { .. }
                 | TriggerEvent::PermanentOrCardPutIntoExile { .. }
                 | TriggerEvent::BecomesTapped
+                | TriggerEvent::Taps
                 | TriggerEvent::DealtExcessNoncombatDamage
                 | TriggerEvent::UntapsInUntapStep
                 | TriggerEvent::DiesTotalingPower

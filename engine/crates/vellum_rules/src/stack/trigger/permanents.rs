@@ -1,5 +1,5 @@
-//! Matching what happens to a permanent that stays on the battlefield: it becomes tapped or
-//! untapped, or an Aura or Equipment becomes attached to it.
+//! Matching what happens to a permanent that stays on the battlefield: it untaps in the untap
+//! step, or an Aura or Equipment becomes attached to it.
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
@@ -18,28 +18,6 @@ use crate::layout::Layout;
 use crate::replacement::event::MatchedEvent;
 use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
-
-/// Whether a "becomes tapped" or "becomes untapped" trigger fires on `object`, which turned. It
-/// is a permanent the subject accepts as it is now, just after it turned: a creature that
-/// stopped being a Dwarf before it became tapped does not trigger "whenever a Dwarf you control
-/// becomes tapped". The player is its controller.
-pub(super) fn turned<L: Layout>(
-    subject: &MatchSubject<'_, L>,
-    classified: &ClassifiedTrigger,
-    e: &MatchedEvent<L>,
-    object: ObjectRef<L>,
-    words: impl FnOnce() -> Words,
-) -> Option<TriggerInfo<L>> {
-    let ((ClassifiedTrigger::Tapped, MatchedEvent::Tapped { .. })
-    | (ClassifiedTrigger::Untapped, MatchedEvent::Untapped { .. })) = (classified, e)
-    else {
-        return None;
-    };
-    let controller = subject.state.controller(object.slot);
-    subject
-        .matches(object, words)
-        .then(|| TriggerInfo::new(Some(object), controller, L::Count::ZERO))
-}
 
 /// Matches the active player's permanents in `tapped` that are untapped now, which all untapped
 /// together (see [CR 502.3]: "Then they untap them all simultaneously"), as one event. One that a

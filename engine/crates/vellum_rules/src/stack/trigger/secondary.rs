@@ -23,7 +23,7 @@ pub(super) fn secondary<L: Layout>(
     t: &GameTable,
     e: &Event<L>,
 ) -> Result<(), Full> {
-    if let &Event::Tap { object } = e
+    if let &Event::Tap { object, .. } = e
         && t.listens_anywhere().hears(EventKind::TappedTogether)
     {
         super::batches::tapped_together(s, t, object)?;

@@ -170,8 +170,12 @@ pub enum Event<L: Layout = Small> {
         kind: CounterKind,
         amount: L::Count,
     },
+    /// `by` is the player who tapped it: the controller of the spell or ability whose effect did
+    /// (see CR 608.2c), or `None` for the permanent's controller, as for every cost, mana ability
+    /// and attack.
     Tap {
         object: ObjectRef<L>,
+        by: Option<Seat>,
     },
     Untap {
         object: ObjectRef<L>,

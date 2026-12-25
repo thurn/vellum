@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A "becomes tapped" ability triggered once for a whole stack of tokens.**
+  When a spell tapped three identical tokens that the engine keeps as one stack,
+  "Whenever a creature becomes tapped" triggered once instead of three times,
+  and "becomes untapped" had the same fault. The count of triggers for these two
+  events in `batch` (`engine/crates/vellum_rules/src/stack/trigger/times.rs`)
+  ignored how many tokens the stack holds. It now counts each token (CR 603.2c).
+  Guard:
+  `a_tap_trigger_triggers_for_each_token_of_a_stack_unless_it_says_one_or_more`
+  in `engine/crates/vellum_rules_tests/tests/all/batched_triggers/totals.rs`.
+
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
   {G}{G}{G}{G}. Activate only if you control a creature with power 4 or
@@ -7390,6 +7400,7 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+
 - A spell with convoke or delve could be cast without the color it needs while
   its caster could spend mana of any type on it. With Vizier of the Menagerie,
   five green creatures cast Venerated Loxodon, which costs {4}{W}, and with

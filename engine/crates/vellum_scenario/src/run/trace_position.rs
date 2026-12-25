@@ -36,7 +36,7 @@ impl<L: Layout> Runner<L> {
         self.events_read = 0;
         for e in self.x.events.drain() {
             match e {
-                Event::Tap { object } => taps.push(object),
+                Event::Tap { object, .. } => taps.push(object),
                 Event::CountersAdded { object, amount, .. } => counters.push((object, amount)),
                 Event::ManaTapPayment { source, spent } => {
                     if let Some(tap) = taps.iter().rposition(|&object| object == source) {

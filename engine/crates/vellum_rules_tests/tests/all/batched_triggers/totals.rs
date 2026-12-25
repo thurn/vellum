@@ -2,7 +2,7 @@
 //! dies, the permanents untapped in the untap step and the turn's tallies.
 
 use super::*;
-use vellum_card::effect::build::creature;
+use vellum_card::effect::build::{creature, gain_life};
 use vellum_card::{FaceIx, Span};
 use vellum_kernel::Number as _;
 use vellum_kernel::bitboard::Bitboard;
@@ -24,12 +24,46 @@ static UNTAP_WATCHER: CardDef = ench_card!(
     &[Ability::triggered(&Trigger::you_untap_in_untap_step(creature())).effect(&THAT_MUCH)]
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &POWER_WATCHER, &UNTAP_WATCHER, &SOLDIER_TOKEN]);
+static BECOMES_TAPPED_WATCHER: CardDef = ench_card!(
+    "Test Becomes Tapped Watcher",
+    &[
+        Ability::triggered(&Trigger::becomes_tapped(Subject::A(creature())))
+            .effect(&gain_life(Players::You, 1))
+    ]
+);
+static TAP_WATCHER: CardDef = ench_card!(
+    "Test Tap Watcher",
+    &[
+        Ability::triggered(&Trigger::taps(Players::You, Subject::A(creature())))
+            .effect(&gain_life(Players::You, 1))
+    ]
+);
+static ONE_OR_MORE_TAP_WATCHER: CardDef = ench_card!(
+    "Test One Or More Tap Watcher",
+    &[
+        Ability::triggered(&Trigger::taps(Players::You, Subject::A(creature())).batched())
+            .triggers_once_each_turn()
+            .effect(&gain_life(Players::You, 1))
+    ]
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &POWER_WATCHER,
+    &UNTAP_WATCHER,
+    &SOLDIER_TOKEN,
+    &BECOMES_TAPPED_WATCHER,
+    &TAP_WATCHER,
+    &ONE_OR_MORE_TAP_WATCHER,
+]);
 const DECK: &Decklist = &[
     (40, "Test Land"),
     (4, "Test Power Watcher"),
     (4, "Test Untap Watcher"),
     (4, "Test Soldier Token"),
+    (4, "Test Becomes Tapped Watcher"),
+    (4, "Test Tap Watcher"),
+    (4, "Test One Or More Tap Watcher"),
 ];
 const TALLIES: [(Count, Span); 3] = [
     (Count::CreaturesDied, Span::ThisTurn),
@@ -118,4 +152,36 @@ fn each_token_of_a_stack_that_untaps_is_counted() {
         }
     }
     assert_eq!(s.player(Seat::P0).life(), life + 3);
+}
+
+/// How much life P0 gains from `watcher` as one stack of three tokens is tapped.
+fn gained_as_a_stack_taps(watcher: &CardDef) -> i64 {
+    let (t, mut s, stack) = stacked(watcher);
+    let before = s.player(Seat::P0).life();
+    let permanent = s.permanent_at(stack).unwrap();
+    let mut x = Scratch::new();
+    let mut game = crate::facade::game::Game::new(&mut s, &t, &mut x.events);
+    crate::facade::actions::tap::tap(&mut game, permanent).unwrap();
+    assert!(!s.triggers().is_empty(), "the watcher triggers");
+    loop {
+        match next(&mut s, &t, &mut x, &mut Replay) {
+            Step::Decide(_) if s.stack().is_empty() && s.triggers().is_empty() => {
+                return s.player(Seat::P0).life() - before;
+            }
+            Step::Decide(d) => {
+                let pass = options(&d).position(|opt| opt == Opt::Pass).unwrap_or(0);
+                apply(&mut s, &t, &mut x, &mut Replay, Choice(pass as u16));
+            }
+            Step::Over(o) => panic!("unexpected game over: {o:?}"),
+        }
+    }
+}
+
+/// CR 603.2c: "An ability triggers only once each time its trigger event occurs. However, it can
+/// trigger repeatedly if one event contains multiple occurrences."
+#[test]
+fn a_tap_trigger_triggers_for_each_token_of_a_stack_unless_it_says_one_or_more() {
+    assert_eq!(gained_as_a_stack_taps(&BECOMES_TAPPED_WATCHER), 3);
+    assert_eq!(gained_as_a_stack_taps(&TAP_WATCHER), 3);
+    assert_eq!(gained_as_a_stack_taps(&ONE_OR_MORE_TAP_WATCHER), 1);
 }

@@ -410,6 +410,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::CountersPut(_)
         | TriggerEvent::CountersPutOnAny(_)
         | TriggerEvent::Cycles
+        | TriggerEvent::Taps
         | TriggerEvent::TappedForMana => Vec::new(),
         // A door is unlocked as its half is cast, and by the special action, which the walk
         // from each place of a Room with a locked door takes.

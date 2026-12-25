@@ -433,7 +433,7 @@ impl<L: Layout> Runner<L> {
                     source: Some(object),
                     ..
                 } if !self.made_mana.contains(&object) => self.made_mana.push(object),
-                Event::Tap { object } if self.s.is_current(object) => {
+                Event::Tap { object, .. } if self.s.is_current(object) => {
                     self.copy_tapped |= self.s.object(object.slot).flags().has(Flag::Copy);
                 }
                 _ => {}
