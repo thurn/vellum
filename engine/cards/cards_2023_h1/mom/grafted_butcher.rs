@@ -41,4 +41,3 @@ pub static CARD: CardDef = Printed::GraftedButcher
         .effect(&return_to_battlefield(this())),
     ])
     .card();
-

@@ -36,4 +36,3 @@ pub static CARD: CardDef = Printed::GuardianOfGhirapur
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It), (2, Reference::It)])])
     .card();
-

@@ -21,10 +21,7 @@ pub static CARD: CardDef = Printed::FlittingGuerrilla
         ])),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::graveyard_card(Filter::All(&[
-                Filter::AnyOf(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Types(Types::BATTLE),
-                ]),
+                Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Types(Types::BATTLE)]),
                 Filter::Whose(&Players::You),
             ])))
             .effect(&put_into_library(target(), LibraryPosition::Top)),

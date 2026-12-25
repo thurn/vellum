@@ -26,4 +26,3 @@ pub static CARD: CardDef = Printed::KamiOfWhisperedHopes
     ])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Permanent))])])
     .card();
-
