@@ -149,7 +149,8 @@ def offers_payment(node: Node) -> bool:
 
 def unpay(nodes: list[Node]) -> None:
     """Takes both "may" flags off two or more triggers that offer a payment, so that they
-    can be joined: the payment is the "may", as `b5_may_pay.payment_triggers` reads one."""
+    can be joined: the payment is the "may", as `b5_may_pay.payment_triggers` reads one.
+    """
     offering = [node for node in nodes if offers_payment(node)]
     if len(offering) < 2:
         return
@@ -166,7 +167,9 @@ def joins_payments(nodes: list[Node], build: Build) -> bool:
         return False
     mark, uses = build.mark(), set(build.uses)
     try:
-        return joined([Node(node.fields, node.path) for node in nodes], build) is not None
+        return (
+            joined([Node(node.fields, node.path) for node in nodes], build) is not None
+        )
     except Unsupported:
         return False
     finally:
