@@ -30,16 +30,17 @@ pub static CARD: CardDef = Printed::LegionsToAshes
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Legions to Ashes exiles a target creature an opponent controls",
-    )
-    .battlefield(P0, &[Card::Plains, Card::Swamp, Card::Plains])
-    .hand(P0, &[Card::LegionsToAshes])
-    .battlefield(P1, &[Prop::Vanilla])
-    .actions(&[
-        ME.casts(Card::LegionsToAshes),
-        Resolve,
-        THEM.controls(Prop::Vanilla, 0),
-        THEM.has(Zone::Exile, Prop::Vanilla, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Legions to Ashes exiles a target creature an opponent controls")
+                .battlefield(P0, &[Card::Plains, Card::Swamp, Card::Plains])
+                .hand(P0, &[Card::LegionsToAshes])
+                .battlefield(P1, &[Prop::Vanilla])
+                .actions(&[
+                    ME.casts(Card::LegionsToAshes),
+                    Resolve,
+                    THEM.controls(Prop::Vanilla, 0),
+                    THEM.has(Zone::Exile, Prop::Vanilla, 1),
+                ]),
+        ];
 }
