@@ -63,6 +63,7 @@ mod hud;
 mod idle;
 mod input_section;
 mod inspect;
+mod inspect_back_face;
 mod locale;
 mod menu_clicks;
 mod nav_edges;
