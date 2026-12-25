@@ -7,6 +7,7 @@
 //! {6}{B}: Adapt 4. This ability costs {1} less to activate for each other artifact you control.
 //! (If this creature has no +1/+1 counters on it, put four +1/+1 counters on it.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

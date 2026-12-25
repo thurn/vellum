@@ -8,6 +8,7 @@
 //! the battlefield face down as a 2/2 creature. Turn it face up any time for its mana cost if it's
 //! a creature card.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1
 //! counters are put on that creature instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

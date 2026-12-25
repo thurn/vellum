@@ -7,6 +7,7 @@
 //! Permanents you control have "Whenever one or more +1/+1 counters are put on this permanent, put
 //! an additional +1/+1 counter on it. This ability triggers only once each turn."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

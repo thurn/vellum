@@ -6,6 +6,7 @@
 //! Whenever one or more +1/+1 counters are put on this creature, you may draw two cards. If you do,
 //! you lose 2 life.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! When this creature enters, support 2. (Put a +1/+1 counter on each of up to two other target
 //! creatures.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

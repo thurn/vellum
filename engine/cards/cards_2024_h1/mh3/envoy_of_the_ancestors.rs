@@ -25,3 +25,19 @@ pub static CARD: CardDef = Printed::EnvoyOfTheAncestors
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Envoy of the Ancestors gives lifelink to a creature with a counter")
+                .battlefield(P0, &[Card::EnvoyOfTheAncestors])
+                .permanents(
+                    P0,
+                    &[Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1)],
+                )
+                .actions(&[ME.attacks_with(Prop::Vanilla), THEM.life(17), ME.life(23)]),
+        ];
+}

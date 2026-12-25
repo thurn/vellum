@@ -6,6 +6,7 @@
 //! When this creature exploits a creature, gain control of target artifact or creature until end of
 //! turn. Untap that permanent. It gains haste until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
