@@ -4,13 +4,15 @@
 use super::{Checked, Malformed};
 use crate::definition::Face;
 use crate::effect::{Amount, Effect, Objects, Players, PreventSide, Prevention, Recipients};
+use crate::ids::Zone;
 use crate::index::AbilityIx;
 use crate::prompt::Purpose;
 use crate::trigger::TriggerEvent;
 
 /// A `then` names a reflexive ability of `face` and belongs to a shield on you that the next
 /// damage uses up ([`Malformed::PreventionRider`]): the waiting ability is found by its card
-/// and its controller, the player with the shield. The body of an [`Effect::ForEachColor`] is
+/// and its controller, the player with the shield. A [`Prevention::AllFromSources`] is about
+/// damage to you and the permanents of a filter. The body of an [`Effect::ForEachColor`] is
 /// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
 #[allow(
     clippy::wildcard_enum_match_arm,
@@ -18,6 +20,43 @@ use crate::trigger::TriggerEvent;
 )]
 pub(super) const fn rider(face: &Face, effect: &Effect) -> Checked {
     match effect {
+        // Each shield is on you, whom its filters read as "you", and outlasts the resolution.
+        Effect::PreventDamage {
+            to,
+            prevention: Prevention::AllFromSources,
+            from,
+            side,
+            then,
+            ..
+        } => {
+            let yours = matches!(
+                to,
+                Recipients::Players(Players::You)
+                    | Recipients::Permanents(Objects::All {
+                        zone: Zone::Battlefield,
+                        ..
+                    })
+                    | Recipients::Both(
+                        Players::You,
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }
+                    )
+            );
+            match from {
+                Some(from) if yours && matches!(side, PreventSide::To) && then.is_none() => {
+                    if from.needs_a_resolution() {
+                        Err(Malformed::ShieldFilter)
+                    } else {
+                        Ok(())
+                    }
+                }
+                _ => Err(Malformed::NotYet(
+                    "`Prevention::AllFromSources` without a `from`, or for anything but damage to you and the permanents of a filter",
+                )),
+            }
+        }
         Effect::PreventDamage {
             to,
             prevention,

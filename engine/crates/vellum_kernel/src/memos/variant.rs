@@ -44,6 +44,7 @@ impl<L: Layout> Memo<L> {
             | Memo::BuriedWith(_)
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
+            | Memo::SoleTarget(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)
@@ -174,6 +175,7 @@ impl<L: Layout> Memo<L> {
             Memo::WasAttachedTo(link) => Memo::WasAttachedTo(link.relayout()),
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::DamagedBy(link) => Memo::DamagedBy(link.relayout()),
+            Memo::SoleTarget(link) => Memo::SoleTarget(link.relayout()),
             Memo::PutIntoGraveyardThisTurn => Memo::PutIntoGraveyardThisTurn,
             Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),

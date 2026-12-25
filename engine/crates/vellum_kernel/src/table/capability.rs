@@ -817,14 +817,11 @@ vellum_card::bit_kinds! {
         /// permanent has before counters and other changes apply ([`crate::State::base_power`]).
         ReadsBasePower = 198,
         /// An effect gives a card that is no permanent an activated ability
-        /// ([`vellum_card::Effect::GrantCardAbility`]), so the priority decision looks for such
-        /// cards, and an activation may cost its card's mana cost
-        /// ([`vellum_card::CostPart::ItsManaCost`]).
+        /// ([`vellum_card::Effect::GrantCardAbility`]), which priority looks for and which may cost
+        /// the card's mana cost ([`vellum_card::CostPart::ItsManaCost`]).
         GivesCardAbilities = 199,
-        /// A card asks whether a permanent is or was modified
-        /// ([`vellum_card::Filter::Modified`]), as "if the modified creature was sacrificed"
-        /// does, so what a cost sacrifices keeps whether it was modified as it left
-        /// ([`crate::state::LastKnown::was_modified`]).
+        /// A card asks whether a permanent is or was modified ([`vellum_card::Filter::Modified`]),
+        /// so what a cost sacrifices keeps whether it was ([`crate::state::LastKnown::was_modified`]).
         ReadsModified = 201,
         /// A triggered ability says "choose one that hasn't been chosen"
         /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]), so a permanent that leaves while one of
@@ -835,16 +832,13 @@ vellum_card::bit_kinds! {
         /// the combat phase ends ([`crate::memos::ObjectMarks::ATTACKED_THIS_COMBAT`]).
         AttackedThisCombat = 203,
         /// A card asks whether a permanent is suspected ([`vellum_card::Filter::Suspected`]), so a
-        /// suspected source of an ability waiting or on the stack keeps its last-known
-        /// information as it leaves ([`crate::state::LastKnown::was_suspected`]).
+        /// suspected source of a waiting ability is remembered as it leaves.
         ReadsSuspected = 205,
         /// A card's cost collects evidence ([`vellum_card::CostPart::evidence`]), so views count
         /// its player's graveyard.
         CollectsEvidence = 206,
-        /// An ability asks whether its own source is tapped (`vellum_card`'s `Filter::Tapped` of
-        /// `Objects::This`), as Rip, Spawn Hunter's does, so a tapped permanent that an ability
-        /// waiting or on the stack has as its source keeps its last-known information as it
-        /// leaves the battlefield.
+        /// An ability asks whether its own source is tapped, as Rip, Spawn Hunter's does, so a
+        /// tapped source of an ability waiting or on the stack keeps its last-known information.
         ReadsTappedSource = 207,
         /// A card does something as it is turned face up
         /// ([`vellum_card::Replaced::ThisTurnedFaceUp`]), so turning a permanent face up reads the
@@ -854,6 +848,12 @@ vellum_card::bit_kinds! {
         /// ([`Condition::CrewedThisTurnBy`]), so a Vehicle remembers the kinds of its crewers
         /// ([`crate::Memo::CrewedByKinds`]).
         ReadsCrewerKinds = 209,
+        /// An ability triggers on a spell damaging its only target, so a resolving instant or
+        /// sorcery remembers it ([`crate::Memo::SoleTarget`]).
+        ReadsSoleTargets = 210,
+        /// A prevention shield asks what each source of damage is, so a departing permanent keeps
+        /// its last-known information ([`crate::State::record_departing_sources`]).
+        ShieldsReadSource = 211,
     }
     numbers below Capabilities::BITS;
 }

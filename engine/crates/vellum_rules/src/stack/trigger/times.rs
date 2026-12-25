@@ -396,6 +396,9 @@ pub(super) fn batch<L: Layout>(
                 TriggerEvent::DealsDamage {
                     dealing: Dealing::Noncombat,
                     ..
+                } | TriggerEvent::DealsDamage {
+                    to: vellum_card::DealtTo::SoleTarget(_),
+                    ..
                 }
             ) =>
         {

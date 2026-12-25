@@ -61,6 +61,16 @@ impl Ctx {
                     .indefinite(Kind::Permanent);
                 return format!("{damage} to {permanent}");
             }
+            // "That targets only a single creature deals damage to that creature."
+            DealtTo::SoleTarget(filter) => {
+                let one = self
+                    .noun(*filter, Kind::Permanent)
+                    .singular(Kind::Permanent);
+                return format!(
+                    "that targets only a single {one} {damage} to {}",
+                    damaged(to)
+                );
+            }
             DealtTo::Player => "",
             DealtTo::PlayerOrPlaneswalker if whose == Players::EachPlayer => " or planeswalker",
             DealtTo::PlayerOrPlaneswalker if whose == Players::You => {
@@ -87,10 +97,15 @@ pub(super) fn at_least(dealing: Dealing, n: u8) -> String {
 /// when the recipient is a permanent ("tap that creature").
 pub(super) fn damaged(to: DealtTo) -> &'static str {
     match to {
-        DealtTo::Permanent(filter) if names_noncreatures(filter) == Some(true) => "that permanent",
+        DealtTo::Permanent(filter) | DealtTo::SoleTarget(filter)
+            if names_noncreatures(filter) == Some(true) =>
+        {
+            "that permanent"
+        }
         DealtTo::Anything
         | DealtTo::Player
         | DealtTo::PlayerOrPlaneswalker
-        | DealtTo::Permanent(_) => "that creature",
+        | DealtTo::Permanent(_)
+        | DealtTo::SoleTarget(_) => "that creature",
     }
 }

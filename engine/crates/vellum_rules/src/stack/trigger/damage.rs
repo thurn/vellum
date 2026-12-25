@@ -96,13 +96,16 @@ pub(super) fn source_side<L: Layout>(
         }
         (Toward::Permanent, Recipient::Permanent(object)) => {
             let TriggerEvent::DealsDamage {
-                to: DealtTo::Permanent(filter),
+                to: recipient @ (DealtTo::Permanent(filter) | DealtTo::SoleTarget(filter)),
                 exactly_toughness,
                 ..
             } = event
             else {
                 return None;
             };
+            if matches!(recipient, DealtTo::SoleTarget(_)) && !s.is_sole_target(source, object) {
+                return None;
+            }
             subject
                 .matches_source(source, &words)
                 .then(|| damaged_permanent(subject, filter, object, &words))

@@ -86,11 +86,10 @@ impl Ctx {
             {
                 ("whenever", "a source you control".to_owned())
             }
-            Subject::A(filter) => (
-                "whenever",
-                self.noun(filter, Kind::Permanent)
-                    .indefinite(Kind::Permanent),
-            ),
+            Subject::A(filter) => {
+                let kind = subject_kind(trigger.event);
+                ("whenever", self.noun(filter, kind).indefinite(kind))
+            }
             Subject::Another(filter) => (
                 "whenever",
                 format!(
@@ -108,5 +107,18 @@ impl Ctx {
             "{word} {subject} {}{duration}{buried}",
             self.event_verb(trigger)
         )
+    }
+}
+
+/// What kind of object the subject of `event` is. Only a spell has targets as it deals damage.
+fn subject_kind(event: TriggerEvent) -> Kind {
+    if let TriggerEvent::DealsDamage {
+        to: crate::DealtTo::SoleTarget(_),
+        ..
+    } = event
+    {
+        Kind::Spell
+    } else {
+        Kind::Permanent
     }
 }

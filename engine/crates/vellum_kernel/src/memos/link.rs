@@ -133,6 +133,8 @@ pub enum LinkKind {
     Mounted,
     /// A permanent the source dealt damage to this turn ([`Memo::DamagedBy`]).
     Damaged,
+    /// A resolving spell whose every target is the source ([`Memo::SoleTarget`]).
+    SoleTarget,
 }
 
 impl LinkKind {
@@ -147,6 +149,7 @@ impl LinkKind {
             | LinkKind::Crewed
             | LinkKind::Mounted
             | LinkKind::Damaged
+            | LinkKind::SoleTarget
             | LinkKind::WasAttachedTo
             | LinkKind::Buried => Kinds::CONVOKED,
         }
@@ -167,6 +170,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Buried => Memo::BuriedWith(link),
             LinkKind::Mounted => Memo::Mounted(link),
             LinkKind::Damaged => Memo::DamagedBy(link),
+            LinkKind::SoleTarget => Memo::SoleTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
         }
@@ -184,6 +188,18 @@ impl<L: Layout> crate::state::State<L> {
     #[inline]
     pub fn linked(&self, kind: LinkKind, source: ObjectRef<L>) -> Bitboard<L::Slot> {
         (self.memos).remembering(kind.kinds(), Memo::linked(kind, source))
+    }
+
+    /// Whether every target of the resolving instant or sorcery `spell` is `object`
+    /// ([`Memo::SoleTarget`]). With no spell that remembers its target, one AND.
+    #[inline]
+    pub fn is_sole_target(&self, spell: ObjectRef<L>, object: ObjectRef<L>) -> bool {
+        self.is_current(spell)
+            && (self.memos).has(
+                LinkKind::SoleTarget.kinds(),
+                spell.slot,
+                Memo::linked(LinkKind::SoleTarget, object),
+            )
     }
 
     /// Whether the creature in `slot` crewed or saddled this turn the object `x` stands for
@@ -351,6 +367,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::BuriedWith(link)
             | Memo::Mounted(link)
             | Memo::DamagedBy(link)
+            | Memo::SoleTarget(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => {

@@ -11,7 +11,6 @@
 
 use crate::card::{AbilityKind, Effect, ObjectAbility};
 use crate::continuous::rule_change;
-use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -19,17 +18,15 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
-use crate::state::{
-    CounterKind, FilterAt, ObjectRef, RuleKind, ShieldAt, ShieldFilter, ShieldLimit, State,
-    Subject, Zone, ZoneKey,
-};
+use crate::state::{CounterKind, ObjectRef, RuleKind, ShieldLimit, State, Subject, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
-use vellum_card::{Filter, Objects, Players, Recipients, Words};
+use vellum_card::{Filter, Players};
 
 pub(crate) mod lasting;
 mod modifiers;
 mod prevented;
+mod shields;
 
 pub(crate) use modifiers::{accepts_source, redirects};
 pub(crate) use prevented::{Prevented, puts_counters};
@@ -428,7 +425,7 @@ fn candidates<L: Layout>(
         }
         if s.has_prevention_shields() {
             for shield in s.shields_for(subject(p.to), p.source, p.combat) {
-                if applies(s, t, p, shield) {
+                if shields::applies(s, t, p, shield) {
                     let change = match shield.shield.limit {
                         ShieldLimit::All => Change::PreventAll,
                         ShieldLimit::NextTime => Change::PreventNextTime,
@@ -474,76 +471,6 @@ fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, combat: bool) -> bool {
         })
 }
 
-/// Whether `shield` applies to `p`: a shield against any source does, and one for a chosen
-/// source does to damage from that object while it still passes the filter it was chosen
-/// with ([CR 615.9]): "When the source would deal damage, the shield rechecks the source's
-/// properties. If the properties no longer match, the damage isn't prevented or replaced and
-/// the shield isn't used up." The filter is read for the affected player.
-///
-/// [CR 615.9]: https://yawgatog.com/resources/magic-rules/#R6159
-fn applies<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>, shield: ShieldAt<L>) -> bool {
-    // A shield outlives the object that made it, so its filter is read through the color
-    // words it kept.
-    match shield.shield.filter {
-        ShieldFilter::Any => true,
-        ShieldFilter::Source(chosen) => {
-            let words = Words::of_color_changes(chosen.chosen_by.colors);
-            chosen.object == p.source
-                && s.is_current(p.source)
-                && filter_at::<L>(t, shield.source, chosen.chosen_by, source_filter).is_none_or(
-                    |filter| filter.matches(s, t, p.source.slot, affected(s, p.to), &words),
-                )
-        }
-        ShieldFilter::Permanents(at) => {
-            let (Some(you), Some(filter)) = (
-                shield.player,
-                filter_at::<L>(t, shield.source, at, permanent_filter),
-            ) else {
-                return false;
-            };
-            let words = Words::of_color_changes(at.colors);
-            let accepts = |r: ObjectRef<L>| {
-                s.permanent(r).is_some() && filter.matches(s, t, r.slot, you, &words)
-            };
-            let to = matches!(p.to, Recipient::Permanent(r) if accepts(r));
-            (shield.shield.scope).matches(to, accepts(p.source), p.combat)
-        }
-    }
-}
-
-/// Reads a filter of a prevention instruction from its `to` and `from`.
-type FilterOf = fn(&'static Recipients, Option<&'static Filter>) -> Option<&'static Filter>;
-
-/// The `from` of a prevention instruction, by which the source of its shield is chosen.
-fn source_filter(_: &'static Recipients, from: Option<&'static Filter>) -> Option<&'static Filter> {
-    from
-}
-
-/// The filter of the permanents a prevention instruction covers.
-fn permanent_filter(
-    to: &'static Recipients,
-    _: Option<&'static Filter>,
-) -> Option<&'static Filter> {
-    if let Recipients::Permanents(Objects::All { filter, .. })
-    | Recipients::Both(_, Objects::All { filter, .. }) = to
-    {
-        Some(filter)
-    } else {
-        None
-    }
-}
-
-/// The filter of a shield of the card `card`, which `read` finds in the prevention
-/// instruction of the ability that made it.
-fn filter_at<L: Layout>(
-    t: &GameTable,
-    card: L::Card,
-    at: FilterAt,
-    read: FilterOf,
-) -> Option<&'static Filter> {
-    prevention_filter(body_of(t, card, at.face, at.ability)?, read)
-}
-
 /// The instructions of the ability `ability` of a card's face, or of the face's spell with none:
 /// where an effect in the Effects store came from.
 #[allow(
@@ -575,7 +502,7 @@ pub(super) fn body_of<C: vellum_kernel::CardId>(
     clippy::too_many_lines,
     reason = "the exhaustive match classifies each effect instruction"
 )]
-fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static Filter> {
+fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option<&'static Filter> {
     let find = |effect| prevention_filter(effect, read);
     match *effect {
         Effect::PreventDamage { ref to, from, .. } => read(to, from),

@@ -146,7 +146,9 @@ impl Effect {
             // The copies' new targets are chosen as they are made (CR 707.10c).
             Effect::CopySpell { new_targets, .. } => new_targets,
             // A source of the controller's choice is chosen as the shield begins.
-            Effect::PreventDamage { from, .. } => from.is_some(),
+            Effect::PreventDamage {
+                from, prevention, ..
+            } => from.is_some() && !matches!(prevention, crate::Prevention::AllFromSources),
             Effect::Modify { modifications, .. } => Modification::any_asks(modifications),
             Effect::ChooseAtRandom(_)
             | Effect::DiscardAtRandom { .. }

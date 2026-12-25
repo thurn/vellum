@@ -12,7 +12,9 @@ use crate::state::{State, Zone};
 /// Whether the permanent of a [`LastKnown`] row was attacking, had attacked, was modified, was
 /// suspected or was tapped, in the byte a `bool` of whether it was attacking took: a row that
 /// says only that it is attacking hashes as it did with the `bool`. The high three bits hold the zone
-/// it was cast from ([`Standing::zone_code`]), or 0 for a permanent that remembers none.
+/// it was cast from ([`Standing::zone_code`]), or 0 for a permanent that remembers none. An object
+/// that was no permanent, a card in a graveyard or a spell, has [`Standing::ELSEWHERE`] in those
+/// bits and its zone's code in the lowest three, since nothing else here can be said of it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Standing(u8);
 
@@ -49,6 +51,9 @@ impl Standing {
     /// The first of the bits that hold the zone it was cast from.
     const ZONE_SHIFT: u32 = 5;
 
+    /// What the zone's bits hold for an object that was not on the battlefield.
+    const ELSEWHERE: u8 = 7;
+
     /// The number that the three bits keep for a zone a spell can be cast from, and 0 for any
     /// other.
     const fn zone_code(zone: Zone) -> u8 {
@@ -72,20 +77,40 @@ impl Standing {
             None => Standing(low),
         }
     }
+
+    /// What is kept of an object that was not on the battlefield, cast from `zone` if it is a
+    /// spell.
+    const fn elsewhere(zone: Option<Zone>) -> Standing {
+        let code = match zone {
+            Some(zone) => Standing::zone_code(zone),
+            None => 0,
+        };
+        Standing(Standing::ELSEWHERE << Standing::ZONE_SHIFT | code)
+    }
+
+    const fn is_elsewhere(self) -> bool {
+        self.0 >> Standing::ZONE_SHIFT == Standing::ELSEWHERE
+    }
+
+    /// Whether it was a permanent with `flag`.
+    #[inline]
+    const fn says(self, flag: Standing) -> bool {
+        self.0 & flag.0 != 0 && !self.is_elsewhere()
+    }
 }
 
 impl<L: Layout> LastKnown<L> {
     /// Whether it was an attacking creature as it left.
     #[inline]
     pub fn was_attacking(&self) -> bool {
-        self.standing.0 & Standing::ATTACKING.0 != 0
+        self.standing.says(Standing::ATTACKING)
     }
 
     /// Whether it was declared as an attacker in the combat it left during. Kept in a game with a
     /// card that asks ([`crate::table::Capability::AttackedThisCombat`]).
     #[inline]
     pub fn attacked_this_combat(&self) -> bool {
-        self.standing.0 & Standing::ATTACKED_THIS_COMBAT.0 != 0
+        self.standing.says(Standing::ATTACKED_THIS_COMBAT)
     }
 
     /// Whether it was cast from `zone`. False of one that does not remember its zone, and of one
@@ -93,26 +118,37 @@ impl<L: Layout> LastKnown<L> {
     #[inline]
     pub fn was_cast_from(&self, zone: Zone) -> bool {
         let code = Standing::zone_code(zone);
-        code != 0 && self.standing.0 >> Standing::ZONE_SHIFT == code
+        let kept = if self.standing.is_elsewhere() {
+            self.standing.0 & 0b111
+        } else {
+            self.standing.0 >> Standing::ZONE_SHIFT
+        };
+        code != 0 && kept == code
+    }
+
+    /// Whether it was a permanent, not a card or a spell in another zone.
+    #[inline]
+    pub fn was_permanent(&self) -> bool {
+        !self.standing.is_elsewhere()
     }
 
     /// Whether it was suspected as it left (see CR 701.60b).
     #[inline]
     pub fn was_suspected(&self) -> bool {
-        self.standing.0 & Standing::SUSPECTED.0 != 0
+        self.standing.says(Standing::SUSPECTED)
     }
 
     /// Whether it was tapped as it left.
     #[inline]
     pub fn was_tapped(&self) -> bool {
-        self.standing.0 & Standing::TAPPED.0 != 0
+        self.standing.says(Standing::TAPPED)
     }
 
     /// Whether it was modified as it left. Kept only of what a cost sacrificed, in a game
     /// with a card that asks ([`crate::table::Capability::ReadsModified`]).
     #[inline]
     pub fn was_modified(&self) -> bool {
-        self.standing.0 & Standing::MODIFIED.0 != 0
+        self.standing.says(Standing::MODIFIED)
     }
 }
 
@@ -127,8 +163,12 @@ impl<L: Layout> State<L> {
 
     /// What the row of the permanent in `slot` keeps of its standing as it leaves: whether it is
     /// attacking, attacked this combat, is suspected and is tapped, and the zone it was cast from.
+    /// Of an object in another zone, that zone alone.
     #[inline]
     pub(super) fn standing(&self, slot: L::Slot) -> Standing {
+        if self.object(slot).zone() != Zone::Battlefield {
+            return Standing::elsewhere(self.known_cast_from(slot));
+        }
         let marks = self.marks(slot);
         let attacked = marks.contains(ObjectMarks::ATTACKED_THIS_COMBAT);
         let suspected = marks.contains(ObjectMarks::SUSPECTED);
@@ -147,6 +187,40 @@ impl<L: Layout> State<L> {
         if let Some(row) = row {
             let rest = Standing(row.standing.0 & !Standing::MODIFIED.0);
             row.standing = rest.union(Standing::when(modified, Standing::MODIFIED));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Standing;
+    use crate::state::Zone;
+
+    #[test]
+    fn a_row_of_a_card_or_a_spell_says_nothing_of_a_permanent() {
+        let all = [
+            Standing::ATTACKING,
+            Standing::MODIFIED,
+            Standing::ATTACKED_THIS_COMBAT,
+            Standing::SUSPECTED,
+            Standing::TAPPED,
+        ];
+        let zones = [
+            Zone::Library,
+            Zone::Hand,
+            Zone::Graveyard,
+            Zone::Exile,
+            Zone::Command,
+        ];
+        for zone in zones.map(Some).into_iter().chain([None]) {
+            let card = Standing::elsewhere(zone);
+            assert!(card.is_elsewhere(), "{zone:?}");
+            assert!(all.iter().all(|&flag| !card.says(flag)), "{zone:?}");
+            for flag in all {
+                let permanent = flag.cast_from(zone);
+                assert!(!permanent.is_elsewhere(), "{zone:?}");
+                assert!(permanent.says(flag), "{zone:?}");
+            }
         }
     }
 }

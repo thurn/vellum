@@ -204,6 +204,29 @@ impl Ctx {
         }
     }
 
+    /// "Prevent all damage that would be dealt to you and creatures you control this turn by
+    /// creatures": no source is chosen. `subject` is the recipients' words where they are one
+    /// player or some permanents.
+    fn prevention_by_all(
+        &mut self,
+        to: Recipients,
+        subject: String,
+        from: Option<&'static Filter>,
+        damage: &str,
+    ) -> String {
+        let to = if let Recipients::Both(players, Objects::All { filter, .. }) = to {
+            let covered = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            format!("{} and {covered}", self.player(players))
+        } else {
+            subject
+        };
+        let by = from.map_or_else(String::new, |from| {
+            let by = self.noun(*from, Kind::Permanent).plural(Kind::Permanent);
+            format!(" by {by}")
+        });
+        format!("prevent all {damage} that would be dealt to {to} this turn{by}")
+    }
+
     /// The clause of an [`crate::Effect::PreventDamage`].
     pub(super) fn prevention(
         &mut self,
@@ -228,6 +251,9 @@ impl Ctx {
         } else {
             "damage"
         };
+        if prevention == Prevention::AllFromSources {
+            return self.prevention_by_all(to, subject, from, damage);
+        }
         let dealt = match side {
             PreventSide::To => "dealt to",
             PreventSide::By => "dealt by",
@@ -259,7 +285,9 @@ impl Ctx {
             (_, None) => format!("would be {dealt} {subject}"),
         };
         match prevention {
-            Prevention::All => format!("prevent all {damage} that {event} this turn"),
+            Prevention::All | Prevention::AllFromSources => {
+                format!("prevent all {damage} that {event} this turn")
+            }
             Prevention::Next(n) => format!("prevent the next {n} {damage} that {event} this turn"),
             Prevention::NextTime if side == PreventSide::To => {
                 let source = source.as_deref().unwrap_or("a source");

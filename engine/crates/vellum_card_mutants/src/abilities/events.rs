@@ -38,6 +38,13 @@ fn damage_event(event: TriggerEvent) -> TriggerEvent {
         };
     }
     match (dealing, to) {
+        // Damage to the creature whatever else the spell targets.
+        (_, DealtTo::SoleTarget(filter)) => TriggerEvent::DealsDamage {
+            dealing: Dealing::Noncombat,
+            to: DealtTo::Permanent(filter),
+            at_least,
+            exactly_toughness,
+        },
         (_, DealtTo::PlayerOrPlaneswalker | DealtTo::Permanent(_))
         | (Dealing::Any | Dealing::Noncombat, DealtTo::Player) => {
             Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event

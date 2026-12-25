@@ -92,6 +92,7 @@ pub(super) fn preventing(
         }
     }
     let preventions = match prevention {
+        Prevention::AllFromSources => Vec::new(),
         Prevention::All => vec![("the next time".to_owned(), Prevention::NextTime)],
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
         Prevention::Next(n) => {
@@ -137,7 +138,12 @@ pub(super) fn preventing(
         add(
             Kind::PreventionSource,
             "from any source".to_owned(),
-            prevent(to, prevention, None, side, combat_only),
+            // With no source filter, all damage is prevented.
+            if prevention == Prevention::AllFromSources {
+                prevent(to, Prevention::All, None, side, combat_only)
+            } else {
+                prevent(to, prevention, None, side, combat_only)
+            },
         );
         for (name, changed) in filters_matching(*from_filter, Scope::Battlefield, &|f| {
             accepted(prevent(to, prevention, Some(leak(f)), side, combat_only))

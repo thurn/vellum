@@ -8,10 +8,12 @@ use crate::continuous::ChosenKind;
 use crate::counter::CounterKind;
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{
-    add_counters, choose, draw, for_each_color, prevent_next_damage_then, put_onto_battlefield,
-    sequence, target, those, you,
+    add_counters, choose, draw, for_each_color, prevent_all_damage_by, prevent_damage,
+    prevent_next_damage_then, put_onto_battlefield, sequence, target, those, you,
 };
-use crate::effect::{Amount, Effect, Objects, PutOnto};
+use crate::effect::{
+    Amount, Effect, Objects, Players, PreventSide, Prevention, PutOnto, Recipients,
+};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::prompt::{Prompt, Purpose};
@@ -169,4 +171,31 @@ fn a_base_power_is_read_only_where_something_keeps_it() {
     );
     assert!(matches!(checked(SOURCE), Err(Malformed::NotYet(_))));
     assert!(matches!(checked(DEAD), Err(Malformed::NotYet(_))));
+}
+
+#[test]
+fn a_shield_from_all_sources_names_them_and_covers_you_and_your_permanents() {
+    const YOURS: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Any,
+    };
+    const COVERS: &[Ability] =
+        &[Ability::spell().effect(&prevent_all_damage_by(YOURS, &Filter::Any))];
+    const ANY_SOURCE: &[Ability] = &[Ability::spell().effect(&prevent_damage(
+        Recipients::Players(Players::You),
+        Prevention::AllFromSources,
+        None,
+        PreventSide::To,
+        false,
+    ))];
+    const EACH_PLAYER: &[Ability] = &[Ability::spell().effect(&prevent_damage(
+        Recipients::Players(Players::EachPlayer),
+        Prevention::AllFromSources,
+        Some(&Filter::Any),
+        PreventSide::To,
+        false,
+    ))];
+    assert_eq!(checked(COVERS), Ok(()));
+    assert!(matches!(checked(ANY_SOURCE), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(EACH_PLAYER), Err(Malformed::NotYet(_))));
 }

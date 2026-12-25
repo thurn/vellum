@@ -146,6 +146,7 @@ impl<L: Layout> State<L> {
                 | Memo::BuriedWith(_)
                 | Memo::Mounted(_)
                 | Memo::DamagedBy(_)
+                | Memo::SoleTarget(_)
                 | Memo::PutIntoGraveyardThisTurn
                 | Memo::CombatDamaged(_)
                 | Memo::Modes(_)

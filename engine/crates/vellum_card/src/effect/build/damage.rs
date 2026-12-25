@@ -176,6 +176,25 @@ pub const fn prevent_all_damage(permanents: Objects) -> Effect {
     }
 }
 
+/// "Prevent all damage that would be dealt to you and [permanents] this turn by [sources]"
+/// ([`Prevention::AllFromSources`]), as Eerie Interference says. Nothing is chosen: `sources` is
+/// read each time a source would deal damage, so it covers one that arrives later, as
+/// [`prevent_all_damage`] does a permanent. "Creatures" without the word "source" or "spell" means
+/// permanents ([CR 109.2]): "a permanent of that card type or subtype on the battlefield." One that
+/// has left is read as it last existed there.
+///
+/// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
+pub const fn prevent_all_damage_by(permanents: Objects, sources: &'static Filter) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Both(Players::You, permanents),
+        prevention: Prevention::AllFromSources,
+        from: Some(sources),
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// [`Effect::GainLife`]: "[player] gains [amount] life" ([CR 119.3]): "If an effect causes a
 /// player to gain life or lose life, that player's life total is adjusted accordingly."
 ///

@@ -13,7 +13,7 @@ use crate::trackers::Tracker;
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 11] = [
+const DEPARTING_SOURCES: [Capability; 12] = [
     Capability::ReadsFormerAttachments,
     Capability::ReadsPaid,
     Capability::Lifelink,
@@ -23,6 +23,7 @@ const DEPARTING_SOURCES: [Capability; 11] = [
     Capability::EnteredThisTurn,
     Capability::CarriesEntrants,
     Capability::DamageTriggersReadSource,
+    Capability::ShieldsReadSource,
     Capability::RecordsDamageSources,
     Capability::NoncombatDamageByColor,
 ];
@@ -36,7 +37,7 @@ impl<L: Layout> State<L> {
     /// ability carries, the controller and colors of an ability's source in a game that asks whose
     /// sources dealt damage ([`State::record_waiting_source`]), and, in a game that asks, all of a
     /// permanent that entered this turn, which its tracker forgets as it leaves, or in a game whose
-    /// damage triggers ask what a source is. A game with none of them pays one test.
+    /// damage triggers or prevention shields ask what a source is. A game with none of them pays one test.
     #[inline]
     pub fn record_departing_sources(
         &mut self,
@@ -88,7 +89,10 @@ impl<L: Layout> State<L> {
             // in; if it's no longer in that zone, or if the effect has moved it from a public
             // zone to a hidden zone, the effect uses the object's last known information."
             if (self.tracked(Tracker::EnteredThisTurn, slot)
-                || t.can(Capability::DamageTriggersReadSource))
+                || t.can_either(
+                    Capability::DamageTriggersReadSource,
+                    Capability::ShieldsReadSource,
+                ))
                 && let Some(permanent) = self.permanent_at(slot)
             {
                 self.record_last_known(permanent)?;

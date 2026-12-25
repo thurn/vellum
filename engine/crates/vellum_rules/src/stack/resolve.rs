@@ -42,6 +42,7 @@ mod designations;
 pub(crate) mod immediate;
 mod legality;
 pub(crate) mod restarted;
+mod sole_target;
 
 pub(super) use legality::condition_fails;
 pub use legality::legal_targets;
@@ -529,6 +530,9 @@ fn body<L: Layout>(
     } else {
         if t.can_either(Capability::Ascend, Capability::DesignatedAbilities) {
             designations::before_instructions(s, t, sink, &entry, face, ability)?;
+        }
+        if t.can(Capability::ReadsSoleTargets) && face.is_instant_or_sorcery() {
+            sole_target::remember(s, &entry)?;
         }
         if let Some(ability) = ability {
             // See CR 608.2c: "The controller of the spell or ability follows its instructions

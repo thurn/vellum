@@ -46,6 +46,10 @@ pub enum ShieldFilter<L: Layout = Small> {
     ///
     /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
     Permanents(FilterAt),
+    /// Damage to the player it is on from the sources a filter accepts as each would deal its
+    /// damage, with no source chosen ([`vellum_card::Prevention::AllFromSources`]): "Prevent all
+    /// damage that would be dealt to you [...] this turn by creatures."
+    Sources(FilterAt),
 }
 
 /// Where the filter of a shield is written, and the words it is read through.
@@ -191,6 +195,7 @@ impl<L: Layout> Relayout for Payload<L> {
                         chosen_by: c.chosen_by,
                     }),
                     ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
+                    ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
                 },
             }),
         }
@@ -206,7 +211,8 @@ pub struct ShieldAt<L: Layout = Small> {
     pub source: L::Card,
     /// When it began: what tells it from another shield as entries before it end.
     pub timestamp: u16,
-    /// The player it is on, if it is on one: "you" to a [`ShieldFilter::Permanents`].
+    /// The player it is on, if it is on one: "you" to a [`ShieldFilter::Permanents`] and a
+    /// [`ShieldFilter::Sources`].
     pub player: Option<Seat>,
     pub shield: Shield<L>,
 }
@@ -261,7 +267,7 @@ impl<L: Layout> State<L> {
     }
 
     /// The shields that match this damage's recipient, source and combat status, in the
-    /// order they began. The rules recheck any chosen source's properties separately, and read
+    /// order they began. The rules check the source's properties separately, and read
     /// the filter of each [`ShieldFilter::Permanents`], which is among them whatever permanent
     /// the damage would be dealt to or by.
     pub fn shields_for(
@@ -280,11 +286,13 @@ impl<L: Layout> State<L> {
                 Payload::Prevent(shield)
                     if match shield.filter {
                         ShieldFilter::Permanents(_) => shield.scope.matches(true, true, combat),
-                        ShieldFilter::Any | ShieldFilter::Source(_) => shield.scope.matches(
-                            e.affected == recipient,
-                            e.affected == source,
-                            combat,
-                        ),
+                        ShieldFilter::Any | ShieldFilter::Source(_) | ShieldFilter::Sources(_) => {
+                            shield.scope.matches(
+                                e.affected == recipient,
+                                e.affected == source,
+                                combat,
+                            )
+                        }
                     } =>
                 {
                     Some(ShieldAt {
