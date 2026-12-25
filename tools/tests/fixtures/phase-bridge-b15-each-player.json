@@ -1,0 +1,971 @@
+{
+ "time reversal": {
+  "name": "Time Reversal",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Each player shuffles their hand and graveyard into their library, then draws seven cards. Exile Time Reversal.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZoneAll",
+     "origin": "Hand",
+     "destination": "Library",
+     "target": {
+      "type": "ScopedPlayer"
+     },
+     "library_shuffle": {
+      "type": "TerminalShuffle"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZoneAll",
+      "origin": "Graveyard",
+      "destination": "Library",
+      "target": {
+       "type": "ScopedPlayer"
+      },
+      "library_shuffle": {
+       "type": "TerminalShuffle"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Shuffle",
+       "target": {
+        "type": "ScopedPlayer"
+       }
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Draw",
+        "count": {
+         "type": "Fixed",
+         "value": 7
+        },
+        "target": {
+         "type": "ScopedPlayer"
+        }
+       },
+       "cost": null,
+       "sub_ability": {
+        "kind": "Spell",
+        "effect": {
+         "type": "ChangeZone",
+         "origin": null,
+         "destination": "Exile",
+         "target": {
+          "type": "SelfRef"
+         },
+         "owner_library": false,
+         "enter_transformed": false,
+         "enter_tapped": false,
+         "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false,
+        "sub_link": "SequentialSibling"
+       },
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "player_scope": {
+        "type": "All"
+       }
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Each player shuffles their hand and graveyard into their library, then draws seven cards. Exile ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "player_scope": {
+     "type": "All"
+    }
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "9a63f6fc-dcf8-4529-a598-ca3d511f29e2",
+  "metadata": {
+   "source_printing_ids": [
+    "1468c851-b20e-4c78-9fcb-45e60b7149db",
+    "2d6500a1-5aea-4b83-b4dc-560fe547590d",
+    "97deaec0-09a7-4f73-86d2-6f6759afb778",
+    "a884bda9-a7e2-419f-a729-9244ba39fa1a"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "M11",
+   "M12",
+   "SLD"
+  ],
+  "rarities": [
+   "mythic"
+  ]
+ },
+ "fathom feeder": {
+  "name": "Fathom Feeder",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Eldrazi",
+    "Drone"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Devoid (This card has no color.)\nDeathtouch\nIngest (Whenever this creature deals combat damage to a player, that player exiles the top card of their library.)\n{3}{U}{B}: Draw a card. Each opponent exiles the top card of their library.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Deathtouch",
+   "Devoid",
+   "Ingest"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Blue",
+       "Black"
+      ],
+      "generic": 3
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ExileTop",
+      "player": {
+       "type": "ScopedPlayer"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "position": {
+       "type": "Top"
+      },
+      "actor": "LibraryPlayer"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "player_scope": {
+      "type": "Opponent"
+     },
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "{3}{U}{B}: Draw a card. Each opponent exiles the top card of their library.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ExileTop",
+      "player": {
+       "type": "TriggeringPlayer"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "position": {
+       "type": "Top"
+      },
+      "actor": "LibraryPlayer"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "CR 702.115a: Ingest — that player exiles the top card of their library",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "description": "CR 702.115a: Ingest — whenever this creature deals combat damage to a player, that player exiles the top card of their library.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "SetColor",
+      "colors": []
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": true,
+    "description": null
+   }
+  ],
+  "replacements": [],
+  "color_override": [],
+  "color_identity": [
+   "Black",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "0767fb65-a621-494b-97a4-f23a4c8b4bec",
+  "metadata": {
+   "source_printing_ids": [
+    "b080ed31-db68-4e3c-8bf6-48b53d3ba622"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BFZ",
+   "PBFZ"
+  ],
+  "rulings": [
+   {
+    "date": "2015-08-25",
+    "text": "A card with devoid is just colorless. It’s not colorless and the colors of mana in its mana cost."
+   },
+   {
+    "date": "2015-08-25",
+    "text": "Cards with devoid use frames that are variations of the transparent frame traditionally used for Eldrazi. The top part of the card features some color over a background based on the texture of the hedrons that once imprisoned the Eldrazi. This coloration is intended to aid deckbuilding and game play."
+   },
+   {
+    "date": "2015-08-25",
+    "text": "Devoid works in all zones, not just on the battlefield."
+   },
+   {
+    "date": "2015-08-25",
+    "text": "If a card loses devoid, it will still be colorless. This is because effects that change an object’s color (like the one created by devoid) are considered before the object loses devoid."
+   },
+   {
+    "date": "2015-08-25",
+    "text": "If the player has no cards in their library when the ingest ability resolves, nothing happens. That player won’t lose the game (until they have to draw a card from an empty library)."
+   },
+   {
+    "date": "2015-08-25",
+    "text": "Other cards and abilities can give a card with devoid color. If that happens, it’s just the new color, not that color and colorless."
+   },
+   {
+    "date": "2015-08-25",
+    "text": "The card exiled by the ingest ability is exiled face up."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "wildfire": {
+  "name": "Wildfire",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Each player sacrifices four lands of their choice. Wildfire deals 4 damage to each creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Sacrifice",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 4
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DamageAll",
+      "amount": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Each player sacrifices four lands of their choice. ~ deals 4 damage to each creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "player_scope": {
+     "type": "All"
+    }
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "0da68ca2-07fd-4359-95a9-fb2f815e6ed0",
+  "metadata": {
+   "source_printing_ids": [
+    "7749c93a-69b5-4e00-aa3d-a8ba310a047f",
+    "c5924430-1904-47b9-bcf0-3379babd395c"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "7ED",
+   "9ED",
+   "MM2",
+   "P02",
+   "USG",
+   "WC99"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "bracket_signals": {
+   "game_changer": false,
+   "mass_land_denial": true,
+   "extra_turn": false,
+   "efficient_tutor": false
+  }
+ },
+ "roar of reclamation": {
+  "name": "Roar of Reclamation",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Each player returns all artifact cards from their graveyard to the battlefield.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZoneAll",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Owned",
+        "controller": "ScopedPlayer"
+       },
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ]
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Each player returns all artifact cards from their graveyard to the battlefield.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "player_scope": {
+     "type": "All"
+    }
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "a4372c4c-3577-43ca-a801-1f2bd1488a2f",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "5DN"
+  ]
+ },
+ "cataclysmic gearhulk": {
+  "name": "Cataclysmic Gearhulk",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Construct"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Vigilance\nWhen this creature enters, each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Vigilance"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChooseAndSacrificeRest",
+      "categories": [
+       "Artifact",
+       "Creature",
+       "Enchantment",
+       "Planeswalker"
+      ],
+      "chooser_scope": "EachPlayerSelf",
+      "choose_filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "sacrifice_filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "player_scope": {
+      "type": "All"
+     }
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, each player chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "2e4865c5-a590-4820-81ec-926014ddb8c4",
+  "metadata": {
+   "source_printing_ids": [
+    "4d1d09e1-ed55-4f13-8e80-4d2b4b162ca0",
+    "7b10947b-c276-41c4-b72c-efcddd94d13b",
+    "92aaf9d2-cb83-40be-b39c-05cb3721776e",
+    "d5b8efa8-2d62-45b8-9e48-6be0a4ee944d",
+    "f284c983-6d8e-4aca-85e5-46af8556fb5c"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AFC",
+   "C20",
+   "KLD",
+   "KLR",
+   "MOC",
+   "MPS",
+   "NEC",
+   "PKLD"
+  ],
+  "rulings": [
+   {
+    "date": "2016-09-20",
+    "text": "A permanent with more than one type may be chosen as either of the types or both. For example, an artifact creature may be chosen as the artifact, the creature, or both. Choosing the same permanent twice this way has the same result as choosing it once."
+   },
+   {
+    "date": "2016-09-20",
+    "text": "Cataclysmic Gearhulk will be sacrificed to its own ability if you don't choose it as your artifact or your creature."
+   },
+   {
+    "date": "2016-09-20",
+    "text": "First the player whose turn it is chooses permanents they control, then each other player in turn order does the same. Each player will know the choices made by players who chose before them. All of the unchosen nonland permanents are then sacrificed simultaneously."
+   },
+   {
+    "date": "2016-09-20",
+    "text": "If you don't control any permanents of one of the types, you'll still choose the permanents of the types you do control."
+   },
+   {
+    "date": "2016-09-20",
+    "text": "Lands can't be chosen and won't be sacrificed, even if they have other types (such as an artifact land)."
+   }
+  ],
+  "rarities": [
+   "mythic"
+  ]
+ },
+ "halo-charged skaab": {
+  "name": "Halo-Charged Skaab",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, each player mills two cards. Then you may put an instant, sorcery, or battle card from your graveyard on top of your library. (To mill two cards, a player puts the top two cards of their library into their graveyard.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Mill",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "destination": "Graveyard"
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutAtLibraryPosition",
+       "target": {
+        "type": "Or",
+        "filters": [
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "InZone",
+            "zone": "Graveyard"
+           }
+          ]
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "InZone",
+            "zone": "Graveyard"
+           }
+          ]
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Battle"
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "InZone",
+            "zone": "Graveyard"
+           }
+          ]
+         }
+        ]
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "position": {
+        "type": "Top"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": true,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "player_scope": {
+      "type": "All"
+     }
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, each player mills two cards. Then you may put an instant, sorcery, or battle card from your graveyard on top of your library.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "d7dcd1a3-3163-4e26-94e8-f4072e477e6a",
+  "metadata": {
+   "source_printing_ids": [
+    "5c6bdac3-6762-41a4-821f-ab7034a823d9"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MOM"
+  ],
+  "rulings": [
+   {
+    "date": "2023-04-14",
+    "text": "The card you put on top of your library, if any, may be one you just milled, or it can be one that was already in your graveyard."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}
