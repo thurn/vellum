@@ -29,6 +29,7 @@ was not found and fixed in the same session. Newest first.
   the rules-library scenario "It still explores X times after it has left the
   battlefield" in `engine/crates/vellum_cards/src/library/actions/explore.rs`,
   which the oracles play too.
+
 - **A game stopped as combat ended, with "rules read while dirty".** In a game
   whose turns can gain or lose steps, the engine asks before each step whether a
   rule skips it (`skips_step` in
