@@ -521,10 +521,7 @@ static TWO_COLORLESS: CardDef = card(
     "Test Two Colorless",
     &[Face::EMPTY
         .types(Types::ARTIFACT)
-        .abilities(&[Ability::tap_for_mana(ManaSet::of(
-            ManaColor::Colorless,
-            2,
-        ))])],
+        .abilities(&[Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 2))])],
 );
 /// "{T}: Add {W}{R}.", which only the sequencing solver can plan.
 static WHITE_AND_RED: CardDef = card(
