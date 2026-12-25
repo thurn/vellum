@@ -27,7 +27,11 @@ pub static CARD: CardDef = Printed::ShadowfaxLordOfHorses
                     &Players::You,
                     Filter::All(&[
                         creature(),
-                        Filter::stat(Stat::Power, Comparison::LessThan, StatValue::Amount(&Amount::Power(Objects::This))),
+                        Filter::stat(
+                            Stat::Power,
+                            Comparison::LessThan,
+                            StatValue::Amount(&Amount::Power(Objects::This)),
+                        ),
                     ]),
                 ),
                 Prompt::new(Purpose::Look)
