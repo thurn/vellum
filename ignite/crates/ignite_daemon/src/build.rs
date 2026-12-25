@@ -63,10 +63,13 @@ mod coverage;
 mod execute;
 mod flight;
 mod growth;
+pub(crate) mod holders;
 mod output_locks;
 mod pending;
 pub(crate) mod programs;
-pub(crate) use output_locks::{OutputLocks, Use, hold_outputs, product_lock};
+#[cfg(test)]
+pub(crate) use output_locks::hold_outputs;
+pub(crate) use output_locks::{OutputLocks, Use, hold_outputs_saying, lock_saying, product_lock};
 mod rejoin;
 pub mod repair;
 mod room;

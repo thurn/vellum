@@ -3905,5 +3905,10 @@
     "label": "An `ignite test` or `ignite check` of a `justiciar` ticket counts as `batch`, without urgency, once it has gone on for 15 minutes, and gives cores back down to the `batch` floor while a landing or another test waits. On December 24, 2026 one such test held 5 of cygnus's 8 shared cores for two and a half hours. Judge it by the core waits of landings on the three machines (878 minutes in the 6 hours to 9:30 PM Pacific that day, 539 of them on cygnus). Landings an hour (24) and the median and ninth in ten of all landings (20 and 109 minutes) must not get worse.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A command that waits for outputs held by another command of its own session names it, with its handle, family and age, says when its results are for files since edited and prints `ignite stop`. It was told only \"published products in use\", and on December 24, 2026 (Pacific) workers' own commands waited 8.5 hours for other commands, some of them their own stale tests. Judge it by the hours a day of `run:outputs-in-use` and `test:outputs-in-use` (4.8 on December 24).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

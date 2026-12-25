@@ -396,9 +396,17 @@ pub(crate) struct OpenTree {
     signals: listings::Signals,
     /// Only optional train discovery stops at the deadline.
     list_until: Option<ignite_core::time::Timestamp>,
+    /// The tree's files when the command first held products to list or run its checks.
+    files: std::sync::OnceLock<Option<String>>,
 }
 
 impl OpenTree {
+    fn files(&self, ctx: &Context) -> Option<String> {
+        self.files
+            .get_or_init(|| ctx.git.tree_id(&self.path).ok())
+            .clone()
+    }
+
     fn listing_expired(&self, ctx: &Context) -> bool {
         self.list_until
             .is_some_and(|until| ctx.clock.now() >= until)
@@ -646,6 +654,7 @@ impl Checks {
             gate_paths: listings::GatePaths::default(),
             signals: listings::Signals::new(stage),
             list_until: None,
+            files: std::sync::OnceLock::new(),
         };
         Ok((self.with_settings(settings), tree))
     }

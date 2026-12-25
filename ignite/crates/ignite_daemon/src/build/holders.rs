@@ -1,0 +1,287 @@
+//! Who holds a tree's outputs, so that a command waiting for them can name a command of its own
+//! session that is in the way.
+//!
+//! The locks of `output_locks` say only that somebody holds a directory. Commands run in
+//! processes of their own, so each holder also writes a record beside the tree, and holds a lock
+//! on a second file while the record stands: a record whose lock is free was left by a process
+//! that died, and is removed. A worker once waited nine minutes for its own test, whose results
+//! were for files it had since edited, and had to search `ignite status` to find it.
+//!
+//! The records only word a wait. Nothing is stopped or reordered because of them, and a record
+//! that cannot be written or read leaves the wait with its ordinary text.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+use std::fs::{self, File};
+use std::io::Write as _;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+use ignite_core::time::Timestamp;
+use serde::{Deserialize, Serialize};
+
+use super::output_locks::suffixes;
+use crate::steps;
+
+/// How the text of a wait for the session's own command starts. `steps::waited` reads it as the
+/// same cause as a wait for anybody else's.
+pub(crate) const OWN: &str = "your own ";
+
+/// How often a wait looks again at who holds the outputs.
+const LOOK_AGAIN: Duration = Duration::from_secs(5);
+
+#[derive(Serialize, Deserialize)]
+struct Record {
+    handle: String,
+    session: String,
+    verb: String,
+    /// The family of checks, or the program of a raw run.
+    what: String,
+    started_ms: i64,
+    /// The tree's files when the command listed its checks. A raw run lists none.
+    tree_id: Option<String>,
+    /// The lock names of the output directories held.
+    directories: Vec<String>,
+    /// Whether the whole tree is held alone.
+    alone: bool,
+}
+
+/// A record that stands until this is dropped.
+pub(crate) struct Holding {
+    record: PathBuf,
+    lock: PathBuf,
+    _held: File,
+}
+
+impl Drop for Holding {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.record);
+        let _ = fs::remove_file(&self.lock);
+    }
+}
+
+fn prefix(tree: &Path) -> Option<String> {
+    Some(format!(".{}.products.holder-", tree.file_name()?.to_str()?))
+}
+
+/// Records that the calling thread's command holds `directories` of `tree` for `what`. `None`
+/// for work no session could name: without a session or a handle.
+pub(crate) fn record(
+    tree: &Path,
+    what: &str,
+    directories: &[String],
+    alone: bool,
+    tree_id: impl FnOnce() -> Option<String>,
+) -> Option<Holding> {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let activity = steps::current()?;
+    let steps::Kind::Verb(verb) = activity.kind() else {
+        return None;
+    };
+    let entry = Record {
+        handle: activity.handle()?.to_string(),
+        session: activity.work().session?.to_string(),
+        verb: verb.clone(),
+        what: what.to_owned(),
+        started_ms: activity.timing().0.millis(),
+        tree_id: tree_id(),
+        directories: suffixes(directories).into_iter().collect(),
+        alone,
+    };
+    let name = format!(
+        "{}{}-{}",
+        prefix(tree)?,
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    );
+    let lock = tree.with_file_name(format!("{name}.lock"));
+    let record = tree.with_file_name(format!("{name}.json"));
+    let held = File::create(&lock).ok()?;
+    held.lock().ok()?;
+    let holding = Holding {
+        record,
+        lock,
+        _held: held,
+    };
+    let mut file = File::create(&holding.record).ok()?;
+    file.write_all(&serde_json::to_vec(&entry).ok()?).ok()?;
+    Some(holding)
+}
+
+/// The live records of `tree`, removing those whose process has gone.
+fn records(tree: &Path) -> Vec<Record> {
+    let Some((prefix, parent)) = prefix(tree).zip(tree.parent()) else {
+        return Vec::new();
+    };
+    let Ok(entries) = fs::read_dir(parent) else {
+        return Vec::new();
+    };
+    let mut found = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if !name.starts_with(&prefix) || Path::new(name).extension() != Some("json".as_ref()) {
+            continue;
+        }
+        let path = entry.path();
+        let lock = path.with_extension("lock");
+        match File::open(&lock).map(|file| file.try_lock()) {
+            Ok(Ok(())) => {
+                let _ = fs::remove_file(&path);
+                let _ = fs::remove_file(&lock);
+            }
+            Ok(Err(_)) => {
+                let read = fs::read(&path).ok();
+                found.extend(read.and_then(|bytes| serde_json::from_slice(&bytes).ok()));
+            }
+            Err(_) => {}
+        }
+    }
+    found
+}
+
+/// One command of the session that is in the way.
+struct Blocker {
+    verb: String,
+    what: Vec<String>,
+    started_ms: i64,
+    tree_id: Option<String>,
+    alone: bool,
+}
+
+/// The commands of the calling thread's session that hold what it wants: `directories` of
+/// `tree`, or the whole tree alone when `None`. Keyed by handle.
+fn own_blockers(tree: &Path, directories: Option<&[String]>) -> BTreeMap<String, Blocker> {
+    let mut blockers = BTreeMap::new();
+    let Some(activity) = steps::current() else {
+        return blockers;
+    };
+    let Some(session) = activity.work().session else {
+        return blockers;
+    };
+    let me = activity.handle().map(|handle| handle.to_string());
+    let wanted = directories.map(suffixes);
+    for record in records(tree) {
+        let in_the_way = record.alone
+            || wanted
+                .as_ref()
+                .is_none_or(|w| record.directories.iter().any(|d| w.contains(d)));
+        if record.session != session.as_str() || Some(&record.handle) == me.as_ref() || !in_the_way
+        {
+            continue;
+        }
+        let blocker = blockers.entry(record.handle).or_insert_with(|| Blocker {
+            verb: record.verb,
+            what: Vec::new(),
+            started_ms: record.started_ms,
+            tree_id: record.tree_id,
+            alone: record.alone,
+        });
+        if !blocker.what.contains(&record.what) {
+            blocker.what.push(record.what);
+        }
+    }
+    blockers
+}
+
+/// The text of a wait behind `blockers`, when the tree's files are now `files`.
+fn text(blockers: &BTreeMap<String, Blocker>, files: Option<&str>, now: Timestamp) -> String {
+    let named: Vec<String> = blockers
+        .iter()
+        .map(|(handle, blocker)| {
+            let age = now.seconds_since(Timestamp::from_millis(blocker.started_ms));
+            format!(
+                "{OWN}{} {handle} ({}, {})",
+                blocker.verb,
+                blocker.what.join(" "),
+                crate::loop_health::span(age)
+            )
+        })
+        .collect();
+    let holds = match (blockers.len(), blockers.values().any(|b| b.alone)) {
+        (1, false) => "which reads",
+        (1, true) => "which holds",
+        (_, false) => "which read",
+        (_, true) => "which hold",
+    };
+    let mut text = format!(
+        "{}, {holds} the outputs this build replaces",
+        named.join(" and ")
+    );
+    for (handle, blocker) in blockers {
+        let old = blocker.tree_id.as_deref();
+        if old.zip(files).is_some_and(|(old, now)| old != now) {
+            let whose = if blockers.len() == 1 {
+                "its results".to_owned()
+            } else {
+                format!("the results of {handle}")
+            };
+            let _ = write!(
+                text,
+                "; {whose} are for the old files: `ignite stop {handle}`"
+            );
+        }
+    }
+    text
+}
+
+/// The text of a wait behind the session's own commands, or `None` when none of them is in the
+/// way. `files` gives the tree's files as they are now.
+pub(crate) fn own_wait(
+    tree: &Path,
+    directories: Option<&[String]>,
+    files: impl FnOnce() -> Option<String>,
+) -> Option<String> {
+    let blockers = own_blockers(tree, directories);
+    let now = steps::current()?.now();
+    (!blockers.is_empty()).then(|| text(&blockers, files().as_deref(), now))
+}
+
+/// The wait of a command that polls for outputs, worded again when who is in the way changes.
+pub(crate) struct OutputsWait<'a> {
+    tree: &'a Path,
+    directories: Option<&'a [String]>,
+    /// The text when none of the session's own commands is in the way.
+    plain: String,
+    files: &'a dyn Fn() -> Option<String>,
+    shown: Option<(Vec<String>, steps::Waiting)>,
+    looked: Option<Instant>,
+}
+
+impl<'a> OutputsWait<'a> {
+    pub(crate) fn new(
+        tree: &'a Path,
+        directories: Option<&'a [String]>,
+        plain: String,
+        files: &'a dyn Fn() -> Option<String>,
+    ) -> Self {
+        Self {
+            tree,
+            directories,
+            plain,
+            files,
+            shown: None,
+            looked: None,
+        }
+    }
+
+    /// Call on each try that finds the outputs still held.
+    pub(crate) fn still_waiting(&mut self) {
+        if self.looked.is_some_and(|at| at.elapsed() < LOOK_AGAIN) {
+            return;
+        }
+        self.looked = Some(Instant::now());
+        let handles: Vec<String> = own_blockers(self.tree, self.directories)
+            .into_keys()
+            .collect();
+        if self.shown.as_ref().is_some_and(|(old, _)| *old == handles) {
+            return;
+        }
+        let what = own_wait(self.tree, self.directories, self.files);
+        // The old wait ends first, so that the new one is the innermost.
+        self.shown = None;
+        let waiting = steps::waiting(what.as_deref().unwrap_or(&self.plain));
+        self.shown = Some((handles, waiting));
+    }
+}

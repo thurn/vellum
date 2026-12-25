@@ -522,10 +522,11 @@ impl Checks {
             built.map_err(|(product, _)| ListError::Build(product))?;
             self.let_builds_go_first(ctx, tree, &access);
         }
-        let _products = super::products::hold_build_products(
+        let mut products = super::products::hold_build_products(
             &tree.path,
             needs,
             &access,
+            &|| ctx.git.tree_id(&tree.path).ok(),
             || {
                 if tree.listing_expired(ctx) {
                     return Err(ListError::Deadline);
@@ -537,6 +538,9 @@ impl Checks {
             },
             |error| ListError::Build(format!("cannot prepare build outputs: {error}")),
         )?;
+        if let Some(products) = &mut products {
+            products.record(&tree.path, name, || tree.files(ctx));
+        }
         run.slow_for(
             format!("waiting for other commands in the tree to list {name}"),
             holding.seconds(ctx) - preparing_s,

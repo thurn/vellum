@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
 use super::flight::STOP_RECHECK;
-use super::{BuildManager, Plan, lock};
+use super::{BuildManager, Plan, holders, lock};
 use crate::steps;
 
 /// How a command uses the output directories it names.
@@ -55,7 +55,7 @@ fn lock_path(tree: &Path, suffix: &str) -> io::Result<PathBuf> {
 
 /// The lock names of `directories`, sorted, so that every command takes them in one order.
 /// The checkout volume can ignore case, so names that differ only in case are one lock.
-fn suffixes(directories: &[String]) -> BTreeSet<String> {
+pub(super) fn suffixes(directories: &[String]) -> BTreeSet<String> {
     directories
         .iter()
         .map(|directory| {
@@ -72,10 +72,22 @@ pub(crate) fn product_lock(tree: &Path) -> io::Result<File> {
 }
 
 /// Waits until this command may use `directories` of `tree`, and holds them.
+#[cfg(test)]
 pub(crate) fn hold_outputs(
     tree: &Path,
     directories: &[String],
     how: Use,
+) -> io::Result<OutputLocks> {
+    hold_outputs_saying(tree, directories, how, &|| None)
+}
+
+/// [`hold_outputs`], showing the wait that `saying` words while a directory to be replaced is
+/// held by another command.
+pub(crate) fn hold_outputs_saying(
+    tree: &Path,
+    directories: &[String],
+    how: Use,
+    saying: &dyn Fn() -> Option<String>,
 ) -> io::Result<OutputLocks> {
     let whole = product_lock(tree)?;
     whole.lock_shared()?;
@@ -84,7 +96,7 @@ pub(crate) fn hold_outputs(
         let file = open(tree, &suffix)?;
         match how {
             Use::Read => file.lock_shared()?,
-            Use::Replace => file.lock()?,
+            Use::Replace => lock_saying(&file, saying)?,
         }
         held.push(Arc::new(file));
     }
@@ -92,6 +104,15 @@ pub(crate) fn hold_outputs(
         _tree: whole,
         _directories: held,
     })
+}
+
+/// Takes `file` alone, showing the wait that `saying` words if it has to wait.
+pub(crate) fn lock_saying(file: &File, saying: &dyn Fn() -> Option<String>) -> io::Result<()> {
+    if taken(file.try_lock())? {
+        return Ok(());
+    }
+    let _waiting = saying().map(steps::waiting);
+    file.lock()
 }
 
 fn taken(result: Result<(), TryLockError>) -> io::Result<bool> {
@@ -147,17 +168,18 @@ impl BuildManager {
         if !self.tracks_compiled_outputs(plan) {
             return Ok(None);
         }
-        let mut waiting = None;
+        let files = || self.git.tree_id(&plan.path).ok();
+        let mut waiting = holders::OutputsWait::new(
+            &plan.path,
+            Some(&plan.product.outputs),
+            format!("published products in use in {}", plan.request.tree),
+            &files,
+        );
         while !stopped() {
             if let Some(guard) = self.try_writer(&plan.path, &plan.product.outputs)? {
                 return Ok(Some(guard));
             }
-            waiting.get_or_insert_with(|| {
-                steps::waiting(format!(
-                    "published products in use in {}",
-                    plan.request.tree
-                ))
-            });
+            waiting.still_waiting();
             std::thread::sleep(STOP_RECHECK);
         }
         Err(io::Error::other("stopped waiting for published products"))

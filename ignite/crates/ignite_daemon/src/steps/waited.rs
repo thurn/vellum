@@ -120,6 +120,10 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
         return Cow::Owned(format!("resource:{name}"));
     }
     let has = |part: &str| what.contains(part);
+    // Before the others, because the text also names families, as the next one does checks.
+    if what.starts_with(crate::build::holders::OWN) {
+        return Cow::Borrowed("outputs-in-use");
+    }
     // First, because the text also names checks, whose names could hold any of the words below.
     Cow::Borrowed(if what.starts_with("the fleet's answer about ") {
         "verification"

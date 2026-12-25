@@ -11,7 +11,9 @@ use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{BuildFor, BuildResult, Error};
 
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
-use crate::build::{OutputLocks, Use, hold_outputs, product_lock, programs};
+use crate::build::{
+    OutputLocks, Use, holders, hold_outputs_saying, lock_saying, product_lock, programs,
+};
 use crate::server::Context;
 
 /// A mixed batch still needs the wrapper and all its products. Only the named tests
@@ -469,10 +471,11 @@ impl Checks {
         let room = self.admit_commands(ctx, tree, name, family, &stopped)?;
         let outside = self.run_before_family(&tree.id, name)?;
         let packages = super::execute::packages_for(pending);
-        let products = hold_build_products(
+        let mut products = hold_build_products(
             &tree.path,
             &family.needs,
             &self.product_access(&ctx.config.checks, family, &family.needs),
+            &|| ctx.git.tree_id(&tree.path).ok(),
             || {
                 let who = build_for(options, Some(name));
                 self.build(ctx, tree, family, &packages, &who, run)
@@ -480,6 +483,9 @@ impl Checks {
             },
             Error::from,
         )?;
+        if let Some(products) = &mut products {
+            products.record(&tree.path, name, || tree.files(ctx));
+        }
         Ok(Held {
             _outside: outside,
             _room: room,
@@ -489,9 +495,36 @@ impl Checks {
 }
 
 pub(super) struct Products {
+    // Dropped first, so that no record outlives the locks it describes.
+    record: Option<holders::Holding>,
+    /// The output directories held, and whether the whole tree is held alone. `None` when the
+    /// command holds nothing a build could wait for.
+    held: Option<(Vec<String>, bool)>,
     _cleanup: File,
     _outputs: Option<Outputs>,
     _programs: programs::Entered,
+}
+
+impl Products {
+    /// Records the command as the holder of these products for `family`, so that a build of
+    /// the same session that waits for them can name it. `files` gives the tree's files now.
+    pub(super) fn record(
+        &mut self,
+        tree: &Path,
+        family: &str,
+        files: impl FnOnce() -> Option<String>,
+    ) {
+        if let Some((directories, alone)) = &self.held {
+            self.record = holders::record(tree, family, directories, *alone, files);
+        }
+    }
+}
+
+/// What [`hold_access`] took.
+struct Taken {
+    outputs: Option<Outputs>,
+    snapshots: Vec<programs::Snapshot>,
+    held: Option<(Vec<String>, bool)>,
 }
 
 /// The locks on what a command reads or replaces.
@@ -505,10 +538,14 @@ enum Outputs {
 fn hold_access(
     tree: &Path,
     access: &Access,
-) -> io::Result<(Option<Outputs>, Vec<programs::Snapshot>)> {
+    files: &dyn Fn() -> Option<String>,
+) -> io::Result<Taken> {
     let mut snapshots = Vec::new();
-    let named = |directories: &[String], how| {
-        let locks = hold_outputs(tree, directories, how)?;
+    let mut held = None;
+    let mut named = |directories: &[String], how| {
+        let saying = || holders::own_wait(tree, Some(directories), files);
+        let locks = hold_outputs_saying(tree, directories, how, &saying)?;
+        held = Some((directories.to_vec(), false));
         Ok(Some(Outputs::Named { _locks: locks }))
     };
     let outputs: io::Result<_> = match access {
@@ -531,11 +568,16 @@ fn hold_access(
         Access::Write(directories) => named(directories, Use::Replace),
         Access::WriteTree => {
             let lock = product_lock(tree)?;
-            lock.lock()?;
+            lock_saying(&lock, &|| holders::own_wait(tree, None, files))?;
+            held = Some((Vec::new(), true));
             Ok(Some(Outputs::Tree { _lock: lock }))
         }
     };
-    Ok((outputs?, snapshots))
+    Ok(Taken {
+        outputs: outputs?,
+        snapshots,
+        held,
+    })
 }
 
 // A check obtains its products before taking a shared tree lock. If a cleanup
@@ -544,6 +586,7 @@ pub(super) fn hold_build_products<E>(
     tree: &Path,
     needs: &[String],
     access: &Access,
+    files: &dyn Fn() -> Option<String>,
     mut prepare: impl FnMut() -> std::result::Result<(), E>,
     failure: impl Fn(io::Error) -> E,
 ) -> std::result::Result<Option<Products>, E> {
@@ -555,14 +598,16 @@ pub(super) fn hold_build_products<E>(
     let mut generation = lock.metadata().map_err(&failure)?.len();
     for _ in 0..3 {
         prepare()?;
-        let (outputs, snapshots) = hold_access(tree, access).map_err(&failure)?;
+        let taken = hold_access(tree, access, files).map_err(&failure)?;
         lock.lock_shared().map_err(&failure)?;
         let current = lock.metadata().map_err(&failure)?.len();
         if current == generation {
             return Ok(Some(Products {
+                record: None,
+                held: taken.held,
                 _cleanup: lock,
-                _outputs: outputs,
-                _programs: programs::enter(snapshots),
+                _outputs: taken.outputs,
+                _programs: programs::enter(taken.snapshots),
             }));
         }
         generation = current;
@@ -579,7 +624,8 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
         .join(format!("check-output-lock-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     let hold = |access: &Access| {
-        hold_build_products(&root, &["product".to_owned()], access, || Ok(()), |e| e)
+        let needs = ["product".to_owned()];
+        hold_build_products(&root, &needs, access, &|| None, || Ok(()), |e| e)
             .unwrap()
             .unwrap()
     };
@@ -604,6 +650,7 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
 /// still keeps out a raw Cargo command, which could write anywhere and takes the whole tree.
 #[test]
 fn a_reader_of_a_snapshot_keeps_out_only_raw_cargo_commands() {
+    use crate::build::hold_outputs;
     let root = ignite_core::test_files::temp_dir()
         .join(format!("check-programs-lock-{}", std::process::id()));
     std::fs::create_dir_all(root.join("out")).unwrap();
@@ -618,6 +665,7 @@ fn a_reader_of_a_snapshot_keeps_out_only_raw_cargo_commands() {
             &root,
             &["product".to_owned()],
             &access,
+            &|| None,
             || Ok(()),
             |e: io::Error| e,
         )

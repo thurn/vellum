@@ -89,7 +89,8 @@ pub fn send(request: &Request) -> Reply {
 
 /// The verbs whose client prints each step as it starts, and each check found failing, before
 /// the reply. A failure in a family that ends early is then seen while slower families still run.
-pub const SHOWS_STEPS: &[&str] = &["audit", "check", "land", "test", "wait"];
+/// A `run` prints only a wait for the session's own command, which the caller may want to stop.
+pub const SHOWS_STEPS: &[&str] = &["audit", "check", "land", "run", "test", "wait"];
 
 /// [`send`], printing each step of the verb on its own `step` line, and each check found failing
 /// on a `failing` line, as the daemon reports them. Once a line cannot be written (the reader of a
@@ -107,7 +108,7 @@ fn send_mode(request: &Request, show_steps: bool, cloud: bool) -> Reply {
     use std::io::Write as _;
     let mut open = true;
     let mut show = |text: &str| {
-        if open {
+        if open && shows(&request.verb, text) {
             let mut out = std::io::stdout().lock();
             open = writeln!(out, "{}", progress_line(text))
                 .and_then(|()| out.flush())
@@ -123,6 +124,11 @@ fn send_mode(request: &Request, show_steps: bool, cloud: bool) -> Reply {
     };
     crate::reattach::send(&mut daemon, request, progress)
         .unwrap_or_else(|cut| unreachable_daemon(&socket, &cut))
+}
+
+/// Whether the client of `verb` prints this progress text.
+fn shows(verb: &str, text: &str) -> bool {
+    verb != "run" || text.starts_with("waiting for your own ")
 }
 
 /// The line printed for a progress text from the daemon: `failed <check>` (see the daemon's
@@ -160,6 +166,13 @@ mod tests {
 
     fn strings(list: &[&str]) -> Vec<String> {
         list.iter().map(|s| (*s).to_owned()).collect()
+    }
+
+    #[test]
+    fn a_run_prints_only_a_wait_for_the_sessions_own_command() {
+        assert!(shows("run", "waiting for your own test T-1 (rust, 49 min)"));
+        assert!(!shows("run", "waiting for 8 cores"));
+        assert!(shows("test", "waiting for 8 cores"));
     }
 
     #[test]

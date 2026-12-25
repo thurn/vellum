@@ -2060,7 +2060,11 @@ Rules for cores:
   a cloud build's wait for its own verb's commands to leave the tree, so that it
   can unpack a nearer build pack. `outputs-in-use` is a build's or a Cargo
   command's wait for commands that read the outputs it replaces. Commands that
-  run copied `programs` hold up only a raw Cargo command. The host records
+  run copied `programs` hold up only a raw Cargo command. When a command of the
+  same session holds them, the wait's text names it with its handle, family and
+  age, says when its results are for files since edited and prints the
+  `ignite stop` command; nothing is stopped. Each holder writes a record beside
+  the tree for this (`build/holders.rs`). The host records
   actual waits while managing a build. The verb process's mirrored “building”
   status is excluded from wait totals so that time spent compiling does not
   appear under `other`. `landing-tree` includes a wait for the `staging` lease

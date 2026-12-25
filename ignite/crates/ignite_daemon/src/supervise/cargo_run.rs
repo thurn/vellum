@@ -7,13 +7,22 @@ use std::io;
 use std::path::Path;
 use std::time::Duration;
 
+use crate::build::holders::{self, OutputsWait};
 use crate::steps;
+
+/// The hold of one command on the tree's products.
+pub(super) struct Writer {
+    // Dropped first, so that no record outlives the lock it describes.
+    _record: Option<holders::Holding>,
+    _lock: File,
+}
 
 pub(super) fn writer(
     directory: &Path,
     args: &[String],
     tree: Option<&ignite_core::ids::TreeId>,
-) -> io::Result<Option<File>> {
+    files: &dyn Fn(&Path) -> Option<String>,
+) -> io::Result<Option<Writer>> {
     let Some(tree) = tree.filter(|_| invokes_cargo(args)) else {
         return Ok(None);
     };
@@ -28,10 +37,19 @@ pub(super) fn writer(
     };
     let gone = crate::server::caller_probe();
     let lock = crate::build::product_lock(path)?;
-    let mut waiting = None;
+    let files = || files(path);
+    let plain = format!("published products in use in {tree}");
+    let mut waiting = OutputsWait::new(path, None, plain, &files);
     loop {
         match lock.try_lock() {
-            Ok(()) => return Ok(Some(lock)),
+            Ok(()) => {
+                let program = args.first().map_or("", |word| program(word));
+                let record = holders::record(path, program, &[], true, || None);
+                return Ok(Some(Writer {
+                    _record: record,
+                    _lock: lock,
+                }));
+            }
             Err(TryLockError::Error(error)) => return Err(error),
             Err(TryLockError::WouldBlock) => {
                 if activity.as_ref().is_some_and(|a| a.cancelled())
@@ -39,9 +57,7 @@ pub(super) fn writer(
                 {
                     return Err(io::Error::other("stopped waiting for Cargo products"));
                 }
-                waiting.get_or_insert_with(|| {
-                    steps::waiting(format!("published products in use in {tree}"))
-                });
+                waiting.still_waiting();
                 std::thread::sleep(Duration::from_millis(250));
             }
         }
@@ -180,14 +196,14 @@ mod tests {
             "-c",
             "cargo fmt --all && { cargo clippy --locked && cargo nextest run; }",
         ]);
-        let lock = writer(&path.join("ignite"), &first, Some(&tree))
+        let lock = writer(&path.join("ignite"), &first, Some(&tree), &|_| None)
             .unwrap()
             .unwrap();
         assert!(invokes_cargo(&second));
         let another = crate::build::product_lock(&path).unwrap();
         assert!(matches!(another.try_lock(), Err(TryLockError::WouldBlock)));
         drop(lock);
-        assert!(writer(&path, &second, Some(&tree)).unwrap().is_some());
+        assert!(writer(&path, &second, Some(&tree), &|_| None).unwrap().is_some());
         for command in [
             args(&["cargo", "test"]),
             args(&["env", "RUSTFLAGS=-Copt-level=1", "/bin/cargo", "build"]),

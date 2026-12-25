@@ -540,6 +540,11 @@ impl Activity {
         change(&mut lock(&self.state).work);
     }
 
+    /// The time on the clock that records this activity.
+    pub(crate) fn now(&self) -> Timestamp {
+        self.clock.now()
+    }
+
     /// The start of the activity and its current step, from the clock that recorded them.
     pub(crate) fn timing(&self) -> (Timestamp, Option<(String, Timestamp)>) {
         (self.started, lock(&self.state).step.clone())

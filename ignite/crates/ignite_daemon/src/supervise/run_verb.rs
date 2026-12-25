@@ -226,7 +226,9 @@ impl Verb for RunVerb {
             Ok(args) => args,
             Err(message) => return Reply::text(Exit::Usage, message),
         };
-        let _products = match cargo_run::writer(&req.cwd, &args.command, ctx.tree.as_ref()) {
+        let files = |tree: &Path| ctx.git.tree_id(tree).ok();
+        let held = cargo_run::writer(&req.cwd, &args.command, ctx.tree.as_ref(), &files);
+        let _products = match held {
             Ok(lock) => lock,
             Err(error) => {
                 return Reply::text(
