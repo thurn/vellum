@@ -14,6 +14,16 @@ was not found and fixed in the same session. Newest first.
   keeps its {X} count. Guard:
   `a_manifested_creature_with_x_turns_face_up_with_the_mana` in
   `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+- **One creature that two sources together dealt excess damage triggered an
+  ability twice.** With Fall of Cair Andros, two Craw Wurms that dealt damage to
+  one creature at once through Allies at Last made it amass Orcs 4 and then Orcs
+  6\. All of that damage is one event (CR 603.2c), and the excess is what the
+  sources "together dealt" past lethal damage (CR 120.10), so it amasses Orcs 10
+  once. Each source's part was offered to the triggers as it was dealt.
+  `excess::Shared` in `engine/crates/vellum_rules/src/combat/damage/excess.rs`
+  now adds up the parts and offers each creature once. Guard: the scenario "two
+  creatures that deal excess damage at once make one Army of the total" in
+  `engine/crates/vellum_cards/src/library/scry_and_triggers.rs`.
 
 - A card with craft counted cards that it had exiled itself among "the exiled
   cards used to craft it". Locus of Enlightenment, crafted with Agatha's Soul

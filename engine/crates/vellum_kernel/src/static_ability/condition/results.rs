@@ -105,6 +105,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
     matches!(
         amount,
         Amount::Count(_)
+            | Amount::Counters(vellum_card::Objects::All { .. }, _)
             | Amount::Distinct(
                 vellum_card::Quality::CardType | vellum_card::Quality::CounterKind,
                 _,
@@ -131,6 +132,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::UnspentMana(_)
                 | Counted::Devotion(_)
                 | Counted::CounterKinds(_)
+                | Counted::CountersOn(..)
         )
     )
 }

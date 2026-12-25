@@ -273,8 +273,7 @@ pub(crate) type CombatTotals<L> = <L as Layout>::Queue<CombatTotal<L>, 128>;
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 ///
-/// A creature dealt damage together by a source with deathtouch and another is dealt excess
-/// damage once the total is more than 1, which no source's part of it says
+/// A creature that they together deal excess damage is dealt it once, in one amount
 /// ([`excess::Shared`]).
 pub(crate) struct AtOnce<L: Layout> {
     totals: Option<CombatTotals<L>>,
@@ -286,12 +285,27 @@ impl<L: Layout> AtOnce<L> {
     /// with no ability that triggers on a recipient being dealt damage.
     pub(crate) fn begin(s: &mut State<L>, t: &GameTable, sources: usize) -> Self {
         let keeps = sources > 1 && t.listens_anywhere().hears(EventKind::DealtDamage);
-        if keeps {
+        let excess = (sources > 1).then(|| excess::Shared::new(t)).flatten();
+        if keeps || excess.is_some() {
             s.set_dealing_at_once(true);
         }
         AtOnce {
             totals: keeps.then(Default::default),
-            excess: (sources > 1).then(|| excess::Shared::new(t)).flatten(),
+            excess,
+        }
+    }
+
+    /// Reads what [`AtOnce::add`] needs of `to` before `source` deals damage to it.
+    #[inline]
+    pub(crate) fn before(
+        &mut self,
+        s: &State<L>,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+    ) {
+        if let Some(shared) = &mut self.excess {
+            shared.before(s, t, source, to);
         }
     }
 
@@ -316,6 +330,7 @@ impl<L: Layout> AtOnce<L> {
     /// Offers each recipient's total to the triggers, once all the damage is dealt.
     pub(crate) fn offer(self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
         if let Some(shared) = self.excess {
+            s.set_dealing_at_once(false);
             shared.offer(s, t)?;
         }
         let Some(totals) = self.totals else {

@@ -35,6 +35,7 @@ pub fn scry<L: Layout>(
     n: u32,
 ) -> Flow {
     let mut left = library::top(game.state, player, n);
+    let looked = left.count();
     // One prompt: the cards for the bottom, at most all of them, then the order of the
     // rest on top.
     let scry = Prompt::new(Purpose::Scry)
@@ -69,7 +70,14 @@ pub fn scry<L: Layout>(
         // process described in rule 701.22a is complete, even if some or all of those actions
         // were impossible." So a scry of an empty library triggers it.
         if game.table.listens_anywhere().hears(EventKind::Acted) {
-            crate::stack::trigger::player_acted(game.state, game.table, player, Act::Scry)?;
+            let looked = L::Count::try_from_u64(u64::from(looked)).ok_or(Full::here())?;
+            crate::stack::trigger::player_acted_amount(
+                game.state,
+                game.table,
+                player,
+                Act::Scry,
+                looked,
+            )?;
         }
     }
     Ok(())

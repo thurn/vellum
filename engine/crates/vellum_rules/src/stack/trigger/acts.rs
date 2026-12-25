@@ -54,6 +54,32 @@ pub(crate) fn player_acted_on<L: Layout>(
     act: Act,
     object: Option<ObjectRef<L>>,
 ) -> Result<(), Full> {
+    player_acted_with(s, t, player, act, object, L::Count::ZERO)
+}
+
+/// [`player_acted`] of an act that carries a count for its triggers to read
+/// ([`vellum_card::Amount::Carried`]), as scrying carries the number of cards looked at
+/// (see CR 701.22a).
+#[cold]
+#[inline(never)]
+pub(crate) fn player_acted_amount<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    act: Act,
+    amount: L::Count,
+) -> Result<(), Full> {
+    player_acted_with(s, t, player, act, None, amount)
+}
+
+fn player_acted_with<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    act: Act,
+    object: Option<ObjectRef<L>>,
+    amount: L::Count,
+) -> Result<(), Full> {
     if let Some(bend) = act.bend_bit() {
         let done = s.counted(t, Count::Bends, Span::ThisTurn, player);
         if done.to_i64() & i64::from(bend) == 0 {
@@ -71,6 +97,7 @@ pub(crate) fn player_acted_on<L: Layout>(
             object,
             before: L::Count::ZERO,
             after: L::Count::ZERO,
+            amount,
         },
     )
 }
@@ -132,6 +159,7 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
             object,
             before: L::Count::ZERO,
             after: L::Count::ZERO,
+            amount: L::Count::ZERO,
         },
     )
 }
@@ -150,7 +178,7 @@ pub(super) fn acted<L: Layout>(
     subject: &MatchSubject<'_, L>,
     classified: &ClassifiedTrigger,
     (act, player, by, object): (Act, Seat, Option<ObjectRef<L>>, Option<ObjectRef<L>>),
-    (before, after): (L::Count, L::Count),
+    (before, after, amount): (L::Count, L::Count, L::Count),
     whose: bool,
     words: impl FnOnce() -> Words,
 ) -> Option<TriggerInfo<L>> {
@@ -197,7 +225,7 @@ pub(super) fn acted<L: Layout>(
         }
     };
     matches.then(|| {
-        let info = TriggerInfo::new(object, player, L::Count::ZERO);
+        let info = TriggerInfo::new(object, player, amount);
         // The activated ability is on top of the stack, and is no object: the trigger records its
         // place, for "copy it".
         if matches!(act, Act::ActivatesExhaust | Act::ActivatesAbility) {
@@ -252,6 +280,7 @@ pub(crate) fn expended<L: Layout>(
             object: None,
             before,
             after,
+            amount: L::Count::ZERO,
         },
     )
 }
@@ -358,6 +387,7 @@ fn creature_tapped<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> R
             object,
             before: L::Count::ZERO,
             after: L::Count::ZERO,
+            amount: L::Count::ZERO,
         },
     )
 }
@@ -405,8 +435,86 @@ pub(crate) fn act_resolved<L: Layout>(
             object: entry.object(),
             before: L::Count::ZERO,
             after: L::Count::ZERO,
+            amount: L::Count::ZERO,
         },
     )
+}
+
+/// The ability of `entry` has just resolved: if it is the final chapter ability of a Saga,
+/// match [`MatchedEvent::FinalSagaChapter`] (see [CR 715.2d]: "A Saga's final chapter number is
+/// the greatest value among chapter abilities it has. If a Saga somehow has no chapter
+/// abilities, its final chapter number is 0."). Its caller tests first that a card of the game
+/// listens for final Saga chapter resolutions (`EventKind::FinalSagaChapter`).
+///
+/// [CR 715.2d]: https://yawgatog.com/resources/magic-rules/#R7152d
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads printed final chapter when the Saga has left the battlefield"
+)]
+pub(crate) fn final_saga_chapter_resolved<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    ability: &Ability,
+) -> Result<(), Full> {
+    let Some((first, last)) = ability.chapter_numbers() else {
+        return Ok(());
+    };
+    let Some(saga) = entry.object() else {
+        return Ok(());
+    };
+    let triggered_chapter = entry
+        .info()
+        .map(|i| vellum_kernel::UnsignedNumber::to_u8_saturating(i.amount))
+        .filter(|&n| n >= first && n <= last)
+        .unwrap_or(last);
+    let printed_final = || {
+        t.def(entry.card())
+            .face(entry.face())
+            .abilities
+            .iter()
+            .filter_map(|a| a.chapter_numbers().map(|(_, end)| end))
+            .max()
+    };
+    let (final_chapter, controller) =
+        if s.is_current(saga) && s.object(saga.slot).zone() == crate::state::Zone::Battlefield {
+            let controller = s.controller(saga.slot);
+            let final_chapter = if let Some(n) = crate::saga::saga_chapters(s, t, saga.slot) {
+                n
+            } else if s.object(saga.slot).face() != entry.face() {
+                // The Saga transformed in place onto its back face while resolving its chapter.
+                let Some(n) = printed_final() else {
+                    return Ok(());
+                };
+                n
+            } else {
+                return Ok(());
+            };
+            (final_chapter, controller)
+        } else {
+            if let Some(row) = s.last_known(saga)
+                && !row
+                    .derived
+                    .subtypes
+                    .contains(t.subtypes(), vellum_card::Subtype::Saga)
+            {
+                return Ok(());
+            }
+            let Some(final_chapter) = printed_final() else {
+                return Ok(());
+            };
+            let controller = s
+                .last_known(saga)
+                .map_or_else(|| entry.controller(), |row| row.derived.controller);
+            (final_chapter, controller)
+        };
+    if triggered_chapter != final_chapter {
+        return Ok(());
+    }
+    crate::continuous::layers::rederive(s, t)?;
+    super::match_kind(s, t, &MatchedEvent::FinalSagaChapter { saga, controller })
 }
 
 /// Whether resolving `ability` of `entry` gives a gift (see CR 702.174c): it is a permanent's

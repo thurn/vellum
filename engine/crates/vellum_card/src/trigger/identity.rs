@@ -120,6 +120,8 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::PlayerLoses
             | TriggerEvent::MainPhase
             | TriggerEvent::CreatesTokens
+            | TriggerEvent::CreatesTokenEach
+            | TriggerEvent::FinalSagaChapterResolves
             | TriggerEvent::Casts
             | TriggerEvent::Discards
             | TriggerEvent::BecomesTarget
@@ -220,6 +222,8 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::PlayerLoses
             | TriggerEvent::MainPhase
             | TriggerEvent::CreatesTokens
+            | TriggerEvent::CreatesTokenEach
+            | TriggerEvent::FinalSagaChapterResolves
             | TriggerEvent::Casts
             | TriggerEvent::Discards
             | TriggerEvent::BecomesTarget

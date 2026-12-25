@@ -10,16 +10,22 @@
 //! instruction, cost payment or cleanup step, after the cards have moved and the per-card
 //! discard events have settled.
 //!
+//! It also holds the opposite, an ability that triggers for each of several tokens created
+//! together ([`fire_each_token`]).
+//!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
 use super::{fire_through, fires, match_kind, visit_kind};
+use crate::bitboard::Bitboard;
+use crate::card::{Trigger, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::MatchedEvent;
-use crate::state::{ObjectRef, State};
+use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility};
 use crate::table::GameTable;
-use vellum_kernel::Number as _;
+use vellum_kernel::stacks::TriggerBatch as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Matches `player` discarding `count` cards as one batch against the batched discard
 /// triggers of the game. Callers test first that a card of the game listens for batched
@@ -58,16 +64,34 @@ pub(super) fn tapped_together<L: Layout>(
     }
 }
 
-/// Matches the creature `object`, just dealt excess noncombat damage, against the abilities that
-/// trigger when "one or more" creatures are.
+/// Matches the creature `object`, just dealt `amount` excess noncombat damage, against the
+/// abilities that trigger when "one or more" creatures (batched, once per damage event) or "a
+/// creature" (unbatched, once per creature) is dealt excess noncombat damage.
 #[cold]
 #[inline(never)]
 pub(crate) fn dealt_excess<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     object: ObjectRef<L>,
+    amount: L::Count,
 ) -> Result<(), Full> {
-    match_once(s, t, &MatchedEvent::ExcessDamage { object })
+    let e = MatchedEvent::ExcessDamage { object, amount };
+    let mut visited = Vec::new();
+    visit_kind(s, t, e.kind(), &mut |s, trigger, of, words| {
+        if trigger.batched {
+            visited.push(of);
+            let alike = visited.iter().filter(|&seen| *seen == of).count();
+            if s.fired_together(&of) >= alike
+                || fires(s, t, trigger, &mut of.clone(), &e, words)?.is_none()
+            {
+                return Ok(());
+            }
+            s.note_fired_together(of)?;
+            fire_through(s, t, trigger, of, &e, words)
+        } else {
+            fire_through(s, t, trigger, of, &e, words)
+        }
+    })
 }
 
 /// Matches `e`, a part of the event in progress, against the abilities that listen to it and have
@@ -91,4 +115,72 @@ fn match_once<L: Layout>(s: &mut State<L>, t: &GameTable, e: &MatchedEvent<L>) -
         s.note_fired_together(of)?;
         fire_through(s, t, trigger, of, e, words)
     })
+}
+
+/// Matches each of the `tokens` that `controller` created together by itself, for an ability that
+/// triggers "whenever you create a token" (see [CR 603.2c]): "However, it can trigger repeatedly
+/// if one event contains multiple occurrences."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+pub(super) fn fire_each_token<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    of: AbilityRef<L, TriggeredAbility>,
+    (controller, tokens): (Seat, Bitboard<L::Slot>),
+    words: Option<Words>,
+    granter: Option<ObjectRef<L>>,
+) -> Result<(), Full> {
+    for index in 0..s.battlefield().len() {
+        let slot = s.battlefield()[index];
+        if tokens.contains(slot) {
+            let one = MatchedEvent::Tokens {
+                controller,
+                tokens: Bitboard::single(slot),
+            };
+            super::fire_granted(s, t, trigger, of, &one, words, granter)?;
+        }
+    }
+    Ok(())
+}
+
+/// `batch` once for each of the `each` tokens of the stack created, or `None` when that is no
+/// time at all.
+#[cold]
+#[inline(never)]
+pub(super) fn for_each_token<L: Layout>(
+    s: &State<L>,
+    source: Option<ObjectRef<L>>,
+    batch: L::Batch,
+    each: u64,
+) -> Option<L::Batch> {
+    let stacked = (source.filter(|&r| s.is_current(r))).is_some_and(|r| s.multiplicity(r.slot) > 1);
+    L::Batch::of(batch.count().saturating_mul(each), stacked)
+}
+
+/// The share of `amount` that each token of a stack has in the event, which triggers once for
+/// each of them: of the damage that they deal, or of the life that they gain ("that much").
+/// `None` when the event is not one of a stack.
+#[inline]
+pub(super) fn token_share<L: Layout>(
+    s: &State<L>,
+    e: &MatchedEvent<L>,
+    amount: L::Count,
+) -> Option<L::Count> {
+    if let MatchedEvent::Damage { source, amount, .. } = *e
+        && s.is_current(source)
+    {
+        let tokens = s.multiplicity(source.slot);
+        return (tokens > 1)
+            .then(|| (amount.to_u64() / tokens).max(1))
+            .and_then(L::Count::try_from_u64);
+    }
+    if let MatchedEvent::LifeGained { events, .. } = *e
+        && events.to_u64() > 1
+    {
+        return L::Count::try_from_u64(amount.to_u64() / events.to_u64());
+    }
+    None
 }

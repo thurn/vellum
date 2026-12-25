@@ -176,6 +176,9 @@ pub enum TriggerEvent {
     /// "Whenever [whose] create one or more [subject] tokens": once per event, however many
     /// tokens it creates.
     CreatesTokens,
+    /// "Whenever [whose] create a [subject] token": once for each matching token created
+    /// (CR 603.2c).
+    CreatesTokenEach,
     /// "Whenever [whose] cast [subject]", a spell.
     Casts,
     /// "Whenever [whose] discard [subject]", a card: once for each card discarded
@@ -266,6 +269,8 @@ pub enum TriggerEvent {
     /// A single chapter threshold or a consecutive range of thresholds for the same effect.
     /// Each threshold crossed upward by putting lore counters on the source triggers separately.
     Chapter { first: u8, last: u8 },
+    /// "Whenever the final chapter ability of a Saga [whose] control resolves" (CR 715.2d).
+    FinalSagaChapterResolves,
     /// "Whenever [subject] becomes the target of a spell." Like `BecomesTarget`, but the
     /// object the trigger records is the targeting spell and the player is its controller.
     BecomesTargetOfSpell,

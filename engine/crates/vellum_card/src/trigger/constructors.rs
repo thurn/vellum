@@ -129,6 +129,22 @@ impl Trigger {
         Trigger::of(TriggerEvent::CreatesTokens, Subject::A(tokens)).whose(whose)
     }
 
+    /// "Whenever [whose] create a token" that `tokens` accepts: once per token created
+    /// ([CR 603.2c](https://yawgatog.com/resources/magic-rules/#R6032c)).
+    pub const fn creates_token(whose: Players, tokens: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::CreatesTokenEach, Subject::A(tokens)).whose(whose)
+    }
+
+    /// "Whenever the final chapter ability of a Saga [whose] control resolves"
+    /// ([CR 715.2d](https://yawgatog.com/resources/magic-rules/#R7152d)).
+    pub const fn final_saga_chapter_resolves(whose: Players) -> Trigger {
+        Trigger::of(
+            TriggerEvent::FinalSagaChapterResolves,
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
+    }
+
     /// "Whenever [whose] cast a spell" that `spell` accepts.
     pub const fn casts(whose: Players, spell: Filter) -> Trigger {
         Trigger::of(TriggerEvent::Casts, Subject::A(spell)).whose(whose)

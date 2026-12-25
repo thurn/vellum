@@ -183,6 +183,12 @@ impl Scope<'_> {
                         ..
                     }
                     | Trigger {
+                        // Excess noncombat damage dealt to a creature (CR 120.4a).
+                        event: TriggerEvent::DealtExcessNoncombatDamage,
+                        batched: false,
+                        ..
+                    }
+                    | Trigger {
                         event:
                             TriggerEvent::Discards
                             | TriggerEvent::CountersPut(_)
@@ -192,6 +198,14 @@ impl Scope<'_> {
                         ..
                     },
                 ) => Ok(()),
+                Some(Trigger {
+                    event: TriggerEvent::Acts(acts),
+                    ..
+                }) if acts.has(crate::Act::Scry)
+                    && acts.within(crate::Acts::of(crate::Act::Scry)) =>
+                {
+                    Ok(())
+                }
                 _ => Err(Malformed::Carried),
             },
             Amount::ManaSpentOnEntrants => match self.ability.trigger() {

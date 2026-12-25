@@ -2088,5 +2088,43 @@
     "extra": [
       "+1/+0"
     ]
+  },
+  "Elrond, Master of Healing": {
+    "reason": "wording",
+    "note": "The renderer says \"up to that many target creatures\" for a carried scry count where Oracle writes \"up to X target creatures, where X is the number of cards looked at while scrying this way\"; both choose up to the number of cards looked at.",
+    "missing": [
+      "card",
+      "looked",
+      "scrying",
+      "while"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Elvish Mariner": {
+    "reason": "wording",
+    "note": "The renderer says \"up to that many target nonland permanents\" for a carried scry count where Oracle writes \"up to X target nonland permanents, where X is the number of cards looked at while scrying this way\"; both choose up to the number of cards looked at.",
+    "missing": [
+      "card",
+      "looked",
+      "scrying",
+      "while"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Rosie Cotton of South Lane": {
+    "reason": "wording",
+    "note": "The renderer uses the card's self-reference (~) and \"another target creature you control\" where Oracle uses the shortened name \"Rosie Cotton\" and \"target creature you control other than Rosie Cotton\"; both refer to the same permanent.",
+    "missing": [
+      "cotton",
+      "other",
+      "rosie"
+    ],
+    "extra": [
+      "another"
+    ]
   }
 }

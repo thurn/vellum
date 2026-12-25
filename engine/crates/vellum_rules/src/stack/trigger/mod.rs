@@ -56,8 +56,8 @@ pub(crate) mod zone_batch;
 pub(crate) use limits::{action_not_taken, took_action_once};
 
 pub(crate) use acts::{
-    ability_activated, act_resolved, expended, permanent_acted, player_acted, player_acted_on,
-    tapped_for_mount,
+    ability_activated, act_resolved, expended, final_saga_chapter_resolved, permanent_acted,
+    player_acted, player_acted_amount, player_acted_on, tapped_for_mount,
 };
 pub(crate) use batches::{dealt_excess, discard_batch};
 pub(crate) use control::match_control_changes;
@@ -548,6 +548,12 @@ pub(super) fn fire_granted<L: Layout>(
     {
         return attack::fire_each(s, t, trigger, of, (player, attackers), words, granter);
     }
+    if let &MatchedEvent::Tokens { controller, tokens } = e
+        && trigger.event == TriggerEvent::CreatesTokenEach
+        && tokens.sole().is_none()
+    {
+        return batches::fire_each_token(s, t, trigger, of, (controller, tokens), words, granter);
+    }
     if let Some(mut info) = fires(s, t, trigger, &mut of, e, words)?
         && !times::entering_is_silent(s, t, trigger, e)
     {
@@ -559,26 +565,9 @@ pub(super) fn fire_granted<L: Layout>(
             batch: Default::default(),
         };
         if L::Multiplicity::SUPPORTED
-            && let &MatchedEvent::Damage { source, amount, .. } = e
-            && s.is_current(source)
+            && let Some(share) = batches::token_share(s, e, pending.info.amount)
         {
-            let mult = s.multiplicity(source.slot);
-            if mult > 1 {
-                let total = amount.to_u64();
-                let per_trigger = if total >= mult { total / mult } else { 1 };
-                if let Some(per) = L::Count::try_from_u64(per_trigger) {
-                    pending.info.amount = per;
-                }
-            }
-        }
-        // Each of a token stack's life gain events is its own share of the life ("that much").
-        if L::Multiplicity::SUPPORTED
-            && let &MatchedEvent::LifeGained { events, .. } = e
-            && events.to_u64() > 1
-            && let Some(per) =
-                L::Count::try_from_u64(pending.info.amount.to_u64() / events.to_u64())
-        {
-            pending.info.amount = per;
+            pending.info.amount = share;
         }
         let a = ability(t, &of);
         // "For the first time each turn", decided before the intervening "if", and triggering
@@ -595,6 +584,11 @@ pub(super) fn fire_granted<L: Layout>(
         {
             return Ok(());
         }
+        let token_each =
+            (trigger.event == TriggerEvent::CreatesTokenEach).then(|| pending.info.amount.to_u64());
+        if token_each.is_some() {
+            pending.info.amount = L::Count::ZERO;
+        }
         if holds_carrying(s, t, trigger, &mut pending, e, words)? {
             // "This ability triggers only once each turn", or twice: once it has triggered so
             // often this turn, no later event, no further occurrence in this one and no
@@ -606,6 +600,12 @@ pub(super) fn fire_granted<L: Layout>(
                 let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
                     return Ok(());
                 };
+                if let Some(each) = token_each {
+                    let Some(scaled) = batches::for_each_token(s, of.source, batch, each) else {
+                        return Ok(());
+                    };
+                    batch = scaled;
+                }
                 let mut rounds = again + 1;
                 if let Some(most) = most {
                     rounds = limits::claim_batch(s, t, &of, most, (&mut batch, rounds))?;
@@ -624,7 +624,7 @@ pub(super) fn fire_granted<L: Layout>(
                     s.queue_trigger_coalescing(pending, merge_alike)?;
                 }
             } else {
-                let mut times = u64::from(times(s, t, trigger, e));
+                let mut times = token_each.unwrap_or_else(|| u64::from(times(s, t, trigger, e)));
                 if first {
                     times = times.min(1);
                 }

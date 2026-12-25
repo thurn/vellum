@@ -1839,5 +1839,12 @@
     "scenario": "The Throne crafts The Grim Captain, which attacks with one of its materials",
     "cr": "CR 702.167c (https://yawgatog.com/resources/magic-rules/#R702167c): \"This refers to cards in exile that were exiled to pay the activation cost of the craft ability that put this permanent onto the battlefield.\"",
     "reason": "XMage's `TheGrimCaptainEffect` looks for the materials in an exile zone named after the back face's own ID, while its `CraftCost` puts them in the one named after the whole card, as its other craft cards read it. So it finds no creature card, and the player may put nothing onto the battlefield. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Celeborn the Wise",
+    "scenario": "Celeborn the Wise counts only cards actually looked at in a 1-card library",
+    "cr": "CR 701.22a (https://yawgatog.com/resources/magic-rules/#R70122a): \"To 'scry N' means to look at the top N cards of your library, then put any number of them on the bottom of your library in any order and the rest on top of your library in any order.\"",
+    "reason": "XMage passes the instructed scry count (2) instead of the number of cards actually looked at (1) when scrying 2 with a 1-card library, giving Celeborn the Wise +2/+2 instead of +1/+1. Forge agrees with Vellum and the card's ruling."
   }
 ]

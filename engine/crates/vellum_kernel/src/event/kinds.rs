@@ -217,6 +217,9 @@ vellum_card::bit_kinds! {
         /// `TriggerEvent::ExiledToCraft`): matched, as "leaves the battlefield" is, before the
         /// permanent moves (see CR 603.10a).
         ExiledToCraft = 51,
+        /// The final chapter ability of a Saga resolving ([`crate::event::MatchedEvent::FinalSagaChapter`]),
+        /// raised only in a game whose cards listen to it.
+        FinalSagaChapter = 52,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

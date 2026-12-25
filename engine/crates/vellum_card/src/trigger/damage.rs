@@ -263,4 +263,14 @@ impl Trigger {
         )
         .batched()
     }
+
+    /// "Whenever [a creature] is dealt excess noncombat damage"
+    /// ([`TriggerEvent::DealtExcessNoncombatDamage`]), as on Fall of Cair Andros.
+    /// Carries the excess damage as [`crate::Amount::Carried`].
+    pub const fn a_creature_dealt_excess_noncombat_damage(creature: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DealtExcessNoncombatDamage,
+            Subject::A(creature),
+        )
+    }
 }

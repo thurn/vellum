@@ -537,8 +537,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether each damage event is a part of the noncombat damage that several sources deal at
-    /// once, so that a trigger on a recipient being dealt damage waits for all of it (see
-    /// CR 603.2c).
+    /// once, so that a trigger on a recipient being dealt damage, or excess damage, waits for all
+    /// of it (see CR 603.2c).
     #[inline]
     pub fn deals_at_once(&self) -> bool {
         self.flags.dealing_at_once

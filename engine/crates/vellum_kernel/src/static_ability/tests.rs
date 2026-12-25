@@ -584,6 +584,9 @@ fn large_life_and_counters_compare_in_i64() {
         fn counter_kinds(&self, _: Filter) -> usize {
             0
         }
+        fn counters_on(&self, _: Filter, _: vellum_card::CounterKind) -> usize {
+            0
+        }
         fn devotion(&self, _: vellum_card::Colors) -> u32 {
             0
         }
