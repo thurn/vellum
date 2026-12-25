@@ -12,8 +12,7 @@ use vellum_card::{
 };
 use vellum_kernel::mana_memory::Keeps;
 
-use super::LAND;
-use super::cast::{Game, cast};
+use super::cast::{Game, ISLAND, cast};
 use super::events::resolve_all;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Payment, PlayerSet, Profile};
@@ -545,9 +544,9 @@ static FOUR: CardDef = card(
 /// floating is white, which can pay more than {C} can.
 #[test]
 fn colorless_mana_pays_generic_before_spare_colored_mana() {
-    static CARDS: CardTable = CardTable::new(&[&LAND, &TWO_COLORLESS, &THREE_WHITE, &FOUR]);
+    static CARDS: CardTable = CardTable::new(&[&ISLAND, &TWO_COLORLESS, &THREE_WHITE, &FOUR]);
     let deck = &[
-        (37, LAND.name),
+        (37, ISLAND.name),
         (1, FOUR.name),
         (1, TWO_COLORLESS.name),
         (1, THREE_WHITE.name),
