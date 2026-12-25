@@ -38,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   now asks for no X, and the kernel refuses such a permission whose filter reads
   the mana value (`paid_beside`). Guard: the scenario "Falco Spara asks no more
   of X than the spell does beside another permission".
+
 - Knight-Errant of Eos found creature cards of too low a mana value when a
   creature that convoked it had left the battlefield, for example when an
   opponent returned that creature to its owner's hand in response to the spell.
