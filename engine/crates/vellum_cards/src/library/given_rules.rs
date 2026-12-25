@@ -122,7 +122,6 @@ pub const PUNK_SCENARIOS: &[Scenario] = &[
             THEM.targets_player(THEM),
             // The shield resolves first, and then the damage it can't prevent.
             Resolve,
-            Resolve,
             THEM.life(19),
         ]),
     // CR 608.2b: the rules remove a spell whose only target is illegal, so nothing counters it.
