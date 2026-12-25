@@ -302,6 +302,17 @@ restore the old behavior.
   puts nothing on the stack (VBLoMG5n7uQ 15:37.0, VBLoMG5n7uQ 21:12.0,
   VBLoMG5n7uQ 21:15.0, VBLoMG5n7uQ 49:48.0, vYdcbVfqAvQ 26:07.0, vYdcbVfqAvQ
   32:15.0).
+- **A choice of ways to pay as an effect resolves.** A spell or ability that
+  says "you may discard a card or sacrifice a land", or "you may discard a card
+  or pay {2}", asks as it resolves. "Choose One" stands over "Click an option
+  below to select it.", with a button for each way to pay, worded as the card
+  says it, and "Decline". A way that can't be paid has no button, and with none
+  left nothing is asked. After "Discard a card" or "Sacrifice a land" the player
+  picks the card or the land. As Highway Robbery resolves, Choose One opens over
+  Click an option below to select it., with the buttons Discard a card,
+  Sacrifice a land and Decline in a column. After the first, Discard a card.
+  stands over the table, the cards in the hand are outlined, and Submit counts
+  the pick (KjeB9GiU-3c 1:02:17.7, KjeB9GiU-3c 1:02:20.3).
 - **A Class's level.** A Class shows which levels it has reached. On the table
   its numbered badges brighten from the first level through the current one, and
   its inspector names the current level. The level changes when the level

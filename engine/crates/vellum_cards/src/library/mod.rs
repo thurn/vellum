@@ -44,6 +44,7 @@ pub mod combat_roles;
 mod constrained_choices;
 pub mod continuous;
 pub mod control_changes;
+mod copied_from_exile;
 pub mod copies;
 mod copies_of_exiled;
 pub mod copies_of_graveyard_cards;
@@ -270,6 +271,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     become_treasures::BY_CARD,
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,
+    copied_from_exile::BY_CARD,
     copies::BY_CARD,
     land_copies::BY_CARD,
     cost_took::BY_CARD,

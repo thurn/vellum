@@ -2,6 +2,7 @@
 
 use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::{press_point, pressable};
+use kit_scene::hit::bounds;
 use vellum_protocol::protocol::DecisionId;
 
 use super::controls::{Control, Names};
@@ -45,11 +46,31 @@ pub fn answers_element(names: &Names, frame: &Frame, index: u32) -> bool {
 }
 
 /// Whether `frame` contains at least one enabled, clickable element that can answer an open
-/// human decision.
+/// human decision, or a pile that opens on a card that can.
 #[must_use]
 pub fn has_clickable_answer(names: &Names, frame: &Frame) -> bool {
     pressable(frame)
         .any(|index| answers_element(names, frame, index) && press_point(frame, index).is_some())
+        || (0..frame.resolved.len() as u32).any(|index| {
+            frame.resolved[index as usize].role == Role::Card
+                && answers_element(names, frame, index)
+                && opens_on(frame, index)
+        })
+}
+
+/// Whether a press opens the pile that holds the covered card at `index`. The phone stacks a
+/// player's permanents of one row, and a press on the front one shows them all, so a choice among
+/// the cards behind it can be answered though none can be pressed yet.
+fn opens_on(frame: &Frame, index: u32) -> bool {
+    let card = &frame.resolved[index as usize];
+    let centre = bounds(card).centre();
+    pressable(frame).any(|front| {
+        let element = &frame.resolved[front as usize];
+        element.role == Role::Card
+            && element.place == card.place
+            && bounds(element).contains(centre)
+            && press_point(frame, front).is_some()
+    })
 }
 
 /// Tracks how long the live client has had an open human decision with nothing clickable to

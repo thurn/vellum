@@ -1,6 +1,7 @@
 //! "You may discard a card or pay {2}. When you do, ..." as an ability resolves (see CR 118.12):
 //! one question over the ways its player can pay, and a way to decline. Anthropede destroys a
-//! Room this way. "You may sacrifice an artifact or discard a card" offers each thing to pay with.
+//! Room this way, Highway Robbery draws for a discard or a sacrifice, and Reckless Detective grows
+//! for one as it attacks.
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
@@ -15,7 +16,7 @@ const PLAINS: &str = names::PLAINS;
 const ISLAND: &str = names::ISLAND;
 
 /// The player discards a card, then picks it where they have a choice.
-const DISCARD: Action = ME.answers(DecisionKind::Mode, Pick::Number { n: 0 });
+const FIRST_WAY: Action = ME.answers(DecisionKind::Mode, Pick::Number { n: 0 });
 /// The player pays {2}.
 const PAY: Action = ME.answers(DecisionKind::Mode, Pick::Number { n: 1 });
 const DECLINE: Action = ME.answers(DecisionKind::Mode, Pick::Done);
@@ -33,7 +34,7 @@ pub const PAYMENTS: &[Scenario] = &[
             ME.casts(ANTHROPEDE),
             Resolve,
             Resolve,
-            DISCARD,
+            FIRST_WAY,
             ME.picks(ISLAND),
             Resolve,
             THEM.has(Zone::Graveyard, ROOM, 1),
@@ -92,7 +93,7 @@ pub const PAYMENTS: &[Scenario] = &[
             ME.casts(ANTHROPEDE),
             Resolve,
             Resolve,
-            DISCARD,
+            FIRST_WAY,
             Resolve,
             THEM.has(Zone::Graveyard, ROOM, 1),
             ME.has(Zone::Graveyard, PLAINS, 1),
@@ -119,8 +120,69 @@ pub const PAYMENTS: &[Scenario] = &[
             ME.casts(ANTHROPEDE),
             Resolve,
             Resolve,
-            DISCARD,
+            FIRST_WAY,
             ME.has(Zone::Graveyard, PLAINS, 1),
+        ]),
+];
+
+const ROBBERY: &str = names::HIGHWAY_ROBBERY;
+const MOUNTAIN: &str = names::MOUNTAIN;
+/// The player pays the second way that a card lists, then picks what they give where they have a
+/// choice.
+const SECOND_WAY: Action = ME.answers(DecisionKind::Mode, Pick::Number { n: 1 });
+
+/// "You may discard a card or sacrifice a land. If you do, draw two cards."
+const ROBBERIES: &[Scenario] = &[
+    Scenario::new("a spell draws for the card its player discards")
+        .hand(P0, &[ROBBERY, PLAINS, ISLAND])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+        .library(P0, &[FOREST; 4])
+        .actions(&[
+            ME.casts(ROBBERY),
+            Resolve,
+            FIRST_WAY,
+            ME.picks(ISLAND),
+            ME.has(Zone::Graveyard, ISLAND, 1),
+            ME.has(Zone::Hand, PLAINS, 1),
+            ME.has(Zone::Hand, FOREST, 2),
+            ME.controls(MOUNTAIN, 2),
+        ]),
+    Scenario::new("a spell draws for the land its player sacrifices")
+        .hand(P0, &[ROBBERY, PLAINS])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, FOREST])
+        .library(P0, &[ISLAND; 4])
+        .actions(&[
+            ME.casts(ROBBERY),
+            Resolve,
+            SECOND_WAY,
+            ME.picks(FOREST),
+            ME.has(Zone::Graveyard, FOREST, 1),
+            ME.has(Zone::Hand, PLAINS, 1),
+            ME.has(Zone::Hand, ISLAND, 2),
+        ]),
+    Scenario::new("a player who gives nothing draws nothing")
+        .hand(P0, &[ROBBERY, PLAINS])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+        .library(P0, &[ISLAND; 4])
+        .actions(&[
+            ME.casts(ROBBERY),
+            Resolve,
+            DECLINE,
+            ME.controls(MOUNTAIN, 2),
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    // CR 118.3: a player with no other card in hand is offered the land and to decline.
+    Scenario::new("a player with an empty hand can only sacrifice")
+        .hand(P0, &[ROBBERY])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, FOREST])
+        .library(P0, &[ISLAND; 4])
+        .actions(&[
+            ME.casts(ROBBERY),
+            Resolve,
+            ME.deciding(DecisionKind::Mode, 2),
+            SECOND_WAY,
+            ME.picks(FOREST),
+            ME.has(Zone::Hand, ISLAND, 2),
         ]),
 ];
 
@@ -141,7 +203,7 @@ const AS_IT_ATTACKS: &[Scenario] = &[
             ME.attacks_with(RECKLESS),
             ME.done_attacking(),
             Resolve,
-            ME.chooses(DecisionKind::ChooseUpTo, THOPTER),
+            FIRST_WAY,
             ME.has(Zone::Graveyard, THOPTER, 1),
             ME.has_cards(Zone::Hand, 2),
             ME.pt(RECKLESS, 2, 3),
@@ -157,7 +219,7 @@ const AS_IT_ATTACKS: &[Scenario] = &[
             ME.passes(),
             ME.attacks_with(RECKLESS),
             Resolve,
-            ME.chooses(DecisionKind::ChooseUpTo, PLAINS),
+            SECOND_WAY,
             ME.has(Zone::Graveyard, PLAINS, 1),
             ME.has(Zone::Hand, ISLAND, 1),
             ME.pt(RECKLESS, 2, 3),
@@ -171,7 +233,7 @@ const AS_IT_ATTACKS: &[Scenario] = &[
             ME.passes(),
             ME.attacks_with(RECKLESS),
             Resolve,
-            ME.done_picking(),
+            DECLINE,
             ME.has(Zone::Hand, PLAINS, 1),
             ME.has_cards(Zone::Hand, 1),
             ME.pt(RECKLESS, 0, 3),
@@ -189,11 +251,14 @@ const AS_IT_ATTACKS: &[Scenario] = &[
             Resolve,
             ME.has(Zone::Exile, RECKLESS, 1),
             Resolve,
-            ME.chooses(DecisionKind::ChooseUpTo, ISLAND),
+            SECOND_WAY,
             ME.has(Zone::Graveyard, ISLAND, 1),
             ME.has(Zone::Hand, FOREST, 1),
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(ANTHROPEDE, PAYMENTS), (RECKLESS, AS_IT_ATTACKS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (ANTHROPEDE, PAYMENTS),
+    (ROBBERY, ROBBERIES),
+    (RECKLESS, AS_IT_ATTACKS),
+];

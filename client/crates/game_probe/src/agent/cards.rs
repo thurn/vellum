@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use game_table::table::labels::LOADING;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use kit_frame::frame::picking::Area;
 use kit_frame::frame::{Frame, Material, PaintBand, Role, StateBits};
 use kit_probe::agent::{Context, Fault, Judged, Rule, Subject, tree::locator_of};
@@ -45,6 +45,21 @@ fn shows_a_top_card(frame: &Frame, pile: u32) -> bool {
             && (at.x..=at.right()).contains(&middle.0)
             && (at.y..=at.bottom()).contains(&middle.1)
     })
+}
+
+/// Whether a card with these corners is seen from its side, as one is for a frame or two while it
+/// turns face down: too thin for anything on it to be read, and drawn without its numbers.
+fn is_edge_on([a, b, c, d]: [Vec2; 4]) -> bool {
+    /// The area of a card over the square of its longest side below which it shows only an edge.
+    /// It is 0.72 for a card that faces the viewer.
+    const THIN: f32 = 0.06;
+    let longest = [b - a, c - b, d - c, a - d]
+        .into_iter()
+        .map(Vec2::length_squared)
+        .fold(0.0, f32::max);
+    // Perspective shears a card on its edge, so its short sides are no measure of its width.
+    let area = (c - a).perp_dot(d - b).abs() / 2.0;
+    area < longest * THIN
 }
 
 /// Whether a number is drawn in the box at the right of the foot of the card at `index`, where
@@ -102,6 +117,7 @@ pub fn bare_copies(frame: &Frame, context: &Context) -> Vec<Fault> {
                 && frame.name(card.name) == frame.name(copy.name)
         });
         if covered
+            || is_edge_on(copy.corners)
             || wears_its_numbers(frame, index)
             || !top.is_some_and(|top| wears_its_numbers(frame, top))
         {

@@ -38,6 +38,8 @@ pub enum Does {
     PutCountersOnIt,
     /// The optional effect copies the spell that the ability triggered on.
     CopyThatSpell,
+    /// A permanent becomes a copy of the object that the ability has a player choose.
+    CopyChosen,
     PlayCard,
     /// The ability discovers, so the card it offers goes to the hand when it is not cast.
     Discover,

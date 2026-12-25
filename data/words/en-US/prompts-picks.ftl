@@ -192,11 +192,13 @@ prompt-additional-cost =
 # "Decline").
 prompt-forage =
     .title = Forage a Food you control or three cards from your graveyard?
-# Composed: no recording shows an ability that offers "discard a card or pay {2}" as it
-# resolves. The buttons are the two ways and `prompt-decline`, under one question.
+# Arena: KjeB9GiU-3c 1:02:17.7 to 1:02:18.4 (Highway Robbery: "Choose One" over "Click an option
+# below to select it.", with the buttons "Discard a card", "Sacrifice a land" and "Decline").
+# `$cost` is the way to pay as Oracle text writes it. `.pay` is composed, for a way that is mana.
 prompt-may-pay-either =
-    .title = Discard a card or pay { $cost }?
-    .discard = Discard a card
+    .title = Choose One
+    .subtitle = Click an option below to select it.
+    .option = { $cost }
     .pay = Pay { $cost }
 # Arena: yL8aHeztXdY 27:09, fsCskc9PJC4 33:15 (the pick that pays a forage cost).
 prompt-forage-cost =
@@ -280,7 +282,8 @@ prompt-choose-return-unnamed = Return a card to the battlefield.
 
 # Arena: _IBqPx0gcag 20:12.0, 26:31.0 ("(Mockingbird) Select object to copy.").
 # Composed: the same instruction when the entering card's name is unavailable.
-# `.card` is Composed for a card in a graveyard, on "Choose a card": `$what` is "a creature card".
+# `.card` is Composed for a card in a graveyard or in exile, on "Choose a card": `$what` is "a
+# creature card".
 prompt-enter-as-copy =
     .title = Select object to copy.
     .card = Choose { $what } to copy.

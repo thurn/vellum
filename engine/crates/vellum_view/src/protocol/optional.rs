@@ -63,6 +63,26 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
     }
 }
 
+/// Whether `ability` has a player choose an object and next has a permanent become a copy of it,
+/// so that the choice says what it is for.
+pub(super) fn copies_chosen(ability: &Ability) -> bool {
+    let Behavior::Data(Effect::Sequence(effects)) = ability.body() else {
+        return false;
+    };
+    effects.windows(2).any(|pair| {
+        matches!(
+            pair,
+            [
+                Effect::Choose { .. },
+                Effect::BecomeCopy {
+                    of: Objects::Those,
+                    ..
+                }
+            ]
+        )
+    })
+}
+
 /// The effect of the only "may" in `ability`, if it has just one and that one is a whole
 /// instruction of the ability rather than part of another.
 fn only_optional_effect(ability: &Ability) -> Option<&'static Effect> {

@@ -278,6 +278,15 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, given)
         }
+        // Nothing is left to become a copy: "you may have Lazav become a copy of that card" once
+        // Lazav has left the battlefield (see CR 608.2d).
+        Effect::BecomeCopy { objects, .. } => {
+            let copies = run.permanents(objects).slots();
+            if copies.is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, copies)
+        }
         // "The player can’t choose an option that’s illegal or impossible" (see CR 608.2d): with
         // nothing to behold there is no question.
         Effect::Keyword(&KeywordEffect::Behold { filter }) => {
@@ -374,7 +383,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::CreateSizedTokens(_)
         | Effect::CreateTokensWithCounters(_)
         | Effect::CreateCopies { .. }
-        | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
         | Effect::AddCounterOfChoice { .. }

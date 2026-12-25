@@ -347,7 +347,7 @@ impl RolloutPolicy {
                 crate::rollout::costs::forage(d, pick)
             }
             DecisionKind::Mode if d.prompt.purpose == Purpose::MayPayEither => {
-                crate::rollout::costs::may_pay_either(d, pick)
+                p.may_pay_either(d, pick)
             }
             DecisionKind::Mode if d.prompt.purpose == Purpose::Replicate => {
                 p.replicate_mode(d, pick)

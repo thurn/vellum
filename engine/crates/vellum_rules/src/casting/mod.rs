@@ -90,7 +90,7 @@ pub(crate) use legal::{priority_options, refusal};
 pub use parts::exact_total_being_paid;
 pub(crate) use parts::raise_foraged;
 pub use parts::{mana_before_parts, may_tap_more, quality_being_beheld};
-pub use payment::forage_objects;
+pub use payment::{forage_objects, offered_costs};
 pub(crate) use plotted_spell::plot_as_resolves;
 pub(crate) use replicate::{cast_amount, times_kicked};
 pub use spent::converge_x;

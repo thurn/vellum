@@ -2,7 +2,7 @@
 
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
@@ -218,7 +218,7 @@ const EITHER_COST: &[Scenario] = &[
         .actions(&[
             ME.activates(CHANDRA, 1),
             Resolve,
-            ME.chooses(DecisionKind::ChooseUpTo, THOPTER),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
             ME.has(Zone::Graveyard, THOPTER, 1),
             ME.has_cards(Zone::Hand, 2),
         ]),
@@ -228,7 +228,7 @@ const EITHER_COST: &[Scenario] = &[
         .actions(&[
             ME.activates(CHANDRA, 1),
             Resolve,
-            ME.chooses(DecisionKind::ChooseUpTo, BEARS),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
             ME.has(Zone::Graveyard, BEARS, 1),
             ME.controls(THOPTER, 1),
             ME.has_cards(Zone::Hand, 1),
@@ -239,7 +239,7 @@ const EITHER_COST: &[Scenario] = &[
         .actions(&[
             ME.activates(CHANDRA, 1),
             Resolve,
-            ME.done_picking(),
+            ME.answers(DecisionKind::Mode, Pick::Done),
             ME.has_cards(Zone::Hand, 1),
             ME.controls(THOPTER, 1),
             ME.has_loyalty(CHANDRA, 6),

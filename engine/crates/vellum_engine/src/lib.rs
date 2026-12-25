@@ -50,6 +50,7 @@ pub use vellum_kernel::invariants::{At, Violation};
 pub use vellum_kernel::{CombatPosition, Placement, StepPosition, StepTarget, TurnPhase};
 pub use vellum_kernel::{Misfit, PlayerSet};
 pub use vellum_rules::cant_be_attacked;
+pub use vellum_rules::offered_costs;
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, Together, activation_mana, apply,
     apply_decided, assigned_combat_damage, attack_refusal, cant_gain_life, cast_payable,

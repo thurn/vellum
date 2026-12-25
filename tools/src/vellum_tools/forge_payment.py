@@ -58,9 +58,6 @@ def refuse_cost_choice(purpose: object) -> None:
         # It pays a cost's counters (AiCostDecision), and chooses the kinds an effect removes
         # with its own logic.
         raise Unsupported("a choice of the kind of counter to remove")
-    if purpose == "may-pay-either":
-        # The harness scripts no answer to "discard a card or pay {2}".
-        raise Unsupported("a choice between discarding a card and paying mana")
 
 
 def add_position_details(step: JsonObject, position: JsonObject) -> None:
@@ -136,6 +133,9 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
     if before.get("purpose") in ("choose-pile", "choose-revealed-pile", "search-zone"):
         # A pile and the zones to search are chosen as an ability resolves, inside the Resolve that
         # began it.
+        return None
+    if before.get("purpose") == "may-pay-either":
+        # The way to pay is chosen as the effect resolves, inside the Resolve that began it.
         return None
     same_step = (before.get("turn"), before.get("step")) == (
         after.get("turn"),

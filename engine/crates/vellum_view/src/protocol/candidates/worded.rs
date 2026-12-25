@@ -2,26 +2,32 @@
 //! a prompt's fixed answers.
 
 use vellum_engine::card::Purpose;
-use vellum_engine::{Decision, Layout, Opt, UnsignedNumber as _};
+use vellum_engine::{Decision, GameTable, Layout, Observation, Opt, UnsignedNumber as _};
 use vellum_messages::Msg;
 
 use crate::prompt::wording;
 
+/// "Discard a card", "Sacrifice a land", "Pay {2}" and "Decline": option `o` of a choice among the
+/// ways to pay that the resolving ability offers (see CR 118.12).
+pub(super) fn offered_way<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    o: Opt<L>,
+) -> Option<Msg> {
+    let Opt::Number(way) = o else {
+        return (o == Opt::Done).then(Msg::prompt_decline);
+    };
+    let costs = vellum_engine::offered_costs(obs.resolving_ability(t)?);
+    let text = vellum_card_text::render_cost(costs.get(usize::from(way.to_u8_saturating()))?);
+    Some(if text.starts_with('{') {
+        Msg::prompt_may_pay_either_pay(text)
+    } else {
+        Msg::prompt_may_pay_either_option(text)
+    })
+}
+
 /// The message for option `o` of `d`, where the options of its purpose are always worded alike.
 pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg> {
-    // "Discard a card", "Pay {2}" and "Decline" (see CR 118.12).
-    if d.prompt.purpose == Purpose::MayPayEither {
-        return match o {
-            Opt::Number(way) if way.to_u8_saturating() == 0 => {
-                Some(Msg::prompt_may_pay_either_discard())
-            }
-            Opt::Number(_) => Some(Msg::prompt_may_pay_either_pay(super::mana_text(
-                d.prompt.cost,
-            ))),
-            Opt::Done => Some(Msg::prompt_decline()),
-            _ => None,
-        };
-    }
     let Opt::Number(option) = o else {
         return None;
     };

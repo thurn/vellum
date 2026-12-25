@@ -22,7 +22,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::life;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run, choices};
+use crate::interpret::{Run, choices};
 use crate::layout::Layout;
 use crate::state::{Zone, ZoneKey};
 
@@ -119,28 +119,6 @@ pub(super) fn unless_either<L: Layout>(
     };
     give_up(run, Bitboard::single(slot))?;
     Ok(true)
-}
-
-/// "You may sacrifice an artifact or discard a card" ([`Effect::MayPay`] with a choice of costs,
-/// see CR 118.12): the outcome says whether `player` did, for a following "if you do", and with
-/// what.
-#[cold]
-#[inline(never)]
-pub(super) fn may_either<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    alternatives: &[Cost],
-) -> Result<Outcome<L>, Stop> {
-    let prompt = Prompt::new(Purpose::SacrificeOrDiscard).most(1);
-    let Some(slot) = choose_either(run, player, alternatives, Bitboard::EMPTY, prompt)? else {
-        return Ok(Outcome::NOTHING);
-    };
-    let given = Bitboard::single(slot);
-    give_up(run, given)?;
-    Ok(Outcome {
-        did: true,
-        ..Outcome::of(given, 1)?
-    })
 }
 
 /// [`Effect::LoseLifeUnlessEach`]: "For each [times], each [player] loses [life] life unless

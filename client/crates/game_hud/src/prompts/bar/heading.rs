@@ -217,13 +217,18 @@ pub(super) fn bar(
         .find(|b| b.id == ButtonId::Confirm)
         .or_else(|| buttons.iter().copied().find(|b| b.primary));
     let face = |b: &PromptButton| dock_sized(action_button(b, input.words, false));
-    let others: Vec<Element> = buttons
+    let mut others: Vec<Element> = buttons
         .iter()
         .copied()
         .filter(|b| foot.is_none_or(|f| f.id != b.id))
         .rev()
         .map(face)
         .collect();
+    // The ways to pay read down in the order the card gives them, with Decline last
+    // (`KjeB9GiU-3c 1:02:17.7`).
+    if prompt.is(Purpose::MayPayEither) {
+        others.reverse();
+    }
     let mut dock = captioned_dock()
         .children(others)
         .children(controls.map(|controls| controls.element))

@@ -10,10 +10,13 @@
 //! [`Purpose::Forage`]: vellum_engine::card::Purpose::Forage
 
 use crate::bounded::Quantity as _;
-use vellum_engine::{Choice, Decision, Layout, Opt, UnsignedNumber as _};
+use vellum_engine::card::{CostAction, CostPart, Words};
+use vellum_engine::filter::Filter;
+use vellum_engine::{Choice, Decision, Layout, Opt, UnsignedNumber as _, Zone, ZoneKey};
 
 use super::Pick;
 use super::policy::Policy;
+use super::sacrifices::{CHEAP, FIRST};
 
 impl<L: Layout> Policy<'_, L> {
     /// The answer to a choice of costs: the first alternative of mana alone that is offered,
@@ -30,6 +33,54 @@ impl<L: Layout> Policy<'_, L> {
             }
             _ => None,
         })
+    }
+
+    /// Whether and how to pay "you may discard a card or pay {2}": the mana where it is offered,
+    /// which keeps the card, else the way that costs the least of what the seat can spare
+    /// ([`Self::spared`]), else neither.
+    pub(super) fn may_pay_either(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+        let costs = self
+            .obs
+            .resolving_ability(self.t)
+            .map_or(&[][..], vellum_engine::offered_costs);
+        pick.choose_fixed(d, |c| match c.option() {
+            Some(Opt::Number(way)) => {
+                match costs.get(usize::from(way.to_u8_saturating()))?.parts() {
+                    [] => Some(i32::MAX),
+                    [CostPart::Chosen(action, chosen)] => self.spared(*action, &chosen.filter),
+                    _ => None,
+                }
+            }
+            _ => Some(0),
+        })
+    }
+
+    /// How gladly the seat gives the object it values least among those that pay `action`: the
+    /// cards of its hand that `filter` accepts, or its permanents. None where that object is worth
+    /// more than the card or two the payment brings, or is a land it still needs in play.
+    fn spared(&self, action: CostAction, filter: &Filter) -> Option<i32> {
+        let zone = if action == CostAction::Discard {
+            Zone::Hand
+        } else {
+            Zone::Battlefield
+        };
+        let owned = self.obs.zone(ZoneKey::Of(self.me, zone));
+        let given = owned.filter(|slot| self.obs.matches(self.t, filter, slot, &Words::NONE));
+        let (worth, _) = given.min(|slot| (self.kept_worth(slot), slot))?;
+        (worth < CHEAP).then(|| FIRST - worth)
+    }
+
+    /// What keeping an object is worth against a payment: nothing for a token or a land in hand,
+    /// as much as a land in hand for one in play, which counts the lands the seat has, and
+    /// otherwise its value.
+    fn kept_worth(&self, slot: L::Slot) -> i32 {
+        let object = self.obs.object(slot);
+        let in_hand = object.zone() == Zone::Hand;
+        if object.is_token() || (in_hand && self.is_land(slot)) {
+            0
+        } else {
+            self.in_hand(slot).clamp(0, FIRST - 1)
+        }
     }
 
     /// The creature to blight: the one that survives the counters with the least power, then
@@ -55,14 +106,5 @@ pub(super) fn forage<L: Layout>(d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Cho
         Some(Opt::Number(n)) => Some(if n.to_u8_saturating() == 0 { 2 } else { 1 }),
         Some(Opt::Done) => Some(0),
         _ => None,
-    })
-}
-
-/// Whether and how to pay "you may discard a card or pay {2}": the mana where it is offered,
-/// which keeps the card, else the first way offered.
-pub(super) fn may_pay_either<L: Layout>(d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
-    pick.choose_fixed(d, |c| match c.option() {
-        Some(Opt::Number(way)) => Some(1 + way.quantity()),
-        _ => Some(0),
     })
 }

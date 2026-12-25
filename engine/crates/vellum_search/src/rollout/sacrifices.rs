@@ -14,13 +14,13 @@ use super::policy::Policy;
 
 /// A permanent or card worth less than this is given rather than a large loss of life: what a
 /// land the seat still needs is worth.
-const CHEAP: i32 = 80;
+pub(super) const CHEAP: i32 = 80;
 
 /// The least life a choice must save before a cheap permanent or card is given for it.
 const WORTH_SAVING: u16 = 3;
 
 /// Added to the score of what is given first, above any object's worth.
-const FIRST: i32 = 1_000_000;
+pub(super) const FIRST: i32 = 1_000_000;
 
 impl<L: Layout> Policy<'_, L> {
     /// Sacrifices for a lower cost: none once the cost can be paid, and until then the cheapest

@@ -34,12 +34,12 @@ pub(super) use evidence::may_collect_evidence;
 pub(crate) use evidence::{may_collect_evidence_x, may_exile_and_collect_evidence};
 mod forage;
 pub use forage::forage_objects;
-mod one_of;
+pub(in crate::casting) mod one_of;
 
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
 /// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone as
 /// [`Purpose::UnlessPaysLife`], mana and life together as one question, and counters as
-/// [`Prompt::pay_counters`]. A choice between a discard and mana is one question
+/// [`Prompt::pay_counters`]. A choice among a discard, a sacrifice and mana is one question
 /// ([`Purpose::MayPayEither`]). A player who cannot pay is not asked (see CR 118.3), and one who
 /// says yes to mana may activate mana abilities to pay (see CR 608.2g); both are the payment
 /// functions'. A payer who has left the game is not asked (see CR 800.4f). The outcome records
@@ -86,10 +86,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         }
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
         [part] if part.is_forage() => return forage::may_forage(run, player),
-        [_] if let Some((filter, mana)) = cost.discard_or_mana() => {
-            return one_of::may_pay_either(run, player, filter, mana);
-        }
-        [CostPart::OneOf(costs)] => return super::either::may_either(run, player, costs),
+        [CostPart::OneOf(costs)] => return one_of::may_pay_either(run, player, costs),
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return may_sacrifice(run, player, chosen);
@@ -171,6 +168,30 @@ pub(super) fn may_tap<L: Layout>(
     })
 }
 
+/// The permanents `player` may sacrifice for `chosen`: those its filter accepts, without what
+/// "can't be sacrificed" and, where it asks for others, without the ability's source while that
+/// is still the permanent the ability is from.
+fn sacrificed_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    chosen: &Chosen,
+) -> Bitboard<L::Slot> {
+    let source = (run.resolution().entry.object())
+        .filter(|&object| run.state().is_current(object))
+        .map(|object| object.slot);
+    let (game, resolution) = run.resolving();
+    let words = resolution.words(game);
+    let able: Bitboard<L::Slot> = (game.state.battlefield().iter().copied())
+        .filter(|&slot| {
+            let s = &*game.state;
+            s.controller(slot) == player
+                && !(chosen.other && source == Some(slot))
+                && chosen.filter.matches(s, game.table, slot, player, &words)
+        })
+        .collect();
+    rule_change::sacrificable(game.state, game.table, able)
+}
+
 /// "You may sacrifice three other nonland permanents" as the effect resolves (see CR 118.12):
 /// the player picks the permanents one at a time, or declines at the first pick, and they are
 /// sacrificed together. A player with too few is not asked ([CR 118.3]): "A player can't pay a
@@ -189,20 +210,8 @@ fn may_sacrifice<L: Layout>(
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the load check accepts only a number of permanents");
     };
-    let source = (run.resolution().entry.object())
-        .filter(|&object| run.state().is_current(object))
-        .map(|object| object.slot);
+    let able = sacrificed_by(run, player, chosen);
     let (game, resolution) = run.resolving();
-    let words = resolution.words(game);
-    let able: Bitboard<L::Slot> = (game.state.battlefield().iter().copied())
-        .filter(|&slot| {
-            let s = &*game.state;
-            s.controller(slot) == player
-                && !(chosen.other && source == Some(slot))
-                && chosen.filter.matches(s, game.table, slot, player, &words)
-        })
-        .collect();
-    let able = rule_change::sacrificable(game.state, game.table, able);
     if game.state.count_objects(able) < u64::from(n) {
         return Ok(Outcome::NOTHING);
     }

@@ -4079,6 +4079,22 @@ public final class VellumForgeHarness {
                     return List.of(spells.get(may.get("pick").getAsString().equals("Yes") ? 0 : 1));
                 }
             }
+            // "You may discard a card or sacrifice a land": Vellum's answer is the place of a way
+            // among those the text lists, or no way at all.
+            JsonObject way = num == 1 && sa.getApi() == ApiType.GenericChoice
+                    ? run.takeFor(player, "may-pay-either") : null;
+            if (way != null) {
+                if (!way.has("n")) {
+                    payingUnless = way;
+                    return List.of(spells.get(0));
+                }
+                SpellAbility chosen = sa.getAdditionalAbilityList("Choices").get(way.get("n").getAsInt());
+                if (!spells.contains(chosen)) {
+                    throw new StepFailed("paying " + chosen + " among " + spells);
+                }
+                payingChosenWay = true;
+                return List.of(chosen);
+            }
             JsonObject givesUp = num == 1 ? givesUpNext() : null;
             if (givesUp != null) {
                 String cost = givesUp.has("card") && givesPermanent(givesUp) ? "Sac<" : "Discard<";
@@ -4095,6 +4111,8 @@ public final class VellumForgeHarness {
 
         /** What this player gives up, or nothing without a card, for the unless cost Forge asks next. */
         private JsonObject payingUnless;
+        /** Whether Vellum has already chosen to pay the unless cost Forge asks about next. */
+        private boolean payingChosenWay;
         /** The step after which this player gave up no more, and with what answer. */
         private int refusedAt = -1;
         private JsonObject refusal;
@@ -4260,8 +4278,18 @@ public final class VellumForgeHarness {
             }
             // "Do you want to copy it?" after the permanent is chosen: Vellum's pick of the
             // permanent (`copies`) already said yes.
+            // "You may have it become a copy of that card" picks nothing, so Vellum asks it too.
             if (sa != null && sa.getApi() == ApiType.Clone) {
-                return true;
+                return sa.hasParam("Choices") || !run.isAnswerFor(run.peekPastAsserts(), player, "may")
+                        || yes(YES_NO, "confirm " + message, true);
+            }
+            // "You may exile a card from a graveyard": Forge asks whether to, then which card even
+            // of one. Vellum's yes takes the only card there, so `movesOnlyCard` answers the second.
+            if (sa != null && sa.getApi() == ApiType.ChangeZone
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "choose")) {
+                boolean moves = yes(YES_NO, "confirm " + message, true);
+                movesOnlyCard = moves ? sa : null;
+                return moves;
             }
             // "Do you want to play [land]?": Forge plays a land an effect offers without a
             // spell to cast (`PlayEffect`), so Vellum's offer, a pick of the land or a pass,
@@ -4757,6 +4785,8 @@ public final class VellumForgeHarness {
                 payingUnless = null;
                 return payUnless(cost, sa, pick);
             }
+            boolean chosenWay = payingChosenWay;
+            payingChosenWay = false;
             if (!ComputerUtilCost.canPayCost(cost, sa, player, true)) {
                 return false;
             }
@@ -4767,15 +4797,17 @@ public final class VellumForgeHarness {
                     return paid.get();
                 }
             }
-            JsonObject pick = run.take(player, YES_NO, "pay " + words(cost) + " for " + sa);
-            if (pick == null) {
-                return super.payCostToPreventEffect(cost, sa, alreadyPaid, allPayers);
-            }
-            if (!pick.get("pick").getAsString().equals("Yes")) {
-                return false;
-            }
-            if (pick.has("taps")) {
-                floatTaps(sa, pick.getAsJsonArray("taps"), true);
+            if (!chosenWay) {
+                JsonObject pick = run.take(player, YES_NO, "pay " + words(cost) + " for " + sa);
+                if (pick == null) {
+                    return super.payCostToPreventEffect(cost, sa, alreadyPaid, allPayers);
+                }
+                if (!pick.get("pick").getAsString().equals("Yes")) {
+                    return false;
+                }
+                if (pick.has("taps")) {
+                    floatTaps(sa, pick.getAsJsonArray("taps"), true);
+                }
             }
             if (cost.getCostParts().size() == 1 && cost.getCostParts().get(0) instanceof CostSacrifice sacrifice) {
                 JsonObject permanent = run.takeFollowingFor(player, "sacrifice");
@@ -5967,6 +5999,11 @@ public final class VellumForgeHarness {
             if (isOptional && searchStopped(sa)) {
                 return null;
             }
+            boolean agreed = sa != null && movesOnlyCard == sa;
+            movesOnlyCard = null;
+            if (agreed && fetchList.size() == 1) {
+                return fetchList.get(0);
+            }
             // Vellum asks which zones of a "library and/or graveyard" search first; Forge
             // searches them all.
             takeSearchZone();
@@ -6000,6 +6037,9 @@ public final class VellumForgeHarness {
             }
             return picked.get(0);
         }
+
+        /** The zone change whose one card the player's yes just chose ({@link #confirmAction}). */
+        private SpellAbility movesOnlyCard;
 
         /** The zone change in which the player last ended a search with cards left to find. */
         private SpellAbility stoppedSearch;

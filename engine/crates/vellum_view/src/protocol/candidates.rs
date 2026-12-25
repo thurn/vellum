@@ -36,7 +36,7 @@ pub use division::division_targets;
 pub(crate) use doors::door_label;
 pub use form::form_label;
 pub(super) use triggers::trigger;
-use worded::worded_option;
+use worded::{offered_way, worded_option};
 
 /// What each candidate of `d` is called, to the seat `obs` sees for: as the UI names the
 /// human's, for the agent's decisions in a report ([`crate::ai`]).
@@ -143,6 +143,9 @@ pub fn catalog_label<L: Layout>(
         && let Opt::Number(index) = o
     {
         return forage_label(vellum_engine::UnsignedNumber::to_u8_saturating(index));
+    }
+    if d.prompt.purpose == vellum_card::Purpose::MayPayEither {
+        return offered_way(t, obs, o).map(|label| crate::english().format(&label));
     }
     if let Some(label) = worded_option(d, o) {
         return Some(crate::english().format(&label));

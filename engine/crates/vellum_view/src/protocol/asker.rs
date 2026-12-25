@@ -47,6 +47,13 @@ pub(super) fn decision_does<L: Layout>(
         Purpose::May => resolving
             .and_then(|entry| optional::does(entry.ability_in(t)?))
             .unwrap_or_else(|| asker_does(t, resolving)),
+        Purpose::Choose
+            if resolving
+                .and_then(|entry| entry.ability_in(t))
+                .is_some_and(optional::copies_chosen) =>
+        {
+            Does::CopyChosen
+        }
         _ => asker_does(t, resolving),
     }
 }

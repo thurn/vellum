@@ -18,6 +18,7 @@ mod deadline;
 mod decking;
 mod dimir_hogaak;
 mod doomsday;
+mod either_payment;
 mod eldrazi_aggro;
 mod entry_choices;
 mod entry_exile;
