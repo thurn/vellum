@@ -6,7 +6,7 @@
 //! As long as you control a Cleric, this artifact has "Whenever a creature you control dies, each
 //! opponent loses 1 life and you gain 1 life."
 // End of the generated card header.
-// Provisional (unread a0471b3b57a5, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 93dac27a98d7, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -42,9 +42,9 @@ pub static CARD: CardDef = Printed::RelicVial
                 Amount::Fixed(1),
             )),
             modifications: &[Modification::grant(0)],
-        })
-        .joined(&[vellum_card::Join::And]),
+        }),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .grants(&[Ability::triggered(&TRIGGER_0).effect(&sequence(&[
         lose_life(each_opponent(), 1),
         gain_life(you(), 1),

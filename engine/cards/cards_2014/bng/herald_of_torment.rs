@@ -15,7 +15,6 @@ const FACE: Face = Printed::HeraldOfTorment
     .keywords(Keywords::FLYING)
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .says_you()
             .effect(&lose_life(you(), 1)),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
@@ -26,6 +25,7 @@ const FACE: Face = Printed::HeraldOfTorment
             ],
         }),
     ])
+    .wordings(&[Wording::of(0).says_you()])
     .casting(&[CastingOption::bestow(mana("{3}{B}{B}"))]);
 
 pub static CARD: CardDef = card(Card::HeraldOfTorment, &[FACE, FACE.bestowed()]);

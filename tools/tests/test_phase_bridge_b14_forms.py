@@ -64,7 +64,7 @@ def test_a_prototype_face_keeps_its_abilities_in_a_static() -> None:
     result = composed("skitterbeam battalion")
     assert result.complete
     assert result.preamble.startswith("static ABILITIES: &[Ability] = &[\n")
-    assert ".abilities(ABILITIES);\n" in result.preamble
+    assert ".abilities(ABILITIES).wordings(&[" in result.preamble
     assert "None, &Arrival::NONE)" in result.preamble
 
 

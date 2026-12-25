@@ -23,6 +23,6 @@ pub static CARD: CardDef = Printed::EtaliPrimalStorm
             any_number: true,
             instead: None,
         },
-    ]))
-    .joined(&[vellum_card::Join::Then])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

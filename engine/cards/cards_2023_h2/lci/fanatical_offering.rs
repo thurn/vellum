@@ -15,8 +15,9 @@ pub static CARD: CardDef = Printed::FanaticalOffering
     .additional_cost(&[CostPart::sacrifice(Filter::Types(
         Types::ARTIFACT.union(Types::CREATURE),
     ))])
-    .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And])
-        .effect(&sequence(&[draw(you(), 2), create_tokens(you(), &MAP, 1)]))])
+    .abilities(&[
+        Ability::spell().effect(&sequence(&[draw(you(), 2), create_tokens(you(), &MAP, 1)]))
+    ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card()
     .creating(&[&MAP]);

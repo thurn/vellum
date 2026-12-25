@@ -6,13 +6,13 @@
 //! time for its morph cost.)
 //! When this creature is turned face up, discard two cards, then draw three cards.
 // End of the generated card header.
-// Provisional (unread baa39bcaf268, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3702d1e2c975, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RiptideSurvivor
     .abilities(&[Ability::triggered(&Trigger::TURNED_FACE_UP)
-        .joined(&[vellum_card::Join::Then])
         .effect(&sequence(&[discard(you(), 2), draw(you(), 3)]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .casting(&[CastingOption::Morph(Cost::mana(mana("{1}{U}{U}")))])
     .card();

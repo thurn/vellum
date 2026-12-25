@@ -18,11 +18,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::LikenessLooter
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::activated(Cost::TAP)
-            .joined(&[vellum_card::Join::Then])
-            .effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
+        Ability::activated(Cost::TAP).effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
         BECOME_COPY,
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .grants(&[BECOME_COPY])
     .excepts(&[CopyException(&[
         CopyChange::AddKeywords(Keywords::FLYING),

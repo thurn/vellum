@@ -74,6 +74,7 @@ impl Face {
             grants: self.grants,
             excepts: self.excepts,
             flavor_words: self.flavor_words,
+            wordings: self.wordings,
             named_only: self.named_only,
             anchors: self.anchors,
         }

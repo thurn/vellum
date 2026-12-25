@@ -7,7 +7,7 @@
 //! triggers only once each turn.
 //! Partner—Survivors (You can have two commanders if both have this ability.)
 // End of the generated card header.
-// Provisional (unread 939d1da3376b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 7f6ee5b9eb32, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -23,11 +23,11 @@ pub static CARD: CardDef = Printed::JoelResoluteSurvivor
     .abilities(&[
         Ability::triggered(&TRIGGER_0)
             .triggers_once_each_turn()
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[
                 add_counters(this(), CounterKind::PlusOne, 1),
                 draw(you(), 1),
             ])),
         Ability::commander_keyword(CommanderKeyword::PartnerVariant("Survivors")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

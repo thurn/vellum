@@ -4,14 +4,13 @@
 //!
 //! Hungry Flames deals 3 damage to target creature and 2 damage to target player or planeswalker.
 // End of the generated card header.
-// Provisional (unread 78e1ffecf1fc, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 852721de7b5d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::HungryFlames
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And])
         .targeting(&[
             TargetSpec::creature(),
             TargetSpec::one(
@@ -29,4 +28,5 @@ pub static CARD: CardDef = Printed::HungryFlames
                 amount: Amount::Fixed(2),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

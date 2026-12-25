@@ -20,22 +20,22 @@ pub static CARD: CardDef = Printed::GreedsGambit
             draw(you(), 3),
             gain_life(you(), 6),
             create_tokens(you(), &BAT, 3),
-        ]))
-        .joined(&[vellum_card::Join::And, vellum_card::Join::And]),
-        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
-            .joined(&[vellum_card::Join::And, vellum_card::Join::And])
-            .effect(&sequence(&[
-                discard(you(), 1),
-                lose_life(you(), 2),
-                sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 1),
-            ])),
-        Ability::triggered(&Trigger::LEAVES)
-            .joined(&[vellum_card::Join::And, vellum_card::Join::And])
-            .effect(&sequence(&[
-                discard(you(), 3),
-                lose_life(you(), 6),
-                sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 3),
-            ])),
+        ])),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&sequence(&[
+            discard(you(), 1),
+            lose_life(you(), 2),
+            sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 1),
+        ])),
+        Ability::triggered(&Trigger::LEAVES).effect(&sequence(&[
+            discard(you(), 3),
+            lose_life(you(), 6),
+            sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 3),
+        ])),
+    ])
+    .wordings(&[
+        Wording::of(0).joined(&[Join::And, Join::And]),
+        Wording::of(1).joined(&[Join::And, Join::And]),
+        Wording::of(2).joined(&[Join::And, Join::And]),
     ])
     .card()
     .creating(&[&BAT]);

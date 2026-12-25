@@ -10,7 +10,6 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WintersIntervention
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::DealDamage {
@@ -19,4 +18,5 @@ pub static CARD: CardDef = Printed::WintersIntervention
             },
             gain_life(you(), 2),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

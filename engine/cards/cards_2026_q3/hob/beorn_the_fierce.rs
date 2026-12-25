@@ -8,7 +8,7 @@
 //! control. It becomes a Bear in addition to its other types. Then if you control three or more
 //! Bears, draw two cards.
 // End of the generated card header.
-// Provisional (unread 6045bd8203a4, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread a3417c9e0352, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,7 +24,6 @@ pub static CARD: CardDef = Printed::BeornTheFierce
             modifications: &[Modification::ModifyPt(2, 2)],
         }),
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::StopThen])
             .target(&TargetSpec::up_to_one(
                 TargetKind::Permanent,
                 Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
@@ -50,4 +49,5 @@ pub static CARD: CardDef = Printed::BeornTheFierce
                 ),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop, Join::StopThen])])
     .card();

@@ -6,13 +6,12 @@
 //! card named Ral, Caller of Storms, reveal it, and put it into your hand. If you search your
 //! library this way, shuffle.
 // End of the generated card header.
-// Provisional (unread 28eab37b916e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 3175f6b022ad, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RalsDispersal
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             return_to_hand(target()),
@@ -29,4 +28,5 @@ pub static CARD: CardDef = Printed::RalsDispersal
                 },
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])])
     .card();

@@ -8,14 +8,13 @@
 //! Spacecraft. Station only as a sorcery. It's an artifact creature at 6+.)
 //! 6+ | Flying, vigilance
 // End of the generated card header.
-// Provisional (unread 813bb64f8266, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread cc6657a3f308, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EnterpriseNx01
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
                 Filter::All(&[
@@ -34,4 +33,5 @@ pub static CARD: CardDef = Printed::EnterpriseNx01
             Modification::AddKeywords(Keywords::FLYING.union(Keywords::VIGILANCE)),
         ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

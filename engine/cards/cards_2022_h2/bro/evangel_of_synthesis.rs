@@ -5,14 +5,13 @@
 //! When this creature enters, draw a card, then discard a card.
 //! As long as you've drawn two or more cards this turn, this creature gets +1/+0 and has menace.
 // End of the generated card header.
-// Provisional (unread 8f11a61752db, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6cdbe99cce20, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EvangelOfSynthesis
     .abilities(&[
-        when_enters(&sequence(&[draw(you(), 1), discard(you(), 1)]))
-            .joined(&[vellum_card::Join::Then]),
+        when_enters(&sequence(&[draw(you(), 1), discard(you(), 1)])),
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(Condition::Compare(
@@ -26,4 +25,5 @@ pub static CARD: CardDef = Printed::EvangelOfSynthesis
             ],
         }),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

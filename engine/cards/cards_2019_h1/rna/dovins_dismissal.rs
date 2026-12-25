@@ -6,13 +6,12 @@
 //! and/or graveyard for a card named Dovin, Architect of Law, reveal it, and put it into your hand.
 //! If you search your library this way, shuffle.
 // End of the generated card header.
-// Provisional (unread 21a3a93249a9, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 2f42293010da, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DovinsDismissal
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
         .target(&TargetSpec::up_to_one(
             TargetKind::Permanent,
             Filter::All(&[Filter::Types(Types::CREATURE), Filter::Tapped]),
@@ -32,4 +31,5 @@ pub static CARD: CardDef = Printed::DovinsDismissal
                 },
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])])
     .card();

@@ -4,17 +4,16 @@
 //!
 //! When a player casts a spell, sacrifice this enchantment and counter that spell.
 // End of the generated card header.
-// Provisional (unread ba6008421f91, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 846f2ad71dfa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Hesitation
     .abilities(&[
-        Ability::triggered(&Trigger::casts(each_player(), Filter::Any))
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                sacrifice(this()),
-                counter(Objects::TriggeredOn),
-            ])),
+        Ability::triggered(&Trigger::casts(each_player(), Filter::Any)).effect(&sequence(&[
+            sacrifice(this()),
+            counter(Objects::TriggeredOn),
+        ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

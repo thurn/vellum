@@ -5,7 +5,7 @@
 //! Enchant creature
 //! When enchanted creature dies, you gain X life and draw X cards, where X is its toughness.
 // End of the generated card header.
-// Provisional (unread 7bdceb123f19, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 12db41d2cb8f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -21,7 +21,6 @@ pub static CARD: CardDef = Printed::FruitOfTheFirstTree
             },
         )
         .where_x()
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[
             Effect::GainLife {
                 player: you(),
@@ -33,4 +32,5 @@ pub static CARD: CardDef = Printed::FruitOfTheFirstTree
             },
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

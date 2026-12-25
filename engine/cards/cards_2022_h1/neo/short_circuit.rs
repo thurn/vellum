@@ -6,7 +6,7 @@
 //! Enchant artifact or creature
 //! As long as enchanted permanent is a creature, it gets -3/-0 and loses flying.
 // End of the generated card header.
-// Provisional (unread 716bd44216f8, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 7af808617443, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::ShortCircuit
                 Modification::ModifyPt(-3, 0),
                 Modification::LoseKeywords(Keywords::FLYING),
             ],
-        })
-        .joined(&[vellum_card::Join::And]),
+        }),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

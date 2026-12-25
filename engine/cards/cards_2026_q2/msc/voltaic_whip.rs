@@ -6,7 +6,7 @@
 //! lose 1 life."
 //! Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Provisional (unread ce61fd057304, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e273d3921e4e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,10 +16,10 @@ pub static CARD: CardDef = Printed::VoltaicWhip
             affected: Objects::AttachedTo,
             condition: None,
             modifications: &[Modification::ModifyPt(2, 0), Modification::grant(0)],
-        })
-        .joined(&[vellum_card::Join::And]),
+        }),
         Ability::equip(mana("{2}")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .grants(&[Ability::triggered(
         &const { Trigger::attacks_alone(vellum_card::Subject::This, Players::You) },
     )

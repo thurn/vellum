@@ -19,7 +19,6 @@ pub static CARD: CardDef = Printed::OutCold
             when: When::Never,
         }),
         Ability::spell()
-            .joined(&[vellum_card::Join::And, vellum_card::Join::Stop])
             .target(&TargetSpec::up_to(
                 2,
                 TargetKind::Permanent,
@@ -31,5 +30,6 @@ pub static CARD: CardDef = Printed::OutCold
                 investigate(),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And, Join::Stop])])
     .card()
     .creating(&[&crate::tokens::CLUE]);

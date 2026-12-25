@@ -6,7 +6,7 @@
 //! you gain that much life.)
 //! Whenever a nontoken creature dies, you lose 1 life and create a Treasure token.
 // End of the generated card header.
-// Provisional (unread 10ebcd4226bc, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bfaebb42a274, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;
@@ -21,12 +21,11 @@ const TRIGGER_0: Trigger = Trigger::of(
 pub static CARD: CardDef = Printed::LifeInsurance
     .abilities(&[
         Ability::EXTORT,
-        Ability::triggered(&TRIGGER_0)
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                lose_life(you(), 1),
-                create_tokens(you(), &TREASURE, 1),
-            ])),
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+            lose_life(you(), 1),
+            create_tokens(you(), &TREASURE, 1),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card()
     .creating(&[&TREASURE]);

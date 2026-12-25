@@ -5,13 +5,12 @@
 //! Burn the Accursed deals 5 damage to target creature and 2 damage to that creature's controller.
 //! If that creature would die this turn, exile it instead.
 // End of the generated card header.
-// Provisional (unread 69af4400be4b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ee4b5e5b1998, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BurnTheAccursed
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And, vellum_card::Join::Stop])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::DealDamage {
@@ -21,4 +20,5 @@ pub static CARD: CardDef = Printed::BurnTheAccursed
             deal_damage_to(controller_of(target()), 2),
             exile_instead_if_dies_this_turn(target()),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And, Join::Stop])])
     .card();

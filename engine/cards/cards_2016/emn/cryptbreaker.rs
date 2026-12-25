@@ -5,7 +5,7 @@
 //! {1}{B}, {T}, Discard a card: Create a 2/2 black Zombie creature token.
 //! Tap three untapped Zombies you control: You draw a card and lose 1 life.
 // End of the generated card header.
-// Provisional (unread bc7ba6fd88be, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 853f1c67d097, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Cryptbreaker
@@ -31,8 +31,8 @@ pub static CARD: CardDef = Printed::Cryptbreaker
                 measure: Measure::Count(3),
             },
         )]))
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card()
     .creating(&[&ZOMBIE]);

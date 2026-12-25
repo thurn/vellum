@@ -7,14 +7,13 @@
 //! Equipped creature gets +3/+0.
 //! Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Provisional (unread 332ffbc7af4e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 49aea1c83af2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Type2Phaser
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
                 Filter::All(&[
@@ -33,4 +32,5 @@ pub static CARD: CardDef = Printed::Type2Phaser
         }),
         Ability::equip(mana("{3}")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

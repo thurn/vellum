@@ -1,0 +1,177 @@
+//! The marks that word an ability's text as its card does, where Oracle text words one
+//! definition in two ways by the age of the card. No game reads any of them.
+
+use super::{Face, FaceAbility};
+use crate::index::GrantIx;
+
+/// How Oracle text joins an instruction to the one before it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Join {
+    /// "Draw a card. Scry 1."
+    Stop,
+    /// "Draw a card, then scry 1."
+    Then,
+    /// "Draw a card and lose 1 life."
+    And,
+    /// "Draw a card. Then scry 1."
+    StopThen,
+}
+
+/// The word Oracle text uses for an object that the ability has named. The text writes the
+/// possessive ("its", "that creature's") where the sentence needs one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reference {
+    /// The card's name, or "this creature" as the card calls itself.
+    Name,
+    /// "It".
+    It,
+    /// "That creature".
+    That(ReferenceNoun),
+    /// "The token".
+    The(ReferenceNoun),
+}
+
+/// What [`Reference::That`] and [`Reference::The`] call an object.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReferenceNoun {
+    Card,
+    Spell,
+    Permanent,
+    Token,
+    Creature,
+    Artifact,
+    Enchantment,
+    Land,
+    Planeswalker,
+    Equipment,
+    Aura,
+    Vehicle,
+}
+
+impl ReferenceNoun {
+    pub const ALL: [ReferenceNoun; 12] = [
+        ReferenceNoun::Card,
+        ReferenceNoun::Spell,
+        ReferenceNoun::Permanent,
+        ReferenceNoun::Token,
+        ReferenceNoun::Creature,
+        ReferenceNoun::Artifact,
+        ReferenceNoun::Enchantment,
+        ReferenceNoun::Land,
+        ReferenceNoun::Planeswalker,
+        ReferenceNoun::Equipment,
+        ReferenceNoun::Aura,
+        ReferenceNoun::Vehicle,
+    ];
+
+    /// The noun as Oracle text writes it, a subtype with a capital.
+    pub const fn name(self) -> &'static str {
+        match self {
+            ReferenceNoun::Card => "card",
+            ReferenceNoun::Spell => "spell",
+            ReferenceNoun::Permanent => "permanent",
+            ReferenceNoun::Token => "token",
+            ReferenceNoun::Creature => "creature",
+            ReferenceNoun::Artifact => "artifact",
+            ReferenceNoun::Enchantment => "enchantment",
+            ReferenceNoun::Land => "land",
+            ReferenceNoun::Planeswalker => "planeswalker",
+            ReferenceNoun::Equipment => "Equipment",
+            ReferenceNoun::Aura => "Aura",
+            ReferenceNoun::Vehicle => "Vehicle",
+        }
+    }
+}
+
+/// How one ability's card words it ([`Face::wordings`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wording {
+    /// The ability, one the face has or one it grants.
+    pub ability: FaceAbility,
+    names_you: bool,
+    joins: &'static [Join],
+    references: &'static [(u8, Reference)],
+}
+
+impl Wording {
+    /// The wording of the `ability`th of the face's abilities, counting from 0, with no mark.
+    pub const fn of(ability: u8) -> Wording {
+        Wording::of_ability(FaceAbility::own(ability))
+    }
+
+    /// The wording of the `grant`th ability in [`Face::grants`], counting from 0, with no
+    /// mark.
+    pub const fn of_grant(grant: u8) -> Wording {
+        Wording::of_ability(FaceAbility::Grant(GrantIx::new(grant)))
+    }
+
+    const fn of_ability(ability: FaceAbility) -> Wording {
+        Wording {
+            ability,
+            names_you: false,
+            joins: &[],
+            references: &[],
+        }
+    }
+
+    /// The text names "you" where the controller carries out an instruction, as "you draw a
+    /// card and you lose 1 life" does.
+    #[must_use]
+    pub const fn says_you(self) -> Wording {
+        Wording {
+            names_you: true,
+            ..self
+        }
+    }
+
+    /// How the text joins each instruction to the one before it, in the order it says them.
+    /// The renderer chooses the joins after the last one listed.
+    #[must_use]
+    pub const fn joined(self, joins: &'static [Join]) -> Wording {
+        Wording { joins, ..self }
+    }
+
+    /// The words the text uses for objects it has named, each with its number: the place,
+    /// counting from 0, among all the text's words of these kinds: the card's name, "it",
+    /// "its", "them", and "that", "those" or "the" before a [`ReferenceNoun`]. Reminder text
+    /// does not count. The renderer ignores a word that could not mean the object there.
+    #[must_use]
+    pub const fn refers(self, references: &'static [(u8, Reference)]) -> Wording {
+        Wording { references, ..self }
+    }
+
+    /// Whether the text names "you" ([`Wording::says_you`]).
+    pub const fn names_you(&self) -> bool {
+        self.names_you
+    }
+
+    /// How the text makes the join at `n`, if it says ([`Wording::joined`]).
+    pub fn join(&self, n: usize) -> Option<Join> {
+        self.joins.get(n).copied()
+    }
+
+    /// The words that [`Wording::refers`] lists.
+    pub const fn references(&self) -> &'static [(u8, Reference)] {
+        self.references
+    }
+}
+
+impl Face {
+    /// How its abilities are worded ([`Face::wordings`]).
+    #[must_use]
+    pub const fn wordings(self, wordings: &'static [Wording]) -> Face {
+        Face { wordings, ..self }
+    }
+
+    /// The wording recorded for `ability`, one of this face's own abilities or of those it
+    /// grants.
+    pub fn wording_of(&self, ability: &crate::Ability) -> Option<Wording> {
+        self.wordings.iter().copied().find(|wording| {
+            let listed = match wording.ability {
+                FaceAbility::Own(ix) => self.abilities.get(ix.index()),
+                FaceAbility::Grant(ix) => self.grants.get(ix.index()),
+            };
+            listed.is_some_and(|listed| std::ptr::eq(listed, ability))
+        })
+    }
+}

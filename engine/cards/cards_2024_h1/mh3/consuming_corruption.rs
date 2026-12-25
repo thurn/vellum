@@ -12,7 +12,6 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ConsumingCorruption
     .abilities(&[Ability::spell()
         .where_x()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::one(
             TargetKind::Permanent,
             Filter::AnyOf(&[
@@ -36,6 +35,7 @@ pub static CARD: CardDef = Printed::ConsumingCorruption
                 ]))),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();
 
 #[cfg(feature = "scenarios")]

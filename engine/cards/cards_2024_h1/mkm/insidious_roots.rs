@@ -19,17 +19,18 @@ pub static CARD: CardDef = Printed::InsidiousRoots
             condition: None,
             modifications: &[Modification::grant(0)],
         }),
-        Ability::triggered(&Trigger::leaves_graveyard(Players::You, creature()).batched())
-            .joined(&[vellum_card::Join::Then])
-            .effect(&sequence(&[
+        Ability::triggered(&Trigger::leaves_graveyard(Players::You, creature()).batched()).effect(
+            &sequence(&[
                 create_tokens(you(), &PLANT, 1),
                 add_counters(
                     permanents(Filter::All(&[Filter::Subtype(Subtype::Plant), yours()])),
                     CounterKind::PlusOne,
                     1,
                 ),
-            ])),
+            ]),
+        ),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .grants(&[Ability::mana(Cost::TAP, ManaSet::any_color(1))])
     .card()
     .creating(&[&PLANT]);

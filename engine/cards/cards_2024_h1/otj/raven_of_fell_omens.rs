@@ -15,9 +15,9 @@ pub static CARD: CardDef = Printed::RavenOfFellOmens
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::triggered(&Trigger::YOU_COMMIT_A_CRIME)
         .triggers_once_each_turn()
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[
             lose_life(each_opponent(), 1),
             gain_life(you(), 1),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

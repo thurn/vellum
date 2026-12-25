@@ -13,6 +13,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::NightdrinkerMoroii
     .keywords(Keywords::FLYING)
-    .abilities(&[when_enters(&lose_life(you(), 3)).says_you()])
+    .abilities(&[when_enters(&lose_life(you(), 3))])
+    .wordings(&[Wording::of(0).says_you()])
     .casting(&[CastingOption::Disguise(Cost::mana(mana("{B}{B}")))])
     .card();

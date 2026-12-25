@@ -5,14 +5,13 @@
 //! Exile target artifact or creature, then return it to the battlefield under its owner's control
 //! with a +1/+1 counter on it.
 // End of the generated card header.
-// Provisional (unread 650c0b6bbee9, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 4f72f25d41c4, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
 
 pub static CARD: CardDef = Printed::PlanarIncision
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Then])
         .target(&TargetSpec::one(
             TargetKind::Permanent,
             Filter::AnyOf(&[
@@ -27,4 +26,5 @@ pub static CARD: CardDef = Printed::PlanarIncision
                 ..onto_battlefield(those())
             }),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

@@ -19,28 +19,29 @@ pub static CARD: CardDef = card_with_shape(
     Card::DiscipleOfFreyalise,
     PrintedShape::DiscipleOfFreyalise,
     &[
-        Printed::DiscipleOfFreyalise.abilities(&[Ability::triggered(&Trigger::ENTERS)
-            .where_x()
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
-            .effect(&sequence(&[
-                may(
-                    you(),
-                    &sacrifice_another(you(), Filter::Types(Types::CREATURE)),
-                ),
-                if_then(
-                    Condition::Did,
-                    &sequence(&[
-                        Effect::GainLife {
-                            player: you(),
-                            amount: Amount::Power(Objects::Sacrificed),
-                        },
-                        Effect::Draw {
-                            player: you(),
-                            count: Amount::Power(Objects::Sacrificed),
-                        },
-                    ]),
-                ),
-            ]))]),
+        Printed::DiscipleOfFreyalise
+            .abilities(&[Ability::triggered(&Trigger::ENTERS)
+                .where_x()
+                .effect(&sequence(&[
+                    may(
+                        you(),
+                        &sacrifice_another(you(), Filter::Types(Types::CREATURE)),
+                    ),
+                    if_then(
+                        Condition::Did,
+                        &sequence(&[
+                            Effect::GainLife {
+                                player: you(),
+                                amount: Amount::Power(Objects::Sacrificed),
+                            },
+                            Effect::Draw {
+                                player: you(),
+                                count: Amount::Power(Objects::Sacrificed),
+                            },
+                        ]),
+                    ),
+                ]))])
+            .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])]),
         Printed::GardenOfFreyalise.abilities(&[
             Ability::replacing(&Replacement::enters_tapped_unless_pay_life(3)),
             Ability::tap_for_mana(ManaSet::one(ManaColor::Green)),

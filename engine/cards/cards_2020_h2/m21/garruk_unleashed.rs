@@ -8,7 +8,7 @@
 //! −7: You get an emblem with "At the beginning of your end step, you may search your library for a
 //! creature card, put it onto the battlefield, then shuffle."
 // End of the generated card header.
-// Provisional (unread f876f655579f, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 18c3981de26f, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Garruk, Unleashed
@@ -42,29 +42,28 @@ pub static CARD: CardDef = Printed::GarrukUnleashed
                 ],
                 Duration::EndOfTurn,
             )),
-        Ability::activated(Cost::loyalty(-2))
-            .joined(&[vellum_card::Join::StopThen])
-            .effect(&sequence(&[
-                create_tokens(you(), &BEAST, 1),
-                if_then(
-                    Condition::Compare(
-                        Amount::Most(
-                            Players::EachOpponent,
-                            &Amount::Count(&permanents(Filter::All(&[
-                                Filter::Types(Types::CREATURE),
-                                Filter::Whose(&Players::You),
-                            ]))),
-                        ),
-                        Comparison::MoreThan,
-                        Amount::Count(&permanents(Filter::All(&[
+        Ability::activated(Cost::loyalty(-2)).effect(&sequence(&[
+            create_tokens(you(), &BEAST, 1),
+            if_then(
+                Condition::Compare(
+                    Amount::Most(
+                        Players::EachOpponent,
+                        &Amount::Count(&permanents(Filter::All(&[
                             Filter::Types(Types::CREATURE),
                             Filter::Whose(&Players::You),
                         ]))),
                     ),
-                    &add_counters(this(), CounterKind::Loyalty, 1),
+                    Comparison::MoreThan,
+                    Amount::Count(&permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ]))),
                 ),
-            ])),
+                &add_counters(this(), CounterKind::Loyalty, 1),
+            ),
+        ])),
         Ability::activated(Cost::loyalty(-7)).effect(&get_emblem(you(), &EMBLEM)),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::StopThen])])
     .card()
     .creating(&[&BEAST, &EMBLEM]);

@@ -5,7 +5,7 @@
 //! {T}: Add one mana of any color.
 //! {1}, {T}, Tap another untapped artifact you control: Draw a card, then discard a card.
 // End of the generated card header.
-// Provisional (unread 003b9de2ebdb, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 77352604d45a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};
@@ -31,7 +31,7 @@ pub static CARD: CardDef = Printed::NetworkTerminal
                 ),
             ],
         ))
-        .joined(&[vellum_card::Join::Then])
         .effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

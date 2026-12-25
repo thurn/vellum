@@ -6,7 +6,7 @@
 //! Vivid — When this creature enters, each opponent loses X life and you gain X life, where X is
 //! the number of colors among permanents you control.
 // End of the generated card header.
-// Provisional (unread f656b46cd479, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0e005fa73971, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +14,6 @@ pub static CARD: CardDef = Printed::Shimmercreep
     .keywords(Keywords::MENACE)
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .where_x()
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[
             Effect::LoseLife {
                 player: each_opponent(),
@@ -25,5 +24,6 @@ pub static CARD: CardDef = Printed::Shimmercreep
                 amount: Amount::Distinct(Quality::Color, &permanents(Filter::Whose(&Players::You))),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .flavor_words(&[FlavorWord::new(0, "Vivid")])
     .card();

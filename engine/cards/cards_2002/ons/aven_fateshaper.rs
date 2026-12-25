@@ -7,16 +7,18 @@
 //! order.
 //! {4}{U}: Look at the top four cards of your library, then put them back in any order.
 // End of the generated card header.
-// Provisional (unread 002335132756, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8020020b6b4c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AvenFateshaper
     .keywords(Keywords::FLYING)
     .abilities(&[
-        when_enters(&reorder_top(you(), 4)).joined(&[vellum_card::Join::Then]),
-        Ability::activated(Cost::mana(mana("{4}{U}")))
-            .joined(&[vellum_card::Join::Then])
-            .effect(&reorder_top(you(), 4)),
+        when_enters(&reorder_top(you(), 4)),
+        Ability::activated(Cost::mana(mana("{4}{U}"))).effect(&reorder_top(you(), 4)),
+    ])
+    .wordings(&[
+        Wording::of(0).joined(&[Join::Then]),
+        Wording::of(1).joined(&[Join::Then]),
     ])
     .card();

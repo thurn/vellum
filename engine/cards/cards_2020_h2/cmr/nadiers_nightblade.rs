@@ -14,10 +14,9 @@ const TRIGGER_0: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::NadiersNightblade
-    .abilities(&[Ability::triggered(&TRIGGER_0)
-        .joined(&[vellum_card::Join::And])
-        .effect(&sequence(&[
-            lose_life(each_opponent(), 1),
-            gain_life(you(), 1),
-        ]))])
+    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+        lose_life(each_opponent(), 1),
+        gain_life(you(), 1),
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

@@ -23,12 +23,10 @@ const TRIGGER_0: Trigger = Trigger::of(
 pub static CARD: CardDef = Printed::WispdrinkerVampire
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::triggered(&TRIGGER_0)
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                lose_life(each_opponent(), 1),
-                gain_life(you(), 1),
-            ])),
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+            lose_life(each_opponent(), 1),
+            gain_life(you(), 1),
+        ])),
         Ability::activated(Cost::mana(mana("{5}{W}{B}"))).effect(&modify(
             permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),
@@ -41,4 +39,5 @@ pub static CARD: CardDef = Printed::WispdrinkerVampire
             Duration::EndOfTurn,
         )),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

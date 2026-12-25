@@ -30,7 +30,7 @@ def rejection(card: str) -> set[str]:
 def test_that_spells_mana_value_is_the_countered_spells() -> None:
     assert (
         expression("Access Denied")
-        == "Printed::AccessDenied.abilities(&[\n    Ability::spell().where_x().target(&TargetSpec::spell()).effect(&sequence(&[counter(target()), create_tokens_arriving(you(), &THOPTER, Amount::ManaValue(target()), Arrival::NONE)])),\n]).card().creating(&[&THOPTER])"
+        == "Printed::AccessDenied.abilities(&[\n    Ability::spell().where_x().target(&TargetSpec::spell()).effect(&sequence(&[counter(target()), create_tokens_arriving(you(), &THOPTER, Amount::ManaValue(target()), Arrival::NONE)])),\n]).wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Spell))])]).card().creating(&[&THOPTER])"
     )
 
 
@@ -58,7 +58,7 @@ def test_cards_of_a_kind_milled_this_way_are_counted_among_them() -> None:
 def test_a_tapped_creature_bites_another_target() -> None:
     assert (
         expression("Deadshot")
-        == "Printed::Deadshot.abilities(&[\n    Ability::spell().targeting(&[TargetSpec::creature(), TargetSpec::creature().distinct()]).effect(&sequence(&[Effect::Tap(target()), damage_from(nth_target(0), &Recipients::Permanents(nth_target(1)), Amount::Power(nth_target(0)))])),\n]).card()"
+        == "Printed::Deadshot.abilities(&[\n    Ability::spell().targeting(&[TargetSpec::creature(), TargetSpec::creature().distinct()]).effect(&sequence(&[Effect::Tap(target()), damage_from(nth_target(0), &Recipients::Permanents(nth_target(1)), Amount::Power(nth_target(0)))])),\n]).wordings(&[Wording::of(0).refers(&[(0, Reference::It)])]).card()"
     )
 
 
@@ -117,7 +117,7 @@ def test_a_limit_on_a_target_may_not_be_the_life_gained() -> None:
 def test_that_creatures_power_is_the_sacrificed_ones() -> None:
     assert (
         expression("Twisted Justice")
-        == "Printed::TwistedJustice.abilities(&[\n    Ability::spell().says_you().target(&TargetSpec::player()).effect(&sequence(&[sacrifice_chosen(target_player(), Filter::Types(Types::CREATURE), 1), Effect::Draw { player: you(), count: Amount::Power(Objects::Sacrificed) }])),\n]).card()"
+        == "Printed::TwistedJustice.abilities(&[\n    Ability::spell().target(&TargetSpec::player()).effect(&sequence(&[sacrifice_chosen(target_player(), Filter::Types(Types::CREATURE), 1), Effect::Draw { player: you(), count: Amount::Power(Objects::Sacrificed) }])),\n]).wordings(&[Wording::of(0).says_you().refers(&[(0, Reference::That(ReferenceNoun::Creature))])]).card()"
     )
 
 

@@ -6,7 +6,7 @@
 //! When enchanted creature dies, target player loses X life and you gain X life, where X is its
 //! power.
 // End of the generated card header.
-// Provisional (unread 2a230ca5c4cb, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c7a9e154dc77, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -25,7 +25,6 @@ pub static CARD: CardDef = Printed::DyingWish
             },
         )
         .where_x()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::player())
         .effect(&sequence(&[
             Effect::LoseLife {
@@ -38,4 +37,5 @@ pub static CARD: CardDef = Printed::DyingWish
             },
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

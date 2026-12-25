@@ -21,11 +21,10 @@ pub static CARD: CardDef = Printed::VaultbornTyrant
     .keywords(Keywords::TRAMPLE)
     .excepts(&[CopyException(&[CopyChange::AddCardTypes(Types::ARTIFACT)])])
     .abilities(&[
-        Ability::triggered(&BIG_ENTERS)
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[gain_life(you(), 3), draw(you(), 1)])),
+        Ability::triggered(&BIG_ENTERS).effect(&sequence(&[gain_life(you(), 3), draw(you(), 1)])),
         Ability::triggered(&Trigger::DIES)
             .only_if(&Condition::Not(&Condition::Token(this())))
             .effect(&create_copy_except(you(), this(), ExceptIx::new(0))),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

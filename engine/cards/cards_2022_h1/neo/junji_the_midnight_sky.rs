@@ -8,15 +8,15 @@
 //! • Put target non-Dragon creature card from a graveyard onto the battlefield under your control.
 //! You lose 2 life.
 // End of the generated card header.
-// Provisional (unread 3967e26ef3c4, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b4b6b02cc4fd, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
 
 pub static CARD: CardDef = Printed::JunjiTheMidnightSky
     .keywords(Keywords::FLYING.union(Keywords::MENACE))
-    .abilities(&[Ability::triggered(&Trigger::DIES)
-        .choosing(&Modal::choose_one(&[
+    .abilities(&[
+        Ability::triggered(&Trigger::DIES).choosing(&Modal::choose_one(&[
             Mode::new(
                 &sequence(&[discard(each_opponent(), 2), lose_life(each_opponent(), 2)]),
                 &[],
@@ -43,6 +43,7 @@ pub static CARD: CardDef = Printed::JunjiTheMidnightSky
                     ]),
                 )],
             ),
-        ]))
-        .joined(&[vellum_card::Join::And, vellum_card::Join::Stop])])
+        ])),
+    ])
+    .wordings(&[Wording::of(0).joined(&[Join::And, Join::Stop])])
     .card();

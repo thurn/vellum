@@ -8,7 +8,7 @@
 //! −4: Target player loses X life and you gain X life, where X is twice the number of artifacts you
 //! control.
 // End of the generated card header.
-// Provisional (unread 42aeff5ac4d3, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread dcc707c844b4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -35,7 +35,6 @@ pub static CARD: CardDef = Printed::TezzeretAgentOfBolas
             )),
         Ability::activated(Cost::loyalty(-4))
             .where_x()
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::player())
             .effect(&sequence(&[
                 Effect::LoseLife {
@@ -60,4 +59,5 @@ pub static CARD: CardDef = Printed::TezzeretAgentOfBolas
                 },
             ])),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::And])])
     .card();

@@ -5,7 +5,7 @@
 //! Exploit (When this creature enters, you may sacrifice a creature.)
 //! When this creature exploits a creature, target opponent loses 2 life and you gain 2 life.
 // End of the generated card header.
-// Provisional (unread 2e9a7a4d1e99, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0bcf274e1bba, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,11 +20,11 @@ pub static CARD: CardDef = Printed::QarsiSadist
                 )
             },
         )
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
             lose_life(target_player(), 2),
             gain_life(you(), 2),
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

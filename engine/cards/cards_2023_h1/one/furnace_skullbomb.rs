@@ -6,7 +6,7 @@
 //! {1}{R}, Sacrifice this artifact: Put two oil counters on target artifact or creature you
 //! control. Draw a card. Activate only as a sorcery.
 // End of the generated card header.
-// Provisional (unread 6f4a70335a6e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8aa55e057c8a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,6 @@ pub static CARD: CardDef = Printed::FurnaceSkullbomb
         Ability::activated(Cost::of(mana("{1}"), &[CostPart::SACRIFICE])).effect(&draw(you(), 1)),
         Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::SACRIFICE]))
             .as_a_sorcery()
-            .joined(&[vellum_card::Join::Stop])
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
                 Filter::AnyOf(&[
@@ -28,4 +27,5 @@ pub static CARD: CardDef = Printed::FurnaceSkullbomb
                 draw(you(), 1),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop])])
     .card();

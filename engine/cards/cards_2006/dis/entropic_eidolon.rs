@@ -6,14 +6,13 @@
 //! Whenever you cast a multicolored spell, you may return this card from your graveyard to your
 //! hand.
 // End of the generated card header.
-// Provisional (unread bba977c65fba, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bf213ee7de88, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EntropicEidolon
     .abilities(&[
         Ability::activated(Cost::of(mana("{B}"), &[CostPart::SACRIFICE]))
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::player())
             .effect(&sequence(&[
                 lose_life(target_player(), 1),
@@ -23,4 +22,5 @@ pub static CARD: CardDef = Printed::EntropicEidolon
             .in_graveyard()
             .effect(&may(you(), &return_to_hand(this()))),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

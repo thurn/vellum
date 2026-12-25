@@ -35,11 +35,11 @@ pub static CARD: CardDef = Printed::PalanisHatcher
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             ))
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[
                 sacrifice_chosen(you(), Filter::Subtype(Subtype::Egg), 1),
                 create_tokens(you(), &DINOSAUR, 1),
             ])),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::Then])])
     .card()
     .creating(&[&DINOSAUR_EGG, &DINOSAUR]);

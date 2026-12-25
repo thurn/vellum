@@ -19,7 +19,6 @@ static RAT: CardDef = Token::RatToken
 
 pub static CARD: CardDef = Printed::RatOut
     .abilities(&[Ability::spell()
-        .says_you()
         .target(&TargetSpec::up_to_one(
             TargetKind::Permanent,
             Filter::Types(Types::CREATURE),
@@ -32,6 +31,7 @@ pub static CARD: CardDef = Printed::RatOut
             ),
             create_tokens(you(), &RAT, 1),
         ]))])
+    .wordings(&[Wording::of(0).says_you()])
     .card()
     .creating(&[&RAT]);
 

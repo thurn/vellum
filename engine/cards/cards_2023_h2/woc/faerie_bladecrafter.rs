@@ -7,7 +7,7 @@
 //! this creature.
 //! When this creature dies, each opponent loses X life and you gain X life, where X is its power.
 // End of the generated card header.
-// Provisional (unread f8ea1801ba71, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0f63b612d357, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::combat_damage_batch(
@@ -24,7 +24,6 @@ pub static CARD: CardDef = Printed::FaerieBladecrafter
         Ability::triggered(&TRIGGER_0).effect(&add_counters(this(), CounterKind::PlusOne, 1)),
         Ability::triggered(&Trigger::DIES)
             .where_x()
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[
                 Effect::LoseLife {
                     player: each_opponent(),
@@ -36,4 +35,5 @@ pub static CARD: CardDef = Printed::FaerieBladecrafter
                 },
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

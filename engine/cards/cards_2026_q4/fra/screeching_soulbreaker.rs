@@ -5,7 +5,7 @@
 //! Flying
 //! Whenever this creature attacks, it deals 1 damage to each opponent and you gain 1 life.
 // End of the generated card header.
-// Provisional (unread 95deff22e566, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 602c79f8f9e0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -17,6 +17,6 @@ pub static CARD: CardDef = Printed::ScreechingSoulbreaker
             amount: Amount::Fixed(1),
         },
         gain_life(you(), 1),
-    ]))
-    .joined(&[vellum_card::Join::And])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

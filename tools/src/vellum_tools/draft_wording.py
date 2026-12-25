@@ -9,7 +9,7 @@ from dataclasses import replace
 
 from . import render_diff
 from .draft_borrow import SPELL
-from .phase_draft.build import JOIN_MARK, Ability
+from .phase_draft.build import Ability
 
 # Oracle paragraph breaks also delimit abilities on permanents. On spells Phase
 # may return a builder for each sentence, even within a single paragraph.
@@ -48,8 +48,6 @@ JOIN: re.Pattern[str] = re.compile(
     rf"(?!put (?:it|them|that card|the rest)\b))",
     re.IGNORECASE,
 )
-# The joins `Ability::joined` can record.
-MOST_JOINS = 2
 # Sentences that the renderer would run on with "and" or ", then", so that a full stop
 # between them needs recording: a life change, damage or a counter, then what it brings.
 RUN_ON: re.Pattern[str] = re.compile(
@@ -70,13 +68,20 @@ YOU_UNSAID: re.Pattern[str] = re.compile(
 )
 
 
-def same_but_for_joins(one: str, other: str) -> bool:
-    """Whether two card files' definitions differ only in the marks of `join_marks` and in
-    how they are laid out. The marks change only the text, which the `card-text` check reads,
-    so a draft that already renders its card stays as it is without them."""
+# The list of a face's wordings, up to the bracket that ends it: no word in it has one, but
+# for the lists of one `Wording`.
+WORDINGS: re.Pattern[str] = re.compile(
+    r"\.wordings\(&\[(?:[^\[\]]|\[(?:[^\[\]])*\])*\]\)"
+)
+
+
+def same_but_for_wordings(one: str, other: str) -> bool:
+    """Whether two card files' definitions differ only in `Face::wordings` and in how they are
+    laid out. The marks change only the text, which the `card-text` check reads, so a draft
+    that already renders its card stays as it is without them."""
 
     def bare(code: str) -> str:
-        code = re.sub(r"\s+", "", JOIN_MARK.sub("", code))
+        code = WORDINGS.sub("", re.sub(r"\s+", "", code))
         return re.sub(r",(?=[)\]}])", "", code)
 
     return bare(one) == bare(other)
@@ -89,7 +94,7 @@ def body(line: str) -> str:
 
 
 def join_marks(lines: Sequence[str]) -> str:
-    """The `Ability::says_you` and `Ability::joined` marks that join and address the
+    """The `Wording::says_you` and `Wording::joined` marks that join and address the
     instructions of `lines` as they are written. A sentence break alone is recorded only
     before words that the renderer could otherwise run on."""
     text = "\n".join(body(line) for line in lines)
@@ -107,12 +112,73 @@ def join_marks(lines: Sequence[str]) -> str:
     if YOU_SAID.search(text) and not YOU_UNSAID.search(text):
         marks += ".says_you()"
     # Full stops alone are what the renderer writes, but for the pairs it runs on.
-    if any(join != "Stop" for join in joins[:MOST_JOINS]) or (
-        joins and RUN_ON.search(text)
-    ):
-        listed = ", ".join(f"vellum_card::Join::{join}" for join in joins[:MOST_JOINS])
+    if any(join != "Stop" for join in joins) or (joins and RUN_ON.search(text)):
+        listed = ", ".join(f"Join::{join}" for join in joins)
         marks += f".joined(&[{listed}])"
     return marks
+
+
+# The nouns of `ReferenceNoun`, and the words that name an object again, as the renderer
+# counts them (`words_at` in `vellum_card_text`'s `named.rs`).
+NOUNS: tuple[str, ...] = (
+    "Card",
+    "Spell",
+    "Permanent",
+    "Token",
+    "Creature",
+    "Artifact",
+    "Enchantment",
+    "Land",
+    "Planeswalker",
+    "Equipment",
+    "Aura",
+    "Vehicle",
+)
+REFERENCE: re.Pattern[str] = re.compile(
+    rf"(?<![\w'])(?:{render_diff.SELF}|(?P<pronoun>it|its|them|they)"
+    rf"|(?P<attached>(?:enchanted|equipped) (?:{'|'.join(NOUNS)}))"
+    rf"|(?:(?P<that>that)|(?P<those>those)|the) (?P<noun>{'|'.join(NOUNS)})(?P<s>s?))"
+    r"(?![\w/+-])",
+    re.IGNORECASE,
+)
+
+
+def reference_marks(lines: Sequence[str], context: render_diff.Context) -> str:
+    """The `Wording::refers` mark that names objects as `lines` do. The renderer leaves out a
+    word that could not mean the object its definition names there. A word that it chooses by
+    itself on nearly every card is not recorded."""
+    text = "\n".join(lines)
+    for step in (
+        render_diff.strip_reminder_text,
+        render_diff.unify_punctuation,
+        render_diff.unify_self_reference,
+        render_diff.neuter_pronouns,
+    ):
+        text = step(text, context)
+    listed: list[str] = []
+    named = False
+    before = ""
+    for n, found in enumerate(REFERENCE.finditer(text)):
+        if found["pronoun"]:
+            word = "It"
+            # The renderer calls an object it has just called "it" the same again, and "them"
+            # what an instruction took, unless the card's name is a word it could use.
+            known = not named and (before == "It" or found["pronoun"][:2] == "th")
+        elif found["attached"]:
+            word, known = "", True
+        elif not found["noun"]:
+            # It names the card where the text has named nothing, or something else.
+            word, known, named = "Name", before not in ("Name", "It"), True
+        elif bool(found["s"]) if found["that"] else found["those"] and not found["s"]:
+            word, known = "", True
+        else:
+            which = "That" if found["that"] or found["those"] else "The"
+            noun = found["noun"].capitalize()
+            word, known = f"{which}(ReferenceNoun::{noun})", False
+        if not known:
+            listed.append(f"({n}, Reference::{word})")
+        before = word
+    return f".refers(&[{', '.join(listed)}])" if listed else ""
 
 
 def lines_saying(
@@ -127,23 +193,47 @@ def lines_saying(
     ]
 
 
-def worded(ability: Ability, lines: Sequence[str]) -> Ability:
+def worded(
+    ability: Ability, lines: Sequence[str], context: render_diff.Context
+) -> Ability:
     """`ability` with the marks that word it as `lines`, its card's text, do:
-    `Ability::where_x` for "loses X life, where X is ..." and `Ability::recipient_first`
-    for "deals damage to target creature equal to ..."."""
+    `Ability::where_x` for "loses X life, where X is ...", `Ability::recipient_first`
+    for "deals damage to target creature equal to ..." and its `Wording`."""
     marks = ""
     if any("where x is" in line.lower() for line in lines):
         marks += ".where_x()"
     if any(RECIPIENT_FIRST.search(line) for line in lines):
         marks += ".recipient_first()"
-    marks += join_marks(lines)
-    return replace(ability, builder=ability.builder + marks) if marks else ability
+    wording = join_marks(lines) + reference_marks(lines, context)
+    return replace(ability, builder=ability.builder + marks, wording=wording)
 
 
-def worded_apart(abilities: Sequence[Ability], lines: Sequence[str]) -> list[Ability]:
+def worded_apart(
+    abilities: Sequence[Ability], lines: Sequence[str], context: render_diff.Context
+) -> list[Ability]:
     """`abilities`, each marked by `worded`. A plain spell ability stays as it is: the
     spell's abilities merge into one, which is marked."""
-    return [
-        ability if ability.builder == SPELL else worded(ability, lines)
+    marked = [
+        ability if ability.builder == SPELL else worded(ability, lines, context)
         for ability in abilities
     ]
+    # The words of a paragraph that says several abilities are numbered from its start, so
+    # the first of them records them all.
+    return [
+        (
+            ability
+            if n == 0 or ability.builder == SPELL
+            else replace(ability, wording=join_marks(lines))
+        )
+        for n, ability in enumerate(marked)
+    ]
+
+
+def wordings(abilities: Sequence[Ability]) -> str:
+    """The `Face::wordings` call that lists the marks of a face's abilities."""
+    listed = [
+        f"Wording::of({index}){ability.wording}"
+        for index, ability in enumerate(abilities)
+        if ability.wording
+    ]
+    return f".wordings(&[{', '.join(listed)}])" if listed else ""

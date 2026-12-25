@@ -19,10 +19,10 @@ pub static CARD: CardDef = Printed::FetidGargantua
                     .batched()
             },
         )
-        .says_you()
         .effect(&sequence(&[
             may(you(), &draw(you(), 2)),
             if_then(Condition::Did, &lose_life(you(), 2)),
         ])),
     ])
+    .wordings(&[Wording::of(1).says_you()])
     .card();

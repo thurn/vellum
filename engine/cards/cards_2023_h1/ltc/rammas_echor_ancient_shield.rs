@@ -8,7 +8,7 @@
 //! end of turn. (Whenever a creature you control attacks alone, it gets +1/+1 until end of turn for
 //! each instance of exalted among permanents you control.)
 // End of the generated card header.
-// Provisional (unread 5569d50f7326, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 9d1602e5ceb5, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Rammas Echor, Ancient Shield
@@ -19,7 +19,6 @@ pub static CARD: CardDef = Printed::RammasEchorAncientShield
         Ability::triggered(
             &Trigger::casts(Players::You, Filter::Any).numbered(CastNumber::ByCaster(2)),
         )
-        .joined(&[vellum_card::Join::Then])
         .effect(&sequence(&[draw(you(), 1), create_tokens(you(), &WALL, 1)])),
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
             &modify(
@@ -33,6 +32,7 @@ pub static CARD: CardDef = Printed::RammasEchorAncientShield
             ),
         ),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .grants(&[Ability::exalted()])
     .card()
     .creating(&[&WALL]);

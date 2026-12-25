@@ -6,15 +6,13 @@
 //! or less from your hand onto the battlefield, where X is the number of ingenuity counters on
 //! Jhoira.
 // End of the generated card header.
-// Provisional (unread 129b66562c13, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 05bcbe0d911c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::JhoiraAgelessInnovator
-    .abilities(&[Ability::activated(Cost::TAP)
-        .where_x()
-        .joined(&[vellum_card::Join::Then])
-        .effect(&sequence(&[
+    .abilities(
+        &[Ability::activated(Cost::TAP).where_x().effect(&sequence(&[
             add_counters(this(), CounterKind::Ingenuity, 2),
             sequence(&[
                 may_choose_hidden(
@@ -40,5 +38,7 @@ pub static CARD: CardDef = Printed::JhoiraAgelessInnovator
                 ),
                 put_onto_battlefield(&onto_battlefield(those())),
             ]),
-        ]))])
+        ]))],
+    )
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

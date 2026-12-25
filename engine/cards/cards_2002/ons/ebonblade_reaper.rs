@@ -8,7 +8,7 @@
 //! Morph {3}{B}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any
 //! time for its morph cost.)
 // End of the generated card header.
-// Provisional (unread f44843720c0c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 9b4644ba91e0, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,8 +20,7 @@ pub static CARD: CardDef = Printed::EbonbladeReaper
                 of: &Amount::Life(Players::You),
                 round_up: true,
             },
-        })
-        .says_you(),
+        }),
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::LoseLife {
             player: that_player(),
             amount: Amount::Half {
@@ -30,5 +29,6 @@ pub static CARD: CardDef = Printed::EbonbladeReaper
             },
         }),
     ])
+    .wordings(&[Wording::of(0).says_you()])
     .casting(&[CastingOption::Morph(Cost::mana(mana("{3}{B}{B}")))])
     .card();

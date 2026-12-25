@@ -7,7 +7,7 @@
 //! shuffle.
 //! {T}: Add {U}, {B}, or {R}.
 // End of the generated card header.
-// Provisional (unread efca10a459b6, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1762e43d27be, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,11 +24,11 @@ pub static CARD: CardDef = Printed::VisageOfBolas
                 found: Found::RevealToHand,
                 either: true,
             },
-        ))
-        .joined(&[vellum_card::Join::And, vellum_card::Join::And]),
+        )),
         Ability::tap_for_mana(ManaSet {
             colors: 0b00_1110,
             amount: 1,
         }),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And, Join::And])])
     .card();

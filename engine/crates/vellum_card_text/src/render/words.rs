@@ -139,6 +139,10 @@ pub(super) fn plural(noun: &str) -> String {
 
 /// `text` with its first letter capitalized, as a sentence starts.
 pub(super) fn capitalized(text: &str) -> String {
+    // A mark on the first words stays before them.
+    if let Some(mark) = text.chars().next().filter(|&c| super::named::is_mark(c)) {
+        return format!("{mark}{}", capitalized(&text[mark.len_utf8()..]));
+    }
     let mut chars = text.chars();
     match chars.next() {
         Some(first) => first.to_uppercase().chain(chars).collect(),
@@ -525,11 +529,16 @@ pub(super) fn step_noun(step: TurnStep) -> &'static str {
     }
 }
 
+/// Whether `what` is "it", marked or not ([`super::Ctx::naming`]).
+pub(super) fn is_it(what: &str) -> bool {
+    what == "it" || super::named::unmarked(what) == "it"
+}
+
 /// "Is", "isn't", "are", "aren't" after `what`, with "it is" as "it's".
 pub(super) fn be(what: &str, plural: bool, positive: bool) -> String {
     match (what, plural, positive) {
-        ("it", _, true) => "it's".to_owned(),
-        ("it", _, false) => "it isn't".to_owned(),
+        (it, _, true) if is_it(it) => format!("{it}'s"),
+        (it, _, false) if is_it(it) => format!("{it} isn't"),
         (_, true, true) => format!("{what} are"),
         (_, true, false) => format!("{what} aren't"),
         (_, false, true) => format!("{what} is"),
@@ -644,6 +653,8 @@ pub(super) fn plural_types(set: crate::Types) -> String {
 pub(super) fn possessive(who: &str) -> String {
     if who == "it" {
         "its".to_owned()
+    } else if let Some(its) = super::named::marked_its(who) {
+        its
     } else {
         format!("{who}'s")
     }

@@ -5,7 +5,7 @@
 //! {T}: Add two mana in any combination of {U}, {B}, and/or {R}.
 //! {3}, {T}: Draw two cards, then discard a card.
 // End of the generated card header.
-// Provisional (unread 8149e387880f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c60a9f1729ee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::RelicOfSauron
             )],
         ),
         Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP]))
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[draw(you(), 2), discard(you(), 1)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

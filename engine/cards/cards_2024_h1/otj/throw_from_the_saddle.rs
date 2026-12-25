@@ -12,7 +12,6 @@ use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::ThrowFromTheSaddle
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::StopThen])
         .targeting(&[
             TargetSpec::one(
                 TargetKind::Permanent,
@@ -45,4 +44,5 @@ pub static CARD: CardDef = Printed::ThrowFromTheSaddle
                 Amount::Power(nth_target(0)),
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::StopThen])])
     .card();

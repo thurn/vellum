@@ -6,13 +6,12 @@
 //! land this turn.
 //! Draw a card.
 // End of the generated card header.
-// Provisional (unread f5021b2498fd, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c5a708cb99b7, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ScaleTheHeights
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::Stop])
         .target(&TargetSpec::up_to_one(
             TargetKind::Permanent,
             Filter::Types(Types::CREATURE),
@@ -30,4 +29,5 @@ pub static CARD: CardDef = Printed::ScaleTheHeights
             ),
             draw(you(), 1),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::Stop])])
     .card();

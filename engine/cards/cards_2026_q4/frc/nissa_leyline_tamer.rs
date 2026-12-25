@@ -8,7 +8,7 @@
 //! creature card. Put that card onto the battlefield and the rest on the bottom of your library in
 //! a random order.
 // End of the generated card header.
-// Provisional (unread 8449f2c8dcfb, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6c5640ba955e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -23,7 +23,6 @@ pub static CARD: CardDef = Printed::NissaLeylineTamer
     .keywords(Keywords::DEATHTOUCH.union(Keywords::VIGILANCE))
     .abilities(&[Ability::triggered(&TRIGGER_0)
         .landfall()
-        .joined(&[vellum_card::Join::StopThen, vellum_card::Join::Stop])
         .effect(&sequence(&[
             draw(you(), 1),
             if_then(
@@ -43,4 +42,5 @@ pub static CARD: CardDef = Printed::NissaLeylineTamer
                 ),
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen, Join::Stop])])
     .card();

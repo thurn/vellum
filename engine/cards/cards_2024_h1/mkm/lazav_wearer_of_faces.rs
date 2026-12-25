@@ -16,7 +16,6 @@ use vellum_card::Subject;
 pub static CARD: CardDef = Printed::LazavWearerOfFaces
     .abilities(&[
         Ability::triggered(&Trigger::ATTACKS)
-            .joined(&[vellum_card::Join::Then])
             .target(&TargetSpec::one(TargetKind::GraveyardCard, Filter::Any))
             .effect(&sequence(&[exile_linked(target()), investigate()])),
         Ability::triggered(&Trigger::sacrifices(
@@ -32,5 +31,6 @@ pub static CARD: CardDef = Printed::LazavWearerOfFaces
             become_copy(this(), those(), Duration::EndOfTurn),
         ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card()
     .creating(&[&CLUE]);

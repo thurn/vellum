@@ -6,7 +6,7 @@
 //! Other Faeries you control get +1/+1.
 //! Whenever another Faerie you control dies, you draw a card and you lose 1 life.
 // End of the generated card header.
-// Provisional (unread bdcc0f98e071, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b69438382677, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -28,9 +28,7 @@ pub static CARD: CardDef = Printed::TegwyllDukeOfSplendor
             condition: None,
             modifications: &[Modification::ModifyPt(1, 1)],
         }),
-        Ability::triggered(&TRIGGER_0)
-            .says_you()
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)])),
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[draw(you(), 1), lose_life(you(), 1)])),
     ])
+    .wordings(&[Wording::of(1).says_you().joined(&[Join::And])])
     .card();

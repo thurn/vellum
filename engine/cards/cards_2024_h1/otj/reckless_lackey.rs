@@ -14,12 +14,11 @@ use crate::tokens::TREASURE;
 pub static CARD: CardDef = Printed::RecklessLackey
     .keywords(Keywords::FIRST_STRIKE.union(Keywords::HASTE))
     .abilities(&[
-        Ability::activated(Cost::of(mana("{2}{R}"), &[CostPart::SACRIFICE]))
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                draw(you(), 1),
-                create_tokens(you(), &TREASURE, 1),
-            ])),
+        Ability::activated(Cost::of(mana("{2}{R}"), &[CostPart::SACRIFICE])).effect(&sequence(&[
+            draw(you(), 1),
+            create_tokens(you(), &TREASURE, 1),
+        ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card()
     .creating(&[&TREASURE]);

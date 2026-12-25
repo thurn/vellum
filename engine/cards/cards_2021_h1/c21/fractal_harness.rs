@@ -7,7 +7,7 @@
 //! Whenever equipped creature attacks, double the number of +1/+1 counters on it.
 //! Equip {2}
 // End of the generated card header.
-// Provisional (unread b9e0d55320a1, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bc5e7580a23e, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Fractal Harness
@@ -23,8 +23,7 @@ pub static CARD: CardDef = Printed::FractalHarness
                 count: Amount::X,
             },
             attach(this(), those()),
-        ]))
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::And]),
+        ])),
         Ability::triggered(
             &const {
                 Trigger::of(
@@ -36,5 +35,6 @@ pub static CARD: CardDef = Printed::FractalHarness
         .effect(&double_counters(that_card(), CounterKind::PlusOne)),
         Ability::equip(mana("{2}")),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])])
     .card()
     .creating(&[&FRACTAL]);

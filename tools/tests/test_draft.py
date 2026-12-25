@@ -305,6 +305,7 @@ def test_an_ability_that_calls_its_amount_x_is_marked() -> None:
 
 
 def test_a_recipient_named_before_equal_to_is_marked() -> None:
+    context = render_diff.Context(("Strike",), spell=True)
     ability = phase_draft.Ability("Ability::spell()")
     strike = (
         "~ deals damage to target creature equal to the number of lands you control."
@@ -312,8 +313,10 @@ def test_a_recipient_named_before_equal_to_is_marked() -> None:
     other = (
         "~ deals damage equal to the number of lands you control to target creature."
     )
-    assert draft.worded(ability, [strike]).builder.endswith(".recipient_first()")
-    assert draft.worded(ability, [other]).builder == ability.builder
+    assert draft.worded(ability, [strike], context).builder.endswith(
+        ".recipient_first()"
+    )
+    assert draft.worded(ability, [other], context).builder == ability.builder
 
 
 def test_a_channel_ability_says_its_ability_word_once() -> None:

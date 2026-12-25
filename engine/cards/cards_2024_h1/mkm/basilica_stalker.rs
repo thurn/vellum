@@ -16,8 +16,8 @@ pub static CARD: CardDef = Printed::BasilicaStalker
     .keywords(Keywords::FLYING)
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[gain_life(you(), 1), surveil(you(), 1)])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .casting(&[CastingOption::Disguise(Cost::mana(mana("{4}{B}")))])
     .card();

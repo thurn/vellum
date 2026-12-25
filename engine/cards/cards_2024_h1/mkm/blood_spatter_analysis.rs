@@ -34,7 +34,6 @@ pub static CARD: CardDef = Printed::BloodSpatterAnalysis
                 .batched()
             },
         )
-        .joined(&[vellum_card::Join::And, vellum_card::Join::StopThen])
         .effect(&sequence(&[
             mill(you(), 1),
             add_counters(this(), CounterKind::Bloodstain, 1),
@@ -53,8 +52,11 @@ pub static CARD: CardDef = Printed::BloodSpatterAnalysis
                 TargetKind::GraveyardCard,
                 Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ))
-            .effect(&return_to_hand(target()))
-            .joined(&[vellum_card::Join::And, vellum_card::Join::StopThen]),
+            .effect(&return_to_hand(target())),
+    ])
+    .wordings(&[
+        Wording::of(1).joined(&[Join::And, Join::StopThen]),
+        Wording::of(2).joined(&[Join::And, Join::StopThen]),
     ])
     .card();
 

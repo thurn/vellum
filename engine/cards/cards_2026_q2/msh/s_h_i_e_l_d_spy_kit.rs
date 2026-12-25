@@ -7,7 +7,7 @@
 //! library. You may put that card on the bottom.)
 //! Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Provisional (unread 98566f08ce8a, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5d0c551014ff, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -21,8 +21,8 @@ pub static CARD: CardDef = Printed::SHIELDSpyKit
         Ability::triggered(
             &const { Trigger::attacks_alone(vellum_card::Subject::AttachedTo, Players::You) },
         )
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[Effect::Untap(that_card()), scry(you(), 1)])),
         Ability::equip(mana("{1}")),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

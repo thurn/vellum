@@ -6,7 +6,7 @@
 //! Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 //! When this creature enters, discard your hand, then draw three cards.
 // End of the generated card header.
-// Provisional (unread 966a8842c82e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0e08bec7331f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::BedlamReveler
                 count: Amount::Count(&hand_of(&Players::You)),
             },
             draw(you(), 3),
-        ]))
-        .joined(&[vellum_card::Join::Then]),
+        ])),
     ])
+    .wordings(&[Wording::of(2).joined(&[Join::Then])])
     .card();

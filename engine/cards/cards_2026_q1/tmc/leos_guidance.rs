@@ -4,13 +4,12 @@
 //!
 //! Put a +1/+1 counter on each of up to three target creatures. Untap them.
 // End of the generated card header.
-// Provisional (unread 9efbe9537983, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 7a5dbdd35101, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LeosGuidance
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop])
         .target(&TargetSpec::up_to(
             3,
             TargetKind::Permanent,
@@ -20,4 +19,5 @@ pub static CARD: CardDef = Printed::LeosGuidance
             add_counters(target(), CounterKind::PlusOne, 1),
             Effect::Untap(target()),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

@@ -20,10 +20,10 @@ pub static CARD: CardDef = Printed::RedrockSentinel
             CostPart::sacrifice(Filter::Types(Types::LAND)),
         ],
     ))
-    .joined(&[vellum_card::Join::And])
     .effect(&sequence(&[
         draw(you(), 1),
         create_tokens(you(), &TREASURE, 1),
     ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card()
     .creating(&[&TREASURE]);

@@ -7,7 +7,7 @@
 //! card this turn. Activate only as a sorcery.")
 //! Whenever a token you control leaves the battlefield, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Provisional (unread 3a615fb6ea04, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e580fb494c68, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::JUNK;
@@ -19,11 +19,13 @@ const TRIGGER_1: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::BoomerScrapper
     .abilities(&[
-        when_enters(&PAIRED_EFFECT_0).joined(&[vellum_card::Join::And]),
-        whenever_attacks(&PAIRED_EFFECT_0)
-            .in_paragraph_before()
-            .joined(&[vellum_card::Join::And]),
+        when_enters(&PAIRED_EFFECT_0),
+        whenever_attacks(&PAIRED_EFFECT_0).in_paragraph_before(),
         Ability::triggered(&TRIGGER_1).effect(&add_counters(this(), CounterKind::PlusOne, 1)),
+    ])
+    .wordings(&[
+        Wording::of(0).joined(&[Join::And]),
+        Wording::of(1).joined(&[Join::And]),
     ])
     .card()
     .creating(&[&JUNK]);

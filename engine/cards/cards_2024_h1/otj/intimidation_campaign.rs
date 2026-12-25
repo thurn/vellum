@@ -17,10 +17,9 @@ pub static CARD: CardDef = Printed::IntimidationCampaign
             lose_life(each_opponent(), 1),
             gain_life(you(), 1),
             draw(you(), 1),
-        ]))
-        .says_you()
-        .joined(&[vellum_card::Join::And, vellum_card::Join::And]),
+        ])),
         Ability::triggered(&Trigger::YOU_COMMIT_A_CRIME)
             .effect(&may(you(), &return_to_hand(this()))),
     ])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::And, Join::And])])
     .card();

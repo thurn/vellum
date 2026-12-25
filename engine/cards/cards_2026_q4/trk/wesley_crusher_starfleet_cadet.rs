@@ -9,14 +9,14 @@
 //! • Target creature can't be blocked this turn.
 //! • Target player draws two cards, then discards two cards.
 // End of the generated card header.
-// Provisional (unread 1f1d611195ab, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 608b2c8b8249, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WesleyCrusherStarfleetCadet
     .keywords(Keywords::FLASH)
-    .abilities(&[Ability::triggered(&Trigger::ENTERS)
-        .choosing(&Modal::choose(
+    .abilities(&[
+        Ability::triggered(&Trigger::ENTERS).choosing(&Modal::choose(
             ModeCount::exactly(2),
             &[
                 Mode::new(
@@ -49,6 +49,7 @@ pub static CARD: CardDef = Printed::WesleyCrusherStarfleetCadet
                     &[TargetSpec::player()],
                 ),
             ],
-        ))
-        .joined(&[vellum_card::Join::Then])])
+        )),
+    ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

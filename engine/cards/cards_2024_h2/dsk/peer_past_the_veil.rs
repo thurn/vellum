@@ -10,17 +10,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PeerPastTheVeil
-    .abilities(&[Ability::spell()
-        .where_x()
-        .joined(&[vellum_card::Join::StopThen])
-        .effect(&sequence(&[
-            Effect::Discard {
-                player: you(),
-                count: Amount::Count(&hand_of(&Players::You)),
-            },
-            Effect::Draw {
-                player: you(),
-                count: Amount::Distinct(Quality::CardType, &graveyard_of(&Players::You)),
-            },
-        ]))])
+    .abilities(&[Ability::spell().where_x().effect(&sequence(&[
+        Effect::Discard {
+            player: you(),
+            count: Amount::Count(&hand_of(&Players::You)),
+        },
+        Effect::Draw {
+            player: you(),
+            count: Amount::Distinct(Quality::CardType, &graveyard_of(&Players::You)),
+        },
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::StopThen])])
     .card();

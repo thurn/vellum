@@ -6,7 +6,7 @@
 //! "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.")
 //! {6}: Draw a card and put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Provisional (unread 90c6089f811b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1d15ed8a6994, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::POWERSTONE;
@@ -15,12 +15,11 @@ pub static CARD: CardDef = Printed::GeologyEnthusiast
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
             .effect(&create_tapped_tokens(you(), &POWERSTONE, 1)),
-        Ability::activated(Cost::mana(mana("{6}")))
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                draw(you(), 1),
-                add_counters(this(), CounterKind::PlusOne, 1),
-            ])),
+        Ability::activated(Cost::mana(mana("{6}"))).effect(&sequence(&[
+            draw(you(), 1),
+            add_counters(this(), CounterKind::PlusOne, 1),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card()
     .creating(&[&POWERSTONE]);

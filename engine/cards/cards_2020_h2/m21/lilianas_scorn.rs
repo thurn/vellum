@@ -5,13 +5,12 @@
 //! Destroy target creature. You may search your library and/or graveyard for a card named Liliana,
 //! Death Mage, reveal it, and put it into your hand. If you search your library this way, shuffle.
 // End of the generated card header.
-// Provisional (unread fd730fabf11b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d5eb787433ac, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::LilianasScorn
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             destroy(target()),
@@ -28,4 +27,5 @@ pub static CARD: CardDef = Printed::LilianasScorn
                 },
             ),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])])
     .card();

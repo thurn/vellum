@@ -5,21 +5,20 @@
 //! Scouring Sands deals 1 damage to each creature your opponents control. Scry 1. (Look at the top
 //! card of your library. You may put that card on the bottom.)
 // End of the generated card header.
-// Provisional (unread cd99cec26178, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b520ed83e973, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ScouringSands
-    .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop])
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Whose(&Players::EachOpponent),
-                ]))),
-                amount: Amount::Fixed(1),
-            },
-            scry(you(), 1),
-        ]))])
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        Effect::DealDamage {
+            to: Recipients::Permanents(permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::EachOpponent),
+            ]))),
+            amount: Amount::Fixed(1),
+        },
+        scry(you(), 1),
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

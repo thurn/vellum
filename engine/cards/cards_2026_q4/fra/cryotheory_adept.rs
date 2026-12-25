@@ -7,7 +7,7 @@
 //! Activate only as a sorcery. (If a permanent with a stun counter would become untapped, remove
 //! one from it instead.)
 // End of the generated card header.
-// Provisional (unread 1bdb36b024bc, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5d7f848bb6a0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,11 +20,11 @@ pub static CARD: CardDef = Printed::CryotheoryAdept
         ))
         .as_a_sorcery()
         .in_graveyard()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::Tap(target()),
             add_counters(target(), CounterKind::Stun, 1),
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

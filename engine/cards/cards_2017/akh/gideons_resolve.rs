@@ -7,7 +7,7 @@
 //! way, shuffle.
 //! Creatures you control get +1/+1.
 // End of the generated card header.
-// Provisional (unread a1c18c9223c3, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 9187fa54dc7a, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,8 +24,7 @@ pub static CARD: CardDef = Printed::GideonsResolve
                 found: Found::RevealToHand,
                 either: true,
             },
-        ))
-        .joined(&[vellum_card::Join::And, vellum_card::Join::And]),
+        )),
         Ability::static_ability(&LayerSpec {
             affected: permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),
@@ -35,4 +34,5 @@ pub static CARD: CardDef = Printed::GideonsResolve
             modifications: &[Modification::ModifyPt(1, 1)],
         }),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And, Join::And])])
     .card();

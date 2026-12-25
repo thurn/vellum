@@ -12,7 +12,6 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ArabellaAbandonedDoll
     .abilities(&[Ability::triggered(&Trigger::ATTACKS)
         .where_x()
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[
             Effect::DealDamage {
                 to: Recipients::Players(each_opponent()),
@@ -31,4 +30,5 @@ pub static CARD: CardDef = Printed::ArabellaAbandonedDoll
                 ]))),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

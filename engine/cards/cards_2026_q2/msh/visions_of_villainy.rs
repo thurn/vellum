@@ -5,7 +5,7 @@
 //! This spell costs {1} less to cast if you control a Villain.
 //! You draw two cards and lose 2 life.
 // End of the generated card header.
-// Provisional (unread 8ae60931312f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 54607de758e2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -29,8 +29,7 @@ pub static CARD: CardDef = Printed::VisionsOfVillainy
             Comparison::AtLeast,
             Amount::Fixed(1),
         )),
-        Ability::spell()
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[draw(you(), 2), lose_life(you(), 2)])),
+        Ability::spell().effect(&sequence(&[draw(you(), 2), lose_life(you(), 2)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

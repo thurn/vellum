@@ -6,7 +6,7 @@
 //! amount of excess damage dealt to that creature this way. (They're artifacts with "{1}, {T},
 //! Discard a card, Sacrifice this token: Draw a card.")
 // End of the generated card header.
-// Provisional (unread 9a317b87bd6c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0548d16e377b, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::BLOOD;
@@ -14,7 +14,6 @@ use crate::tokens::BLOOD;
 pub static CARD: CardDef = Printed::LacerateFlesh
     .abilities(&[Ability::spell()
         .recipient_first()
-        .joined(&[vellum_card::Join::Stop])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::DealDamage {
@@ -23,5 +22,6 @@ pub static CARD: CardDef = Printed::LacerateFlesh
             },
             create_tokens_arriving(you(), &BLOOD, Amount::ExcessDamage(target()), Arrival::NONE),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card()
     .creating(&[&BLOOD]);

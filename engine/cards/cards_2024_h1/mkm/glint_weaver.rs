@@ -13,7 +13,6 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::GlintWeaver
     .keywords(Keywords::REACH)
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
-        .joined(&[vellum_card::Join::Then])
         .target(&TargetSpec::creature().range(1, 3))
         .effect(&sequence(&[
             distribute_counters(CounterKind::PlusOne, 3),
@@ -28,4 +27,5 @@ pub static CARD: CardDef = Printed::GlintWeaver
                 ),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

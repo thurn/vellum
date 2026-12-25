@@ -5,7 +5,7 @@
 //! Threshold — As long as there are seven or more cards in your graveyard, this creature gets +2/+2
 //! and has "When this creature dies, you lose 4 life."
 // End of the generated card header.
-// Provisional (unread b37659f1fde2, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1787f40e59d8, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,8 +18,8 @@ pub static CARD: CardDef = Printed::TreacherousWerewolf
             Amount::Fixed(7),
         )),
         modifications: &[Modification::ModifyPt(2, 2), Modification::grant(0)],
-    })
-    .says_you()])
+    })])
+    .wordings(&[Wording::of(0).says_you()])
     .flavor_words(&[FlavorWord::new(0, "Threshold")])
     .grants(&[Ability::triggered(&Trigger::DIES).effect(&lose_life(you(), 4))])
     .card();

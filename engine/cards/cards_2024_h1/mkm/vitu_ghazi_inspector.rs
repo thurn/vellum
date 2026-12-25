@@ -20,6 +20,6 @@ pub static CARD: CardDef = Printed::VituGhaziInspector
         gain_life(you(), 2),
     ]))
     .only_if(&Condition::Paid(CastingKind::Evidence))
-    .target(&TargetSpec::creature())
-    .joined(&[vellum_card::Join::And])])
+    .target(&TargetSpec::creature())])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

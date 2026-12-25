@@ -30,10 +30,8 @@ static PAIRED_EFFECT_0: Effect = sequence(&[
 
 pub static CARD: CardDef = Printed::BlossomingTortoise
     .abilities(&[
-        when_enters(&PAIRED_EFFECT_0).joined(&[vellum_card::Join::Then]),
-        whenever_attacks(&PAIRED_EFFECT_0)
-            .in_paragraph_before()
-            .joined(&[vellum_card::Join::Then]),
+        when_enters(&PAIRED_EFFECT_0),
+        whenever_attacks(&PAIRED_EFFECT_0).in_paragraph_before(),
         Ability::rule_change(&RuleChange::ability_costs(
             Players::EachPlayer,
             AbilityCost {
@@ -58,6 +56,10 @@ pub static CARD: CardDef = Printed::BlossomingTortoise
             condition: None,
             modifications: &[Modification::ModifyPt(1, 1)],
         }),
+    ])
+    .wordings(&[
+        Wording::of(0).joined(&[Join::Then]),
+        Wording::of(1).joined(&[Join::Then]),
     ])
     .card();
 

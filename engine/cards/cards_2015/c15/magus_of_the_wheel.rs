@@ -4,7 +4,7 @@
 //!
 //! {1}{R}, {T}, Sacrifice this creature: Each player discards their hand, then draws seven cards.
 // End of the generated card header.
-// Provisional (unread 4e8734f1d543, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 9bb45fe48b42, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,9 +13,9 @@ pub static CARD: CardDef = Printed::MagusOfTheWheel
         mana("{1}{R}"),
         &[CostPart::TAP, CostPart::SACRIFICE],
     ))
-    .joined(&[vellum_card::Join::Then])
     .effect(&sequence(&[
         discard_cards(hand_of(&each_player())),
         draw(each_player(), 7),
     ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

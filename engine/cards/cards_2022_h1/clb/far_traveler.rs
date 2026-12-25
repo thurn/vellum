@@ -5,7 +5,7 @@
 //! Commander creatures you own have "At the beginning of your end step, exile up to one target
 //! tapped creature you control, then return it to the battlefield under its owner's control."
 // End of the generated card header.
-// Provisional (unread fccb80783065, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 51956a42b753, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,8 +18,8 @@ pub static CARD: CardDef = Printed::FarTraveler
         ])),
         condition: None,
         modifications: &[Modification::grant(0)],
-    })
-    .joined(&[vellum_card::Join::Then])])
+    })])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .grants(&[
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
             .target(&TargetSpec::up_to_one(

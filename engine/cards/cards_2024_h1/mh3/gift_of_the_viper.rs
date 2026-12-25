@@ -10,7 +10,6 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GiftOfTheViper
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::Stop])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             add_counters(target(), CounterKind::PlusOne, 1),
@@ -18,4 +17,5 @@ pub static CARD: CardDef = Printed::GiftOfTheViper
             add_counters(target(), CounterKind::Deathtouch, 1),
             Effect::Untap(target()),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Stop])])
     .card();

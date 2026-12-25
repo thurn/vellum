@@ -87,6 +87,9 @@ pub struct Face {
     ///
     /// [CR 207.2d]: https://yawgatog.com/resources/magic-rules/#R2072d
     pub flavor_words: &'static [FlavorWord],
+    /// How its abilities' text is worded, where Oracle text words one definition in two ways.
+    /// Only the card's text reads them.
+    pub wordings: &'static [super::Wording],
     /// A token face that the card creating it names without describing: "Create a Spellgorger
     /// Weird token." Only the card's text reads it.
     pub named_only: bool,
@@ -220,6 +223,7 @@ impl Face {
                     grants: self.grants,
                     excepts: self.excepts,
                     flavor_words: self.flavor_words,
+                    wordings: self.wordings,
                     named_only: self.named_only,
                     anchors: self.anchors,
                 };
@@ -704,6 +708,7 @@ impl Face {
         grants: &[],
         excepts: &[],
         flavor_words: &[],
+        wordings: &[],
         named_only: false,
         anchors: &[],
     };

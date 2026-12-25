@@ -6,7 +6,7 @@
 //! When enchanted creature dies, its controller loses life equal to its power and you gain life
 //! equal to its toughness.
 // End of the generated card header.
-// Provisional (unread 4e9de39936cb, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 63bf28a4a4c9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -21,7 +21,6 @@ pub static CARD: CardDef = Printed::DeathWatch
                 )
             },
         )
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[
             Effect::LoseLife {
                 player: controller_of(that_card()),
@@ -33,4 +32,5 @@ pub static CARD: CardDef = Printed::DeathWatch
             },
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

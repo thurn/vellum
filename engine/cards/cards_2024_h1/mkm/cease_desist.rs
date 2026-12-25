@@ -18,17 +18,18 @@ pub static CARD: CardDef = card_with_shape(
     Card::CeaseDesist,
     PrintedShape::Cease,
     &[
-        Printed::Cease.abilities(&[Ability::spell()
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
-            .targeting(&[
-                TargetSpec::up_to(2, TargetKind::GraveyardCard, Filter::Any).same_owner(),
-                TargetSpec::player(),
-            ])
-            .effect(&sequence(&[
-                exile(target()),
-                gain_life(nth_target_player(1), 2),
-                draw(nth_target_player(1), 1),
-            ]))]),
+        Printed::Cease
+            .abilities(&[Ability::spell()
+                .targeting(&[
+                    TargetSpec::up_to(2, TargetKind::GraveyardCard, Filter::Any).same_owner(),
+                    TargetSpec::player(),
+                ])
+                .effect(&sequence(&[
+                    exile(target()),
+                    gain_life(nth_target_player(1), 2),
+                    draw(nth_target_player(1), 1),
+                ]))])
+            .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::And])]),
         Printed::Desist.abilities(&[Ability::spell().effect(&destroy(permanents(Filter::AnyOf(
             &[
                 Filter::Types(Types::ARTIFACT),

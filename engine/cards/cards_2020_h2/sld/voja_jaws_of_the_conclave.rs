@@ -16,7 +16,6 @@ pub static CARD: CardDef = Printed::VojaJawsOfTheConclave
         Ability::ward(Cost::mana(mana("{3}"))),
         Ability::triggered(&Trigger::ATTACKS)
             .where_x()
-            .joined(&[vellum_card::Join::Stop])
             .effect(&sequence(&[
                 Effect::AddCounters {
                     objects: permanents(Filter::All(&[
@@ -38,4 +37,5 @@ pub static CARD: CardDef = Printed::VojaJawsOfTheConclave
                 },
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop])])
     .card();

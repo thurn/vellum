@@ -5,14 +5,13 @@
 //! Tendrils of Corruption deals X damage to target creature and you gain X life, where X is the
 //! number of Swamps you control.
 // End of the generated card header.
-// Provisional (unread 7834859d7343, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 817bf428407a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TendrilsOfCorruption
     .abilities(&[Ability::spell()
         .where_x()
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             Effect::DealDamage {
@@ -30,4 +29,5 @@ pub static CARD: CardDef = Printed::TendrilsOfCorruption
                 ]))),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

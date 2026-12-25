@@ -18,11 +18,11 @@ pub static CARD: CardDef = Printed::VeinRipper
     .abilities(&[
         Ability::ward(Cost::of_parts(&[CostPart::sacrifice(creature())])),
         Ability::triggered(&A_CREATURE)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[
                 lose_life(target_player(), 2),
                 gain_life(you(), 2),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

@@ -5,7 +5,7 @@
 //! {3}{B}: Target opponent loses 2 life and you gain 2 life. Activate only if you control a Liliana
 //! planeswalker.
 // End of the generated card header.
-// Provisional (unread c7879ff13c78, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 60b83144d760, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -21,10 +21,10 @@ pub static CARD: CardDef = Printed::DesiccatedNaga
             Comparison::AtLeast,
             Amount::Fixed(1),
         ))
-        .joined(&[vellum_card::Join::And])
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
             lose_life(target_player(), 2),
             gain_life(you(), 2),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

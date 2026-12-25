@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::Cryptex
                 Comparison::AtLeast,
                 Amount::Fixed(5),
             ))
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[surveil(you(), 3), draw(you(), 3)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

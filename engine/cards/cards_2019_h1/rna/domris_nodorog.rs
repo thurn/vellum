@@ -7,7 +7,7 @@
 //! City Smasher, reveal it, and put it into your hand. If you search your library this way,
 //! shuffle.
 // End of the generated card header.
-// Provisional (unread 9ce3b4edcfdb, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5612f29d37d6, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,6 +24,6 @@ pub static CARD: CardDef = Printed::DomrisNodorog
             found: Found::RevealToHand,
             either: true,
         },
-    ))
-    .joined(&[vellum_card::Join::And, vellum_card::Join::And])])
+    ))])
+    .wordings(&[Wording::of(0).joined(&[Join::And, Join::And])])
     .card();

@@ -6,7 +6,7 @@
 //! {6}{R}, Sacrifice this creature: Discard your hand, then draw four cards. This ability costs {1}
 //! less to activate for each oil counter on this creature.
 // End of the generated card header.
-// Provisional (unread a16e37a35f95, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 9ce8838c6f97, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -19,7 +19,6 @@ pub static CARD: CardDef = Printed::VindictiveFlamestoker
         )),
         Ability::activated(Cost::of(mana("{6}{R}"), &[CostPart::SACRIFICE]))
             .costs_less_by(&Amount::Counters(Objects::This, CounterKind::Oil))
-            .joined(&[vellum_card::Join::Then])
             .effect(&sequence(&[
                 Effect::Discard {
                     player: you(),
@@ -28,4 +27,5 @@ pub static CARD: CardDef = Printed::VindictiveFlamestoker
                 draw(you(), 4),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card();

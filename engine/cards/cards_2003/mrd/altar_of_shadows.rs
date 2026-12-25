@@ -5,7 +5,7 @@
 //! At the beginning of your first main phase, add {B} for each charge counter on this artifact.
 //! {7}, {T}: Destroy target creature. Then put a charge counter on this artifact.
 // End of the generated card header.
-// Provisional (unread 8771632913ab, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c04c13d9960b, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -19,11 +19,11 @@ pub static CARD: CardDef = Printed::AltarOfShadows
             ),
         ),
         Ability::activated(Cost::of(mana("{7}"), &[CostPart::TAP]))
-            .joined(&[vellum_card::Join::StopThen])
             .target(&TargetSpec::creature())
             .effect(&sequence(&[
                 destroy(target()),
                 add_counters(this(), CounterKind::Charge, 1),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::StopThen])])
     .card();

@@ -8,7 +8,7 @@
 //! {T}, Sacrifice this artifact: You gain 3 life and draw a card. Activate only if you have the
 //! city's blessing.
 // End of the generated card header.
-// Provisional (unread d40599fad19e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0f3aed6a8007, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::OrazcaRelic
                 Players::You,
                 PlayerDesignation::CitysBlessing,
             ))
-            .joined(&[vellum_card::Join::And])
             .effect(&sequence(&[gain_life(you(), 3), draw(you(), 1)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

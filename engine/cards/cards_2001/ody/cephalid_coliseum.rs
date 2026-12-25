@@ -25,12 +25,12 @@ pub static CARD: CardDef = Printed::CephalidColiseum
                 Comparison::AtLeast,
                 Amount::Fixed(7),
             ))
-            .joined(&[vellum_card::Join::Then])
             .target(&TargetSpec::player())
             .effect(&sequence(&[
                 draw(target_player(), 3),
                 discard(target_player(), 3),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .flavor_words(&[FlavorWord::new(1, "Threshold")])
     .card();

@@ -14,7 +14,7 @@
 //! When this creature enters, you may discard a card. If you do, search your library for a land or
 //! battle card, reveal it, put it into your hand, then shuffle.
 // End of the generated card header.
-// Provisional (unread 89b0bcb788ac, proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 088eb2472244, proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;
@@ -23,15 +23,16 @@ pub static CARD: CardDef = card_with_shape(
     Card::InvasionOfErgamon,
     PrintedShape::InvasionOfErgamon,
     &[
-        Printed::InvasionOfErgamon.abilities(&[
-            Ability::siege(),
-            when_enters(&sequence(&[
-                create_tokens(you(), &TREASURE, 1),
-                may(you(), &discard(you(), 1)),
-                if_then(Condition::Did, &draw(you(), 1)),
-            ]))
-            .joined(&[vellum_card::Join::StopThen, vellum_card::Join::Stop]),
-        ]),
+        Printed::InvasionOfErgamon
+            .abilities(&[
+                Ability::siege(),
+                when_enters(&sequence(&[
+                    create_tokens(you(), &TREASURE, 1),
+                    may(you(), &discard(you(), 1)),
+                    if_then(Condition::Did, &draw(you(), 1)),
+                ])),
+            ])
+            .wordings(&[Wording::of(1).joined(&[Join::StopThen, Join::Stop])]),
         Printed::TrugaCliffcharger
             .keywords(Keywords::TRAMPLE)
             .abilities(&[when_enters(&sequence(&[

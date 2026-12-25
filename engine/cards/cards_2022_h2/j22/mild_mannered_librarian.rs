@@ -20,7 +20,6 @@ pub static CARD: CardDef = Printed::MildManneredLibrarian
             add_counters(this(), CounterKind::PlusOne, 2),
             draw(you(), 1),
         ]))
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
-        .says_you()
         .activate_only_once()])
+    .wordings(&[Wording::of(0).says_you().joined(&[Join::Stop, Join::And])])
     .card();

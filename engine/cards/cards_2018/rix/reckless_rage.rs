@@ -5,13 +5,12 @@
 //! Reckless Rage deals 4 damage to target creature you don't control and 2 damage to target
 //! creature you control.
 // End of the generated card header.
-// Provisional (unread 8c19285ed106, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 70172a7533f1, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RecklessRage
     .abilities(&[Ability::spell()
-        .joined(&[vellum_card::Join::And])
         .targeting(&[
             TargetSpec::one(
                 TargetKind::Permanent,
@@ -35,4 +34,5 @@ pub static CARD: CardDef = Printed::RecklessRage
                 amount: Amount::Fixed(2),
             },
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

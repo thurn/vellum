@@ -28,7 +28,6 @@ pub static CARD: CardDef = Printed::FloodpitsDrowner
     .keywords(Keywords::FLASH.union(Keywords::VIGILANCE))
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::one(TargetKind::Permanent, CREATURES_THEIRS))
             .effect(&sequence(&[
                 Effect::Tap(target()),
@@ -38,4 +37,5 @@ pub static CARD: CardDef = Printed::FloodpitsDrowner
             .target(&TargetSpec::one(TargetKind::Permanent, STUNNED))
             .effect(&shuffle_into(Players::OwnerOf(BOTH), BOTH)),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

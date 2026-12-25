@@ -20,10 +20,10 @@ const THRESHOLD: Condition = Condition::Compare(
 
 pub static CARD: CardDef = Printed::KioraTheRisingTide
     .abilities(&[
-        when_enters(&sequence(&[draw(you(), 2), discard(you(), 2)]))
-            .joined(&[vellum_card::Join::Then]),
+        when_enters(&sequence(&[draw(you(), 2), discard(you(), 2)])),
         whenever_attacks(&may(you(), &create_tokens(you(), &SCION, 1))).only_if(&THRESHOLD),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .flavor_words(&[FlavorWord::new(1, "Threshold")])
     .card()
     .creating(&[&SCION]);

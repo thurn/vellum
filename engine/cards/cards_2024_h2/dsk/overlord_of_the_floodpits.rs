@@ -19,10 +19,12 @@ pub static CARD: CardDef = Printed::OverlordOfTheFloodpits
     .abilities(&[
         Ability::impending(),
         Ability::impending_countdown(),
-        when_enters(&EFFECT).joined(&[vellum_card::Join::Then]),
-        whenever_attacks(&EFFECT)
-            .joined(&[vellum_card::Join::Then])
-            .in_paragraph_before(),
+        when_enters(&EFFECT),
+        whenever_attacks(&EFFECT).in_paragraph_before(),
+    ])
+    .wordings(&[
+        Wording::of(2).joined(&[Join::Then]),
+        Wording::of(3).joined(&[Join::Then]),
     ])
     .casting(&[CastingOption::Impending {
         cost: mana("{1}{U}{U}"),

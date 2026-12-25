@@ -5,7 +5,7 @@
 //! When this creature enters, it deals 1 damage to each opponent and 1 damage to each creature your
 //! opponents control.
 // End of the generated card header.
-// Provisional (unread 7c2837053b0b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f5db4e81766b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -22,6 +22,6 @@ pub static CARD: CardDef = Printed::DaggerCaster
             ]))),
             amount: Amount::Fixed(1),
         },
-    ]))
-    .joined(&[vellum_card::Join::And])])
+    ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

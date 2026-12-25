@@ -5,7 +5,7 @@
 //! When this enchantment enters, draw three cards, then discard a card.
 //! When a Cartouche you control enters, return this enchantment to its owner's hand.
 // End of the generated card header.
-// Provisional (unread ddcf5a937da5, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d17d392fc5cb, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -18,8 +18,8 @@ const TRIGGER_0: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::TrialOfKnowledge
     .abilities(&[
-        when_enters(&sequence(&[draw(you(), 3), discard(you(), 1)]))
-            .joined(&[vellum_card::Join::Then]),
+        when_enters(&sequence(&[draw(you(), 3), discard(you(), 1)])),
         Ability::triggered(&TRIGGER_0).effect(&return_to_hand(this())),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

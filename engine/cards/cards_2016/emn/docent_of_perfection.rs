@@ -13,7 +13,7 @@
 //! Wizards you control get +2/+1 and have flying.
 //! Whenever you cast an instant or sorcery spell, create a 1/1 blue Human Wizard creature token.
 // End of the generated card header.
-// Provisional (unread 8373ac3ba579, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread ed892377f68f, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Docent of Perfection // Final Iteration
@@ -26,9 +26,8 @@ pub static CARD: CardDef = card_with_shape(
         Printed::DocentOfPerfection
             .keywords(Keywords::FLYING)
             .abilities(&[
-                Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery()))
-                    .joined(&[vellum_card::Join::StopThen])
-                    .effect(&sequence(&[
+                Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery())).effect(
+                    &sequence(&[
                         create_tokens(you(), &HUMAN_WIZARD, 1),
                         if_then(
                             Condition::Compare(
@@ -42,8 +41,10 @@ pub static CARD: CardDef = card_with_shape(
                             ),
                             &transform(this()),
                         ),
-                    ])),
-            ]),
+                    ]),
+                ),
+            ])
+            .wordings(&[Wording::of(0).joined(&[Join::StopThen])]),
         Printed::FinalIteration
             .keywords(Keywords::FLYING)
             .abilities(&[

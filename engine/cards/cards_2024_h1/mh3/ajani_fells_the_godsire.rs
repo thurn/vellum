@@ -26,19 +26,17 @@ pub static CARD: CardDef = Printed::AjaniFellsTheGodsire
                 ]),
             ))
             .effect(&exile(target())),
-        Ability::chapter(2)
-            .joined(&[vellum_card::Join::Then])
-            .effect(&sequence(&[
-                create_tokens(you(), &CAT_WARRIOR, 1),
-                sequence(&[
-                    choose(
-                        you(),
-                        cards_in(Zone::Battlefield, &you(), creature()),
-                        Prompt::new(Purpose::Choose).most(1),
-                    ),
-                    add_counters(those(), CounterKind::Vigilance, 1),
-                ]),
-            ])),
+        Ability::chapter(2).effect(&sequence(&[
+            create_tokens(you(), &CAT_WARRIOR, 1),
+            sequence(&[
+                choose(
+                    you(),
+                    cards_in(Zone::Battlefield, &you(), creature()),
+                    Prompt::new(Purpose::Choose).most(1),
+                ),
+                add_counters(those(), CounterKind::Vigilance, 1),
+            ]),
+        ])),
         Ability::chapter(3)
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
@@ -50,5 +48,6 @@ pub static CARD: CardDef = Printed::AjaniFellsTheGodsire
                 Duration::EndOfTurn,
             )),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Then])])
     .card()
     .creating(&[&CAT_WARRIOR]);

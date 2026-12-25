@@ -7,7 +7,7 @@
 //! Whenever a creature with power 4 or greater attacks you, its controller loses 2 life and you
 //! gain 2 life.
 // End of the generated card header.
-// Provisional (unread 0f876df8735b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8b33c8e2b7b1, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -34,11 +34,10 @@ pub static CARD: CardDef = Printed::MaccreadyLamplightMayor
             &[Modification::AddKeywords(Keywords::SKULK)],
             Duration::EndOfTurn,
         )),
-        Ability::triggered(&TRIGGER_1)
-            .joined(&[vellum_card::Join::And])
-            .effect(&sequence(&[
-                lose_life(controller_of(that_card()), 2),
-                gain_life(you(), 2),
-            ])),
+        Ability::triggered(&TRIGGER_1).effect(&sequence(&[
+            lose_life(controller_of(that_card()), 2),
+            gain_life(you(), 2),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

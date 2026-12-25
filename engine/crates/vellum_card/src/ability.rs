@@ -31,8 +31,6 @@ mod siege;
 mod sized;
 mod speed;
 mod then;
-mod wording;
-pub use wording::Join;
 mod zones;
 
 pub use behavior::{Behavior, Custom, Says};
@@ -539,6 +537,16 @@ impl Ability {
     #[must_use]
     pub const fn recipient_first(self) -> Ability {
         self.flagged(RECIPIENT_FIRST, true)
+    }
+
+    /// The ability without the marks that change only its text, to compare what two
+    /// definitions do.
+    #[must_use]
+    pub const fn without_wording(self) -> Ability {
+        Ability {
+            flags: self.flags & !(WHERE_X | RECIPIENT_FIRST),
+            ..self
+        }
     }
 
     /// A triggered ability's intervening "if" (CR 603.4), the "as long as" of a static ability

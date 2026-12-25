@@ -6,7 +6,7 @@
 //! Flying
 //! When this creature enters, if it was kicked, discard your hand, then draw two cards.
 // End of the generated card header.
-// Provisional (unread 1e9da05314c0, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 00e8241deb55, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -14,7 +14,6 @@ pub static CARD: CardDef = Printed::BattlewingMystic
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .only_if(&Condition::Paid(CastingKind::Kicker))
-        .joined(&[vellum_card::Join::Then])
         .effect(&sequence(&[
             Effect::Discard {
                 player: you(),
@@ -22,6 +21,7 @@ pub static CARD: CardDef = Printed::BattlewingMystic
             },
             draw(you(), 2),
         ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .casting(&[CastingOption::Kicker {
         cost: mana("{R}"),
         min_x: 0,

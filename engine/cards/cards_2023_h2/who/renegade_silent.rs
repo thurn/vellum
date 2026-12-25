@@ -6,14 +6,13 @@
 //! +1/+1 counter on this creature. This creature phases out. (Treat it and anything attached to it
 //! as though they don't exist until your next turn.)
 // End of the generated card header.
-// Provisional (unread 83baba378410, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 55784c19ba83, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RenegadeSilent
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
-            .joined(&[vellum_card::Join::And])
             .target(&TargetSpec::up_to_one(
                 TargetKind::Permanent,
                 Filter::All(&[
@@ -27,4 +26,5 @@ pub static CARD: CardDef = Printed::RenegadeSilent
                 phase_out(this()),
             ])),
     ])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

@@ -6,7 +6,7 @@
 //! named lands you control.
 //! Create two 2/2 black Romulan creature tokens. Draw two cards, then discard a card.
 // End of the generated card header.
-// Provisional (unread 0d892299e068, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 79ad6fef7ef0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Cloak and Phaser
@@ -27,14 +27,13 @@ pub static CARD: CardDef = Printed::CloakAndPhaser
         ))
         .on_the_stack()
         .where_x(),
-        Ability::spell()
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::Then])
-            .effect(&sequence(&[
-                create_tokens(you(), &ROMULAN, 2),
-                draw(you(), 2),
-                discard(you(), 1),
-            ])),
+        Ability::spell().effect(&sequence(&[
+            create_tokens(you(), &ROMULAN, 2),
+            draw(you(), 2),
+            discard(you(), 1),
+        ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop, Join::Then])])
     .flavor_words(&[FlavorWord::new(0, "Strange new worlds")])
     .card()
     .creating(&[&ROMULAN]);

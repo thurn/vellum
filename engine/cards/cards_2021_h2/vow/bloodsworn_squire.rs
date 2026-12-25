@@ -14,7 +14,7 @@
 //! {1}{B}, Discard a card: This creature gains indestructible until end of turn. Tap it. (Damage
 //! and effects that say "destroy" don't destroy it.)
 // End of the generated card header.
-// Provisional (unread 75f73385f997, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread e33c553c3216, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -22,31 +22,32 @@ pub static CARD: CardDef = card_with_shape(
     Card::BloodswornSquire,
     PrintedShape::BloodswornSquire,
     &[
-        Printed::BloodswornSquire.abilities(&[Ability::activated(Cost::of(
-            mana("{1}{B}"),
-            &[CostPart::discard(Filter::Any)],
-        ))
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::StopThen])
-        .effect(&sequence(&[
-            modify(
-                this(),
-                &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
-                Duration::EndOfTurn,
-            ),
-            Effect::Tap(this()),
-            if_then(
-                Condition::Compare(
-                    Amount::Count(&cards_in(
-                        Zone::Graveyard,
-                        &Players::You,
-                        Filter::Types(Types::CREATURE),
-                    )),
-                    Comparison::AtLeast,
-                    Amount::Fixed(4),
+        Printed::BloodswornSquire
+            .abilities(&[Ability::activated(Cost::of(
+                mana("{1}{B}"),
+                &[CostPart::discard(Filter::Any)],
+            ))
+            .effect(&sequence(&[
+                modify(
+                    this(),
+                    &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
+                    Duration::EndOfTurn,
                 ),
-                &transform(this()),
-            ),
-        ]))]),
+                Effect::Tap(this()),
+                if_then(
+                    Condition::Compare(
+                        Amount::Count(&cards_in(
+                            Zone::Graveyard,
+                            &Players::You,
+                            Filter::Types(Types::CREATURE),
+                        )),
+                        Comparison::AtLeast,
+                        Amount::Fixed(4),
+                    ),
+                    &transform(this()),
+                ),
+            ]))])
+            .wordings(&[Wording::of(0).joined(&[Join::Stop, Join::StopThen])]),
         Printed::BloodswornKnight.abilities(&[
             Ability::static_ability(&LayerSpec {
                 affected: Objects::This,

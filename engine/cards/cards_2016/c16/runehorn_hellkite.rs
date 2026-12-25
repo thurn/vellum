@@ -6,7 +6,7 @@
 //! {5}{R}, Exile this card from your graveyard: Each player discards their hand, then draws seven
 //! cards.
 // End of the generated card header.
-// Provisional (unread 603ac076a328, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 93cba11e08aa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -17,9 +17,9 @@ pub static CARD: CardDef = Printed::RunehornHellkite
         &[CostPart::This(CostAction::Exile)],
     ))
     .in_graveyard()
-    .joined(&[vellum_card::Join::Then])
     .effect(&sequence(&[
         discard_cards(hand_of(&each_player())),
         draw(each_player(), 7),
     ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::Then])])
     .card();

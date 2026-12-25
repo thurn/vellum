@@ -5,7 +5,7 @@
 //! {1}{B}, Sacrifice another Warrior creature: Target player loses X life and you gain X life,
 //! where X is the sacrificed creature's power.
 // End of the generated card header.
-// Provisional (unread 79f36bd3c109, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 1513b680adf5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,6 @@ pub static CARD: CardDef = Printed::BloodChinFanatic
         ]))],
     ))
     .where_x()
-    .joined(&[vellum_card::Join::And])
     .target(&TargetSpec::player())
     .effect(&sequence(&[
         Effect::LoseLife {
@@ -30,4 +29,5 @@ pub static CARD: CardDef = Printed::BloodChinFanatic
             amount: Amount::Power(Objects::Paid(CostAction::Sacrifice)),
         },
     ]))])
+    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

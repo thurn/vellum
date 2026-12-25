@@ -4,7 +4,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{duration_suffix, mana_text, number};
+use super::words::{duration_suffix, is_it, mana_text, number};
 use crate::CounterKind;
 use crate::characteristics::Keywords;
 use crate::continuous::{
@@ -503,7 +503,7 @@ impl Ctx {
                 " for as long as they remain exiled".to_owned(),
             ),
             Duration::Indefinite => {
-                let card = if what == "it" {
+                let card = if is_it(&what) {
                     "that card".to_owned()
                 } else {
                     what
@@ -515,7 +515,7 @@ impl Ctx {
                 )
             }
             Duration::EndOfTurn
-                if cards == Objects::Those && what == "it" && !terms.worded_this_turn =>
+                if cards == Objects::Those && is_it(&what) && !terms.worded_this_turn =>
             {
                 (
                     "until end of turn, ".to_owned(),
@@ -523,7 +523,7 @@ impl Ctx {
                     String::new(),
                 )
             }
-            Duration::EndOfTurn if what == "it" && cards == Objects::Those => (
+            Duration::EndOfTurn if is_it(&what) && cards == Objects::Those => (
                 String::new(),
                 "that card".to_owned(),
                 " this turn".to_owned(),
@@ -548,7 +548,7 @@ impl Ctx {
                 " this turn".to_owned(),
             ),
             Duration::EndOfTurn => (String::new(), what, " this turn".to_owned()),
-            Duration::UntilYourNextEndStep if what == "it" && cards == Objects::Those => (
+            Duration::UntilYourNextEndStep if is_it(&what) && cards == Objects::Those => (
                 String::new(),
                 "that card".to_owned(),
                 " until your next end step".to_owned(),
@@ -575,7 +575,7 @@ impl Ctx {
                 (String::new(), cards, suffix)
             }
             // "Until the end of your next turn, you may play that card", ahead of the clause.
-            Duration::EndOfYourNextTurn if what == "it" && cards == Objects::Those => (
+            Duration::EndOfYourNextTurn if is_it(&what) && cards == Objects::Those => (
                 "until the end of your next turn, ".to_owned(),
                 "that card".to_owned(),
                 String::new(),
@@ -609,7 +609,7 @@ impl Ctx {
             // "For as long as you control Hama, you may cast the exiled card." Oracle says of a
             // card that may be played "you may play that card for as long as ...".
             Duration::WhileSource(_)
-                if what == "it" && cards == Objects::Those && !terms.played =>
+                if is_it(&what) && cards == Objects::Those && !terms.played =>
             {
                 (
                     self.duration_prefix(duration),
@@ -762,7 +762,7 @@ impl Ctx {
                 *clause = clause.replacen(&format!(" {named}"), " the copy", 1);
             }
             // A new sentence names a card an instruction before moved as "that card".
-            let copied = if named == "it" { "that card" } else { &named };
+            let copied = if is_it(&named) { "that card" } else { &named };
             clauses.insert(0, format!("copy {copied}"));
         }
         clauses

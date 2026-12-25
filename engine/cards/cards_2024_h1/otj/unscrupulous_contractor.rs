@@ -19,16 +19,18 @@ pub static CARD: CardDef = Printed::UnscrupulousContractor
                 &sacrifice_chosen(you(), Filter::Types(Types::CREATURE), 1),
             ),
             reflexive(Condition::Did, 1),
-        ]))
-        .joined(&[vellum_card::Join::Stop, vellum_card::Join::And]),
+        ])),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::player())
             .effect(&sequence(&[
                 draw(target_player(), 2),
                 lose_life(target_player(), 2),
-            ]))
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::And]),
+            ])),
         Ability::plot(mana("{2}{B}")),
+    ])
+    .wordings(&[
+        Wording::of(0).joined(&[Join::Stop, Join::And]),
+        Wording::of(1).joined(&[Join::Stop, Join::And]),
     ])
     .card();
 

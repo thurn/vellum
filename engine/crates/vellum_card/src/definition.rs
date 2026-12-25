@@ -6,11 +6,13 @@ mod face;
 mod face_down;
 mod flavor_word;
 mod room;
+mod wording;
 pub use bestow::BESTOW_ENCHANT;
 pub use face::{Face, FaceAbility, FaceUse, ObjectAbility};
 pub use face_down::{FACE_DOWN, FACE_DOWN_WARD, is_face_down_face};
 pub use flavor_word::{FlavorWord, WordPlace};
 pub use room::{Door, Halves, doors, halves, room};
+pub use wording::{Join, Reference, ReferenceNoun, Wording};
 
 /// How a card's printed characteristics are divided. Sagas, Classes, Cases and levelers
 /// have one face with abilities that depend on counters or designations. A prototype card is

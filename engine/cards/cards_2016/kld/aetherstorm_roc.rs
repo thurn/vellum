@@ -7,7 +7,7 @@
 //! Whenever this creature attacks, you may pay {E}{E}. If you do, put a +1/+1 counter on it and tap
 //! up to one target creature defending player controls.
 // End of the generated card header.
-// Provisional (unread 68faba359938, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread c01648cba637, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -23,7 +23,6 @@ pub static CARD: CardDef = Printed::AetherstormRoc
     .abilities(&[
         Ability::triggered(&TRIGGER_0).effect(&add_player_counters(you(), CounterKind::Energy, 1)),
         Ability::triggered(&Trigger::ATTACKS)
-            .joined(&[vellum_card::Join::Stop, vellum_card::Join::And])
             .target(
                 &TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE))
                     .that_player_controls(),
@@ -45,4 +44,5 @@ pub static CARD: CardDef = Printed::AetherstormRoc
                 ),
             ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::Stop, Join::And])])
     .card();
