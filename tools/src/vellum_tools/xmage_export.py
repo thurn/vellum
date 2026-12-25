@@ -11,7 +11,7 @@ from .oracle_tokens import xmage_token
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
 from .xmage import Exporter
-from .xmage_guards import refuse_molten_man
+from .xmage_guards import refuse_card_bugs
 from .xmage_java import (
     Export,
     Faces,
@@ -56,7 +56,7 @@ def _export_one(entry: Json, index: int, faces: Faces, known: set[str]) -> Expor
             writer.cards, writer.setup, cast(list[Json], entry["actions"])
         )
         refuse_random_choices(writer.cards, writer.setup)
-        refuse_molten_man(writer.setup, cast(list[Json], entry["actions"]))
+        refuse_card_bugs(writer.setup, cast(list[Json], entry["actions"]))
         writer.run()
     except Unsupported as e:
         export.unsupported = str(e)

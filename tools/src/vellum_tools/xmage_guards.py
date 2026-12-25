@@ -11,8 +11,10 @@ from typing import TYPE_CHECKING, cast
 from .card_facts import Cards, Json, Unsupported
 from .mana_symbols import NUMBER_WORDS
 from .payment_trace import turns_face_up
-from . import xmage_classes
+from . import paths, xmage_classes
 from .xmage_java import ORDER, java_string
+
+CARD_BUGS = paths.REPO / "data" / "oracle-xmage-card-bugs.json"
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -620,35 +622,39 @@ def refuse_payment_taken_unasked(card: str, oracle: str) -> None:
         raise Unsupported(f"{card}'s payment, which XMage takes without asking")
 
 
-def refuse_molten_man(setup: Json, actions: list[Json]) -> None:
-    """Refuses a scenario where XMage's Molten Man, Inferno Incarnate differs from its text.
-    XMage counts every player's Mountains for its bonus, not only its controller's. Its
-    leaves-the-battlefield ability uses the effect for "target player sacrifices" with no
-    target, so it sacrifices no land."""
-    molten = "Molten Man, Inferno Incarnate"
+def refuse_card_bugs(setup: Json, actions: list[Json]) -> None:
+    """Refuses a scenario where XMage's version of a card differs from the card's text, as
+    `data/oracle-xmage-card-bugs.json` lists. `counts_every_players` names a subtype whose
+    permanents the card's bonus counts for every player, not only its controller.
+    `sacrifices_nothing_as_it_leaves` is a leaves-the-battlefield sacrifice that XMage
+    writes with its effect for "target player sacrifices" and no target."""
+    bugs = cast(dict[str, Json], json.loads(CARD_BUGS.read_text(encoding="utf-8")))
     asserted = [cast(Json, a["assertion"]) for a in actions if a["action"] == "Assert"]
     states = [a for a in asserted if a["assert"] == "PermanentState"]
-    controllers = {
-        a["object"]["player"] for a in states if a["object"]["name"] == molten
-    }
-    if controllers and any(
-        a["object"]["player"] not in controllers
-        and "Mountain" in a["state"]["subtypes"]
-        for a in states
-    ):
-        raise Unsupported("XMage's Molten Man counts another player's Mountains")
-    already = {
-        zone
-        for player in cast(list[Json], setup["players"])
-        for zone in ("Graveyard", "Exile")
-        if molten in player.get(zone.lower(), [])
-    }
-    if any(
-        a["assert"] == "Count"
-        and a.get("card") == molten
-        and a["zone"] in ("Graveyard", "Exile")
-        and a["zone"] not in already
-        and a["count"]
-        for a in asserted
-    ):
-        raise Unsupported("XMage's Molten Man sacrifices no land when it leaves")
+    for card, bug in bugs.items():
+        if subtype := bug.get("counts_every_players"):
+            owners = {
+                a["object"]["player"] for a in states if a["object"]["name"] == card
+            }
+            if owners and any(
+                a["object"]["player"] not in owners
+                and subtype in a["state"]["subtypes"]
+                for a in states
+            ):
+                raise Unsupported(f"XMage's {card} counts another player's {subtype}s")
+        # A card that started in one of these zones says nothing about its leaving.
+        already = {
+            zone
+            for player in cast(list[Json], setup["players"])
+            for zone in ("Graveyard", "Exile")
+            if card in player.get(zone.lower(), [])
+        }
+        if bug.get("sacrifices_nothing_as_it_leaves") and any(
+            a["assert"] == "Count"
+            and a.get("card") == card
+            and a["zone"] in ("Graveyard", "Exile")
+            and a["zone"] not in already
+            and a["count"]
+            for a in asserted
+        ):
+            raise Unsupported(f"XMage's {card} sacrifices nothing as it leaves")

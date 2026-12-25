@@ -152,6 +152,7 @@ digest_inputs = [
   "data/oracle-divergences.json",
   "data/oracle-exporter-gaps.json",
   "data/oracle-token-names.json",
+  "data/oracle-xmage-card-bugs.json",
   # The modules the adapter loads that only build the exported Java and Forge JSON, which each
   # check's `digest` hashes. An edit to one relists the family and reruns only the scenarios
   # whose export it changed. When they were `inputs`, each edit reran all ~14,400 checks.
@@ -434,6 +435,7 @@ digest_inputs = [
   "data/oracle-divergences.json",
   "data/oracle-exporter-gaps.json",
   "data/oracle-token-names.json",
+  "data/oracle-xmage-card-bugs.json",
   "tools/src/vellum_tools/card_facts.py",
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_images.py",
