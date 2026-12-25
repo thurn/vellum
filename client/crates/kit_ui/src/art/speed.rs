@@ -24,12 +24,13 @@ const fn chevron(icon: IconId, size: u16, shapes: &'static [Shape]) -> Artwork {
     }
 }
 
-/// The chevrons, in ID order.
-pub(super) const ALL: [Artwork; 6] = [
+/// The chevrons, then the corner badge whose ID follows theirs, in ID order.
+pub(super) const ALL: [Artwork; 7] = [
     chevron(SPEED_UP, CHEVRON_SIDE, &[filled(UP)]),
     chevron(SPEED_DOWN, CHEVRON_SIDE, &[filled(DOWN)]),
     chevron(SPEED_UP_OUTLINED, CHEVRON_SIDE, &[stroked(UP, LINE)]),
     chevron(SPEED_DOWN_OUTLINED, CHEVRON_SIDE, &[stroked(DOWN, LINE)]),
     chevron(SPEED_UP_SMALL, SMALL_CHEVRON_SIDE, &[filled(UP)]),
     chevron(SPEED_DOWN_SMALL, SMALL_CHEVRON_SIDE, &[filled(DOWN)]),
+    super::corner::PLOTTED,
 ];
