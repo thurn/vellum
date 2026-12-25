@@ -5,6 +5,7 @@
 //! You draw three cards and you lose 3 life.
 //! Corrupted — Each opponent who has three or more poison counters loses 3 life.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! Counter target spell unless its controller pays {2}.
 //! Corrupted — Counter that spell instead if its controller has three or more poison counters.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
