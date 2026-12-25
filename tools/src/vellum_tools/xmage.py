@@ -284,15 +284,16 @@ class Exporter:
                 self.payments.resolve_at = None
             self.unasked(p)
             xmage_forced.refuse_unaskable(self, p)
+            # A roll precedes the picks among its results, which XMage takes from one queue.
+            for roll in p.rolls:
+                result = roll["result"]
+                self.emit(f"setDieRollResult({self.player(roll['player'])}, {result});")
             xmage_answer.forced_answers(self, p)
             if p.kind != "Mode":
                 self.queue_modes()
             for flip in p.flips:
                 won = "true" if flip["won"] else "false"
                 self.emit(f"setFlipCoinResult({self.player(flip['player'])}, {won});")
-            for roll in p.rolls:
-                result = roll["result"]
-                self.emit(f"setDieRollResult({self.player(roll['player'])}, {result});")
             self.reach(p.turn, p.step)
             if action["action"] != "Answer":
                 xmage_devour.end_scry(self)
