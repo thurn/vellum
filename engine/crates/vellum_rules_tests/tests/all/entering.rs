@@ -10,8 +10,8 @@
 use vellum_card::{BasicLandTypes, ManaColor, ManaSet, Objects};
 
 use crate::facade::card::{
-    Ability, CardDef, Face, FaceIx, LayerSpec, Modification, Replacement, Subtype, SubtypeWords,
-    Subtypes, Supertypes, TargetKind, TargetSpec, Types,
+    Ability, CardDef, Face, FaceIx, LayerSpec, ManaCost, Modification, Replacement, Subtype,
+    SubtypeWords, Subtypes, Supertypes, TargetKind, TargetSpec, Types,
 };
 use crate::facade::continuous::layers::entering::as_it_would_exist;
 use crate::facade::filter::Filter;
@@ -22,6 +22,7 @@ use crate::facade::scratch::Scratch;
 use crate::facade::state::{TurnStep, Zone};
 use crate::facade::{CardTable, GameTable, Observation, Profile, State, continuous::layers};
 use vellum_kernel::format::Format;
+use vellum_kernel::memos::ObjectMarks;
 
 use super::events::{find, put};
 
@@ -168,6 +169,62 @@ fn a_copy_of_a_back_face_aura_enters_attached() {
     x.events.asking.end();
     assert_eq!(s.copiable(mirror).face(&t).name, "Test Land Aura");
     assert_eq!(s.object(mirror).attached_to(), Some(land));
+}
+
+/// An enchantment with "Echo {1}".
+static ECHO_CHARM: CardDef = CardDef {
+    name: "Test Echo Charm",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::echo(ManaCost::generic(1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// Echo is one of the copiable values ([CR 707.2]), so a copy of a permanent with echo owes
+/// it, and a copy of a back face without it does not, though the card entering has no
+/// back face.
+///
+/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+#[test]
+fn a_copy_owes_echo_for_what_it_copies() {
+    static TABLE: CardTable = CardTable::new(&[&MIRROR, &SHIFTING_AURA, &TAPLAND, &ECHO_CHARM]);
+    let player = Seat::P0;
+    let deck = &[
+        (2, "Test Mirror"),
+        (1, "Test Shifting Aura"),
+        (1, "Test Tapland"),
+        (1, "Test Echo Charm"),
+    ];
+    let t = GameTable::new(Format::CONSTRUCTED, &TABLE, [deck, deck]).unwrap();
+    for (copied, back, owes) in [
+        ("Test Shifting Aura", true, false),
+        ("Test Echo Charm", false, true),
+    ] {
+        let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
+        let mut x = Scratch::new();
+        let original = put(&t, &mut s, &mut x, player, copied);
+        put(&t, &mut s, &mut x, player, "Test Tapland");
+        if back {
+            s.board().set_face(original, FaceIx::BACK);
+        }
+        layers::refresh(&mut s, &t, &mut x.events).unwrap();
+        x.events.asking.begin(&[1], false).unwrap();
+        let mirror = put(&t, &mut s, &mut x, player, "Test Mirror");
+        x.events.asking.end();
+        assert!(std::ptr::eq(
+            s.copiable(mirror).face(&t),
+            s.copiable(original).face(&t)
+        ));
+        assert_eq!(
+            s.marks(mirror).contains(ObjectMarks::ECHO_DUE),
+            owes,
+            "{copied}"
+        );
+    }
 }
 
 /// A face-down permanent's card is hidden ([CR 708.2]). Redealing it for the other
