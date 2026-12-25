@@ -7,6 +7,7 @@ use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
 use crate::effect::Players;
 use crate::filter::Filter;
+use crate::index::ExceptIx;
 
 /// The action a [`super::Rewrite::ForEach`] replacement has its controller take with each
 /// object chosen as the permanent enters, before it enters (see CR 614.12a). The permanent
@@ -132,5 +133,37 @@ impl Replacement {
             kind: CounterKind::PlusOne,
             otherwise: Keywords::NONE,
         })
+    }
+}
+
+impl Rewrite {
+    /// The forms the permanent may become as it enters ([`Rewrite::EntersAsForm`]), if it does.
+    pub const fn forms(&self) -> Option<&'static [ExceptIx]> {
+        if let Rewrite::EntersAsForm(forms) = *self {
+            Some(forms)
+        } else {
+            None
+        }
+    }
+
+    /// Whether this rewrite of a permanent's own entering asks its controller a question as
+    /// the permanent enters: a value to choose, a permanent to copy, a form, whether to pay a cost, or
+    /// which permanents to devour or cards to reveal, whether to pay tribute, or whose hand to
+    /// look at. Every place that decides whether an entering permanent may
+    /// ask reads this one list, so a new entering choice cannot be missed by one of them.
+    pub const fn asks_as_enters(&self) -> bool {
+        matches!(
+            self,
+            Rewrite::Choose(..)
+                | Rewrite::ChoosePermanent(_)
+                | Rewrite::EntersAsForm(_)
+                | Rewrite::EnterAsCopy { .. }
+                | Rewrite::EnterAsCopyWithCounter { .. }
+                | Rewrite::EntersUnless { .. }
+                | Rewrite::ForEach { .. }
+                | Rewrite::MayAddCounter { .. }
+                | Rewrite::Tribute(_)
+                | Rewrite::LookAtHand(_)
+        )
     }
 }

@@ -88,6 +88,7 @@ fn x_range_with_costs(
                 | CastingOption::Bargain
                 | CastingOption::Gift
                 | CastingOption::Casualty(_)
+                | CastingOption::CasualtyX { .. }
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
                 | CastingOption::Additional { .. }

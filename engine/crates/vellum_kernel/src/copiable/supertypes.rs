@@ -35,6 +35,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::Name(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
+                | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::AddKeywords(_) => supertypes,
             })
     }

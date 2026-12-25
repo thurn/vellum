@@ -423,7 +423,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::FromGraveyard { .. } => " from the graveyard",
         CastingOption::Bargain => " bargained",
         CastingOption::Gift => " with the gift promised",
-        CastingOption::Casualty(_) => " with casualty",
+        CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } => " with casualty",
         CastingOption::Evidence(_) => " with evidence collected",
         CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. } => {
             " with its additional cost"

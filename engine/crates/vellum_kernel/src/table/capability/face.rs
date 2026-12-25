@@ -779,6 +779,10 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
                 | CastingOption::Gift => Capability::CastResolutionTriggers.bit(),
+                // X of casualty X is read from the creature its cost took.
+                CastingOption::CasualtyX { .. } => {
+                    Capability::CastResolutionTriggers.bit() | Capability::ReadsPaid.bit()
+                }
                 // Buyback reads, as the spell resolves, whether its cost was paid.
                 CastingOption::Buyback(_) => Capability::RemembersCast.bit(),
                 // A bestowed Aura becomes unattached and stops being bestowed (see CR 702.103f).

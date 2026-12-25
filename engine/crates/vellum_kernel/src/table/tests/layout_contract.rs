@@ -229,6 +229,7 @@ fn numbers() {
         (Memo::Met(PlayerSet::only(Seat::P0), 0), 78),
         (Memo::NotedType(1), 79),
         (Memo::AttackedBattle, 80),
+        (Memo::NoncombatDamaged, 81),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

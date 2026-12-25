@@ -168,8 +168,8 @@ vellum_card::bit_kinds! {
         Preparation = 32,
         /// A card reads whether a permanent was declared as an attacker this turn.
         AttackedThisTurn = 33,
-        /// A card asks whether a permanent was a spell its controller cast ([`Condition::Cast`]),
-        /// so a permanent that was remembers it ([`crate::Memo::Cast`]).
+        /// A card asks whether a permanent or spell was cast ([`Condition::Cast`], [`Filter::WasCast`]),
+        /// so a permanent that was, or a copy, remembers it ([`crate::Memo::Cast`]).
         RemembersCast = 34,
         /// A target filter compares with its source's power, or an effect reads its source's
         /// power, toughness or counters, or a replacement of damage applies to the damage of some
@@ -827,13 +827,11 @@ vellum_card::bit_kinds! {
         ReadsCrewerKinds = 209,
         /// An ability triggers on a spell damaging its only target ([`crate::Memo::SoleTarget`]).
         ReadsSoleTargets = 210,
-        /// A prevention shield asks what each source of damage is, so a departing permanent keeps
-        /// its last-known information ([`crate::State::record_departing_sources`]).
+        /// A prevention shield asks what a source is ([`crate::State::record_departing_sources`]).
         ShieldsReadSource = 211,
         /// A card grants a replacement of damage ([`crate::listener::replaces_own_damage`]).
         GrantsDamageReplacement = 212,
-        /// A card asks how much damage its source was dealt this turn, so each permanent adds up
-        /// what it is dealt ([`crate::Memo::DamageTaken`]).
+        /// A card asks how much damage its source was dealt this turn ([`crate::Memo::DamageTaken`]).
         ReadsDamageTaken = 213,
         /// A card has compleated, so a spell has its [`crate::memos::Memo::PhyrexianLife`].
         Compleated = 214,
@@ -855,6 +853,8 @@ vellum_card::bit_kinds! {
         LeavesOneLoyalty = 222,
         /// [`Condition::AttackedBattleThisTurn`]: each creature that attacks a battle is marked.
         AttackedBattle = 223,
+        /// A card asks whether a permanent was dealt noncombat damage ([`crate::Memo::NoncombatDamaged`]).
+        NoncombatDamaged = 224,
     }
     numbers below Capabilities::BITS;
 }

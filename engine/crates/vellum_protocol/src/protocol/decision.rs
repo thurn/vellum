@@ -128,7 +128,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Retrace => CastingName::Retrace,
             CastingOption::FromGraveyard { .. } => CastingName::FromGraveyard,
             CastingOption::Bargain => CastingName::Bargain,
-            CastingOption::Casualty(_) => CastingName::Casualty,
+            CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } => CastingName::Casualty,
             CastingOption::Buyback(_) => CastingName::Buyback,
             CastingOption::Entwine { .. } => CastingName::Entwine,
             CastingOption::Multikicker(_) => CastingName::Multikicker,

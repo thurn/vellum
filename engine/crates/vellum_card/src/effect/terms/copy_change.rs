@@ -74,4 +74,13 @@ pub enum CopyChange {
     /// that's a copy of this card, except it's white, it has no mana cost, and it's a Zombie in
     /// addition to its other types."
     WithoutManaCost,
+    /// "The copy ... has starting loyalty X", where X is the power of the creature sacrificed for
+    /// casualty X ([`crate::CastingOption::CasualtyX`]), the one ability whose copy may say it
+    /// ([CR 707.9b]): "The final set of values for that characteristic becomes part of the copiable
+    /// values of the copy." The number is settled as the copy is made. The spell keeps it as its X
+    /// and the token it becomes remembers it, so a copy of either has the same starting loyalty. Ob
+    /// Nixilis, the Adversary.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    StartingLoyaltyOfSacrificed,
 }

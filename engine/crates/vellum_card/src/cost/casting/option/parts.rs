@@ -9,6 +9,7 @@ use crate::effect::Comparison;
 use crate::filter::StatValue;
 use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
+use crate::index::ExceptIx;
 use crate::mana::ManaCost;
 
 /// The part of a granted escape cost that is not mana ([`super::CastingOption::Escape`]): "exile
@@ -44,6 +45,21 @@ pub static BARGAIN_PARTS: [CostPart; 1] = [CostPart::sacrifice(Filter::AnyOf(&[
 /// "Casualty 1", Ob Nixilis, the Adversary's "Casualty X" aside).
 pub static CASUALTY_PARTS: [[CostPart; 1]; 4] =
     [[casualty(1)], [casualty(2)], [casualty(3)], [casualty(4)]];
+
+/// Casualty X's additional cost ([`super::CastingOption::CasualtyX`]): "sacrifice a creature with
+/// power X", which is any creature whose power can be X. X is a number a player chooses, and never
+/// less than 0 ([CR 107.1b]): "Most of the time, the Magic game uses only positive numbers and
+/// zero."
+///
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+pub static CASUALTY_X_PARTS: [CostPart; 1] = [CostPart::sacrifice(Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Stat {
+        stat: Stat::Power,
+        cmp: Comparison::AtLeast,
+        value: StatValue::Number(0),
+    },
+]))];
 
 /// "Sacrifice a creature with power `n` or greater".
 const fn casualty(n: i8) -> CostPart {
@@ -100,6 +116,23 @@ const fn casualty(n: i8) -> CostPart {
 pub static COPY_ON_CAST: Ability = Ability::triggered(&crate::Trigger::CAST)
     .on_the_stack()
     .effect(&crate::effect::build::copy_spell(crate::Objects::This));
+
+/// The copy that casualty X makes as its spell is cast ([`COPY_ON_CAST`]), with the first or the
+/// second exception that the face lists ([`super::CastingOption::CasualtyX`]).
+pub static CASUALTY_X_COPIES: [Ability; 2] = [
+    Ability::triggered(&crate::Trigger::CAST)
+        .on_the_stack()
+        .effect(&crate::effect::build::copy_spell_except(
+            crate::Objects::This,
+            ExceptIx::new(0),
+        )),
+    Ability::triggered(&crate::Trigger::CAST)
+        .on_the_stack()
+        .effect(&crate::effect::build::copy_spell_except(
+            crate::Objects::This,
+            ExceptIx::new(1),
+        )),
+];
 
 /// Conspire's additional cost ([`super::CastingOption::Conspire`]): "tap two untapped creatures
 /// you control that each share a color with it" ([CR 702.78a]). Its candidates are the
@@ -174,6 +207,7 @@ impl CastingOption {
             | CastingOption::Bargain
             | CastingOption::Gift
             | CastingOption::Casualty(_)
+            | CastingOption::CasualtyX { .. }
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
             | CastingOption::ReducingSacrifice { .. }
@@ -216,6 +250,7 @@ impl CastingOption {
             CastingOption::Bargain => &BARGAIN_PARTS,
             CastingOption::Conspire => &CONSPIRE_PARTS,
             CastingOption::Evidence(n) => Cost::collect_evidence(n).parts(),
+            CastingOption::CasualtyX { .. } => &CASUALTY_X_PARTS,
             CastingOption::Casualty(n) => usize::from(n)
                 .checked_sub(1)
                 .and_then(|i| CASUALTY_PARTS.get(i))

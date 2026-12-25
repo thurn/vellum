@@ -276,6 +276,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Condition(Condition::DrewInDrawStep(_)) => Capability::DrewInDrawStep.bit(),
         Node::Filter(Filter::DealtDamageThisTurn) => Capability::PermanentDamaged.bit(),
+        Node::Filter(Filter::DealtNoncombatDamageThisTurn) => Capability::NoncombatDamaged.bit(),
         Node::Filter(Filter::HasDealtDamage) => Capability::DealtDamageMark.bit(),
         Node::Filter(Filter::DealtDamageAsSourceThisTurn) => Capability::RecordsDamageSources.bit(),
         // A source that has left as its ability deals the damage is what it last was.
@@ -290,7 +291,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::ActivatedThisTurn) => Capability::ReadsActivated.bit(),
         Node::Filter(Filter::AttackedThisCombat) => Capability::AttackedThisCombat.bit(),
         Node::Condition(Condition::AttackedBattleThisTurn(_)) => Capability::AttackedBattle.bit(),
-        Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
+        Node::Condition(Condition::Cast(_)) | Node::Filter(Filter::WasCast) => {
+            Capability::RemembersCast.bit()
+        }
         Node::Condition(Condition::CastFrom(..)) => Capability::RemembersCastZone.bit(),
         Node::Condition(Condition::EnteredOrCastFromYour(_)) => {
             Capability::RemembersCast.bit()

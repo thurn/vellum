@@ -18,7 +18,7 @@
 //!
 //! Implements: CR 700.2f, CR 700.2g, CR 707.10
 
-use vellum_card::{Amount, ExceptIx, ModePicks, Objects, Players, Words};
+use vellum_card::{Amount, CopyChange, ExceptIx, ModePicks, Objects, Players, Words};
 use vellum_kernel::memos::Memo;
 use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -97,12 +97,17 @@ pub(crate) fn instruction<L: Layout>(
     // after those of what it copies. Its color words read through the text changes of the
     // spell or ability making the copy (see CR 612.1), as they are now.
     let addition = except.map(|ix| Addition::listed(table, entry.card(), entry.face(), ix));
+    // The starting loyalty X of casualty X's copy, which the trigger carries: the copy's X.
+    let loyalty = addition
+        .filter(|a| (a.changes(table)).contains(&CopyChange::StartingLoyaltyOfSacrificed))
+        .map(|_| entry.info().map_or(L::Count::ZERO, |info| info.amount));
     let words = run.state().entry_words(entry);
     let departed = departed_original(run, spells);
     let copies = Copies {
         count,
         controller,
         addition,
+        loyalty,
         words,
         new_targets,
     };
@@ -244,6 +249,8 @@ struct Copies<L: Layout> {
     count: L::Count,
     controller: Seat,
     addition: Option<Addition<L::Card>>,
+    /// The starting loyalty that the exception gives the copies, if it gives one.
+    loyalty: Option<L::Count>,
     /// The text changes of the spell or ability making the copies, which the exception's
     /// words read through.
     words: Words,
@@ -302,6 +309,11 @@ impl<L: Layout> Copies<L> {
         if let Some(addition) = self.addition {
             what = what.with_addition_read(addition, run.game().table, &self.words)?;
         }
+        let settled = (self.loyalty).map(|x| StackEntry {
+            x,
+            ..original.clone()
+        });
+        let original = settled.as_ref().unwrap_or(original);
         if !L::Batch::SUPPORTED || total == 1 || !run.game().table.batches() {
             for _ in 0..total {
                 let (game, resolution) = run.resolving();

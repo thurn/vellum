@@ -230,6 +230,8 @@ impl Scope<'_> {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtCombatDamageToYouThisTurn

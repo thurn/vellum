@@ -55,7 +55,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ControlledBy(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
-            | Memo::Damaged | Memo::AbilityUsedThisTurn(_)
+            | Memo::Damaged | Memo::NoncombatDamaged | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::SecretChoice { .. }
             | Memo::NotedType(_)
@@ -214,6 +214,7 @@ impl<L: Layout> Memo<L> {
             Memo::Prepared(copy) => Memo::Prepared(copy.map(slot)),
             Memo::CastFromGraveyard(card_type) => Memo::CastFromGraveyard(card_type),
             Memo::Damaged => Memo::Damaged,
+            Memo::NoncombatDamaged => Memo::NoncombatDamaged,
             Memo::DamageTaken(amount) => Memo::DamageTaken(number(amount)),
             Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
             Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability.relayout()),

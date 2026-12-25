@@ -5,7 +5,7 @@ use crate::cost::casting::{CostKeyword, ReducingKeyword, RewritingKeyword};
 
 /// Which [`CastingOption`] an option is, without its costs: one variant for each, in the same
 /// order, as a protocol message or an ability that names an option says it. Disguise is one kind
-/// whether or not something reduces its cost.
+/// whether or not something reduces its cost, and casualty is whether its number is printed or X.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum OptionKind {
     Kicker,
@@ -86,7 +86,7 @@ impl CastingOption {
             CastingOption::Retrace => OptionKind::Retrace,
             CastingOption::Bargain => OptionKind::Bargain,
             CastingOption::Gift => OptionKind::Gift,
-            CastingOption::Casualty(_) => OptionKind::Casualty,
+            CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } => OptionKind::Casualty,
             CastingOption::Buyback(_) => OptionKind::Buyback,
             CastingOption::Entwine { .. } => OptionKind::Entwine,
             CastingOption::Multikicker(_) => OptionKind::Multikicker,

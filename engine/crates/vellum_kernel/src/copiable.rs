@@ -11,6 +11,7 @@ use vellum_card::{
 pub mod additions;
 mod colors;
 mod flip;
+mod loyalty;
 mod mana_cost;
 mod meld;
 mod name;
@@ -314,6 +315,8 @@ impl<L: Layout> Copiable<L> {
             CopyChange::AddSubtype(_)
             | CopyChange::AddCardTypes(_)
             | CopyChange::WithoutManaCost
+            // The number is the object's X, whichever exception says so.
+            | CopyChange::StartingLoyaltyOfSacrificed
             | CopyChange::AddKeywords(_) => true,
             CopyChange::PowerToughness(..)
             | CopyChange::Name(_)
@@ -430,6 +433,7 @@ impl<L: Layout> Copiable<L> {
                             | CopyChange::Colors(_)
                             | CopyChange::AddColors(_)
                             | CopyChange::WithoutSupertypes(_)
+                            | CopyChange::StartingLoyaltyOfSacrificed
                             | CopyChange::WithSupertypes(_)
                             | CopyChange::CreatureType(_)
                             | CopyChange::AddSubtype(_)
@@ -683,6 +687,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::CreatureType(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost

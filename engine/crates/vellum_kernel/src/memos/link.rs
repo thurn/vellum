@@ -455,6 +455,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Doors(_)
             | Memo::DamageTaken(_)
             | Memo::Damaged
+            | Memo::NoncombatDamaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }

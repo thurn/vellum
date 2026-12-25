@@ -3391,5 +3391,15 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Grisly Sigil": {
+    "reason": "wording",
+    "note": "The renderer says the smaller outcome first and the larger one \"instead\" if the permanent was dealt noncombat damage this turn. Oracle text says the larger one and then \"Otherwise\", which gives the same outcome in both cases.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "instead"
+    ]
   }
 }

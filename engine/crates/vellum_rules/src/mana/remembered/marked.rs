@@ -249,10 +249,12 @@ pub(crate) fn marks_read(t: &GameTable, card: impl CardId, face: FaceIx) -> u8 {
 fn read_by_face(t: &GameTable, card: impl CardId, face: FaceIx) -> u8 {
     let mut read = 0;
     for ability in t.def(card).face(face).abilities {
-        if ability
-            .replacement()
-            .is_some_and(|r| matches!(r.rewrite, Rewrite::EnterAsCopy { .. }))
-        {
+        if ability.replacement().is_some_and(|r| {
+            matches!(
+                r.rewrite,
+                Rewrite::EnterAsCopy { .. } | Rewrite::EnterAsCopyWithCounter { .. }
+            )
+        }) {
             return !ASKED_ABOUT;
         }
         ability.walk(&mut |node| {

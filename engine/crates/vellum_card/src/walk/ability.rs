@@ -216,6 +216,15 @@ impl Ability {
                     players.walk(visit);
                 }
                 Rewrite::EnterAsCopy { of, .. } | Rewrite::ChoosePermanent(of) => of.walk(visit),
+                Rewrite::EnterAsCopyWithCounter {
+                    of,
+                    counter,
+                    if_copied,
+                } => {
+                    of.walk(visit);
+                    visit(Node::PlacedCounter(*counter));
+                    if_copied.walk(visit);
+                }
                 Rewrite::MayCreateCopiesOf(of) => of.walk(visit),
                 Rewrite::ForEach { filter, .. } => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));

@@ -11,7 +11,7 @@ use super::filters::Kind;
 use super::words::{number, with_article};
 use crate::ability::Ability;
 use crate::characteristics::{Subtype, Supertypes};
-use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
+use crate::continuous::{ChosenKind, Duration, Replaced, Replacement, Rewrite};
 use crate::cost::CastingKind;
 use crate::effect::Players;
 use crate::filter::Filter;
@@ -216,6 +216,18 @@ impl Ctx {
                     clauses.extend(self.reflexive_after(None, linked, true));
                 }
                 clauses
+            }
+            (
+                _,
+                Rewrite::EnterAsCopyWithCounter {
+                    of,
+                    counter,
+                    if_copied,
+                },
+            ) => {
+                let copy =
+                    self.enter_as_copy(*of, Zone::Battlefield, false, None, Duration::Indefinite);
+                vec![self.copy_with_counter(&copy, *of, counter, *if_copied)]
             }
             (_, Rewrite::EntersAsForm(forms)) => vec![self.enters_as_form(forms)],
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {
@@ -640,6 +652,7 @@ impl Count {
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
+            | Rewrite::EnterAsCopyWithCounter { .. }
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
         }

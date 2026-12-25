@@ -577,6 +577,7 @@ pub const fn typecycling_search(filter: Filter) -> TypecyclingSearch {
     TypecyclingSearch(search(Players::You, filter, Found::RevealToHand))
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
     match filter {
         Filter::SubtypeWord(_) => true,
@@ -605,6 +606,8 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::DealtNoncombatDamageThisTurn
+        | Filter::WasCast
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)

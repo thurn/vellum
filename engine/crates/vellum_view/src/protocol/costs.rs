@@ -234,6 +234,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::FromGraveyard { parts: [], .. }
                 | CastingOption::Bargain
                 | CastingOption::Casualty(_)
+                | CastingOption::CasualtyX { .. }
                 | CastingOption::Evidence(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::AdditionalForFlash { .. }

@@ -25,6 +25,8 @@ impl Scope<'_> {
                     duration,
                     ..
                 } => self.enters_as_copy(except, zone, duration),
+                // The filter is asked of the permanent copied, before this one enters.
+                Rewrite::EnterAsCopyWithCounter { if_copied, .. } => self.filter(if_copied),
                 Rewrite::EntersAsForm(forms) => self.forms(forms),
                 Rewrite::None
                 | Rewrite::ToZone(_)

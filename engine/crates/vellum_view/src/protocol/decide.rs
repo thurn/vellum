@@ -487,7 +487,7 @@ fn paid_what<L: Layout>(
         }
         // "Sacrifice a creature.": the creature chosen settles X, and only those that may be
         // chosen light up, so the title leaves out "another" and "with mana value X".
-        (Purpose::Sacrifice, CostAction::Sacrifice) if chosen.filter.equal_to_x().is_some() => {
+        (Purpose::Sacrifice, CostAction::Sacrifice) if settles_x(chosen.filter) => {
             let kind = if let Filter::All(parts) = chosen.filter {
                 (parts.iter().copied()).find(|part| matches!(part, Filter::Types(_)))
             } else {
@@ -525,6 +525,16 @@ fn paid_what<L: Layout>(
         }
         _ => None,
     }
+}
+
+/// Whether the object a cost takes says what X is: its filter compares a characteristic with X, or
+/// it is casualty X's "a creature with power X", whose filter asks only that X isn't negative.
+fn settles_x(filter: Filter) -> bool {
+    let not_negative = |part: &Filter| {
+        part.stat_number(vellum_card::Stat::Power) == Some((vellum_card::Comparison::AtLeast, 0))
+    };
+    filter.equal_to_x().is_some()
+        || matches!(filter, Filter::All(parts) if parts.iter().any(not_negative))
 }
 
 /// What a pick of several targets names, with its limit: "up to two creatures you control".
@@ -690,7 +700,9 @@ fn entering_copy_what<L: Layout>(
 ) -> Option<String> {
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
     face.abilities.iter().find_map(|ability| {
-        if let Rewrite::EnterAsCopy { of, .. } = ability.replacement()?.rewrite {
+        if let Rewrite::EnterAsCopy { of, .. } | Rewrite::EnterAsCopyWithCounter { of, .. } =
+            ability.replacement()?.rewrite
+        {
             Some(render_card_filter(*of, &Words::NONE))
         } else {
             None

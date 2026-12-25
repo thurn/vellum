@@ -3,7 +3,7 @@
 //! Implements: none. Asks the choices whose rules the parent module applies.
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Amount, Filter, Prompt};
+use vellum_card::{Amount, CounterKind, Filter, Prompt};
 use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::event::LinkedCopy;
 use vellum_kernel::query::Copiable;
@@ -41,11 +41,17 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
     let mut listing = proposal.slot;
     if let Some(chosen) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)? {
         listing = chosen.copied;
-        if !vellum_kernel::Number::is_zero(chosen.x) {
+        // A starting loyalty is the copied permanent's even when it is 0.
+        if !vellum_kernel::Number::is_zero(chosen.x) || chosen.values.0.starts_with_loyalty_x(t) {
             proposal.entry.x = chosen.x;
         }
         // "Enter tapped as a copy": tapped only if it copies something.
         proposal.entry.tapped |= chosen.tapped;
+        // It enters with the counter, so what replaces the counters a permanent enters with, which
+        // is applied after this, applies to it (see CR 707.9e).
+        if let Some(kind) = chosen.counter {
+            (proposal.entry).enters_with(kind, vellum_kernel::Number::ONE)?;
+        }
         taken = Some(chosen.values);
     }
     let Some(form) = form_to_enter(s, t, sink, proposal, taken, listing)? else {
@@ -159,7 +165,7 @@ fn shown_with_forms<L: Layout>(
 
 /// The copiable values the object in `slot` enters as a copy of, if it has a replacement that
 /// may have it enter as one and its prospective controller chooses a permanent
-/// ([`Rewrite::EnterAsCopy`]): those of the chosen permanent, with their own exceptions, and
+/// ([`Rewrite::EnterAsCopy`], [`Rewrite::EnterAsCopyWithCounter`]): those of the chosen permanent, with their own exceptions, and
 /// the exception of the ability after them (see [CR 707.9b]): "The final set of values for that
 /// characteristic becomes part of the copiable values of the copy." So a copy of a copy takes
 /// what the copied permanent copied (see [CR 707.3]): "Objects that copy the object will use the
@@ -222,6 +228,7 @@ fn copy_to_enter<L: Layout>(
         x,
         copied,
         tapped: offer.tapped,
+        counter: offer.counter_with(s, t, copied, d.player),
     }))
 }
 
@@ -270,6 +277,9 @@ struct Offer<L: Layout> {
     except: Option<ExceptIx>,
     when_you_do: Option<AbilityIx>,
     duration: vellum_card::Duration,
+    /// The counter it enters with if what it copies passes the filter
+    /// ([`Rewrite::EnterAsCopyWithCounter`]).
+    counter: Option<(CounterKind, &'static Filter)>,
 }
 
 impl<L: Layout> Offer<L> {
@@ -288,26 +298,46 @@ impl<L: Layout> Offer<L> {
         let own = entering_values(s, t, slot, entry, None);
         let face = own.face(t);
         let found = (0u8..).zip(face.abilities).find_map(|(n, ability)| {
-            let Rewrite::EnterAsCopy {
+            let rewrite = ability.replacement()?.rewrite;
+            let offer = if let Rewrite::EnterAsCopy {
                 of,
                 zone,
                 tapped,
                 except,
                 when_you_do,
                 duration,
-            } = ability.replacement()?.rewrite
-            else {
+            } = rewrite
+            {
+                Offer {
+                    own,
+                    ability,
+                    of,
+                    zone,
+                    tapped,
+                    except,
+                    when_you_do,
+                    duration,
+                    counter: None,
+                }
+            } else if let Rewrite::EnterAsCopyWithCounter {
+                of,
+                counter,
+                if_copied,
+            } = rewrite
+            {
+                Offer {
+                    own,
+                    ability,
+                    of,
+                    zone: Zone::Battlefield,
+                    tapped: false,
+                    except: None,
+                    when_you_do: None,
+                    duration: vellum_card::Duration::Indefinite,
+                    counter: Some((counter, if_copied)),
+                }
+            } else {
                 return None;
-            };
-            let offer = Offer {
-                own,
-                ability,
-                of,
-                zone,
-                tapped,
-                except,
-                when_you_do,
-                duration,
             };
             Some((AbilityIx::new(n), offer))
         });
@@ -338,6 +368,24 @@ impl<L: Layout> Offer<L> {
             Prompt::new(Purpose::EnterAsCopy).most(1),
         )
         .about(Bitboard::single(slot)))
+    }
+
+    /// The counter it enters with as a copy of the permanent in `copied`, if that permanent passes
+    /// the filter that asks, read for `player`, whose permanent it will be (see [CR 707.9e]): "Some
+    /// replacement effects that generate copy effects include an exception that's an additional
+    /// effect rather than a modification of the affected object's characteristics." It is no
+    /// copiable value.
+    ///
+    /// [CR 707.9e]: https://yawgatog.com/resources/magic-rules/#R7079e
+    fn counter_with(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        copied: L::Slot,
+        player: Seat,
+    ) -> Option<CounterKind> {
+        let (kind, if_copied) = self.counter?;
+        (if_copied.matches(s, t, copied, player, &crate::card::Words::NONE)).then_some(kind)
     }
 
     /// The values of a copy of the object in `copied` with the replacement's exception, and the
@@ -401,6 +449,8 @@ struct ChosenCopy<L: Layout> {
     copied: L::Slot,
     /// Whether the copy enters tapped, as "enter tapped as a copy" says.
     tapped: bool,
+    /// The counter it enters with, as an exception to the copy ([`Offer::counter_with`]).
+    counter: Option<CounterKind>,
 }
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])

@@ -277,7 +277,7 @@ fn apply<L: Layout, const GAIN: bool>(
             let stacked = L::Multiplicity::SUPPORTED
                 && combat
                 && game.state.multiplicity(permanent.slot()) > 1;
-            note_permanent(game, source, permanent.slot(), amount, stacked)?;
+            note_permanent(game, source, permanent.slot(), amount, combat, stacked)?;
             battle = game.table.can(Capability::Battles);
             // Read before the damage, which removes the loyalty counters.
             let leaves_one = game.table.can(Capability::LeavesOneLoyalty)

@@ -50,7 +50,7 @@ pub(super) fn note_dealt_damage<L: Layout>(
 }
 
 /// Notes what a card of the game asks of the damage a permanent was dealt this turn: that it was,
-/// by what, and how much. The tokens split from a `stacked` permanent note the amount and the kinds
+/// whether by anything but combat, by what, and how much. The tokens split from a `stacked` permanent note the amount and the kinds
 /// of source themselves.
 #[inline]
 pub(super) fn note_permanent<L: Layout>(
@@ -58,12 +58,21 @@ pub(super) fn note_permanent<L: Layout>(
     source: ObjectRef<L>,
     slot: L::Slot,
     amount: L::Count,
+    combat: bool,
     stacked: bool,
 ) -> Result<(), Full> {
     // CR 120.8: "If a source would deal 0 damage, it does not deal damage at all."
     // Only damage left after prevention reaches this point, including infect.
     if game.table.can(Capability::PermanentDamaged) && !game.state.was_damaged(slot) {
         (game.state).remember(slot, vellum_kernel::state::Memo::Damaged)?;
+    }
+    // A creature that fights or bites deals damage as the effect of a spell or ability, which is
+    // not combat damage (see CR 120.2b).
+    if !combat
+        && game.table.can(Capability::NoncombatDamaged)
+        && !game.state.was_dealt_noncombat_damage(slot)
+    {
+        (game.state).remember(slot, vellum_kernel::state::Memo::NoncombatDamaged)?;
     }
     if game.table.can(Capability::ReadsDamagedBy) {
         note_damaged_by(game.state, source, slot)?;

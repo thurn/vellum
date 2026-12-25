@@ -8,6 +8,10 @@ impl Filter {
     /// Whether this reads a value its source chose ([`Filter::Chosen`]) or the chosen player
     /// (`Filter::Whose(&Players::Chosen)`, `Filter::Owned(&Players::Chosen)`), itself or
     /// through a filter it is made of: its reader passes the chosen value as X.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per filter"
+    )]
     pub const fn reads_chosen(&self) -> bool {
         match self {
             Filter::Chosen(_)
@@ -48,6 +52,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -151,6 +157,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -217,6 +225,10 @@ impl Filter {
     /// How many chosen values this reads as X ([`Filter::reads_chosen`]), itself or through
     /// the filters it is made of: a chosen name is compared by its reader and counts none
     /// (`check`'s `Malformed::ChosenValues`).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per filter"
+    )]
     pub const fn chosen_values(&self) -> usize {
         match self {
             Filter::Chosen(ChosenKind::CardName) => 0,
@@ -257,6 +269,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)
@@ -367,6 +381,8 @@ impl Filter {
             | Filter::EnteredThisTurn
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
+            | Filter::DealtNoncombatDamageThisTurn
+            | Filter::WasCast
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
             | Filter::DealtDamageByMatchingThisTurn(_)

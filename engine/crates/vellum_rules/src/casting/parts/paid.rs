@@ -4,6 +4,7 @@
 //! Implements: none. Pays the parts the parent module declares, for effects that read them.
 
 use vellum_card::{Filter, Words};
+use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 
 use crate::bitboard::Bitboard;
@@ -42,6 +43,28 @@ pub(crate) fn pays_bargain<L: Layout>(
         .is_some_and(|part| std::ptr::eq(part, &raw const vellum_card::cost::BARGAIN_PARTS[0]))
 }
 
+/// Whether `part` is casualty X's sacrifice (see CR 702.153a).
+fn is_casualty_x(part: &CostPart) -> bool {
+    std::ptr::eq(part, &raw const vellum_card::cost::CASUALTY_X_PARTS[0])
+}
+
+/// X of the casualty X paid for the spell that `entry` is: the power of the creature sacrificed as
+/// it last was on the battlefield (see [CR 608.2h]): "the effect uses the object's last known
+/// information." X is never less than 0 (see CR 107.1b).
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn casualty_x<L: Layout>(
+    s: &State<L>,
+    entry: &StackEntry<L>,
+) -> Result<L::Count, Full> {
+    let power = (entry.paid())
+        .and_then(|creature| s.last_known(creature))
+        .map_or(0, |row| row.derived.power.to_i64());
+    L::Count::try_from_u64(u64::try_from(power).unwrap_or(0)).ok_or_else(Full::here)
+}
+
 /// Whether the stack keeps what the part of `entry`'s cost that does `action` took
 /// ([`vellum_card::Objects::Paid`]). An activated ability keeps it where its effect reads it,
 /// which the card table allows only of an ability whose cost has one chosen part, of one object
@@ -51,7 +74,8 @@ pub(crate) fn pays_bargain<L: Layout>(
 /// its own additional cost `part` sacrificed, or the card it discarded, where its effect reads it,
 /// as "If the sacrificed permanent was a Vehicle" and "If the discarded card wasn't a land card"
 /// do. The part of a keyword, such as bargain's
-/// sacrifice, is none that an effect names.
+/// sacrifice, is none that an effect names, but casualty X's, whose copy reads the power of what
+/// it sacrificed ([`casualty_x`]).
 #[inline]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(in crate::casting) fn keeps_paid<L: Layout>(
@@ -64,6 +88,7 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
         && match entry.item {
             StackItem::Spell { card, face, .. } => {
                 matches!(action, CostAction::ReturnToHand | CostAction::Choose)
+                    || part.is_some_and(is_casualty_x)
                     || matches!(action, CostAction::Sacrifice | CostAction::Discard) && {
                         let face = t.def(card).face(face);
                         (face.additional_cost.iter())

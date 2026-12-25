@@ -457,9 +457,12 @@ fn exile_witnesses(def: &CardDef) -> impl Iterator<Item = &'static Witness> {
 }
 
 fn copies_as_it_enters(ability: &Ability) -> bool {
-    ability
-        .replacement()
-        .is_some_and(|replacement| matches!(replacement.rewrite, Rewrite::EnterAsCopy { .. }))
+    ability.replacement().is_some_and(|replacement| {
+        matches!(
+            replacement.rewrite,
+            Rewrite::EnterAsCopy { .. } | Rewrite::EnterAsCopyWithCounter { .. }
+        )
+    })
 }
 
 /// An `Amount::Counters` over objects other than the card itself: a creature player 0 controls

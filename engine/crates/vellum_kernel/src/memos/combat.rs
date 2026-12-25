@@ -134,6 +134,7 @@ impl<L: Layout> State<L> {
                 | Memo::Prepared(_)
                 | Memo::DamageTaken(_)
                 | Memo::Damaged
+                | Memo::NoncombatDamaged
                 | Memo::Resolutions(..)
                 | Memo::AbilityUsedThisTurn(_)
                 | Memo::AbilityTriggered { .. }
