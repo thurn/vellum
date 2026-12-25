@@ -1,20 +1,22 @@
-//! The landings that rebase conflicts ended, and the one landing the hub protects from them (see
+//! The landings that rebase conflicts ended, and the landings the hub protects from them (see
 //! [`ignite_core::protocol::hub::ProtectionRequest`]).
 //!
 //! - `landing_conflicts` counts a ticket's landings that a conflict ended. A trigger deletes the
 //!   row when the ticket closes, a landing deletes it, and it counts for nothing
 //!   [`LOST_KEPT_S`] after the last conflict.
 //! - `protected_landings` holds the landings that asked for protection, at most one per ticket.
-//!   The one that asked first is protected, for at most [`PROTECTED_S`]. The next one's time
-//!   begins when that one ends.
-//! - Some landings never wait for it: repairs of release trains and of regressions, incident
+//!   The [`PROTECTED_AT_ONCE`] that asked first are protected, each for at most [`PROTECTED_S`].
+//!   The next one's time begins when one of them ends.
+//! - A protected landing waits only for those that asked before it, so no two wait for each
+//!   other.
+//! - Some landings never wait for any: repairs of release trains and of regressions, incident
 //!   and justiciar tickets, and every landing during an emergency, which refuses the others.
 
 use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior, params};
 
 use ignite_core::protocol::hub::{
-    LOST_KEPT_S, LOST_LANDINGS, PROTECTED_S, PROTECTION_TTL_S, ProtectedLanding, ProtectionReply,
-    ProtectionRequest, ProtectionStep,
+    LOST_KEPT_S, LOST_LANDINGS, PROTECTED_AT_ONCE, PROTECTED_S, PROTECTION_TTL_S, ProtectedLanding,
+    ProtectionReply, ProtectionRequest, ProtectionStep,
 };
 use ignite_core::protocol::tickets::{
     INCIDENT_LABEL, JUSTICIAR_LABEL, TRAIN_ADAPTATION_LABEL, TRAIN_REPAIR_LABEL,
@@ -52,7 +54,7 @@ pub fn answer(
     let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let ticket = tickets::load(&tx, request.ticket.as_str())?
         .map_or_else(|| request.ticket.as_str().to_owned(), |t| t.id.to_string());
-    let mut protected = None;
+    let mut all = Vec::new();
     match &request.step {
         ProtectionStep::Lost => {
             let lost = lost(&tx, &ticket, now)? + 1;
@@ -97,13 +99,20 @@ pub fn answer(
         ProtectionStep::Look => {
             settle(&tx, now)?;
             if !never_waits(&tx, &ticket, now)? {
-                protected = current(&tx, now)?.filter(|other| other.ticket.as_str() != ticket);
+                all = current(&tx, now)?;
+                if let Some(own) = all.iter().position(|other| other.ticket.as_str() == ticket) {
+                    all.truncate(own);
+                }
             }
         }
     }
     let lost = lost(&tx, &ticket, now)?;
     tx.commit()?;
-    Ok(ProtectionReply { lost, protected })
+    Ok(ProtectionReply {
+        lost,
+        protected: all.first().cloned(),
+        all,
+    })
 }
 
 /// Forgets the conflicts of a ticket that landed, whether or not the landing closed it.
@@ -126,41 +135,54 @@ fn lost(conn: &Connection, ticket: &str, now: Timestamp) -> Result<u32> {
         .unwrap_or(0))
 }
 
-/// Drops the landings that stopped asking, and begins the protection of the oldest one that has
-/// had none when no other landing is protected.
+/// Whether a landing of `ticket` has asked for protection and has not ended.
+pub fn asked(conn: &Connection, ticket: &str) -> Result<bool> {
+    Ok(conn
+        .query_row(
+            "SELECT 1 FROM protected_landings WHERE ticket = ?1",
+            [ticket],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some())
+}
+
+/// Drops the landings that stopped asking, and begins the protection of the oldest ones that have
+/// had none while fewer than [`PROTECTED_AT_ONCE`] landings are protected.
 fn settle(conn: &Connection, now: Timestamp) -> Result<()> {
     conn.execute(
         "DELETE FROM protected_landings WHERE seen_at <= ?1",
         [now.plus_seconds(-PROTECTION_TTL_S).to_string()],
     )?;
-    if current(conn, now)?.is_none() {
-        conn.execute(
-            "UPDATE protected_landings SET began_at = ?1 WHERE ticket = (
-                 SELECT ticket FROM protected_landings WHERE began_at IS NULL
-                 ORDER BY asked_at, ticket LIMIT 1)",
-            [now.to_string()],
-        )?;
-    }
+    let free = PROTECTED_AT_ONCE.saturating_sub(current(conn, now)?.len());
+    conn.execute(
+        "UPDATE protected_landings SET began_at = ?1 WHERE ticket IN (
+             SELECT ticket FROM protected_landings WHERE began_at IS NULL
+             ORDER BY asked_at, ticket LIMIT ?2)",
+        params![now.to_string(), i64::try_from(free).unwrap_or(0)],
+    )?;
     Ok(())
 }
 
-/// The landing protected at `now`. One whose time is over stays in the table without protection
-/// until it ends, so that it does not get another turn.
-fn current(conn: &Connection, now: Timestamp) -> Result<Option<ProtectedLanding>> {
-    let row: Option<(String, String)> = conn
-        .query_row(
-            "SELECT ticket, commit_sha FROM protected_landings WHERE began_at > ?1",
-            [now.plus_seconds(-PROTECTED_S).to_string()],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )
-        .optional()?;
-    row.map(|(ticket, commit)| {
-        Ok(ProtectedLanding {
-            ticket: parse("ticket", &ticket)?,
-            commit: parse("commit", &commit)?,
+/// The landings protected at `now`, the one that asked first at the front. One whose time is over
+/// stays in the table without protection until it ends, so that it does not get another turn.
+fn current(conn: &Connection, now: Timestamp) -> Result<Vec<ProtectedLanding>> {
+    let since = now.plus_seconds(-PROTECTED_S).to_string();
+    let mut query = conn.prepare(
+        "SELECT ticket, commit_sha FROM protected_landings WHERE began_at > ?1
+         ORDER BY asked_at, ticket",
+    )?;
+    let rows = query
+        .query_map([since], |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<rusqlite::Result<Vec<(String, String)>>>()?;
+    rows.into_iter()
+        .map(|(ticket, commit)| {
+            Ok(ProtectedLanding {
+                ticket: parse("ticket", &ticket)?,
+                commit: parse("commit", &commit)?,
+            })
         })
-    })
-    .transpose()
+        .collect()
 }
 
 /// Whether a landing of `ticket` pushes whatever is protected.

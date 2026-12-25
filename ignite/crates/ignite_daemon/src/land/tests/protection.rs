@@ -125,6 +125,30 @@ fn a_landing_that_conflicts_with_the_protected_one_waits_and_lands_with_its_gate
     drop(activity);
 }
 
+/// The landing that asked first does not conflict with this one, and the second one does.
+#[test]
+fn a_landing_waits_for_any_of_the_protected_ones_it_conflicts_with() {
+    let mut world = protecting();
+    world.hold("tree-03", "t.3", "local_c", &[("c.txt", "c by t.3")]);
+    for _ in 0..2 {
+        ask(&world.hub, "t.3", ProtectionStep::Lost);
+    }
+    let protect = ProtectionStep::Protect {
+        landing: Timestamp::EPOCH,
+        commit: head(&world, "tree-03"),
+    };
+    ask(&world.hub, "t.3", protect);
+    world.clock.advance(1.0);
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+    let pauses = end_t1_in_the_third_pause(&mut world);
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(pauses.load(Ordering::SeqCst), 3);
+}
+
 #[test]
 fn a_landing_by_verdict_waits_for_the_protected_one_too() {
     let mut world = in_verdict_mode(protecting());

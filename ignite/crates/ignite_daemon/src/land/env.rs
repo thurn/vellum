@@ -9,7 +9,7 @@ use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit, Handle, SessionId, TicketId, TreeId};
 use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::Outcome;
-use ignite_core::protocol::hub::{CheckFix, ResultKey, Verdict, VerdictKey};
+use ignite_core::protocol::hub::{CheckFix, ResultKey, Verdict, VerdictKey, protected_ref};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
 use ignite_git::{push, refs, save};
@@ -609,17 +609,12 @@ impl LandTrees for MachineTrees {
             path,
             &self.trees.config().remote,
             commit,
-            &protected(ticket),
+            &protected_ref(ticket),
         )
     }
 
     fn withdraw_protected(&self, ticket: &TicketId) -> Result<()> {
         let config = self.trees.config();
-        push::delete(&config.repo, &config.remote, &protected(ticket))
+        push::delete(&config.repo, &config.remote, &protected_ref(ticket))
     }
-}
-
-/// The remote ref of the commit of `ticket`'s protected landing.
-fn protected(ticket: &TicketId) -> String {
-    format!("refs/ignite/protected/{ticket}")
 }

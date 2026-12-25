@@ -1,5 +1,5 @@
-//! `POST /landing-protection`: the landings that rebase conflicts ended, and the one landing that
-//! the hub protects from more of them.
+//! `POST /landing-protection`: the landings that rebase conflicts ended, and the landings that the
+//! hub protects from more of them.
 //!
 //! On December 24, 2026, 23 of 102 landings on two machines ended in a rebase conflict, and one
 //! ticket lost nine landings this way. So the landing of a ticket that lost [`LOST_LANDINGS`]
@@ -24,6 +24,17 @@ pub const PROTECTED_S: f64 = 45.0 * 60.0;
 /// seconds. Its machine may be gone.
 pub const PROTECTION_TTL_S: f64 = 180.0;
 
+/// How many landings are protected at once. In the 24 hours to 6:35 AM Pacific on December 25,
+/// 2026, the landings of tickets that had lost [`LOST_LANDINGS`] ran for 93 hours in all, so about
+/// four of them at any time.
+pub const PROTECTED_AT_ONCE: usize = 4;
+
+/// The ref on the remote that holds the commit of `ticket`'s protected landing.
+#[must_use]
+pub fn protected_ref(ticket: &TicketId) -> String {
+    format!("refs/ignite/protected/{ticket}")
+}
+
 /// One request about the landing of `ticket`. A cloud session's ticket is its token's, whatever
 /// the request says.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,16 +52,17 @@ pub enum ProtectionStep {
     Count,
     /// Asks to protect `commit`, or renews that. `landing` is when the landing began, which
     /// tells it from the ticket's other landings. Refused for a ticket that lost too few
-    /// landings. Landings that ask while another is protected are protected in turn, oldest first.
+    /// landings. [`PROTECTED_AT_ONCE`] landings are protected at once, those that asked first.
     Protect { landing: Timestamp, commit: Commit },
     /// The landing that began at `landing` has ended.
     End { landing: Timestamp },
-    /// Asks which protected landing the ticket's landing must not conflict with. The reply names
-    /// none to the ticket itself, or to a landing that never waits.
+    /// Asks which protected landings the ticket's landing must not conflict with. The reply names
+    /// none to a landing that never waits, and only those that asked earlier to a landing that is
+    /// protected itself, so that no two landings wait for each other.
     Look,
 }
 
-/// The landing that the hub protects now.
+/// A landing that the hub protects now.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProtectedLanding {
     pub ticket: TicketId,
@@ -63,7 +75,11 @@ pub struct ProtectionReply {
     /// The landings the ticket has lost to conflicts.
     #[serde(default)]
     pub lost: u32,
-    /// For [`ProtectionStep::Look`], the landing to wait for if the caller conflicts with it.
+    /// For [`ProtectionStep::Look`], the landings to wait for if the caller conflicts with them,
+    /// the one that asked first at the front.
+    #[serde(default)]
+    pub all: Vec<ProtectedLanding>,
+    /// The first of `all`, for a landing by a build of Ignite that knows only one.
     #[serde(default)]
     pub protected: Option<ProtectedLanding>,
 }

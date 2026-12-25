@@ -115,6 +115,23 @@ pub fn bundle_committed(
     write_bundle(tree, saved, base, file)
 }
 
+/// Writes `commit` of the repository at `tree` into the git bundle `file` as [`bundle`] does, for
+/// a commit that no branch or `HEAD` names. Returns `false` when `base` already has it.
+pub fn bundle_commit(
+    tree: &Path,
+    commit: &Commit,
+    branch: &str,
+    base: &str,
+    file: &Path,
+) -> Result<bool> {
+    let saved = Saved {
+        commit: commit.clone(),
+        branch: branch.to_owned(),
+        uncommitted: Vec::new(),
+    };
+    Ok(write_bundle(tree, saved, base, file)?.is_some())
+}
+
 /// Writes `saved.commit`, less every commit `base` has, into the bundle `file` (see [`bundle`]).
 fn write_bundle(
     tree: &Path,

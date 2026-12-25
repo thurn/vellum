@@ -76,9 +76,7 @@ impl Daemon {
     pub fn start_cloud(options: DaemonOptions, session: &CloudSessionFile) -> Result<CloudDaemon> {
         let (base, cloud) = read(options, session)?;
         let (scheduler, launcher, builds, trees) = machinery(&base)?;
-        let landing_trees = Arc::new(CloudLandTrees::new(MachineTrees {
-            trees: trees.clone(),
-        }));
+        let landing_trees = Arc::new(land_trees(&base, &trees, &cloud));
         let (checks, landing, idle) = assemble::checking_with(
             &base,
             landing_trees.clone(),
@@ -233,6 +231,16 @@ fn gate_processes(
     processes
 }
 
+/// The trees that the session's landings use.
+fn land_trees(base: &Base, trees: &Trees, cloud: &Arc<CloudHub>) -> CloudLandTrees {
+    let trees = trees.clone();
+    CloudLandTrees::new(MachineTrees { trees }).publishing(
+        cloud.clone(),
+        &base.config.repository.staging,
+        base.options.home.root.join("bundles"),
+    )
+}
+
 /// Assembles the child using the same cloud configuration as the daemon. Commands, builds and
 /// temporary landing tree loans go through the parent so it can clean up on interruption.
 pub(crate) fn gate_process(
@@ -264,9 +272,7 @@ pub(crate) fn gate_process(
     );
     let landing_trees = Arc::new(RemoteLandTrees {
         remote: remote.clone(),
-        local: CloudLandTrees::new(MachineTrees {
-            trees: trees.clone(),
-        }),
+        local: land_trees(&base, &trees, &cloud),
         cloud: true,
     });
     let (checks, landing, idle) = assemble::checking_with(

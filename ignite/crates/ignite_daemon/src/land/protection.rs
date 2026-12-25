@@ -9,11 +9,12 @@
 //! So the hub counts the landings of a ticket that a conflict ended
 //! ([`Landing::note_conflict`]). The next landing of a ticket that lost
 //! [`LOST_LANDINGS`] of them names its commit to the hub ([`Protection`]), after pushing it to a
-//! ref of its own so that other machines can read it. The hub protects one landing at a time, for
-//! 45 minutes at most.
+//! ref of its own so that other machines can read it (a cloud session has the hub push it, see
+//! `crate::cloud_protected`). The hub protects a few landings at a time, each for 45 minutes at
+//! most. One of them waits only for those that asked before it.
 //!
-//! Every other landing asks for the protected commit just before it takes the lease for its push,
-//! and again once it has the lease, and replays that commit onto its own. On a conflict it waits,
+//! Every landing asks for the protected commits just before it takes the lease for its push,
+//! and again once it has the lease, and replays each of them onto its own. On a conflict it waits,
 //! without the lease, until the protected landing ends
 //! ([`Landing::wait_for_protected`]). Its own gate's results stay as they are. The hub names
 //! no commit to a landing that never waits, such as a repair of a release train.
@@ -183,9 +184,10 @@ impl Drop for Protection {
     }
 }
 
-/// The protected landing last seen, and whether it conflicts with the commit about to be pushed.
+/// The protected landings last seen, and whether each conflicts with the commit about to be
+/// pushed.
 #[derive(Default)]
-pub(super) struct Seen(Option<(ProtectedLanding, bool)>);
+pub(super) struct Seen(Vec<(ProtectedLanding, bool)>);
 
 impl Landing {
     /// The protection of the landing of `ticket` that begins now.
@@ -233,9 +235,9 @@ impl Landing {
         }
     }
 
-    /// The protected landing that a push of `head`, of `ticket`, would end with a conflict. Its
-    /// commit is replayed onto `head`, as that landing itself would do after the push. `seen`
-    /// keeps the answer for a protected commit that was asked about before.
+    /// The first protected landing that a push of `head`, of `ticket`, would end with a conflict.
+    /// Its commit is replayed onto `head`, as that landing itself would do after the push. `seen`
+    /// keeps the answers for the protected commits that were asked about before.
     pub(super) fn conflicts_with_protected(
         ctx: &Context,
         ticket: &TicketId,
@@ -247,29 +249,50 @@ impl Landing {
             ticket: ticket.clone(),
             step: ProtectionStep::Look,
         };
-        let Some(other) = ctx.hub.landing_protection(&request)?.protected else {
-            return Ok(None);
-        };
-        let known = seen.0.as_ref().filter(|(landing, _)| *landing == other);
-        let conflicts = if let Some((_, conflicts)) = known {
-            *conflicts
+        let reply = ctx.hub.landing_protection(&request)?;
+        // A hub older than `all` names only the first one.
+        let others = if reply.all.is_empty() {
+            Vec::from_iter(reply.protected)
         } else {
-            let replay = ctx
-                .git
-                .fetch_commit(&other.commit)
-                .and_then(|()| ctx.git.replay(repo, &other.commit, head));
-            // A commit that cannot be read holds nobody up: its landing may just have ended.
-            if let Err(error) = &replay {
-                eprintln!(
-                    "ignite: {ticket} was not compared with the protected {}: {error}",
-                    other.ticket
-                );
-            }
-            matches!(replay, Ok(Rebase::Conflict { .. }))
+            reply.all
         };
-        let blocker = conflicts.then(|| other.ticket.clone());
-        seen.0 = Some((other, conflicts));
-        Ok(blocker)
+        seen.0.retain(|(landing, _)| others.contains(landing));
+        for other in others {
+            let known = seen.0.iter().find(|(landing, _)| *landing == other);
+            let conflicts = if let Some((_, conflicts)) = known {
+                *conflicts
+            } else {
+                let conflicts = Self::would_end(ctx, ticket, repo, head, &other);
+                seen.0.push((other.clone(), conflicts));
+                conflicts
+            };
+            if conflicts {
+                return Ok(Some(other.ticket));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Whether the landing `other` would end with a conflict once `head` is pushed.
+    fn would_end(
+        ctx: &Context,
+        ticket: &TicketId,
+        repo: &Path,
+        head: &Commit,
+        other: &ProtectedLanding,
+    ) -> bool {
+        let replay = ctx
+            .git
+            .fetch_commit(&other.commit)
+            .and_then(|()| ctx.git.replay(repo, &other.commit, head));
+        // A commit that cannot be read holds nobody up: its landing may just have ended.
+        if let Err(error) = &replay {
+            eprintln!(
+                "ignite: {ticket} was not compared with the protected {}: {error}",
+                other.ticket
+            );
+        }
+        matches!(replay, Ok(Rebase::Conflict { .. }))
     }
 
     /// Waits until no protected landing conflicts with `head`, the commit in the repository at

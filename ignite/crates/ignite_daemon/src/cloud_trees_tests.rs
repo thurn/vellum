@@ -250,3 +250,64 @@ fn a_build_that_found_the_tree_in_use_leaves_the_look_to_the_next_build() {
         Some(&refs::head(&f.repo).unwrap())
     );
 }
+
+#[test]
+fn a_protected_landings_commit_goes_to_the_hub_as_a_bundle_of_what_staging_lacks() {
+    let sent = Arc::new(Mutex::new(Vec::new()));
+    let seen = sent.clone();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        use std::io::{Read as _, Write as _};
+        let (mut stream, _) = listener.accept().unwrap();
+        let mut request = Vec::new();
+        let mut buffer = [0u8; 4096];
+        loop {
+            let read = stream.read(&mut buffer).unwrap();
+            assert!(read > 0, "the request ended before its bundle");
+            request.extend_from_slice(&buffer[..read]);
+            let text = String::from_utf8_lossy(&request).to_lowercase();
+            let length = text
+                .split_once("content-length: ")
+                .and_then(|(_, rest)| rest.split_once("\r\n")?.0.parse::<usize>().ok());
+            let head = request.windows(4).position(|bytes| bytes == b"\r\n\r\n");
+            if let (Some(length), Some(head)) = (length, head)
+                && request.len() >= head + 4 + length
+            {
+                break;
+            }
+        }
+        seen.lock().unwrap().extend(request);
+        let body = r#"{"saved": "refs/ignite/protected/T.1", "bytes": 1}"#;
+        let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len());
+        stream.write_all((head + body).as_bytes()).unwrap();
+    });
+    let (f, lease, land) = container();
+    let ticket = TicketId::new("T.1").unwrap();
+    assert!(
+        land.publish_protected(&lease.path, &ticket, &lease.at)
+            .is_err()
+    );
+
+    let hub = Arc::new(crate::cloud::tests::cloud_hub(port));
+    let scratch = f.repo.with_extension("bundles");
+    let land = land.publishing(hub, "main", scratch.clone());
+    // The rebased commit is in the object database only: no branch or `HEAD` names it.
+    let tree = format!("{}^{{tree}}", lease.at);
+    let at = lease.at.as_str();
+    let args = ["commit-tree", &tree, "-p", at, "-m", "rebased"];
+    let rebased: Commit = git(&lease.path, &args).trim().parse().unwrap();
+
+    land.publish_protected(&lease.path, &ticket, &rebased)
+        .unwrap();
+
+    let request = String::from_utf8_lossy(&sent.lock().unwrap()).into_owned();
+    assert!(
+        request.starts_with("PUT /cloud/v1/protected-commit "),
+        "{request}"
+    );
+    assert!(request.contains(&format!("\n{rebased} refs/")), "{request}");
+    // The commit that `staging` holds is named as one the hub must have, and not sent.
+    assert!(request.contains(&format!("\n-{at}")), "{request}");
+    assert_eq!(fs::read_dir(&scratch).unwrap().count(), 0);
+}

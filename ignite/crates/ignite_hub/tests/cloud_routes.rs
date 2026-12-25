@@ -36,6 +36,9 @@ mod ticket_changes;
 #[path = "cloud_routes/ticket_reads.rs"]
 mod ticket_reads;
 
+#[path = "cloud_routes/protected.rs"]
+mod protected;
+
 #[path = "cloud_routes/registry.rs"]
 mod registry;
 

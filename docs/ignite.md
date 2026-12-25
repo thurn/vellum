@@ -4021,22 +4021,32 @@ session):
 - The ticket's next landing pushes its rebased commit to
   `refs/ignite/protected/<ticket>` and names it to the hub, again after each
   rebase that changes it. The ref is deleted when the landing ends. A cloud
-  container cannot push such a ref, so its landings are never protected, but
-  they do wait for a protected one.
-- One landing is protected at a time, the one that asked first. Its protection
-  ends when it ends, after 45 minutes, or 3 minutes after its machine was last
-  heard from. The next one's 45 minutes begin then.
-- Any other landing asks for the protected commit just before it takes the
-  `staging` lease for its push, and replays that commit onto its own. If they
-  conflict, it gives back the lease of any turn it has and waits for the
-  protected landing to end. It keeps its gate's results, and `ignite status`
-  names the ticket it waits for. If they do not conflict, it pushes at once. It
-  asks once more when it has the lease, because another landing may have become
-  the protected one while it queued.
+  container cannot push such a ref, so its landing sends the commit to the hub
+  as a git bundle (`PUT /cloud/v1/protected-commit`), and the hub's machine
+  pushes the ref and deletes it.
+- Four landings are protected at a time, those that asked first. The protection
+  of each ends when it ends, after 45 minutes, or 3 minutes after its machine
+  was last heard from. The next one's 45 minutes begin then.
+- Any landing asks for the protected commits just before it takes the `staging`
+  lease for its push, and replays each of them onto its own. If one conflicts,
+  it gives back the lease of any turn it has and waits for that protected
+  landing to end. A protected landing waits only for those that asked before it,
+  so no two landings wait for each other. It keeps its gate's results, and
+  `ignite status` names the ticket it waits for. If they do not conflict, it
+  pushes at once. It asks once more when it has the lease, because another
+  landing may have become the protected one while it queued.
 - Repairs of release trains and of regressions, incident and justiciar tickets,
   and every landing that an emergency allows never wait.
 - When the hub or the remote does not answer, a landing goes on as if none was
   protected. One that already waits goes on after 3 minutes without an answer.
+
+Until December 25, 2026 cloud landings were not protected, and one landing at a
+time was. In the 24 hours to 6:35 AM Pacific that day, 98 landings that took
+over an hour spent 110 hours between their attempts. The largest part, 43.5
+hours, followed a rebase conflict, and 35 of those were in cloud sessions. The
+third and later conflicts of cloud tickets alone cost 12 hours between attempts
+and 13 in them. The landings of tickets that had lost two ran for 93 hours,
+about four at any time.
 
 A protected landing gets no other advantage: it takes the lease and its turns by
 the same rules as any other. The time that landings wait for it is recorded as

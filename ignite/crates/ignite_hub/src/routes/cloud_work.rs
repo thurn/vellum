@@ -23,7 +23,7 @@ use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     BundleStored, CloudClaim, CloudClose, CloudComment, CloudProgress, CloudRelease,
 };
-use ignite_core::protocol::hub::{Landed, RecordBatch};
+use ignite_core::protocol::hub::{Landed, RecordBatch, protected_ref};
 use ignite_core::protocol::tell::{self as shared, CloudTell, CloudTold, TellStore, Told};
 use ignite_core::protocol::tickets::{
     BatchRequest, Operation, Status, Ticket, TicketDetail, TicketQuery,
@@ -33,7 +33,7 @@ use ignite_core::traits::Error as GitError;
 use ignite_store::StoreError;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::cloud_tokens::{self, Grant};
-use ignite_store::hub::{attachments, tickets};
+use ignite_store::hub::{attachments, landing_protection, tickets};
 
 use super::{BundleTarget, CloudFiles, MAX_BUNDLE_BYTES, cloud_writer, failure, redact_text};
 use crate::attachments::AttachmentFiles;
@@ -421,52 +421,101 @@ pub(super) fn bundle(
     files: &CloudFiles<'_>,
     now: Timestamp,
 ) -> Response {
+    let pushed = push_bundle(conn, grant, body, files, |target| saved_ref(target, grant));
+    let saved = match pushed {
+        Ok(saved) => saved,
+        Err(response) => return response,
+    };
+    if let Err(error) = cloud_tokens::mark_bundle_pushed(conn, &grant.hash, now) {
+        return failure(
+            500,
+            &format!("pushed the work to {saved}, but did not record it: {error}"),
+        );
+    }
+    let bytes = body.len() as u64;
+    Response::json(200, &json!(BundleStored { saved, bytes }))
+}
+
+/// `PUT /cloud/v1/protected-commit`: the commit of the ticket's landing that the hub protects from
+/// rebase conflicts (`ignite_store::hub::landing_protection`), which the hub's machine pushes to
+/// the ticket's protected ref for the other machines to read. It counts as [`bundle`]'s do.
+pub(super) fn protected_commit(
+    conn: &Connection,
+    grant: &Grant,
+    body: &[u8],
+    files: &CloudFiles<'_>,
+) -> Response {
+    match push_bundle(conn, grant, body, files, |_| protected_ref(&grant.ticket)) {
+        Ok(saved) => {
+            let bytes = body.len() as u64;
+            Response::json(200, &json!(BundleStored { saved, bytes }))
+        }
+        Err(response) => response,
+    }
+}
+
+/// Deletes the protected ref of a cloud session's `ticket`, whose landing has ended. A ref that is
+/// left is overwritten by the ticket's next protected landing, so a failure is only logged.
+pub(super) fn withdraw_protected(ticket: &TicketId, files: &CloudFiles<'_>) {
+    let Some(target) = files.target else { return };
+    let name = protected_ref(ticket);
+    if let Err(error) = ignite_git::push::delete(&target.repo, &target.remote, &name) {
+        eprintln!("ignite: {name} was not deleted from the remote: {error}");
+    }
+}
+
+/// Counts the git bundle `body` against the session's quota and pushes its one head to the ref
+/// `to` names, which is returned.
+fn push_bundle(
+    conn: &Connection,
+    grant: &Grant,
+    body: &[u8],
+    files: &CloudFiles<'_>,
+    to: impl FnOnce(&BundleTarget) -> String,
+) -> Result<String, Response> {
     let Some(target) = files.target else {
-        return failure(503, "this hub has no checkout to push bundles from");
+        return Err(failure(
+            503,
+            "this hub has no checkout to push bundles from",
+        ));
     };
     if body.is_empty() {
-        return failure(400, "the body must be a git bundle");
+        return Err(failure(400, "the body must be a git bundle"));
     }
     match cloud_tokens::add_bundle_bytes(conn, &grant.hash, body.len() as u64, MAX_BUNDLE_BYTES) {
         Ok(true) => {}
-        Ok(false) => return failure(507, "the session has sent all the saved work it may"),
-        Err(error) if error.is_busy() => return Response::busy(&error),
-        Err(error) => return failure(500, &error.to_string()),
+        Ok(false) => {
+            return Err(failure(
+                507,
+                "the session has sent all the saved work it may",
+            ));
+        }
+        Err(error) if error.is_busy() => return Err(Response::busy(&error)),
+        Err(error) => return Err(failure(500, &error.to_string())),
     }
-    if let Err(error) = std::fs::create_dir_all(files.bundles) {
-        return failure(500, &error.to_string());
-    }
+    std::fs::create_dir_all(files.bundles).map_err(|error| failure(500, &error.to_string()))?;
     let file = files.bundles.join(format!(
         "{}-{}-{}.bundle",
         grant.ticket,
         std::process::id(),
         NEXT_BUNDLE.fetch_add(1, Ordering::Relaxed)
     ));
-    if let Err(error) = std::fs::write(&file, body) {
-        return failure(500, &error.to_string());
+    std::fs::write(&file, body).map_err(|error| failure(500, &error.to_string()))?;
+    let name = to(target);
+    let push = || ignite_git::bundle::push(&target.repo, &file, &target.remote, &name);
+    let mut pushed = push();
+    // The session may have rebased onto a commit that this checkout has not fetched yet.
+    if matches!(pushed, Err(GitError::Invalid(_)))
+        && ignite_git::refs::remote_tip(&target.repo, &target.remote, &target.staging).is_ok()
+    {
+        pushed = push();
     }
-    let saved = saved_ref(target, grant);
-    let pushed = ignite_git::bundle::push(&target.repo, &file, &target.remote, &saved);
     let _ = std::fs::remove_file(&file);
     match pushed {
-        Ok(_) => {
-            if let Err(error) = cloud_tokens::mark_bundle_pushed(conn, &grant.hash, now) {
-                return failure(
-                    500,
-                    &format!("pushed the work to {saved}, but did not record it: {error}"),
-                );
-            }
-            Response::json(
-                200,
-                &json!(BundleStored {
-                    saved,
-                    bytes: body.len() as u64,
-                }),
-            )
-        }
-        Err(GitError::Invalid(message)) => failure(422, &message),
-        Err(GitError::Unreachable(message)) => failure(502, &message),
-        Err(error) => failure(500, &error.to_string()),
+        Ok(_) => Ok(name),
+        Err(GitError::Invalid(message)) => Err(failure(422, &message)),
+        Err(GitError::Unreachable(message)) => Err(failure(502, &message)),
+        Err(error) => Err(failure(500, &error.to_string())),
     }
 }
 
@@ -519,7 +568,13 @@ pub(super) fn landed(
     {
         return failure(400, "invalid cloud gate sample");
     }
-    land_for_cloud(conn, &worker(grant), landed, now, files.test_paths)
+    // The landing revokes the token, so the session cannot say afterwards that its landing ended.
+    let protected = landing_protection::asked(conn, grant.ticket.as_str()).unwrap_or(false);
+    let reply = land_for_cloud(conn, &worker(grant), landed, now, files.test_paths);
+    if protected && reply.status == 200 {
+        withdraw_protected(&grant.ticket, files);
+    }
+    reply
 }
 
 /// `POST /cloud/v1/release`: gives the token's ticket back as its worker's release, with the

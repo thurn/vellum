@@ -3995,5 +3995,10 @@
     "label": "Shortened two causes of landing rechecks exceeding the 240-second turn cap. First, `Checks::is_fast_prepass` now excludes families with `compiles_in_adapter = true` and `ignite-clippy` sets `early = true`, so `ignite-clippy` runs beside `ignite-tests` instead of blocking it serially for 45 to 92 s in the fast pre-pass. Second, `Landing::land_by_verdict` drops a `left_to_replay` check once it passes on a replay, so losing the tip does not re-run non-build checks such as `client-validation` (419 to 794 s plus 216 to 447 s for `client-headless`) on every later pass. In the 24 hours to 8:30 AM Pacific on December 25, 2026, 72 of 106 second-or-later landing passes took over 240 s (11.67 hours lost): 14 exact-tip `ignite` passes took 2.55 hours and 4 `client-validation` replay passes took 1.10 hours. Judge it by the share of second-or-later passes taking over 240 s.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Cloud landings are protected from rebase conflicts as fleet landings are (the hub pushes the commit that a container cannot), and four landings are protected at a time instead of one, in the order they asked. In the 24 hours to 6:35 AM Pacific on December 25, 2026, 98 landings that took over an hour spent 43.5 hours between their attempts after conflicts, 35 of them in cloud sessions. The third and later conflicts of cloud tickets cost 12 hours between attempts and 13 in them. Protection makes the other landing resolve the conflict, so keep it only if the landings that lose more than two attempts to conflicts fall and the landings an hour do not. The wait cause land:protected-landing (2.3 hours in the first 10) says what it costs.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

@@ -116,9 +116,10 @@ cloud_routes! {
     UploadAttachment => ("POST", "/attachments", Some(TokenScope::Work)),
     // One attachment's file, from the nearest ticket in that chain that has that name.
     Attachment => ("GET", "/attachments/{name}", Some(TokenScope::Work)),
-    // The ticket's saved work as a git bundle in the body, answered with `BundleStored`. The hub
-    // pushes it to the remote, because a container may push no ref but a branch.
+    // Git bundles in the body, answered with `BundleStored`: the ticket's saved work, and the commit
+    // of its protected landing. The hub pushes them: a container may push no ref but a branch.
     Bundle => ("PUT", "/bundle", Some(TokenScope::Work)),
+    ProtectedCommit => ("PUT", "/protected-commit", Some(TokenScope::Work)),
     // A `CloudClaim`: turns the cloud's reservation of the token's ticket into an assignment to
     // the session's machine, answered with the `TicketBrief`.
     Claim => ("POST", "/claim", Some(TokenScope::Work)),
@@ -517,7 +518,7 @@ pub struct CloudFailure {
 /// The status of a [`CloudFailure`] that is `retryable`.
 pub const RETRYABLE_STATUS: u16 = 503;
 
-/// The reply to `PUT /cloud/v1/bundle`.
+/// The reply to `PUT /cloud/v1/bundle` and `PUT /cloud/v1/protected-commit`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BundleStored {
     /// The ref the hub's machine pushed the work to.

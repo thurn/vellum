@@ -62,7 +62,7 @@ const CLAIM_TRIES: u32 = 5;
 
 /// How many times a bundle is sent while the hub answers that its database was busy before it
 /// counted or pushed anything ([`CloudFailure::retryable`]). No other failure sends it again.
-const BUNDLE_TRIES: u32 = 3;
+pub(crate) const BUNDLE_TRIES: u32 = 3;
 
 fn executable_commit() -> Option<ignite_core::ids::Commit> {
     crate::update::ExecutableStore::version_of(&std::env::current_exe().ok()?)
@@ -80,7 +80,7 @@ pub struct CloudHub {
 }
 
 /// What one request to the cloud listener came back with.
-enum Sent {
+pub(crate) enum Sent {
     /// The listener answered `status` with the body `text`.
     Answered { status: u16, text: String },
     /// No whole answer arrived: the connection failed or timed out, before or after the hub
@@ -90,7 +90,7 @@ enum Sent {
 
 impl Sent {
     /// The answer as the result of a call: the reply of a 200, or the error its status means.
-    fn decode<T: DeserializeOwned>(self, method: &str, path: &str) -> Result<T> {
+    pub(crate) fn decode<T: DeserializeOwned>(self, method: &str, path: &str) -> Result<T> {
         let (status, text) = match self {
             Sent::Answered { status, text } => (status, text),
             Sent::Lost(error) => return Err(Error::Unreachable(error)),
@@ -117,7 +117,7 @@ impl Sent {
     }
 
     /// Whether the hub said that its database was busy before it changed anything.
-    fn retryable(&self) -> bool {
+    pub(crate) fn retryable(&self) -> bool {
         match self {
             Sent::Answered { status, text } => {
                 *status == RETRYABLE_STATUS
@@ -321,7 +321,7 @@ impl CloudHub {
 
     /// Sends a request up to `tries` times while its answer is one that `again` accepts, and
     /// returns the last answer.
-    fn send_retrying(
+    pub(crate) fn send_retrying(
         &self,
         method: &str,
         path: &str,

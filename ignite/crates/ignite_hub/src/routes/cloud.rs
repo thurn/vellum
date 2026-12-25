@@ -210,6 +210,9 @@ pub fn handle(
             now,
         ),
         CloudRouteKind::Bundle => cloud_work::bundle(conn, grant, call.body, files, now),
+        CloudRouteKind::ProtectedCommit => {
+            cloud_work::protected_commit(conn, grant, call.body, files)
+        }
         CloudRouteKind::Claim => cloud_work::claim(conn, grant, call.body, now),
         CloudRouteKind::Landed => cloud_work::landed(conn, grant, call.body, files, now),
         CloudRouteKind::Release => cloud_work::release(conn, grant, call.body, files, now),
@@ -250,7 +253,10 @@ pub fn handle(
             super::comparisons::cloud(conn, &grant.ticket, call.body, now)
         }
         CloudRouteKind::LandingProtection => {
-            super::landing_protection::cloud(conn, &grant.ticket, call.body, now)
+            // The hub published the landing's commit for the session, so it also deletes the ref.
+            super::landing_protection::cloud(conn, &grant.ticket, call.body, now, || {
+                cloud_work::withdraw_protected(&grant.ticket, files);
+            })
         }
         CloudRouteKind::RestoreRegressions => {
             let Ok(proof) =

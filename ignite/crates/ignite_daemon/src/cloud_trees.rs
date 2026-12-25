@@ -19,7 +19,7 @@
 //! compile every commit between the lease's pack and the new base.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ignite_core::ids::{Commit, Handle, SessionId, TicketId, TreeId};
@@ -28,6 +28,7 @@ use ignite_core::traits::{Error, Result};
 
 use crate::claim::{Lease, Saved, TreeDesk};
 use crate::cloud_hub::{BundleFailure, CloudHub};
+use crate::cloud_protected::{Publisher, unpublished};
 use crate::land::env::{GateTree, LandTrees, MachineTrees, TicketTree};
 use crate::trees::{self, TreeLease, Trees};
 
@@ -330,6 +331,8 @@ pub struct CloudLandTrees {
     pub inner: MachineTrees,
     /// The checkout while it is lent as a landing tree.
     pub lent: std::sync::Mutex<Option<Lent>>,
+    /// Publishes the commit of a protected landing. Without it, no landing here is protected.
+    pub publisher: Option<Publisher>,
 }
 
 /// The checkout lent as a landing tree, and the branch to put it back on.
@@ -347,6 +350,19 @@ impl CloudLandTrees {
         Self {
             inner,
             lent: std::sync::Mutex::new(None),
+            publisher: None,
+        }
+    }
+
+    /// The same trees, whose landings are protected through `hub`. `scratch` holds each bundle
+    /// while it is sent.
+    #[must_use]
+    pub fn publishing(self, hub: Arc<CloudHub>, staging: &str, scratch: PathBuf) -> Self {
+        let remote = &self.inner.trees.config().remote;
+        let base = ignite_core::refname::tracking_ref(remote, staging);
+        Self {
+            publisher: Some(Publisher { hub, base, scratch }),
+            ..self
         }
     }
 
@@ -686,14 +702,12 @@ impl LandTrees for CloudLandTrees {
         Ok(())
     }
 
-    /// The remote lets a container push no ref of Ignite's own, so no other machine could read
-    /// the commit.
-    fn publish_protected(&self, _: &Path, _: &TicketId, _: &Commit) -> Result<()> {
-        Err(Error::Invalid(
-            "a cloud session cannot publish a protected commit".to_owned(),
-        ))
+    fn publish_protected(&self, path: &Path, ticket: &TicketId, commit: &Commit) -> Result<()> {
+        let publisher = self.publisher.as_ref().ok_or_else(unpublished)?;
+        publisher.publish(path, ticket, commit)
     }
 
+    /// The hub deletes the ref when it hears that the landing ended.
     fn withdraw_protected(&self, _ticket: &TicketId) -> Result<()> {
         Ok(())
     }
