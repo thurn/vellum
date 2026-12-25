@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   form of mana ability from being left out of the options. Guard:
   `a_treasure_creature_can_still_be_sacrificed_at_priority` in
   `engine/crates/vellum_rules_tests/tests/all/own_color_mana.rs`.
+
 - **A protected player was not asked whether to draw instead.** A player with
   protection from a creature that Sokrates, Athenian Teacher had given its
   ability was never asked which prevention applied to its damage (see CR 616.1):
@@ -37,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   effect to have an object to show. Guard:
   `a_protected_player_chooses_between_protection_and_drawing` in
   `engine/crates/vellum_rules_tests/tests/all/granted_prevention.rs`.
+
 - **A creature that returned itself had no toughness afterwards.** Riders of the
   Mark returned itself to hand and created no Soldier tokens. A departed
   source's last-known information was kept only while its ability was waiting or
@@ -64,6 +66,15 @@ was not found and fixed in the same session. Newest first.
   include carried objects. No type stops a new amount from reading a row that
   nothing keeps. Guard: the carried-bound scenarios in
   `engine/crates/vellum_cards/src/library/checks_and_targeting.rs`.
+- **A new Ring-bearer was not legendary until the spell that chose it had
+  finished.** Unless a card in the game triggered on the Ring tempting, the
+  layers were not recomputed after the choice, so a later instruction of the
+  same spell read the creature's old supertypes, and a debug build stopped on
+  the stale read. `tempt` in `engine/crates/vellum_rules/src/actions/ring.rs`
+  now always recomputes. Guard: the debug assertion on a stale layer read, which
+  Ringsight's scenario in
+  `engine/crates/vellum_cards/src/library/shared_qualities.rs` reaches. No type
+  stops a new mutator from leaving the layers stale.
 
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren

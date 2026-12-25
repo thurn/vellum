@@ -3951,5 +3951,11 @@
     "card": "Reckless Handling",
     "scenario": "generated 10: cast with matching cards in library from hand",
     "gap": "The card searches for an artifact card and then discards a card at random. Vellum and Forge use independent random number generators, so Vellum discarded the artifact card (dealing 2 damage to PlayerB, life 18) while Forge discarded a non-artifact card (PlayerB life 20)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Trailblazer's Boots",
+    "scenario": "generated 10: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage pays the equip cost with other sources than the scenario's script taps, so Dryad Arbor ends untapped there."
   }
 ]

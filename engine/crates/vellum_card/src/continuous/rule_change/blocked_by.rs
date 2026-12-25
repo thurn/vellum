@@ -32,12 +32,24 @@ pub enum BlockedBy {
     /// "Creatures with power less than this creature's power can't block it", compared as
     /// blockers are declared: Formation Breaker.
     LesserPower,
+    /// "Can't be blocked as long as defending player controls a [filter]", landwalk of a
+    /// quality no keyword names: Trailblazer's Boots' "nonbasic landwalk" ([CR 702.14c]): "A
+    /// creature with landwalk can’t be blocked as long as the defending player controls at
+    /// least one land with the specified land type (as in “islandwalk”), with the specified
+    /// type or supertype (as in “artifact landwalk”), without the specified type or supertype
+    /// (as in “nonbasic landwalk”), or with both the specified type or supertype and the
+    /// specified subtype (as in “snow swampwalk”)." The filter is read of the defending
+    /// player's permanents.
+    ///
+    /// [CR 702.14c]: https://yawgatog.com/resources/magic-rules/#R70214c
+    DefendingPlayerControls(&'static Filter),
 }
 
 impl BlockedBy {
     /// Whether this restriction is about each blocker on its own rather than about how many
     /// block: [`BlockedBy::Matching`], [`BlockedBy::OnlyMatching`],
-    /// [`BlockedBy::GreaterPower`] and [`BlockedBy::LesserPower`].
+    /// [`BlockedBy::GreaterPower`], [`BlockedBy::LesserPower`] and
+    /// [`BlockedBy::DefendingPlayerControls`].
     pub const fn is_per_blocker(self) -> bool {
         matches!(
             self,
@@ -45,13 +57,17 @@ impl BlockedBy {
                 | BlockedBy::OnlyMatching(_)
                 | BlockedBy::GreaterPower
                 | BlockedBy::LesserPower
+                | BlockedBy::DefendingPlayerControls(_)
         )
     }
 
-    /// The filter a blocker is tested against, if this restriction has one.
+    /// The filter this restriction has, if any: of a blocker, or of the defending player's
+    /// permanents.
     pub const fn filter(self) -> Option<&'static Filter> {
         match self {
-            BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => Some(filter),
+            BlockedBy::Matching(filter)
+            | BlockedBy::OnlyMatching(filter)
+            | BlockedBy::DefendingPlayerControls(filter) => Some(filter),
             BlockedBy::AtLeast(_)
             | BlockedBy::AtMost(_)
             | BlockedBy::GreaterPower

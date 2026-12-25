@@ -74,7 +74,10 @@ impl Filter {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -172,7 +175,10 @@ impl Filter {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -273,7 +279,10 @@ impl Filter {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -307,6 +316,7 @@ impl Filter {
 
     /// Whether this is or has a [`Filter::Chosen`] of a player or a word, which are no
     /// characteristics (`check`'s `Malformed::ChosenValues`).
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn chooses_no_characteristic(&self) -> bool {
         match self {
             Filter::Chosen(kind) => matches!(
@@ -377,7 +387,10 @@ impl Filter {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

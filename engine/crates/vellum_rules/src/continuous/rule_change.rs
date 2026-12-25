@@ -341,7 +341,10 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

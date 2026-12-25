@@ -57,7 +57,10 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -164,7 +167,10 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

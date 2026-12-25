@@ -128,6 +128,10 @@ fn blocked_by_words(by: BlockedBy) -> String {
         BlockedBy::OnlyMatching(_) => {
             "with creatures that only some creatures can block".to_owned()
         }
+        BlockedBy::DefendingPlayerControls(_) => {
+            "with creatures that can't be blocked while defending players control something"
+                .to_owned()
+        }
     }
 }
 
@@ -347,7 +351,10 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Not(_)

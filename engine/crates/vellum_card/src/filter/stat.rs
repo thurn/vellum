@@ -116,6 +116,7 @@ impl Filter {
     /// would pass X, and so does a [`Filter::SharesColorWithThis`], whose reader passes the
     /// spell's colors.
     /// [`Filter::SharesCreatureTypeWithThis`] counts as one too, since its reader passes the source's slot where it would pass X.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn stat_values(&self) -> usize {
         match self {
             Filter::Stat {
@@ -189,7 +190,10 @@ impl Filter {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -402,7 +406,10 @@ impl Filter {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

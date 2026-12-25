@@ -209,7 +209,10 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -347,7 +350,10 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Saddled

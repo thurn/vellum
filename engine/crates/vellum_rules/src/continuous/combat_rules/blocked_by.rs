@@ -51,6 +51,9 @@ fn refused_in_force<L: Layout>(
         BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),
         BlockedBy::LesserPower => s.power(t, blocker) < s.power(t, attacker),
         BlockedBy::AtLeast(_) | BlockedBy::AtMost(_) => false,
+        BlockedBy::DefendingPlayerControls(filter) => {
+            defender_controls(s, t, attacker, filter, (you, words))
+        }
     })
 }
 
@@ -64,6 +67,23 @@ fn greater_power_cant_block<L: Layout>(
     blocker: L::Slot,
 ) -> bool {
     s.power(t, blocker) > s.power(t, attacker)
+}
+
+/// Whether the player `attacker` attacks, or whose planeswalker or battle it attacks, controls a
+/// permanent `filter` accepts ([`BlockedBy::DefendingPlayerControls`], see CR 702.14c). With no
+/// defending player there is nothing to block it.
+fn defender_controls<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    filter: &vellum_card::Filter,
+    (you, words): (Seat, &Words),
+) -> bool {
+    s.defending_player(attacker).is_some_and(|defender| {
+        s.battlefield()
+            .iter()
+            .any(|&p| s.controller(p) == defender && filter.matches(s, t, p, you, words))
+    })
 }
 
 /// The fewest and the most creatures that may block `attacker` under its restrictions, menace
@@ -97,7 +117,8 @@ fn bounds_in_force<L: Layout>(
             BlockedBy::Matching(_)
             | BlockedBy::OnlyMatching(_)
             | BlockedBy::GreaterPower
-            | BlockedBy::LesserPower => {}
+            | BlockedBy::LesserPower
+            | BlockedBy::DefendingPlayerControls(_) => {}
         }
         false
     });

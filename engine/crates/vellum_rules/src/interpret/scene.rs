@@ -21,7 +21,7 @@ pub(crate) use registers::Registers;
 mod sacrificed;
 pub(crate) use sacrificed::Sacrificed;
 
-use vellum_card::{CastingKind, Objects, Players, SpecIx, Words};
+use vellum_card::{CastingKind, Colors, Objects, Players, SpecIx, Words};
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::{LinkKind, ObjectMarks};
 use vellum_kernel::reference::Current;
@@ -61,6 +61,7 @@ pub(crate) struct Known<L: Layout> {
     pub(crate) name_set: Option<&'static str>,
     pub(crate) power: L::Pt,
     pub(crate) toughness: L::Pt,
+    pub(crate) colors: Colors,
     pub(crate) mana_value: u32,
     /// The mana spent to cast it, as last known (see CR 608.2h).
     pub(crate) mana_spent: u32,
@@ -606,6 +607,7 @@ impl<L: Layout> Scene<'_, L> {
             name_set: self.s.name_set(self.t, slot),
             power: self.s.power(self.t, slot),
             toughness: self.s.toughness(self.t, slot),
+            colors: self.s.colors(self.t, slot),
             mana_value: u32::try_from(self.s.mana_value(self.t, slot)).unwrap_or(u32::MAX),
             mana_spent: self.kept_mana_spent(slot),
             counters: self.s.counters(slot).held(),

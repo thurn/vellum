@@ -45,9 +45,6 @@ impl<L: Layout> crate::interpret::Scene<'_, L> {
             colors.union(self.s.colors(self.t, slot))
         });
         self.moved(objects)
-            .filter_map(|known| known.copiable)
-            .fold(here, |colors, copiable| {
-                colors.union(copiable.colors(self.t))
-            })
+            .fold(here, |colors, known| colors.union(known.colors))
     }
 }

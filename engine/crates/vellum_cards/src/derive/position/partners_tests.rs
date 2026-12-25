@@ -135,7 +135,10 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Commander => (false, true),
         Filter::Stat { .. }
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::AttachedTo(_)

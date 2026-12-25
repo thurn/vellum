@@ -189,6 +189,7 @@ pub mod seasons;
 pub mod second_halves;
 mod secrets_and_piles;
 pub mod shared;
+pub mod shared_qualities;
 pub mod shields;
 pub mod silent_entries;
 pub mod small_triggers;
@@ -432,6 +433,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     rulings::BY_CARD,
     sacrificed_modified::BY_CARD,
     shared::BY_CARD,
+    shared_qualities::BY_CARD,
     speed::BY_CARD,
     spell_control::BY_CARD,
     exempted::BY_CARD,

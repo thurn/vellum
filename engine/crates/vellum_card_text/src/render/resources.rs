@@ -22,7 +22,7 @@ use crate::mana::{ManaColor, Term};
 /// Whether the filter asks for the greatest of its controller's permanents.
 fn names_greatest(filter: Filter) -> bool {
     match filter {
-        Filter::GreatestOfController(..) => true,
+        Filter::GreatestOfController(..) | Filter::LeastOfController(..) => true,
         Filter::All(parts) => parts.iter().any(|&part| names_greatest(part)),
         _ => false,
     }

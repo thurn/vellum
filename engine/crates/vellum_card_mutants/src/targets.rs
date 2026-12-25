@@ -542,6 +542,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::Unpaired
         | Filter::OwnedByController
         | Filter::HasActivatedAbility
@@ -837,7 +838,10 @@ fn not_parts(
                 | Filter::CrewedOrSaddledThisThisTurn
                 | Filter::DealtDamageByThisThisTurn
                 | Filter::GreatestOfController(..)
+                | Filter::LeastOfController(..)
                 | Filter::SharesNameWithAnother(_)
+                | Filter::SharesCreatureTypeWith(_)
+                | Filter::SharesColorWith(_)
                 | Filter::Unpaired
                 | Filter::Commander
                 | Filter::WithCounter(None)

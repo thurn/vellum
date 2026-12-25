@@ -10,6 +10,7 @@ impl Filter {
     /// asked of a creature that may have left ([`crate::Governed::StationsWith`]) reads no other.
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn reads_last_known_row(&self) -> bool {
         match self {
             Filter::Any
@@ -65,7 +66,10 @@ impl Filter {
             | Filter::Transformed
             | Filter::Nameless
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::SharesNameWithAnother(_)
+            | Filter::SharesCreatureTypeWith(_)
+            | Filter::SharesColorWith(_)
             | Filter::HasWarp
             | Filter::InZone(_)
             | Filter::Keywords(_)

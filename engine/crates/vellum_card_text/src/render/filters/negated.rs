@@ -113,6 +113,24 @@ impl Ctx {
             Filter::Keywords(set) if keywords(set).len() == 1 => {
                 noun.before_opponents(format!("without {}", keywords(set)[0]));
             }
+            Filter::SharesCreatureTypeWith(other) => {
+                let other = self
+                    .noun(*other, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                noun.numbered_suffix(
+                    format!("that doesn't share a creature type with {other}"),
+                    format!("that don't share a creature type with {other}"),
+                );
+            }
+            Filter::SharesColorWith(other) => {
+                let other = self
+                    .noun(*other, Kind::Permanent)
+                    .indefinite(Kind::Permanent);
+                noun.numbered_suffix(
+                    format!("that doesn't share a color with {other}"),
+                    format!("that don't share a color with {other}"),
+                );
+            }
             Filter::SharesNameWithAnother(other) => noun.suffix(format!(
                 "that doesn't have the same name as {}",
                 self.another_named(*other)
@@ -161,6 +179,7 @@ impl Ctx {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::AttachedTo(_)
             | Filter::InCombatWith(..)
             | Filter::ProtectedBy(_)

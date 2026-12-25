@@ -50,6 +50,7 @@ impl Filter {
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
+            | Filter::LeastOfController(..)
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Transformed
@@ -108,6 +109,8 @@ impl Filter {
             },
             Filter::Not(filter)
             | Filter::SharesNameWithAnother(filter)
+            | Filter::SharesCreatureTypeWith(filter)
+            | Filter::SharesColorWith(filter)
             | Filter::EquippedWith(filter)
             | Filter::DealtDamageByMatchingThisTurn(filter)
             | Filter::BlockedOrBlockedByMatchingThisTurn(filter) => filter.walk(visit),

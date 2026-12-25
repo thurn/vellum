@@ -3,11 +3,19 @@
 
 use super::Ctx;
 use super::abilities::sentences;
+use super::filters::Kind;
 use super::words::{number, plural};
 use crate::ability::Ability;
+use crate::characteristics::{Supertypes, Types};
 use crate::continuous::{BlockedBy, Governed};
 use crate::effect::Objects;
 use crate::filter::Filter;
+
+/// The lands of "nonbasic landwalk" (see CR 702.14c).
+const NONBASIC_LAND: Filter = Filter::All(&[
+    Filter::Types(Types::LAND),
+    Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
+]);
 
 impl Ctx {
     /// "[Attackers] can't be blocked by Walls.", "... except by creatures with flying.", "...
@@ -41,6 +49,19 @@ impl Ctx {
                 "creatures with power less than {attackers}'s power can't block it{when}"
             );
         }
+        // "Equipped creature has nonbasic landwalk." Said of another quality, or for a turn,
+        // the restriction is spelled out.
+        if let BlockedBy::DefendingPlayerControls(filter) = by {
+            if *filter == NONBASIC_LAND && when.is_empty() {
+                return format!("{attackers} has nonbasic landwalk");
+            }
+            let controlled = self
+                .noun(*filter, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            return format!(
+                "{attackers} can't be blocked{when} as long as defending player controls {controlled}"
+            );
+        }
         let blockers = match by {
             // "Walls": a creature type alone is its plural.
             BlockedBy::Matching(Filter::SubtypeWord(word)) => {
@@ -59,6 +80,7 @@ impl Ctx {
             BlockedBy::AtMost(n) => format!("by more than {} creatures", number(n)),
             BlockedBy::GreaterPower => "by creatures with greater power".to_owned(),
             BlockedBy::LesserPower => "by creatures with less power".to_owned(),
+            BlockedBy::DefendingPlayerControls(_) => unreachable!("said above"),
         };
         // "... can't be blocked by creatures with power 2 or less this turn.", but "...
         // can't be blocked this turn except by creatures with flying."

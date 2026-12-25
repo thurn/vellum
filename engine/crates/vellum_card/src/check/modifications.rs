@@ -50,7 +50,9 @@ impl Scope<'_> {
     const fn blocked_by(self, by: BlockedBy) -> Checked {
         match by {
             BlockedBy::AtLeast(0 | 1) | BlockedBy::AtMost(0) => Err(Malformed::BlockedBy),
-            BlockedBy::Matching(filter) | BlockedBy::OnlyMatching(filter) => self.filter(filter),
+            BlockedBy::Matching(filter)
+            | BlockedBy::OnlyMatching(filter)
+            | BlockedBy::DefendingPlayerControls(filter) => self.filter(filter),
             BlockedBy::AtLeast(_)
             | BlockedBy::AtMost(_)
             | BlockedBy::GreaterPower

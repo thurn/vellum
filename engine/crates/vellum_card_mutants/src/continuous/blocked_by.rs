@@ -52,5 +52,18 @@ pub(super) fn blocked_by_neighbours(attackers: Objects, by: BlockedBy) -> Neighb
                 Governed::BeBlocked(attackers),
             ),
         ],
+        // The landwalk of another quality, or evasive against every creature.
+        BlockedBy::DefendingPlayerControls(filter) => {
+            let mut out = vec![(
+                "can't be blocked".to_owned(),
+                Governed::BeBlocked(attackers),
+            )];
+            out.extend(
+                targets::filters_in(*filter, targets::Scope::Battlefield)
+                    .into_iter()
+                    .map(|(name, f)| with(name, BlockedBy::DefendingPlayerControls(leak(f)))),
+            );
+            out
+        }
     }
 }

@@ -94,7 +94,10 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::AttachedTo(_)
         | Filter::InCombatWith(..)
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 115.9b, CR 115.9c, CR 700.6, CR 700.9
 
+use core::cmp::Ordering;
 use vellum_card::{
     CastingOption, Face, Objects, Players, Recipients, Stat, StatValue, Subtype, Words, Zone,
 };
@@ -106,8 +107,17 @@ pub(super) fn combined<L: Layout>(
         // battlefield is never paired.
         Filter::Unpaired => s.paired_with(slot).is_none(),
         Filter::GreatestOfController(stat, types) => {
-            greatest_of_controller(s, t, slot, stat, types)
+            extreme_of_controller(s, t, slot, (stat, types), Ordering::Greater)
         }
+        Filter::LeastOfController(stat, types) => {
+            extreme_of_controller(s, t, slot, (stat, types), Ordering::Less)
+        }
+        Filter::SharesCreatureTypeWith(other) => compared(s, t, other, (you, words, wide), |p| {
+            share_creature_type(s, t, slot, p)
+        }),
+        Filter::SharesColorWith(other) => compared(s, t, other, (you, words, wide), |p| {
+            s.colors(t, slot).0 & s.colors(t, p).0 != 0
+        }),
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
         // See CR 310.9e: "the player who protects a battle ... means the player who is that
         // battle's protector." The memo ends with its permanent.
@@ -305,7 +315,8 @@ fn linked_to_source<L: Layout>(s: &State<L>, slot: L::Slot, kind: LinkKind, x: u
 }
 
 /// Whether the permanent in `slot` is one of `types` whose `stat` no other permanent of those
-/// types its controller controls exceeds ([`Filter::GreatestOfController`]), by the layer
+/// types its controller controls is `beyond`: greater, for
+/// [`Filter::GreatestOfController`], or less, for [`Filter::LeastOfController`], by the layer
 /// results as they stand. A "dies" trigger asks before the creature moves (see [CR 603.10a]), so
 /// it is still among the creatures it is compared with, as are those that die with it. Out of
 /// line: only a game with such a card comes here.
@@ -313,12 +324,12 @@ fn linked_to_source<L: Layout>(s: &State<L>, slot: L::Slot, kind: LinkKind, x: u
 /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
 #[cold]
 #[inline(never)]
-fn greatest_of_controller<L: Layout>(
+fn extreme_of_controller<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    stat: Stat,
-    types: vellum_card::Types,
+    (stat, types): (Stat, vellum_card::Types),
+    beyond: Ordering,
 ) -> bool {
     let compared =
         |slot: L::Slot| s.object(slot).on_battlefield() && s.derived(slot).types.intersects(types);
@@ -329,8 +340,25 @@ fn greatest_of_controller<L: Layout>(
     s.battlefield().iter().all(|&other| {
         !compared(other)
             || s.controller(other) != controller
-            || s.filter_stat(t, other, stat) <= value
+            || s.filter_stat(t, other, stat).cmp(&value) != beyond
     })
+}
+
+/// Whether some permanent that `other` accepts, for the player, words and X the whole filter is
+/// read with, `shares` what [`Filter::SharesCreatureTypeWith`] or [`Filter::SharesColorWith`]
+/// compares. Out of line: only a game with such a card comes here.
+#[cold]
+#[inline(never)]
+fn compared<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    other: &Filter,
+    (you, words, wide): (Seat, &Words, u64),
+    shares: impl Fn(L::Slot) -> bool,
+) -> bool {
+    s.battlefield()
+        .iter()
+        .any(|&p| other.matches_wide(s, t, p, you, words, wide) && shares(p))
 }
 
 /// Whether the object in `slot` shares a creature type with the filter's source, whose slot
@@ -352,7 +380,13 @@ fn shares_creature_type<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, x
     else {
         return false;
     };
-    let (mine, theirs) = (creature_types(s, t, slot), creature_types(s, t, source));
+    share_creature_type(s, t, slot, source)
+}
+
+/// Whether the objects in two slots have a creature type in common (see CR 205.3m), each with
+/// the creature types of the zone it is in.
+fn share_creature_type<L: Layout>(s: &State<L>, t: &GameTable, one: L::Slot, two: L::Slot) -> bool {
+    let (mine, theirs) = (creature_types(s, t, one), creature_types(s, t, two));
     (mine.every_creature_type() && theirs.every_creature_type())
         || t.subtypes()
             .creature_types()
@@ -567,7 +601,10 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
+        | Filter::LeastOfController(..)
         | Filter::SharesNameWithAnother(_)
+        | Filter::SharesCreatureTypeWith(_)
+        | Filter::SharesColorWith(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
