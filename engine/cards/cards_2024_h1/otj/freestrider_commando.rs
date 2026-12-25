@@ -25,3 +25,27 @@ pub static CARD: CardDef = Printed::FreestriderCommando
         Ability::plot(mana("{3}{G}")),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const COMMANDO: &str = Card::FreestriderCommando;
+    const CLONE: &str = Card::Clone;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "A Clone cast with mana enters as Freestrider Commando without counters",
+    )
+    .interaction(&[CLONE])
+    .hand(P0, &[CLONE])
+    .battlefield(P0, &[Card::Island; 4])
+    .battlefield(P1, &[COMMANDO])
+    .actions(&[
+        ME.casts(CLONE),
+        Resolve,
+        ME.picks_up_to(COMMANDO),
+        ME.controls(COMMANDO, 1),
+        ME.counters(COMMANDO, CounterKind::PlusOne, 0),
+        ME.pt(COMMANDO, 3, 3),
+    ])];
+}
