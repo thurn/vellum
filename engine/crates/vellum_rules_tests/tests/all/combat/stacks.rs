@@ -25,6 +25,8 @@ use crate::facade::{
 
 mod sources;
 
+mod dealt;
+
 static LAND: CardDef = CardDef {
     name: "Plains",
     shape: Shape::Single,
@@ -42,6 +44,8 @@ static LAND: CardDef = CardDef {
         &BLOCKER_3_3,
         &BIG_BLOCKER_4_4,
         &LIFELINK_TRIGGER_TOKEN,
+        &dealt::FRAIL,
+        &dealt::STURDY,
     ],
 };
 

@@ -32,6 +32,7 @@ impl RuleKind {
                 | RuleKind::SkipStep
                 | RuleKind::SpendAsAnyColor
                 | RuleKind::SpendAnyTypeToCast
+                | RuleKind::SpendAsAnyColorToCast
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
                 | RuleKind::BlockCost

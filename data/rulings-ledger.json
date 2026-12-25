@@ -3464,6 +3464,16 @@
       ]
     }
   ],
+  "Case File Auditor": [
+    {
+      "published_at": "2024-02-02",
+      "hash": "80dae8be91af",
+      "scenario": [
+        "Solving a Case triggers the ability of a permanent its controller has",
+        "Two Cases solved in one end step trigger it twice"
+      ]
+    }
+  ],
   "Case of the Crimson Pulse": [
     {
       "published_at": "2024-02-02",
@@ -8683,6 +8693,46 @@
       "scenario": [
         "A creature with morph cast with Illusionary Mask turns up for its morph cost"
       ]
+    }
+  ],
+  "Innocent Bystander": [
+    {
+      "published_at": "2024-02-02",
+      "hash": "70fb33cf79bb",
+      "untestable": "The ruling is about abilities that investigate and have targets. This card's ability has none."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "03c9201f72cc",
+      "waiting": [
+        "Alquist Proft, Master Sleuth"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "5358ac41cda1",
+      "scenario": [
+        "Damage that adds up to three at different times is not enough",
+        "The combat damage of two blockers counts together"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "ee1d6b1f1dea",
+      "untestable": "The ruling is about abilities that trigger on sacrificing a Clue. This card has no such ability."
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "868eb2660720",
+      "waiting": [
+        "Alquist Proft, Master Sleuth",
+        "Wrench"
+      ]
+    },
+    {
+      "published_at": "2024-02-02",
+      "hash": "60d5e73d29dc",
+      "untestable": "The ruling says which card type the subtype Clue belongs to. Nothing in a game happens differently because of it."
     }
   ],
   "Inti, Seneschal of the Sun": [

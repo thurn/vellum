@@ -43,6 +43,7 @@ was not found and fixed in the same session. Newest first.
   `a_stack_of_powerstone_tokens_makes_one_mana_for_each_token` test in
   `engine/crates/vellum_cards/tests/million_tokens.rs`, and the reference check
   that random games run.
+
 - **A mana ability could exile the card being cast from the graveyard.** With a
   source that says "{T}, Exile a card from your graveyard: Add one mana", or one
   that forages, a flashback spell was offered as though that source could exile
@@ -240,6 +241,13 @@ was not found and fixed in the same session. Newest first.
   (`casting::targets::costs`). Guard: `target_life.rs` in
   `engine/crates/vellum_rules_tests/tests/all/`. No type can say that a later
   question will have an answer.
+- A stack of identical tokens that blocked triggered "whenever this creature is
+  dealt damage" for the tokens that survived undamaged, with the damage dealt to
+  all of them as the amount. Combat damage splits the damaged tokens from their
+  stack (`mark_stacked_blocker_damage`), but the step's totals still named the
+  stack they came from. The totals now name the damaged tokens, and each is
+  offered its own share (`each_token` in `stack/trigger/damage.rs`). Guard: the
+  test `each_token_of_a_stack_counts_only_the_damage_dealt_to_it`.
 
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from

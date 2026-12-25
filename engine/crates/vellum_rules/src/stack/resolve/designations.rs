@@ -31,7 +31,8 @@ pub(super) fn before_instructions<L: Layout>(
     if let Some(ability) = ability {
         let designation = ability.designation();
         if matches!(designation, Designation::LevelUp(_) | Designation::ToSolve) {
-            crate::objects::designation::resolve(s, t, sink, entry.source(), designation)?;
+            let (source, controller) = (entry.source(), entry.controller());
+            crate::objects::designation::resolve(s, t, sink, source, controller, designation)?;
         }
     }
     Ok(())

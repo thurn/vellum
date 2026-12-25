@@ -137,7 +137,11 @@ impl Ctx {
                 // the trigger has just named the creature.
                 let subject = if from == Objects::TriggeredOn
                     && self.trigger.is_some_and(|trigger| {
-                        matches!(trigger.event, crate::TriggerEvent::IsDealtDamage { .. })
+                        matches!(
+                            trigger.event,
+                            crate::TriggerEvent::IsDealtDamage { .. }
+                                | crate::TriggerEvent::IsDealtDamageAtLeast(_)
+                        )
                     }) {
                     "it".to_owned()
                 } else {

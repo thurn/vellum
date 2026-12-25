@@ -374,7 +374,7 @@ fn puts_face_down(instruction: &Effect) -> bool {
     ) || instruction.turns_face_down(|_| true)
 }
 
-/// What a permission to cast or play cards from exile needs, and one to spend mana of any type.
+/// What a permission to cast or play cards from exile needs, and one to spend mana of any type or color.
 pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
     Capabilities::when(
         matches!(
@@ -385,7 +385,9 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
     ) | Capabilities::when(
         matches!(
             rule.what,
-            Governed::SpendAnyTypeToCast(_) | Governed::PlayFromExile { any_mana: true, .. }
+            Governed::SpendAnyTypeToCast(_)
+                | Governed::SpendAsAnyColorToCast(_)
+                | Governed::PlayFromExile { any_mana: true, .. }
         ),
         Capability::AnyTypeMana,
     )

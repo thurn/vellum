@@ -168,6 +168,9 @@ pub enum Malformed {
     /// An expend trigger ([`crate::TriggerEvent::Expends`]) whose threshold is 0: expend N
     /// requires N of 1 or more.
     Expends,
+    /// A trigger on being dealt N or more damage ([`crate::TriggerEvent::IsDealtDamageAtLeast`])
+    /// whose N is 0: a source that would deal 0 damage deals none (see CR 120.8).
+    DealtAtLeast,
     /// [`crate::TriggerEvent::AttacksWith`] names its creature by a filter only to say "attacks
     /// alone" (exalted's "a creature you control attacks alone"): no printed card counts other
     /// attackers beside a creature it names by filter.

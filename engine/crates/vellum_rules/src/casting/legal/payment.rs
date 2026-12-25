@@ -2,9 +2,10 @@
 //!
 //! Implements: none. Checks whether a spell's total cost can be paid.
 
+use super::super::any_mana::{self, Spends};
 use super::super::costs::{self, From};
 use super::super::targets::{Itself, costs as target_costs};
-use super::super::{color_for_life, exiled, graveyard, owed, payment_keywords, start, target_life};
+use super::super::{color_for_life, graveyard, owed, payment_keywords, start, target_life};
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
@@ -145,8 +146,8 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
             .is_some())
 }
 
-/// Whether `cost`, which its own symbols keep the player from paying, can be paid with mana of
-/// any type under the permission to cast the card in `slot`.
+/// Whether `cost`, which its own symbols keep the player from paying, can be paid with the other
+/// mana that may be spent to cast the card in `slot` ([`permitted_cost`]).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -177,8 +178,8 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
             ))
 }
 
-/// `cost`, with its symbols paid by mana of any type where the permission `player` would cast
-/// the card in `slot` under says so (see CR 609.4b). A cast during a resolution uses that
+/// `cost`, with its symbols paid by other mana where the permission `player` would cast the card
+/// in `slot` under, or a rule change about such spells, says so (see CR 609.4b). A cast during a resolution uses that
 /// effect's terms instead.
 #[inline]
 pub(in crate::casting) fn permitted_cost<L: Layout>(
@@ -194,8 +195,12 @@ pub(in crate::casting) fn permitted_cost<L: Layout>(
         return cost;
     }
     if let From::Resolution { any_mana, .. } = from {
-        let any = any_mana || exiled::begins_any_type(s, t, player, slot, face, false);
-        return paid_so::<L>(any, cost);
+        let spends = if any_mana {
+            SpendAs::AnyType
+        } else {
+            SpendAs::Itself
+        };
+        return paid_so::<L>(s, t, player, slot, face, spends, cost);
     }
     under_permission(s, t, player, slot, face, cost)
 }
@@ -212,24 +217,24 @@ fn under_permission<L: Layout>(
 ) -> PaymentCost<L> {
     let spends =
         start::permission(s, t, player, slot, face).map_or(SpendAs::Itself, |p| p.terms.spends);
-    if spends == SpendAs::AnyType || exiled::begins_any_type(s, t, player, slot, face, false) {
-        return paid_so::<L>(true, cost);
-    }
-    // As for mana of any type, a cost whose Phyrexian symbols are not yet chosen keeps them.
-    if spends == SpendAs::ColorlessAsAnyColor && cost.phyrexian() == 0 {
-        return cost.paid_with_colorless();
-    }
-    cost
+    paid_so::<L>(s, t, player, slot, face, spends, cost)
 }
 
-/// `cost`, paid by mana of any type where `any` says so.
-fn paid_so<L: Layout>(any: bool, cost: PaymentCost<L>) -> PaymentCost<L> {
+/// `cost`, paid by the mana that the permission or a rule change lets be spent on such spells,
+/// whichever allows more.
+fn paid_so<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    permitted: SpendAs,
+    cost: PaymentCost<L>,
+) -> PaymentCost<L> {
+    let spends =
+        Spends::permitted(permitted).max(Spends::beginning(s, t, player, slot, face, false));
     // A cost too large for the layout as generic mana is too large to pay in it.
-    if any {
-        costs::any_type::<L>(cost).unwrap_or(cost)
-    } else {
-        cost
-    }
+    spends.on_payment::<L>(cost).unwrap_or(cost)
 }
 
 /// Checks a cost when a spell forbids mana payments. Delve and Phyrexian life can
@@ -462,7 +467,7 @@ pub(super) fn least_cast_symbols<L: Layout, const TARGETS: bool>(
         if no_mana {
             return delve::pays_without_mana(s, t, now.player, slot, face, costs, cost);
         }
-        let cost = exiled::left_as_paid(s, t, now.player, slot, face, cost);
+        let cost = any_mana::left_as_paid(s, t, now.player, slot, face, cost);
         let cost = permitted_cost(s, t, now.player, slot, face_index, From::Priority, cost);
         now.funds(s, t).is_some_and(|funds| {
             funds.pays(s, t, cost, Bitboard::EMPTY)

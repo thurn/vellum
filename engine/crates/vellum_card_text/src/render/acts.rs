@@ -141,6 +141,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "manifest dread"
         });
     }
+    if acts.has(Act::SolvesCase) {
+        verbs.push(if third {
+            "solves a Case"
+        } else {
+            "solve a Case"
+        });
+    }
     // In the order Avatar Aang names them.
     for (act, you, they) in [
         (Act::Waterbends, "waterbend", "waterbends"),

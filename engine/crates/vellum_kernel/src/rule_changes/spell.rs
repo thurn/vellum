@@ -152,6 +152,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -275,6 +276,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

@@ -255,6 +255,8 @@ fn apply<L: Layout, const GAIN: bool>(
     // The player who lost life to noncombat damage, and how much, in a game with a trigger on it.
     let mut lost_life = None;
     let mut battle = false; // whether a permanent dealt damage may be a battle
+    // What was dealt the damage: some tokens of a stack are split from it to be dealt it all.
+    let mut taker = to;
     let e = match to {
         Recipient::Player(p) => {
             let infect = keywords.contains(Keywords::INFECT);
@@ -280,8 +282,9 @@ fn apply<L: Layout, const GAIN: bool>(
             battle = game.table.can(Capability::Battles);
             if L::Multiplicity::SUPPORTED && combat && game.state.multiplicity(permanent.slot()) > 1
             {
-                let (e, counters) =
+                let (e, tokens, counters) =
                     mark_stacked_blocker_damage(game, source, permanent, amount, combat, keywords)?;
+                taker = Recipient::Permanent(game.state.object_ref(tokens.slot()));
                 counters_on = counters;
                 e
             } else if as_counters {
@@ -348,7 +351,7 @@ fn apply<L: Layout, const GAIN: bool>(
                 .add_commander_damage(player, source.slot, amount.to_u64());
         }
     }
-    Ok((amount, to, lifelink))
+    Ok((amount, taker, lifelink))
 }
 
 /// Deals `amount` damage to `player` ([CR 120.3a]): "Damage dealt to a player by a source without
@@ -458,13 +461,18 @@ fn toxic<L: Layout>(
 /// counters each token gets in place of marked damage.
 type CountersOn<L> = Option<(Permanent<L>, <L as Layout>::Count)>;
 
+/// The event of damage dealt to a stack of tokens, the tokens that were dealt it, and the
+/// counters they get in place of it.
+type MarkedOnStack<L> = (vellum_kernel::event::Event<L>, Permanent<L>, CountersOn<L>);
+
 /// Marks `amount` combat damage on a stacked creature (`multiplicity > 1`) by killing
 /// `min(M, D / T)` tokens (or `min(M, D)` with deathtouch): peels the killed tokens into a doomed
 /// stack with lethal damage marked while leaving the `M - killed` survivors undamaged. If `D` is
 /// nonzero but less than one token's toughness, peels 1 token to carry the nonlethal damage.
 /// From a source with infect or wither (`keywords`, see [`deals_counters`]) no damage is
-/// marked: the second value names the stack that gets -1/-1 counters instead and how many each
-/// token gets, which [`as_counters::damage_counters`] puts on it.
+/// marked: the last value names the stack that gets -1/-1 counters instead and how many each
+/// token gets, which [`as_counters::damage_counters`] puts on it. The second value is the
+/// stack of the tokens that were dealt the damage.
 #[cold]
 #[inline(never)]
 fn mark_stacked_blocker_damage<L: Layout>(
@@ -474,7 +482,7 @@ fn mark_stacked_blocker_damage<L: Layout>(
     amount: L::Count,
     combat: bool,
     keywords: Keywords,
-) -> Result<(vellum_kernel::event::Event<L>, CountersOn<L>), Full> {
+) -> Result<MarkedOnStack<L>, Full> {
     let slot = to.slot();
     let mult = game.state.multiplicity(slot);
     let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
@@ -528,7 +536,7 @@ fn mark_stacked_blocker_damage<L: Layout>(
     {
         *event_amount = amount;
     }
-    Ok((event, counters))
+    Ok((event, target, counters))
 }
 
 /// The source's keywords and the player who gains life from its lifelink. Read both from

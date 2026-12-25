@@ -45,6 +45,7 @@ fn gaining_a_level_notes_the_class_level_event() {
         &table,
         &mut sink,
         source,
+        Seat::P0,
         Designation::LevelUp(2),
     )
     .unwrap();
@@ -62,6 +63,7 @@ fn gaining_a_level_notes_the_class_level_event() {
         &table,
         &mut again,
         source,
+        Seat::P0,
         Designation::LevelUp(2),
     )
     .unwrap();

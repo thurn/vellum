@@ -39,6 +39,9 @@ pub enum CostChange {
     /// [`crate::chosen::CARD_TYPES`], under a permission for one of each permanent type
     /// ([`vellum_card::Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]).
     GraveyardType(u8),
+    /// "You may spend mana as though it were mana of any color to cast" it: every symbol of its
+    /// cost but `{C}` may be paid with any mana ([`vellum_card::ManaCost::in_any_color`]).
+    AnyColor,
 }
 
 impl<L: Layout> State<L> {
@@ -94,6 +97,13 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn paid_with_colorless(&self, object: ObjectRef<L>) -> bool {
         self.has_cost_change(object, CostChange::ColorlessAnyColor)
+    }
+
+    /// Whether mana can be spent as though it were mana of any color to cast the spell `object`
+    /// ([`CostChange::AnyColor`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn paid_with_any_color(&self, object: ObjectRef<L>) -> bool {
+        self.has_cost_change(object, CostChange::AnyColor)
     }
 
     /// The rule change that let the spell `object` be cast from a graveyard, if one did

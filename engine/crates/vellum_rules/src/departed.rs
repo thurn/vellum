@@ -54,6 +54,7 @@ pub(crate) fn departed_matches<L: Layout>(
         Filter::Any
         | Filter::Owned(_)
         | Filter::Tapped
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage

@@ -103,6 +103,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             to,
             combat: !combat,
         },
+        // One damage more than the ability asks for.
+        Event::IsDealtDamageAtLeast(n) => Event::IsDealtDamageAtLeast(n.saturating_add(1)),
         Event::BlocksOrBecomesBlocked { by: Some(by) } => Event::BecomesBlocked { by: Some(by) },
         // With a count of attackers, or with any number of them.
         Event::AttacksWith(_) | Event::AbilityTriggers { .. } => {

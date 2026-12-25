@@ -195,13 +195,17 @@ pub(super) fn fires<L: Layout>(
             amount,
             combat,
         } => {
-            let ClassifiedTrigger::DealtDamage {
-                to: taker,
-                combat: combat_only,
-            } = classified
-            else {
-                return Ok(None);
-            };
+            use vellum_kernel::UnsignedNumber as _;
+            let (taker, combat_only) =
+                if let ClassifiedTrigger::DealtDamage { to, combat } = classified {
+                    (to, combat)
+                } else if let ClassifiedTrigger::DealtDamageAtLeast(n) = classified
+                    && amount.to_u64() >= u64::from(n)
+                {
+                    (vellum_card::DamageTaker::Permanent, false)
+                } else {
+                    return Ok(None);
+                };
             let dealt = damage::Dealt {
                 source,
                 to,

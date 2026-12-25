@@ -19,7 +19,7 @@ use super::super::costs::{From, fit_cost};
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
 use super::super::targets::{Itself, costs as target_costs, targetable};
-use super::super::{color_for_life, exiled, owed, target_life};
+use super::super::{any_mana, color_for_life, owed, target_life};
 use super::payment::{pays_without_spending_mana, permitted_cost};
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
 
@@ -114,7 +114,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
     let pays_left = |by: u64, mut kept: Bitboard<L::Slot>, cost: PaymentCost<L>, life: u16| {
         let paying = paying.owing(paying.owes().saturating_add(life));
-        let cost = exiled::left_as_paid(s, t, player, slot, face, cost);
+        let cost = any_mana::left_as_paid(s, t, player, slot, face, cost);
         let pays = if no_mana {
             pays_without_spending_mana(
                 s, t, now, slot, face_index, face, costs, cost, increase, false, x,

@@ -1946,5 +1946,12 @@
       "legendary",
       "saga"
     ]
+  },
+  "Tolsimir, Midnight's Light": {
+    "reason": "wording",
+    "note": "The card names the attacking creature \"that Wolf\"; the renderer says \"that creature\", which is the same Wolf that attacked.",
+    "diff": [
+      "Tolsimir, Midnight's Light: whenever a Wolf you control attacks , if ~ attacked this combat , target creature an opponent controls blocks that [-Wolf-] {+creature+} this combat if able ."
+    ]
   }
 }

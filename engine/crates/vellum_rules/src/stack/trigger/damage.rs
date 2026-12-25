@@ -8,6 +8,7 @@ use vellum_card::{DamageTaker, Dealing, DealtTo, Filter};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{ClassifiedTrigger, DamageTrigger, Toward};
+use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
@@ -164,7 +165,8 @@ fn planeswalker_controller<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> Opt
         .then(|| s.controller(object.slot))
 }
 
-/// The recipient's side ([`TriggerEvent::IsDealtDamage`]): the permanent dealt the damage,
+/// The recipient's side ([`TriggerEvent::IsDealtDamage`] and, once the amount is found to be
+/// enough, [`TriggerEvent::IsDealtDamageAtLeast`]): the permanent dealt the damage,
 /// with its controller; the player dealt it; or the source that dealt it to the player. Which
 /// occurrences of an event are offered to which form is [`dealt_damage`]'s and
 /// [`match_combat_dealt`]'s choice, so this reads only what the occurrence says.
@@ -200,6 +202,7 @@ pub(super) fn recipient_side<L: Layout>(
 fn taker(event: TriggerEvent) -> Option<DamageTaker> {
     match ClassifiedTrigger::classify(event) {
         Ok(ClassifiedTrigger::DealtDamage { to, .. }) => Some(to),
+        Ok(ClassifiedTrigger::DealtDamageAtLeast(_)) => Some(DamageTaker::Permanent),
         _ => None,
     }
 }
@@ -395,17 +398,7 @@ pub(crate) fn match_dealt_total<L: Layout>(
     amount: L::Count,
     combat: bool,
 ) -> Result<(), Full> {
-    use vellum_kernel::UnsignedNumber as _;
-    let members = if s.is_current(source) {
-        s.multiplicity(source.slot)
-    } else {
-        1
-    };
-    let amount = if members > 1 {
-        L::Count::try_from_u64(amount.to_u64() / members).ok_or_else(Full::here)?
-    } else {
-        amount
-    };
+    let amount = each_token(s, source, amount)?;
     if amount.is_zero() {
         return Ok(());
     }
@@ -446,10 +439,16 @@ fn match_totals<L: Layout>(
 ) -> Result<(), Full> {
     for total in totals.iter() {
         let Some(to) = total.to else { continue };
+        let amount = match to {
+            Recipient::Permanent(object) if L::Multiplicity::SUPPORTED && combat => {
+                each_token(s, object, total.amount)?
+            }
+            Recipient::Permanent(_) | Recipient::Player(_) => total.amount,
+        };
         let matched = MatchedEvent::DealtDamage {
             source: total.source,
             to,
-            amount: total.amount,
+            amount,
             combat,
         };
         visit_kind(
@@ -465,4 +464,25 @@ fn match_totals<L: Layout>(
         )?;
     }
     Ok(())
+}
+
+/// One token's share of `amount` combat damage that `object` dealt or was dealt, where it is a
+/// stack of tokens. Each token is a permanent of its own, so "3 or more damage" counts what one
+/// of them dealt or was dealt. Any other object's share is all of it.
+fn each_token<L: Layout>(
+    s: &State<L>,
+    object: ObjectRef<L>,
+    amount: L::Count,
+) -> Result<L::Count, Full> {
+    use vellum_kernel::UnsignedNumber as _;
+    let members = if s.is_current(object) {
+        s.multiplicity(object.slot)
+    } else {
+        1
+    };
+    if members > 1 {
+        L::Count::try_from_u64(amount.to_u64() / members).ok_or_else(Full::here)
+    } else {
+        Ok(amount)
+    }
 }

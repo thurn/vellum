@@ -207,6 +207,35 @@ impl<S: SymbolCount> ManaCost<u64, S> {
 }
 
 impl<N, S: SymbolCount> ManaCost<N, S> {
+    /// How many mana its colored and hybrid symbols take, and the cost without them, its `{C}`
+    /// symbols left: what a player pays who may spend mana as though it were mana of any color,
+    /// once the first is added to the generic part (see [CR 107.4c], see [CR 107.4e]).
+    ///
+    /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
+    /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
+    #[must_use]
+    pub fn in_any_color(self) -> (u64, ManaCost<N, S>) {
+        let colorless = self.symbols[5];
+        let mut symbols = [S::NO_SYMBOLS; 6];
+        symbols[5] = colorless;
+        let (generic, x) = (self.generic, self.x);
+        let all = S::total_symbols(ManaCost {
+            generic: (),
+            symbols: self.symbols,
+            x,
+            hybrid: self.hybrid,
+        });
+        let left = ManaCost {
+            generic,
+            symbols,
+            x,
+            hybrid: Default::default(),
+        };
+        (all - colorless.into(), left)
+    }
+}
+
+impl<N, S: SymbolCount> ManaCost<N, S> {
     /// Changes the representation of the generic part, keeping the printed symbols.
     #[inline]
     pub fn map_generic<M>(self, convert: impl FnOnce(N) -> M) -> ManaCost<M, S> {

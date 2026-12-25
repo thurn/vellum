@@ -73,6 +73,13 @@ pub enum Filter {
     ///
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedThisTurn,
+    /// Was declared as an attacker in the combat phase in progress, and is the same object still
+    /// ([CR 508.4]). A creature put onto the battlefield attacking never attacked. It stays true of
+    /// one removed from combat, and is false again once the combat phase ends. Tolsimir,
+    /// Midnight's Light's "if Tolsimir attacked this combat".
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    AttackedThisCombat,
     /// Was dealt damage this turn, including damage that left no mark.
     DealtDamageThisTurn,
     /// Has dealt damage, combat damage or any other, since it became the object it is

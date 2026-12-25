@@ -551,6 +551,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

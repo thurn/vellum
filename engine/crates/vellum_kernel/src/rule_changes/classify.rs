@@ -443,6 +443,12 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::SpendAnyTypeToCast)
             }
+            (Governed::SpendAsAnyColorToCast(spells), When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::SpendAsAnyColorToCast)
+            }
             (Governed::MaximumHandSize(_), When::AsUsual) => for_players(RuleKind::MaximumHandSize),
             (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
                 for_players(RuleKind::ExtraLandPlays)
@@ -524,6 +530,7 @@ impl RuleKind {
                 | Governed::CastOnceFromGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::SpendAnyTypeToCast(_)
+                | Governed::SpendAsAnyColorToCast(_)
                 | Governed::PlayFromExile { .. }
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)

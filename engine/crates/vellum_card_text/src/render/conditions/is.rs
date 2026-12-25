@@ -308,6 +308,9 @@ impl Ctx {
         if filter == Filter::AttackedThisTurn {
             return format!("{what} didn't attack this turn");
         }
+        if filter == Filter::AttackedThisCombat {
+            return format!("{what} didn't attack this combat");
+        }
         if filter == Filter::HasDealtDamage {
             return format!("{what} hasn't dealt damage yet");
         }

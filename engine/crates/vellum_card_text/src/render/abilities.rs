@@ -309,99 +309,7 @@ impl Ctx {
             return self.body(ability.body());
         };
         let lead = self.trigger_lead(trigger, ability);
-        // A state trigger about the object names it, so its instructions say "it": "When
-        // Dark Depths has no ice counters on it, sacrifice it." An intervening paid-cost
-        // condition on this object also refers to it as "it" when the body immediately deals
-        // damage: "When this creature enters, if it was kicked with its {R} kicker, it deals 2
-        // damage to any target."
-        self.this_is_it = matches!(
-            trigger.event,
-            TriggerEvent::State(&Condition::Compare(Amount::Counters(Objects::This, _), ..))
-        ) || (matches!(trigger.subject, Subject::This)
-            && matches!(ability.condition(), Some(Condition::Paid(_)))
-            && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
-            // "Whenever this creature is dealt damage, it deals that much damage to any target."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::IsDealtDamage { .. }))
-            // A trigger for damage this creature deals has already named the creature.
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::DealsDamage { .. })
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::RemoveCounters {
-                        objects: Objects::This,
-                        ..
-                    })
-                ))
-            // "Whenever this creature becomes the target of a spell or ability you control for
-            // the first time each turn, put a +1/+1 counter on it." Damage the object deals
-            // names it again: "Whenever Bonecrusher Giant becomes the target of a spell,
-            // Bonecrusher Giant deals 2 damage to that spell's controller."
-            || (matches!(trigger.subject, Subject::This)
-                && !matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. }))
-                && matches!(
-                    trigger.event,
-                    TriggerEvent::BecomesTarget
-                        | TriggerEvent::BecomesTargetOfSpell
-                        | TriggerEvent::BecomesTargetOfSpellOrAbility
-                ))
-            // "Whenever this creature blocks, it gets +1/+1 until end of turn."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Blocks { what: None }))
-            // "When this creature enters, if tribute wasn't paid, it gains haste until end of
-            // turn."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(ability.condition(), Some(Condition::TributeNotPaid))
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::Modify {
-                        objects: Objects::This,
-                        ..
-                    })
-                ))
-            // "Whenever this creature attacks, you may pay 2 life. If you do, it gains flying
-            // until end of turn."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Attacks)
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::Sequence([Effect::MayPay { .. }, Effect::If { .. }]))
-                ))
-            // "Whenever this creature attacks, it deals damage to defending player equal to ..."
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Attacks)
-                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
-            || condition_names_this(ability)
-            // "When this Spacecraft enters, it deals damage equal to ...", and "When this
-            // creature dies, it deals damage equal to its power ...", where no intervening "if"
-            // has called it "it" already.
-            || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Enters | TriggerEvent::Dies)
-                && ability.condition().is_none()
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(
-                        Effect::DealDamage { .. }
-                            | Effect::Sequence([Effect::DealDamage { .. }, ..])
-                    )
-                ))
-            || matches!(ability.body(), Behavior::Data(effect) if super::triggers::names_itself_again(trigger, ability, effect))
-            // "When this creature enters, it connives."
-            || (matches!(trigger.subject, Subject::This) && super::keyword_effects::names_itself(&ability.body()))
-            // A self enters trigger has already named the permanent receiving X counters.
-            || (matches!(trigger.subject, Subject::This)
-                && trigger.event == TriggerEvent::Enters
-                && matches!(
-                    ability.body(),
-                    Behavior::Data(Effect::Sequence([
-                        Effect::AddCounters {
-                            objects: Objects::This,
-                            count: Amount::X,
-                            ..
-                        },
-                        ..
-                    ]))
-                ));
+        self.this_is_it = lead_names_this(trigger, ability);
         self.it_next
             .set(Self::lead_names_the_actor(trigger, ability));
         let mut clauses = self.body(ability.body());
@@ -723,4 +631,105 @@ pub(super) fn part_of_keyword(ability: &Ability) -> bool {
             .layer()
             .and_then(|layer| layer.condition.as_ref())
             .is_some_and(keyword)
+}
+
+/// Whether the words before a triggered ability's instructions have named the object it is on, so
+/// that the instructions call it "it".
+fn lead_names_this(trigger: &crate::Trigger, ability: &Ability) -> bool {
+    // A state trigger about the object names it, so its instructions say "it": "When
+    // Dark Depths has no ice counters on it, sacrifice it." An intervening paid-cost
+    // condition on this object also refers to it as "it" when the body immediately deals
+    // damage: "When this creature enters, if it was kicked with its {R} kicker, it deals 2
+    // damage to any target."
+    matches!(
+            trigger.event,
+            TriggerEvent::State(&Condition::Compare(Amount::Counters(Objects::This, _), ..))
+        ) || (matches!(trigger.subject, Subject::This)
+            && matches!(ability.condition(), Some(Condition::Paid(_)))
+            && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
+            // "Whenever this creature is dealt damage, it deals that much damage to any target."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(
+                    trigger.event,
+                    TriggerEvent::IsDealtDamage { .. } | TriggerEvent::IsDealtDamageAtLeast(_)
+                ))
+            // A trigger for damage this creature deals has already named the creature.
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::DealsDamage { .. })
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::RemoveCounters {
+                        objects: Objects::This,
+                        ..
+                    })
+                ))
+            // "Whenever this creature becomes the target of a spell or ability you control for
+            // the first time each turn, put a +1/+1 counter on it." Damage the object deals
+            // names it again: "Whenever Bonecrusher Giant becomes the target of a spell,
+            // Bonecrusher Giant deals 2 damage to that spell's controller."
+            || (matches!(trigger.subject, Subject::This)
+                && !matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. }))
+                && matches!(
+                    trigger.event,
+                    TriggerEvent::BecomesTarget
+                        | TriggerEvent::BecomesTargetOfSpell
+                        | TriggerEvent::BecomesTargetOfSpellOrAbility
+                ))
+            // "Whenever this creature blocks, it gets +1/+1 until end of turn."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::Blocks { what: None }))
+            // "When this creature enters, if tribute wasn't paid, it gains haste until end of
+            // turn."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(ability.condition(), Some(Condition::TributeNotPaid))
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::Modify {
+                        objects: Objects::This,
+                        ..
+                    })
+                ))
+            // "Whenever this creature attacks, you may pay 2 life. If you do, it gains flying
+            // until end of turn."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::Attacks)
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::Sequence([Effect::MayPay { .. }, Effect::If { .. }]))
+                ))
+            // "Whenever this creature attacks, it deals damage to defending player equal to ..."
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::Attacks)
+                && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. })))
+            || condition_names_this(ability)
+            // "When this Spacecraft enters, it deals damage equal to ...", and "When this
+            // creature dies, it deals damage equal to its power ...", where no intervening "if"
+            // has called it "it" already.
+            || (matches!(trigger.subject, Subject::This)
+                && matches!(trigger.event, TriggerEvent::Enters | TriggerEvent::Dies)
+                && ability.condition().is_none()
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(
+                        Effect::DealDamage { .. }
+                            | Effect::Sequence([Effect::DealDamage { .. }, ..])
+                    )
+                ))
+            || matches!(ability.body(), Behavior::Data(effect) if super::triggers::names_itself_again(trigger, ability, effect))
+            // "When this creature enters, it connives."
+            || (matches!(trigger.subject, Subject::This) && super::keyword_effects::names_itself(&ability.body()))
+            // A self enters trigger has already named the permanent receiving X counters.
+            || (matches!(trigger.subject, Subject::This)
+                && trigger.event == TriggerEvent::Enters
+                && matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::Sequence([
+                        Effect::AddCounters {
+                            objects: Objects::This,
+                            count: Amount::X,
+                            ..
+                        },
+                        ..
+                    ]))
+                ))
 }

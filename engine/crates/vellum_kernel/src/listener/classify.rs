@@ -181,6 +181,9 @@ pub enum ClassifiedTrigger {
         to: DamageTaker,
         combat: bool,
     },
+    /// A permanent is dealt at least this much damage at one time
+    /// ([`TriggerEvent::IsDealtDamageAtLeast`]).
+    DealtDamageAtLeast(u8),
     /// A creature exploits a creature ([`TriggerEvent::Exploits`]). It is indexed under
     /// sacrifices, so that only a game with a listener for them finds its listeners, but no
     /// game event matches it: an exploit ability that sacrificed a creature makes it trigger.
@@ -338,6 +341,7 @@ impl ClassifiedTrigger {
             TriggerEvent::AttacksAndIsntBlocked => Self::Blocked(BlockedTrigger::Unblocked),
             TriggerEvent::LastCounterRemoved(kind) => Self::CountersRemoved(kind),
             TriggerEvent::IsDealtDamage { to, combat } => Self::DealtDamage { to, combat },
+            TriggerEvent::IsDealtDamageAtLeast(n) => Self::DealtDamageAtLeast(n),
             TriggerEvent::Exploits => Self::Exploits,
             TriggerEvent::BecomesTapped => Self::Tapped,
             TriggerEvent::DealtExcessNoncombatDamage => Self::ExcessDamage,
@@ -412,7 +416,7 @@ impl ClassifiedTrigger {
             Self::Chapter { .. } => EventKind::Chapter,
             Self::Blocked(_) => EventKind::Blocked,
             Self::CountersRemoved(_) => EventKind::CountersRemoved,
-            Self::DealtDamage { .. } => EventKind::DealtDamage,
+            Self::DealtDamage { .. } | Self::DealtDamageAtLeast(_) => EventKind::DealtDamage,
             Self::Exploits | Self::Sacrificed => EventKind::Sacrificed,
             Self::Tapped => EventKind::Tapped,
             Self::TappedTogether => EventKind::TappedTogether,

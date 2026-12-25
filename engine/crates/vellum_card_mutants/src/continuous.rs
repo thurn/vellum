@@ -773,6 +773,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .into_iter()
             .map(|(name, f)| (name, G::SpendAnyTypeToCast(f)))
             .collect(),
+        G::SpendAsAnyColorToCast(filter) => filters(filter)
+            .into_iter()
+            .map(|(name, f)| (name, G::SpendAsAnyColorToCast(f)))
+            .collect(),
         G::PlayFromExile { cards, any_mana } => {
             let mut out: Neighbours<Governed> = filters(cards)
                 .into_iter()

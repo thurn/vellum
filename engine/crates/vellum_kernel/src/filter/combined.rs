@@ -185,6 +185,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -480,6 +481,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

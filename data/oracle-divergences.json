@@ -1636,5 +1636,19 @@
     "scenario": "The Tomb of Aclazotz's spell is a Vampire on the stack and its copy is not",
     "cr": "CR 400.7a (https://yawgatog.com/resources/magic-rules/#R4007a): \"Effects from spells, activated abilities, and triggered abilities that change the characteristics or controller of a permanent spell on the stack continue to apply to the permanent that spell becomes.\"",
     "reason": "Forge makes only the permanent a Vampire, so Reflections of Littjara doesn't trigger on the spell. The card's ruling says that the creature spell will be a Vampire in addition to its other types while on the stack. XMage plays it so."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tolsimir, Midnight's Light",
+    "scenario": "Attacking beside a Wolf makes a creature block the Wolf",
+    "cr": "CR 509.1c (https://yawgatog.com/resources/magic-rules/#R5091c): \"If the number of requirements that are being obeyed is fewer than the maximum possible number of requirements that could be obeyed without disobeying any restrictions, the declaration of blockers is illegal.\"",
+    "reason": "XMage's effect for this ability answers no when asked whether it makes a creature block, so XMage ignores the attacker it names and lets the target creature not block. Forge makes it block."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tolsimir, Midnight's Light",
+    "scenario": "The Wolf is still blocked after the creature that attacked beside it has died",
+    "cr": "CR 509.1c (https://yawgatog.com/resources/magic-rules/#R5091c): \"If the number of requirements that are being obeyed is fewer than the maximum possible number of requirements that could be obeyed without disobeying any restrictions, the declaration of blockers is illegal.\"",
+    "reason": "XMage's effect for this ability answers no when asked whether it makes a creature block, so XMage ignores the attacker it names and lets the target creature not block. Forge makes it block."
   }
 ]

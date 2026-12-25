@@ -440,6 +440,13 @@ pub enum TriggerEvent {
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     /// [CR 603.2g]: https://yawgatog.com/resources/magic-rules/#R6032g
     IsDealtDamage { to: DamageTaker, combat: bool },
+    /// "Whenever [subject] is dealt N or more damage": a permanent the subject accepts is dealt at
+    /// least this much damage at one time, combat damage or not. What several sources deal at once
+    /// counts together, and what is dealt at different times does not ([CR 510.2]): "all combat
+    /// damage that's been assigned is dealt simultaneously." Innocent Bystander.
+    ///
+    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    IsDealtDamageAtLeast(u8),
     /// "Whenever [subject] becomes the target of a spell or ability [whose] control[s]." Like
     /// `BecomesTarget`, but it records the spell or ability that targeted, which effects name
     /// as [`crate::Objects::TriggeredOn`] ("that spell or ability"), and the player is its

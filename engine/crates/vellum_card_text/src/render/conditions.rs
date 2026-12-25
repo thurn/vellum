@@ -79,6 +79,9 @@ impl Ctx {
                 let noun = self.noun(filter, kind).singular(kind);
                 format!("another {noun} was returned this way")
             }
+            Condition::Is(objects, Filter::AttackedThisCombat) => {
+                format!("{} attacked this combat", self.objects(objects))
+            }
             Condition::Is(objects, filter) => self.is_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, true),
             Condition::FirstCountersThisTurn(_) => {

@@ -122,6 +122,9 @@ pub enum RuleKind {
     /// The affected player may spend mana of any type to cast the spells accepted by the rule's
     /// filter.
     SpendAnyTypeToCast,
+    /// The affected player may spend mana as though it were mana of any color to cast the spells
+    /// accepted by the rule's filter.
+    SpendAsAnyColorToCast,
     /// Each creature able to block the creature this is about must block it (see
     /// [CR 509.1c]): "The defending player checks each creature they control to see whether
     /// it's affected by any requirements (effects that say a creature must block, or that it

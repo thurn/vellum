@@ -233,6 +233,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Player(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
+        | Governed::SpendAsAnyColorToCast(_)
         | Governed::PlayFromExile { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
@@ -295,6 +296,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

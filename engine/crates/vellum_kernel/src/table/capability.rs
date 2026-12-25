@@ -824,6 +824,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::ModeCount::ONE_UNCHOSEN`]), so a permanent that leaves while one of
         /// its own waits keeps the modes chosen for it ([`crate::LastKnown::modes_chosen`]).
         RemembersModes = 202,
+        /// A card asks whether a permanent was declared as an attacker in the combat in progress
+        /// ([`vellum_card::Filter::AttackedThisCombat`]), so each attacker declared is marked until
+        /// the combat phase ends ([`crate::memos::ObjectMarks::ATTACKED_THIS_COMBAT`]).
+        AttackedThisCombat = 203,
     }
     numbers below Capabilities::BITS;
 }

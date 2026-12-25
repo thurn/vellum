@@ -194,6 +194,9 @@ impl Malformed {
                 "an act trigger's set holds acts of one kind (a player's, a permanent's, or day and night changing) and never `Act::Expend`, and day and night changing is for `Players::EachPlayer`"
             }
             Malformed::Expends => "an expend trigger's amount must be 1 or more",
+            Malformed::DealtAtLeast => {
+                "a trigger on being dealt N or more damage must say an N of 1 or more"
+            }
             Malformed::FirstTime => {
                 "\"for the first time each turn\" works only on a trigger about this object (`Subject::This`) or on `TriggerEvent::GainsLife` or `TriggerEvent::LosesLife`, and never on a delayed or batched one"
             }

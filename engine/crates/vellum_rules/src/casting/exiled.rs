@@ -2,8 +2,7 @@
 //! cast cards exiled with Azula and you may cast them as though they had flash. Mana of any type
 //! can be spent to cast those spells." Another says which cards by a filter and lets them be
 //! played, lands too: "During your turn, you may play cards you don't own with stash counters on
-//! them from exile". A rule change may also let mana of any type be spent on some spells
-//! wherever they are cast from.
+//! them from exile". [`super::any_mana`] reads what one says of paying for the spell.
 //!
 //! A permission a resolved effect grants is an Effects entry on the card
 //! ([`super::start::permission`]). This one is a static ability's (see [CR 611.3a]), so it is
@@ -18,19 +17,16 @@
 //! [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
 
 use vellum_card::{Governed, Types};
-use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
-use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Face, FaceIx, ManaCost};
+use crate::card::FaceIx;
 use crate::continuous::rule_change;
 use crate::engine::land_face;
 use crate::filter::Evaluate;
-use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Continuous, CostChange, Duration, RuleKind, State, Zone, ZoneKey};
+use crate::state::{RuleKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 /// What a permanent says of casting the exiled cards it lets be cast
@@ -190,107 +186,6 @@ fn playable_lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitbo
         })
 }
 
-/// `cost`, the total cost for `player` to cast the card in `slot` as `face`, as they may pay it:
-/// with mana of any type where a permanent that lets the card be cast from exile says so
-/// ([`permission`]), or a rule change does of such spells ([`any_type_by_rule`]). A cost whose
-/// Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana (see
-/// CR 107.4f).
-#[inline]
-pub(super) fn as_paid<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: &Face,
-    cost: ManaCost<u64>,
-) -> ManaCost<u64> {
-    if t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
-        && cost.phyrexian() == 0
-        && !super::color_for_life::possible(t)
-        && takes_any_type(s, t, player, slot, face)
-    {
-        cost.as_any_type()
-    } else {
-        cost
-    }
-}
-
-/// Whether mana of any type pays for `player` to cast the card in `slot` as `face`, as
-/// [`as_paid`] says.
-#[inline]
-fn takes_any_type<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: &Face,
-) -> bool {
-    permission(s, t, player, slot).is_some_and(|p| p.any_mana)
-        || !t.rules_of(RuleKind::SpendAnyTypeToCast).is_empty()
-            && any_type_by_rule(s, t, player, face)
-}
-
-/// [`as_paid`] in a game where life may pay for the symbols of a color, which has to see them:
-/// `cost` is what is left of the total cost once life has.
-#[inline]
-pub(super) fn left_as_paid<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: &Face,
-    cost: PaymentCost<L>,
-) -> PaymentCost<L> {
-    if super::color_for_life::possible(t)
-        && t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
-        && cost.phyrexian() == 0
-        && takes_any_type(s, t, player, slot, face)
-    {
-        super::costs::any_type::<L>(cost).unwrap_or(cost)
-    } else {
-        cost
-    }
-}
-
-/// Whether a rule change in force lets `player` spend mana of any type to cast spells like `face`
-/// ([`Governed::SpendAnyTypeToCast`]), whatever zone or permission they cast it from.
-#[cold]
-#[inline(never)]
-pub(super) fn any_type_by_rule<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    face: &Face,
-) -> bool {
-    !t.rules_of(RuleKind::SpendAnyTypeToCast).is_empty()
-        && rule_change::permissions(s, t, player, RuleKind::SpendAnyTypeToCast)
-            .iter()
-            .any(|id| {
-                let Governed::SpendAnyTypeToCast(spells) = t.rule(id).what else {
-                    unreachable!("a rule change of the kind that lets mana of any type be spent");
-                };
-                rule_change::accepts(spells, face, 0)
-            })
-}
-
-/// Whether the card in `slot`, about to be cast as `face`, begins as a spell that mana of any type
-/// can be spent to cast: as the permanent that lets it be cast from exile says, where it is cast
-/// under such a `standing` permission, or as a rule change says of such spells.
-#[inline]
-#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
-pub(super) fn begins_any_type<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: FaceIx,
-    standing: bool,
-) -> bool {
-    (standing && permission(s, t, player, slot).is_some_and(|p| p.any_mana))
-        || (!t.rules_of(RuleKind::SpendAnyTypeToCast).is_empty()
-            && any_type_by_rule(s, t, player, s.copiable(slot).turned(t, face).face(t)))
-}
-
 /// The cards in exile that a permanent lets `player` cast or play as a land now, whatever their
 /// timing and costs: the table shows them beside the player's hand.
 pub fn castable_from_exile<L: Layout>(
@@ -332,20 +227,4 @@ pub(crate) fn spells_in_exile<L: Layout>(
                     })
                 })
         })
-}
-
-/// Starts, on `spell`, what the permission it was cast under says of paying for it: with
-/// `any_type`, that mana of any type can be spent. The permission was about the card in exile,
-/// which the spell no longer is, so it was read before the card moved. `card` is the spell's.
-pub(super) fn begin_on_spell<L: Layout>(
-    s: &mut State<L>,
-    spell: Spell<L>,
-    card: L::Card,
-    any_type: bool,
-) -> Result<(), Full> {
-    if any_type && !s.paid_with_any_type(spell.into()) {
-        let paid = Continuous::Cost(spell, CostChange::AnyType);
-        s.start_effect(card, paid, Duration::Indefinite)?;
-    }
-    Ok(())
 }

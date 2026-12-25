@@ -202,11 +202,7 @@ impl Evaluate for Filter {
             // A card in a shared library or graveyard is each player's (the shared-deck
             // format: "Anything referring to 'your' graveyard or library is referencing the
             // shared zone").
-            Filter::Owned(players) => {
-                o.owner
-                    .is_some_and(|owner| is_for_x(players, owner, you, x))
-                    || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
-            }
+            Filter::Owned(players) => owned(s, slot, players, you, x),
             Filter::OwnedByController => owned_by_controller(s, slot),
             Filter::Tapped => o.flags.has(Flag::Tapped),
             // See CR 508.1k: "Each chosen creature still controlled by the active player
@@ -225,6 +221,7 @@ impl Evaluate for Filter {
             Filter::Blocked => o.is_blocked(),
             Filter::DealtDamageThisTurn => s.was_damaged(slot),
             Filter::AttackedThisTurn => s.tracked(crate::trackers::Tracker::AttackedThisTurn, slot),
+            Filter::AttackedThisCombat => s.attacked_this_combat(slot),
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
             Filter::WithCounter(Some(kind)) => !s.counters_of(slot, kind).is_zero(),
             Filter::WithCounter(None) => s.counters(slot).any(),
@@ -465,6 +462,7 @@ fn matches_printed(
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -544,6 +542,14 @@ fn owned_by_controller<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
         return true;
     };
     o.owner.is_none_or(|owner| owner == controller)
+}
+
+/// Whether one of `players` owns the object in `slot`, or shares the zone it is in.
+#[inline]
+fn owned<L: Layout>(s: &State<L>, slot: L::Slot, players: &Players, you: Seat, x: u32) -> bool {
+    let owner = s.object(slot).owner;
+    owner.is_some_and(|owner| is_for_x(players, owner, you, x))
+        || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
 }
 
 /// Whether `players` owns the object in `slot` in a game whose players share a library and a
@@ -687,6 +693,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

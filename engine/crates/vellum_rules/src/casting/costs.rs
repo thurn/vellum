@@ -19,6 +19,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
+use super::any_mana::Spends;
 use super::legal::{only_for_mayhem, spent_by_cost};
 use super::steps::top;
 use super::targets::source_of;
@@ -165,11 +166,9 @@ fn fit_generic<L: Layout>(cost: &ManaCost<u64, impl SymbolCount>) -> Result<L::M
     Ok(generic)
 }
 
-/// `cost`, the total cost of the spell `object`, with its symbols paid by mana of any type
-/// where the permission it was cast under says so ([`CostChange::AnyType`](crate::state::CostChange::AnyType)). A cost whose
-/// Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana. And with
-/// its colored symbols paid by colorless mana too, where the permission says that
-/// ([`CostChange::ColorlessAnyColor`](crate::state::CostChange::ColorlessAnyColor)).
+/// `cost`, the total cost of the spell `object`, with its symbols paid by the mana that may be
+/// spent on it ([`Spends`]). A cost whose Phyrexian symbols are not yet chosen keeps them, to be
+/// paid with life or with mana.
 #[inline]
 pub(super) fn with_any_mana<L: Layout>(
     s: &State<L>,
@@ -177,28 +176,12 @@ pub(super) fn with_any_mana<L: Layout>(
     object: ObjectRef<L>,
     cost: PaymentCost<L>,
 ) -> Result<PaymentCost<L>, Full> {
-    if t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) && cost.phyrexian() == 0 {
-        if s.paid_with_any_type(object) {
-            return any_type::<L>(cost);
-        }
-        if s.paid_with_colorless(object) {
-            return Ok(cost.paid_with_colorless());
-        }
+    let spends = Spends::of_spell(s, t, object);
+    if spends == Spends::AsPrinted || cost.phyrexian() != 0 {
+        Ok(cost)
+    } else {
+        spends.on_payment::<L>(cost)
     }
-    Ok(cost)
-}
-
-/// `cost` as a player pays it who may spend mana of any type for it: each colored, hybrid,
-/// Phyrexian and colorless symbol is one mana of any type, as generic mana is (see CR 609.4b).
-#[cold]
-#[inline(never)]
-pub(super) fn any_type<L: Layout>(cost: PaymentCost<L>) -> Result<PaymentCost<L>, Full> {
-    let symbols = cost.payment_symbols();
-    let generic = cost.generic.to_u64().saturating_add(symbols);
-    let generic = L::Mana::try_from_u64(generic).ok_or(Full::here())?;
-    Ok(L::Mana::from_printed(
-        ManaCost::NONE.map_generic(|_| generic),
-    ))
 }
 
 fn mana_cost(face: &Face, free: bool) -> ManaCost {

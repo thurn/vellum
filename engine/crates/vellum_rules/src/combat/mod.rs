@@ -420,6 +420,12 @@ fn declare_attacker<L: Layout>(
         .is_some();
     let first = counts_creatures && !s.tracked(Tracker::AttackedThisTurn, attacker.slot());
     s.track(t, Tracker::AttackedThisTurn, attacker);
+    if t.can(Capability::AttackedThisCombat) {
+        s.mark(
+            attacker.slot(),
+            vellum_kernel::memos::ObjectMarks::ATTACKED_THIS_COMBAT,
+        )?;
+    }
     let active = s.turn().active();
     s.note_attacker_kinds(t, active, attacker.slot())?;
     let count = stacks::attacker_count(s, attacker.slot())?;

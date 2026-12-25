@@ -433,6 +433,13 @@ impl Ctx {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
                 return format!("{who} can spend mana of any type to cast {spells}");
             }
+            // "You may spend mana as though it were mana of any color to cast Case spells."
+            Governed::SpendAsAnyColorToCast(filter) => {
+                let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+                return format!(
+                    "{who} may spend mana as though it were mana of any color to cast {spells}"
+                );
+            }
             // "You may play cards you don't own with stash counters on them from exile, and mana
             // of any type can be spent to cast those spells."
             Governed::PlayFromExile { cards, any_mana } => {
@@ -624,6 +631,7 @@ impl Ctx {
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::SpendAnyTypeToCast(_)
+            | Governed::SpendAsAnyColorToCast(_)
             | Governed::PlayFromExile { .. }
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)

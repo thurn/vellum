@@ -674,6 +674,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)
+        | Governed::SpendAsAnyColorToCast(_)
         | Governed::PlayFromExile { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)

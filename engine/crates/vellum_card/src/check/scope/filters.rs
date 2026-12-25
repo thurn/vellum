@@ -1,7 +1,7 @@
 //! The checks of a filter: the players and objects it names, and the values it compares with.
 
 use super::super::{Checked, Malformed, Scope};
-use crate::effect::{Comparison, Players};
+use crate::effect::{Amount, Comparison, Players};
 use crate::filter::{Filter, Stat, StatValue};
 
 #[cfg(doc)]
@@ -93,6 +93,17 @@ impl Scope<'_> {
         self.set_filter(filter)
     }
 
+    /// Checks an `amount` that a filter compares a number of an object with, `value` of the
+    /// filter: the comparisons that read one are the ones with a bound the object may reach.
+    const fn stat_amount(self, cmp: Comparison, value: StatValue, amount: &Amount) -> Checked {
+        match cmp {
+            Comparison::Equal | Comparison::MoreThan | Comparison::Prime => {
+                Err(Malformed::StatValue(value))
+            }
+            Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => self.amount(amount),
+        }
+    }
+
     /// Checks `filter` as what a set of objects accepts ([`Objects::All`],
     /// [`Objects::Matching`]).
     #[allow(clippy::too_many_lines, reason = "one arm per filter")]
@@ -120,14 +131,7 @@ impl Scope<'_> {
                 cmp,
                 value: value @ StatValue::Amount(amount),
                 ..
-            } => match cmp {
-                Comparison::Equal | Comparison::MoreThan | Comparison::Prime => {
-                    Err(Malformed::StatValue(*value))
-                }
-                Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => {
-                    self.amount(amount)
-                }
-            },
+            } => self.stat_amount(*cmp, *value, amount),
             Filter::Stat {
                 stat: Stat::ManaValue | Stat::Toughness,
                 value: value @ StatValue::BasePower,
@@ -171,6 +175,7 @@ impl Scope<'_> {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped

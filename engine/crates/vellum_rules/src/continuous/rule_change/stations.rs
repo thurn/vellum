@@ -102,6 +102,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Tapped
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage

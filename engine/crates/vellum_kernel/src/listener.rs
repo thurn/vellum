@@ -150,6 +150,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::BecomesAttached { .. }
         // The source, of all the damage it deals at one time.
         | ClassifiedTrigger::DealsTotal { .. }
+        // The permanent dealt the damage.
+        | ClassifiedTrigger::DealtDamageAtLeast(_)
         // Each blocking pair is an event of its own, so a filter may say which attacker.
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
         // The player who controls the permanent as it leaves: of "one or more" of them, and of the

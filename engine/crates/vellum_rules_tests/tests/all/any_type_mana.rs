@@ -1,4 +1,5 @@
-//! Mana of any type for some spells ([`vellum_card::Governed::SpendAnyTypeToCast`], see CR 609.4b)
+//! Mana of any type for some spells ([`vellum_card::Governed::SpendAnyTypeToCast`], see CR 609.4b),
+//! mana as though it were mana of any color ([`vellum_card::Governed::SpendAsAnyColorToCast`])
 //! and a permission to play exiled cards that a filter accepts
 //! ([`vellum_card::Governed::PlayFromExile`]).
 
@@ -21,6 +22,19 @@ static KEEPER: CardDef = vellum_card::card(
         .abilities(&[Ability::rule_change(&RuleChange {
             players: Players::You,
             what: Governed::SpendAnyTypeToCast(Filter::Types(Types::CREATURE)),
+            when: When::AsUsual,
+        })])],
+);
+
+/// "You may spend mana as though it were mana of any color to cast creature spells."
+static PAINTER: CardDef = vellum_card::card(
+    "Test Painter",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(4))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::SpendAsAnyColorToCast(Filter::Types(Types::CREATURE)),
             when: When::AsUsual,
         })])],
 );
@@ -58,6 +72,13 @@ static COLORLESS: CardDef = vellum_card::card(
         ..CREATURE
     }],
 );
+static HYBRID: CardDef = vellum_card::card(
+    "Test Hybrid Creature",
+    &[Face {
+        cost: mana("{G}{U/B}"),
+        ..CREATURE
+    }],
+);
 static PHYREXIAN: CardDef = vellum_card::card(
     "Test Phyrexian Creature",
     &[Face {
@@ -73,12 +94,15 @@ static INSTANT: CardDef = vellum_card::card(
         .abilities(&[Ability::spell()])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &KEEPER, &THIEF, &COLORLESS, &PHYREXIAN, &INSTANT]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &KEEPER, &PAINTER, &THIEF, &COLORLESS, &HYBRID, &PHYREXIAN, &INSTANT,
+]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
     (4, KEEPER.name),
+    (4, PAINTER.name),
+    (4, HYBRID.name),
     (4, THIEF.name),
     (4, COLORLESS.name),
     (4, PHYREXIAN.name),
@@ -112,6 +136,32 @@ fn any_mana_pays_the_symbols_of_creature_spells_alone() {
             assert_eq!(g.s.object(creature).zone(), Zone::Battlefield);
         }
     }
+}
+
+/// White mana spent as though it were mana of any color pays {G} and {U/B} of a creature spell, for
+/// its controller alone. It pays neither {C} (see CR 107.4c) nor the symbols of an instant.
+#[test]
+fn mana_of_any_color_pays_every_symbol_but_colorless() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    for player in [me, them] {
+        g.give(player, LAND.name, Zone::Battlefield);
+        g.give(player, LAND.name, Zone::Battlefield);
+    }
+    let hybrid = g.give(me, HYBRID.name, Zone::Hand);
+    let theirs = g.give(them, HYBRID.name, Zone::Hand);
+    let colorless = g.give(me, COLORLESS.name, Zone::Hand);
+    let instant = g.give(me, INSTANT.name, Zone::Hand);
+    assert!(!g.offers_cast(hybrid));
+    g.give(me, PAINTER.name, Zone::Battlefield);
+    assert!(g.offers_cast(hybrid));
+    assert!(!g.offers_cast(colorless));
+    assert!(!g.offers_cast(instant));
+    g.pick(cast(hybrid));
+    g.pass_both();
+    assert_eq!(g.s.object(hybrid).zone(), Zone::Battlefield);
+    g.main(them);
+    assert!(!g.offers_cast(theirs));
 }
 
 /// With one land the Phyrexian symbol is still paid with life, and the other with any mana.

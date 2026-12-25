@@ -125,7 +125,11 @@ pub(super) fn damage_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                 a.trigger().is_some_and(|t| {
                     !t.delayed
                         && matches!(t.subject, Subject::This)
-                        && matches!(t.event, TriggerEvent::IsDealtDamage { .. })
+                        && matches!(
+                            t.event,
+                            TriggerEvent::IsDealtDamage { .. }
+                                | TriggerEvent::IsDealtDamageAtLeast(_)
+                        )
                 })
             });
             if !wants_damage {

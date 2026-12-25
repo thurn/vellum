@@ -308,7 +308,9 @@ impl Ctx {
         if let (Governed::BlocksAnyIfAble(objects), Duration::EndOfTurn) = (rule.what, duration) {
             return vec![self.blocks_any_if_able(objects, "this turn")];
         }
-        if let (what @ Governed::BlocksIfAble { .. }, Duration::EndOfTurn) = (rule.what, duration) {
+        if let (what @ Governed::BlocksIfAble { .. }, Duration::EndOfTurn | Duration::EndOfCombat) =
+            (rule.what, duration)
+        {
             return vec![self.blocks_one_this_turn(what)];
         }
         // "Target creature an opponent controls attacks you this turn if able."

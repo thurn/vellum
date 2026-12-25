@@ -148,6 +148,7 @@ impl Ctx {
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::BecomesAttached { .. }
+            | TriggerEvent::IsDealtDamageAtLeast(_)
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Permanent,
                 ..
@@ -450,7 +451,11 @@ impl Ctx {
                 "it"
             }
             // "When enchanted creature is dealt damage, destroy it."
-            TriggerEvent::IsDealtDamage { .. } if matches!(trigger.subject, Subject::AttachedTo) => "it",
+            TriggerEvent::IsDealtDamage { .. } | TriggerEvent::IsDealtDamageAtLeast(_)
+                if matches!(trigger.subject, Subject::AttachedTo) =>
+            {
+                "it"
+            }
             TriggerEvent::AbilityTriggers { .. } => "that ability",
             TriggerEvent::Enters if self.names_equipment(trigger.subject) => "that Equipment",
             TriggerEvent::Casts if trigger.this_turn => "it",
@@ -509,6 +514,7 @@ impl Ctx {
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesBlocked { by: Some(_) }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
+            | TriggerEvent::IsDealtDamageAtLeast(_)
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Permanent,
                 ..
@@ -669,6 +675,7 @@ impl Ctx {
             TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger),
             TriggerEvent::IsDealtDamage { combat: false, .. } => "is dealt damage".to_owned(),
             TriggerEvent::IsDealtDamage { combat: true, .. } => "is dealt combat damage".to_owned(),
+            TriggerEvent::IsDealtDamageAtLeast(n) => format!("is dealt {n} or more damage"),
             TriggerEvent::TurnedFaceUp => "is turned face up".to_owned(),
             TriggerEvent::Transforms | TriggerEvent::EntersOrTransformsInto => {
                 self.transforms_into(trigger.event)

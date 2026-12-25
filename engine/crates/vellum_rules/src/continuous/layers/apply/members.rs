@@ -258,6 +258,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -302,15 +303,15 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::AttackingPlayer(_)
             | Filter::Unblocked
             | Filter::Blocking
-            | Filter::Blocked => self
-                .s
-                .battlefield()
-                .iter()
-                .copied()
-                .enumerate()
-                .filter_map(|(i, slot)| self.passes_at(filter, i).then_some(slot))
-                .collect(),
+            | Filter::Blocked => self.select_each(filter),
         }
+    }
+
+    /// [`SoFar::select`] by asking the filter of each permanent in turn.
+    fn select_each(&self, filter: Filter) -> Bitboard<L::Slot> {
+        (self.s.battlefield().iter().copied().enumerate())
+            .filter_map(|(i, slot)| self.passes_at(filter, i).then_some(slot))
+            .collect()
     }
 
     fn select_rows(&self, matches: impl Fn(&Derived<L>) -> bool) -> Bitboard<L::Slot> {

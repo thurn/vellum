@@ -181,6 +181,14 @@ impl Trigger {
         )
     }
 
+    /// "Whenever [subject] is dealt [n] or more damage" ([`TriggerEvent::IsDealtDamageAtLeast`]):
+    /// the total it is dealt at one time, from however many sources. The trigger's object, player
+    /// and amount are those of [`Trigger::is_dealt_damage`]. Innocent Bystander's "Whenever this
+    /// creature is dealt 3 or more damage" is `is_dealt_at_least(Subject::This, 3)`.
+    pub const fn is_dealt_at_least(subject: Subject, n: u8) -> Trigger {
+        Trigger::of(TriggerEvent::IsDealtDamageAtLeast(n), subject)
+    }
+
     /// "Whenever [whose] are dealt damage", or "dealt combat damage" when `combat`:
     /// [`DamageTaker::Player`]. The trigger's player is the player dealt the damage and its
     /// amount all the damage dealt to them at once. Its object is empty. Angelheart Vial's

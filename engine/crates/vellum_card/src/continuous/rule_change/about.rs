@@ -95,6 +95,7 @@ impl Governed {
             | Governed::UntapAtMost { .. }
             | Governed::PlayFromExile { .. }
             | Governed::SpendAnyTypeToCast(_)
+            | Governed::SpendAsAnyColorToCast(_)
             | Governed::SpendAsAnyColor(_) => None,
         }
     }

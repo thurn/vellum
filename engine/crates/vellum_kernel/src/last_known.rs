@@ -66,8 +66,9 @@ pub struct LastKnown<L: Layout = Small> {
     pub flags: KnownFlags,
     /// How many creatures had crewed it that turn ([`State::crewers`]).
     pub crewers: u8,
-    /// Whether it was attacking and whether it was modified as it left, read with
-    /// [`LastKnown::was_attacking`] and [`LastKnown::was_modified`].
+    /// Whether it was attacking, whether it had attacked that combat and whether it was modified
+    /// as it left, read with [`LastKnown::was_attacking`], [`LastKnown::attacked_this_combat`] and
+    /// [`LastKnown::was_modified`].
     pub standing: Standing,
     /// The players to whom it dealt combat damage the turn it left
     /// ([`State::combat_damaged`]), in a game with a card that asks.
@@ -359,7 +360,10 @@ impl<L: Layout> State<L> {
             counters: KnownCounters::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
             crewers: self.crewers(slot),
-            standing: Standing::when(o.is_attacking(), Standing::ATTACKING),
+            standing: Standing::when(o.is_attacking(), Standing::ATTACKING).union(Standing::when(
+                self.attacked_this_combat(slot),
+                Standing::ATTACKED_THIS_COMBAT,
+            )),
             combat_damaged: self.combat_damaged(slot),
             modes_chosen: 0,
             copiable: self.copiable(slot),

@@ -42,6 +42,7 @@ impl Ctx {
                         | TriggerEvent::BecomesBlocked { .. }
                         | TriggerEvent::BlocksOrBecomesBlocked { .. }
                         | TriggerEvent::IsDealtDamage { .. }
+                        | TriggerEvent::IsDealtDamageAtLeast(_)
                         | TriggerEvent::BecomesTapped
                         | TriggerEvent::BecomesUntapped
                         | TriggerEvent::BecomesAttached { .. }

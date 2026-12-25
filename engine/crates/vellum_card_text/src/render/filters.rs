@@ -323,6 +323,7 @@ impl Ctx {
                 noun.suffix("that dealt damage this turn".to_owned());
             }
             Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
+            Filter::AttackedThisCombat => noun.suffix("that attacked this combat".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),
             // "Target creature card from a graveyard that was put there this turn" says it after
             // the graveyard ([`Ctx::taken_from`]).
@@ -591,6 +592,9 @@ impl Ctx {
                 noun.suffix("that didn't deal damage this turn".to_owned());
             }
             Filter::AttackedThisTurn => noun.suffix("that didn't attack this turn".to_owned()),
+            Filter::AttackedThisCombat => {
+                noun.suffix("that didn't attack this combat".to_owned());
+            }
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
             Filter::PutIntoGraveyardThisTurn => {
                 noun.suffix("that wasn't put into a graveyard this turn".to_owned());

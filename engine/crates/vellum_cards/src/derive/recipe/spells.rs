@@ -155,7 +155,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Firebends
         | Act::Waterbends
         | Act::Forages
-        | Act::CollectsEvidence => return None,
+        | Act::CollectsEvidence
+        | Act::SolvesCase => return None,
     };
     let mut out = Opening::new(def, place, label);
     out.own_turn(player);

@@ -1,0 +1,270 @@
+//! Which symbols of a spell's cost its caster may pay with other mana than they name: "mana of any
+//! type can be spent to cast those spells" and "you may spend mana as though it were mana of any
+//! color to cast Case spells" (see [CR 609.4b]): "this affects only how the player may pay a cost. It
+//! doesn't change that cost, and it doesn't change what mana was actually spent to pay that cost."
+//!
+//! A permission to cast the card may say so of the spell, and a rule change may say so of some
+//! spells wherever they are cast from. It is read of the card before it moves, and noted on the
+//! spell as it begins to be cast ([`Spends::begin_on_spell`]).
+//!
+//! Implements: none. Applies to spells the rule that the payment of activation costs declares.
+//!
+//! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+
+use vellum_card::Governed;
+use vellum_card::mana::SymbolCount;
+use vellum_kernel::layout::PaymentCost;
+use vellum_kernel::reference::Spell;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
+
+use super::{color_for_life, exiled};
+use crate::card::{Face, FaceIx, ManaCost};
+use crate::continuous::rule_change;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{Continuous, CostChange, Duration, ObjectRef, RuleKind, SpendAs, State};
+use crate::table::{Capability, GameTable};
+
+/// What mana a player may spend on the symbols of a spell's cost, the least freedom first.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Spends {
+    /// The mana each symbol names.
+    AsPrinted,
+    /// Colorless mana, too, as though it were mana of any color.
+    Colorless,
+    /// Mana as though it were mana of any color: only `{C}` still asks for its own mana.
+    AnyColor,
+    /// Mana of any type, for `{C}` too.
+    AnyType,
+}
+
+impl Spends {
+    /// What a permission to cast the spell says.
+    pub(super) const fn permitted(spends: SpendAs) -> Spends {
+        match spends {
+            SpendAs::Itself => Spends::AsPrinted,
+            SpendAs::ColorlessAsAnyColor => Spends::Colorless,
+            SpendAs::AnyType => Spends::AnyType,
+        }
+    }
+
+    /// What the spell `object` on the stack was begun with. One test of the table while no card
+    /// of the game changes this.
+    #[inline]
+    pub(crate) fn of_spell<L: Layout>(s: &State<L>, t: &GameTable, object: ObjectRef<L>) -> Spends {
+        if !t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) {
+            Spends::AsPrinted
+        } else if s.paid_with_any_type(object) {
+            Spends::AnyType
+        } else if s.paid_with_any_color(object) {
+            Spends::AnyColor
+        } else if s.paid_with_colorless(object) {
+            Spends::Colorless
+        } else {
+            Spends::AsPrinted
+        }
+    }
+
+    /// What the rule changes in force let `player` spend on spells like `face`
+    /// ([`Governed::SpendAnyTypeToCast`], [`Governed::SpendAsAnyColorToCast`]), whatever zone or
+    /// permission they cast it from.
+    #[inline]
+    pub(super) fn by_rule<L: Layout>(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        face: &Face,
+    ) -> Spends {
+        if says_so(s, t, player, face, RuleKind::SpendAnyTypeToCast) {
+            Spends::AnyType
+        } else if says_so(s, t, player, face, RuleKind::SpendAsAnyColorToCast) {
+            Spends::AnyColor
+        } else {
+            Spends::AsPrinted
+        }
+    }
+
+    /// What the card in `slot`, about to be cast as `face`, begins as a spell with: as the
+    /// permanent that lets it be cast from exile says, where it is cast under such a `standing`
+    /// permission, or as a rule change says of such spells.
+    #[inline]
+    #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+    pub(super) fn beginning<L: Layout>(
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+        face: FaceIx,
+        standing: bool,
+    ) -> Spends {
+        if standing && exiled::permission(s, t, player, slot).is_some_and(|p| p.any_mana) {
+            return Spends::AnyType;
+        }
+        if t.rules_of(RuleKind::SpendAnyTypeToCast).is_empty()
+            && t.rules_of(RuleKind::SpendAsAnyColorToCast).is_empty()
+        {
+            return Spends::AsPrinted;
+        }
+        Spends::by_rule(s, t, player, s.copiable(slot).turned(t, face).face(t))
+    }
+
+    /// Notes this on `spell`, just put on the stack. It was read of the card, which the spell no
+    /// longer is, so it was read before the card moved. `card` is the spell's.
+    pub(super) fn begin_on_spell<L: Layout>(
+        self,
+        s: &mut State<L>,
+        spell: Spell<L>,
+        card: L::Card,
+    ) -> Result<(), Full> {
+        let change = match self {
+            Spends::AsPrinted => return Ok(()),
+            Spends::Colorless => CostChange::ColorlessAnyColor,
+            Spends::AnyColor => CostChange::AnyColor,
+            Spends::AnyType => CostChange::AnyType,
+        };
+        if !s.has_cost_change(spell.into(), change) {
+            s.start_effect(card, Continuous::Cost(spell, change), Duration::Indefinite)?;
+        }
+        Ok(())
+    }
+
+    /// `cost`, a total cost, as a player pays it who may spend this. A cost whose Phyrexian
+    /// symbols are not yet chosen keeps them, to be paid with life or with mana (see CR 107.4f).
+    /// So does every cost of a game where life may pay for the symbols of a color
+    /// ([`color_for_life`]), until it has ([`left_as_paid`]).
+    #[inline]
+    pub(crate) fn on<S: SymbolCount>(
+        self,
+        t: &GameTable,
+        cost: ManaCost<u64, S>,
+    ) -> ManaCost<u64, S> {
+        if self == Spends::AsPrinted || cost.phyrexian() != 0 || color_for_life::possible(t) {
+            return cost;
+        }
+        match self {
+            Spends::AnyType => cost.as_any_type(),
+            Spends::Colorless => cost.paid_with_colorless(),
+            Spends::AnyColor => {
+                let (colored, left) = cost.in_any_color();
+                left.map_generic(|generic| generic.saturating_add(colored))
+            }
+            Spends::AsPrinted => cost,
+        }
+    }
+
+    /// [`Spends::on`] for a cost as it is paid, of the layout's own numbers, Phyrexian symbols
+    /// and all.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn on_payment<L: Layout>(
+        self,
+        cost: PaymentCost<L>,
+    ) -> Result<PaymentCost<L>, Full> {
+        let (symbols, left) = match self {
+            Spends::AsPrinted => return Ok(cost),
+            // As for a total cost, one whose Phyrexian symbols are not yet chosen keeps them.
+            Spends::Colorless if cost.phyrexian() != 0 => return Ok(cost),
+            Spends::Colorless => return Ok(cost.paid_with_colorless()),
+            Spends::AnyColor => cost.in_any_color(),
+            Spends::AnyType => (
+                cost.payment_symbols(),
+                L::Mana::from_printed(ManaCost::NONE.map_generic(|_| cost.generic)),
+            ),
+        };
+        let generic = cost.generic.to_u64().saturating_add(symbols);
+        let generic = L::Mana::try_from_u64(generic).ok_or(Full::here())?;
+        Ok(left.map_generic(|_| generic))
+    }
+}
+
+/// Whether a rule change of `kind`, one of the two that let other mana be spent on spells, is in
+/// force for `player` and about spells like `face`.
+#[inline]
+fn says_so<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    kind: RuleKind,
+) -> bool {
+    !t.rules_of(kind).is_empty() && in_force(s, t, player, face, kind)
+}
+
+/// [`says_so`] in a game with such a rule change.
+#[cold]
+#[inline(never)]
+fn in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+    kind: RuleKind,
+) -> bool {
+    rule_change::permissions(s, t, player, kind)
+        .iter()
+        .any(|id| {
+            let (Governed::SpendAnyTypeToCast(spells) | Governed::SpendAsAnyColorToCast(spells)) =
+                t.rule(id).what
+            else {
+                unreachable!("a rule change of a kind that lets other mana be spent on spells");
+            };
+            rule_change::accepts(spells, face, 0)
+        })
+}
+
+/// `cost`, the total cost for `player` to cast the card in `slot` as `face`, as they may pay it:
+/// with mana of any type where a permanent that lets the card be cast from exile says so
+/// ([`exiled::permission`]), or as a rule change says of such spells ([`Spends::by_rule`]).
+#[inline]
+pub(super) fn as_paid<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    cost: ManaCost<u64>,
+) -> ManaCost<u64> {
+    if !t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) || cost.phyrexian() != 0 {
+        return cost;
+    }
+    to_cast(s, t, player, slot, face).on(t, cost)
+}
+
+/// What `player` may spend to cast the card in `slot` as `face`, as [`as_paid`] says.
+#[inline]
+fn to_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> Spends {
+    if exiled::permission(s, t, player, slot).is_some_and(|p| p.any_mana) {
+        Spends::AnyType
+    } else {
+        Spends::by_rule(s, t, player, face)
+    }
+}
+
+/// [`as_paid`] in a game where life may pay for the symbols of a color, which has to see them:
+/// `cost` is what is left of the total cost once life has.
+#[inline]
+pub(super) fn left_as_paid<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    cost: PaymentCost<L>,
+) -> PaymentCost<L> {
+    if color_for_life::possible(t)
+        && t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
+        && cost.phyrexian() == 0
+    {
+        let spends = to_cast(s, t, player, slot, face);
+        spends.on_payment::<L>(cost).unwrap_or(cost)
+    } else {
+        cost
+    }
+}

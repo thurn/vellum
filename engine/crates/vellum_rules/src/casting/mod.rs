@@ -14,6 +14,7 @@
 
 mod activation_payment;
 mod adventure;
+mod any_mana;
 pub(crate) mod color_for_life;
 mod commander;
 mod convoke;
@@ -61,6 +62,7 @@ mod waterbend;
 mod x_from_cost;
 mod x_options;
 
+pub(crate) use any_mana::Spends;
 pub use convoke::card_pays as pays_with_objects;
 pub use cost_choice::cost_alternatives;
 pub use costs::{

@@ -10,7 +10,10 @@ use crate::trigger::{Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 pub(in crate::render) fn destroys_damaged_host(trigger: &Trigger, body: &crate::Behavior) -> bool {
     matches!(
         (trigger.event, trigger.subject),
-        (TriggerEvent::IsDealtDamage { .. }, Subject::AttachedTo)
+        (
+            TriggerEvent::IsDealtDamage { .. } | TriggerEvent::IsDealtDamageAtLeast(_),
+            Subject::AttachedTo
+        )
     ) && matches!(
         body,
         crate::Behavior::Data(Effect::Destroy {

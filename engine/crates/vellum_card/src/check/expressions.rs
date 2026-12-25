@@ -166,6 +166,7 @@ impl Scope<'_> {
                         event:
                             TriggerEvent::DealsDamage { .. }
                             | TriggerEvent::IsDealtDamage { .. }
+                            | TriggerEvent::IsDealtDamageAtLeast(_)
                             | TriggerEvent::GainsLife
                             | TriggerEvent::LosesLife
                             // "Whenever you attack with ...", whose amount is the number

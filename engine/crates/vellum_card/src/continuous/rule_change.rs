@@ -354,6 +354,16 @@ pub enum Governed {
     ///
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     SpendAnyTypeToCast(Filter),
+    /// "You may spend mana as though it were mana of any color to cast Case spells.": each colored
+    /// and hybrid symbol of what a spell the filter accepts costs may be paid with mana of any
+    /// type, while `{C}` symbols still require colorless mana (see [CR 107.4c]). It is
+    /// [`Governed::SpendAnyTypeToCast`] otherwise: whatever zone and cost the spell is cast from
+    /// and for ([CR 609.4b]): "this affects only how the player may pay a cost." Made with
+    /// [`When::AsUsual`] for "you". Case File Auditor.
+    ///
+    /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    SpendAsAnyColorToCast(Filter),
     /// "All creatures able to block [objects] do so.": each creature able to block one of
     /// these attackers has, for each of them, a requirement to block it ([CR 509.1c]): "The
     /// defending player checks each creature they control to see whether it's affected by

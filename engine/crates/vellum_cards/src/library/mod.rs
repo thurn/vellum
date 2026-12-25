@@ -24,6 +24,7 @@ pub mod bending;
 pub mod blighted_lands;
 pub mod block_triggers;
 mod cant_be_attacked;
+pub mod cases_and_combats;
 pub mod cast_memory;
 pub mod casting;
 pub mod choices;
@@ -224,6 +225,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     bending::BY_CARD,
     blighted_lands::BY_CARD,
     block_triggers::BY_CARD,
+    cases_and_combats::BY_CARD,
     casting::BY_CARD,
     casting::PERMISSIONS,
     casting::COLORLESS_AS_COLOR,

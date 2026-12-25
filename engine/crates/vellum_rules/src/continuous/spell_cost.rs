@@ -14,6 +14,7 @@ use vellum_kernel::rule_changes::{RuleId, RuleKind, Rules};
 use vellum_kernel::trackers::Count;
 
 use super::rule_change::{accepts, any_maker_holds, in_a_scene, maker_of, merged_rules};
+use crate::casting::Spends;
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -58,23 +59,8 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     } else {
         changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, 0)?
     };
-    // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
-    // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
-    // (see CR 107.4f), as does one in a game where life may pay for the symbols of a color
-    // (`casting::color_for_life`).
-    if t.can_either(Capability::CastsExiled, Capability::AnyTypeMana)
-        && cost.phyrexian() == 0
-        && !crate::casting::color_for_life::possible(t)
-    {
-        let spell = s.object_ref(spell);
-        if s.paid_with_any_type(spell) {
-            return Ok(cost.as_any_type());
-        }
-        if s.paid_with_colorless(spell) {
-            return Ok(cost.paid_with_colorless());
-        }
-    }
-    Ok(cost)
+    // "Mana of any type can be spent to cast those spells", of the total as it stands.
+    Ok(Spends::of_spell(s, t, s.object_ref(spell)).on(t, cost))
 }
 
 /// [`spell_cost`] with `less` generic mana taken off as well, which the caster chose a reduction
@@ -109,23 +95,8 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
     } else {
         changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, less)?
     };
-    // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
-    // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
-    // (see CR 107.4f), as does one in a game where life may pay for the symbols of a color
-    // (`casting::color_for_life`).
-    if t.can_either(Capability::CastsExiled, Capability::AnyTypeMana)
-        && cost.phyrexian() == 0
-        && !crate::casting::color_for_life::possible(t)
-    {
-        let spell = s.object_ref(spell);
-        if s.paid_with_any_type(spell) {
-            return Ok(cost.as_any_type());
-        }
-        if s.paid_with_colorless(spell) {
-            return Ok(cost.paid_with_colorless());
-        }
-    }
-    Ok(cost)
+    // "Mana of any type can be spent to cast those spells", of the total as it stands.
+    Ok(Spends::of_spell(s, t, s.object_ref(spell)).on(t, cost))
 }
 
 /// Active spell-cost rule changes for one player in one state, cached once per decision.
@@ -391,6 +362,7 @@ fn last_drop_in_filter(
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

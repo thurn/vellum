@@ -295,6 +295,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::DealtDamageAsSourceThisTurn) => Capability::RecordsDamageSources.bit(),
         Node::Amount(Amount::TimesResolvedThisTurn) => Capability::CountsResolutions.bit(),
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
+        Node::Filter(Filter::AttackedThisCombat) => Capability::AttackedThisCombat.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
         Node::Condition(Condition::CastFrom(..)) => Capability::RemembersCastZone.bit(),
         Node::Condition(Condition::EnteredOrCastFromYour(_)) => {

@@ -248,7 +248,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     };
     // Whether `cost` can be paid beside `life` life already paid for symbols of the cost.
     let left_refusal = |x, cost: PaymentCost<L>, life: u16| {
-        let cost = super::exiled::left_as_paid(s, t, player, slot, face, cost);
+        let cost = super::any_mana::left_as_paid(s, t, player, slot, face, cost);
         if no_mana {
             if !pays_without_spending_mana(
                 s, t, now, slot, face_index, face, costs, cost, increase, free, x,

@@ -196,13 +196,9 @@ impl<L: Layout> Scene<'_, L> {
             Filter::Stat {
                 value: StatValue::Amount(amount),
                 ..
-            } => self
-                .value(*amount)
-                .ok()
+            } => (self.value(*amount).ok())
                 .and_then(|limit| u32::try_from(limit).ok())
-                .is_some_and(|limit| {
-                    filter.matches_x(self.s, self.t, slot, self.you(), words, limit)
-                }),
+                .is_some_and(|x| filter.matches_x(self.s, self.t, slot, self.you(), words, x)),
             Filter::Not(filter) => !self.passes_by_name(*filter, slot, words),
             Filter::All(filters) => filters.iter().all(|&f| self.passes_by_name(f, slot, words)),
             Filter::AnyOf(filters) => filters.iter().any(|&f| self.passes_by_name(f, slot, words)),
@@ -224,6 +220,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::AttackedThisCombat
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token

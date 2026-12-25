@@ -2,6 +2,7 @@
 //! Copter or saddles Caustic Bronco, the card's own crew or saddle ability resolves, and day
 //! becomes night as the opponent's turn begins after a turn without spells (see CR 502.2). And
 //! the ways a player bends without a spell: Giant Koi's waterbend and Fire Sages's firebending.
+//! A player solves a Case at the end of their turn.
 
 use vellum_card::{Act, Acts, CardDef, Seat, TimeOfDay};
 use vellum_engine::TurnStep;
@@ -13,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 14] = [
+pub(super) const ALL: [Act; 15] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -28,6 +29,7 @@ pub(super) const ALL: [Act; 14] = [
     Act::Waterbends,
     Act::ActivatesExhaust,
     Act::ActivatesAbility,
+    Act::SolvesCase,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -102,6 +104,17 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             let other = if player == P0 { P1 } else { P0 };
             out.permanent(other, props::VANILLA.card);
             out.aim(player, props::VANILLA.card);
+            Some(out)
+        }
+        // Case of the Crimson Pulse is solved at the end of a turn its controller ends with no
+        // cards in hand.
+        Act::SolvesCase => {
+            let mut out = Opening::new(def, place, "solve a Case");
+            out.permanent(player, names::CASE_OF_THE_CRIMSON_PULSE);
+            out.admit(def, names::CASE_OF_THE_CRIMSON_PULSE);
+            let turn = if player == P0 { TURN } else { LAST_TURN };
+            out.stimuli.push(Stimulus::PassUntil(turn, TurnStep::End));
+            out.stimuli.push(Stimulus::Keep);
             Some(out)
         }
         // The rules library plays an exhaust mana ability, which a player floats by hand.

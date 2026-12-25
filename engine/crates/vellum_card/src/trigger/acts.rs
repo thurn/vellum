@@ -175,6 +175,15 @@ crate::bit_kinds! {
         /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
         /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
         ActivatesAbility,
+        /// A player solves a Case ([CR 720.3a]): "“To solve — [condition]” means “At the beginning
+        /// of your end step, if [condition] and this Case is not solved, this Case becomes solved.”"
+        /// The player is the controller of the ability that solved it. Raised once for each Case,
+        /// as it becomes solved ([CR 720.3b]): "Once a permanent becomes solved, it stays solved
+        /// until it leaves the battlefield."
+        ///
+        /// [CR 720.3a]: https://yawgatog.com/resources/magic-rules/#R7203a
+        /// [CR 720.3b]: https://yawgatog.com/resources/magic-rules/#R7203b
+        SolvesCase,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -204,7 +213,8 @@ impl Act {
             | Act::CollectsEvidence
             | Act::ActivatesExhaust
             | Act::ActivatesExhaustMana
-            | Act::ActivatesAbility => None,
+            | Act::ActivatesAbility
+            | Act::SolvesCase => None,
         }
     }
 
@@ -230,6 +240,7 @@ impl Acts {
         .or(Acts::of(Act::CollectsEvidence))
         .or(Acts::of(Act::ManifestsDread))
         .or(Acts::of(Act::ActivatesAbility))
+        .or(Acts::of(Act::SolvesCase))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =

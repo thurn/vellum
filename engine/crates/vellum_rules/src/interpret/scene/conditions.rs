@@ -154,6 +154,17 @@ impl<L: Layout> Scene<'_, L> {
                     .is_some_and(vellum_kernel::state::LastKnown::is_saddled);
                 saddled == (filter == Filter::Saddled)
             }
+            // So is whether a source that has left had attacked in this combat, as "if this
+            // creature attacked this combat" asks again as its ability resolves (see CR 603.4).
+            Condition::Is(
+                Objects::This,
+                filter @ (Filter::AttackedThisCombat | Filter::Not(&Filter::AttackedThisCombat)),
+            ) if self.source().is_none() => {
+                let attacked = (self.subject.of.source)
+                    .and_then(|source| self.s.last_known(source))
+                    .is_some_and(vellum_kernel::state::LastKnown::attacked_this_combat);
+                attacked == (filter == Filter::AttackedThisCombat)
+            }
             // See CR 608.2h: "the effect uses the object’s last known information."
             Condition::Is(names, Filter::DealtDamageThisTurn) => {
                 let objects = self.objects(names);

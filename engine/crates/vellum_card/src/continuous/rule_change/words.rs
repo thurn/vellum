@@ -130,6 +130,17 @@ fn blocked_by_words(by: BlockedBy) -> String {
     }
 }
 
+/// [`RuleChange::words`] of a rule about how creatures assign their combat damage.
+const fn assigns_words(by: Assigns) -> &'static str {
+    match by {
+        Assigns::Toughness => "with creatures that assign combat damage equal to their toughness",
+        Assigns::Nothing => "with creatures that assign no combat damage",
+        Assigns::AsThoughUnblocked => {
+            "with creatures that may assign combat damage as though unblocked"
+        }
+    }
+}
+
 /// [`RuleChange::words`] of a combat requirement, restriction or cost to attack.
 #[allow(
     clippy::too_many_lines,
@@ -152,15 +163,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::AttackDespiteDefender(_) => {
             "with creatures that can attack as though they didn't have defender".to_owned()
         }
-        Governed::AssignsCombatDamage { by, .. } => match by {
-            Assigns::Toughness => {
-                "with creatures that assign combat damage equal to their toughness".to_owned()
-            }
-            Assigns::Nothing => "with creatures that assign no combat damage".to_owned(),
-            Assigns::AsThoughUnblocked => {
-                "with creatures that may assign combat damage as though unblocked".to_owned()
-            }
-        },
+        Governed::AssignsCombatDamage { by, .. } => assigns_words(by).to_owned(),
         Governed::MustAttack(_) => "with creatures that attack each combat if able".to_owned(),
         Governed::BlocksAnyIfAble(_) => "with creatures that block if able".to_owned(),
         Governed::AttacksOthersIfAble(_) => {
@@ -233,6 +236,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::PlayFromExile { .. }
         | Governed::SpendAnyTypeToCast(_)
+        | Governed::SpendAsAnyColorToCast(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
@@ -277,6 +281,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -627,6 +632,10 @@ impl RuleChange {
             (Governed::SpendAnyTypeToCast(filter), _) => {
                 format!("spending mana of any type to cast {}", spells(filter))
             }
+            (Governed::SpendAsAnyColorToCast(filter), _) => format!(
+                "spending mana as though it were mana of any color to cast {}",
+                spells(filter)
+            ),
             (Governed::SpendAsAnyColor(_), _) => {
                 "spending mana as though it were mana of any color to activate some abilities"
                     .to_owned()

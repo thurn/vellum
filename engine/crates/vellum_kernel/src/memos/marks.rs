@@ -69,6 +69,11 @@ impl ObjectMarks {
     /// Only that return reads it, and it ends as the card leaves exile.
     pub const RETURNS_TO_HAND: ObjectMarks = ObjectMarks::of(1 << 13);
 
+    /// The creature was declared as an attacker in the combat phase in progress
+    /// ([`vellum_card::Filter::AttackedThisCombat`]), until that phase ends. Written only in a game
+    /// with [`crate::Capability::AttackedThisCombat`].
+    pub const ATTACKED_THIS_COMBAT: ObjectMarks = ObjectMarks::of(1 << 13);
+
     /// The statuses the layers read: renowned, saddled, harnessed and having dealt damage.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED
         .union(ObjectMarks::SADDLED)
@@ -218,6 +223,23 @@ impl<L: Layout> State<L> {
     pub(crate) fn forget_counters_put(&mut self) {
         for slot in self.marked(ObjectMarks::COUNTERS_PUT).iter() {
             self.unmark(slot, ObjectMarks::COUNTERS_PUT);
+        }
+    }
+
+    /// Whether the permanent in `slot` was declared as an attacker in the combat phase in
+    /// progress ([`ObjectMarks::ATTACKED_THIS_COMBAT`]).
+    #[inline]
+    pub fn attacked_this_combat(&self, slot: L::Slot) -> bool {
+        self.marks(slot).contains(ObjectMarks::ATTACKED_THIS_COMBAT)
+    }
+
+    /// Forgets which creatures attacked in the combat phase that is ending
+    /// ([`ObjectMarks::ATTACKED_THIS_COMBAT`]).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_attacked_this_combat(&mut self) {
+        for slot in self.marked(ObjectMarks::ATTACKED_THIS_COMBAT).iter() {
+            self.unmark(slot, ObjectMarks::ATTACKED_THIS_COMBAT);
         }
     }
 }

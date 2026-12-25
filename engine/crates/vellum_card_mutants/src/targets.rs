@@ -491,6 +491,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
+        | Filter::AttackedThisCombat
         | Filter::AttackedThisTurn
         | Filter::FaceDown
         | Filter::Nameless
@@ -740,6 +741,7 @@ fn not_parts(
                 | Filter::DealtDamageThisTurn
                 | Filter::HasDealtDamage
                 | Filter::DealtDamageAsSourceThisTurn
+                | Filter::AttackedThisCombat
                 | Filter::AttackedThisTurn
                 | Filter::FaceDown
                 | Filter::Nameless

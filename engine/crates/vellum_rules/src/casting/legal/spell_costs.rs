@@ -32,7 +32,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
                 .get_or_init(|| rule_change::SpellCosts::of(s, t, self.player))
                 .apply(s, t, self.player, spell, face, costs, x, cost)?
         };
-        Ok(crate::casting::exiled::as_paid(
+        Ok(crate::casting::any_mana::as_paid(
             s,
             t,
             self.player,
@@ -61,7 +61,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
     ) -> Result<ManaCost<u64>, Full> {
         let cost =
             rule_change::reduced_spell_cost(s, t, self.player, spell, face, costs, x, cost, less)?;
-        Ok(crate::casting::exiled::as_paid(
+        Ok(crate::casting::any_mana::as_paid(
             s,
             t,
             self.player,

@@ -8,11 +8,12 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::memos::ObjectMarks;
 
-use crate::card::{Ability, AbilityKind};
+use crate::card::{Ability, AbilityKind, Act};
 use crate::continuous::layers;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::{Event, Sink};
+use crate::replacement::event::{Event, EventKind, Sink};
 use crate::stack::trigger;
 use crate::state::{AbilityMask, Memo, ObjectRef, State};
 use crate::table::GameTable;
@@ -113,6 +114,8 @@ pub(crate) fn withhold<L: Layout>(
 /// after an event are checked to see if the event matched any trigger conditions".
 /// The Case's effect makes the designation after its intervening condition was checked
 /// ([CR 720.3a]): "if [condition] and this Case is not solved, this Case becomes solved."
+/// `controller`, who controls the resolving ability, is the player who solves the Case, which
+/// abilities may trigger on ([`Act::SolvesCase`]).
 ///
 /// [CR 717.2a]: https://yawgatog.com/resources/magic-rules/#R7172a
 /// [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
@@ -123,6 +126,7 @@ pub fn resolve<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     source: Option<ObjectRef<L>>,
+    controller: Seat,
     designation: Designation,
 ) -> Result<(), Full> {
     let Some(source) = source.filter(|&r| s.permanent(r).is_some()) else {
@@ -140,11 +144,18 @@ pub fn resolve<L: Layout>(
             sink.note(changed);
             Ok(())
         }
-        Designation::ToSolve => {
+        // A Case that another copy of the ability solved in the meantime is solved already, and
+        // nobody solves it again.
+        Designation::ToSolve if !s.is_solved(source.slot) => {
             s.remember(source.slot, Memo::Solved)?;
-            layers::refresh(s, t, sink)
+            layers::refresh(s, t, sink)?;
+            if t.listens_anywhere().hears(EventKind::Acted) {
+                trigger::player_acted(s, t, controller, Act::SolvesCase)?;
+            }
+            Ok(())
         }
         Designation::None
+        | Designation::ToSolve
         | Designation::LevelUp(_)
         | Designation::AtLevel(_)
         | Designation::Solved
