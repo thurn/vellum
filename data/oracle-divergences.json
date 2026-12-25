@@ -1825,5 +1825,12 @@
     "scenario": "generated 48: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "XMage removes a creature type that Restless Prairie had already gained when its ability makes it a Llama creature. The ability says it's still a land, so the earlier type is retained."
+  },
+  {
+    "oracle": "forge",
+    "card": "Multiversal Passage",
+    "scenario": "the chosen type is defined before Urborg adds its type, whichever was first",
+    "cr": "CR 613.3 (https://yawgatog.com/resources/magic-rules/#R6133): \"Within layers 2-6, apply effects from characteristic-defining abilities first (see rule 604.3), then all other effects in timestamp order (see rule 613.7). Note that dependency may alter the order in which effects are applied within a layer. (See rule 613.8.)\"",
+    "reason": "Forge applies Multiversal Passage's characteristic-defining \"This land is the chosen type\" (CR 604.3a) in timestamp order, so it erases the Swamp type that an older Urborg, Tomb of Yawgmoth added. XMage gives the land both types, as Vellum does."
   }
 ]
