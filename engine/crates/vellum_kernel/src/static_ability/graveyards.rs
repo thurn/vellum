@@ -299,6 +299,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)

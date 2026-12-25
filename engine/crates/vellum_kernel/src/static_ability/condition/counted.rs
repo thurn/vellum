@@ -185,6 +185,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::GreatestSharingCreatureType(_)
         | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
+        | Amount::TotalToxic(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::AtMost(..)

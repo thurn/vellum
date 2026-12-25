@@ -70,6 +70,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         Filter::Supertypes(supertypes) => known.supertypes.intersects(supertypes),
         Filter::SubtypeWord(word) => known.subtypes.contains(t.subtypes(), word.read(words)),
         Filter::Keywords(keywords) => known.keywords.matches(keywords),
+        Filter::WithToxic => s.had_toxic(t, row),
         Filter::ColorWords(colors) => known.colors.intersects(colors.read(words)),
         Filter::Colorless => known.colors.is_empty(),
         Filter::Colored => !known.colors.is_empty(),

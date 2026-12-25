@@ -436,7 +436,16 @@ impl Scope<'_> {
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => both(self.kept(objects), self.objects(objects)),
-            Amount::BasePower(objects @ Objects::Each) => self.objects(objects),
+            // Only of permanents that are still on the battlefield: last known information does
+            // not keep the toxic abilities that effects gave.
+            Amount::TotalToxic(objects @ Objects::Those) if matches!(self.those, Those::Chosen) => {
+                both(self.kept(objects), self.objects(objects))
+            }
+            Amount::BasePower(objects @ Objects::Each)
+            | Amount::TotalToxic(objects @ Objects::All { .. }) => self.objects(objects),
+            Amount::TotalToxic(_) => Err(Malformed::NotYet(
+                "Amount::TotalToxic of anything but a permanent just chosen and Objects::All",
+            )),
             Amount::BasePower(_) => Err(Malformed::NotYet(
                 "Amount::BasePower of anything but Objects::Each",
             )),

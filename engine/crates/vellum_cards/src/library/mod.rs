@@ -226,6 +226,7 @@ pub mod tokens;
 mod tokens_of_choice;
 pub mod tokens_pay;
 mod top_card_guess;
+mod toxic;
 pub mod transforming;
 pub mod trigger_clauses;
 pub mod trigger_events;
@@ -429,6 +430,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     multiplayer::BY_CARD,
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,
+    toxic::BY_CARD,
     one_object::BY_CARD,
     own_costs::BY_CARD,
     owners_emblems_and_relics::BY_CARD,

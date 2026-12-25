@@ -111,6 +111,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),
@@ -240,6 +241,7 @@ pub(super) fn spell_has_chosen(
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),

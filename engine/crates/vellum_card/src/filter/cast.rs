@@ -111,6 +111,7 @@ impl Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Colored
             | Filter::Whose(_)

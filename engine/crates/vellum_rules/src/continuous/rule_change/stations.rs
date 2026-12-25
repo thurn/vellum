@@ -180,6 +180,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities => {
             unreachable!("a filter the card table admits for a rule about stationing")
         }

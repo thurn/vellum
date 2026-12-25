@@ -6,8 +6,8 @@
 use vellum_card::effect::build::{permanents, you};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::{
-    Ability, CardDef, Cost, CounterKind, Effect, Face, GrantIx, Keywords, LayerSpec, Modification,
-    ObjectAbility, PreventSide, Prevention, Recipients, Types,
+    Ability, CardDef, Cost, CounterKind, Effect, Face, Filter, GrantIx, Keywords, LayerSpec,
+    Modification, ObjectAbility, PreventSide, Prevention, Recipients, Types,
 };
 
 use super::{LAND, cast::Game};
@@ -72,6 +72,37 @@ static GRANTER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Creatures with toxic get +1/+1."
+static PUMPER: CardDef = card(
+    "Test Toxic Pumper",
+    &Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::WithToxic,
+            ])),
+            condition: None,
+            modifications: &[Modification::ModifyPt(1, 1)],
+        })],
+        ..Face::EMPTY
+    },
+);
+
+/// "Creatures lose all abilities."
+static ERASER: CardDef = card(
+    "Test Toxic Eraser",
+    &Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::Types(Types::CREATURE)),
+            condition: None,
+            modifications: &[Modification::LoseAllAbilities],
+        })],
+        ..Face::EMPTY
+    },
+);
+
 /// "{0}: Prevent the next 1 damage that would be dealt to you this turn."
 static WARD: CardDef = CardDef {
     name: "Test Damage Ward",
@@ -106,7 +137,7 @@ static WALKER: CardDef = CardDef {
 };
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &TOXIC_ONE, &TOXIC_TWO, &DOUBLE, &BEAR, &GRANTER, &WARD, &WALKER,
+    &LAND, &TOXIC_ONE, &TOXIC_TWO, &DOUBLE, &BEAR, &GRANTER, &WARD, &WALKER, &PUMPER, &ERASER,
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -117,6 +148,8 @@ const DECK: &Decklist = &[
     (2, "Test Toxic Granter"),
     (2, "Test Damage Ward"),
     (2, "Test Walker"),
+    (2, "Test Toxic Pumper"),
+    (2, "Test Toxic Eraser"),
 ];
 
 fn game() -> Game {
@@ -245,6 +278,27 @@ fn toxic_values_on_one_creature_add_up() {
     let attacker = g.give(g.me, TOXIC_TWO.name, Zone::Battlefield);
     attack(&mut g, &[attacker], None, &[]);
     assert_eq!(poison(&g, g.them), 3);
+}
+
+/// "With toxic" in the set of an effect of layer 7 reads what layer 6 made of each creature (see
+/// CR 613.1f), whichever entered first: its own toxic, one an effect gave it, and one it lost.
+#[test]
+fn a_static_ability_finds_creatures_with_toxic_after_layer_six() {
+    let mut g = game();
+    let toxic = g.give(g.me, TOXIC_TWO.name, Zone::Battlefield);
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let powers = |g: &mut Game| {
+        g.decide();
+        [toxic, bear].map(|slot| (g.s.derived(slot).power, g.s.total_toxic(&g.t, slot)))
+    };
+    g.give(g.me, PUMPER.name, Zone::Battlefield);
+    assert_eq!(powers(&mut g), [(3, 2), (2, 0)]);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    assert_eq!(powers(&mut g), [(3, 3), (3, 1)]);
+    g.give(g.me, ERASER.name, Zone::Battlefield);
+    assert_eq!(powers(&mut g), [(2, 0), (2, 0)]);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    assert_eq!(powers(&mut g), [(3, 1), (3, 1)]);
 }
 
 #[test]

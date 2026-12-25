@@ -444,6 +444,7 @@ fn last_drop_in_filter(
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)

@@ -288,6 +288,7 @@ impl Ctx {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::ManaValue(_)
+            | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)

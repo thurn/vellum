@@ -70,6 +70,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Keywords(_) => (true, true),
         Filter::InZone(zone) => (zone == Zone::Battlefield, zone != Zone::Battlefield),

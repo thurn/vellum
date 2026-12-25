@@ -312,6 +312,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::ColorsOf(which)))
             .collect(),
+        Amount::TotalToxic(which) => objects(which)
+            .into_iter()
+            .map(|(name, which)| (name, Amount::TotalToxic(which)))
+            .collect(),
         Amount::CreatureTypesOf(which) => {
             let mut out: Neighbours<Amount> = objects(which)
                 .into_iter()

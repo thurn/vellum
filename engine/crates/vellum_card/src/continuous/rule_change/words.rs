@@ -373,6 +373,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)

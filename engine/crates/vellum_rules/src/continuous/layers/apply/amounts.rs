@@ -253,6 +253,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::GreatestSharingCreatureType(_)
         | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
+        | Amount::TotalToxic(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)

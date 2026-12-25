@@ -356,6 +356,7 @@ impl<L: Layout> State<L> {
             | Amount::GreatestSharingCreatureType(_)
             | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
+            | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)

@@ -493,6 +493,13 @@ impl<L: Layout> Scene<'_, L> {
                 // A moved target's colors are its copiable values' (see CR 707.2).
                 |known| known.copiable.map_or(0, |c| color_count(c.colors(self.t))),
             ),
+            // See CR 702.164b. The card table admits it only of permanents that are still on the
+            // battlefield, so nothing is read of one that has left.
+            Amount::TotalToxic(objects) => self.total(
+                objects,
+                |scene, slot| i64::try_from(scene.s.total_toxic(scene.t, slot)).unwrap_or(i64::MAX),
+                |_| 0,
+            ),
             // See CR 205.3m: the creature types of each, all of them for one that is every
             // creature type.
             Amount::CreatureTypesOf(objects) => {

@@ -47,6 +47,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::GreatestSharingCreatureType(_)
         | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
+        | Amount::TotalToxic(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::AtMost(..)

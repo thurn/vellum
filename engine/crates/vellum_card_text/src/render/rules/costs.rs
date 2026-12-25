@@ -497,6 +497,7 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::PlayersAttacked
             | Amount::ManaValue(_)
+            | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)

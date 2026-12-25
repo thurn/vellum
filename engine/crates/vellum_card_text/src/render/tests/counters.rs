@@ -7,8 +7,8 @@ use crate::effect::build::{
 };
 use crate::phrases::creature_you_control;
 use crate::{
-    Ability, Amount, Colors, Cost, CostPart, CounterKind, Duration, Filter, ManaColor, ManaCost,
-    Modification, Objects, Replacement, Types,
+    Ability, Amount, Colors, Comparison, Condition, Cost, CostPart, CounterKind, Duration, Filter,
+    ManaColor, ManaCost, Modification, Objects, Players, Replacement, Types,
 };
 
 #[test]
@@ -21,6 +21,24 @@ fn a_count_of_every_kind_names_no_kind() {
     assert_eq!(
         render_ability(&Ability::spell().effect(&ADD)),
         "Add {C} for each counter on this spell."
+    );
+}
+
+#[test]
+fn the_most_poison_among_opponents_is_what_an_opponent_has() {
+    const CORRUPTED: Condition = Condition::Compare(
+        Amount::Most(
+            Players::EachOpponent,
+            &Amount::PlayerCounters(Players::You, CounterKind::Poison),
+        ),
+        Comparison::AtLeast,
+        Amount::Fixed(3),
+    );
+    static DRAW: crate::Effect =
+        crate::effect::build::if_then(CORRUPTED, &const { crate::effect::build::draw(you(), 1) });
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&DRAW)),
+        "If an opponent has three or more poison counters, draw a card."
     );
 }
 

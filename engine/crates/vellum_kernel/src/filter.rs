@@ -14,6 +14,7 @@ mod names;
 mod no_abilities;
 mod players;
 mod shared;
+mod toxic;
 mod warp;
 
 pub use vellum_card::Filter;
@@ -35,6 +36,7 @@ pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, reads};
 use self::players::{is_for_x, owned, owned_by_all, owned_by_controller};
+pub use self::toxic::prints_toxic;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
@@ -318,6 +320,7 @@ impl Evaluate for Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
@@ -549,6 +552,7 @@ fn matches_printed(
         Filter::HasAdventure => front.has_adventure,
         Filter::DoubleFaced => double_faced,
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
+        Filter::WithToxic => prints_toxic(front) || back.is_some_and(prints_toxic),
         Filter::NoAbilities => no_abilities::prints_none(front) && back.is_none_or(no_abilities::prints_none),
         Filter::HasActivatedAbility => {
             activated::prints_one(front) || back.is_some_and(activated::prints_one)
@@ -829,6 +833,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_) => 0,

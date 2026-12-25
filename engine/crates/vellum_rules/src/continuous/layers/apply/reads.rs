@@ -135,6 +135,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::GreatestSharingCreatureType(_)
             | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
+            | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)

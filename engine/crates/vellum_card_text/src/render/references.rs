@@ -763,6 +763,9 @@ impl Ctx {
             Amount::ColorsOf(objects) => {
                 format!("the number of colors of {}", self.objects(objects))
             }
+            Amount::TotalToxic(objects) => {
+                format!("{} total toxic value", self.objects_possessive(objects))
+            }
             Amount::CreatureTypesOf(objects) => {
                 format!("the number of creature types of {}", self.objects(objects))
             }
