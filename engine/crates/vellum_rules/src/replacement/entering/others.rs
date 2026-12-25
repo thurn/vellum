@@ -17,6 +17,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Number, Queue as _};
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
+use crate::replacement::lasting;
 use crate::state::{Continuous, CounterKind, Duration, State};
 use crate::table::{Capability, GameTable};
 
@@ -235,6 +236,9 @@ pub(super) fn counters_entering<L: Layout>(
     compleated: Option<(ObjectAbility, u8)>,
 ) -> Result<Entry<L>, Full> {
     entry = others_entering(s, t, slot, entry, copied, controller)?;
+    if s.has_lasting_replacements() {
+        entry = lasting::enters_with(s, t, sink, slot, entry, copied, controller)?;
+    }
     // The player who would choose the order of an effect that taps it and one that untaps it
     // (see CR 616.1) is its controller, who has it enter untapped: the last to apply says how it
     // enters, so this one is applied after its own abilities and the other permanents'.

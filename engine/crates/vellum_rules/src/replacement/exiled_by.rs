@@ -54,10 +54,6 @@ pub(super) fn note<L: Layout>(
 /// moved.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the ability is one printed on the face it was read from, whose permanent may have left"
-)]
 pub(super) fn finish<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -71,31 +67,47 @@ pub(super) fn finish<L: Layout>(
         let mut game = Game::new(&mut *s, t, &mut *sink);
         let exiled: Bitboard<L::Slot> = std::iter::once(by.exiled).collect();
         crate::objects::linked::link(&mut game, exiled, by.source, LinkKind::ExiledWith)?;
-        let of = PendingTrigger {
-            of: AbilityRef {
-                source: Some(by.source),
-                card: by.card,
-                face: by.face,
-                ability: TriggeredAbility::own(by.ability),
-                controller: by.controller.into(),
-            },
-            info: TriggerInfo::default(),
-            words: None,
-            batch: Default::default(),
+        let of = AbilityRef {
+            source: Some(by.source),
+            card: by.card,
+            face: by.face,
+            ability: TriggeredAbility::own(by.ability),
+            controller: by.controller.into(),
         };
-        let ability = &t.def(by.card).face(by.face).abilities[by.ability.index()];
-        let mut resolution = Resolution::of_trigger(&of, ability);
-        game.sink.enter_source(|| by.source);
-        let flow = interpret::resolve_own(&mut game, &mut resolution);
-        game.sink.leave();
-        match flow {
-            // Only a finished game stops an instruction that asks nothing.
-            Ok(()) | Err(Stop::Pause) => {}
-            Err(Stop::Full(full)) => return Err(full),
-            Err(Stop::EndTurn | Stop::RestartGame) => {
-                unreachable!("the card table refuses such an instruction after a replacement")
-            }
-        }
+        carry_out(&mut game, of, TriggerInfo::default())?;
     }
     Ok(())
+}
+
+/// Does the body of the replacement ability `of`, an instruction that asks nothing, for what `info`
+/// names.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the ability is one printed on the face it was read from, whose permanent may have left"
+)]
+pub(super) fn carry_out<L: Layout>(
+    game: &mut Game<'_, L>,
+    of: AbilityRef<L, TriggeredAbility>,
+    info: TriggerInfo<L>,
+) -> Result<(), Full> {
+    let ability = of.ability.of_face(game.table.def(of.card).face(of.face));
+    let of = PendingTrigger {
+        of,
+        info,
+        words: None,
+        batch: Default::default(),
+    };
+    let mut resolution = Resolution::of_trigger(&of, ability);
+    game.sink
+        .enter_source(|| of.of.source.expect("a permanent has the ability"));
+    let flow = interpret::resolve_own(game, &mut resolution);
+    game.sink.leave();
+    match flow {
+        // Only a finished game stops an instruction that asks nothing.
+        Ok(()) | Err(Stop::Pause) => Ok(()),
+        Err(Stop::Full(full)) => Err(full),
+        Err(Stop::EndTurn | Stop::RestartGame) => {
+            unreachable!("the card table refuses such an instruction after a replacement")
+        }
+    }
 }

@@ -7,6 +7,9 @@
 //! affected player chooses one to apply". Umbra armor is no regeneration, so an effect that says
 //! a permanent can't be regenerated does not stop it, and nothing is tapped or leaves combat.
 //!
+//! An Aura that replaces the destruction with another effect ([`super::destroyed`]) is one more of
+//! those to choose from, so its games come here too.
+//!
 //! Implements: CR 702.89
 //!
 //! [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
@@ -17,11 +20,13 @@ use vellum_card::{Keywords, Prompt, Regeneration};
 use vellum_kernel::Number as _;
 use vellum_kernel::reference::{Permanent, Permanents};
 
+use super::destroyed::{self, Instead};
 use super::destruction::{regenerate, remove_shield_counter};
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
 use crate::state::{CounterKind, State};
@@ -70,6 +75,7 @@ pub(super) fn destroyed<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Full> {
     let proposed = permanents.slots();
     let (mut saved, mut auras) = (Bitboard::EMPTY, Bitboard::EMPTY);
+    let mut instead: Vec<Instead<L>> = Vec::new();
     // In battlefield order, never slot order: the events are seen in this order.
     let mut left = permanents;
     // The permanents regenerated become tapped together.
@@ -97,6 +103,8 @@ pub(super) fn destroyed<L: Layout>(
                 regenerate(s, t, sink, permanent)?;
             } else if applied == Opt::Object(slot) {
                 remove_shield_counter(s, t, sink, permanent)?;
+            } else if let Some(effect) = destroyed::of_attached(s, t, slot, named(applied, slot)) {
+                instead.push(effect);
             } else {
                 s.remove_damage(permanent);
                 auras.insert(named(applied, slot));
@@ -110,6 +118,13 @@ pub(super) fn destroyed<L: Layout>(
     if !auras.is_empty() {
         let auras = s.permanents_in(auras);
         destroyed_now |= destroyed(s, t, sink, auras, Cause::UMBRA_ARMOR, Bitboard::EMPTY)?;
+    }
+    if !instead.is_empty() {
+        for effect in instead {
+            destroyed::carry_out(&mut Game::new(&mut *s, t, &mut *sink), effect)?;
+        }
+        // An Aura that sacrificed itself is no longer there to be destroyed with the rest.
+        destroyed_now = destroyed_now.filter(|slot| s.permanent_at(slot).is_some());
     }
     Ok(destroyed_now)
 }
@@ -129,7 +144,7 @@ pub(crate) fn destroyed_for_damage<L: Layout>(
 }
 
 /// The effects that would replace the destruction of `permanent` by `cause`: each Aura with
-/// umbra armor on it, one of each group of interchangeable ones, as that Aura; its shield
+/// umbra armor or another such effect on it, one of each group of interchangeable ones, as that Aura; its shield
 /// counters, as the permanent itself; and a regeneration shield, as [`Opt::Done`].
 fn replacements<L: Layout>(
     s: &State<L>,
@@ -139,7 +154,8 @@ fn replacements<L: Layout>(
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let slot = permanent.slot();
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
-    let auras = crate::engine::collapse(s, rule_change::umbra_armors(s, t, slot));
+    let replacing = rule_change::umbra_armors(s, t, slot) | destroyed::attached(s, t, slot);
+    let auras = crate::engine::collapse(s, replacing);
     Candidates::<L>::extend_options(&mut options, auras, |out, aura| out.push(Opt::Object(aura)))?;
     if cause.by_effect
         && t.can(Capability::CounterReplacements)

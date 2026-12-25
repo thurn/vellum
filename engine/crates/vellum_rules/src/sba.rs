@@ -226,8 +226,8 @@ fn perform<L: Layout>(
     legends: bool,
     chosen: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
-    let umbra_armor = rule_change::has_umbra_armor(t);
-    if umbra_armor && replaced::ask(s, t, chosen)? {
+    let replaces = t.can(Capability::ReplacesDestruction);
+    if replaces && replaced::ask(s, t, chosen)? {
         return Ok(true);
     }
     let mut graveyard = graveyard | sacrifices;
@@ -237,7 +237,7 @@ fn perform<L: Layout>(
     }
     // CR 704.3 checks all conditions before performing any actions. Detaching Equipment
     // can change a creature's toughness, so classify lethal damage before detaching it.
-    let lethal = if s.has_regeneration_shields() || umbra_armor {
+    let lethal = if s.has_regeneration_shields() || replaces {
         destroyed_for_damage(s, t, graveyard & !sacrifices)
     } else {
         Bitboard::EMPTY
@@ -270,8 +270,11 @@ fn perform<L: Layout>(
     // A shield counter does not: its replacement effect is of a destruction "as the result of
     // an effect" (see [CR 122.1c](https://yawgatog.com/resources/magic-rules/#R1221c)).
     if !lethal.is_empty() {
-        let destroyed = if umbra_armor {
-            replacement::destroyed_for_damage(s, t, sink, lethal, chosen)?
+        let destroyed = if replaces {
+            let destroyed = replacement::destroyed_for_damage(s, t, sink, lethal, chosen)?;
+            // An Aura bound for a graveyard itself may have been sacrificed in place of its host.
+            graveyard = graveyard.filter(|slot| s.permanent_at(slot).is_some());
+            destroyed
         } else {
             let proposed = s.permanents_in(lethal);
             replacement::destruction(s, t, sink, proposed, Regeneration::Allowed, false)?
@@ -462,7 +465,7 @@ fn expired_tokens<L: Layout>(s: &State<L>, candidates: Bitboard<L::Slot>) -> Bit
 /// creature with toughness 0 is put into its owner's graveyard and not destroyed
 /// ([CR 704.5f](https://yawgatog.com/resources/magic-rules/#R7045f)), and neither is an
 /// Aura attached to nothing or a planeswalker with no loyalty, so no shield saves them.
-/// Only a game with a shield or umbra armor asks, so [`doomed`], which every check calls, reads no more.
+/// Only a game with a shield or an Aura that replaces a destruction asks, so [`doomed`], which every check calls, reads no more.
 fn destroyed_for_damage<L: Layout>(
     s: &State<L>,
     t: &GameTable,

@@ -487,7 +487,9 @@ impl Ctx {
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line per event.
     pub(super) fn triggered_noun(&self) -> String {
         let Some(trigger) = self.trigger else {
-            return "it".to_owned();
+            // "That land", what a replacement keeps from being destroyed.
+            let said = self.attached_said.as_ref();
+            return said.map_or_else(|| "it".to_owned(), |noun| format!("that {noun}"));
         };
         match trigger.event {
             // "When this creature becomes the target of a spell or ability, sacrifice it."

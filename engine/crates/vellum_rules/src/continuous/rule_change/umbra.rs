@@ -8,13 +8,6 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
 
-/// Whether some card of the game has umbra armor: one empty-set test, all that a game without
-/// one asks of a destruction.
-#[inline]
-pub(crate) fn has_umbra_armor(t: &GameTable) -> bool {
-    !t.rules_of(RuleKind::UmbraArmor).is_empty()
-}
-
 /// The Auras attached to the permanent in `host` that have umbra armor now, with the ability's
 /// condition ([`RuleKind::UmbraArmor`]). An Aura that lost its abilities has none.
 #[cold]

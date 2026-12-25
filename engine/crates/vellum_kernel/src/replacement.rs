@@ -230,7 +230,11 @@ fn kinds(
             {
                 return Err(Unreplaced::Rewrite);
             }
+            // What is done in place of a destruction, which may be a state-based action, asks nothing
+            // either. The game's table says whether any card has one
+            // ([`crate::table::Capability::ReplacesDestruction`]), so it adds no kind.
             (Replaced::ThisTransforms, Rewrite::Also)
+            | (Replaced::Destroyed(Objects::AttachedTo), Rewrite::Instead)
                 if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) => {}
             // `(None, Also)` is what a shield of the same face does once it has prevented damage: it
             // replaces no event by itself, and the card's check holds its body.
@@ -550,6 +554,8 @@ fn kinds(
                 | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
+                | Replaced::Destroyed(_)
+                | Replaced::NextEnter(_)
                 | Replaced::BeginTurn
                 | Replaced::ThisUntapsInUntapStep
                 | Replaced::Damage(_)

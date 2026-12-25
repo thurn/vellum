@@ -3,7 +3,7 @@
 //! 3/3" and "is a Citizen with base power and toughness 1/1".
 
 use super::Ctx;
-use super::words::{keywords, list, plural, supertypes, with_article};
+use super::words::{color_words, keywords, list, plural, supertypes, with_article};
 use crate::ability::Ability;
 use crate::characteristics::{Subtype, Types};
 use crate::continuous::{Duration, LayerSpec, Modification};
@@ -124,11 +124,40 @@ impl Ctx {
     /// A static ability whose text is said as a whole rather than one part after another.
     pub(super) fn whole_layer(&mut self, layer: &LayerSpec) -> Option<String> {
         self.lands_still(layer)
+            .or_else(|| self.attached_land_still(layer))
             .or_else(|| self.below_devotion(layer))
             .or_else(|| self.typed_with_base_pt(layer))
             .or_else(|| self.attached_becomes(layer))
             .or_else(|| self.types_and_ability(layer))
             .or_else(|| self.keywords_and_protection_borrowed(layer))
+    }
+
+    /// "Enchanted land is a 3/3 red Spirit creature with haste. It's still a land": a land that what
+    /// is attached to it makes a creature, with every card type and subtype it had.
+    fn attached_land_still(&mut self, layer: &LayerSpec) -> Option<String> {
+        let [
+            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+            Modification::SetColorWords(colors),
+            Modification::AddSubtypeWord(subtype),
+            Modification::AddTypes(Types::CREATURE),
+            Modification::AddKeywords(gained),
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        let who = self.objects(layer.affected);
+        if layer.affected != Objects::AttachedTo
+            || who != "enchanted land"
+            || layer.condition.is_some()
+        {
+            return None;
+        }
+        let color = color_words(colors.read(&self.words));
+        let subtype = subtype.read(&self.words).name();
+        let with = list(&keywords(*gained), "and");
+        Some(format!(
+            "{who} is a {power}/{toughness} {color} {subtype} creature with {with}. It's still a land"
+        ))
     }
 
     /// "All Forests are 1/1 creatures that are still lands": lands that a static ability

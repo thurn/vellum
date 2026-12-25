@@ -130,6 +130,7 @@ fn run<L: Layout>(
         x.events.chosen.clear();
         x.events.copies.clear();
         x.events.exiled_by.clear();
+        x.events.entered_once.clear();
     }
     match stopped {
         Some(question) => Ok(Some(question)),

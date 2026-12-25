@@ -10,7 +10,6 @@
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
 use crate::bitboard::Bitboard;
-use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -30,9 +29,10 @@ use vellum_kernel::reference::{Permanent, Permanents};
 /// permanent can't be regenerated "cause regeneration shields to not be applied." With
 /// `by_effect`, the destruction is the result of an effect rather than a state-based action,
 /// and a shield counter saves each permanent it is on ([`with_shield_counters`]). With no
-/// shield on any permanent and no card in the game that uses shield counters or has umbra
-/// armor, three ANDs. With umbra armor in the game, [`umbra_armor`] applies all of these, and
-/// the Auras it destroys are among the permanents returned.
+/// shield on any permanent and no card in the game that uses shield counters or has such an
+/// Aura, three ANDs. With umbra armor or another effect of an Aura that replaces a
+/// destruction in the game, [`umbra_armor`] applies all of these, and the Auras that umbra armor
+/// destroys are among the permanents returned.
 ///
 /// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
 #[inline]
@@ -44,7 +44,7 @@ pub(crate) fn destruction<L: Layout>(
     regeneration: Regeneration,
     by_effect: bool,
 ) -> Result<Bitboard<L::Slot>, Full> {
-    if rule_change::has_umbra_armor(t) {
+    if t.can(Capability::ReplacesDestruction) {
         let cause = Cause {
             regeneration,
             by_effect,

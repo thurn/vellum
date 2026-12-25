@@ -8242,3 +8242,15 @@ was not found and fixed in the same session. Newest first.
   Guard: `layout_contract` in
   `engine/crates/vellum_kernel/src/table/tests/layout_contract.rs`, which now
   lists it.
+- After Storyweave ("the next time one or more enchantment creatures you control
+  enter this turn, each enters with two additional +1/+1 counters on it"), an
+  enchantment creature that devoured another creature as it entered got its
+  counters, but so did the next one that turn. The sacrifice is a batch of moves
+  of its own, made while the creature's batch is being prepared, and it took the
+  note that the effect had been used (`Sink::entered_once`). Paying a cost to
+  enter did the same. Both now set that list aside with the others that belong
+  to the outer batch. Guard:
+  `a_creature_that_devours_as_it_enters_uses_the_effect_up` in
+  `engine/crates/vellum_rules_tests/tests/all/next_enter.rs`. No type stops the
+  class: a new list in `Sink` for one batch must be set aside in `apart`
+  (`replacement/entry_choice.rs`) and `pay` (`replacement/paid_entry.rs`).

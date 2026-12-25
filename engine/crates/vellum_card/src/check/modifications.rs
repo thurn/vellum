@@ -669,6 +669,9 @@ impl Scope<'_> {
         ) {
             return Err(Malformed::WhileSource);
         }
+        if let crate::Replaced::NextEnter(filter) = replacement.replaces {
+            return self.next_enter(filter, replacement.rewrite, duration);
+        }
         let (filter, counters) = match *replacement {
             _ if super::durations::more_tokens(replacement) => return Ok(()),
             crate::Replacement {
@@ -724,7 +727,7 @@ const fn about_a_permanent(filter: &crate::Filter) -> bool {
 
 /// Whether `filter` asks only about what an object is, and whose it is where that is "yours":
 /// owned by you, or for `permanents`, which have a controller, controlled by you.
-const fn about_the_object(filter: &crate::Filter, permanents: bool) -> bool {
+pub(super) const fn about_the_object(filter: &crate::Filter, permanents: bool) -> bool {
     if permanents && matches!(filter, Filter::Whose(Players::You)) {
         return true;
     }

@@ -3,17 +3,21 @@
 //! this turn, exile it instead."
 //!
 //! Implements: none. Starts them, and finds those that its parent module applies to a move.
-//! [`super::counters`] applies those of counters, and [`super::tokens`] those of tokens.
+//! [`super::counters`] applies those of counters, and [`super::tokens`] those of tokens. Another kind
+//! is about the next objects to enter, and the event that has them ends it ([`enters_with`]).
 
-use vellum_card::{Duration, Replaced, Replacement, Rewrite, Words};
+use vellum_card::{Amount, Duration, Replaced, Replacement, Rewrite, Words};
+use vellum_kernel::query::Copiable;
 
 use super::damage::ability_of;
 use crate::bitboard::Bitboard;
-use crate::continuous;
+use crate::continuous::{self, layers};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::replacement::event::{Entry, Sink};
 use crate::state::{Continuous, LastingReplacement, LastingReplacementAt, State, Zone};
 use crate::table::GameTable;
 
@@ -90,4 +94,55 @@ fn found<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, to: Zone) -> Opt
         let words = Words::of_color_changes(at.effect.colors);
         (zone == to && objects.matches(s, t, slot, at.player, &words)).then_some(instead)
     })
+}
+
+/// `entry` with the counters that the lasting replacements about the next objects to enter give the
+/// object in `slot` ([`Replaced::NextEnter`]): "The next time one or more enchantment creatures you
+/// control enter this turn, each enters with two additional +1/+1 counters on it." Each filter is
+/// asked of the object as it would exist on the battlefield under `controller` (see CR 614.12). The
+/// other objects of the batch get theirs too, so the effect ends only once all of them are prepared
+/// ([`use_up`]).
+pub(super) fn enters_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    mut entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+    controller: Seat,
+) -> Result<Entry<L>, Full> {
+    let as_it_enters = Entry {
+        controller: Some(controller),
+        ..entry
+    };
+    for at in s.lasting_replacements() {
+        let Some(&Replacement {
+            replaces: Replaced::NextEnter(objects),
+            rewrite: Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)),
+        }) = replacement_of(t, &at)
+        else {
+            continue;
+        };
+        let words = Words::of_color_changes(at.effect.colors);
+        if layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
+            objects.matches(as_it_would_exist, t, slot, at.player, &words)
+        })? {
+            entry.enters_with(kind, n.into())?;
+            sink.entered_once.push((slot, at.source, at.timestamp));
+        }
+    }
+    Ok(entry)
+}
+
+/// Ends each replacement that applied to one of `entering`, the objects the batch puts onto the
+/// battlefield ([`enters_with`]). One that applied only to an object that does not enter after all,
+/// such as an Aura with nothing to enchant, waits for the next time.
+#[cold]
+#[inline(never)]
+pub(super) fn use_up<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>, entering: Bitboard<L::Slot>) {
+    for (slot, source, timestamp) in std::mem::take(&mut sink.entered_once) {
+        if entering.contains(slot) {
+            s.use_up_lasting_replacement(source, timestamp);
+        }
+    }
 }

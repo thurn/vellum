@@ -492,6 +492,9 @@ impl Ctx {
         replacement: &Replacement,
         duration: Duration,
     ) -> String {
+        if let Replaced::NextEnter(objects) = replacement.replaces {
+            return self.next_enter(*objects, replacement.rewrite);
+        }
         let prefix = self.duration_prefix(duration);
         if let (Replaced::Tokens { .. }, Rewrite::Multiply(n)) =
             (replacement.replaces, replacement.rewrite)

@@ -15,12 +15,13 @@ use crate::{names, props};
 /// Exhaustive for the same reason as `trigger`. There is no event for `Replaced::None`.
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
     match event {
-        // An instruction transforms the source, which the recipes of its ability reach. No recipe
+        // No static ability replaces how the next objects enter. An instruction transforms the source, which the recipes of its ability reach. No recipe
         // flips a coin yet: a card's own scenarios do. The generated openings turn the source face
         // up (`permanents::add`).
         Replaced::None
         | Replaced::ThisTransforms
         | Replaced::ThisTurnedFaceUp
+        | Replaced::NextEnter(_)
         | Replaced::CoinFlips { .. } => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         // The opponent's spell or ability has the card's owner discard it.
@@ -45,7 +46,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             Zone::Stack => vec![Recipe::Cast(P0, *filter, zone, 1)],
             Zone::Nowhere | Zone::Merged | Zone::Command => vec![],
         },
-        Replaced::Dies(_) | Replaced::ThisDies => vec![Recipe::Destroy(P0), Recipe::Destroy(P1)],
+        Replaced::Dies(_) | Replaced::ThisDies | Replaced::Destroyed(_) => {
+            vec![Recipe::Destroy(P0), Recipe::Destroy(P1)]
+        }
         // The source itself put into a graveyard: removed from the battlefield, or discarded.
         Replaced::ThisPutInto(Zone::Graveyard) => vec![
             Recipe::RemoveSource,

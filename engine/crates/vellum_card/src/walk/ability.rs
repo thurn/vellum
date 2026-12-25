@@ -179,12 +179,14 @@ impl Ability {
                 | Replaced::Dies(filter)
                 | Replaced::Explore(filter)
                 | Replaced::AllLoyaltyFromDamage(filter)
+                | Replaced::NextEnter(filter)
                 | Replaced::Enters {
                     objects: filter, ..
                 },
             ) => {
                 filter.walk(visit);
             }
+            Some(Replaced::Destroyed(objects)) => objects.walk(visit),
             Some(Replaced::Counters {
                 objects,
                 by,

@@ -118,3 +118,42 @@ fn losing_keywords_protection_and_ward_are_one_list_in_order() {
         "{0}: Permanents your opponents control lose hexproof, indestructible, protection, shroud, and ward until end of turn."
     );
 }
+
+/// Harmonious Emergence.
+#[test]
+fn an_enchanted_land_that_replaces_its_destruction() {
+    use crate::continuous::Replacement;
+    use crate::effect::build::{sacrifice, that_card, this};
+    use crate::{Colors, Subtype, Subtypes};
+    static AURA: [Ability; 3] = [
+        Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::LAND))),
+        Ability::static_ability(&LayerSpec {
+            affected: Objects::AttachedTo,
+            condition: None,
+            modifications: &[
+                BASE,
+                Modification::SetColors(Colors::GREEN),
+                Modification::AddSubtype(Subtype::Spirit),
+                Modification::AddTypes(Types::CREATURE),
+                Modification::AddKeywords(Keywords::VIGILANCE.union(Keywords::HASTE)),
+            ],
+        }),
+        Ability::replacing(&Replacement::if_destroyed(Objects::AttachedTo)).effect(&sequence(&[
+            sacrifice(this()),
+            modify(
+                that_card(),
+                &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
+                Duration::EndOfTurn,
+            ),
+        ])),
+    ];
+    let face = Box::leak(Box::new([Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .subtypes(Subtypes::of(&[Subtype::Aura]))
+        .abilities(&AURA)]));
+    assert_eq!(
+        render(Box::leak(Box::new(one_face("Test Card", face)))),
+        "Enchant land\nEnchanted land is a 3/3 green Spirit creature with vigilance and haste. It's still a land.\n\
+         If enchanted land would be destroyed, instead sacrifice this Aura and that land gains indestructible until end of turn."
+    );
+}

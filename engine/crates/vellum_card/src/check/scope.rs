@@ -487,6 +487,8 @@ impl Scope<'_> {
                     Err(Malformed::TriggeredOn)
                 }
                 Some(_) => Ok(()),
+                // "And that land gains indestructible": what would have been destroyed.
+                None if self.ability.replaces_destroyed() => Ok(()),
                 None => Err(Malformed::TriggeredOn),
             },
             Objects::Carried | Objects::CarriedYouControl => {

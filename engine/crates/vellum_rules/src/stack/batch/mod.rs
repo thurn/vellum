@@ -707,5 +707,8 @@ fn multiplied_alone<L: Layout>(
     t: &GameTable,
     replaces: crate::replacement::event::Replaces,
 ) -> bool {
-    !replaces.replaces(ReplacementKind::Tokens) || crate::replacement::only_multiplied(s, t)
+    // An effect about the next creatures to enter gives counters to the first copy's tokens alone.
+    !s.has_lasting_replacements()
+        && (!replaces.replaces(ReplacementKind::Tokens)
+            || crate::replacement::only_multiplied(s, t))
 }

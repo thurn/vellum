@@ -37,6 +37,7 @@ pub(crate) mod amounts;
 mod counters;
 pub(crate) mod damage;
 mod destinations;
+mod destroyed;
 use destinations::static_destinations;
 mod destruction;
 mod exiled_by;
@@ -661,7 +662,8 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// would destroy asks its controller which replacement applies ([`destruction`]), so in a game
 /// with shield counters ([`Capability::CounterReplacements`]) a resolution may ask while a
 /// regeneration shield is on any permanent. A shield made earlier in the same resolution is
-/// met with the first candidate. In a game with umbra armor every resolution may ask which of
+/// met with the first candidate. In a game with umbra armor, or another
+/// effect of an Aura that replaces a destruction, every resolution may ask which of
 /// several effects saves a permanent. In a game with a card that grants an entering choice
 /// ([`Capability::GrantsEntryChoice`]), any permanent or token may ask as it enters, so every
 /// resolution may. A battle whose controller has several opponents asks which of them protects
@@ -701,7 +703,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || (t.can(Capability::Battles)
             && crate::combat::battles::protector_may_ask(s, t, entry, ability))
         || (t.can(Capability::CounterReplacements) && s.has_regeneration_shields())
-        || crate::continuous::rule_change::has_umbra_armor(t)
+        || t.can(Capability::ReplacesDestruction)
         || t.can(Capability::GrantsEntryChoice)
         || (t.can(Capability::ActsAsTransforms)
             && ability.is_some_and(|a| {
