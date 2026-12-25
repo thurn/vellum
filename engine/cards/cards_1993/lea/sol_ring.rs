@@ -26,8 +26,10 @@ pub mod scenarios {
         Scenario::new("Sol Ring pays generic mana before the Lotus's colored mana")
             .battlefield(P0, &[RING, LOTUS])
             .hand(P0, &[WRATH])
+            .interaction(&[LOTUS, WRATH])
             .actions(&[
                 ME.casts(WRATH),
+                ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
                 Action::assert(Assertion::ManaPool {
                     player: P0,
                     amounts: [1, 0, 0, 0, 0, 0],
