@@ -74,7 +74,12 @@ pub mod scenarios {
     .hand(P0, &[GIANT])
     .graveyard(P0, &[THINK])
     .actions(&[
-        ME.casts(THINK),
+        Action::Cast {
+            player: P0,
+            card: THINK,
+            face: FaceIx::FRONT,
+            costs: Castings::only(0),
+        },
         Resolve,
         ME.deciding(DecisionKind::CastOffer, 2),
         ME.chooses(DecisionKind::CastOffer, GIANT),
