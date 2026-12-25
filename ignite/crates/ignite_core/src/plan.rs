@@ -1,4 +1,4 @@
-//! The input to `plan check`. Fleet clients build it locally. For a cloud coordinator the hub
+//! The input to `plan check`. Fleet clients build it locally. For a cloud session the hub
 //! sends only live descendants and the facts about effort, dependencies and pins that
 //! the report needs. File checks still run against the worker's own checkout.
 

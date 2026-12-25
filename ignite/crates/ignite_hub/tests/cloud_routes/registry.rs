@@ -58,10 +58,11 @@ fn every_registered_route_reaches_a_handler_through_the_cloud_listener() {
             None => None,
         };
         // An empty body reaches each handler without a claim, landing or release. The
-        // maintenance routes refuse a ticket that is not a maintenance round with a 403.
+        // maintenance routes refuse a ticket that is not a maintenance round with a 403, and an
+        // upload of nothing is no known kind of file (415).
         let reply = hubs.cloud(route.method, &path, token, b"");
         assert!(
-            matches!(reply.status, 200 | 400 | 403 | 404)
+            matches!(reply.status, 200 | 400 | 403 | 404 | 415)
                 && reply.json()["error"] != "Unknown route",
             "{} {path}: {} {}",
             route.method,

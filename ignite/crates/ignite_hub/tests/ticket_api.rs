@@ -248,7 +248,7 @@ fn the_private_batch_route_refuses_the_cloud_review_option() {
         "/batch",
         &json!({"ops": [
             {"op": "create", "fields": {"title": "Epic", "type": "epic", "status": "open"}},
-            {"op": "create", "parent": "$0", "fields": {"title": "Review", "labels": ["review"]}},
+            {"op": "create", "parent": "$0", "fields": {"title": "Review", "labels": ["review", "tier:light"]}},
             {"op": "claim", "id": "$1"}
         ]}),
     );

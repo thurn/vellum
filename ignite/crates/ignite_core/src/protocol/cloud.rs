@@ -80,8 +80,13 @@ macro_rules! cloud_routes {
 cloud_routes! {
     // Trades an `ExchangeRequest` for an `ExchangeReply`.
     Exchange => ("POST", "/exchange", None),
-    // Only coordinators may list open descendants and check their parent plan.
+    // The private `GET /tickets`, with its filters.
+    ListTickets => ("GET", "/tickets", Some(TokenScope::Work)),
+    // `ListTickets` under the name that a session started before that route existed still asks
+    // for: a session keeps the `ignite` it started with for up to 24 hours.
     Descendants => ("GET", "/descendants", Some(TokenScope::Work)),
+    Graph => ("GET", "/graph", Some(TokenScope::Work)),
+    // What `ignite plan check` reads of the epic `?epic=<id>` names.
     Plan => ("GET", "/plan", Some(TokenScope::Work)),
     // `?search=<words>[&status=<status>][&limit=<n>]`: at most 20 tickets of any epic, each as
     // its ID, title, status, priority and labels.
@@ -91,8 +96,9 @@ cloud_routes! {
     // A `CloudComment` on any ticket, answered as the private `POST /batch` answers.
     Comment => ("POST", "/comments", Some(TokenScope::Work)),
     AuditWork => ("POST", "/audit-work", Some(TokenScope::Work)),
-    // A batch of creates, allowed updates and coordinator dependencies.
-    CreateTicket => ("POST", "/tickets", Some(TokenScope::Work)),
+    // The private `POST /batch`, except that a session takes no other ticket and ends its own
+    // only through the routes below.
+    ChangeTickets => ("POST", "/tickets", Some(TokenScope::Work)),
     // Reads the round's MaintenanceContext and records its theme and notes in metadata.
     MaintenanceContext => ("POST", "/maintenance/context", Some(TokenScope::Work)),
     // Merges the token's own round's notes into its playbook's notes, answered with
@@ -103,8 +109,7 @@ cloud_routes! {
     // The attachments of the ticket `?ticket=<id>` names (the token's own without it) and of
     // its ancestors, as a list of `Attachment`.
     Attachments => ("GET", "/attachments", Some(TokenScope::Work)),
-    // Uploads an attachment to a coordinator's own ticket or direct parent, or to an
-    // `attach-own` ticket's own ticket (`?ticket=<id>`).
+    // Uploads an attachment to the ticket `?ticket=<id>` names, or to the token's own.
     UploadAttachment => ("POST", "/attachments", Some(TokenScope::Work)),
     // One attachment's file, from the nearest ticket in that chain that has that name.
     Attachment => ("GET", "/attachments/{name}", Some(TokenScope::Work)),
@@ -139,6 +144,10 @@ cloud_routes! {
     // A gate reads only the regressions held by the work token's ticket.
     GateRegressions => ("GET", "/regressions/open", Some(TokenScope::Work)),
     RestoreRegressions => ("POST", "/regressions/restore", Some(TokenScope::Work)),
+    // Moves a failing check to another ticket, or retires a deleted check's regression, as the
+    // private routes do.
+    MoveRegression => ("POST", "/regressions/move", Some(TokenScope::Work)),
+    RetireRegression => ("POST", "/regressions/retire", Some(TokenScope::Work)),
     // A family's check history, as the private `GET /checks/stats` answers, by which the gate
     // scores the checks it may leave to tip verification.
     CheckStats => ("GET", "/checks/stats", Some(TokenScope::Work)),

@@ -206,26 +206,36 @@ fn a_cloud_session_uses_the_ticket_verbs_and_a_bug_reports_files_through_the_clo
     assert_eq!(commented.text, format!("commented on {other}"));
     let shown = hubs.fleet(&format!("show {other} --comments"));
     assert!(shown.text.contains("Seen-from-the-cloud"), "{}", shown.text);
-    let filed = run(&hub, "create Found-while-working");
+    let filed = run(&hub, "create Found-while-working --labels tier:light");
     assert_eq!(filed.exit, Exit::Success, "{}", filed.text);
     let filed = filed.json.unwrap()["results"][0]["id"].clone();
     let shown = hubs.fleet(&format!("show {}", filed.as_str().unwrap()));
     assert!(shown.text.contains("Found-while-working"), "{}", shown.text);
-    // The session lowers its own ticket's reserve of unfiled work, and nothing else's.
-    let lowered = run(&hub, &format!("update {bug} --unfiled-minutes 30"));
-    assert_eq!(lowered.exit, Exit::Success, "{}", lowered.text);
-    let shown = hubs.fleet(&format!("show {bug}"));
-    assert!(
-        shown.json.unwrap()["unfiled_minutes"] == 30,
-        "{}",
-        shown.text
-    );
-    let refused = run(&hub, &format!("update {other} --unfiled-minutes 30"));
-    assert_ne!(refused.exit, Exit::Success, "{}", refused.text);
-    let refused = run(&hub, &format!("update {bug} --allocation 3"));
-    assert_ne!(refused.exit, Exit::Success, "{}", refused.text);
+    // The session corrects the ticket it filed, lists and closes others, as on a fleet machine.
+    let filed = filed.as_str().unwrap();
+    for command in [
+        format!("update {filed} --add-label tier:high --remove-label tier:light"),
+        format!("dep add {other} {filed}"),
+        format!("dep remove {other} {filed}"),
+        format!("defer {filed} --until 2999-01-01T00:00:00Z"),
+        format!("undefer {filed}"),
+        "list".to_owned(),
+        "ready".to_owned(),
+        "graph".to_owned(),
+        format!("close {other} --reason Obsolete"),
+        format!("reopen {other}"),
+    ] {
+        let done = run(&hub, &command);
+        assert_eq!(done.exit, Exit::Success, "{command}: {}", done.text);
+    }
+    let shown = hubs.fleet(&format!("show {filed}"));
+    assert_eq!(shown.json.unwrap()["labels"], json!(["tier:high"]));
+    // Its own ticket ends only through the verbs that save its work.
+    let refused = run(&hub, &format!("close {bug} --reason Done"));
+    assert_eq!(refused.exit, Exit::Usage, "{}", refused.text);
+    assert!(refused.text.contains("ignite release"), "{}", refused.text);
     // A ticket verb with no cloud route says so.
-    let refused = run(&hub, "list");
+    let refused = run(&hub, "export");
     assert_eq!(refused.exit, Exit::Usage);
     assert_eq!(refused.text, CLOUD_REFUSAL);
 }
@@ -353,32 +363,13 @@ fn a_hub_command_is_refused_with_how_to_hand_the_ticket_on() {
     assert_eq!(refused.exit, Exit::Usage);
     assert!(refused.text.contains("ignite ledger"), "{}", refused.text);
     assert!(refused.text.contains("--needs fleet"), "{}", refused.text);
-    let refused_list = super::hub_command_refusal(&["ticket", "list"]).unwrap();
-    assert!(
-        refused_list.text.contains("--ancestor"),
-        "{}",
-        refused_list.text
-    );
-    assert!(super::hub_command_refusal(&["list", "--ancestor", "EX1", "--all"]).is_some());
-    let refused_remove =
-        super::hub_command_refusal(&["ticket", "dep", "remove", "T1", "T2"]).unwrap();
-    assert!(
-        refused_remove.text.contains("ignite ticket dep add"),
-        "{}",
-        refused_remove.text
-    );
-    assert!(super::hub_command_refusal(&["ticket", "dep", "list", "T1"]).is_some());
-    assert!(
-        super::hub_command_refusal(&["ticket", "dep", "add", "T1", "T2", "--external"]).is_some()
-    );
-    // The session's own ticket and the ticket verbs the cloud listener serves still run.
+    // Every ticket verb runs.
     for args in [
         &["ticket", "update", "TX1", "--estimate", "30"][..],
-        &["ticket", "show", "TX1"],
-        &["ticket", "list", "--ancestor", "EX1", "--json"],
-        &["list", "--ancestor=EX1"],
-        &["ticket", "dep", "add", "T1", "T2"],
-        &["ticket", "dep", "add", "T1", "T2", "--kind", "blocks"],
+        &["ticket", "list"],
+        &["list", "--all"],
+        &["ticket", "dep", "remove", "T1", "T2"],
+        &["ticket", "close", "T1"],
         &["plan", "check", "EX1"],
         &["close", "-m", "done"],
         &["check"],
@@ -489,14 +480,11 @@ fn start_cloud_session(hubs: &Hubs, ticket: &str, name: &str) -> Hub {
 }
 
 #[test]
-fn a_cloud_coordinator_attaches_reports_to_its_direct_parent_and_other_writes_stay_refused() {
+fn a_cloud_session_attaches_reports_to_any_ticket_and_other_uploads_stay_refused() {
     let hubs = Hubs::start("coord-attach");
     let epic = hubs.create("Phase", None);
     let coord = hubs.create("Measure", Some(&epic));
     let other = hubs.create("Unrelated", None);
-    let worker = hubs.create("Worker", Some(&epic));
-    let labeled = hubs.fleet(&format!("update {coord} --add-label coordinator"));
-    assert_eq!(labeled.exit, Exit::Success, "{}", labeled.text);
 
     let report_path = hubs.dir.join("ingest-measure-round4.json");
     let summary_path = hubs.dir.join("ingest-measure-round4.summary.json");
@@ -507,7 +495,7 @@ fn a_cloud_coordinator_attaches_reports_to_its_direct_parent_and_other_writes_st
 
     let hub = start_cloud_session(&hubs, &coord, "coord-cloud");
 
-    // The coordinator attaches both JSON files to its direct parent and retrieves them.
+    // The session attaches both JSON files to its epic and retrieves them.
     let attached = run(
         &hub,
         &format!(
@@ -555,7 +543,7 @@ fn a_cloud_coordinator_attaches_reports_to_its_direct_parent_and_other_writes_st
         2
     );
 
-    // Uploading to its own ticket succeeds; an unrelated ticket is refused by the hub.
+    // Its own ticket and an unrelated one take files too.
     let own = run(
         &hub,
         &format!("attach {coord} {} --no-comment", summary_path.display()),
@@ -565,7 +553,7 @@ fn a_cloud_coordinator_attaches_reports_to_its_direct_parent_and_other_writes_st
         &hub,
         &format!("attach {other} {} --no-comment", report_path.display()),
     );
-    assert_eq!(unrelated.exit, Exit::Usage, "{}", unrelated.text);
+    assert_eq!(unrelated.exit, Exit::Success, "{}", unrelated.text);
 
     // Other raw-bytes writes remain refused in a cloud session.
     let Err(raw_refused) = hub.post_bytes(
@@ -578,22 +566,14 @@ fn a_cloud_coordinator_attaches_reports_to_its_direct_parent_and_other_writes_st
     };
     assert_eq!(raw_refused.exit, Exit::Usage);
     assert_eq!(raw_refused.message, CLOUD_REFUSAL);
-
-    // A cloud session whose ticket is not labeled coordinator is refused.
-    let worker_hub = start_cloud_session(&hubs, &worker, "worker-cloud");
-    let refused = run(
-        &worker_hub,
-        &format!("attach {epic} {} --no-comment", report_path.display()),
-    );
-    assert_eq!(refused.exit, Exit::Usage, "{}", refused.text);
 }
 
 #[test]
-fn a_coordinator_lists_two_epics_files_a_batch_and_checks_the_same_plan_as_the_fleet() {
+fn a_cloud_session_lists_two_epics_files_a_batch_and_checks_the_same_plan_as_the_fleet() {
     let hubs = Hubs::start("plan");
     let epic = hubs.create("First --type epic --release", None);
     let other = hubs.create("Second --type epic --release", None);
-    let task = hubs.create("Planner --labels coordinator", Some(&epic));
+    let task = hubs.create("Planner", Some(&epic));
     let branch = hubs.create("Branch", Some(&other));
     let leaf = hubs.create("Nested", Some(&branch));
     let cloud = start_cloud_session(&hubs, &task, "run-ignite-cloud");
@@ -633,145 +613,9 @@ fn a_coordinator_lists_two_epics_files_a_batch_and_checks_the_same_plan_as_the_f
     assert!(
         check(Exit::CheckFailed).contains(&format!("{task} depends on {leaf} outside epic {epic}"))
     );
-    assert!(crate::plan::check(&cloud, &other, &hubs.dir).is_err());
-    for route in ["graph", "fleet", "tickets"] {
-        assert_eq!(
-            cloud.get(&[route], &[]).err().unwrap().message,
-            CLOUD_REFUSAL
-        );
-    }
-}
-
-#[test]
-fn a_cloud_session_without_coordinator_lists_and_links_in_its_own_epic() {
-    let hubs = Hubs::start("epic-cli");
-    let epic = hubs.create("Set --type epic --release", None);
-    let other = hubs.create("Other --type epic --release", None);
-    let worker = hubs.create("Batch", Some(&epic));
-    let leftovers = hubs.create("Leftovers", Some(&epic));
-    let vocab = hubs.create("Vocab", Some(&epic));
-    let outside = hubs.create("Outside", Some(&other));
-    let cloud = start_cloud_session(&hubs, &worker, "worker-epic-cloud");
-
-    let listed = run(&cloud, &format!("list --ancestor {epic}"));
-    assert_eq!(listed.exit, Exit::Success, "{}", listed.text);
-    assert!(listed.text.contains(&leftovers), "{}", listed.text);
-    assert!(!listed.text.contains(&outside), "{}", listed.text);
-
-    let linked = run(&cloud, &format!("dep add {leftovers} {vocab}"));
-    assert_eq!(linked.exit, Exit::Success, "{}", linked.text);
-    let shown = hubs.fleet(&format!("show {leftovers}"));
-    assert!(shown.text.contains(&vocab), "{}", shown.text);
-
-    let refused_other = run(&cloud, &format!("list --ancestor {other}"));
-    assert_eq!(refused_other.exit, Exit::Usage, "{}", refused_other.text);
-    assert!(refused_other.text.contains(&epic), "{}", refused_other.text);
-
-    let refused_outside = run(&cloud, &format!("dep add {leftovers} {outside}"));
+    assert!(crate::plan::check(&cloud, &other, &hubs.dir).is_ok());
     assert_eq!(
-        refused_outside.exit,
-        Exit::Usage,
-        "{}",
-        refused_outside.text
+        cloud.get(&["fleet"], &[]).err().unwrap().message,
+        CLOUD_REFUSAL
     );
-    assert!(
-        refused_outside.text.contains(&epic),
-        "{}",
-        refused_outside.text
-    );
-
-    let refused_remove = run(&cloud, &format!("dep remove {leftovers} {vocab}"));
-    assert_eq!(refused_remove.exit, Exit::Usage, "{}", refused_remove.text);
-}
-
-#[test]
-fn a_designated_shard_attaches_a_gzip_report_to_its_own_ticket_for_the_coordinator() {
-    let hubs = Hubs::start("shard-attach");
-    let epic = hubs.create("Phase --type epic --release", None);
-    let coord = hubs.create("Coordinate", Some(&epic));
-    let shard = hubs.create("Shard", Some(&epic));
-    let worker = hubs.create("Worker", Some(&epic));
-    let other = hubs.create("Other", None);
-    assert_eq!(
-        hubs.fleet(&format!("update {coord} --add-label coordinator"))
-            .exit,
-        Exit::Success
-    );
-    assert_eq!(
-        hubs.fleet(&format!("update {shard} --add-label attach-own"))
-            .exit,
-        Exit::Success
-    );
-
-    // Minimal valid gzip stream (header + empty deflate block + crc32 + isize).
-    let gzip: &[u8] = &[
-        0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x03, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0x00, 0x00, 0x00, 0x00,
-    ];
-    let archive = hubs.dir.join("phase-shard-l001.tar.gz");
-    std::fs::write(&archive, gzip).unwrap();
-
-    let shard_hub = start_cloud_session(&hubs, &shard, "shard-cloud");
-    let attached = run(
-        &shard_hub,
-        &format!("attach {shard} {} --no-comment", archive.display()),
-    );
-    assert_eq!(attached.exit, Exit::Success, "{}", attached.text);
-    let attached_row = &attached.json.unwrap()["attachments"][0];
-    assert_eq!(attached_row["name"], "phase-shard-l001.tar.gz");
-    assert_eq!(attached_row["media_type"], "application/gzip");
-    let sha = attached_row["sha256"].as_str().unwrap().to_owned();
-    assert_eq!(sha.len(), 64);
-
-    // A cloud coordinator lists the shard's attachment, sees the same SHA-256, and downloads it
-    // byte for byte.
-    let coord_hub = start_cloud_session(&hubs, &coord, "coord-cloud");
-    let listed = run(&coord_hub, &format!("attachment list {shard}"));
-    assert_eq!(listed.exit, Exit::Success, "{}", listed.text);
-    let list_row = &listed.json.unwrap()["attachments"][0];
-    assert_eq!(list_row["name"], "phase-shard-l001.tar.gz");
-    assert_eq!(list_row["sha256"], sha.as_str());
-    let fetched = hubs.dir.join("coord-fetched.tar.gz");
-    let got = run(
-        &coord_hub,
-        &format!(
-            "attachment get {shard} phase-shard-l001.tar.gz -o {}",
-            fetched.display()
-        ),
-    );
-    assert_eq!(got.exit, Exit::Success, "{}", got.text);
-    assert_eq!(std::fs::read(&fetched).unwrap(), gzip);
-
-    // The shard cannot upload to its parent epic, the coordinator or an unrelated ticket, and
-    // cannot self-assign coordinator or remove attach-own.
-    for target in [&epic, &coord, &other] {
-        let refused = run(
-            &shard_hub,
-            &format!("attach {target} {} --no-comment", archive.display()),
-        );
-        assert_eq!(refused.exit, Exit::Usage, "{target}: {}", refused.text);
-    }
-    let promote = run(
-        &shard_hub,
-        &format!("update {shard} --add-label coordinator"),
-    );
-    assert_eq!(promote.exit, Exit::Usage, "{}", promote.text);
-    let demote = run(
-        &shard_hub,
-        &format!("update {shard} --remove-label attach-own"),
-    );
-    assert_eq!(demote.exit, Exit::Usage, "{}", demote.text);
-
-    // An undesignated worker cannot attach to its own ticket or self-assign attach-own.
-    let worker_hub = start_cloud_session(&hubs, &worker, "worker-cloud");
-    let worker_refused = run(
-        &worker_hub,
-        &format!("attach {worker} {} --no-comment", archive.display()),
-    );
-    assert_eq!(worker_refused.exit, Exit::Usage, "{}", worker_refused.text);
-    let self_assign = run(
-        &worker_hub,
-        &format!("update {worker} --add-label attach-own"),
-    );
-    assert_eq!(self_assign.exit, Exit::Usage, "{}", self_assign.text);
 }

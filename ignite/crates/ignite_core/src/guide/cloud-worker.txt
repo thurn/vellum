@@ -27,8 +27,8 @@ Rules, and why:
 - When a tool is missing, comment the setup record (RECORD in
   tools/cloud/setup.sh), with each step's outcome and seconds, on your ticket.
 
-ignite tell and ignite ticket show, comment, create and attachment work on any
-ticket, as on a fleet machine; other ticket verbs do not.
+ignite tell and the ignite ticket verbs work on any ticket, as on a fleet
+machine. Give each ticket you file a tier. End your own only as said above.
 ignite delegate <name> <verb> [args...] runs a [pool.cloud.delegates] command on
 a fleet machine and saves the files it names here; try one before releasing.
 ignite run --hang-limit over 2h also runs on one, at your committed HEAD;

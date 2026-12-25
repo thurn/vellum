@@ -28,14 +28,13 @@ mod close;
 #[path = "cloud_routes/dispatch.rs"]
 mod dispatch;
 
-#[path = "cloud_routes/epic_scope.rs"]
-mod epic_scope;
-
 #[path = "cloud_routes/gate_failure.rs"]
 mod gate_failure;
 
-#[path = "cloud_routes/own_ticket_updates.rs"]
-mod own_ticket_updates;
+#[path = "cloud_routes/ticket_changes.rs"]
+mod ticket_changes;
+#[path = "cloud_routes/ticket_reads.rs"]
+mod ticket_reads;
 
 #[path = "cloud_routes/registry.rs"]
 mod registry;
@@ -126,18 +125,12 @@ fn a_work_token_works_on_tickets_as_a_fleet_worker_does() {
     assert_eq!(refused["refused"], true, "{refused}");
 
     // A ticket filed through the cloud is filed as through the private batch route.
-    let filed = json!({"ops": [{"op": "create", "fields": {"title": "A bug I found"}}]});
+    let filed = json!({"ops": [{"op": "create", "fields": {"title": "A bug I found", "labels": ["tier:light"]}}]});
     let created = hubs.cloud("POST", "/tickets", work, filed.to_string().as_bytes());
     assert_eq!(created.status, 200, "{}", created.text());
     let created = created.json();
     let new = created["results"][0]["id"].as_str().unwrap();
     assert_eq!(read(new)["title"], "A bug I found");
-    // Neither route takes another kind of operation.
-    let close = json!({"ops": [{"op": "close", "id": other, "reason": "x"}]}).to_string();
-    for route in ["/comments", "/tickets"] {
-        let refused = hubs.cloud("POST", route, work, close.as_bytes());
-        assert_eq!(refused.status, 400, "{route}");
-    }
 }
 
 #[test]

@@ -7,6 +7,7 @@
 //! decodes its request, calls `ignite_store::hub` and encodes the reply.
 
 mod placement;
+mod tiers;
 mod transfer;
 
 use std::{collections::BTreeSet, fmt::Write as _};
@@ -191,6 +192,12 @@ pub(crate) fn apply_batch_as(
                 .map_err(|e| store_failure(&e))?
             {
                 // Dropping the transaction undoes the whole batch.
+                return Ok(failure(400, &refusal));
+            }
+            if !automatic
+                && let Some(refusal) =
+                    tiers::check(&tx, &batch, &reply, actor).map_err(|e| store_failure(&e))?
+            {
                 return Ok(failure(400, &refusal));
             }
             forget_releases(&tx, &batch).map_err(|e| store_failure(&e))?;

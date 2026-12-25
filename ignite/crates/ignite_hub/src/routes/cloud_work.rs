@@ -1,26 +1,24 @@
 //! The work token's routes (see [`super`]): reading any ticket with its attachments, commenting
-//! on any ticket, telling any ticket's holder, filing tickets, updating a few fields of the
-//! token's own ticket (see [`update_refusal`]), making a coordinator's own ticket wait on the
-//! tickets it files (see [`dep_refusal`]), sending the token's ticket's saved
-//! work as a git bundle, which the hub's machine pushes to the ticket's saved-work ref, and
-//! claiming, landing, releasing and closing the token's ticket (see `dispatch_cloud_work.rs`), and
-//! storing the records of the session's own commands.
+//! on any ticket, telling any ticket's holder, attaching files to any ticket, changing tickets in
+//! a batch, sending the token's ticket's saved work as a git bundle, which the hub's machine
+//! pushes to the ticket's saved-work ref, and claiming, landing, releasing and closing the
+//! token's ticket (see `dispatch_cloud_work.rs`), and storing the records of the session's own
+//! commands.
 //!
 //! A cloud session is trusted as much as a fleet worker, so its ticket reads and writes reach
-//! every ticket, through the private routes' own handlers, with no limits beyond a fleet
-//! worker's, except that it updates only its own ticket, and only the fields a worker revises.
+//! every ticket and every field, through the private routes' own handlers. The one exception is
+//! who holds a ticket (see [`holding_refusal`]): a session works the one ticket it was launched
+//! for, and hands that ticket back through the routes that also save its work.
 //! A leaked work token is limited by the protections it already has: it expires 24
 //! hours after it was minted, it is revoked when its ticket lands, is released or closes, the
 //! hub redacts tokens from digests, transcripts and everything a session writes on a ticket, and
-//! the cloud listener has body limits and a request rate per token. Claiming, landing, releasing
-//! and saved work stay limited to the token's own ticket.
+//! the cloud listener has body limits and a request rate per token.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use rusqlite::Connection;
 use serde_json::json;
 
-use ignite_core::hub_commands::{ATTACH_OWN_LABEL, COORDINATOR_LABEL};
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     BundleStored, CloudClaim, CloudClose, CloudComment, CloudProgress, CloudRelease,
@@ -28,8 +26,7 @@ use ignite_core::protocol::cloud::{
 use ignite_core::protocol::hub::{Landed, RecordBatch};
 use ignite_core::protocol::tell::{self as shared, CloudTell, CloudTold, TellStore, Told};
 use ignite_core::protocol::tickets::{
-    BatchRequest, EdgeKind, GRAPH_REPAIR_LABEL, INCIDENT_LABEL, JUSTICIAR_LABEL, MAINTENANCE_LABEL,
-    Operation, Status, Ticket, TicketDetail, TicketQuery, VIZIER_LABEL,
+    BatchRequest, Operation, Status, Ticket, TicketDetail, TicketQuery,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Error as GitError;
@@ -85,14 +82,6 @@ fn attachment_ticket(
 
 pub(super) fn not_found() -> Response {
     failure(404, "no such ticket")
-}
-
-pub(super) fn coordinator(
-    conn: &Connection,
-    grant: &Grant,
-) -> ignite_store::Result<Option<Ticket>> {
-    Ok(tickets::load(conn, grant.ticket.as_str())?
-        .filter(|ticket| ticket.labels.iter().any(|label| label == COORDINATOR_LABEL)))
 }
 
 /// `GET /cloud/v1/tickets/<id>`: any ticket, with its comments and attachments, and its history
@@ -173,9 +162,8 @@ pub(super) fn attachment(
 }
 
 /// `POST /cloud/v1/attachments[?ticket=<id>&name=<name>&caption=<text>]`: uploads an attachment
-/// for a declared coordinator (to its own ticket or its direct parent) or for a ticket labeled
-/// [`ATTACH_OWN_LABEL`] (to its own held ticket only), applying the private upload route's
-/// validation, deduplication, size and storage budget rules.
+/// to the ticket it names, or to the token's own ticket when it names none, applying the private
+/// upload route's validation, deduplication, size and storage budget rules.
 pub(super) fn upload_attachment(
     conn: &mut Connection,
     grant: &Grant,
@@ -184,42 +172,10 @@ pub(super) fn upload_attachment(
     files: &AttachmentFiles,
     now: Timestamp,
 ) -> Response {
-    let own = match tickets::load(conn, grant.ticket.as_str()) {
-        Ok(Some(ticket)) => ticket,
-        Ok(None) => return not_found(),
-        Err(error) => return failure(500, &error.to_string()),
-    };
-    let is_coordinator = own.labels.iter().any(|label| label == COORDINATOR_LABEL);
-    let is_attach_own = own.labels.iter().any(|label| label == ATTACH_OWN_LABEL);
-    if !is_coordinator && !is_attach_own {
-        return failure(
-            403,
-            &format!(
-                "only a ticket labeled {COORDINATOR_LABEL} or {ATTACH_OWN_LABEL} may upload \
-                 attachments from a cloud session"
-            ),
-        );
-    }
     let target = match attachment_ticket(conn, grant, query) {
         Ok(ticket) => ticket,
         Err(response) => return response,
     };
-    if target != grant.ticket && !(is_coordinator && own.parent.as_ref() == Some(&target)) {
-        let message = if is_coordinator {
-            format!(
-                "a coordinator uploads attachments only to its own ticket {} or its direct \
-                 parent, not {target}",
-                grant.ticket
-            )
-        } else {
-            format!(
-                "a ticket labeled {ATTACH_OWN_LABEL} uploads attachments only to its own ticket \
-                 {}, not {target}",
-                grant.ticket
-            )
-        };
-        return failure(403, &message);
-    }
     let requested_name = query
         .iter()
         .find(|(key, _)| key == "name")
@@ -291,42 +247,28 @@ pub(super) fn comment(
     .unwrap_or_else(|response| response)
 }
 
-/// `POST /cloud/v1/tickets`: files tickets with the body of the private `POST /batch`, applied
-/// and answered as that route does. Its operations are `create`s, and `update`s of the token's
-/// own ticket that [`update_refusal`] accepts, so that a session can file follow-ups and lower
-/// its ticket's reserve of unfiled work in one batch, as an epic's design asks, and `dep_add`s
-/// that [`dep_refusal`] accepts, so that a coordinator can also wait on the tickets it files.
+/// `POST /cloud/v1/tickets`: changes tickets with the body of the private `POST /batch`, applied
+/// and answered as that route does, except for the operations [`holding_refusal`] refuses.
 /// Anything shaped like a token is redacted from the body first, as from a comment.
-pub(super) fn create(
+pub(super) fn change_tickets(
     conn: &mut Connection,
     grant: &Grant,
     body: &[u8],
     now: Timestamp,
 ) -> Response {
     let body = super::redact(body);
-    let Ok(batch) = serde_json::from_slice::<BatchRequest>(&body) else {
-        return failure(400, "the body must be a batch of create operations");
+    let batch = match serde_json::from_slice::<BatchRequest>(&body) {
+        Ok(batch) => batch,
+        Err(error) => return failure(400, &format!("the body must be a batch: {error}")),
     };
     if batch.ops.is_empty() {
         return failure(400, "the batch holds no operations");
     }
-    for (index, op) in batch.ops.iter().enumerate() {
-        let refusal = match op {
-            Operation::Create { .. } => Ok(None),
-            Operation::Update { .. } => update_refusal(conn, grant, op),
-            Operation::DepAdd { .. } => dep_refusal(conn, grant, &batch.ops[..index], op),
-            _ => Ok(Some(
-                "every operation must be a create, an update of the session's own ticket, or a \
-                 plain blocks dependency within the session's own epic"
-                    .to_owned(),
-            )),
-        };
-        let refusal = match refusal {
-            Ok(refusal) => refusal,
+    for op in &batch.ops {
+        match holding_refusal(conn, grant, op) {
+            Ok(None) => {}
+            Ok(Some(refusal)) => return failure(400, &refusal),
             Err(error) => return failure(500, &error.to_string()),
-        };
-        if let Some(refusal) = refusal {
-            return failure(400, &refusal);
         }
     }
     let raw = serde_json::from_slice(&body).unwrap_or(serde_json::Value::Null);
@@ -341,167 +283,41 @@ pub(super) fn create(
     .unwrap_or_else(|response| response)
 }
 
-/// The fields of its own ticket that a cloud session may set: the notes, and the estimates a
-/// worker revises as it learns the work, such as the reserve of unfiled work it lowers when it
-/// files follow-ups.
-const CLOUD_UPDATE_FIELDS: [&str; 3] = ["notes", "estimate_minutes", "unfiled_minutes"];
-
-/// The label prefixes that choose where and how dispatch runs a ticket. A cloud session may not
-/// add or remove them on its own ticket: a `needs:` label is added by `ignite release --needs`,
-/// and the others are its filer's choice.
-const POLICY_LABEL_PREFIXES: [&str; 6] = [
-    "tier:",
-    "effort:",
-    "machine:",
-    "provider:",
-    "needs:",
-    "lane:",
-];
-
-/// The labels that give a ticket a role in the pool's own upkeep or grant cloud coordination
-/// or own-ticket attachment upload rights, which only a fleet writer changes.
-const POLICY_LABELS: [&str; 8] = [
-    "review",
-    JUSTICIAR_LABEL,
-    INCIDENT_LABEL,
-    GRAPH_REPAIR_LABEL,
-    VIZIER_LABEL,
-    MAINTENANCE_LABEL,
-    COORDINATOR_LABEL,
-    ATTACH_OWN_LABEL,
-];
-
-/// Whether `label` steers dispatch or marks a ticket's role in the pool's upkeep.
-fn policy_label(label: &str) -> bool {
-    POLICY_LABELS.contains(&label)
-        || POLICY_LABEL_PREFIXES
-            .iter()
-            .any(|prefix| label.starts_with(prefix))
-}
-
-/// Why the cloud creation route refuses the `update` operation `op`, or `None` when it may
-/// apply: the update names the token's own ticket, sets only [`CLOUD_UPDATE_FIELDS`], adds or
-/// removes no [`policy_label`] and leaves the metadata alone. Allocations, priorities, status,
-/// parents and other tickets stay a fleet writer's to change.
-fn update_refusal(
+/// Why a cloud session may not apply `op`, or `None` when it may. A container has one checkout,
+/// so its session takes no second ticket. Its own ticket ends only through the land, release and
+/// close routes: closing it or changing its holder in a batch would revoke the work token before
+/// the session's work was saved.
+fn holding_refusal(
     conn: &Connection,
     grant: &Grant,
     op: &Operation,
 ) -> Result<Option<String>, StoreError> {
-    let Operation::Update {
-        id,
-        set,
-        add_labels,
-        remove_labels,
-        set_meta,
-        unset_meta,
-    } = op
-    else {
-        return Ok(None);
+    let (id, ends_own) = match op {
+        Operation::Claim { .. } => (None, false),
+        Operation::Update {
+            id, set: Some(set), ..
+        } => {
+            if matches!(set.assignee, Some(Some(_))) {
+                (None, false)
+            } else {
+                (Some(id), set.status.is_some() || set.assignee.is_some())
+            }
+        }
+        Operation::Close { id, .. } | Operation::Reopen { id } => (Some(id), true),
+        _ => return Ok(None),
     };
-    if tickets::resolve(conn, id)?.as_ref() != Some(&grant.ticket) {
+    let Some(id) = id else {
         return Ok(Some(format!(
-            "a cloud session updates only its own ticket {}, not {id}",
+            "a cloud session holds only the ticket it was launched for, {}, and assigns no other",
             grant.ticket
         )));
-    }
-    let fields = set.as_ref().map(|fields| json!(fields)).unwrap_or_default();
-    let refused: Vec<&String> = fields
-        .as_object()
-        .into_iter()
-        .flat_map(|fields| fields.keys())
-        .filter(|field| !CLOUD_UPDATE_FIELDS.contains(&field.as_str()))
-        .collect();
-    if !refused.is_empty() || !set_meta.is_empty() || !unset_meta.is_empty() {
-        let mut named: Vec<&str> = refused.iter().map(|field| field.as_str()).collect();
-        if !set_meta.is_empty() || !unset_meta.is_empty() {
-            named.push("metadata");
-        }
-        return Ok(Some(format!(
-            "a cloud session may set only {} on its ticket, not {}",
-            CLOUD_UPDATE_FIELDS.join(", "),
-            named.join(", ")
-        )));
-    }
-    if let Some(label) = add_labels
-        .iter()
-        .chain(remove_labels)
-        .find(|label| policy_label(label))
-    {
-        return Ok(Some(format!(
-            "a cloud session may not add or remove the label {label}"
-        )));
-    }
-    Ok(None)
-}
-
-/// Why the cloud creation route refuses the `dep_add` operation `op`, which follows `earlier` in
-/// its batch, or `None` when it may apply: the edge is a plain non-external `blocks` edge, and
-/// either both endpoints lie in the session's own outermost epic (including `$<index>` tickets
-/// created earlier in the batch), or the token's own ticket is a coordinator waiting on a
-/// `$<index>` ticket created earlier in the batch. The batch itself still checks cycles.
-fn dep_refusal(
-    conn: &Connection,
-    grant: &Grant,
-    earlier: &[Operation],
-    op: &Operation,
-) -> Result<Option<String>, StoreError> {
-    let Operation::DepAdd {
-        id,
-        on,
-        kind,
-        external,
-    } = op
-    else {
-        return Ok(None);
     };
-    if *external {
-        return Ok(Some(
-            "a cloud session may not add an external dependency; only a plain blocks edge within \
-             its own epic is allowed"
-                .to_owned(),
-        ));
-    }
-    if !matches!(kind, None | Some(EdgeKind::Blocks)) {
-        return Ok(Some(
-            "a cloud session may add only a plain blocks dependency, not another edge kind"
-                .to_owned(),
-        ));
-    }
-    let created_on = on
-        .strip_prefix('$')
-        .and_then(|index| index.parse::<usize>().ok())
-        .and_then(|index| earlier.get(index))
-        .is_some_and(|earlier| matches!(earlier, Operation::Create { .. }));
-    if created_on
-        && tickets::resolve(conn, id)?.as_ref() == Some(&grant.ticket)
-        && coordinator(conn, grant)?.is_some()
-    {
-        return Ok(None);
-    }
-    let Some(own_epic) = batch::outer_epic(conn, grant.ticket.as_str())? else {
-        return Ok(Some(
-            "a cloud session whose ticket has no epic may not add dependencies; only dependencies \
-             between tickets of its own epic are allowed"
-                .to_owned(),
-        ));
-    };
-    for endpoint in [id.as_str(), on.as_str()] {
-        match super::cloud_plan::endpoint_outer_epic(conn, earlier, endpoint)? {
-            Err(()) => {
-                return Ok(Some(format!(
-                    "{endpoint} is not a ticket created earlier in this batch; a cloud session \
-                     adds dependencies only between tickets of its own epic, {own_epic}"
-                )));
-            }
-            Ok(epic) if epic.as_deref() != Some(own_epic.as_str()) => {
-                return Ok(Some(format!(
-                    "a cloud session adds dependencies only between tickets of its own epic, \
-                     {own_epic}, not {endpoint}"
-                )));
-            }
-            Ok(_) => {}
-        }
+    if ends_own && tickets::resolve(conn, id)?.as_ref() == Some(&grant.ticket) {
+        return Ok(Some(format!(
+            "{} is this session's own ticket: end it with `ignite land`, `ignite release` or \
+             `ignite close`",
+            grant.ticket
+        )));
     }
     Ok(None)
 }

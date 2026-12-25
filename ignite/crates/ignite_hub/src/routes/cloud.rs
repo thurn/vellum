@@ -11,11 +11,13 @@
 //! ([`cloud_writer`]): machine `cloud-<session>`, actor the session.
 //!
 //! - [`cloud_work`] serves the work token's routes: reading any ticket and its attachments,
-//!   commenting on any ticket, telling any ticket's holder and filing tickets, as a fleet worker
+//!   commenting on any ticket, telling any ticket's holder and changing tickets, as a fleet worker
 //!   does, and its own ticket's saved work as a bundle, claim, landing, release and close. It also
 //!   reads the result cache and the check history through the private routes' own handlers in
 //!   `routes::checks`, but writes neither.
-//! - [`cloud_plan`] serves a coordinator's descendant lists and parent plan check.
+//! - [`cloud_plan`] serves what `ignite plan check` reads of an epic.
+//! - Ticket lists, the ticket graph and moving or retiring a regression run the private routes'
+//!   own handlers ([`private`]).
 //! - [`cloud_search`] finds tickets of any epic by words of their text.
 //! - [`cloud_delegation`] serves the delegated commands' routes: the work token's requests and
 //!   reads of results, and on the private listener the fleet machines that run them.
@@ -194,7 +196,7 @@ pub fn handle(
             now,
         ),
         CloudRouteKind::Comment => cloud_work::comment(conn, grant, call.body, now),
-        CloudRouteKind::CreateTicket => cloud_work::create(conn, grant, call.body, now),
+        CloudRouteKind::ChangeTickets => cloud_work::change_tickets(conn, grant, call.body, now),
         CloudRouteKind::Tell => cloud_work::tell(conn, grant, call.body, now),
         CloudRouteKind::MaintenanceContext | CloudRouteKind::MaintenanceApply => {
             maintenance_round(conn, grant, call, now)
@@ -266,14 +268,14 @@ pub fn handle(
         CloudRouteKind::CheckFixOutcomes => {
             checks::fixes(conn, call.query, now).unwrap_or_else(|response| response)
         }
-        CloudRouteKind::Descendants | CloudRouteKind::Plan => cloud_plan::coordinator_read(
-            conn,
-            grant,
-            call.query,
-            call.route.kind == CloudRouteKind::Plan,
-            now,
-        )
-        .unwrap_or_else(|error| failure(500, &error.to_string())),
+        CloudRouteKind::ListTickets | CloudRouteKind::Descendants => {
+            private(conn, grant, call, "/tickets", now)
+        }
+        CloudRouteKind::Graph => private(conn, grant, call, "/graph", now),
+        CloudRouteKind::MoveRegression => private(conn, grant, call, "/regressions/move", now),
+        CloudRouteKind::RetireRegression => private(conn, grant, call, "/regressions/retire", now),
+        CloudRouteKind::Plan => cloud_plan::plan(conn, call.query, now)
+            .unwrap_or_else(|error| failure(500, &error.to_string())),
         CloudRouteKind::Search => cloud_search::search(conn, call.query, now),
         CloudRouteKind::Ticket => {
             let id = call.path.trim_start_matches("/tickets/");
@@ -288,6 +290,28 @@ pub fn handle(
         | CloudRouteKind::SubmitDelegation
         | CloudRouteKind::ReadDelegation => unknown(),
     }
+}
+
+/// Answers `call` as the private listener's ticket or check route at `path` does, with the
+/// token's session as the writer and anything shaped like a token redacted from the body.
+fn private(
+    conn: &mut Connection,
+    grant: &Grant,
+    call: &CloudCall<'_>,
+    path: &str,
+    now: Timestamp,
+) -> Response {
+    let request = Request {
+        method: call.route.method.to_owned(),
+        path: path.to_owned(),
+        query: call.query.to_vec(),
+        writer: Some(cloud_writer(grant)),
+        body: redact(call.body),
+        headers: Vec::new(),
+    };
+    super::tickets::handle(conn, &request, now)
+        .or_else(|| checks::handle(conn, &request, now))
+        .unwrap_or_else(unknown)
 }
 
 /// `POST /cloud/v1/exchange`: trades a code for the session's tokens, once.

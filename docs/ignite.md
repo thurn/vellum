@@ -8242,20 +8242,12 @@ label whose value is not a declared capability constrains nothing. The
 `maintenance` label adds no need of its own: a maintenance round reads and
 writes its playbook through routes the cloud listener also serves (see
 "Maintenance rounds" below), so a round needs `fleet` only when one of the
-sources above says so, such as a playbook body that names `ignite ticket list`.
+sources above says so, such as a playbook body that names `ignite ledger`.
 A ticket whose body or acceptance names, in a code span or at the start of a
 line, an `ignite` command that only a fleet machine can run (such as
-`ignite ledger`, `ignite ticket close`, a bare `ignite ticket list` or
-`ignite ticket dep remove`) needs `fleet`. The table is
-`ignite_core::hub_commands::HUB_COMMANDS`. Any ticket may name
-`ignite ticket list --ancestor <id>` (or `ignite list --ancestor <id>`) and
-`ignite ticket dep add <id> <on>` (plain `blocks`, not `--external`) without
-needing `fleet`. A ticket whose own labels include `coordinator` may also name
-its batch, a plan check of its parent and `ignite ticket attach` (see
-"Coordinators" below). A ticket whose own labels include `attach-own` may name
-`ignite ticket attach` without needing `fleet` (see "Own-ticket result uploads"
-below). Other private commands still need `fleet`. Neither label on an epic
-makes its children coordinators or uploaders. `person` is the capability no
+`ignite ledger` or `ignite fleet`) needs `fleet`. The table is
+`ignite_core::hub_commands::HUB_COMMANDS`. No ticket command is in it, because a
+cloud session runs those too (see "Ticket commands" below). `person` is the capability no
 machine offers, so every `[machine]` table lacks it.
 `ignite_core::needs::effective_needs` works out a ticket's needs with the source
 of each.
@@ -8811,18 +8803,16 @@ the hub. The mirror's share is not in the machine's journal.
 the one-time code at `POST /cloud/v1/exchange` and saves the two tokens it gets
 where only the container's user can read them. A cloud worker is trusted as much
 as a fleet worker, so the work token finds tickets of any epic by their text
-(`GET /cloud/v1/search`, at most 20 results), reads any ticket
-(`GET /cloud/v1/tickets/{id}`) and its attachments (`GET /cloud/v1/attachments`
-and `GET /cloud/v1/attachments/{name}`, each for the ticket `?ticket=<id>`
-names, or the session's own), comments on any ticket
-(`POST /cloud/v1/comments`), tells any ticket's holder (`POST /cloud/v1/tells`),
-files tickets and adds plain `blocks` dependencies within its own epic
-(`POST /cloud/v1/tickets`), lists open descendants of its own epic or a ticket
-below it (`GET /cloud/v1/descendants?ancestor=<id>`), and for a coordinator
-lists open descendants of any epic, checks its parent plan
-(`GET /cloud/v1/plan?epic=<id>`) and uploads attachments to its own ticket or
-its direct parent (`POST /cloud/v1/attachments`), while a ticket labeled
-`attach-own` uploads attachments to its own held ticket only. Each of these runs
+(`GET /cloud/v1/search`, at most 20 results), lists tickets with the fleet's
+filters (`GET /cloud/v1/tickets`), reads any ticket
+(`GET /cloud/v1/tickets/{id}`), the ticket graph (`GET /cloud/v1/graph`) and
+what a plan check needs of any epic (`GET /cloud/v1/plan?epic=<id>`), reads and
+uploads attachments (`/cloud/v1/attachments` and
+`GET /cloud/v1/attachments/{name}`, each for the ticket `?ticket=<id>` names, or
+the session's own), comments on any ticket (`POST /cloud/v1/comments`), tells
+any ticket's holder (`POST /cloud/v1/tells`), files and changes tickets
+(`POST /cloud/v1/tickets`), and moves or retires a failing check's regression
+(`POST /cloud/v1/regressions/move` and `/retire`). Each of these runs
 the private API's own handling with the writer taken from the token: the machine
 `cloud-<session>` and the session as the actor. It never reads a machine token
 or `X-Actor`. The work token also sends the session's own ticket's saved work as
@@ -9141,81 +9131,45 @@ release branch's `ignite` and runs again with it when the release branch has
 changed Ignite's source since the commit the container's `ignite` was built
 from.
 
-**Ticket commands.** In a cloud session, `ignite ticket show`,
-`ignite ticket list --ancestor <id>` (and `ignite list --ancestor <id>`) for the
-session's own outermost epic or a ticket below it, `ignite ticket comment`,
-`ignite ticket create` (with `--parent` too), `ignite ticket update` of the
-session's own ticket, `ignite ticket dep add <id> <on>` (a plain `blocks` edge
-that is not `--external`) between two tickets of the session's own outermost
-epic, `ignite ticket batch` of `create`, `update` and `dep_add` operations,
-`ignite ticket attach` on a coordinator's own ticket or its direct parent,
-`ignite ticket attachment list` and `ignite ticket attachment get` and
-`ignite ticket maintenance` of the session's own round reach the cloud listener
-with the work token, and `ignite tell` runs on the hub with the session as its
-sender. Reads, comments, tells and creates work on any ticket as they do on a
-fleet machine. An urgent `ignite tell --now` marks the comment as a fleet
-machine's does but does not wait to hear what the holder's daemon did. A ticket
-with no epic cannot list descendants or add dependencies (unless it has the
-`coordinator` label). A `dep_add` may name a ticket created earlier in the same
-batch, and the batch's own check still refuses a cycle. Removing a dependency
-(`ignite ticket dep remove`), listing without `--ancestor` (or with extra
-filters), closing or updating any ticket but the session's own, and the fleet,
-status, ledger and flaky commands are refused.
+**Ticket commands.** In a cloud session the `ignite ticket` commands work on any
+ticket and any field, as they do on a fleet machine: listing, showing, filing,
+updating (labels, priority, allocation, parent and metadata included),
+commenting, linking and unlinking, closing, reopening, deferring, attaching
+files, and `ignite ticket batch` of any of these. `ignite plan check` works on
+any epic. They reach the cloud listener with the work token, and the hub applies
+them with the same code and the same refusals as a fleet machine's.
+`ignite tell` runs on the hub with the session as its sender. An urgent
+`ignite tell --now` marks the comment as a fleet machine's does but does not
+wait to hear what the holder's daemon did.
 
-An update from a cloud session must name the session's own ticket, and it may
-change only these things on it:
+Until December 24, 2026 a cloud session could update only a few fields of its
+own ticket, and could link and list only within its own epic. That day a session
+filed a ticket without its `tier:` label and could not add it, so the ticket ran
+on the cheapest model.
 
-- the notes (`--notes-file`),
-- the estimate (`--estimate-minutes`),
-- the reserve of unfiled work (`--unfiled-minutes`),
-- labels (`--add-label`, `--remove-label`), except the ones that steer dispatch
-  (those starting `tier:`, `effort:`, `machine:`, `provider:`, `needs:` or
-  `lane:`) and the role labels `review`, `justiciar`, `incident`,
-  `graph-repair`, `vizier`, `maintenance` and `coordinator`.
+What a cloud session still may not do:
 
-The hub refuses the whole batch when any update names another ticket or changes
-anything else, such as the allocation, priority, status, parent or metadata.
-This lets a session follow an epic's instruction to file its follow-ups and
-lower its own ticket's `unfiled_minutes` in the same `ignite ticket batch`.
+- **Take another ticket, or end its own in a batch.** Its container has one
+  checkout, and closing or reassigning its own ticket revokes its token before
+  its work is saved. It ends its ticket with `ignite land`, `ignite release` or
+  `ignite close`. The hub refuses a whole batch that holds such an operation
+  (`ignite_hub::routes::cloud_work`).
+- **Run the fleet's commands** in `HUB_COMMANDS`: the ledger, the fleet's
+  settings, the queue, the machine's status and the flaky list. It also cannot
+  run `ignite ticket export` or `ignite ticket wait`.
+- **Publish** with `ignite artifact put`, or write the shared result cache.
 
-**Coordinators.** A ticket labeled `coordinator` files new work and waits on it:
-for example, it files three measurement shards, makes itself depend on each and
-clears its `unfiled_minutes`, all in one `ignite ticket batch` with a version
-precondition on itself. Every cloud session may add plain non-external `blocks`
-dependencies between tickets of its own outermost epic (including `$<index>`
-tickets created earlier in the same batch); a `coordinator` also keeps the right
-to make its own ticket wait on a `$<index>` ticket created earlier in the same
-batch even when it has no epic. The hub refuses the whole batch for any other
-edge, for an external or non-`blocks` dependency, and for any operation that is
-not a `create`, an allowed update or an allowed `dep_add`. A stale version
-precondition is a conflict, so in every case nothing is filed. A cloud session
-cannot add or remove the `coordinator` label on its own ticket: a fleet writer
-adds it with `ignite ticket update <id> --add-label coordinator`, or a planner
-sets it when it files the ticket. When a filer's batch already makes its held
-ticket wait on a new ticket, the hub does not also make the new ticket wait on
-the held one, as it otherwise does for a follow-up filed under the same parent
-(the two edges would form a cycle). A coordinator may also upload attachments
-with `ignite ticket attach` to its own ticket or its direct parent through
-`POST /cloud/v1/attachments?ticket=<id>&name=<name>[&caption=<text>]`, which
-enforces the same file validation, deduplication, size limit, storage budget and
-private visibility as the private upload route and refuses every other target
-ticket and every session without the `coordinator` or `attach-own` label. To let
-a measuring coordinator run in the cloud in a future round, a fleet writer adds
-the `coordinator` label to it
-(`ignite ticket update <id> --add-label coordinator`).
-`ignite_hub::routes::cloud_work` holds the route's checks.
+**Every worker's ticket has a tier.** The hub refuses a ticket that a session
+files while it holds one, on a fleet machine or in the cloud, when neither the
+new ticket nor an ancestor has a `tier:` label. An epic needs none, and a ticket
+filed by a program (`--automatic`) is not judged
+(`ignite_hub::routes::tickets::tiers`).
 
-**Own-ticket result uploads (`attach-own`).** A fleet writer may label a shard
-ticket `attach-own` (`ignite ticket update <shard> --add-label attach-own`, or
-include `"attach-own"` in its labels when filing the shard) so its cloud session
-can return a gzipped report bundle as a private attachment on its own held
-ticket without receiving any coordinator rights. A ticket labeled `attach-own`
-cannot upload to its parent epic or any other ticket, cannot publish public
-artifacts (`ignite artifact put`), cannot list other epics or check plans, and
-cannot add or remove `attach-own` or `coordinator` on its own ticket.
+**Returning a result bundle.** A cloud shard can return a gzipped report bundle
+as a private attachment on its own ticket.
 
 The attach, download and SHA-256 verification workflow between a cloud shard and
-a coordinator is:
+the ticket that merges the shards (the coordinator) is:
 
 1. **Shard attaches its gzipped report bundle to its own ticket.** After writing
    `<bundle>.tar.gz`, the shard computes the local SHA-256
@@ -9232,29 +9186,10 @@ a coordinator is:
    `sha256sum <dest>` (or `shasum -a 256 <dest>`) matches both the hub
    attachment metadata `sha256` and the SHA-256 the shard reported.
 
-To enable a planning round in the cloud, a fleet writer runs
-`ignite ticket update <planning-ticket> --add-label coordinator` before
-dispatch. Keep any independent capability requirements. Beyond what every cloud
-session can run in its own epic, the coordinator can run the following commands,
-with optional `--json` output.
-
-- `ignite ticket list --ancestor <epic>` (also `ignite list --ancestor <epic>`)
-  lists every non-closed descendant of any readable epic (not only its own).
-  Repeat it for each epic to check for duplicate work. An unrestricted list,
-  `--all` and other collection filters still require the fleet.
-- `ignite ticket batch <file>` applies the operations described above.
-- `ignite plan check <parent-epic>` checks the coordinator's immediate parent.
-  Use the parent's current ID in the ticket text so dispatch can recognize it.
-  The hub includes closed descendants for the forecast and checks pins and
-  external dependencies. The worker checks files in its checkout. An unapproved
-  external blocker exits with code 2, as on the fleet. A cloud session cannot
-  read the private graph or fleet settings.
-
 A cloud session ends its own ticket as a fleet worker does: `ignite land`,
 `ignite release`, or `ignite close` for a ticket with nothing to land, such as
 an audit that passed (`POST /cloud/v1/close`). The close goes through the
-fleet's own close, so it is refused for any ticket but the token's own and in
-the same cases as a fleet close, and it frees the worker and revokes the work
+fleet's own close, so it is refused in the same cases as a fleet close, and it frees the worker and revokes the work
 token.
 
 A cloud session holding a ticket labelled `review` can file a follow-up and make

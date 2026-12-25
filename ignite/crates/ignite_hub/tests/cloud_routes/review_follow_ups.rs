@@ -22,7 +22,7 @@ fn review(hubs: &Hubs, parent: Option<&str>, label: &str) -> String {
 
 fn follow_up(parent: Option<&str>) -> Value {
     json!({"op": "create", "parent": parent, "block_held_review": true,
-           "request_key": "finding", "fields": {"title": "Fix the finding"}})
+           "request_key": "finding", "fields": {"title": "Fix the finding", "labels": ["tier:light"]}})
 }
 
 fn file(hubs: &Hubs, tokens: &Tokens, batch: &Value) -> Reply {
@@ -149,7 +149,8 @@ fn a_cloud_review_rejects_out_of_epic_and_cyclic_follow_ups_atomically() {
     let other = epic(&hubs, "Another plan");
     let review = review(&hubs, Some(&plan), "review");
     let tokens = hubs.session(&review);
-    let unrelated = json!({"op": "create", "fields": {"title": "Ordinary ticket"}});
+    let unrelated =
+        json!({"op": "create", "fields": {"title": "Ordinary ticket", "labels": ["tier:light"]}});
     let mut explicit = follow_up(Some(&plan));
     explicit["deps"] = json!([{"on": review}]);
     let mut malformed = follow_up(Some(&plan));

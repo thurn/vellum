@@ -7,15 +7,12 @@
 //!   on an epic covers its children, as pins are inherited (see [`crate::pins`]);
 //! - the files it changes, through `[capabilities.paths]`;
 //! - an `ignite` command in its text that only a fleet machine can run
-//!   ([`crate::hub_commands`]), which needs [`HUB_CAPABILITY`]. A ticket whose own labels
-//!   include [`COORDINATOR_LABEL`] may name its batch, descendant lists, parent plan check and
-//!   attachment uploads; one whose own labels include [`ATTACH_OWN_LABEL`] may name attachment
-//!   uploads.
+//!   ([`crate::hub_commands`]), which needs [`HUB_CAPABILITY`].
 //!
 //! A maintenance round (the `maintenance` label) needs nothing for its role: the cloud listener
 //! serves it the active tickets and bug reports its playbook reviews, and merges its notes into
 //! the playbook's ([`crate::maintenance`]). A round still needs the fleet through any of the
-//! sources above, such as a playbook body that names `ignite ticket list`.
+//! sources above, such as a playbook body that names `ignite ledger`.
 //!
 //! A `needs:` label whose value is not a declared capability is not a capability need, so a
 //! label left from before a capability was declared, or removed, constrains nothing.
@@ -26,7 +23,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Capabilities;
-use crate::hub_commands::{self, ATTACH_OWN_LABEL, COORDINATOR_LABEL, HUB_CAPABILITY};
+use crate::hub_commands::{self, HUB_CAPABILITY};
 use crate::ids::TicketId;
 
 /// The prefix of a label that says a ticket needs a capability, as in `needs:fleet`.
@@ -92,8 +89,7 @@ pub struct Need {
 
 /// The ticket `id`'s effective needs, one per capability, in the order they were found: its own
 /// labels first, then each ancestor's nearest first, then the paths of `files`, then a hub
-/// command that `text` (the ticket's body and acceptance) names, which for a ticket whose own
-/// labels include [`COORDINATOR_LABEL`] is never `ignite ticket batch`. `lookup` gives a
+/// command that `text` (the ticket's body and acceptance) names. `lookup` gives a
 /// ticket's parent and labels, or `None` for a ticket it does not know, which ends the chain.
 /// A chain that loops ends at the first ticket seen twice.
 pub fn effective_needs(
@@ -115,9 +111,6 @@ pub fn effective_needs(
             });
         }
     };
-    let mut coordinator = false;
-    let mut attach_own = false;
-    let mut own_parent = None;
     let mut seen = HashSet::new();
     let mut current = Some(id.clone());
     while let Some(ticket) = current.take() {
@@ -128,11 +121,6 @@ pub fn effective_needs(
             break;
         };
         let own_labels = &ticket == id;
-        if own_labels {
-            coordinator = labels.iter().any(|label| label == COORDINATOR_LABEL);
-            attach_own = labels.iter().any(|label| label == ATTACH_OWN_LABEL);
-            own_parent.clone_from(&parent);
-        }
         for capability in labels
             .iter()
             .filter_map(|label| label.strip_prefix(NEEDS_PREFIX))
@@ -157,8 +145,7 @@ pub fn effective_needs(
         add(&mut needs, capability, source);
     }
     if capabilities.declares(HUB_CAPABILITY)
-        && let Some(command) =
-            hub_commands::named_in(text, coordinator, attach_own, own_parent.as_ref())
+        && let Some(command) = hub_commands::named_in(text)
     {
         let source = NeedSource::Command {
             command: command.text(),

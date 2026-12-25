@@ -205,14 +205,29 @@ fn a_follow_up_depends_on_the_filers_unlanded_ticket_unless_independent_or_autom
         .to_owned();
     json(&as_session(&["claim", &held]));
 
-    let follow_up = json(&as_session(&["create", "Follow-up"]));
+    let follow_up = json(&as_session(&[
+        "create",
+        "Follow-up",
+        "--labels",
+        "tier:light",
+    ]));
     assert_eq!(follow_up["filer_dependencies"][0]["on"], held.as_str());
-    let text = ignite_cli_text(&dir, &token, &["create", "Follow-up text"]);
+    let text = ignite_cli_text(
+        &dir,
+        &token,
+        &["create", "Follow-up text", "--labels", "tier:light"],
+    );
     assert!(text.contains(&format!("depends on {held}")), "{text}");
     assert!(text.contains("--independent"), "{text}");
 
     for flag in ["--independent", "--automatic"] {
-        let reply = json(&as_session(&["create", "Free", flag]));
+        let reply = json(&as_session(&[
+            "create",
+            "Free",
+            "--labels",
+            "tier:light",
+            flag,
+        ]));
         assert!(reply.get("filer_dependencies").is_none(), "{flag}: {reply}");
     }
     running.stop();
@@ -233,7 +248,7 @@ fn a_held_audit_waits_on_the_follow_up_its_session_files() {
         .to_owned();
     json(&as_session(&["claim", &audit]));
 
-    let text = ignite_cli_text(&dir, &token, &["create", "Fix"]);
+    let text = ignite_cli_text(&dir, &token, &["create", "Fix", "--labels", "tier:light"]);
     let fix = text
         .lines()
         .next()

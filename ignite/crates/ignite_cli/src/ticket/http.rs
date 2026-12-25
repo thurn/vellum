@@ -91,11 +91,11 @@ pub const CLOUD_REFUSAL: &str = "not available in a cloud session";
 /// A request's query: each name and value.
 pub type Query = Vec<(&'static str, String)>;
 
-/// The cloud listener's route and query for a read of the private API's `path`: a ticket, and
-/// an attachment's file, which the cloud listener finds by name in the ticket's chain.
+/// The cloud listener's route and query for a read of the private API's `path`: the ticket reads,
+/// and an attachment's file, which the cloud listener finds by name in the ticket's chain.
 pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
     match path {
-        ["tickets", id] => Some((vec!["tickets", id], Vec::new())),
+        ["tickets" | "graph" | "plan"] | ["tickets", _] => Some((path.to_vec(), Vec::new())),
         ["tickets", id, "attachments", name] => Some((
             vec!["attachments", name],
             vec![("ticket", (*id).to_owned())],
@@ -106,9 +106,7 @@ pub fn cloud_path<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
 
 /// The cloud listener's route and query for a raw-bytes write of the private API: only
 /// uploading an attachment (`POST /tickets/<id>/attachments`), which goes to
-/// `POST /cloud/v1/attachments?ticket=<id>` (where the hub allows a coordinator to upload to its
-/// own ticket or its direct parent, and a ticket labeled `attach-own` to upload to its own held
-/// ticket only). Every other raw-bytes write is refused.
+/// `POST /cloud/v1/attachments?ticket=<id>`. Every other raw-bytes write is refused.
 pub fn cloud_bytes_write<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> {
     match path {
         ["tickets", id, "attachments"] => {
@@ -118,34 +116,25 @@ pub fn cloud_bytes_write<'a>(path: &[&'a str]) -> Option<(Vec<&'a str>, Query)> 
     }
 }
 
-/// The cloud listener's route and body for a write of the private API: a `POST /batch` of
-/// `create`, `update` and `dep_add` operations files tickets, updates the session's own ticket
-/// and makes a coordinator's own ticket wait on the tickets it files (`/tickets`, where the hub
-/// says which updates and dependencies it refuses), and one of a single comment
-/// comments on a ticket (`/comments`). A maintenance round's context and apply go to the routes
-/// of the same paths.
+/// The cloud listener's route and body for a write of the private API. A `POST /batch` of a
+/// single comment goes to `/comments`, and any other batch to `/tickets`, where the hub decides
+/// what it refuses. A maintenance round's commands and a regression's go to the routes of the
+/// same paths.
 pub fn cloud_write(path: &[&str], body: &Value) -> Option<(&'static str, Value)> {
-    match path {
-        ["maintenance", "context"] => return Some(("maintenance/context", body.clone())),
-        ["maintenance", "apply"] => return Some(("maintenance/apply", body.clone())),
-        _ => {}
-    }
-    if path != ["batch"] {
-        return None;
-    }
-    let ops = body["ops"].as_array().filter(|ops| !ops.is_empty())?;
-    if ops
-        .iter()
-        .all(|op| ["create", "update", "dep_add"].contains(&op["op"].as_str().unwrap_or("")))
-    {
-        return Some(("tickets", body.clone()));
-    }
-    match ops.as_slice() {
-        [op] if op["op"] == "comment" => {
-            Some(("comments", json!({"id": op["id"], "text": op["text"]})))
-        }
-        _ => None,
-    }
+    let route = match path {
+        ["maintenance", "context"] => "maintenance/context",
+        ["maintenance", "apply"] => "maintenance/apply",
+        ["regressions", "move"] => "regressions/move",
+        ["regressions", "retire"] => "regressions/retire",
+        ["batch"] => match body["ops"].as_array().map(Vec::as_slice) {
+            Some([op]) if op["op"] == "comment" => {
+                return Some(("comments", json!({"id": op["id"], "text": op["text"]})));
+            }
+            _ => "tickets",
+        },
+        _ => return None,
+    };
+    Some((route, body.clone()))
 }
 
 impl Hub {
@@ -407,12 +396,9 @@ impl Hub {
         if !self.cloud {
             return Ok(self.join(path, query));
         }
-        // Never forward general collection filters to the coordinator routes.
-        match (path, query) {
-            (["tickets"], [("ancestor", _)]) => return Ok(self.join(&["descendants"], query)),
-            (["tickets"], [("search", _), ..]) => return Ok(self.join(&["search"], query)),
-            (["plan"], [("epic", _)]) => return Ok(self.join(path, query)),
-            _ => {}
+        // The hub caps a cloud session's search at a few short rows.
+        if let (["tickets"], [("search", _), ..]) = (path, query) {
+            return Ok(self.join(&["search"], query));
         }
         let (path, extra) = cloud_path(path).ok_or_else(|| usage(CLOUD_REFUSAL))?;
         let mut query = query.to_vec();
@@ -718,26 +704,21 @@ mod tests {
         assert_eq!(refused.message, "hub returned HTTP 404: Ticket x not found");
     }
 
-    /// A coordinator's batch of creates, a dependency of its own ticket and an update goes to the
-    /// cloud listener, which decides what it accepts; a batch that closes a ticket is refused
-    /// before it is sent.
+    /// Every kind of operation goes to the cloud listener, which decides what it refuses. A batch
+    /// with a close in it used to be refused before it was sent.
     #[test]
-    fn a_coordinators_batch_goes_to_the_cloud_ticket_route() {
+    fn any_batch_goes_to_the_cloud_ticket_route() {
         let batch = json!({"if": [{"id": "T1", "version": 4}], "ops": [
             {"op": "create", "fields": {"title": "Shard"}},
-            {"op": "dep_add", "id": "T1", "on": "$0"},
-            {"op": "update", "id": "T1", "set": {"unfiled_minutes": 0}},
-        ]});
-        assert_eq!(cloud_write(&["batch"], &batch), Some(("tickets", batch)));
-        let close = json!({"ops": [
-            {"op": "create", "fields": {"title": "Shard"}},
+            {"op": "dep_remove", "id": "T1", "on": "T3"},
             {"op": "close", "id": "T2", "reason": "done"},
         ]});
-        assert_eq!(cloud_write(&["batch"], &close), None);
+        assert_eq!(cloud_write(&["batch"], &batch), Some(("tickets", batch)));
+        assert_eq!(cloud_write(&["fleet", "settings"], &json!({})), None);
     }
 
     /// A maintenance round's commands reach routes the cloud listener serves, so a cloud round
-    /// is not refused them as it is `ignite ticket list`.
+    /// is not refused them.
     #[test]
     fn maintenance_commands_map_to_cloud_routes() {
         use ignite_core::protocol::cloud::{CLOUD_PREFIX, cloud_route};
@@ -747,7 +728,7 @@ mod tests {
             assert_eq!(sent, body);
             assert!(cloud_route("POST", &format!("{CLOUD_PREFIX}/{route}")).is_some());
         }
-        assert!(cloud_path(&["tickets"]).is_none());
+        assert!(cloud_path(&["fleet"]).is_none());
     }
 
     #[test]
@@ -760,7 +741,8 @@ mod tests {
         let url = hub.url(&["tickets"], &query).unwrap();
         assert_eq!(url, "http://h:1/cloud/v1/search?search=row.rs&status=open");
         assert!(cloud_route("GET", "/cloud/v1/search").is_some());
-        assert!(hub.url(&["tickets"], &query[1..]).is_err());
+        let url = hub.url(&["tickets"], &query[1..]).unwrap();
+        assert_eq!(url, "http://h:1/cloud/v1/tickets?status=open");
     }
 
     #[test]

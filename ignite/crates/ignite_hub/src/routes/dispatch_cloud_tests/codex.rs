@@ -16,7 +16,7 @@ fn maintenance_rounds_naming_a_hub_command_stay_on_the_fleet() {
                 fields: TicketFields {
                     title: Some("Repository maintenance round".to_owned()),
                     body: Some(
-                        "Start with `engine/src/rules.rs`, then `ignite ticket list --all`."
+                        "Start with `engine/src/rules.rs`, then `ignite ledger --hours 24`."
                             .to_owned(),
                     ),
                     labels: Some(vec!["maintenance".to_owned()]),

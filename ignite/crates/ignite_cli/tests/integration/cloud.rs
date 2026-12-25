@@ -732,6 +732,8 @@ fn a_cloud_session_tells_another_tickets_holder_and_files_a_ticket() {
         "ticket",
         "create",
         "Alpha overflows on large inputs",
+        "--labels",
+        "tier:light",
     ]);
     assert_eq!(status, Some(0), "{text}{errors}");
     let created: serde_json::Value = serde_json::from_str(text.trim()).unwrap();

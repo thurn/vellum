@@ -254,7 +254,6 @@ fn each_listener_serves_its_own_routes_and_nothing_else() {
         ("GET", "/pool/session/s1"),
         ("GET", "/api/feed?since=0"),
         ("GET", "/cloud/v1"),
-        ("GET", "/cloud/v1/tickets"),
         ("POST", "/cloud/v1/tickets/T1"),
         ("GET", "/cloud/v1/exchange"),
         ("DELETE", "/cloud/v1/bundle"),
