@@ -1,0 +1,884 @@
+{
+ "no mercy": {
+  "name": "No Mercy",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever a creature deals damage to you, destroy it.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Destroy",
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "description": "Whenever a creature deals damage to you, destroy it.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "b9538d53-480b-481a-abbf-83ab17e1a45b",
+  "metadata": {
+   "source_printing_ids": [
+    "63c5e1dd-2fe6-4734-8406-7bcdf17aa60c",
+    "7295eb82-8785-4a5f-ba64-0a0b5cb77d3f",
+    "c2598da4-0764-440a-9e9d-0161e68667fb"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DMR",
+   "MAR",
+   "MP2",
+   "P22",
+   "ULG"
+  ],
+  "rulings": [
+   {
+    "date": "2022-12-08",
+    "text": "No Mercy’s ability triggers whenever any creature, including creatures you control, deals damage to you, not only combat damage."
+   }
+  ],
+  "rarities": [
+   "mythic"
+  ]
+ },
+ "backfire": {
+  "name": "Backfire",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant creature\nWhenever enchanted creature deals damage to you, this Aura deals that much damage to that creature's controller.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "EventContextAmount"
+       }
+      },
+      "target": {
+       "type": "ParentTargetController"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": {
+     "type": "AttachedTo"
+    },
+    "description": "Whenever enchanted creature deals damage to you, ~ deals that much damage to that creature's controller.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "e04fa58e-be7a-4c9c-98d0-48241742a41b",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "4BB",
+   "4ED",
+   "LEG",
+   "REN"
+  ]
+ },
+ "noble purpose": {
+  "name": "Noble Purpose",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever a creature you control deals combat damage, you gain that much life.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "EventContextAmount"
+       }
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "description": "Whenever a creature you control deals combat damage, you gain that much life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "84528204-faf2-45cb-bce0-365b8adf5339",
+  "metadata": {
+   "source_printing_ids": [
+    "fa12a453-5fc2-4434-8b5b-42e03b7aab2d"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "8ED",
+   "MMQ",
+   "PLST"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "dinosaur hunter": {
+  "name": "Dinosaur Hunter",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Pirate"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever this creature deals damage to a Dinosaur, destroy that creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Destroy",
+      "target": {
+       "type": "EventTarget"
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Dinosaur"
+      }
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "description": "Whenever ~ deals damage to a Dinosaur, destroy that creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "5c58f2eb-2617-4d10-a393-6e4a9eddd1dd",
+  "metadata": {
+   "source_printing_ids": [
+    "93ff5a4e-9ec5-4b52-90f5-b8b6753c958d",
+    "d17e71c6-4464-4eda-b9c0-36c926f3ea25"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PLST",
+   "RIX"
+  ],
+  "rulings": [
+   {
+    "date": "2018-01-19",
+    "text": "If an opponent’s Dinosaur has an enrage ability and your Dinosaur Hunter deals damage to it during your turn, that ability resolves before Dinosaur Hunter’s ability destroys the Dinosaur. If it’s that opponent’s turn, the Dinosaur is destroyed first, but its enrage ability still resolves afterwards."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "satyr firedancer": {
+  "name": "Satyr Firedancer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment",
+    "Creature"
+   ],
+   "subtypes": [
+    "Satyr"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever an instant or sorcery spell you control deals damage to an opponent, this creature deals that much damage to target creature that player controls.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "EventContextAmount"
+       }
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "TargetPlayer",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "Opponent",
+     "properties": []
+    },
+    "valid_source": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Instant"
+       ],
+       "controller": "You",
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Sorcery"
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     ]
+    },
+    "description": "Whenever an instant or sorcery spell you control deals damage to an opponent, ~ deals that much damage to target creature that player controls.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "b30edff0-3716-4dbb-b445-5329b08e36f4",
+  "metadata": {
+   "source_printing_ids": [
+    "7fc6a735-cbf5-4af2-b15c-7ced82f0d9da"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BNG"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "gratuitous violence": {
+  "name": "Gratuitous Violence",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If a creature you control would deal damage to a permanent or player, it deals double that damage instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "DamageDone",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "If a creature you control would deal damage to a permanent or player, it deals double that damage instead.",
+    "condition": null,
+    "damage_modification": {
+     "type": "Double"
+    },
+    "damage_source_filter": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    }
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "7c340a39-4ee0-4ba1-bb66-6674f8020fda",
+  "metadata": {
+   "source_printing_ids": [
+    "093e3fc5-b2e0-4376-b8ad-4470e02e3f63",
+    "73a5760c-e412-4bb4-b176-cfd0e8fc8f95",
+    "bab5985d-636e-41e3-8138-3e108eef8221",
+    "e89024c5-eef5-468c-92b4-e53dd212909c",
+    "f857e116-bea1-4bf2-b362-78e3a911b021"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "premodern": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AFC",
+   "BLC",
+   "CN2",
+   "FDN",
+   "ONS",
+   "SLD"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "brash taunter": {
+  "name": "Brash Taunter",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Goblin"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Indestructible\nWhenever this creature is dealt damage, it deals that much damage to target opponent.\n{2}{R}, {T}: This creature fights another target creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Indestructible"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Fight",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ]
+     },
+     "subject": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red"
+        ],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}{R}, {T}: ~ fights another target creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "DamageReceived",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "EventContextAmount"
+       }
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [],
+       "controller": "Opponent",
+       "properties": []
+      }
+     },
+     "declares_chosen_group": 2147483648,
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "Whenever ~ is dealt damage, it deals that much damage to target opponent.",
+    "constraint": null,
+    "condition": null,
+    "batched": false,
+    "damage_received_grouping": "PerRecipient"
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "3e41648f-c5a9-4b26-b97e-8176fe5e9c85",
+  "metadata": {
+   "source_printing_ids": [
+    "02d6fd16-a7cd-49cb-bb70-806f8eb622dd",
+    "0b5cb154-1825-4b81-a109-7b3e9592c65c",
+    "275f8721-a6e5-489b-851f-1676aad5ec39",
+    "5ea0d236-bfd2-4f47-8592-2669834d01f1",
+    "86766f31-56f3-446e-950c-5238861e1b66",
+    "a1480f99-83f8-48e7-ba52-9a3f3a9a24f3",
+    "ebb5e613-a803-42f3-840a-7089ac6b7e3d"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CLB",
+   "DSC",
+   "M21",
+   "MKC",
+   "PM21",
+   "PRM",
+   "SCD",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2020-06-23",
+    "text": "A creature can be dealt an amount of damage greater than its toughness. For example, if Brash Taunter is dealt 3 damage, its middle ability deals 3 damage, not 1, to the target opponent."
+   },
+   {
+    "date": "2020-06-23",
+    "text": "If the target creature is an illegal target when Brash Taunter's last ability tries to resolve, the ability doesn't resolve. If Brash Taunter is no longer on the battlefield, the target creature won't deal or be dealt damage."
+   },
+   {
+    "date": "2020-06-23",
+    "text": "If your life total is brought to 0 or less at the same time that Brash Taunter is dealt damage, you lose the game before its middle ability goes on the stack."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ }
+}
