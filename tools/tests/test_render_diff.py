@@ -482,6 +482,19 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "You may cast it until the end of your next turn.",
             "Until the end of your next turn, you may cast that card.",
         ),
+        (
+            "Whenever a player attacks with three or more creatures, draw a card.",
+            "Whenever three or more creatures attack, draw a card.",
+        ),
+        (
+            "It deals 3 damage to each of your opponents.",
+            "It deals 3 damage to each opponent.",
+        ),
+        ("You've gained 5 or more life.", "You gained 5 or more life."),
+        (
+            "Put a flying counter on it. It's a Spirit in addition to its other types.",
+            "Put a flying counter on it. It becomes a Spirit in addition to its other types.",
+        ),
     ],
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:

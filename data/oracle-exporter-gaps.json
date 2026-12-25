@@ -3112,5 +3112,59 @@
     "card": "Gravedig",
     "scenario": "generated 8: cast with options 1 from hand with exclusive partners",
     "gap": "The Forge script's game ends before it answers the player that the token mode targets, so Forge does not play this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Analyze the Pollen",
+    "scenario": "generated 18: cast with options 1 from hand with one mana value short of the evidence it collects",
+    "gap": "XMage asks for a choice as the evidence is collected that the script has no answer for, so XMage stops at a missing choice definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Behind the Mask",
+    "scenario": "generated 34: cast with options 1 from hand with one mana value short of the evidence it collects",
+    "gap": "Forge never plays the collect evidence cost the script casts with, so it pays nothing and its graveyard and exile differ from Vellum's."
+  },
+  {
+    "oracle": "forge",
+    "card": "Behind the Mask",
+    "scenario": "generated 40: cast with options 1 and on to the next upkeep from hand with one mana value short of the evidence it collects",
+    "gap": "Forge never plays the collect evidence cost the script casts with, so it pays nothing and its graveyard and exile differ from Vellum's."
+  },
+  {
+    "oracle": "forge",
+    "card": "Extract a Confession",
+    "scenario": "generated 9: cast with options 1 from hand with one mana value short of the evidence it collects",
+    "gap": "Forge never plays the collect evidence cost the script casts with, so it pays nothing and its graveyard and exile differ from Vellum's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Flotsam // Jetsam",
+    "scenario": "generated 3: cast back face from hand",
+    "gap": "XMage asks for the card to cast from each graveyard as a target, and the script has no answer for it in this shape."
+  },
+  {
+    "oracle": "forge",
+    "card": "Flotsam // Jetsam",
+    "scenario": "generated 3: cast back face from hand",
+    "gap": "Forge offers the cards of one graveyard at a time in another order than Vellum asks, so the script's pick is not among Forge's offers."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ill-Timed Explosion",
+    "scenario": "generated 65: cast from hand with a creature of toughness 10",
+    "gap": "Forge never asks for the discard that Vellum asks for, so the harness cannot answer it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Coveted Falcon",
+    "scenario": "generated 29: cast back face and turn face up from hand with names apart",
+    "gap": "XMage asks for the permanents to give away as targets, and the script has no answer for any number of them after the opponent, so XMage stops at a missing target definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Coveted Falcon",
+    "scenario": "Coveted Falcon turned face up gives away two lands, draws two and can take one back",
+    "gap": "XMage chooses the permanents to give away without using the targets the script sets up for any number of them, so the script is left with an unused answer."
   }
 ]

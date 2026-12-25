@@ -51,6 +51,21 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str]] = [
+    # One player attacks, so "a player attacks with three or more creatures" (Aurelia) and
+    # "three or more creatures attack" (Argent Dais) say the same.
+    (
+        r"\bwhenever a player attacks with (\w+ or more [\w ]*?creatures)\b",
+        r"whenever \1 attack",
+    ),
+    # Damage and losses to all of a player's opponents.
+    (r"\beach of your opponents\b", "each opponent"),
+    # A type added to what was just returned: "it's a Spirit" or "it becomes a Spirit".
+    (
+        r"(\bcounter on it\. )it's (an? \w+ in addition to its other types)\b",
+        r"\1it becomes \2",
+    ),
+    # A tally of this turn is said in the perfect or the past.
+    (r"\byou've gained\b", "you gained"),
     # A second change of size is "additional" or not.
     (r"\bgets an additional (?=[+-])", "gets "),
     # A delayed return names the exiled card "it" or "that card".

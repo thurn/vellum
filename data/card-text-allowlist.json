@@ -980,23 +980,6 @@
       "if-done"
     ]
   },
-  "Zoraline, Cosmos Caller": {
-    "reason": "wording",
-    "note": "A card returned from your graveyard is yours, so it returns under its owner's control, which is what the renderer prints.",
-    "missing": [],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
-  "Consumed by Greed": {
-    "reason": "wording",
-    "note": "\"That player controls of their choice\" is \"they control\": the targeted opponent sacrifices and chooses among the creatures tied for the greatest power among theirs.",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
-  },
   "Early Winter": {
     "reason": "wording",
     "note": "The opponent chooses an enchantment they control and it is exiled, which is what \"exiles an enchantment they control\" does.",
@@ -1097,19 +1080,6 @@
       "many",
       "most",
       "x"
-    ]
-  },
-  "Reverberating Summons": {
-    "reason": "wording",
-    "note": "The renderer says each change the enchantment gets until end of turn on its own, where the card says them as one phrase: a 3/3 Monk creature with haste.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
     ]
   },
   "Sidisi, Regent of the Mire": {
@@ -1282,19 +1252,6 @@
       "most"
     ]
   },
-  "Emergent Haunting": {
-    "reason": "wording",
-    "note": "\"Becomes a 3/3 Spirit creature with flying in addition to its other types\" adds the creature type and the Spirit subtype, sets the base power and toughness and gives flying, which the renderer lists one by one.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
   "Steer Clear": {
     "reason": "wording",
     "note": "The renderer words the one damage instruction as an amount of 4 if you controlled a Mount as you cast the spell or 2 otherwise, which is the same single damage event the card's \"instead\" makes.",
@@ -1413,14 +1370,6 @@
       "otherwise"
     ],
     "order": "draw x, shuffle, draw x, untap, exile -> shuffle, draw x, untap, draw x, exile"
-  },
-  "Flare of Malice": {
-    "reason": "wording",
-    "note": "\"That player controls of their choice\" is \"they control\": each opponent sacrifices and chooses among the creatures and planeswalkers tied for the greatest mana value among theirs.",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
   },
   "Grist, Voracious Larva // Grist, the Plague Swarm": {
     "reason": "wording",

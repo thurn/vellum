@@ -4,10 +4,39 @@
 
 use super::Ctx;
 use super::lent;
+use crate::characteristics::Types;
+use crate::continuous::Duration;
 use crate::continuous::FlashbackCost;
-use crate::effect::{Condition, Effect, GraveyardKeyword, Objects};
+use crate::effect::{CastTerms, Condition, Effect, GraveyardKeyword, Objects, Players};
+use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
+    /// "Creature cards in your graveyard gain "You may cast this card from your graveyard" until
+    /// end of turn": a permission to cast the creature cards that are there now
+    /// ([`Effect::PermitCast`]), and no card that arrives later.
+    pub(super) fn graveyard_cards_gain_cast(
+        player: Players,
+        cards: Objects,
+        duration: Duration,
+        terms: CastTerms,
+    ) -> Option<String> {
+        let Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            filter: Filter::Types(Types::CREATURE),
+        } = cards
+        else {
+            return None;
+        };
+        (player == Players::You && duration == Duration::EndOfTurn && terms == CastTerms::PLAIN)
+            .then(|| {
+                "creature cards in your graveyard gain \"you may cast ~ from your graveyard\" \
+                 until end of turn"
+                    .to_owned()
+            })
+    }
+
     /// "Target instant card in your graveyard gains flashback until end of turn. The
     /// flashback cost is equal to its mana cost." and the same of harmonize: "Its harmonize cost
     /// is equal to its mana cost." Flashback for a cost of its own is one sentence.

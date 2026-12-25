@@ -21,6 +21,9 @@ impl Ctx {
         else {
             unreachable!("only an instruction for each player is written here")
         };
+        if let Some(clauses) = self.cast_from_each_graveyard(players, effect) {
+            return clauses;
+        }
         if let Some(clause) = investigate_for_fuller_hands(players, effect) {
             return vec![clause];
         }
@@ -32,6 +35,46 @@ impl Ctx {
             super::clauses::prefix(&mut clauses, "starting with you, ");
         }
         clauses
+    }
+
+    /// "You may cast a spell from each opponent's graveyard without paying its mana cost. If a
+    /// spell cast this way would be put into a graveyard, exile it instead": one offer of a
+    /// card from each opponent's graveyard in turn.
+    fn cast_from_each_graveyard(
+        &mut self,
+        players: Players,
+        effect: &Effect,
+    ) -> Option<Vec<String>> {
+        let Effect::MayCast {
+            player: Players::You,
+            card:
+                Objects::InZoneOf {
+                    zone: Zone::Graveyard,
+                    players: Players::ThatPlayer,
+                    filter: Filter::Any,
+                },
+            ..
+        } = effect
+        else {
+            return None;
+        };
+        if players != Players::EachOpponent {
+            return None;
+        }
+        let clauses = self.effect(effect);
+        Some(
+            clauses
+                .into_iter()
+                .map(|clause| {
+                    clause
+                        .replace("that player's graveyard", "each opponent's graveyard")
+                        .replace(
+                            "that spell would be put",
+                            "a spell cast this way would be put",
+                        )
+                })
+                .collect(),
+        )
     }
 
     /// Three steps that each finish for every player before the next starts

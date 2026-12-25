@@ -456,9 +456,11 @@ impl Ctx {
         };
         // A card in your graveyard is yours, so Oracle text leaves out under whose control it
         // returns.
-        let yours = from_graveyard && onto.under.is_none() && what.ends_with(" in your graveyard");
+        let yours = from_graveyard && onto.under.is_none() && what.contains(" in your graveyard");
         if yours {
-            what = what.replacen(" in your graveyard", " from your graveyard", 1);
+            // "Target creature card with mana value 3 or less from your graveyard": the zone
+            // follows everything said of the card.
+            what = what.replacen(" in your graveyard", "", 1) + " from your graveyard";
         }
         let counters = with_counters(onto, plural && each_exiled.is_none());
         // "Onto the battlefield under your control tapped and attacking" names the control

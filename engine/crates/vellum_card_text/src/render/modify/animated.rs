@@ -65,6 +65,7 @@ impl Ctx {
     /// type, only this land is said this way. The flag asks the caller to add "It's still a
     /// land".
     /// `None` for any other effect.
+    #[allow(clippy::too_many_lines)] // One exhaustive match, then one sentence.
     pub(in crate::render) fn animate(
         &mut self,
         objects: Objects,
@@ -94,7 +95,7 @@ impl Ctx {
                     replaces = true;
                     subtypes.push(word.read(&self.words).name());
                 }
-                Modification::AddSubtypeWord(word) if is_land || !subtypes.is_empty() => {
+                Modification::AddSubtypeWord(word) => {
                     subtypes.push(word.read(&self.words).name());
                 }
                 Modification::AddKeywords(set) if gained.is_none() => gained = Some(set),
@@ -104,7 +105,6 @@ impl Ctx {
                 | Modification::AddSupertypes(_)
                 | Modification::RemoveTypes(_)
                 | Modification::SetTypes(_)
-                | Modification::AddSubtypeWord(_)
                 | Modification::SetSubtypeWord(_)
                 | Modification::SetLandTypeWords(_)
                 | Modification::AddKeywords(_)
@@ -151,6 +151,12 @@ impl Ctx {
         {
             return None;
         }
+        // "It becomes a 0/0 Bird creature with flying in addition to its other types": a
+        // creature type added to what has no creature type of its own to replace.
+        let added = !replaces && !is_land && !subtypes.is_empty();
+        if added && (gained.is_none() || colors.is_some() || all_types) {
+            return None;
+        }
         let who = self.objects(objects);
         let mut words = vec![format!("{power}/{toughness}")];
         words.extend(colors);
@@ -164,6 +170,9 @@ impl Ctx {
         if !has.is_empty() {
             text.push_str(" with ");
             text.push_str(&list(&has, "and"));
+        }
+        if added {
+            text.push_str(" in addition to its other types");
         }
         Some((text, is_land))
     }

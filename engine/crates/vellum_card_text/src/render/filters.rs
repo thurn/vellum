@@ -429,6 +429,15 @@ impl Ctx {
             ),
             Filter::Not(inner) => self.add_negated(noun, *inner, kind),
             Filter::All(filters) => {
+                // "Permanent you own but don't control": yours, and an opponent's to control.
+                if let [
+                    Filter::Owned(Players::You),
+                    Filter::Not(Filter::Whose(Players::You)),
+                ] = filters
+                {
+                    noun.suffix("you own but don't control".to_owned());
+                    return;
+                }
                 for &each in filters {
                     self.add(noun, each, kind);
                 }

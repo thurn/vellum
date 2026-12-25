@@ -3,7 +3,9 @@
 //! decides what happens to the spell.
 
 use super::super::Ctx;
-use crate::effect::{Condition, Effect, Objects, Players};
+use crate::continuous::Modification;
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::filter::Filter;
 use crate::{StackEffect, TargetChange};
 
 impl Ctx {
@@ -21,6 +23,38 @@ impl Ctx {
     pub(super) fn taking_a_spell(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.take_and_retarget(effects)
             .or_else(|| self.choose_then_flip(effects))
+    }
+
+    /// "Target opponent gains control of any number of target permanents you control. Draw a
+    /// card for each one they gained control of this way": a change of control, then a draw
+    /// that counts the same targets.
+    pub(in crate::render) fn draw_for_control_given(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            given @ Effect::Modify {
+                objects,
+                modifications: [Modification::ControlBy(to)],
+                ..
+            },
+            Effect::Draw {
+                player: Players::You,
+                count: Amount::Count(counted),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let Objects::Matching(among, Filter::Not(Filter::Whose(Players::You))) = **counted else {
+            return None;
+        };
+        if *among != *objects || **to == Players::You {
+            return None;
+        }
+        let mut clauses = self.effect(given);
+        clauses.push("draw a card for each one they gained control of this way".to_owned());
+        Some(clauses)
     }
 
     fn take_and_retarget(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

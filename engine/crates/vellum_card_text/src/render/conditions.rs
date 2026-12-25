@@ -687,6 +687,14 @@ impl Ctx {
                 let things = self.tallied(*objects);
                 Some(format!("there are {many} {things}"))
             }
+            // "There are five colors among permanents you control": five is every color
+            // (CR 105.1), so "at least five" goes unsaid.
+            Amount::Distinct(Quality::Color, objects)
+                if n == 5 && comparison == Comparison::AtLeast =>
+            {
+                let among = self.counted_objects(*objects);
+                Some(format!("there are five colors among {among}"))
+            }
             // "There are three or more different kinds of counters among creatures you control".
             Amount::Distinct(Quality::CounterKind, objects) => {
                 let among = self.counted_objects(*objects);

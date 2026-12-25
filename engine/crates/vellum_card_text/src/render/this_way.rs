@@ -7,7 +7,7 @@ use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::render::words::with_article;
 use crate::trigger::TriggerEvent;
-use crate::{AbilityIx, Arrival, CardDef, Condition, Zone};
+use crate::{AbilityIx, Arrival, CardDef, Condition, Stat, Zone};
 
 impl Ctx {
     /// Life gained, after what the instruction before did where the amount counts that.
@@ -84,7 +84,14 @@ impl Ctx {
         self.carried_as = carrying
             .filter(|amount| matches!(amount, Amount::Power(_)))
             .copied();
-        let clauses = self.reflexive(condition, ability);
+        // "Where X is the greatest mana value among cards discarded this way": measured from
+        // the discarded cards before the ability is put on the stack.
+        let discarded = self.discarded.is_some()
+            && carrying == Some(&Amount::Greatest(Stat::ManaValue, &Objects::Those));
+        let mut clauses = self.reflexive(condition, ability);
+        if discarded {
+            name_discarded_x(&mut clauses);
+        }
         self.carried_as = None;
         self.carried_x = false;
         self.carried_cast_spell = false;
@@ -279,5 +286,19 @@ impl Ctx {
         } else {
             None
         }
+    }
+}
+
+/// Says the reflexive ability's "that much damage" as "X damage", and what X is.
+fn name_discarded_x(clauses: &mut [String]) {
+    let mut named = false;
+    for clause in clauses.iter_mut() {
+        if clause.contains("that much damage") {
+            *clause = clause.replacen("that much damage", "X damage", 1);
+            named = true;
+        }
+    }
+    if let Some(last) = clauses.last_mut().filter(|_| named) {
+        last.push_str(", where X is the greatest mana value among cards discarded this way");
     }
 }

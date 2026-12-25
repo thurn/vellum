@@ -52,6 +52,15 @@ fn half_of_their_hand(discarder: Players, count: Amount) -> Option<&'static str>
     (**players == discarder).then_some(if round_up { "up" } else { "down" })
 }
 
+/// Whether the filter asks for the greatest of its controller's permanents.
+fn names_greatest(filter: Filter) -> bool {
+    match filter {
+        Filter::GreatestOfController(..) => true,
+        Filter::All(parts) => parts.iter().any(|&part| names_greatest(part)),
+        _ => false,
+    }
+}
+
 impl Ctx {
     /// "Sacrifice two creatures", "each player sacrifices a creature of their choice", and "sacrifice
     /// another creature or an artifact". With `other` and one permanent, the article of the first
@@ -118,7 +127,11 @@ impl Ctx {
             } else {
                 c.count_of(count, &one, &many)
             };
-            if player == Players::You || half_of_theirs(player, filter, count).is_some() {
+            // "Sacrifices a creature with the greatest power among creatures they control": the
+            // one who sacrifices is the one who controls them, and no choice is mentioned.
+            if names_greatest(filter) {
+                chosen.replace(" that player controls", " they control")
+            } else if player == Players::You || half_of_theirs(player, filter, count).is_some() {
                 chosen
             } else {
                 format!("{chosen} of their choice")

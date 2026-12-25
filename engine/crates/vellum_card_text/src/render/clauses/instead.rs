@@ -103,7 +103,8 @@ impl Ctx {
                 | CastingKind::SecondKicker
                 | CastingKind::Mayhem
                 | CastingKind::Additional
-                | CastingKind::Gift,
+                | CastingKind::Gift
+                | CastingKind::Evidence,
             ),
             Some(instruction),
         ) = (condition, otherwise)
@@ -111,6 +112,26 @@ impl Ctx {
             return None;
         };
         let mut clauses = self.effect(instruction);
+        // "[Search for a basic land card]. If evidence was collected, instead search [for a
+        // creature or land card]. Reveal that card, put it into your hand, then shuffle.": two
+        // searches that differ only in what they look for share what follows.
+        let shared_reveal = matches!(
+            (then, instruction),
+            (
+                Effect::Search {
+                    found: crate::Found::RevealToHand,
+                    ..
+                },
+                Effect::Search {
+                    found: crate::Found::RevealToHand,
+                    ..
+                }
+            )
+        );
+        if shared_reveal {
+            let first = clauses.first_mut()?;
+            first.truncate(first.find(", reveal")?);
+        }
         if matches!(
             then,
             Effect::Search {
@@ -129,7 +150,19 @@ impl Ctx {
             first.truncate(first.find(", reveal")?);
         }
         let condition = self.condition(condition);
+        if let Some(clause) = Self::base_size_instead(&condition, then, instruction) {
+            clauses.push(clause);
+            return Some(clauses);
+        }
         let mut alternative = self.effect(then);
+        if shared_reveal {
+            let first = alternative.first_mut()?;
+            first.truncate(first.find(", reveal")?);
+            prefix_first(&mut alternative, &format!("if {condition}, instead "));
+            clauses.extend(alternative);
+            clauses.push("reveal that card, put it into your hand, then shuffle".to_owned());
+            return Some(clauses);
+        }
         let first = alternative.first_mut()?;
         // The target was named in the instruction, so the alternative's "it" is "that
         // creature".
@@ -160,6 +193,41 @@ impl Ctx {
         }
         clauses.extend(alternative);
         Some(clauses)
+    }
+
+    /// "If [condition], it has base power and toughness 1/1 until end of turn instead": the
+    /// alternative adds the same types to the same target as the instruction, so only the
+    /// size differs.
+    fn base_size_instead(condition: &str, then: &Effect, instruction: &Effect) -> Option<String> {
+        let (
+            &Effect::Modify {
+                objects: Objects::Target(spec),
+                modifications:
+                    [
+                        Modification::AddTypes(types),
+                        Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+                    ],
+                duration: crate::Duration::EndOfTurn,
+            },
+            &Effect::Modify {
+                objects: Objects::Target(same),
+                modifications:
+                    [
+                        Modification::AddTypes(same_types),
+                        Modification::SetBasePt(..),
+                    ],
+                duration: crate::Duration::EndOfTurn,
+            },
+        ) = (then, instruction)
+        else {
+            return None;
+        };
+        (spec == same && types == same_types).then(|| {
+            format!(
+                "if {condition}, it has base power and toughness {power}/{toughness} until end \
+                 of turn instead"
+            )
+        })
     }
 
     /// "[Instruction]. If this spell was cast from a graveyard, [alternative] instead.": a

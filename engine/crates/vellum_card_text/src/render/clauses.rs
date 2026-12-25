@@ -364,6 +364,7 @@ impl Ctx {
             .or_else(|| Self::choose_exiled_to_play(effects))
             .or_else(|| self.exile_until_then_bottom(effects))
             .or_else(|| self.counters_named_x(effects))
+            .or_else(|| self.draw_for_control_given(effects))
             .or_else(|| self.exile_run(effects))
             .or_else(|| self.play_from_library_top(effects))
             .or_else(|| self.revealed_by_each(effects))

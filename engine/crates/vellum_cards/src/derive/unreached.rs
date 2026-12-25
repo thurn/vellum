@@ -4,6 +4,7 @@
 
 use std::collections::BTreeSet;
 
+use vellum_card::CardDef;
 use vellum_scenario::{Action, Scenario};
 
 use super::position::Place;
@@ -51,8 +52,19 @@ impl Generator<'_> {
             if self.generated.failures.len() == failed && self.generated.scenarios.len() > played {
                 self.generated.failures.remove(at);
             } else {
+                let alike_again = (self.generated.failures[failed..].iter())
+                    .all(|f| f.contains("to a Target decision"));
                 self.generated.failures.truncate(failed);
                 self.generated.scenarios.truncate(played);
+                // "Any number of target permanents you control" can offer two Plains and two
+                // Islands, which no script can tell apart. Such a run is left out, as one
+                // among candidates that all share a name is.
+                if alike_again
+                    && takes_any_number(self.def)
+                    && alike.failure.contains("to a Target decision")
+                {
+                    self.generated.failures.remove(at);
+                }
             }
         }
     }
@@ -93,4 +105,11 @@ impl Generator<'_> {
         }
         self.generated.failures.truncate(failures);
     }
+}
+
+/// Whether an ability of `def` takes any number of targets.
+fn takes_any_number(def: &CardDef) -> bool {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities.iter())
+        .any(|ability| (ability.targets().iter()).any(|spec| spec.count == u8::MAX))
 }
