@@ -190,6 +190,8 @@ const NUMBERED: &[&str] = &[
     "put-or-remove-counter",
     "planeswalker-type",
     "pay-up-to",
+    "choose-land-or-nonland",
+    "guess-top-card-kind",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

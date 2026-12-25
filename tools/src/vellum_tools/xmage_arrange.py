@@ -1,0 +1,67 @@
+"""Vellum's one-at-a-time picks of cards to put back, as XMage takes them."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from .xmage_java import java_string
+
+if TYPE_CHECKING:
+    from .card_facts import Cards
+    from .xmage import Exporter
+
+
+@dataclass
+class Surveil:
+    """Collects Vellum's picks until XMage's whole response can be queued."""
+
+    remaining: list[str]
+    graveyard: list[str] = field(default_factory=list)
+    top: list[str] = field(default_factory=list)
+
+    def pick(self, kind: str, card: str | None) -> bool:
+        """Apply a pick and return whether the arrangement is complete."""
+        if card is None:
+            return len(self.remaining) <= 1
+        self.remaining.remove(card)
+        if kind == "ChooseUpTo":
+            self.graveyard.append(card)
+            return not self.remaining
+        self.top.append(card)
+        return len(self.remaining) == 1
+
+    def commands(self, who: str) -> list[str]:
+        graveyard = (
+            java_string("^".join(self.graveyard))
+            if self.graveyard
+            else "TestPlayer.TARGET_SKIP"
+        )
+        # XMage places the cards left on top from the bottom up and adds the
+        # topmost card itself. Vellum asks from the top down and adds the lowest.
+        top_choices = reversed((self.top + self.remaining)[1:])
+        return [f"addTarget({who}, {graveyard});"] + [
+            f"setChoice({who}, {java_string(card)});" for card in top_choices
+        ]
+
+
+def only_reorders(cards: Cards, source: str) -> bool:
+    """Whether resolving `source` looks at cards and puts them all back in an order."""
+    dig = cards.instruction(source, "Dig")
+    return (
+        dig is not None
+        and not dig.get("take")
+        and not dig.get("top")
+        and dig.get("rest") == "Top"
+    )
+
+
+def reorder(exporter: Exporter, who: str, looked: list[str], card: str) -> None:
+    """One pick, from the top down, of the cards to put back. XMage takes the whole order
+    at once, so the lines come with the last pick."""
+    order = exporter.surveil or Surveil(looked.copy())
+    done = order.pick("ChooseObject", card)
+    if done:
+        # A surveil's cards left on top, with nothing to target.
+        exporter.lines.extend(order.commands(who)[1:])
+    exporter.surveil = None if done else order

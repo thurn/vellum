@@ -121,6 +121,24 @@ impl Holes<'_> {
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // Composed: the two kinds are the two buttons.
+            Purpose::ChooseLandOrNonland => Said {
+                title: Msg::prompt_choose_land_or_nonland_title(),
+                yes: Msg::prompt_choose_land_or_nonland_land(),
+                no: Msg::prompt_choose_land_or_nonland_nonland(),
+                ..Said::default()
+            },
+            // Composed: the guess, asked of the opponent, names the chosen kind.
+            Purpose::GuessTopCardKind => Said {
+                title: if most == 1 {
+                    Msg::prompt_guess_top_card_land_title()
+                } else {
+                    Msg::prompt_guess_top_card_nonland_title()
+                },
+                yes: Msg::prompt_guess_top_card_yes(),
+                no: Msg::prompt_guess_top_card_no(),
+                ..Said::default()
+            },
             Purpose::Explore => Said {
                 subtitle: Msg::prompt_explore_subtitle(),
                 yes: Msg::prompt_explore_yes(),

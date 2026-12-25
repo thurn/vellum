@@ -31,7 +31,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         }
         ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::PutOrRemoveCounter { .. }
-        | ChoiceEffect::SeparatePermanents { .. } => Ok(()),
+        | ChoiceEffect::SeparatePermanents { .. }
+        | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => Ok(()),
         ChoiceEffect::CreateOneOf { tokens } => {
             if tokens.len() > 1 && all_different(tokens) {
                 Ok(())

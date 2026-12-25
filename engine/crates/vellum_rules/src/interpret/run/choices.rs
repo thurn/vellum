@@ -1,17 +1,18 @@
 //! The choices of [`vellum_card::ChoiceEffect`]: a creature type chosen in secret, which the
 //! source remembers and a cost reveals later, up to one permanent for each player, which token
-//! to create, and whether to put a counter or remove one.
+//! to create, whether to put a counter or remove one, and a guess at the kind of the top card.
 //!
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
 use vellum_card::{
     Amount, Arrival, CardDef, ChoiceEffect, ChosenKind, CostAction, CounterKind, Filter, Objects,
-    Part, Players, Prompt, Purpose, Subtype,
+    Part, Players, Prompt, Purpose, Subtype, Types,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
 
+use crate::actions::reveal::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
@@ -52,6 +53,7 @@ pub(super) fn instruction<L: Layout>(
             among,
             chooser,
         } => separate_permanents(run, (separator, chooser), whose, among),
+        ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => land_guess(run),
     }
 }
 
@@ -264,6 +266,41 @@ fn put_or_remove<L: Layout>(
         counters::remove(game, permanent, kind, L::Count::ONE)?;
     }
     Ok(Outcome::acted_on(run.state(), about))
+}
+
+/// "Choose land or nonland. An opponent guesses whether the top card of your library is the
+/// chosen kind. Reveal that card." The controller chooses the kind, then which opponent guesses
+/// where there are several (see [CR 608.2d]): "the player announces these while applying the
+/// effect." The opponent answers without seeing the card, which is then revealed whatever the
+/// answer (see CR 701.20a). The guess is right when "yes" meets a card of the kind or "no" one
+/// that is not; an empty library has no card, so no guess about it is right. The outcome did
+/// something when the guess was right.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+fn land_guess<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let you = run.you();
+    // About no object: a card in the question would cover the battlefield with its tray.
+    let about = Bitboard::EMPTY;
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::ChooseLandOrNonland);
+    let land = choices::yes_no(game, resolution, you, prompt, about)?;
+    let Some(opponent) = choices::choose_opponent(run, you, Players::EachOpponent)? else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::GuessTopCardKind).most(u16::from(land));
+    let yes = choices::yes_no(game, resolution, opponent, prompt, about)?;
+    let Some(card) = run.state().library(you).last().copied() else {
+        return Ok(Outcome::NOTHING);
+    };
+    reveal(run.game(), you, card);
+    let lands = (run.scene()).passing(Bitboard::single(card), Filter::Types(Types::LAND));
+    let of_kind = !lands.is_empty() == land;
+    if yes == of_kind {
+        Ok(Outcome::of(Bitboard::EMPTY, 1)?)
+    } else {
+        Ok(Outcome::NOTHING)
+    }
 }
 
 /// The value the cost of the activated ability `entry` revealed

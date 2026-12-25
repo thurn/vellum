@@ -18,6 +18,7 @@ from .trigger_facts import (
     xmage_trigger_text,
 )
 from . import (
+    xmage_arrange,
     oracle_choices,
     xmage_behold,
     xmage_chosen_x,
@@ -95,39 +96,6 @@ from .xmage_trace import (
 
 if TYPE_CHECKING:
     from .xmage import Exporter
-
-
-@dataclass
-class Surveil:
-    """Collects Vellum's picks until XMage's whole response can be queued."""
-
-    remaining: list[str]
-    graveyard: list[str] = field(default_factory=list)
-    top: list[str] = field(default_factory=list)
-
-    def pick(self, kind: str, card: str | None) -> bool:
-        """Apply a pick and return whether the arrangement is complete."""
-        if card is None:
-            return len(self.remaining) <= 1
-        self.remaining.remove(card)
-        if kind == "ChooseUpTo":
-            self.graveyard.append(card)
-            return not self.remaining
-        self.top.append(card)
-        return len(self.remaining) == 1
-
-    def commands(self, who: str) -> list[str]:
-        graveyard = (
-            java_string("^".join(self.graveyard))
-            if self.graveyard
-            else "TestPlayer.TARGET_SKIP"
-        )
-        # XMage places the cards left on top from the bottom up and adds the
-        # topmost card itself. Vellum asks from the top down and adds the lowest.
-        top_choices = reversed((self.top + self.remaining)[1:])
-        return [f"addTarget({who}, {graveyard});"] + [
-            f"setChoice({who}, {java_string(card)});" for card in top_choices
-        ]
 
 
 def queue_answer(
@@ -254,7 +222,7 @@ def queue_answer(
         if surveil is None:
             if kind != "ChooseUpTo" or not p.surveil_look:
                 raise Unsupported("a surveil without the cards looked at in its trace")
-            surveil = Surveil(p.surveil_look.copy())
+            surveil = xmage_arrange.Surveil(p.surveil_look.copy())
         if surveil.pick(kind, card):
             exporter.lines.extend(surveil.commands(who))
             exporter.surveil = None
@@ -453,6 +421,14 @@ def queue_answer(
             )
         exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
         return
+    if (
+        kind == "ChooseObject"
+        and card is not None
+        and p.purpose == "arrange"
+        and xmage_arrange.only_reorders(exporter.cards, resolving)
+    ):
+        xmage_arrange.reorder(exporter, who, p.surveil_look, card)
+        return
     may_choose = optional_pick(exporter, resolving)
     if (
         kind == "ChooseObject"
@@ -639,6 +615,12 @@ def queue_answer(
         color_choice(exporter, who, p, resolving, color)
     elif action.get("purpose", p.purpose) == "choose-player" and what == "Player":
         choose_player(exporter, who, pick["player"])
+    elif purpose_of(action, p) == "choose-land-or-nonland" and what in ("Yes", "No"):
+        # XMage asks "land or nonland" (`chooseUse`), yes for land, then which opponent
+        # guesses, even where only one can, which Vellum does not ask.
+        exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
+        other = "PlayerB" if who == "playerA" else "PlayerA"
+        exporter.emit(f"setChoice({who}, {java_string(other)});")
     elif purpose_of(action, p) == "parity" and what == "Named":
         # XMage asks "Odd or even?" (`chooseUse`), yes for odd.
         exporter.emit(

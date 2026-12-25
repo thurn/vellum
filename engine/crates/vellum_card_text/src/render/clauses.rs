@@ -103,6 +103,14 @@ impl Ctx {
             || did
                 && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
         let state_you = state_you || another_declined(condition, previous);
+        // After another player's guess, "Otherwise, you draw a card".
+        let state_you = state_you
+            || matches!(
+                previous,
+                Some(Effect::Choice(
+                    crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+                ))
+            );
         let greatest = greatest_power_of_all(condition);
         let trailing = greatest || trails(condition, otherwise);
         let after_payment = otherwise.is_none() && trails_payment(condition, then);

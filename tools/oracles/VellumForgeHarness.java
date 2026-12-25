@@ -101,6 +101,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -4364,6 +4365,19 @@ public final class VellumForgeHarness {
          */
         @Override
         public String chooseSomeType(String kindOfType, SpellAbility sa, Collection<String> validTypes, boolean isOptional) {
+            // "Choose land or nonland. An opponent guesses": Forge has the opponent name a kind,
+            // where Vellum asks them yes or no to the chosen one.
+            if (validTypes.size() == 2 && validTypes.contains("Land") && validTypes.contains("Nonland")) {
+                JsonObject chosen = run.takeFollowingFor(player, "choose-land-or-nonland");
+                if (chosen != null) {
+                    return chosen.get("pick").getAsString().equals("Yes") ? "Land" : "Nonland";
+                }
+                JsonObject guess = run.takeFollowingFor(player, "guess-top-card-kind");
+                if (guess != null) {
+                    boolean land = sa.getHostCard().getChosenType().equals("Land");
+                    return land == guess.get("pick").getAsString().equals("Yes") ? "Land" : "Nonland";
+                }
+            }
             String word = scriptedWord();
             if (word != null) {
                 if (!validTypes.contains(word)) {
@@ -5695,6 +5709,26 @@ public final class VellumForgeHarness {
             // Cards the script picked one at a time move in its order, each onto the last.
             if (!cards.isEmpty() && lastPicks.containsAll(cards)) {
                 return cards;
+            }
+            // "Put them back in any order": Vellum picks from the top down, and Forge moves each
+            // onto the last, so its list runs from the bottom up.
+            if (source != null && source.getApi() == ApiType.RearrangeTopOfLibrary && cards.size() > 1) {
+                List<Card> rest = new ArrayList<>(cards);
+                List<Card> topDown = new ArrayList<>();
+                while (rest.size() > 1) {
+                    JsonObject pick = run.takeFollowingAmong(player, Set.of("ChooseObject"), rest);
+                    if (pick == null) {
+                        break;
+                    }
+                    Card card = (Card) run.resolvePick(pick, rest);
+                    rest.remove(card);
+                    topDown.add(card);
+                }
+                if (!topDown.isEmpty()) {
+                    topDown.addAll(rest);
+                    Collections.reverse(topDown);
+                    return new CardCollection(topDown);
+                }
             }
             // A merged permanent's cards, which its owner arranges in a graveyard or library
             // (CR 731.3a): Vellum asks for the lowest of those left, one at a time, the last

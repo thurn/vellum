@@ -24,9 +24,11 @@ was not found and fixed in the same session. Newest first.
   renderer stops at effects nested 32 deep (`DEEPEST`), so such a card is
   rejected by itself, and the drafter refuses a `reflexive(..)` of an ability
   that is not reflexive.
-- **Alabaster Dragon's and Lembas's owner did not shuffle once the card had
-  left the graveyard.** Exiled in response to its dies trigger, or a token copy that had
-  ceased to exist, it left "its owner" naming nobody, though the library is
+
+- **Alabaster Dragon's and Lembas's owner did not shuffle once the card had left
+  the graveyard.** Exiled in response to its dies trigger, or a token copy that
+  had ceased to exist, it left "its owner" naming nobody, though the library is
+
 - **Alabaster Dragon's and Lembas's owner did not shuffle once the card had left
   the graveyard.** Exiled in response to its dies trigger, or a token copy that
   had ceased to exist, it left "its owner" naming nobody, though the library is
@@ -37,6 +39,7 @@ was not found and fixed in the same session. Newest first.
   `SHUFFLES_A_DEPARTED_ARTIFACT` in
   `engine/crates/vellum_cards/src/library/departed_values.rs`, where Cosi's
   Trickster watches for the shuffle.
+
 - **Casting a spell that divides a counted number of counters stopped the
   game.** "Distribute X +1/+1 counters among any number of target creatures you
   control, where X is the number of creature cards in your graveyard" (Undercity
@@ -79,6 +82,7 @@ was not found and fixed in the same session. Newest first.
   "Aragorn triggers once for the kinds of counters one instruction puts" in
   `engine/crates/vellum_cards/src/library/ring_triggers.rs` guards the engine
   path, and `add_counter_kinds`'s documentation says when to use it.
+
 - **A mode that changed damage or moves for a while stopped the game.** Rankle
   and Torbran's third mode, "if a source would deal damage to a player or battle
   this turn, it deals that much damage plus 2 instead", panicked as it resolved.

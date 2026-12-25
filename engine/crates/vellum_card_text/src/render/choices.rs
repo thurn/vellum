@@ -47,6 +47,11 @@ impl Ctx {
                 let counter = with_article(&format!("{} counter", kind.name()));
                 format!("put {counter} on {on} or remove one from it")
             }
+            ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => {
+                "choose land or nonland. An opponent guesses whether the top card of your \
+                 library is the chosen kind. Reveal that card"
+                    .to_owned()
+            }
         }
     }
 

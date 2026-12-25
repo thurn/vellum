@@ -216,6 +216,7 @@ pub mod this_way;
 pub mod tokens;
 mod tokens_of_choice;
 pub mod tokens_pay;
+mod top_card_guess;
 pub mod transforming;
 pub mod trigger_clauses;
 pub mod trigger_events;
@@ -300,6 +301,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     continuous::BY_CARD,
     become_treasures::BY_CARD,
     attach_and_instruct::BY_CARD,
+    top_card_guess::BY_CARD,
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,
     copied_from_exile::BY_CARD,
