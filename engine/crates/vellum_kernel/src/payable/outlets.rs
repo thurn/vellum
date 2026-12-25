@@ -2,16 +2,19 @@
 //!
 //! Implements: none. Recognizes the mana abilities whose cost takes chosen objects.
 
-use vellum_card::{Ability, AbilityKind, Chosen, Cost, CostAction, CostPart, Measure, Term, Zone};
+use vellum_card::{
+    Ability, AbilityKind, Amount, Chosen, Cost, CostAction, CostPart, Kinds, Measure, Objects,
+    Term, Zone,
+};
 
 use super::ANY_COLOR;
-use crate::pending::{MOST_OUTLET_CARDS, MOST_OUTLET_PAID};
+use crate::pending::{MOST_OUTLET_CARDS, MOST_OUTLET_COLORS, MOST_OUTLET_PAID};
 
-/// What an outlet mana ability's cost takes besides `{T}`.
+/// What an outlet mana ability's cost takes besides mana, `{T}` and its source.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OutletCost {
-    /// One permanent sacrificed, up to [`MOST_OUTLET_PAID`] tapped, or one card exiled from a
-    /// graveyard.
+    /// One permanent sacrificed, up to [`MOST_OUTLET_PAID`] tapped, one card exiled from a
+    /// graveyard or a hand, or one discarded.
     One(CostAction, Chosen),
     /// Forage's two ways to pay (see CR 701.61a): three cards exiled from a graveyard, or a
     /// Food sacrificed. They take objects of different zones, so the first object chosen says
@@ -38,56 +41,99 @@ impl OutletCost {
             }))
     }
 
-    /// Whether some way to pay it takes cards from a graveyard.
-    pub fn takes_from_graveyard(self) -> bool {
+    /// Whether some way to pay it takes cards from a graveyard or a hand.
+    pub fn takes_cards(self) -> bool {
         self.ways()
-            .any(|(_, chosen)| chosen.zone == Zone::Graveyard)
+            .any(|(_, chosen)| chosen.zone != Zone::Battlefield)
     }
 }
 
-/// What the cost of an outlet mana ability takes: a mana ability with no mana in its cost whose
-/// cost is one [`CostPart::Chosen`] part that sacrifices one permanent on the battlefield or
-/// taps up to [`MOST_OUTLET_PAID`], with or without `{T}`, or `{T}` and one of these: forage, one
-/// card exiled from a graveyard, as Molt Tender's "{T}, Exile a card from your graveyard: Add one
-/// mana of any color" has, or collecting evidence of at most [`MOST_OUTLET_CARDS`], which cards of
-/// mana value 1 reach in that many. It produces one kind of mana, any one color, or two mana in
-/// any combination of colors ([`adds_two_colors`]).
+/// The mana an outlet mana ability adds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OutletMana {
+    /// `amount` mana of one kind, any of `kinds` chosen as it is activated: "Add {C}{C}", "Add one
+    /// mana of any color" or "Add {B}{B} or {G}{G}".
+    OneKind { kinds: u8, amount: u8 },
+    /// `amount` mana, each of any of `colors` chosen apart, at most [`MOST_OUTLET_COLORS`]: "Add
+    /// three mana in any combination of {R} and/or {G}".
+    Each { colors: u8, amount: u8 },
+    /// The mana of every term, each of one kind and a fixed amount: "Add {B}{R}".
+    Terms(&'static [Term]),
+    /// Mana of the one kind `kind`, a bit of [`vellum_card::ManaColor`], as much as the mana value
+    /// of the permanent its cost sacrificed.
+    ManaValue { kind: u8 },
+}
+
+/// What the cost of an outlet mana ability takes: a mana ability whose cost has one
+/// [`CostPart::Chosen`] part that sacrifices one permanent on the battlefield, taps up to
+/// [`MOST_OUTLET_PAID`], discards one card or exiles one from a hand, or `{T}` and one of these:
+/// forage, one card exiled from a graveyard, as Molt Tender's "{T}, Exile a card from your
+/// graveyard: Add one mana of any color" has, or collecting evidence of at most
+/// [`MOST_OUTLET_CARDS`], which cards of mana value 1 reach in that many.
+///
+/// The cost may also have `{T}`, mana without {X} ([`has_price`]) and the sacrifice of its source.
+/// The ability adds mana that [`outlet_mana`] can say.
 /// [`outlet_takes`] says how many objects each way takes.
 #[inline]
 pub fn outlet_part(a: &Ability) -> Option<OutletCost> {
-    if a.kind() != AbilityKind::Mana || !a.cost().mana.is_zero() {
+    if a.kind() != AbilityKind::Mana || !a.cost().may_choose() {
         return None;
     }
     cost_of(a)
 }
 
-/// [`outlet_part`] of a mana ability with no mana in its cost. Out of line, so that the callers
-/// that ask it of every ability are small.
+/// Whether the cost of the outlet mana ability `a` has mana, which is paid first. Such an outlet
+/// is activated at priority alone, never in the middle of a payment.
+#[inline]
+pub fn has_price(a: &Ability) -> bool {
+    !a.cost().mana.is_zero()
+}
+
+/// [`outlet_part`] of a mana ability whose cost chooses something. Out of line, so that the
+/// callers that ask it of every ability are small.
+#[cold]
+#[inline(never)]
 fn cost_of(a: &Ability) -> Option<OutletCost> {
-    let cost = match a.cost().parts() {
-        [CostPart::TAP, part @ CostPart::Chosen(_, chosen)]
-        | [part @ CostPart::Chosen(_, chosen), CostPart::TAP]
-            if part.evidence().is_some() =>
-        {
+    if a.cost().mana.x != 0 {
+        return None;
+    }
+    // Every part but {T} and the sacrifice of the source, each of which may be there once.
+    let mut taken = None;
+    let (mut taps, mut sacrifices_itself) = (false, false);
+    for part in a.cost().parts() {
+        let seen = if *part == CostPart::TAP {
+            std::mem::replace(&mut taps, true)
+        } else if *part == CostPart::SACRIFICE {
+            std::mem::replace(&mut sacrifices_itself, true)
+        } else {
+            taken.replace(part).is_some()
+        };
+        if seen {
+            return None;
+        }
+    }
+    let part = taken?;
+    let cost = if let CostPart::Chosen(action, chosen) = part {
+        if part.evidence().is_some() {
             OutletCost::Evidence(*chosen)
+        } else {
+            OutletCost::One(*action, *chosen)
         }
-        [CostPart::Chosen(action, chosen)]
-        | [CostPart::TAP, CostPart::Chosen(action, chosen)]
-        | [CostPart::Chosen(action, chosen), CostPart::TAP] => OutletCost::One(*action, *chosen),
-        [CostPart::TAP, part @ CostPart::OneOf(costs)]
-        | [part @ CostPart::OneOf(costs), CostPart::TAP]
-            if part.is_forage() && costs.len() == 2 =>
-        {
-            OutletCost::Forage(costs)
-        }
-        _ => return None,
+    } else if let CostPart::OneOf(costs) = part
+        && part.is_forage()
+        && costs.len() == 2
+    {
+        OutletCost::Forage(costs)
+    } else {
+        return None;
     };
     let valid_part = match cost {
         // The most mana these add is bounded by their sources, each of which {T} uses once.
-        OutletCost::One(CostAction::Exile, chosen) => {
-            a.cost().does(CostAction::Tap)
-                && chosen.zone == Zone::Graveyard
-                && chosen.measure == Measure::Count(1)
+        OutletCost::One(CostAction::Exile, chosen) if chosen.zone == Zone::Graveyard => {
+            taps && chosen.measure == Measure::Count(1)
+        }
+        OutletCost::One(CostAction::Exile | CostAction::Discard, chosen) => {
+            chosen.zone == Zone::Hand && chosen.measure == Measure::Count(1)
         }
         OutletCost::One(action, chosen) => {
             matches!(action, CostAction::Sacrifice | CostAction::Tap)
@@ -98,22 +144,62 @@ fn cost_of(a: &Ability) -> Option<OutletCost> {
                         | (CostAction::Tap, Measure::Count(2..=MOST_OUTLET_PAID))
                 )
         }
-        OutletCost::Forage(_) => true,
+        OutletCost::Forage(_) => taps && !sacrifices_itself,
         OutletCost::Evidence(chosen) => {
-            evidence_taken(&chosen).is_some_and(|n| (1..=MOST_OUTLET_CARDS).contains(&n))
+            taps && !sacrifices_itself
+                && evidence_taken(&chosen).is_some_and(|n| (1..=MOST_OUTLET_CARDS).contains(&n))
         }
     };
-    let kinds = a.produces().colors;
-    let valid_product = kinds.is_power_of_two() || kinds == ANY_COLOR || adds_two_colors(a);
-    (valid_part && valid_product).then_some(cost)
+    (valid_part && outlet_mana(a).is_some()).then_some(cost)
 }
 
-/// Whether the mana ability `a` adds "two mana in any combination of colors" and does nothing
-/// more.
-#[inline]
-pub fn adds_two_colors(a: &Ability) -> bool {
-    matches!(a.product(), [term] if *term == Term::each_of(ANY_COLOR, 2))
-        && a.after_mana().is_empty()
+/// The mana the outlet mana ability `a` adds, or `None` for a product no outlet adds. One that
+/// does more than add mana ([`Ability::after_mana`]) adds unrestricted mana of one kind.
+pub fn outlet_mana(a: &Ability) -> Option<OutletMana> {
+    // What the cost took is read as the amount of mana alone, before the cost is paid.
+    if a.names_paid() {
+        return None;
+    }
+    let one_or_colors = |kinds: u8| kinds.is_power_of_two() || kinds & !ANY_COLOR == 0;
+    let set = a.produces();
+    if set.colors != 0 {
+        let supported = one_or_colors(set.colors);
+        let plain = a.spend().is_none() || a.after_mana().is_empty();
+        return (supported && plain).then_some(OutletMana::OneKind {
+            kinds: set.colors,
+            amount: set.amount,
+        });
+    }
+    match a.product() {
+        [
+            Term {
+                kinds: Kinds::Fixed(kind),
+                amount: Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
+                ..
+            },
+        ] => {
+            let sacrifices = a.cost().chosen_sacrifice().is_some();
+            (sacrifices && kind.is_power_of_two()).then_some(OutletMana::ManaValue { kind: *kind })
+        }
+        [
+            Term {
+                kinds: Kinds::Fixed(colors),
+                amount: Amount::Fixed(amount),
+                uniform: false,
+            },
+        ] if !colors.is_power_of_two() => (one_or_colors(*colors)
+            && (1..=MOST_OUTLET_COLORS).contains(amount))
+        .then_some(OutletMana::Each {
+            colors: *colors,
+            amount: *amount,
+        }),
+        terms => (!terms.is_empty()
+            && terms.iter().all(|term| {
+                matches!(term, Term { kinds: Kinds::Fixed(kind), amount: Amount::Fixed(_), .. }
+                    if kind.is_power_of_two())
+            }))
+        .then_some(OutletMana::Terms(terms)),
+    }
 }
 
 /// How many objects an activation of an outlet mana ability takes, by the way `part` of paying

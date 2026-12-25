@@ -23,7 +23,7 @@ use super::parts;
 use super::steps::{advance, after_mana, top};
 
 /// A spell whose other costs can use one of the permanents that pays its mana, or one of the
-/// graveyard's cards that a mana ability exiles.
+/// cards of a graveyard or hand that a mana ability takes.
 /// See [CR 601.2g], "Mana abilities must be activated before costs are paid," and
 /// [CR 601.2h], "Partial payments are not allowed."
 ///
@@ -60,7 +60,7 @@ impl<L: Layout> PermanentCost<L> {
         let shares = face
             .cost_parts(costs, t.keyed_grants())
             .any(CostPart::requires_permanent)
-            || (t.can(Capability::GraveyardOutlet) && takes_from_graveyard(t, face, costs))
+            || (t.can(Capability::CardOutlet) && takes_cards(t, face, costs))
             || takes_from_hand(t, face, costs);
         shares.then_some(Self {
             player,
@@ -82,7 +82,7 @@ impl<L: Layout> PermanentCost<L> {
         entry: &StackEntry<L>,
         choice: Option<u8>,
     ) -> Option<Self> {
-        if !t.can_either(Capability::UsesPermanentToCast, Capability::GraveyardOutlet)
+        if !t.can_either(Capability::UsesPermanentToCast, Capability::CardOutlet)
             && !t.can(Capability::HandMana)
         {
             return None;
@@ -271,12 +271,13 @@ pub(super) fn takes_from_hand(t: &GameTable, face: &Face, costs: Castings) -> bo
             .any(|part| matches!(part, CostPart::Chosen(_, chosen) if chosen.zone == Zone::Hand))
 }
 
-/// Whether casting `face` with `costs` takes cards from a graveyard.
+/// Whether casting `face` with `costs` takes cards from a graveyard or a hand, which a mana ability
+/// may take first ([`Capability::CardOutlet`]).
 #[cold]
 #[inline(never)]
-fn takes_from_graveyard(t: &GameTable, face: &'static Face, costs: Castings) -> bool {
+fn takes_cards(t: &GameTable, face: &'static Face, costs: Castings) -> bool {
     face.cost_parts(costs, t.keyed_grants())
-        .any(|part| part.takes_from(Zone::Graveyard))
+        .any(|part| part.takes_from(Zone::Graveyard) || part.takes_from(Zone::Hand))
 }
 
 /// Checks the full cost in a game that can ask a caster to tap or move a permanent. `life` is what

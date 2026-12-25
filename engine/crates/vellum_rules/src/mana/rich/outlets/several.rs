@@ -76,7 +76,7 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
 }
 
 /// `pool` with what an outlet adds.
-pub(super) fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply {
+fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply {
     let mut p = *pool;
     for (kinds, n) in delta.nonempty() {
         p.add(kinds, n);
@@ -85,6 +85,22 @@ pub(super) fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply 
 }
 
 impl<L: Layout> Search<'_, L> {
+    /// `pool` and `restricted` after the outlet at `i` adds `delta`: to the mana that pays only the
+    /// cost where the outlet's mana is restricted.
+    pub(super) fn adding(
+        &self,
+        i: usize,
+        pool: &RichSupply,
+        restricted: &RichSupply,
+        delta: &RichSupply,
+    ) -> (RichSupply, RichSupply) {
+        if self.outlets[i].printed.spend().is_some() {
+            (*pool, merge_supply(restricted, delta))
+        } else {
+            (merge_supply(pool, delta), *restricted)
+        }
+    }
+
     /// Whether the cost is paid after the outlet at `i`, whose cost taps several permanents or
     /// exiles several cards, or cards that collect evidence, takes some of those it can and what follows. What is left of a stack of tokens
     /// ([`pays_through_outlets`]) counts for as many as it holds, and is used no further once
@@ -115,9 +131,12 @@ impl<L: Layout> Search<'_, L> {
             if o.taps_self {
                 next.insert(o.slot);
             }
-            for delta in &self.products[i].outcomes {
-                let p = merge_supply(pool, delta);
-                if self.dfs(next_gone, next, &p, restricted, seen)? {
+            if o.sacrifices_self {
+                next_gone.insert(o.slot);
+            }
+            for delta in &self.products[i].most().outcomes {
+                let (p, r) = self.adding(i, pool, restricted, delta);
+                if self.dfs(next_gone, next, &p, &r, seen)? {
                     return Ok(true);
                 }
             }

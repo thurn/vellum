@@ -418,20 +418,21 @@ fn finish_product<L: Layout>(
     crate::continuous::layers::refresh(s, t, sink)
 }
 
-/// Adds one mana of each of `colors`, which the activator of an outlet has chosen, with what the
-/// effects in `changes` make of a tap for them.
+/// Adds the mana of `units`, each kind with how much of it, which an outlet's activation makes,
+/// under the restriction `restricted`, with what the effects in `changes` make of a tap for it.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-pub(super) fn add_two<L: Layout>(
+pub(super) fn add_units<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     source: ObjectRef<L>,
     player: Seat,
-    colors: [ManaColor; 2],
+    mut units: Vec<(ManaColor, u64)>,
     words: vellum_card::Words,
     tapped: bool,
+    restricted: Option<RememberedMana<L>>,
     (changes, product): (MatchingChanges<L::Slot>, changes::Product),
 ) -> Result<(), Full> {
     let mana = |n: u64| L::Mana::try_from_u64(n).ok_or(Full::here());
@@ -443,24 +444,29 @@ pub(super) fn add_two<L: Layout>(
         Ok(out)
     };
     // No matching effect leaves the multiplier of a default product at 0.
-    let amount = mana(product.multiplier.max(1))?;
+    let multiplier = product.multiplier.max(1);
+    if let Some(mana) = product.mana {
+        let color = ManaColor::ALL[lowest_kind(mana.colors)];
+        units = vec![(color, u64::from(mana.amount))];
+    }
     let marks = remembered::marks_of(s, t, source);
     let mut production = ManaProduction {
         words,
         exiled_colors: 0,
         terms: &[],
-        multiplier: amount,
+        multiplier: mana(multiplier)?,
         fixed: each(changes.fixed)?,
         type_produced: mana(changes.type_produced)?,
         if_produced: each(changes.if_produced)?,
         any_color: mana(changes.any_color)?,
         produced: 0,
         tapped,
-        restricted: None,
+        restricted,
         marks,
     };
-    for color in colors {
-        add(s, sink, source, player, color, amount, (None, marks))?;
+    for (color, n) in units.into_iter().filter(|&(_, n)| n > 0) {
+        let n = mana(n.checked_mul(multiplier).ok_or(Full::here())?)?;
+        add(s, sink, source, player, color, n, (restricted, marks))?;
         production.produced |= 1 << color.index();
     }
     finish_product(s, t, sink, source, player, production)

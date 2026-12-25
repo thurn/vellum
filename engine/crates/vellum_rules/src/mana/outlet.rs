@@ -1,6 +1,7 @@
 //! Outlet mana abilities activated at priority (see [CR 605.3b]): mana abilities whose cost
-//! sacrifices or taps chosen permanents on the battlefield, or exiles chosen cards of a
-//! graveyard, with or without `{T}` and with no mana cost.
+//! sacrifices or taps chosen permanents on the battlefield, exiles chosen cards of a graveyard
+//! or a hand, or discards one. A mana cost has been paid by the time an activation begins here
+//! ([`super::price`]).
 //!
 //! Implements: none. Offers and carries out outlet activations of CR 605.3.
 //!
@@ -16,11 +17,13 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{self, Sink};
-use crate::state::{AbilityRef, OutletPaid, Pending, PendingTrigger, State, TriggeredAbility};
-use crate::table::{
-    Capability, GameTable, adds_two_colors, evidence_taken, outlet_part, outlet_takes,
+use crate::state::{
+    AbilityRef, FirstColors, OutletPaid, Pending, PendingTrigger, State, TriggeredAbility, Zone,
 };
-use vellum_card::Amount;
+use crate::table::{
+    Capability, GameTable, OutletMana, evidence_taken, outlet_mana, outlet_part, outlet_takes,
+};
+use vellum_card::{Amount, Kinds, Term};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
 
@@ -29,6 +32,7 @@ pub(super) use evidence::enough;
 use evidence::evidence_question;
 pub(crate) use evidence::{evidence_options, evidence_question as outlet_evidence, evidence_sets};
 
+use super::KINDS;
 use super::changes::{self, Product};
 use super::pay::printed::resolve_changed;
 use super::production;
@@ -58,7 +62,7 @@ pub(crate) fn floats_first<L: Layout>(
 
 /// The permanents `player` may choose to pay `a`'s outlet cost part: those
 /// [`crate::casting::parts::candidates_through`] accepts, excluding `slot` itself when the cost both
-/// taps the source (`{T}`) and taps a chosen permanent (a permanent cannot be tapped twice).
+/// taps the source (`{T}`) and taps a chosen permanent (a permanent cannot be tapped twice), or sacrifices both.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn outlet_candidates<L: Layout>(
     s: &State<L>,
@@ -73,7 +77,10 @@ pub(super) fn outlet_candidates<L: Layout>(
     let words = s.ability_words(t, slot, ability);
     let mut able =
         crate::casting::parts::candidates_through(s, t, player, slot, action, chosen, words);
-    if action == CostAction::Tap && a.cost().does(CostAction::Tap) {
+    // Each action is a constant here: asked of a variable one, `Cost::does` is not inlined anywhere.
+    if (action == CostAction::Tap && a.cost().does(CostAction::Tap))
+        || (action == CostAction::Sacrifice && a.cost().does(CostAction::Sacrifice))
+    {
         able.remove(slot);
     }
     able
@@ -172,7 +179,16 @@ fn pick_outlet<L: Layout>(
             let options = evidence_options(s, t, player, n, way.able, paid)?;
             match options.as_slice() {
                 [Opt::Done] => {
-                    return choose_colors(s, t, sink, permanent, ability, printed, paid, None);
+                    return choose_colors(
+                        s,
+                        t,
+                        sink,
+                        permanent,
+                        ability,
+                        printed,
+                        paid,
+                        FirstColors::NONE,
+                    );
                 }
                 [Opt::Object(only)] => paid.insert(*only),
                 _ => {
@@ -190,7 +206,16 @@ fn pick_outlet<L: Layout>(
         let only = if let [way] = ways.as_slice() {
             let takes = outlet_takes(&way.chosen);
             if paid.count() == takes {
-                return choose_colors(s, t, sink, permanent, ability, printed, paid, None);
+                return choose_colors(
+                    s,
+                    t,
+                    sink,
+                    permanent,
+                    ability,
+                    printed,
+                    paid,
+                    FirstColors::NONE,
+                );
             }
             s.count_objects(left) == u64::from(takes - paid.count())
         } else {
@@ -211,7 +236,7 @@ fn pick_outlet<L: Layout>(
 }
 
 /// Completes the choice of objects for an outlet: activates at once when the ability produces
-/// one kind of mana, or asks [`Pending::Outlet`] for a color. `first` is the first of two.
+/// one kind of mana, or asks [`Pending::Outlet`] for a color. `first` holds those chosen before it.
 #[allow(clippy::too_many_arguments)]
 fn choose_colors<L: Layout>(
     s: &mut State<L>,
@@ -221,9 +246,9 @@ fn choose_colors<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
     paid: Bitboard<L::Slot>,
-    first: Option<ManaColor>,
+    first: FirstColors,
 ) -> Result<(), Full> {
-    let kinds = printed.produces().colors;
+    let kinds = kinds(printed);
     if kinds.is_power_of_two() {
         let made = Made::one(ManaColor::ALL[lowest_kind(kinds)]);
         return activate_outlet(s, t, sink, permanent, ability, printed, paid, made, None);
@@ -243,33 +268,66 @@ fn collects_evidence(a: &Ability) -> bool {
     matches!(outlet_part(a), Some(crate::table::OutletCost::Evidence(_)))
 }
 
-/// The mana an outlet adds, as its controller chose it: all of one color, or one of `color` and
-/// one of `second` ([`crate::table::adds_two_colors`]).
+/// The kinds of mana the player chooses among as they activate the outlet `a`, a bit per
+/// [`ManaColor`]: one bit for an outlet that leaves them no choice.
+pub(crate) fn kinds(a: &Ability) -> u8 {
+    match outlet_mana(a).expect("an outlet's mana") {
+        OutletMana::OneKind { kinds, .. } => kinds,
+        OutletMana::Each { colors, .. } => colors,
+        OutletMana::ManaValue { kind } => kind,
+        // Nothing is chosen, so any kind stands for the whole of it.
+        OutletMana::Terms(_) => 1,
+    }
+}
+
+/// How many colors the player chooses apart for one activation of the outlet `a`.
+fn colors_chosen(a: &Ability) -> usize {
+    match outlet_mana(a) {
+        Some(OutletMana::Each { amount, .. }) => amount.into(),
+        _ => 1,
+    }
+}
+
+/// The mana an outlet adds, as its controller chose it: all of one `color`, or one of each color
+/// of `first` and one of `color` ([`OutletMana::Each`]).
 #[derive(Clone, Copy)]
 pub(crate) struct Made {
-    pub(crate) color: ManaColor,
-    pub(crate) second: Option<ManaColor>,
+    first: FirstColors,
+    color: ManaColor,
 }
 
 impl Made {
     pub(crate) fn one(color: ManaColor) -> Self {
         Self {
+            first: FirstColors::NONE,
             color,
-            second: None,
         }
     }
 
-    /// The mana of outlet ability `a` with `color` chosen after `first`, or `None` while a
-    /// second color is still to choose.
-    pub(crate) fn chosen(a: &Ability, first: Option<ManaColor>, color: ManaColor) -> Option<Self> {
-        match first {
-            Some(first) => Some(Self {
-                color: first,
-                second: Some(color),
-            }),
-            None if adds_two_colors(a) => None,
-            None => Some(Self::one(color)),
+    /// The mana of the outlet `a` with `color` chosen after `first`, or `None` while another color
+    /// is still to choose.
+    pub(crate) fn chosen(a: &Ability, first: FirstColors, color: ManaColor) -> Option<Self> {
+        (first.count() + 1 == colors_chosen(a)).then_some(Self { first, color })
+    }
+
+    /// Each mana that the outlet `a` may add with `color` chosen after `first`: one for each set of
+    /// the colors still to choose.
+    pub(crate) fn completions(a: &Ability, first: FirstColors, color: ManaColor) -> Vec<Self> {
+        let mut found = Vec::new();
+        let mut open = vec![(first, color, 0)];
+        while let Some((first, color, from)) = open.pop() {
+            if let Some(made) = Self::chosen(a, first, color) {
+                found.push(made);
+                continue;
+            }
+            let first = first.with(color);
+            let kinds = kinds(a);
+            // Pushed last to first, so that the lowest color is tried first.
+            for k in (from..KINDS).rev().filter(|k| kinds & (1 << k) != 0) {
+                open.push((first, ManaColor::ALL[k], k));
+            }
         }
+        found
     }
 }
 
@@ -324,7 +382,10 @@ pub(crate) fn outlet_decision<L: Layout>(
             ChosenKind::Color,
             Prompt::new(Purpose::ManaColor),
             Bitboard::single(slot),
-            |_| true,
+            |n| {
+                matches!(ChosenValue::<L>::of_number(ChosenKind::Color, n),
+                    Some(ChosenValue::Color(c)) if c.0 & kinds(printed) != 0)
+            },
         );
     }
     let able = (ways.iter()).fold(Bitboard::EMPTY, |all, way| all | way.able);
@@ -365,7 +426,16 @@ pub(crate) fn answer_outlet<L: Layout>(
     let mut paid = outlet.slots();
     if collects_evidence(printed) && !outlet.ended {
         let Some(Opt::Object(next)) = option else {
-            return choose_colors(s, t, sink, permanent, ability, printed, paid, None);
+            return choose_colors(
+                s,
+                t,
+                sink,
+                permanent,
+                ability,
+                printed,
+                paid,
+                FirstColors::NONE,
+            );
         };
         paid.insert(next);
         return pick_outlet(s, t, sink, permanent, ability, printed, paid);
@@ -380,7 +450,8 @@ pub(crate) fn answer_outlet<L: Layout>(
     };
     let color = ManaColor::ALL[lowest_kind(colors.0)];
     let Some(made) = Made::chosen(printed, outlet.first, color) else {
-        return choose_colors(s, t, sink, permanent, ability, printed, paid, Some(color));
+        let first = outlet.first.with(color);
+        return choose_colors(s, t, sink, permanent, ability, printed, paid, first);
     };
     activate_outlet(s, t, sink, permanent, ability, printed, paid, made, None)
 }
@@ -417,6 +488,7 @@ pub(crate) fn products<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     a: &Ability,
+    paid: Bitboard<L::Slot>,
 ) -> Result<Vec<Option<Product>>, Full> {
     if t.can(Capability::ManaReplacementOrder)
         && s.has_mana_changes()
@@ -424,19 +496,58 @@ pub(crate) fn products<L: Layout>(
     {
         let changes = changes::matching(s, t, slot)?;
         if changes.can_replace() {
-            return Ok(changes.products(amount(a)).into_iter().map(Some).collect());
+            return Ok(changes
+                .products(amount(s, t, a, paid))
+                .into_iter()
+                .map(Some)
+                .collect());
         }
     }
     Ok(vec![None])
 }
 
-/// How much mana the outlet `a` adds, before any effect changes it.
-fn amount(a: &Ability) -> u64 {
-    if adds_two_colors(a) {
-        2
-    } else {
-        u64::from(a.produces().amount.max(1))
+/// How much mana the outlet `a` adds, its cost taking the objects in `paid`, before any effect
+/// changes it. Read before the cost is paid, while the objects are where they were.
+fn amount<L: Layout>(s: &State<L>, t: &GameTable, a: &Ability, paid: Bitboard<L::Slot>) -> u64 {
+    match outlet_mana(a).expect("an outlet's mana") {
+        OutletMana::OneKind { amount, .. } | OutletMana::Each { amount, .. } => amount.into(),
+        OutletMana::Terms(terms) => fixed_terms(terms).map(|(_, n)| n).sum(),
+        OutletMana::ManaValue { .. } => paid_value(s, t, paid),
     }
+}
+
+/// The mana value of the one object in `paid`.
+pub(super) fn paid_value<L: Layout>(s: &State<L>, t: &GameTable, paid: Bitboard<L::Slot>) -> u64 {
+    paid.fold(0, |all: u64, slot| {
+        all.saturating_add(s.mana_value(t, slot))
+    })
+}
+
+/// The kind and the amount of each of `terms`, the product of an outlet that leaves no choice
+/// ([`OutletMana::Terms`]).
+pub(super) fn fixed_terms(terms: &[Term]) -> impl Iterator<Item = (ManaColor, u64)> {
+    terms.iter().map(|term| match *term {
+        Term {
+            kinds: Kinds::Fixed(kind),
+            amount: Amount::Fixed(n),
+            ..
+        } => (ManaColor::ALL[lowest_kind(kind)], u64::from(n)),
+        _ => unreachable!("`outlet_mana` accepts only terms of one kind and a fixed amount"),
+    })
+}
+
+/// The mana the outlet `a` adds as `made` says, `amount` in all, each kind with how much of it,
+/// for one that adds it here rather than through its effect: mana of one kind that nothing
+/// restricts is `None`.
+fn units(a: &Ability, made: Made, amount: u64) -> Option<Vec<(ManaColor, u64)>> {
+    Some(match outlet_mana(a).expect("an outlet's mana") {
+        OutletMana::OneKind { .. } if a.spend().is_none() => return None,
+        OutletMana::OneKind { .. } | OutletMana::ManaValue { .. } => vec![(made.color, amount)],
+        OutletMana::Each { .. } => (made.first.iter().chain([made.color]))
+            .map(|color| (color, 1))
+            .collect(),
+        OutletMana::Terms(terms) => fixed_terms(terms).collect(),
+    })
 }
 
 /// Pays an outlet mana ability's cost and adds its mana in one event group (see CR 605.3b).
@@ -485,6 +596,52 @@ fn index_on_face(ability: ObjectAbility) -> AbilityIx {
     }
 }
 
+/// Pays what the cost of the outlet `printed` of the permanent in `slot` takes besides `{T}`: the
+/// objects in `taken` by the way `(action, chosen)`, and then the permanent itself where it is
+/// sacrificed too.
+#[allow(clippy::too_many_arguments)]
+fn pay_parts<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    printed: &Ability,
+    controller: Seat,
+    taken: Bitboard<L::Slot>,
+    (action, chosen): (CostAction, Chosen),
+) -> Result<(), Full> {
+    match action {
+        CostAction::Sacrifice | CostAction::Exile | CostAction::Discard => {
+            crate::casting::parts::pay_with_all(s, t, sink, action, &chosen, controller, taken)?;
+        }
+        CostAction::Tap => {
+            for one in taken.sorted(|slot| slot) {
+                if let Some(target) = s.permanent_at(one) {
+                    event::tap_together(s, t, sink, target)?;
+                }
+            }
+        }
+        CostAction::Untap
+        | CostAction::Reveal
+        | CostAction::RevealChoice
+        | CostAction::RemoveCounter(_)
+        | CostAction::RemoveCounters(..)
+        | CostAction::PutCounters(..)
+        | CostAction::Choose
+        | CostAction::Exert
+        | CostAction::ReturnToHand => {
+            unreachable!("an outlet cost takes a permanent or cards of a hand or graveyard")
+        }
+    }
+    if printed.cost().parts().iter().any(CostPart::is_forage) {
+        crate::casting::raise_foraged(s, t, controller)?;
+    }
+    if printed.cost().does(CostAction::Sacrifice) {
+        event::move_one(s, t, sink, slot, Zone::Graveyard, event::Reason::Sacrifice)?;
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn activate_outlet_whole<L: Layout>(
     s: &mut State<L>,
@@ -512,14 +669,17 @@ fn activate_outlet_whole<L: Layout>(
     super::remembered::keep_source(s, t, permanent)?;
     let words = s.ability_words(t, slot, ability);
     let (card, face) = s.definition(slot).record(t);
-    let (action, chosen) = way_paid(s, printed, taken);
+    let way = way_paid(s, printed, taken);
+    let amount = amount(s, t, printed, taken);
+    // Read before a sacrifice moves the source (see CR 106.6).
+    let restricted = super::remembered::made_by(s, t, slot, printed);
     let tapped = printed.cost().does(CostAction::Tap);
     let has_changes = tapped && t.can(Capability::ManaChanges) && s.has_mana_changes();
     let changed = if has_changes {
         let changes = super::changes::matching(s, t, slot)?;
         let product = match product {
             Some(product) => product,
-            None => changes.choose(s, sink, controller, amount(printed))?,
+            None => changes.choose(s, sink, controller, amount)?,
         };
         Some((changes, product))
     } else {
@@ -528,33 +688,7 @@ fn activate_outlet_whole<L: Layout>(
     if tapped {
         event::tap_together(s, t, sink, permanent)?;
     }
-    match action {
-        CostAction::Sacrifice | CostAction::Exile => {
-            crate::casting::parts::pay_with_all(s, t, sink, action, &chosen, controller, taken)?;
-        }
-        CostAction::Tap => {
-            for one in taken.sorted(|slot| slot) {
-                if let Some(target) = s.permanent_at(one) {
-                    event::tap_together(s, t, sink, target)?;
-                }
-            }
-        }
-        CostAction::Untap
-        | CostAction::Discard
-        | CostAction::Reveal
-        | CostAction::RevealChoice
-        | CostAction::RemoveCounter(_)
-        | CostAction::RemoveCounters(..)
-        | CostAction::PutCounters(..)
-        | CostAction::Choose
-        | CostAction::Exert
-        | CostAction::ReturnToHand => {
-            unreachable!("an outlet cost takes a permanent or cards of a graveyard")
-        }
-    }
-    if printed.cost().parts().iter().any(CostPart::is_forage) {
-        crate::casting::raise_foraged(s, t, controller)?;
-    }
+    pay_parts(s, t, sink, slot, printed, controller, taken, way)?;
     let index = index_on_face(ability);
     let activation = || PendingTrigger {
         of: AbilityRef {
@@ -567,16 +701,19 @@ fn activate_outlet_whole<L: Layout>(
         ..PendingTrigger::default()
     };
     let color = made.color;
-    if let Some(second) = made.second
-        && changed
-            .as_ref()
-            .is_none_or(|(_, product)| !product.replaces())
-    {
+    if let Some(units) = units(printed, made, amount) {
         crate::coverage::hit(printed);
-        let colors = [color, second];
-        let altered = changed.unwrap_or_default();
-        return production::add_two(
-            s, t, sink, source, controller, colors, words, tapped, altered,
+        return production::add_units(
+            s,
+            t,
+            sink,
+            source,
+            controller,
+            units,
+            words,
+            tapped,
+            restricted,
+            changed.unwrap_or_default(),
         );
     }
     if let Some((changes, product)) = changed {

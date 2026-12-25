@@ -151,7 +151,7 @@ impl<L: Layout> Paying<L> {
     /// game whose cards make no restricted mana, one for nothing, which reads nothing.
     #[inline]
     pub fn casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Paying<L> {
-        let spared = if t.can(Capability::GraveyardOutlet) {
+        let spared = if t.can(Capability::CardOutlet) {
             Spared::casting(s, t, slot, face)
         } else {
             Spared::None
@@ -222,11 +222,11 @@ impl<L: Layout> Paying<L> {
     pub(crate) fn entry(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
         let mut paying =
             Self::spending(s, t, entry).owing(crate::casting::owed::after_mana(s, t, entry));
-        if t.can(Capability::GraveyardOutlet)
+        if t.can(Capability::CardOutlet)
             && let StackItem::Spell { card, face, .. } = entry.item
             && t.def(card).face(face).keywords.contains(Keywords::DELVE)
         {
-            paying.spared = Spared::All;
+            paying.spared = Spared::Graveyard;
         }
         if t.can(Capability::UsesPermanentToCast)
             && let StackItem::Spell {

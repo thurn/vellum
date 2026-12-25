@@ -26,6 +26,7 @@ use vellum_card::prelude::{creature_you_control, permanents};
 mod couples;
 mod evidence;
 mod foragers;
+mod given;
 mod manual;
 
 /// "Sacrifice an artifact: Add {C}{C}."

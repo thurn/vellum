@@ -425,6 +425,20 @@ impl Cost {
         self.kinds & kinds::LOYALTY != 0
     }
 
+    /// Whether paying it taps, sacrifices or discards the object it is on: [`Cost::does`] of the
+    /// three at once.
+    #[inline]
+    pub const fn taps_or_moves_itself(&self) -> bool {
+        self.kinds & (kinds::TAP | kinds::SACRIFICE | kinds::DISCARD) != 0
+    }
+
+    /// Whether it may have a part whose payer chooses what pays it, which a choice of costs is too:
+    /// [`Cost::chooses`] or [`Cost::pays_player_resources_or_chooses`].
+    #[inline]
+    pub const fn may_choose(&self) -> bool {
+        self.kinds & (kinds::CHOSEN | kinds::OTHER) != 0
+    }
+
     /// Whether it has a part paid with objects its player chooses ([`CostPart::Chosen`]).
     #[inline]
     pub const fn chooses(&self) -> bool {

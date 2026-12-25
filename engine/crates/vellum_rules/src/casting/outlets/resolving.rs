@@ -11,6 +11,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana::{self, Made};
 use crate::profile::Payment;
 use crate::resolution::Resolution;
+use crate::state::FirstColors;
 use crate::zones::tokens::stack::split_one;
 use vellum_kernel::layout::PaymentCost;
 
@@ -64,7 +65,7 @@ pub(super) fn activate_resolving<L: Layout>(
         };
         paid.insert(split_one(game.state, game.sink, next)?);
     };
-    let mut first = None;
+    let mut first = FirstColors::NONE;
     let made = loop {
         let colors = colors(game.state, t, &o, paid, first, remaining, keeps)?;
         let color = if greedy || colors.is_power_of_two() {
@@ -77,7 +78,7 @@ pub(super) fn activate_resolving<L: Layout>(
         if let Some(made) = Made::chosen(o.printed, first, color) {
             break made;
         }
-        first = Some(color);
+        first = first.with(color);
     };
     let product = if payment == Payment::Manual {
         None

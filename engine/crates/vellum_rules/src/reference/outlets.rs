@@ -1,7 +1,8 @@
-//! The reference for payments with outlets: mana abilities whose cost sacrifices or taps a
-//! permanent their controller chooses. Every order of every mana ability the player could
+//! The reference for payments with outlets: mana abilities whose cost takes objects their controller
+//! chooses, permanents or cards of their hand. Every order of every mana ability the player could
 //! activate, outlets included, each taking any permanent its cost accepts, is tried on a
-//! simulated board of the player's permanents, each untapped, tapped or gone, and the cost is
+//! simulated board of the player's permanents, each untapped, tapped or gone, and of the cards in
+//! their hand where an outlet takes some, each there or gone, and the cost is
 //! matched against the pool as [`super::reference_pays`] matches it (see [CR 605.3a]): "A
 //! player may activate an activated mana ability ... whenever they are casting a spell or
 //! activating an ability that requires a mana payment". It reads each cost off the cards and
@@ -16,9 +17,7 @@ use std::collections::BTreeSet;
 use vellum_card::CounterKind;
 
 use crate::bitboard::Bitboard;
-use crate::card::{
-    Ability, AbilityKind, Chosen, CostAction, CostPart, Keywords, ManaCost, Timing, Types,
-};
+use crate::card::{AbilityKind, CostAction, Keywords, ManaCost, Timing, Types};
 use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -27,14 +26,15 @@ use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable, is_hand_mana, removed_counter};
 
 use super::sequences::{
-    Activation, ReferenceChanges, activation_on, changed_activation, intrinsic_activations,
-    live_mana_changes, payments,
+    Activation, activation_on, intrinsic_activations, live_mana_changes, payments,
 };
 use super::{UNITS, controls, reference_pays, spendable};
 use uses::Uses;
 pub(super) use uses::is_outlet;
 
 mod ample;
+mod costs;
+use costs::{OutletCost, outlet_cost};
 mod sets;
 mod uses;
 
@@ -42,16 +42,6 @@ mod uses;
 const MOST_PERMANENTS: usize = 10;
 /// The most positions it visits before it gives up and says nothing.
 const MOST_POSITIONS: usize = 200_000;
-
-/// An outlet as its cost reads: whether it taps its own permanent, what it does to those
-/// chosen, how many and which permanents it accepts, and what it adds.
-struct OutletCost {
-    taps_itself: bool,
-    action: CostAction,
-    chosen: Chosen,
-    words: crate::card::Words,
-    makes: Vec<Vec<u8>>,
-}
 
 /// One non-outlet mana ability on a permanent in the brute-force search.
 struct OwnAbility {
@@ -125,6 +115,25 @@ fn collect_permanents<L: Layout>(
             &mut counters,
             &mut counter_owners,
         )?);
+    }
+    // The cards of the hand are places of the board as the permanents are, with nothing to activate.
+    let takes_hand = |p: &Permanent<L>| p.outlets.iter().any(|o| o.chosen.zone == Zone::Hand);
+    if permanents.iter().any(takes_hand) {
+        if t.can(Capability::HandMana) {
+            return None;
+        }
+        let spared = paying.spared(s, player);
+        let cards = s.hand_by_definition(player);
+        permanents.extend(
+            (cards.as_slice().iter())
+                .filter(|&&slot| !spared.contains(slot))
+                .map(|&slot| Permanent {
+                    slot,
+                    can_tap: false,
+                    own_mana: Vec::new(),
+                    outlets: Vec::new(),
+                }),
+        );
     }
     if permanents.len() > MOST_PERMANENTS {
         return None;
@@ -247,7 +256,7 @@ fn target_outcome<L: Layout>(
         .permanents
         .iter()
         .map(|p| {
-            if after.object(p.slot).zone() != Zone::Battlefield {
+            if !matches!(after.object(p.slot).zone(), Zone::Battlefield | Zone::Hand) {
                 GONE
             } else if after.object(p.slot).is_tapped() {
                 TAPPED
@@ -447,11 +456,11 @@ fn permanent<L: Layout>(
             if limited {
                 return None;
             }
-            // A payment activates none whose cost is raised, as its price is paid first.
-            if is_raised(s, t, s.controller(slot), slot, a) {
+            // A payment activates none whose cost has mana, as its price is paid first.
+            if !a.cost().mana.is_zero() || is_raised(s, t, s.controller(slot), slot, a) {
                 continue;
             }
-            outlets.push(outlet_cost(a, words, &changes)?);
+            outlets.push(outlet_cost(s, t, player, a, words, &changes)?);
             continue;
         }
         let mut removes = Vec::new();
@@ -498,55 +507,6 @@ fn permanent<L: Layout>(
         can_tap,
         own_mana,
         outlets,
-    })
-}
-
-/// An outlet's cost: `None` for one with mana in its cost, a part besides {T} and the
-/// permanents chosen on the battlefield, or mana of several kinds at once.
-fn outlet_cost(
-    a: &Ability,
-    words: crate::card::Words,
-    changes: &ReferenceChanges,
-) -> Option<OutletCost> {
-    if !a.cost().mana.is_zero() {
-        return None;
-    }
-    let mut taps_itself = false;
-    let mut chosen = None;
-    for part in a.cost().parts() {
-        if *part == CostPart::This(CostAction::Tap) {
-            taps_itself = true;
-        } else if let CostPart::Chosen(action @ (CostAction::Sacrifice | CostAction::Tap), c) =
-            *part
-            && c.zone == Zone::Battlefield
-            && let crate::card::Measure::Count(n) = c.measure
-            && (n == 1 || action == CostAction::Tap)
-            && chosen.is_none()
-        {
-            chosen = Some((action, c));
-        } else {
-            return None;
-        }
-    }
-    let (action, chosen) = chosen?;
-    let product = a.produces();
-    let unchanged = ReferenceChanges::default();
-    let makes = changed_activation(
-        ManaCost::NONE,
-        &[(product.colors, product.amount, false)],
-        false,
-        if taps_itself { changes } else { &unchanged },
-    )?
-    .makes
-    .into_iter()
-    .map(|(unrestricted, _)| unrestricted)
-    .collect();
-    Some(OutletCost {
-        taps_itself,
-        action,
-        chosen,
-        words,
-        makes,
     })
 }
 
@@ -760,7 +720,9 @@ impl<L: Layout> Brute<'_, L> {
                 continue;
             }
             for outlet in &p.outlets {
-                if outlet.taps_itself && (status[i] != UNTAPPED || !p.can_tap) {
+                if outlet.taps_itself && (status[i] != UNTAPPED || !p.can_tap)
+                    || outlet.sacrifices_itself && self.target.is_some_and(|t| t.status[i] != GONE)
+                {
                     continue;
                 }
                 for taken in self.sets(outlet, i, status) {
@@ -773,8 +735,18 @@ impl<L: Layout> Brute<'_, L> {
                             TAPPED
                         };
                     }
+                    if outlet.sacrifices_itself {
+                        next[i] = GONE;
+                        self.clear_counters_of(&mut next_counters, i);
+                    }
+                    let value = match taken.first() {
+                        Some(&j) if outlet.by_value => {
+                            self.s.mana_value(self.t, permanents[j].slot)
+                        }
+                        _ => 0,
+                    };
                     for j in taken {
-                        next[j] = if outlet.action == CostAction::Sacrifice {
+                        next[j] = if outlet.action != CostAction::Tap {
                             self.clear_counters_of(&mut next_counters, j);
                             GONE
                         } else if self.strict_untap {
@@ -783,10 +755,13 @@ impl<L: Layout> Brute<'_, L> {
                             TAPPED
                         };
                     }
-                    for made in &outlet.makes {
+                    let makes = (outlet.makes.iter()).filter(|(of, _)| *of == value);
+                    for (made, only_cost) in makes.flat_map(|(_, makes)| makes) {
                         let mut p2 = pool.clone();
                         p2.extend(made);
-                        if try_next(self, next.clone(), next_counters.clone(), p2, spare.clone()) {
+                        let mut s2 = spare.clone();
+                        s2.extend(only_cost);
+                        if try_next(self, next.clone(), next_counters.clone(), p2, s2) {
                             return Some(true);
                         }
                     }

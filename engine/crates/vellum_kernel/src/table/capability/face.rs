@@ -427,9 +427,8 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if crate::table::is_priced(a) {
         found |= Capability::PricedMana.bit();
         found |= Capabilities::when(
-            crate::table::outlet_part(a)
-                .is_some_and(crate::table::OutletCost::takes_from_graveyard),
-            Capability::GraveyardOutlet,
+            crate::table::outlet_part(a).is_some_and(crate::table::OutletCost::takes_cards),
+            Capability::CardOutlet,
         );
     }
     if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {

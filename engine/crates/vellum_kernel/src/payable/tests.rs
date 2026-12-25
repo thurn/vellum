@@ -348,7 +348,7 @@ static UNTAPPED_GRAVEYARD_OUTLET: CardDef = exiles_for_mana(
         ..Face::EMPTY
     }],
 );
-/// "{1}, Sacrifice a creature: Add {C}.": an outlet with a mana cost, not supported yet.
+/// "{1}, Sacrifice a creature: Add {C}.": an outlet with a mana cost.
 static PRICED_OUTLET: CardDef = CardDef {
     name: "Priced Outlet",
     shape: vellum_card::definition::Shape::Single,
@@ -508,6 +508,7 @@ fn a_table_holds_every_cost_the_engine_pays() {
     assert!(table("Filter Land").is_ok());
     assert!(table("Karoo").is_ok());
     assert!(table("Outlet").is_ok());
+    assert!(table("Priced Outlet").is_ok());
     assert!(table("Tap Outlet").is_ok());
     assert!(table("Pair Tapper").is_ok());
     assert!(table("Graveyard Outlet").is_ok());
@@ -545,10 +546,6 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
     assert_eq!(
         table("Twice Bent").err(),
         refused("Twice Bent", Unpayable::Part(CostPart::waterbend(1)))
-    );
-    assert_eq!(
-        table("Priced Outlet").err(),
-        refused("Priced Outlet", Unpayable::ManaAbility)
     );
     // The mana solver counts a graveyard outlet once, for its {T}.
     assert_eq!(

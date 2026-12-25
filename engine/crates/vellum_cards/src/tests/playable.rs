@@ -3,11 +3,17 @@
 //! has the abilities of the real card it is named for, which may have no file yet.
 
 use vellum_card::prelude::*;
-use vellum_card::{CardDef, Face, Subject, Subtype, Subtypes, TargetKind, TriggerEvent};
+use vellum_card::{
+    AlsoPays, CardDef, Face, ManaRestriction, Subject, Subtype, Subtypes, TargetKind, Term,
+    TriggerEvent, ZoneSet,
+};
 use vellum_card_shared::tokens::{FOOD, POWERSTONE};
-use vellum_engine::CardTable;
+use vellum_engine::card::{Colors, ManaColor as Kind};
+use vellum_engine::{CardTable, DecisionKind, TurnStep};
+use vellum_scenario::{Action, P0, Pick, Scenario};
+use vellum_scenario_types::{ME, Resolve};
 
-use crate::{CARDS, derive};
+use crate::{CARDS, derive, names, props};
 
 const ARTIFACT: Filter = Filter::Types(Types::ARTIFACT);
 const LAND: Filter = Filter::Types(Types::LAND);
@@ -283,6 +289,156 @@ static RAZING_SNIDD: CardDef = creature("Razing Snidd", "{4}{B}{R}", 3, 3)
     .abilities(&[when_enters(&sacrifice_chosen(each_player(), LAND, 1))])
     .card();
 
+/// Discards a card for mana, after a price in mana.
+static BOG_WITCH: CardDef = creature("Bog Witch", "{2}{B}", 1, 1)
+    .abilities(&[Ability::mana(
+        Cost::of(
+            mana("{B}"),
+            &[CostPart::TAP, CostPart::discard(Filter::Any)],
+        ),
+        ManaSet::of(ManaColor::Black, 3),
+    )])
+    .card();
+
+/// Discards a card for mana, as often as its controller has one.
+static SKIRGE_FAMILIAR: CardDef = creature("Skirge Familiar", "{4}{B}", 3, 2)
+    .keywords(Keywords::FLYING)
+    .abilities(&[Ability::mana(
+        Cost::of_parts(&[CostPart::discard(Filter::Any)]),
+        ManaSet::one(ManaColor::Black),
+    )])
+    .card();
+
+/// Discards a card and sacrifices itself for mana.
+static OVEREAGER_APPRENTICE: CardDef = creature("Overeager Apprentice", "{2}{B}", 1, 2)
+    .abilities(&[Ability::mana(
+        Cost::of_parts(&[CostPart::discard(Filter::Any), CostPart::SACRIFICE]),
+        ManaSet::of(ManaColor::Black, 3),
+    )])
+    .card();
+
+/// Exiles a card from its controller's hand for two mana of one of two colors.
+static CADAVEROUS_BLOOM: CardDef = Face::EMPTY
+    .named("Cadaverous Bloom")
+    .types(Types::ENCHANTMENT)
+    .cost(mana("{3}{B}{G}"))
+    .abilities(&[Ability::mana(
+        Cost::of_parts(&[CostPart::exile(1, Zone::Hand, Filter::Any)]),
+        ManaSet {
+            colors: (1 << ManaColor::Black.index()) | (1 << ManaColor::Green.index()),
+            amount: 2,
+        },
+    )])
+    .card();
+
+/// Sacrifices a Forest for three mana, each of either of two colors.
+const fn sacrifices_a_forest() -> Ability {
+    const RED_OR_GREEN: u8 = (1 << ManaColor::Red.index()) | (1 << ManaColor::Green.index());
+    Ability::mana_of(
+        Cost::of_parts(
+            &const {
+                [
+                    CostPart::TAP,
+                    CostPart::sacrifice(Filter::Subtype(Subtype::Forest)),
+                ]
+            },
+        ),
+        &const { [Term::each_of(RED_OR_GREEN, 3)] },
+    )
+}
+static GOBLIN_CLEARCUTTER: CardDef = creature("Goblin Clearcutter", "{3}{R}", 3, 3)
+    .abilities(&[sacrifices_a_forest()])
+    .card();
+static ORCISH_LUMBERJACK: CardDef = creature("Orcish Lumberjack", "{R}", 1, 1)
+    .abilities(&[sacrifices_a_forest()])
+    .card();
+
+/// Sacrifices a permanent for as much mana as its mana value.
+const fn sacrifices_for_its_value(part: &'static [CostPart], terms: &'static [Term]) -> Ability {
+    Ability::mana_of(Cost::of_parts(part), terms)
+}
+static PRIEST_OF_YAWGMOTH: CardDef = creature("Priest of Yawgmoth", "{1}{B}", 1, 2)
+    .abilities(&[sacrifices_for_its_value(
+        &[CostPart::TAP, CostPart::sacrifice(ARTIFACT)],
+        &[Term::counted(
+            ManaColor::Black,
+            Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
+        )],
+    )])
+    .card();
+static ILLUMINOR_SZERAS: CardDef = Face::EMPTY
+    .named("Illuminor Szeras")
+    .types(Types::ARTIFACT.union(Types::CREATURE))
+    .cost(mana("{2}{B}"))
+    .power_toughness(3, 3)
+    .abilities(&[sacrifices_for_its_value(
+        &[
+            CostPart::TAP,
+            CostPart::sacrifice_another(Filter::Types(Types::CREATURE)),
+        ],
+        &[Term::counted(
+            ManaColor::Black,
+            Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
+        )],
+    )])
+    .card();
+/// The mana may be spent only on artifacts.
+static SLOBAD: CardDef = creature("Slobad, Iron Goblin", "{2}{R}", 3, 3)
+    .subtypes(Subtypes::of(&[Subtype::Goblin]))
+    .abilities(&[sacrifices_for_its_value(
+        &[CostPart::TAP, CostPart::sacrifice(ARTIFACT)],
+        &[Term::counted(
+            ManaColor::Red,
+            Amount::ManaValue(Objects::Paid(CostAction::Sacrifice)),
+        )],
+    )
+    .spent_only(&ManaRestriction {
+        cast: ARTIFACT,
+        from: ZoneSet::ALL,
+        also: AlsoPays::AbilitiesOf(&ARTIFACT),
+        rider: None,
+    })])
+    .card();
+
+/// Sacrifices another Goblin for one mana of each of two colors.
+static BOLGS_COMPANY: CardDef = creature("Bolg's Company", "{B}{R}", 2, 2)
+    .subtypes(Subtypes::of(&[Subtype::Goblin]))
+    .abilities(&[Ability::mana_of(
+        Cost::of_parts(&[
+            CostPart::TAP,
+            CostPart::sacrifice_another(Filter::Subtype(Subtype::Goblin)),
+        ]),
+        &[Term::one(ManaColor::Black), Term::one(ManaColor::Red)],
+    )])
+    .card();
+
+/// Sacrifices a creature for mana after a price in mana, beside another ability that does so for
+/// its effect.
+static TRANSMOGRANT_ALTAR: CardDef = artifact("Transmogrant Altar", 3)
+    .abilities(&[
+        Ability::mana(
+            Cost::of(
+                mana("{B}"),
+                &[
+                    CostPart::TAP,
+                    CostPart::sacrifice(Filter::Types(Types::CREATURE)),
+                ],
+            ),
+            ManaSet::of(ManaColor::Colorless, 3),
+        ),
+        Ability::activated(Cost::of(
+            mana("{2}"),
+            &[
+                CostPart::TAP,
+                CostPart::sacrifice(Filter::Types(Types::CREATURE)),
+            ],
+        ))
+        .as_a_sorcery()
+        .effect(&create_tokens(you(), &FOOD, 1)),
+    ])
+    .card()
+    .creating(&[&FOOD]);
+
 static FIXTURES: &[&CardDef] = &[
     &FAVORABLE_WINDS,
     &BAG_END_BANQUET,
@@ -304,6 +460,17 @@ static FIXTURES: &[&CardDef] = &[
     &LEAPFROG,
     &GHOSTFORM,
     &RAZING_SNIDD,
+    &BOG_WITCH,
+    &SKIRGE_FAMILIAR,
+    &OVEREAGER_APPRENTICE,
+    &CADAVEROUS_BLOOM,
+    &GOBLIN_CLEARCUTTER,
+    &ORCISH_LUMBERJACK,
+    &PRIEST_OF_YAWGMOTH,
+    &ILLUMINOR_SZERAS,
+    &SLOBAD,
+    &BOLGS_COMPANY,
+    &TRANSMOGRANT_ALTAR,
 ];
 
 #[test]
@@ -322,5 +489,103 @@ fn every_generated_scenario_of_these_cards_plays() {
             }
         }
     }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+const MAIN: Scenario = Scenario::new("").at(1, P0, TurnStep::PrecombatMain);
+/// A creature spell that costs {2}{B}.
+const BLACK_SPELL: &str = props::FLASH_CREATURE.card;
+/// A creature spell that costs {1}{G}.
+const GREEN_SPELL: &str = props::GREEN_CREATURE.card;
+
+const BLOOM: &str = "Cadaverous Bloom";
+const FAMILIAR: &str = "Skirge Familiar";
+const WITCH: &str = "Bog Witch";
+const PRIEST: &str = "Priest of Yawgmoth";
+const ALTAR: &str = "Transmogrant Altar";
+const LUMBERJACK: &str = "Orcish Lumberjack";
+
+/// Pays with the first plan, where another activation is offered too.
+const PAYS: Action = ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 });
+
+/// Mana abilities that give a chosen object pay for a spell, each with several it could give.
+const PAYMENTS: &[Scenario] = &[
+    MAIN.titled("Cadaverous Bloom exiles the card its controller chooses to pay {1}{G}")
+        .battlefield(P0, &[BLOOM])
+        .hand(P0, &[GREEN_SPELL, names::PLAINS, names::ISLAND])
+        .actions(&[
+            ME.casts(GREEN_SPELL),
+            ME.picks(names::ISLAND),
+            ME.chooses_color(Colors::GREEN),
+            PAYS,
+            Resolve,
+            ME.controls(GREEN_SPELL, 1),
+            ME.has(Zone::Exile, names::ISLAND, 1),
+            ME.has(Zone::Hand, names::PLAINS, 1),
+        ]),
+    MAIN.titled("Skirge Familiar discards two of three cards beside a Swamp")
+        .battlefield(P0, &[FAMILIAR, names::SWAMP])
+        .hand(
+            P0,
+            &[BLACK_SPELL, names::PLAINS, names::ISLAND, names::FOREST],
+        )
+        .actions(&[
+            ME.casts(BLACK_SPELL),
+            ME.picks(names::ISLAND),
+            ME.picks(names::PLAINS),
+            PAYS,
+            Resolve,
+            ME.controls(BLACK_SPELL, 1),
+            ME.has(Zone::Graveyard, names::ISLAND, 1),
+            ME.has(Zone::Graveyard, names::PLAINS, 1),
+            ME.has(Zone::Hand, names::FOREST, 1),
+        ]),
+    MAIN.titled("Bog Witch turns {B} and a card into {B}{B}{B} for a spell")
+        .battlefield(P0, &[WITCH, names::SWAMP])
+        .hand(P0, &[BLACK_SPELL, names::PLAINS, names::ISLAND])
+        .actions(&[
+            ME.activates(WITCH, 0),
+            ME.picks(names::ISLAND),
+            ME.mana(Kind::Black, 3),
+            ME.tapped(names::SWAMP, 1),
+            ME.casts(BLACK_SPELL),
+            Resolve,
+            ME.controls(BLACK_SPELL, 1),
+            ME.has(Zone::Graveyard, names::ISLAND, 1),
+        ]),
+    MAIN.titled("Priest of Yawgmoth sacrifices the artifact whose mana value pays {2}{B}")
+        .battlefield(P0, &[PRIEST, props::EQUIPMENT.card, ALTAR])
+        .hand(P0, &[BLACK_SPELL])
+        .actions(&[
+            ME.casts(BLACK_SPELL),
+            Resolve,
+            ME.controls(BLACK_SPELL, 1),
+            ME.controls(props::EQUIPMENT.card, 1),
+            ME.controls(ALTAR, 0),
+        ]),
+    MAIN.titled("Orcish Lumberjack adds each of three mana in either color")
+        .battlefield(P0, &[LUMBERJACK, names::FOREST, names::FOREST])
+        // Something for red mana to pay for, so that player 0 keeps priority.
+        .hand(P0, &[props::EQUIPMENT.card])
+        .actions(&[
+            ME.activates(LUMBERJACK, 0),
+            ME.chooses_color(Colors::RED),
+            ME.chooses_color(Colors::GREEN),
+            ME.chooses_color(Colors::RED),
+            ME.mana(Kind::Red, 2),
+            ME.mana(Kind::Green, 1),
+            ME.controls(names::FOREST, 1),
+        ]),
+];
+
+#[test]
+fn mana_abilities_that_give_a_chosen_object_pay_for_spells() {
+    let cards = Box::leak(Box::new(CardTable::overriding(&CARDS, FIXTURES)));
+    let wrong: Vec<String> = (PAYMENTS.iter())
+        .filter_map(|scenario| {
+            let failure = vellum_scenario::run(cards, scenario).err()?;
+            Some(format!("{}: {failure:?}", scenario.name))
+        })
+        .collect();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

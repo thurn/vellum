@@ -1,6 +1,6 @@
-//! What outlets could add to a payment: mana abilities whose cost sacrifices or taps a
-//! permanent their controller chooses ([`outlet_part`]), as "Sacrifice an artifact: Add
-//! {C}{C}". The solver does not plan them, since which permanent is given up is a choice with
+//! What outlets could add to a payment: mana abilities whose cost takes objects their controller
+//! chooses ([`outlet_part`]), as "Sacrifice an artifact: Add {C}{C}" and "Discard a card: Add
+//! {B}" do. The solver does not plan them, since which permanent is given up is a choice with
 //! its own consequences, but whether a cost can be paid must count them, so that a spell
 //! payable only by sacrificing to an outlet is offered.
 //!
@@ -12,7 +12,10 @@
 //! tapped for its own mana before it is sacrificed, since a tapped permanent can still be
 //! sacrificed. A permanent an outlet taps may still sacrifice itself for its own mana where
 //! that ability's cost has no {T}, as an Eldrazi Spawn's does. An outlet may be sacrificed to
-//! itself, which ends its use, and one with {T} in its cost is used once. An outlet with a choice
+//! itself, which ends its use, and one whose cost has {T} or sacrifices the outlet is used once.
+//! A card taken from a hand or graveyard is gone as a permanent sacrificed is. Of the objects that
+//! lead to the same payment only one is tried ([`Search::plain_groups`]), so a hand of cards that
+//! make no mana counts as one card taken some number of times. An outlet with a choice
 //! of costs, as "{T}, Forage" has, is one [`Outlet`] for each way to pay it.
 //!
 //! Implements: none. Counts outlet mana in the payability check of CR 605.3a.
@@ -25,31 +28,30 @@ use vellum_card::mana::SymbolCount;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Chosen, CostAction, Limit, ManaCost, ManaSet, ObjectAbility};
-use crate::continuous::ability_cost::is_raised;
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{
-    ANY_COLOR, Capability, FaceFacts, GameTable, adds_two_colors, evidence_taken, outlet_part,
+    Capability, FaceFacts, GameTable, OutletMana, evidence_taken, outlet_mana, outlet_part,
     outlet_takes,
 };
 
-use super::super::changes::{self, Product};
+use super::super::changes;
 use super::super::limits::used_up;
-use super::super::outlet::{enough, outlet_candidates};
+use super::super::max_extras;
+use super::super::outlet::{enough, kinds, outlet_candidates};
+use super::super::raised::outlet_has_price;
 use super::super::remembered::Paying;
 use super::super::sources::{
     Sources, abilities_if, allowed, can_tap, controlled, sacrifice_without_tap,
 };
-use super::super::{KINDS, max_extras};
 use super::{RichSupply, each_units_payment, pays_from_units};
-
 mod prices;
+mod products;
+use products::Products;
 mod several;
-mod two_colors;
-use several::merge_supply;
 pub(in crate::mana) use several::pays_through_outlets;
 mod untappers;
 use untappers::{Untappers, untappers};
@@ -64,10 +66,12 @@ pub(crate) struct Outlet<L: Layout> {
     pub(crate) printed: &'static Ability,
     /// Whether its cost has {T}, which taps the outlet itself.
     taps_self: bool,
+    /// Whether its cost also sacrifices the outlet itself.
+    sacrifices_self: bool,
     /// Whether it can be activated only once, or only once each turn, so that one payment
     /// activates it once at most.
     limited: bool,
-    /// Whether its cost sacrifices the permanent chosen, taps it, or exiles a card.
+    /// Whether its cost sacrifices the permanent chosen, taps it, or exiles or discards a card.
     pub(crate) action: CostAction,
     /// What its cost takes.
     pub(crate) chosen: Chosen,
@@ -79,14 +83,40 @@ pub(crate) struct Outlet<L: Layout> {
 }
 
 impl<L: Layout> Outlet<L> {
-    /// The kinds of mana the ability may add, a bit per [`crate::card::ManaColor`]: one kind,
-    /// or any color, chosen as it is activated, or each of two in any color
-    /// ([`adds_two_colors`]).
+    /// The kinds of mana the player chooses among as they activate it ([`kinds`]).
     pub(crate) fn kinds(&self) -> u8 {
-        if adds_two_colors(self.printed) {
-            return ANY_COLOR;
+        kinds(self.printed)
+    }
+
+    /// What decides how much mana the outlet adds as it takes the object in `slot`: the object's
+    /// mana value where it adds as much mana ([`OutletMana::ManaValue`]), and else nothing, 0.
+    fn value(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> u64 {
+        if matches!(
+            outlet_mana(self.printed),
+            Some(OutletMana::ManaValue { .. })
+        ) {
+            s.mana_value(t, slot)
+        } else {
+            0
         }
-        self.printed.produces().colors
+    }
+
+    /// Whether one payment activates it once at most, as its cost uses up the outlet.
+    fn uses_itself_up(&self) -> bool {
+        self.taps_self || self.sacrifices_self
+    }
+
+    /// The permanents its cost sacrifices, or could.
+    pub(crate) fn sacrificed(&self) -> Bitboard<L::Slot> {
+        let mut all = if self.sacrifices() {
+            self.fodder
+        } else {
+            Bitboard::EMPTY
+        };
+        if self.sacrifices_self {
+            all.insert(self.slot);
+        }
+        all
     }
 
     /// The evidence its cost collects, if it does: its player exiles cards until they reach it.
@@ -131,9 +161,9 @@ pub(crate) fn outlets<L: Layout>(
                 continue;
             };
             let taps_self = a.cost().does(CostAction::Tap);
-            // One that a static ability gives a mana price is activated at priority alone, where
-            // the price is paid first.
-            if is_raised(s, t, player, slot, a)
+            // One with a mana price, of its own or that a static ability gives it, is activated at
+            // priority alone, where the price is paid first.
+            if outlet_has_price(s, t, player, slot, a)
                 || (taps_self && !can_tap(s, player, slot, d))
                 || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
                 || used_up(s, t, slot, ability, a)
@@ -152,6 +182,7 @@ pub(crate) fn outlets<L: Layout>(
                     ability,
                     printed: a,
                     taps_self,
+                    sacrifices_self: a.cost().does(CostAction::Sacrifice),
                     limited: s.activation_limit(t, ability, a) != Limit::None,
                     action,
                     chosen,
@@ -175,14 +206,15 @@ fn pays_unstacked<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
-    let outlets = outlets(s, t, player, exclude | paying.spared(s, player));
+    let mut outlets = outlets(s, t, player, exclude | paying.spared(s, player));
+    outlets.retain(|o| products::may_pay(s, t, o, paying));
     if outlets.is_empty() {
         return Ok(false);
     }
     let has_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
-    let products: Vec<OutletProduct> = outlets
+    let products: Vec<Products> = outlets
         .iter()
-        .map(|o| outlet_product(s, t, o, has_changes))
+        .map(|o| Products::of(s, t, o, has_changes))
         .collect::<Result<_, _>>()?;
     let mut pool = RichSupply::NONE;
     for (k, &n) in s.player(player).mana().amounts().iter().enumerate() {
@@ -237,130 +269,6 @@ struct OwnMana {
     consumed: bool,
 }
 
-/// What one outlet adds when activated, after any live mana-changing effects on its tap.
-struct OutletProduct {
-    /// Union of kinds the outlet's own (or replacement) mana may add, for [`Search::most`].
-    most_kinds: u8,
-    /// Maximum amount of that mana (including triggered type-produced additions), for
-    /// [`Search::most`].
-    most_amount: u64,
-    /// Fixed triggered additions, for [`Search::most`].
-    fixed: [u64; KINDS],
-    /// Any-color triggered additions (`Added::AnyColor`), for [`Search::most`].
-    any_color: u64,
-    /// Each distinct supply delta activating the outlet can add to the pool.
-    outcomes: Vec<RichSupply>,
-}
-
-/// Computes what outlet `o` can add when activated, applying live mana-changing effects
-/// (see [CR 106.12]) when `o`'s cost includes {T}.
-///
-/// [CR 106.12]: https://yawgatog.com/resources/magic-rules/#R10612
-fn outlet_product<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    o: &Outlet<L>,
-    has_changes: bool,
-) -> Result<OutletProduct, Full> {
-    if adds_two_colors(o.printed) {
-        return two_colors::product(s, t, o, has_changes);
-    }
-    let base = o.printed.produces();
-    if !o.taps_self || !has_changes {
-        return Ok(OutletProduct {
-            most_kinds: base.colors,
-            most_amount: u64::from(base.amount),
-            fixed: [0; KINDS],
-            any_color: 0,
-            outcomes: Search::<L>::add_mana(base, &RichSupply::NONE),
-        });
-    }
-    let changes = changes::matching(s, t, o.slot)?;
-    let products = if changes.can_replace() {
-        changes.products(u64::from(base.amount))
-    } else {
-        vec![Product {
-            mana: None,
-            multiplier: changes.multiplier,
-        }]
-    };
-    let mut base_delta = RichSupply::NONE;
-    for (k, &n) in changes.fixed.iter().enumerate() {
-        if n > 0 {
-            base_delta.add(1 << k, i64::try_from(n).map_err(|_| Full::here())?);
-        }
-    }
-    if changes.any_color > 0 {
-        base_delta.add(
-            changes::ANY_COLOR_KINDS,
-            i64::try_from(changes.any_color).map_err(|_| Full::here())?,
-        );
-    }
-    let mut fixed = changes.fixed;
-    let mut most_kinds = 0;
-    let mut most_amount = 0u64;
-    let mut outcomes = Vec::new();
-    for product in products {
-        let (colors, amount) = match product.mana {
-            Some(mana) => (
-                mana.colors,
-                u64::from(mana.amount)
-                    .checked_mul(product.multiplier)
-                    .ok_or(Full::here())?,
-            ),
-            None => (
-                base.colors,
-                u64::from(base.amount)
-                    .checked_mul(product.multiplier)
-                    .ok_or(Full::here())?,
-            ),
-        };
-        if colors == 0 || amount == 0 {
-            continue;
-        }
-        let total = amount
-            .checked_add(changes.type_produced)
-            .ok_or(Full::here())?;
-        let total_i64 = i64::try_from(total).map_err(|_| Full::here())?;
-        most_kinds |= colors;
-        most_amount = most_amount.max(total);
-        // The kinds this product may make that a change adds one more of.
-        let mut asked = false;
-        for (k, &n) in changes.if_produced.iter().enumerate() {
-            if n > 0 && colors & (1 << k) != 0 {
-                asked = true;
-                fixed[k] = fixed[k].max(changes.fixed[k].saturating_add(n));
-            }
-        }
-        if !asked && (colors.is_power_of_two() || total == 1) {
-            let mut d = base_delta;
-            d.add(colors, total_i64);
-            if !outcomes.contains(&d) {
-                outcomes.push(d);
-            }
-        } else {
-            for k in 0..KINDS {
-                let bit = 1u8 << k;
-                if colors & bit != 0 {
-                    let mut d = base_delta;
-                    let more = i64::try_from(changes.if_produced[k]).map_err(|_| Full::here())?;
-                    d.add(bit, total_i64.checked_add(more).ok_or(Full::here())?);
-                    if !outcomes.contains(&d) {
-                        outcomes.push(d);
-                    }
-                }
-            }
-        }
-    }
-    Ok(OutletProduct {
-        most_kinds,
-        most_amount,
-        fixed,
-        any_color: changes.any_color,
-        outcomes,
-    })
-}
-
 /// The fixed inputs of one [`pays_unstacked`].
 struct Search<'a, L: Layout> {
     s: &'a State<L>,
@@ -374,7 +282,7 @@ struct Search<'a, L: Layout> {
     sources: Sources<L>,
     outlets: &'a [Outlet<L>],
     /// What each outlet in `outlets` adds when activated, parallel to `outlets`.
-    products: &'a [OutletProduct],
+    products: &'a [Products],
     /// The permanents the outlets could take that add nothing to a payment but what an outlet
     /// makes of them, grouped by the outlets that could take them ([`Search::plain_groups`]).
     plain: Vec<Bitboard<L::Slot>>,
@@ -389,6 +297,9 @@ struct Search<'a, L: Layout> {
     /// each ([`Search::used_with`]).
     used: Cell<u64>,
 }
+
+/// For each outlet, [`Outlet::value`] of an object where the outlet could take it.
+type Takers = Vec<Option<u64>>;
 
 /// A position of the search: the permanents sacrificed, those tapped, the mana that may pay a
 /// price or the cost, the mana that pays only the cost, and the limited outlets activated.
@@ -417,43 +328,52 @@ impl<L: Layout> Search<'_, L> {
     /// Altar and sacrificed for their own {C}. Each held millions of positions, gigabytes, in
     /// a search's rollout.
     fn most(&self, pool: &RichSupply) -> (RichSupply, Bitboard<L::Slot>) {
-        let best = |action, slot| {
-            (self.outlets.iter())
-                .filter(|o| !o.taps_self && o.action == action && o.fodder.contains(slot))
-                .fold((0u8, 0u8), |(best, kinds), o| {
-                    (best.max(o.printed.produces().amount), kinds | o.kinds())
+        // The outlets that tap the permanent, or those that take it away: sacrifice it, or exile or
+        // discard a card.
+        let best = |taps: bool, slot| {
+            (self.outlets.iter().zip(self.products))
+                .filter(|(o, _)| {
+                    !o.uses_itself_up()
+                        && (o.action == CostAction::Tap) == taps
+                        && o.fodder.contains(slot)
+                })
+                .fold((0i64, 0u8), |(best, kinds), (o, products)| {
+                    let product = products.at(o.value(self.s, self.t, slot));
+                    let amount = i64::try_from(product.most_amount).unwrap_or(i64::MAX);
+                    (best.max(amount), kinds | product.most_kinds)
                 })
         };
         let mut most = *pool;
         let mut counted = Bitboard::EMPTY;
         let fodder = (self.outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.fodder);
         for slot in fodder.sorted(|slot| slot) {
-            let (sacrificed, sacrificed_kinds) = best(CostAction::Sacrifice, slot);
-            let (tapped, kinds) = best(CostAction::Tap, slot);
+            let (sacrificed, sacrificed_kinds) = best(false, slot);
+            let (tapped, kinds) = best(true, slot);
             match self.own_taps(slot) {
                 // Its own mana ability sacrifices it, as an Eldrazi Spawn's does, so it adds
                 // that mana or goes to an outlet that sacrifices, never both.
                 Some(own) if own.consumed => {
                     most.add(
                         sacrificed_kinds | own.kinds,
-                        sacrificed.max(own.amount).into(),
+                        sacrificed.max(own.amount.into()),
                     );
-                    most.add(kinds, tapped.into());
+                    most.add(kinds, tapped);
                     counted.insert(slot);
                 }
                 Some(own) if tapped > 0 => {
-                    most.add(sacrificed_kinds, sacrificed.into());
-                    most.add(kinds | own.kinds, own.amount.max(tapped).into());
+                    most.add(sacrificed_kinds, sacrificed);
+                    most.add(kinds | own.kinds, tapped.max(own.amount.into()));
                     counted.insert(slot);
                 }
                 _ => {
-                    most.add(sacrificed_kinds, sacrificed.into());
-                    most.add(kinds, tapped.into());
+                    most.add(sacrificed_kinds, sacrificed);
+                    most.add(kinds, tapped);
                 }
             }
         }
-        for (o, prod) in self.outlets.iter().zip(self.products) {
-            if o.taps_self {
+        for (o, products) in self.outlets.iter().zip(self.products) {
+            let prod = products.most();
+            if o.uses_itself_up() {
                 if prod.most_amount > 0 {
                     most.add(
                         prod.most_kinds,
@@ -506,9 +426,10 @@ impl<L: Layout> Search<'_, L> {
         own
     }
 
-    /// The permanents the outlets could take that are no outlet and no source of the payer's
+    /// The objects the outlets could take that are no outlet and no source of the payer's
     /// other mana abilities, so that the rest of the payment is the same whichever of them an
-    /// outlet takes, grouped by the outlets that could take them. Within a group, which ones
+    /// outlet takes, grouped by the outlets that could take them and how much mana each adds for
+    /// them ([`Outlet::value`]). Within a group, which ones
     /// were taken does not matter, only how many, so the search takes the lowest of a group
     /// that is left ([`Search::takes`]). Without the groups, a cost that the first bound lets
     /// through and no order pays was searched over every set of creatures beside Phyrexian
@@ -523,15 +444,15 @@ impl<L: Layout> Search<'_, L> {
             all.insert(o.slot);
             all
         });
-        let mut groups: Vec<(Vec<bool>, Bitboard<L::Slot>)> = Vec::new();
+        let mut groups: Vec<(Takers, Bitboard<L::Slot>)> = Vec::new();
         let untappers = self.untappers.all;
         // Which card collects evidence matters by its mana value.
         let evidence = (self.outlets.iter())
             .filter(|o| o.evidence().is_some())
             .fold(Bitboard::EMPTY, |all, o| all | o.fodder);
         for slot in (fodder & !sources & !outlets & !untappers & !evidence).sorted(|slot| slot) {
-            let takers: Vec<bool> = (self.outlets.iter())
-                .map(|o| o.fodder.contains(slot))
+            let takers: Takers = (self.outlets.iter())
+                .map(|o| (o.fodder.contains(slot)).then(|| o.value(self.s, self.t, slot)))
                 .collect();
             match groups.iter_mut().find(|(k, _)| *k == takers) {
                 Some((_, group)) => group.insert(slot),
@@ -711,7 +632,7 @@ impl<L: Layout> Search<'_, L> {
         seen: &mut BTreeSet<Position<L>>,
     ) -> Result<bool, Full> {
         let o = &self.outlets[i];
-        // A permanent sacrificed and a card exiled from a graveyard are both gone after it.
+        // A permanent sacrificed and a card exiled or discarded are gone after it.
         let mut able = o.fodder & !gone;
         if o.action == CostAction::Tap {
             able &= !tapped;
@@ -728,22 +649,30 @@ impl<L: Layout> Search<'_, L> {
             if o.taps_self {
                 next_tapped.insert(o.slot);
             }
-            // Tapped for its own mana first, where it can be: only before it is
-            // sacrificed, never when the outlet's own {T} taps it.
-            let first = o.action == CostAction::Sacrifice
-                && !tapped.contains(x)
-                && !(o.taps_self && x == o.slot);
-            let mut starts = vec![(*pool, *restricted)];
-            if first {
-                self.own_mana(x, pool, restricted, &mut starts)?;
+            if o.sacrifices_self {
+                next_gone.insert(o.slot);
             }
-            if o.action == CostAction::Sacrifice {
-                self.own_repeated_mana(x, &mut starts)?;
+            let mut starts = vec![(*pool, *restricted)];
+            let sacrificed = [
+                (o.action == CostAction::Sacrifice).then_some(x),
+                o.sacrifices_self.then_some(o.slot),
+            ];
+            for one in sacrificed.into_iter().flatten() {
+                // Tapped for its own mana first, where it can be: only before it is
+                // sacrificed, never when the outlet's own {T} taps it.
+                if !(tapped.contains(one) || o.taps_self && one == o.slot) {
+                    let mut own = Vec::new();
+                    for (p, r) in &starts {
+                        self.own_mana(one, p, r, &mut own)?;
+                    }
+                    starts.append(&mut own);
+                }
+                self.own_repeated_mana(one, &mut starts)?;
             }
             for (p, r) in starts {
                 let mut found = false;
-                for delta in &self.products[i].outcomes {
-                    let p = merge_supply(&p, delta);
+                for delta in &self.products[i].at(o.value(self.s, self.t, x)).outcomes {
+                    let (p, r) = self.adding(i, &p, &r, delta);
                     if self.dfs(next_gone, next_tapped, &p, &r, seen)? {
                         found = true;
                         break;

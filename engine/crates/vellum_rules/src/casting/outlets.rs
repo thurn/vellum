@@ -1,5 +1,5 @@
-//! Outlets activated in the middle of a payment: mana abilities whose cost sacrifices or taps a
-//! permanent their controller chooses, as "Sacrifice an artifact: Add {C}{C}" (see
+//! Outlets activated in the middle of a payment: mana abilities whose cost takes objects their
+//! controller chooses, as "Sacrifice an artifact: Add {C}{C}" and "Discard a card: Add {B}" do (see
 //! [CR 605.3a]): "A player may activate an activated mana ability whenever they have priority,
 //! whenever they are casting a spell or activating an ability that requires a mana payment, or
 //! whenever a rule or effect asks for a mana payment".
@@ -11,8 +11,9 @@
 //! option is offered only if the rest of the cost is still payable after it, so every sequence
 //! of answers ends with the cost paid. Choosing an outlet asks which permanent it takes, one
 //! for each set of interchangeable permanents, and then which color it adds where it adds any
-//! color; a question with one answer is not asked. An outlet that adds two mana in any
-//! combination of colors asks for each color.
+//! color; a question with one answer is not asked. An outlet that adds mana in any
+//! combination of colors asks for each color. An outlet with a mana cost of its own is activated at
+//! priority alone.
 //!
 //! Implements: none. Offers and carries out outlet activations during a payment (CR 605.3a).
 //!
@@ -30,7 +31,7 @@ use crate::mana::{self, Made, Outlet, Paying, Plans};
 use crate::profile::Payment;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
-use crate::state::{CastStep, Casting, OutletPaid, OutletPayment, Pending, State};
+use crate::state::{CastStep, Casting, FirstColors, OutletPaid, OutletPayment, Pending, State};
 use crate::table::{Capability, GameTable, is_outlet_mana};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::layout::PaymentCost;
@@ -114,11 +115,11 @@ pub(super) fn most_activations<L: Layout>(cost: PaymentCost<L>) -> u64 {
 /// What no step of the payment for the entry on top of the stack may tap or sacrifice: the
 /// source its cost taps or sacrifices ([`spent_by_entry`]), which the cost pays with itself.
 ///
-/// Nor may an outlet exile the cards that [`Paying::spared`] names.
+/// Nor may an outlet take the cards that [`Paying::spared`] names.
 fn paid_with_itself<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
     let entry = top(s);
     let spent = spent_by_entry(s, t, entry);
-    if t.can(Capability::GraveyardOutlet) {
+    if t.can(Capability::CardOutlet) {
         spent | Paying::entry(s, t, entry).spared(s, entry.controller())
     } else {
         spent
@@ -220,11 +221,10 @@ pub(super) fn activation<L: Layout>(ways: &[Outlet<L>]) -> Opt<L> {
     }
 }
 
-/// The permanents the outlets in `outlets` that sacrifice could take.
+/// The permanents the outlets in `outlets` could sacrifice, those that sacrifice themselves among
+/// them.
 pub(super) fn sacrificed<L: Layout>(outlets: &[Outlet<L>]) -> Bitboard<L::Slot> {
-    (outlets.iter())
-        .filter(|o| o.sacrifices())
-        .fold(Bitboard::EMPTY, |all, o| all | o.fodder)
+    (outlets.iter()).fold(Bitboard::EMPTY, |all, o| all | o.sacrificed())
 }
 
 /// `s` after `act`, with the layers brought up to date and nothing recorded.
@@ -250,22 +250,6 @@ fn kinds<L: Layout>(o: &Outlet<L>) -> impl Iterator<Item = ManaColor> {
         .map(|k| ManaColor::ALL[k])
 }
 
-/// The mana outlet `o` may add with `color` chosen after `first`: once for each second color
-/// that could follow, where one is still to choose.
-fn makes<L: Layout>(
-    o: &Outlet<L>,
-    first: Option<ManaColor>,
-    color: ManaColor,
-) -> impl Iterator<Item = Made> {
-    let whole = Made::chosen(o.printed, first, color);
-    let kinds = if whole.is_none() { o.kinds() } else { 0 };
-    let pairs = (0..6).filter(move |&k| kinds & (1 << k) != 0);
-    whole.into_iter().chain(pairs.map(move |k| Made {
-        color,
-        second: Some(ManaColor::ALL[k]),
-    }))
-}
-
 /// The colors, a bit per [`ManaColor`], that outlet `o` taking the objects in `paid` may add
 /// after `first`, with `cost` still payable after.
 fn colors<L: Layout>(
@@ -273,13 +257,13 @@ fn colors<L: Layout>(
     t: &GameTable,
     o: &Outlet<L>,
     paid: Bitboard<L::Slot>,
-    first: Option<ManaColor>,
+    first: FirstColors,
     cost: PaymentCost<L>,
     keeps: Keeps<'_, L>,
 ) -> Result<u8, Full> {
     let mut out = 0;
     for color in kinds(o) {
-        for made in makes(o, first, color) {
+        for made in Made::completions(o.printed, first, color) {
             if outcome_keeping(s, t, o, paid, made, cost, keeps)?.is_some() {
                 out |= 1 << color.index();
                 break;
@@ -303,7 +287,7 @@ fn outcome_keeping<L: Layout>(
     cost: PaymentCost<L>,
     keeps: Keeps<'_, L>,
 ) -> Result<Option<PayableOutlet>, Full> {
-    for product in mana::outlet_products(s, t, o.slot, o.printed)? {
+    for product in mana::outlet_products(s, t, o.slot, o.printed, paid)? {
         let after = simulate(s, t, |after, sink| {
             mana::activate_outlet(after, t, sink, o.slot, o.ability, paid, made, product)
         })?;
@@ -487,7 +471,7 @@ fn choose_color<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
     paid: Bitboard<L::Slot>,
-    mut first: Option<ManaColor>,
+    mut first: FirstColors,
     payment: OutletPayment<L>,
     greedy: bool,
 ) -> Result<(), Full> {
@@ -513,7 +497,7 @@ fn choose_color<L: Layout>(
         if let Some(made) = Made::chosen(o.printed, first, color) {
             return activate(s, t, sink, c, o, paid, made, payment);
         }
-        first = Some(color);
+        first = first.with(color);
     }
 }
 
@@ -630,7 +614,18 @@ pub(super) fn perform_outlet<L: Layout>(
     let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
     let Some(o) = paid_whole(&ways, paid, ended) else {
         if evidence::collecting(&ways).is_some() && option == Some(Opt::Done) {
-            return choose_color(s, t, sink, c, slot, ability, paid, None, payment, false);
+            return choose_color(
+                s,
+                t,
+                sink,
+                c,
+                slot,
+                ability,
+                paid,
+                FirstColors::NONE,
+                payment,
+                false,
+            );
         }
         let next = object
             .or(option.and_then(|o| o.object_named(s)))
@@ -639,7 +634,7 @@ pub(super) fn perform_outlet<L: Layout>(
     };
     let color = color_of(option);
     let Some(made) = Made::chosen(o.printed, first, color) else {
-        let first = Some(color);
+        let first = first.with(color);
         return choose_color(s, t, sink, c, slot, ability, paid, first, payment, false);
     };
     activate(s, t, sink, c, o, paid, made, payment)

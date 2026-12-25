@@ -389,8 +389,9 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     {
         return true;
     }
-    // A card in the hand may make mana, so that mana comes before the hand is discarded.
-    if t.can(Capability::HandMana)
+    // A card in the hand may make mana, or a mana ability may take it, so that mana comes before the
+    // hand is discarded.
+    if t.can_either(Capability::HandMana, Capability::CardOutlet)
         && top(s)
             .ability_in(t)
             .is_some_and(|ability| ability.cost().discards_hand())
