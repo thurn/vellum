@@ -4155,5 +4155,17 @@
       "your"
     ],
     "extra": []
+  },
+  "The Phasing of Zhalfir": {
+    "reason": "wording",
+    "note": "The renderer puts the phase-in ban's duration before \"it can't phase in\" and words the tokens per player and the permanents they controlled that were destroyed: each controller gets one Phyrexian per creature of theirs destroyed, the same instructions.",
+    "missing": [
+      "controller",
+      "destroyed"
+    ],
+    "extra": [
+      "controlled",
+      "player"
+    ]
   }
 }
