@@ -46,10 +46,6 @@ from . import (
 
 Json = card_store.Json
 TIERS: tuple[str, ...] = ("store", "drafted", "composed", "vocabulary", "mechanism")
-# The multi-face shapes documented by vellum_card::definition::card, plus normal cards.
-LAYOUTS: frozenset[str] = frozenset(
-    ("normal", "transform", "modal_dfc", "split", "adventure")
-)
 # The vocabulary names these keyword abilities by the builders that express them.
 KEYWORD_BUILDERS = {
     "enchant": "Ability::spell",
@@ -300,7 +296,7 @@ def blockers(record: Json, escalation: Json, missing: set[str]) -> list[str]:
         rule = escalation.get("rule")
         reasons.append(f"{mechanic} ({rule})" if rule else str(mechanic))
     layout = str(record.get("layout"))
-    if layout not in LAYOUTS:
+    if layout not in draft.DRAFTED_LAYOUTS:
         reasons.append(f"Layout {layout}")
     for keyword in cast(list[str], record.get("keywords", [])):
         if keyword_key(keyword) in missing:
