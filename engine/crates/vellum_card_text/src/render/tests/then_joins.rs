@@ -6,8 +6,9 @@ use crate::Wording;
 use crate::effect::Recipients;
 use crate::prelude::creature_you_control;
 use crate::prelude::{
-    Ability, Amount, Effect, TargetSpec, add_counters, counter, deal_damage_to_any_target, discard_at_random,
-    draw, gain_life, lose_life, may, mill, return_to_hand, scry, sequence, target, this, you,
+    Ability, Amount, Effect, TargetSpec, add_counters, counter, deal_damage_to_any_target,
+    discard_at_random, draw, gain_life, lose_life, may, mill, return_to_hand, scry, sequence,
+    target, this, you,
 };
 use crate::render::{render_ability, render_worded};
 use crate::trigger::{Subject, Trigger};
