@@ -3,8 +3,9 @@
 - "Mutate {cost}" is `CastingOption::mutate`, which names the face's spell ability that
   targets a non-Human creature and merges with it. Phase writes only the cost, so the
   ability is added here (CR 702.140a).
-- "Prototype {cost} — P/T" is `CastingOption::Prototype`, and the card is the face with its
-  prototyped form (`Face::prototyped`).
+- "Prototype {cost} — P/T" is a casting option that the card store already gives the
+  face, so the line is only checked, and the card is the face with its prototyped form
+  (`Face::prototyped`).
 - A meld card, and the melded face it turns into, is `card_with_shape` with the store's
   printed shape. Phase writes "if you both own and control ~ and a creature named [partner]"
   as two conditions about permanents, and `meld_shape` joins them into the one `MeldPair`
@@ -94,12 +95,11 @@ def prototype(value: object, build: Build) -> None:
     if match is None:
         raise reject("Prototype", "template")
     node = Node(value, "keyword:Prototype")
-    cost = checked_cost("Prototype", node.take("cost"), match[1])
+    checked_cost("Prototype", node.take("cost"), match[1])
     power, toughness = node.take("power"), node.take("toughness")
     node.finish()
     if (power, toughness) != (int(match[2]), int(match[3])):
         raise reject("Prototype", "stats")
-    build.casting.append(f"CastingOption::prototype({cost}, {power}, {toughness})")
 
 
 def card_of(layout: str, face: str, name: str, build: Build) -> tuple[str, str] | None:
@@ -108,12 +108,25 @@ def card_of(layout: str, face: str, name: str, build: Build) -> tuple[str, str] 
     if layout == "meld":
         shaped = f"card_with_shape(\n    Card::{name},\n    PrintedShape::{name},\n"
         return "", f"{shaped}    &[{face}],\n)"
-    if any(o.startswith("CastingOption::prototype(") for o in build.casting):
-        return (
-            f"const FACE: Face = {face};\n",
-            f"card(Card::{name}, &[FACE, FACE.prototyped()])",
-        )
+    if layout == "prototype":
+        return prototype_card(face, name)
     return None
+
+
+def prototype_card(face: str, name: str) -> tuple[str, str]:
+    """The card of a prototype face. The face is a `const`, in which a list of abilities
+    written inside a method's argument does not live long enough, so the list is a
+    `static`."""
+    above = ""
+    head, opened, rest = face.partition(".abilities(&[\n")
+    listed, closed, tail = rest.partition("\n])")
+    if opened and closed:
+        above = f"static ABILITIES: &[Ability] = &[\n{listed}\n];\n"
+        face = f"{head}.abilities(ABILITIES){tail}"
+    return (
+        f"{above}const FACE: Face = {face};\n",
+        f"card(Card::{name}, &[FACE, FACE.prototyped()])",
+    )
 
 
 def mutates(node: Node, build: Build) -> list[Ability]:
