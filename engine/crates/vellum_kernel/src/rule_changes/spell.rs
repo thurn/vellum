@@ -271,6 +271,11 @@ pub(super) fn of_a_spells_characteristics(filter: Filter) -> bool {
     of_spell_characteristics(filter, ManaValues::AtMost)
 }
 
+/// [`of_a_spells_characteristics`] for a filter that reads no mana value, which X may change.
+pub(super) fn of_a_spell_whatever_x(filter: Filter) -> bool {
+    of_spell_characteristics(filter, ManaValues::None)
+}
+
 /// [`of_a_spells_characteristics`] for the spells a player may cast from the top of their
 /// library, whose mana value may be compared in any way ("with mana value 4 or greater"), and
 /// whose power, one part of a conjunction, with a number ("creature spells with power 2 or

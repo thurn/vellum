@@ -451,23 +451,21 @@ pub enum Memo<L: Layout = Small> {
     /// beside the [`Memo::ExiledWith`] that names the permanent.
     CraftMaterial,
     /// How much damage this permanent was dealt this turn, never 0
-    /// ([`vellum_card::Amount::DamageTakenThisTurn`]). Written only in a game with a card that
-    /// asks ([`crate::Capability::ReadsDamageTaken`]), and ended as the next turn begins.
+    /// ([`vellum_card::Amount::DamageTakenThisTurn`]): only with
+    /// [`crate::Capability::ReadsDamageTaken`], and ended as the next turn begins.
     DamageTaken(L::Count),
     /// How many of the Phyrexian symbols of this spell's cost its player paid 2 life each for as
     /// they cast it (see [CR 107.4f]), which compleated reads as the permanent enters
-    /// ([`vellum_card::Rewrite::Compleated`]). Never 0. Written only in a game with such a card
-    /// ([`crate::Capability::Compleated`]). A copy of the spell has none, since nobody cast it
-    /// (see [CR 707.10]).
+    /// ([`vellum_card::Rewrite::Compleated`]). Never 0, and only with
+    /// [`crate::Capability::Compleated`]. A copy of the spell was not cast (see [CR 707.10]).
     ///
     /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     PhyrexianLife(u8),
     /// This creature was blocking the attacking creature the link names as that creature left
     /// the battlefield ([`vellum_card::Filter::InCombatWith`]; see [CR 608.2h]): "if it's no
-    /// longer in that zone ... the effect uses the object's last known information." Written
-    /// only in a game with a card that asks ([`crate::Capability::ReadsBlocks`]), and removed at
-    /// cleanup.
+    /// longer in that zone ... the effect uses the object's last known information." Only with
+    /// [`crate::Capability::ReadsBlocks`], and removed at cleanup.
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     WasBlocking(Link<L>),
@@ -477,12 +475,10 @@ pub enum Memo<L: Layout = Small> {
     /// An object of the kind the question with this number asks about
     /// ([`crate::trackers::Tallies::met`]) damaged this permanent this turn, or was in a
     /// declared block with it: an answer for each of these players as the question's "you",
-    /// never nobody. Written only in a game with a card that asks ([`State::note_met`]), and
-    /// ended as the next turn begins.
+    /// never nobody ([`State::note_met`]). It ends as the next turn begins.
     Met(PlayerSet, u8),
     /// The creature type with this number was noted for this permanent
-    /// ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]), one memo for each. Every player
-    /// knows it. It is no copiable value, so a copy starts with none.
+    /// ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]), one memo for each. A copy has none.
     NotedType(u8),
     /// The creature was declared as an attacker attacking a battle this turn
     /// ([`State::note_attacked_battle`]). The layers read it. Written only in a game with
@@ -493,6 +489,8 @@ pub enum Memo<L: Layout = Small> {
     /// How much, never 0, a [`vellum_card::Amount::AsCast`] of this spell's face was, by its bit
     /// ([`crate::GameTable::asked_as_cast`]). Kept as [`Memo::HeldAsCast`] is.
     AmountAsCast(u8, L::Count),
+    /// An ability this player controlled exiled the card: only with [`crate::Capability::ReadsExilers`].
+    ExiledBy(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -552,6 +550,7 @@ impl<L: Layout> Memo<L> {
             Memo::ControlledBy(_)
             | Memo::Protector(_)
             | Memo::GiftTo(_)
+            | Memo::ExiledBy(_)
             | Memo::SpellTakenFrom(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
             | Memo::CrewedBy(_)
@@ -645,6 +644,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
+            | Memo::ExiledBy(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledUntil(_)
             | Memo::ExiledFromPileOf(_)
@@ -758,6 +758,7 @@ impl<L: Layout> Memo<L> {
             | Memo::HeldAsCast(_)
             | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
+            | Memo::ExiledBy(_)
             | Memo::PhyrexianLife(_) => false,
         }
     }
@@ -831,6 +832,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AmountAsCast(..)
             | Memo::CrewedByKinds(_)
             | Memo::SpellTakenFrom(_)
+            | Memo::ExiledBy(_)
             | Memo::PhyrexianLife(_) => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)

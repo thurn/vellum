@@ -33,6 +33,7 @@ pub mod cases_and_combats;
 mod cast_from_anywhere;
 pub mod cast_memory;
 pub mod casting;
+mod casting_permits;
 pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
@@ -372,6 +373,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     first_of_turn::BY_CARD,
     first_time::BY_CARD,
     forage::BY_CARD,
+    casting_permits::BY_CARD,
     graveyard_mana::BY_CARD,
     gift_targets::BY_CARD,
     cant_be_attacked::BY_CARD,

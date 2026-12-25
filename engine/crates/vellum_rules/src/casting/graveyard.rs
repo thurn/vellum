@@ -12,8 +12,10 @@
 //! ([`vellum_card::Governed::CastFromGraveyard`]), for life beside their other costs or for nothing more. A
 //! spell cast under one keeps [`CostChange::FromGraveyard`] while it is on the stack, which says
 //! the life it costs and the counter its permanent enters with. One that asks for a cost paid with
-//! objects makes a way of casting of its own ([`vellum_card::GraveyardGrant`]), so the parts are paid as those
-//! of any other casting option are.
+//! objects makes a way of casting of its own ([`vellum_card::AddedGrant`]), so the parts are paid as those
+//! of any other casting option are. So does a permanent's permission for each turn that asks for such
+//! a cost ([`vellum_card::Ability::cast_from_graveyard_each_turn_paying`]), which the cast uses as it
+//! begins ([`begin_added`]).
 //!
 //! "You may cast a creature spell from your graveyard this turn." is such a rule change for one
 //! spell ([`vellum_card::Governed::CastOnceFromGraveyard`]). Each effect that says it is an entry of the Effects
@@ -26,7 +28,8 @@
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
 use vellum_card::{
-    Castings, CostPart, CounterKind, Face, FaceIx, GraveyardCasts, Modification, Words,
+    AddedBy, AddedGrant, Castings, CostPart, CounterKind, Face, FaceIx, GraveyardCasts,
+    Modification, Words,
 };
 use vellum_kernel::effects::{LayerChange, Resolved};
 use vellum_kernel::reference::Spell;
@@ -108,7 +111,7 @@ pub(super) fn rule<L: Layout>(
         .iter()
         .filter(|&id| {
             (own_graveyard || terms(t, id).any_graveyard)
-                && t.rule(id).what.graveyard_grant().is_none()
+                && t.rule(id).what.added_grant().is_none()
                 && accepts(t, id, face, x)
         })
         .map(|id| (id, life_of(t, id)))
@@ -118,17 +121,82 @@ pub(super) fn rule<L: Layout>(
         })
 }
 
-/// Whether a rule change in force lets `player` cast spells from their graveyard for a cost paid
-/// with objects, as "by foraging in addition to paying their other costs" does
-/// ([`vellum_card::GraveyardGrant`]). A game's cards name one such cost and one kind of spell, so
-/// the game's grant says which spells.
+/// The permanent whose unused permission for one spell each turn at a cost gives `player` the way to
+/// cast that `grant` describes ([`vellum_card::Ability::cast_from_graveyard_each_turn_paying`]): the
+/// first such permanent in battlefield order. None outside `player`'s own turn.
 #[cold]
 #[inline(never)]
-pub(super) fn paid_with_objects<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    t.keyed_grants().graveyard().is_some()
-        && rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard)
-            .iter()
-            .any(|id| t.rule(id).what.graveyard_grant().is_some())
+pub(super) fn paying_permitter<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    t: &GameTable,
+    grant: AddedGrant,
+) -> Option<L::Slot> {
+    if s.turn().active() != player {
+        return None;
+    }
+    s.battlefield().iter().copied().find(|&slot| {
+        s.controller(slot) == player
+            && !s.cast_from_graveyard_this_turn(slot)
+            && (s.abilities(t, slot)).any(|(_, ability)| {
+                (ability.graveyard_cast_paying()).is_some_and(|terms| terms.grant() == grant)
+            })
+    })
+}
+
+/// Whether `player` may cast a card from their graveyard as `face` for a cost paid with objects beside
+/// its other costs, as "by foraging in addition to paying their other costs" does
+/// ([`AddedGrant`]). Nothing in such a permission's filter turns on X.
+#[cold]
+#[inline(never)]
+fn paid_with_objects<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> bool {
+    (t.keyed_grants().added()).any(|(_, grant, _)| {
+        rule_change::accepts(grant.spells, face, 0)
+            && match grant.by {
+                AddedBy::GraveyardRule => {
+                    (rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard).iter())
+                        .any(|id| t.rule(id).what.added_grant() == Some(grant))
+                }
+                AddedBy::EachTurn => paying_permitter(s, player, t, grant).is_some(),
+                AddedBy::LibraryTop => false,
+            }
+    })
+}
+
+/// Begins what the permission says of `spell`, just put on the stack from `player`'s graveyard for the
+/// cost numbered `way` among the game's ([`vellum_card::KeyedGrants::added`]): a permission for one
+/// spell each turn is used from here on, since paying the cost may take the permanent that gave it
+/// off the battlefield, and the spell is exiled where it would go to the graveyard if the permission
+/// says so (see CR 614.1a).
+#[cold]
+#[inline(never)]
+pub(super) fn begin_added<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: Spell<L>,
+    card: L::Card,
+    way: u8,
+) -> Result<(), Full> {
+    let Some((grant, _)) = t.keyed_grants().added_at(way) else {
+        return Ok(());
+    };
+    if grant.by == AddedBy::EachTurn
+        && let Some(permitter) = paying_permitter(s, player, t, grant)
+    {
+        #[cfg(debug_assertions)]
+        if let Some((_, ability)) = (s.abilities(t, permitter))
+            .find(|(_, ability)| ability.graveyard_cast_paying().is_some())
+        {
+            crate::coverage::hit(ability);
+        }
+        s.remember(permitter, Memo::CastFromGraveyard(None))?;
+    }
+    if grant.exiled_instead {
+        let goes = Continuous::Move(spell.into(), MoveReplacement::ExileInsteadOfGraveyard);
+        s.start_effect(card, goes, Duration::Indefinite)?;
+    }
+    Ok(())
 }
 
 /// The terms of the rule change `id`, which lets a player cast spells from their graveyard.
@@ -179,9 +247,7 @@ pub(super) fn allows<L: Layout>(
     }
     by_permanent(s, t, player, face, x)
         || rule(s, t, player, face, x, true).is_some()
-        || (t.keyed_grants().graveyard())
-            .is_some_and(|grant| rule_change::accepts(grant.spells, face, x.into()))
-            && paid_with_objects(s, t, player)
+        || paid_with_objects(s, t, player, face)
 }
 
 /// The rule change that casting `face` of the card in `slot` from its graveyard relies on, if one
@@ -552,8 +618,9 @@ pub(super) fn sources<L: Layout>(
         && s.battlefield().iter().any(|&slot| {
             s.controller(slot) == player
                 && !s.cast_from_graveyard_this_turn(slot)
-                && s.abilities(t, slot)
-                    .any(|(_, ability)| ability.graveyard_cast().is_some())
+                && s.abilities(t, slot).any(|(_, ability)| {
+                    ability.graveyard_cast().is_some() || ability.graveyard_cast_paying().is_some()
+                })
         });
     if any_unused || each_type::any_open(s, t, player) || !rules.is_empty() {
         s.zone(crate::state::ZoneKey::Of(player, Zone::Graveyard))

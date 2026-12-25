@@ -127,6 +127,34 @@ pub(super) fn casts<L: Layout>(
     ]
     .into_iter()
     .filter_map(|(allowed, face, costs)| allowed.then_some((face, costs)))
+    .chain(face_down_for_more(s, t, slot, def, ways, down))
+}
+
+/// The casts face down of the card in `slot`, on top of a library, for a cost beside the {3} of
+/// morph that a permission asks for ([`super::ways::added`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face-down face the card would be cast as"
+)]
+fn face_down_for_more<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    def: &CardDef,
+    ways: Ways,
+    down: Option<FaceIx>,
+) -> impl Iterator<Item = (FaceIx, Castings)> {
+    let mut found = [None; vellum_card::AddedGrant::MOST_WAYS as usize];
+    if t.can(Capability::Morph)
+        && s.object(slot).zone() == Zone::Library
+        && let Some(down) = down
+    {
+        let casts = ways.added.face_down(def.face(down), t.keyed_grants());
+        for (place, costs) in found.iter_mut().zip(casts) {
+            *place = Some((down, costs));
+        }
+    }
+    found.into_iter().flatten()
 }
 
 /// Appends the casts transformed of each of `cards` that an effect offers during a resolution

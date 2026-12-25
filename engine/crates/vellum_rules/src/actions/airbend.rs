@@ -54,7 +54,7 @@ pub(crate) fn instruction<L: Layout>(
     // No spell is exiled by a replacement here, since each already goes to exile.
     let objects = stack::unstack(game, objects, Zone::Exile)?;
     zones::move_all_by(game, taker, objects, Zone::Exile, Reason::Airbent)?;
-    let airbent = run.now_in(found, Zone::Exile);
+    let airbent = run.now_exiled(found)?;
     let (duration, terms) = (Duration::Indefinite, CastTerms::AIRBENT);
     start::permit_cards(run, None, airbent.objects, duration, terms, false)?;
     let game = run.game();

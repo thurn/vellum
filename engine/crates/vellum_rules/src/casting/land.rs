@@ -58,6 +58,12 @@ pub(crate) fn play_land<L: Layout>(
     {
         crate::coverage::hit(ability);
     }
+    if t.can(Capability::ReadsExilers)
+        && s.object(slot).zone() == Zone::Exile
+        && !permitted_lands(s, t, player).contains(slot)
+    {
+        super::exiled::use_once_each_turn(s, t, player, slot, None)?;
+    }
     s.count_land_played(player);
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
         super::note_played(s, t, player, slot, s.object(slot).zone());

@@ -51,7 +51,24 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::CollectEvidenceInstead { .. }),
         Capability::KeyedCostRule,
     );
+    if let Governed::CastFromLibraryTopWithParts { parts, .. } = rule.what {
+        found |= beside(parts);
+    }
     found
+}
+
+/// What paying `parts` beside a spell's other costs needs, as a permission to cast the spell asks
+/// ([`vellum_card::AddedGrant`]).
+pub(super) fn beside(parts: &[CostPart]) -> Capabilities {
+    Capabilities::when(
+        parts.iter().any(CostPart::requires_permanent),
+        Capability::UsesPermanentToCast,
+    ) | Capabilities::when(
+        parts.iter().any(super::facts::is_counter_payment),
+        Capability::PlayerCounters,
+    ) | parts.iter().fold(Capabilities::NONE, |found, part| {
+        found | super::facts::facts_read_by_cost_filters(part)
+    })
 }
 
 /// What a rule change that lets spells be cast for some mana rather than their mana cost needs: the

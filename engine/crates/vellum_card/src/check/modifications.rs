@@ -240,8 +240,11 @@ impl Scope<'_> {
     /// permanent with the ability, and a resolved effect has no permanent.
     const fn limits_nothing(self, what: Governed) -> bool {
         matches!(what, Governed::UntapAtMost { limit: 0, .. })
-            || (matches!(what, Governed::CastFromLibraryTopOnceEachTurn { .. })
-                && !matches!(self.ability.kind(), crate::AbilityKind::Static))
+            || (matches!(
+                what,
+                Governed::CastFromLibraryTopOnceEachTurn { .. }
+                    | Governed::PlayFromExileOnceEachTurn { .. }
+            ) && !matches!(self.ability.kind(), crate::AbilityKind::Static))
     }
 
     /// Whether a cost of life for what a spell targets ([`SpellCost::Life`]) is some life, said by

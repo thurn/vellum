@@ -85,6 +85,17 @@ impl Spends {
         }
     }
 
+    /// What a permanent that lets the card in `slot` be cast from exile says
+    /// ([`exiled::permission`]).
+    #[inline]
+    fn from_exile<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot) -> Spends {
+        match exiled::permission(s, t, player, slot) {
+            Some(permission) if permission.any_mana => Spends::AnyType,
+            Some(permission) if permission.any_color => Spends::AnyColor,
+            Some(_) | None => Spends::AsPrinted,
+        }
+    }
+
     /// What the card in `slot`, about to be cast as `face`, begins as a spell with: as the
     /// permanent that lets it be cast from exile says, where it is cast under such a `standing`
     /// permission, or as a rule change says of such spells.
@@ -98,15 +109,20 @@ impl Spends {
         face: FaceIx,
         standing: bool,
     ) -> Spends {
-        if standing && exiled::permission(s, t, player, slot).is_some_and(|p| p.any_mana) {
-            return Spends::AnyType;
+        let exiled = if standing {
+            Spends::from_exile(s, t, player, slot)
+        } else {
+            Spends::AsPrinted
+        };
+        if exiled == Spends::AnyType {
+            return exiled;
         }
         if t.rules_of(RuleKind::SpendAnyTypeToCast).is_empty()
             && t.rules_of(RuleKind::SpendAsAnyColorToCast).is_empty()
         {
-            return Spends::AsPrinted;
+            return exiled;
         }
-        Spends::by_rule(s, t, player, s.copiable(slot).turned(t, face).face(t))
+        Spends::by_rule(s, t, player, s.copiable(slot).turned(t, face).face(t)).max(exiled)
     }
 
     /// Notes this on `spell`, just put on the stack. It was read of the card, which the spell no
@@ -276,10 +292,11 @@ fn to_cast<L: Layout>(
     slot: L::Slot,
     face: &Face,
 ) -> Spends {
-    if exiled::permission(s, t, player, slot).is_some_and(|p| p.any_mana) {
-        Spends::AnyType
+    let exiled = Spends::from_exile(s, t, player, slot);
+    if exiled == Spends::AnyType {
+        exiled
     } else {
-        Spends::by_rule(s, t, player, face)
+        Spends::by_rule(s, t, player, face).max(exiled)
     }
 }
 

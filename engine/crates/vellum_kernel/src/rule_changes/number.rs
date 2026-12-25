@@ -263,6 +263,7 @@ fn number_for(
             if matches!(
                 rule.what,
                 Governed::Attack(Objects::Target(_) | Objects::Those)
+                    | Governed::AttackOrBlock(Objects::Target(_))
             ) {
                 Ok(Replaces::NONE)
             } else {

@@ -2,7 +2,8 @@
 //! ([`Duration::WhileSource`]) or to one object's controller or attachment, and those that follow
 //! a permanent other than the source: the counters on what an effect is on
 //! ([`Duration::WhileAffectedHas`]), whether it stays tapped ([`Duration::WhileAffectedTapped`])
-//! and the Aura or Equipment attached to it ([`Duration::WhileAttachedToIt`]).
+//! and the Aura or Equipment attached to it ([`Duration::WhileAttachedToIt`]). One follows the
+//! ability's own card in exile ([`Duration::UntilThisCardCastFromExile`]).
 
 use crate::ability::AbilityKind;
 use crate::continuous::{Duration, Modification};
@@ -119,7 +120,8 @@ impl Scope<'_> {
     /// counters. [`Duration::WhileAffectedTapped`] is only for a change of a rule about
     /// permanents ([`Effect::ChangeRule`]). [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
     /// effect, each kept by one attachment: the source, or what became attached.
-    /// [`Duration::EndOfTheirNextTurn`] is only for a permission to one player.
+    /// [`Duration::UntilThisCardCastFromExile`] is only for an [`Effect::Modify`] that changes no
+    /// controller. [`Duration::EndOfTheirNextTurn`] is only for a permission to one player.
     #[allow(
         clippy::wildcard_enum_match_arm,
         reason = "no other instruction permits a player to cast"
@@ -132,6 +134,10 @@ impl Scope<'_> {
             Some(Duration::WhileAffectedTapped) if !matches!(effect, Effect::ChangeRule { rule, .. } if rule.what.about().is_some()) => {
                 Err(Malformed::WhileAffectedTapped)
             }
+            Some(Duration::UntilThisCardCastFromExile) => match effect {
+                Effect::Modify { modifications, .. } if !changes_control(modifications) => Ok(()),
+                _ => Err(Malformed::UntilCastFromExile),
+            },
             Some(Duration::EndOfTheirNextTurn) => match effect {
                 Effect::PermitCast {
                     player:
@@ -167,6 +173,22 @@ impl Scope<'_> {
             _ => Ok(()),
         }
     }
+}
+
+/// Whether one of `modifications` gives a player control, or multiplies each permanent's own power,
+/// which start an effect of each permanent's own.
+const fn changes_control(modifications: &[Modification]) -> bool {
+    let mut i = 0;
+    while i < modifications.len() {
+        if matches!(
+            modifications[i],
+            Modification::Control | Modification::ControlBy(_) | Modification::MultiplyPt { .. }
+        ) {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
 
 /// Whether each of `modifications` gives a player control.

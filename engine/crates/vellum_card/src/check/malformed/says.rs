@@ -321,6 +321,9 @@ impl Malformed {
             Malformed::WhileAffectedTapped => {
                 "`Duration::WhileAffectedTapped` (\"for as long as it remains tapped\", of what the effect is on) works only with an `Effect::ChangeRule` about permanents"
             }
+            Malformed::UntilCastFromExile => {
+                "`Duration::UntilThisCardCastFromExile` (\"until this card is cast from exile\") works only with an `Effect::Modify` that changes no controller and multiplies no power"
+            }
             Malformed::WhileAttachedToIt => {
                 "`Duration::WhileAttachedToIt` (\"for as long as that Aura is attached to it\") works only with `Effect::BecomeCopy` and an `Effect::Modify` that only changes control, and names `Objects::This` or `Objects::Carried`"
             }

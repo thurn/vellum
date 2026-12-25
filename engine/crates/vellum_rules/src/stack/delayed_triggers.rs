@@ -273,6 +273,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::WhileAttached
             | vellum_card::Duration::EndOfCombat
             | vellum_card::Duration::UntilAnotherExiledWithThis
+            | vellum_card::Duration::UntilThisCardCastFromExile
             | vellum_card::Duration::UntilNextEndStep
             | vellum_card::Duration::EndOfTheirNextTurn
             | vellum_card::Duration::WhileAffectedHas(_)

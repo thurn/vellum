@@ -413,6 +413,14 @@ impl GameTable {
                         unchecked,
                     })?;
             }
+            for ability in (def.faces.iter()).flat_map(|f| f.abilities.iter().chain(f.grants)) {
+                (rule_changes.add_each_turn_cast(ability)).map_err(|unchecked| {
+                    TableError::Rule {
+                        card: def.name,
+                        unchecked,
+                    }
+                })?;
+            }
             if !crate::filter::reads_players_of(def) {
                 return Err(TableError::Players { card: def.name });
             }

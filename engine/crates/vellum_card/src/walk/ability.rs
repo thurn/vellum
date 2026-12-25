@@ -93,6 +93,12 @@ impl Ability {
         for part in self.cost().parts() {
             part.walk(visit);
         }
+        if let Some(terms) = self.graveyard_cast_paying() {
+            terms.spells.walk(visit);
+            for part in terms.parts {
+                part.walk(visit);
+            }
+        }
         // What a mana ability makes: an amount a term counts, or a filter whose kinds it reads.
         for term in self.product() {
             if let crate::mana::Kinds::CouldProduce(filter)
@@ -428,6 +434,12 @@ impl crate::RuleChange {
                     amount.walk(visit);
                 }
             }
+            Governed::CastFromLibraryTopWithParts { spells, parts } => {
+                spells.walk(visit);
+                for part in *parts {
+                    part.walk(visit);
+                }
+            }
             Governed::CastFromGraveyard {
                 spells,
                 parts,
@@ -494,6 +506,7 @@ impl crate::RuleChange {
             | Governed::SpendAnyTypeToCast(filter)
             | Governed::SpendAsAnyColorToCast(filter)
             | Governed::PlayFromExile { cards: filter, .. }
+            | Governed::PlayFromExileOnceEachTurn { cards: filter, .. }
             | Governed::AlternativeCost { spells: filter, .. }
             | Governed::KeyedCost { spells: filter, .. }
             | Governed::GrantWarp { cards: filter, .. }

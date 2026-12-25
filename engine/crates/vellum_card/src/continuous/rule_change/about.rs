@@ -183,6 +183,7 @@ impl Governed {
             | Governed::PlayMatchingLandsFrom { .. }
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
+            | Governed::CastFromLibraryTopWithParts { .. }
             | Governed::PlotFromLibraryTop
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
@@ -196,6 +197,7 @@ impl Governed {
             | Governed::UntapAtMost { .. }
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayFromExile { .. }
+            | Governed::PlayFromExileOnceEachTurn { .. }
             | Governed::SpendAnyTypeToCast(_)
             | Governed::Equip(_)
             | Governed::SpellXAtMost(_)

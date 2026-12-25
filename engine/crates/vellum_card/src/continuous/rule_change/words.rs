@@ -247,11 +247,13 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::PlotFromLibraryTop
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::PlayFromExile { .. }
+        | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
@@ -690,6 +692,9 @@ impl RuleChange {
             (Governed::CastFromLibraryTopOnceEachTurn { spells: filter }, _) => {
                 format!("{} once each turn", library_top_words(filter, false))
             }
+            (Governed::CastFromLibraryTopWithParts { spells: filter, .. }, _) => {
+                format!("{} for another cost", library_top_words(filter, false))
+            }
             (Governed::PlotFromLibraryTop, _) => {
                 "able to plot nonland cards from the top of their library".to_owned()
             }
@@ -745,6 +750,9 @@ impl RuleChange {
                 "able to cast the cards a permanent exiled".to_owned()
             }
             (Governed::PlayFromExile { .. }, _) => "able to play some exiled cards".to_owned(),
+            (Governed::PlayFromExileOnceEachTurn { .. }, _) => {
+                "able to play one of some exiled cards each turn".to_owned()
+            }
             (Governed::SpendAnyTypeToCast(filter), _) => {
                 format!("spending mana of any type to cast {}", spells(filter))
             }

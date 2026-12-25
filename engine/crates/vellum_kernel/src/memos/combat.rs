@@ -182,6 +182,7 @@ impl<L: Layout> State<L> {
                 | Memo::HeldAsCast(_)
                 | Memo::AmountAsCast(..)
                 | Memo::SpellTakenFrom(_)
+                | Memo::ExiledBy(_)
                 | Memo::PhyrexianLife(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)

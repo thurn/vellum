@@ -1,8 +1,9 @@
 //! Neighbours of a permission to cast spells from the top of a library
-//! ([`Governed::CastFromLibraryTop`], [`Governed::CastFromLibraryTopOnceEachTurn`]) or to plot
+//! ([`Governed::CastFromLibraryTop`], [`Governed::CastFromLibraryTopOnceEachTurn`],
+//! [`Governed::CastFromLibraryTopWithParts`]) or to plot
 //! cards from there ([`Governed::PlotFromLibraryTop`]).
 
-use vellum_card::{Filter, Governed};
+use vellum_card::{CostPart, Filter, Governed};
 
 /// The permission for other spells (`filters`), and for the mana cost where it asks for life.
 /// The other way round is no neighbour: a permission that says nothing of its cost names no
@@ -40,6 +41,30 @@ pub(super) fn once_each_turn(
         pay_life: false,
     };
     out.push(("any number of times each turn".to_owned(), any_number));
+    out
+}
+
+/// The permission that asks for another cost: for other spells, and for no more than their own
+/// costs.
+pub(super) fn with_parts(
+    filters: Vec<(String, Filter)>,
+    spells: Filter,
+    parts: &'static [CostPart],
+) -> Vec<(String, Governed)> {
+    let mut out: Vec<_> = filters
+        .into_iter()
+        .map(|(name, spells)| {
+            (
+                name,
+                Governed::CastFromLibraryTopWithParts { spells, parts },
+            )
+        })
+        .collect();
+    let no_more = Governed::CastFromLibraryTop {
+        spells,
+        pay_life: false,
+    };
+    out.push(("for no more than their own costs".to_owned(), no_more));
     out
 }
 

@@ -347,6 +347,7 @@ impl<L: Layout> State<L> {
                             | Duration::EndOfCombat
                             | Duration::WhileSourceHere
                             | Duration::UntilAnotherExiled
+                            | Duration::UntilCastFromExile
                             | Duration::UntilNextEndStep
                             | Duration::WhileCounter
                             | Duration::WhileTapped

@@ -27,6 +27,7 @@ impl<L: Layout> State<L> {
     /// The rare path of [`State::exiled_together`], out of line.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     fn exiled_together_now(&self, slot: L::Slot) -> Bitboard<L::Slot> {
         let pile = self.memos.of(Kinds::EXILED_FROM_PILE);
         let leader = pile
@@ -111,6 +112,7 @@ impl<L: Layout> State<L> {
                 | Memo::HeldAsCast(_)
                 | Memo::AmountAsCast(..)
                 | Memo::SpellTakenFrom(_)
+                | Memo::ExiledBy(_)
                 | Memo::PhyrexianLife(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)

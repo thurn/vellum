@@ -382,8 +382,8 @@ fn casting_source(face: FaceIx, costs: Castings) -> Option<(&'static str, String
             if costs.has_granted_emerge() {
                 expr.push_str(".with_emerge()");
             }
-            if let Some(way) = costs.graveyard_way() {
-                let _ = write!(expr, ".with_graveyard_way({way})");
+            if let Some(way) = costs.added_way() {
+                let _ = write!(expr, ".with_added_way({way})");
             }
             if let Some(number) = costs.granted_keyed() {
                 let _ = write!(expr, ".with_keyed({number})");

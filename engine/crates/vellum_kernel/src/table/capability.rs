@@ -438,4 +438,8 @@ with_first_capabilities! {
     NoncreatureSpellTypesCast = 224,
     /// A card asks whether a permanent was dealt noncombat damage ([`crate::Memo::NoncombatDamaged`]).
     NoncombatDamaged = 226,
+    /// An effect may last until its card is cast from exile ([`crate::State::end_until_cast`]).
+    UntilCastFromExile = 228,
+    /// A card asks whose ability exiled a card ([`crate::Memo::ExiledBy`]).
+    ReadsExilers = 229,
 }

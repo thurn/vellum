@@ -70,6 +70,21 @@ impl CostPart {
         )
     }
 
+    /// "Remove a counter from a [filter] you control", of any kind, as Falco Spara, Pactweaver's "by
+    /// removing a counter from a creature you control". It is picked as
+    /// [`CostPart::remove_any_counters_among`] is.
+    pub const fn remove_any_counter_from(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::RemoveCounter(None),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
     /// "Remove `count` counters from among [filter]s you control", of any kinds, for `count` of
     /// 2 or more, as Quilled Greatwurm's "by removing six counters from among creatures you
     /// control". It is picked as [`CostPart::remove_counters_among`] is, and a permanent picked
@@ -105,7 +120,8 @@ impl CostPart {
     }
 
     /// Whether it removes counters from among permanents its player chooses
-    /// ([`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`],
+    /// ([`CostPart::remove_counter_from`], [`CostPart::remove_any_counter_from`],
+    /// [`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`],
     /// [`CostPart::remove_any_counters_among_others`]).
     pub const fn removes_counters_among(&self) -> bool {
         matches!(self, CostPart::Chosen(CostAction::RemoveCounter(_), _))

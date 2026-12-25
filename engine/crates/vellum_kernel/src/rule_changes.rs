@@ -26,8 +26,8 @@ mod unchecked;
 pub(crate) use number::number;
 pub use set::{RuleId, Rules};
 use spell::{
-    of_a_spells_characteristics, of_ability_cost, of_cast_zone_and_characteristics, of_casting,
-    of_cost, of_library_casts,
+    of_a_spell_whatever_x, of_a_spells_characteristics, of_ability_cost,
+    of_cast_zone_and_characteristics, of_casting, of_cost, of_library_casts,
 };
 use targeting::of_targeting;
 pub use unchecked::Unchecked;
@@ -127,6 +127,24 @@ impl RuleChanges {
         Ok(())
     }
 
+    /// Registers what the permissions of `ability` to cast from a graveyard ask for beside a spell's
+    /// other costs ([`vellum_card::Ability::cast_from_graveyard_each_turn_paying`]).
+    pub(crate) fn add_each_turn_cast(
+        &mut self,
+        ability: &vellum_card::Ability,
+    ) -> Result<(), Unchecked> {
+        let Some(terms) = ability.graveyard_cast_paying() else {
+            return Ok(());
+        };
+        if !classify::paid_beside(terms.spells, terms.parts) {
+            return Err(Unchecked::Filter);
+        }
+        if !self.keyed_grants.add_beside(terms.grant()) {
+            return Err(Unchecked::KeyedGrants);
+        }
+        Ok(())
+    }
+
     /// The number of `rule`, a new one if no card before named it, or why the engine
     /// cannot check it. A rule change is the one written at its address. The compiler may
     /// give two cards that say the same words one address, so one number may be made by
@@ -152,8 +170,8 @@ impl RuleChanges {
         {
             return Err(Unchecked::KeyedGrants);
         }
-        if let Some(grant) = rule.what.graveyard_grant()
-            && !self.keyed_grants.add_graveyard(grant)
+        if let Some(grant) = rule.what.added_grant()
+            && !self.keyed_grants.add_beside(grant)
         {
             return Err(Unchecked::KeyedGrants);
         }

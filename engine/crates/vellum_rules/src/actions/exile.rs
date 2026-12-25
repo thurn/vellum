@@ -15,6 +15,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::Reason;
 use crate::state::ObjectRef;
 use crate::state::Zone;
+use crate::table::Capability;
 use crate::{stack, zones};
 use vellum_kernel::reference::Library;
 
@@ -30,6 +31,21 @@ pub fn exile<L: Layout>(
 ) -> Result<(), Full> {
     let rest = stack::unstack(game, objects, Zone::Exile)?;
     zones::move_all_by(game, player, rest, Zone::Exile, Reason::Exile)
+}
+
+impl<L: Layout> Run<'_, '_, L> {
+    /// [`Run::now_in`] exile, for an instruction that exiled `objects`. In a game with a card that asks
+    /// who controlled the ability that exiled a card, each remembers its controller. The effect of a
+    /// spell is not an ability of anybody's (see CR 113.1).
+    pub(crate) fn now_exiled(&mut self, objects: Bitboard<L::Slot>) -> Result<Outcome<L>, Full> {
+        if self.game().table.can(Capability::ReadsExilers)
+            && self.resolution().entry.spell().is_none()
+        {
+            let you = self.you();
+            self.game().state.note_exiler(objects, you)?;
+        }
+        Ok(self.now_in(objects, Zone::Exile))
+    }
 }
 
 type ExiledCards<L> = <L as Layout>::Queue<ObjectRef<L>, 128>;
@@ -82,7 +98,7 @@ pub(crate) fn instruction<L: Layout>(
     let found = run.with_piles(objects);
     let taker = run.taker();
     exile(run.game(), taker, objects)?;
-    let outcome: Outcome<L> = run.now_in(found, Zone::Exile);
+    let outcome: Outcome<L> = run.now_exiled(found)?;
     run.keep_exiled(outcome.objects);
     Ok(outcome)
 }
@@ -135,6 +151,9 @@ pub(crate) fn until_instruction<L: Layout>(
             })?
         }
     };
+    let exiled = (cards.iter()).filter_map(|&card| run.state().current(card));
+    let exiled = exiled.map(|card| card.reference().slot).collect();
+    run.now_exiled(exiled)?;
     if let Some(found) = found {
         run.carry_out_after(
             Outcome::acted_on(run.state(), Bitboard::single(found)),
