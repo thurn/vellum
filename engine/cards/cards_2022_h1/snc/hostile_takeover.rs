@@ -19,12 +19,18 @@ pub static CARD: CardDef = Printed::HostileTakeover
         .effect(&sequence(&[
             modify(
                 target(),
-                &[Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1))],
+                &[Modification::SetBasePt(
+                    &Amount::Fixed(1),
+                    &Amount::Fixed(1),
+                )],
                 Duration::EndOfTurn,
             ),
             modify(
                 nth_target(1),
-                &[Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(4))],
+                &[Modification::SetBasePt(
+                    &Amount::Fixed(4),
+                    &Amount::Fixed(4),
+                )],
                 Duration::EndOfTurn,
             ),
             Effect::DealDamage {
