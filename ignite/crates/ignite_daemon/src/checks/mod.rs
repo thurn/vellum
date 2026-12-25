@@ -293,6 +293,8 @@ pub struct CheckRun {
     /// Checks the landing gate chose but neither ran nor took from the cache, because it
     /// stopped at the first fault it knew of.
     pub skipped: u32,
+    /// Something outside this command ended one of its check commands.
+    pub(crate) ended_outside: bool,
     /// Families in the landing gate's scope that it did not list, because it stopped at the
     /// first fault it knew of.
     pub unlisted: Vec<String>,

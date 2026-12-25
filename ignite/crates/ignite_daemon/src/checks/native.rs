@@ -24,6 +24,8 @@ struct Sweep {
     findings: Vec<(String, Failure)>,
     /// A build failed, or the family's `list` command did, so the pin itself is in the way.
     blocked: bool,
+    /// Something outside the sweep ended a check command, so the attempt was interrupted.
+    ended_outside: bool,
 }
 
 impl Checks {
@@ -64,8 +66,8 @@ impl Checks {
         }
         // The runner discards the command interrupted by a stop. Earlier
         // batches have settled, including any confirmed failures.
-        let stopped = crate::steps::stop_requested();
-        let missing_manifest = !stopped && matches!(result, Err(Error::NotFound(_)));
+        let stop_requested = crate::steps::stop_requested();
+        let missing_manifest = !stop_requested && matches!(result, Err(Error::NotFound(_)));
         let Sweep {
             passed,
             found,
@@ -75,12 +77,15 @@ impl Checks {
             incomplete,
             findings,
             blocked,
+            ended_outside,
         } = result.unwrap_or_else(|error| Sweep {
             incomplete: Some(error.to_string()),
             ..Sweep::default()
         });
         // Report only after checking the pin and cancellation. Until the hub
         // accepts every finding, keep the assignment due at the same commit.
+        // The hub keeps a stopped attempt's commit and does not count it as stuck.
+        let stopped = stop_requested || ended_outside;
         for (replay, failure) in findings {
             ctx.hub.find(&self.finding(ctx, &target, replay, failure))?;
         }
@@ -94,8 +99,10 @@ impl Checks {
             total,
             failed,
             failures,
-            incomplete: if stopped {
+            incomplete: if stop_requested {
                 Some("native sweep stopped".into())
+            } else if ended_outside {
+                Some("the sweep's check command was ended from outside".into())
             } else {
                 incomplete
             },
@@ -282,6 +289,7 @@ impl Sweep {
             failures,
             incomplete,
             findings,
+            ended_outside: run.ended_outside,
             blocked: !run.build_failures.is_empty()
                 || !run.listing_build_failures.is_empty()
                 || run.incomplete_families.iter().any(|(f, _)| f == family),

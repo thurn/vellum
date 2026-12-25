@@ -2433,6 +2433,13 @@ The fields:
   flight. A command runs at most 256 checks, or one check of an exploration,
   whose checks take minutes each: all 44 `client-corpus` checks once ran as one
   four-hour command that stored nothing when its host went offline.
+- When something outside a sweep ends its check command, as a signal does, the
+  attempt counts as stopped, as when a landing takes its tree. The sweep keeps
+  its `master` commit and is not counted as stuck. A command ended at its hang
+  limit, a failed build and a failed listing still count as stuck, so the next
+  turn may take a newer `master`. Until 2026-12-24 an ended command counted as
+  stuck, and a `client-corpus` sweep on cygnus began again on a newer commit
+  after a command exited with code 143.
 - A scheduled sweep of an exploration family needs a verdict on every check, not
   a pass. A check that finds a fault files it in the family's findings ticket,
   counts toward the sweep's coverage, and is not played again on the same

@@ -262,6 +262,7 @@ impl CheckRun {
             out_of_scope,
             touched_families,
             skipped,
+            ended_outside,
             unlisted,
             cold_families,
             left_whole,
@@ -298,6 +299,7 @@ impl CheckRun {
         self.out_of_scope.extend(out_of_scope);
         self.touched_families.extend(touched_families);
         self.skipped += skipped;
+        self.ended_outside |= ended_outside;
         self.unlisted.extend(unlisted);
         self.cold_families.extend(cold_families);
         self.left_whole.extend(left_whole);

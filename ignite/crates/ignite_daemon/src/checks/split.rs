@@ -121,7 +121,11 @@ impl Checks {
                 repaired,
             );
             run.spend(name, &output.usage);
-            if interrupted(&output) || self.ended_by_full_disk(&output) {
+            let interrupted = interrupted(&output);
+            // A command ended at its hang limit is not one of these.
+            run.ended_outside |=
+                interrupted && crate::supervise::ResultFile::ended_from_outside(&output.output);
+            if interrupted || self.ended_by_full_disk(&output) {
                 return None;
             }
             commands.push(Command {
