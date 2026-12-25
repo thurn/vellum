@@ -3562,5 +3562,23 @@
     "card": "Spelunking",
     "scenario": "generated 15: cast from hand with filter partners",
     "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bitter Triumph",
+    "scenario": "generated 16: cast from hand with regeneration shields",
+    "gap": "The script answers the additional cost with the second alternative, paying 3 life, but Forge discards a card instead, so the harness does not drive this choice between a discard and a life payment."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bitter Triumph",
+    "scenario": "generated 22: cast from hand with a shield counter",
+    "gap": "The script answers the additional cost with the second alternative, paying 3 life, but Forge discards a card instead, so the harness does not drive this choice between a discard and a life payment."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dreadmaw's Ire",
+    "scenario": "generated 1: target an attacker on your turn from hand",
+    "gap": "XMage asks for the target of the combat damage trigger that the spell grants, and the exporter emits no target for this granted ability's choice."
   }
 ]

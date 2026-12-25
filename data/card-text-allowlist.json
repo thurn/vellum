@@ -2065,5 +2065,18 @@
       "revealed"
     ],
     "extra": []
+  },
+  "Relic's Roar": {
+    "reason": "wording",
+    "note": "The renderer writes the base power and toughness as \"4/3\" before the creature type. Both set base power and toughness to 4/3 until end of turn.",
+    "missing": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ],
+    "extra": []
   }
 }
