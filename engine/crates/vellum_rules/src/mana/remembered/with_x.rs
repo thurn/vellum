@@ -7,6 +7,7 @@ use vellum_card::{Ability, AlsoPays, ManaRestriction};
 use super::Paying;
 use super::spells::may_pay_for;
 use crate::card::{Castings, Face};
+use crate::continuous::rule_change::Spelled;
 use crate::layout::Layout;
 use crate::state::{StackEntry, StackItem};
 use crate::table::{Capability, GameTable};
@@ -29,8 +30,14 @@ fn spell_contains_x(t: &GameTable, face: &Face, costs: Castings, free: bool) -> 
 
 /// Whether mana under `restriction` may pay for a spell cast as `face`, before the mana is known.
 /// `contains_x` says whether the spell's cost has {X} ([`contains_x()`]).
-pub(crate) fn may_pay(restriction: &ManaRestriction, face: &Face, contains_x: bool) -> bool {
-    (contains_x && restriction.also == AlsoPays::CostsWithX) || may_pay_for(restriction.cast, face)
+pub(crate) fn may_pay(
+    restriction: &ManaRestriction,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    contains_x: bool,
+) -> bool {
+    (contains_x && restriction.also == AlsoPays::CostsWithX)
+        || may_pay_for(restriction.cast, face, spelled)
 }
 
 /// Whether an activated ability's cost has {X} in it.
@@ -52,7 +59,7 @@ impl<L: Layout> Paying<L> {
         if !t.can(Capability::RemembersMana) {
             return self;
         }
-        self.with_x(contains_x(t, face, costs, free))
+        Paying { costs, ..self }.with_x(contains_x(t, face, costs, free))
     }
 
     /// The same payment, for activating `ability`.

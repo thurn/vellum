@@ -352,7 +352,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             if !paying.accepts(s, t, id, remembered::chosen_type(s, slot)) {
                 continue;
             }
-            (true, paying.rides(t, id))
+            (true, paying.rides(s, t, id))
         } else {
             (false, false)
         };

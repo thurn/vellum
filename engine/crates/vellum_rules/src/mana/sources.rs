@@ -563,7 +563,7 @@ impl<L: Layout> Sources<L> {
                 out.same_before = riders::same_before(s, player, out.remembered.as_slice());
             }
             out.memory |= out.restricted || !out.remembered.is_empty();
-            out.counts_riders = out.memory && paying.counts_riders(t);
+            out.counts_riders = out.memory && paying.counts_riders(s, t);
         }
         out.memory |= twins;
         if let Some(watched) = watched {

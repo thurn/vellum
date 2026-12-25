@@ -11,7 +11,7 @@
 //! [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
 //! [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 
-use vellum_card::{CounterKind, Subtype, TurnStep, Zone};
+use vellum_card::{CounterKind, FaceIx, Subtype, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Permanent, Player, Resolve, THEM, advance_to, stack};
 
@@ -30,6 +30,10 @@ const ISLAND: &str = names::ISLAND;
 const SWAMP: &str = names::SWAMP;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const FOREST: &str = names::FOREST;
+const ESTATE: &str = names::VOLDAREN_ESTATE;
+const INCUBATOR: &str = names::URZAS_INCUBATOR;
+const LEYLINE: &str = names::LEYLINE_OF_TRANSFORMATION;
+const LOXODON: &str = names::WOOLLY_LOXODON;
 
 /// Braided Net with its three counters.
 const NET_READY: Permanent = Permanent::new(NET).counters(CounterKind::Net, 3);
@@ -322,6 +326,82 @@ const CAST_ONCE: &[Scenario] = &[
             ME.has_subtype(BEARS, Subtype::Bear, true),
             // One permission, one spell.
             may_cast(ME, BEARS, Zone::Graveyard, false),
+        ]),
+    // "Spend this mana only to cast a Vampire spell": the spell is one before it is cast, so
+    // only Voldaren Estate's mana can pay for its {G}.
+    Scenario::new("Voldaren Estate's mana pays for a Vampire spell of The Tomb of Aclazotz")
+        .interaction(&[ESTATE])
+        .permanents(P0, &[TOMB_READY])
+        .battlefield(P0, &[ESTATE, MOUNTAIN])
+        .graveyard(P0, &[BEARS])
+        .actions(&[
+            may_cast(ME, BEARS, Zone::Graveyard, false),
+            ME.activates(TOMB, 1),
+            Resolve,
+            may_cast(ME, BEARS, Zone::Graveyard, true),
+            ME.casts(BEARS),
+            Resolve,
+            ME.has_subtype(BEARS, Subtype::Vampire, true),
+            ME.life(19),
+        ]),
+    Scenario::new("Urza's Incubator naming Vampire makes The Tomb of Aclazotz's spell cheaper")
+        .interaction(&[INCUBATOR])
+        .permanents(P0, &[TOMB_READY])
+        .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST])
+        .hand(P0, &[INCUBATOR])
+        .graveyard(P0, &[BEARS])
+        .actions(&[
+            ME.casts(INCUBATOR),
+            Resolve,
+            ME.chooses_named("Vampire"),
+            ME.activates(TOMB, 1),
+            Resolve,
+            // Only the reduction leaves one Forest enough.
+            may_cast(ME, BEARS, Zone::Graveyard, true),
+            ME.casts(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+        ]),
+    // "The same is true for creature spells you control and creature cards you own that aren't
+    // on the battlefield."
+    Scenario::new("Voldaren Estate's mana pays for a creature spell that is a Vampire everywhere")
+        .interaction(&[ESTATE, LEYLINE])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, ESTATE, MOUNTAIN])
+        .hand(P0, &[LEYLINE, BEARS])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(LEYLINE),
+            Resolve,
+            ME.chooses_named("Vampire"),
+            advance_to(3, TurnStep::PrecombatMain),
+            may_cast(ME, BEARS, Zone::Hand, true),
+            ME.casts(BEARS),
+            Resolve,
+            ME.has_subtype(BEARS, Subtype::Vampire, true),
+            ME.life(19),
+        ]),
+    // A face-down spell is a creature spell with no types of its own but those added to it.
+    Scenario::new("a face-down spell that is a Vampire everywhere costs less to cast")
+        .interaction(&[INCUBATOR, LEYLINE, LOXODON])
+        // The Tomb is here so that the game has Vampire as a creature type to choose.
+        .permanents(P0, &[TOMB_READY])
+        .battlefield(P0, &[ISLAND; 7])
+        .hand(P0, &[LEYLINE, INCUBATOR, LOXODON])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(LEYLINE),
+            Resolve,
+            ME.chooses_named("Vampire"),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.casts(INCUBATOR),
+            Resolve,
+            ME.chooses_named("Vampire"),
+            advance_to(5, TurnStep::PrecombatMain),
+            ME.casts_face(LOXODON, FaceIx::DOWN),
+            Resolve,
+            ME.tapped(ISLAND, 1),
         ]),
     Scenario::new("The Tomb of Aclazotz's permission ends with the turn")
         .permanents(P0, &[TOMB_READY])

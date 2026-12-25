@@ -42,6 +42,7 @@ mod named;
 mod player;
 mod player_targets;
 mod sacrifice;
+mod spelled;
 mod spend;
 mod stations;
 mod suspicion;
@@ -72,6 +73,7 @@ pub(crate) use player::{
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub(crate) use sacrifice::{cant_be_sacrificed, cant_turn_face_up, sacrificable, says_of_itself};
+pub(crate) use spelled::Spelled;
 pub use spend::spends_as_any_color;
 pub use stations::stations_with_toughness;
 pub(crate) use suspicion::cant_become_suspected;
@@ -356,7 +358,21 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Not(_)
         | Filter::All(_)
         | Filter::AnyOf(_)
-        | Filter::InZone(_)) => accepts_composed(filter, face, x),
+        | Filter::InZone(_)) => accepts_composed(filter, face, None, x),
+    }
+}
+
+/// [`accepts`], for a spell whose types may differ from those of its face ([`Spelled`]).
+#[inline]
+pub(crate) fn accepts_spelled(
+    filter: Filter,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    x: u64,
+) -> bool {
+    match spelled {
+        None => accepts(filter, face, x),
+        Some(_) => accepts_composed(filter, face, spelled, x),
     }
 }
 

@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A spell's costs and restricted mana ignored the types it had on the stack.**
+  A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
+  Estate's mana for Vampire spells could not pay for it, and cost changes for
+  Vampire spells passed it by. Both read the card's printed face. They now read
+  `Spelled` in
+  `engine/crates/vellum_rules/src/continuous/rule_change/spelled.rs`, which also
+  covers a card not yet cast. No type stops a new filter from reading the face.
+  Guard: the Tomb scenarios in
+  `engine/crates/vellum_cards/src/library/locked_and_returned.rs`.
+
 - **A face-down permanent offered to turn face up at X = 0 could not be paid for
   with mana kept for costs that contain {X}.** The engine panicked with "a cost
   offered is payable". The offer saw the {X} in the cost, but `with_x` in

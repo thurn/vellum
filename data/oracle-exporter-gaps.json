@@ -3208,6 +3208,30 @@
   {
     "oracle": "xmage",
     "card": "Tarrian's Journal",
+    "scenario": "Voldaren Estate's mana pays for a Vampire spell of The Tomb of Aclazotz",
+    "gap": "XMage judges what may pay for a card in a graveyard by the types it has there, so it offers no cast paid with mana for Vampire spells, although the card's ruling makes the spell a Vampire on the stack. Neither oracle can play it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tarrian's Journal",
+    "scenario": "Voldaren Estate's mana pays for a Vampire spell of The Tomb of Aclazotz",
+    "gap": "Forge makes only the permanent a Vampire, not the spell, so it offers no cast paid with mana for Vampire spells. Neither oracle can play it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tarrian's Journal",
+    "scenario": "Urza's Incubator naming Vampire makes The Tomb of Aclazotz's spell cheaper",
+    "gap": "XMage determines the cost before the spell is a Vampire, so Urza's Incubator takes nothing off it. Neither oracle can play it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tarrian's Journal",
+    "scenario": "Urza's Incubator naming Vampire makes The Tomb of Aclazotz's spell cheaper",
+    "gap": "Forge makes only the permanent a Vampire, not the spell, so Urza's Incubator takes nothing off it. Neither oracle can play it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tarrian's Journal",
     "scenario": "two activations of The Tomb of Aclazotz allow two spells",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks which of the two activations' permissions allows the first cast, although they are alike. Vellum uses the first without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."
@@ -3540,30 +3564,6 @@
     "gap": "XMage does not use the choice command the exporter writes for the card taken from the top of the library and reports it as a wrong choice command. Forge passes the scenario."
   },
   {
-    "oracle": "xmage",
-    "card": "Chimil, the Inner Sun",
-    "scenario": "generated 13: wait for a step on the battlefield",
-    "gap": "Vellum asks whether to cast the discovered Portable Hole during the end step. XMage ends the scenario with the script's answer to that question still unused."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Digsite Conservator",
-    "scenario": "generated 23: activate ability 0 on the battlefield with filter partners",
-    "gap": "XMage ends the scenario with the script's answer that skips a further target still unused."
-  },
-  {
-    "oracle": "forge",
-    "card": "Digsite Conservator",
-    "scenario": "generated 25: activate ability 0 on the battlefield with filter partners",
-    "gap": "The script taps an Island for mana that Forge does not have untapped at that point."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Spelunking",
-    "scenario": "generated 15: cast from hand with filter partners",
-    "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
-  },
-  {
     "oracle": "forge",
     "card": "Bitter Triumph",
     "scenario": "generated 16: cast from hand with regeneration shields",
@@ -3783,5 +3783,29 @@
     "card": "Excalibur, Sword of Eden",
     "scenario": "generated 1: activate ability 2 on the battlefield with filter partners",
     "gap": "XMage names the ability \"Equip legendary creature {2}\", so the script does not find the command \"Equip {2}\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chimil, the Inner Sun",
+    "scenario": "generated 13: wait for a step on the battlefield",
+    "gap": "Vellum asks whether to cast the discovered Portable Hole during the end step. XMage ends the scenario with the script's answer to that question still unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Digsite Conservator",
+    "scenario": "generated 23: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage ends the scenario with the script's answer that skips a further target still unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Digsite Conservator",
+    "scenario": "generated 25: activate ability 0 on the battlefield with filter partners",
+    "gap": "The script taps an Island for mana that Forge does not have untapped at that point."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spelunking",
+    "scenario": "generated 15: cast from hand with filter partners",
+    "gap": "The exporter's choice of the land to put onto the battlefield does not match what XMage asks, so XMage stops with 'Found wrong choice command'."
   }
 ]

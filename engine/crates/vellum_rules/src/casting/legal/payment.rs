@@ -14,9 +14,11 @@ use super::{
 };
 use crate::card::{Keywords, ManaCost};
 use crate::continuous::rule_change;
+use crate::continuous::rule_change::Spelled;
 use crate::continuous::spell_cost::Raise;
 use crate::decision::Refusal;
 use crate::state::{RuleKind, SpendAs};
+use vellum_card::ManaRestriction;
 use vellum_kernel::layout::PaymentCost;
 
 /// Whether `cost` can be paid with restricted mana, objects (see CR 702.66a, see CR 702.51a),
@@ -43,12 +45,14 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
 ) -> bool {
     let cost = by_symbol.by_mana();
     let contains_x = mana::contains_x(t, face_ref, costs, free);
-    let paying = mana::Paying::casting(s, t, slot, face).with_x(contains_x);
-    if t.can(Capability::RemembersMana)
-        && t.restrictions()
-            .iter()
-            .any(|r| mana::may_pay(r, face_ref, contains_x))
-    {
+    let paying = mana::Paying::casting(s, t, slot, face).for_costs(t, face_ref, costs, free);
+    let spelled = if t.can(Capability::RemembersMana) {
+        Spelled::of(s, t, player, slot, face_ref, costs)
+    } else {
+        None
+    };
+    let may_pay = |r: &ManaRestriction| mana::may_pay(r, face_ref, spelled.as_ref(), contains_x);
+    if t.can(Capability::RemembersMana) && t.restrictions().iter().any(|r| may_pay(r)) {
         let Some(restricted) = now.restricted(s, t) else {
             return mana::assumed_payable();
         };
@@ -56,7 +60,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
         if (has_pool
             || restricted
                 .iter()
-                .any(|r| mana::may_pay(t.restriction(r.restriction), face_ref, contains_x)))
+                .any(|r| may_pay(t.restriction(r.restriction))))
             && paying.reads_restrictions(t)
             && funds.pays_restricted_with(s, t, cost, Bitboard::EMPTY, paying, restricted)
         {

@@ -27,6 +27,7 @@ from .mana_symbols import (
     priced_ability_text,
     priced_made_text,
     counted_removal_made,
+    restricted_life_text,
     removes_counter,
     split_color_tap,
     tap_text,
@@ -389,7 +390,12 @@ class Cards:
     def other_mana_text(self, source: str, made: Json) -> str | None:
         """XMage's text for the ability that made `made` where `made_text` names none."""
         replaced = self.replaced_mana_source_text(source)
-        return replaced or sacrifice_tap_text(self.abilities(source), made)
+        abilities = self.abilities(source)
+        return (
+            replaced
+            or sacrifice_tap_text(abilities, made)
+            or restricted_life_text(abilities, made)
+        )
 
     def change_land_types(self) -> bool:
         """Whether a card changes land types, so a land may tap for mana its text does not

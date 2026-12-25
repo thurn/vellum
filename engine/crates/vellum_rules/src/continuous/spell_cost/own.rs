@@ -8,7 +8,7 @@ use vellum_kernel::layout::Layout;
 
 use super::changes::CostChanges;
 use super::{cast_from_its_zone, chosen, count_of, targeted, would_be_the_nth};
-use crate::continuous::rule_change::accepts;
+use crate::continuous::rule_change::{Spelled, accepts_spelled};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -66,6 +66,7 @@ pub(super) fn own_changes<L: Layout>(
     spell: L::Slot,
     face: &Face,
     costs: Castings,
+    spelled: Option<&Spelled>,
     x: u64,
     changes: &mut CostChanges,
 ) -> Result<(), Full> {
@@ -88,9 +89,19 @@ pub(super) fn own_changes<L: Layout>(
         // before the spell is cast ([`super::TargetPrices`] finds what choosing some would
         // change).
         let applies = if spells.reads_spell_targets() {
-            targeted(s, t, spells, face, x, spell, player, chosen(s, spell))
+            targeted(
+                s,
+                t,
+                spells,
+                face,
+                spelled,
+                x,
+                spell,
+                player,
+                chosen(s, spell),
+            )
         } else {
-            accepts(spells, face, x)
+            accepts_spelled(spells, face, spelled, x)
         };
         let applies = applies && cast_from_its_zone(s, t, player, spell, spells);
         if !filter::is_for(&rule.players, player, player)

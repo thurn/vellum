@@ -1,41 +1,45 @@
 //! Whether a rule change's filter made of other filters accepts a spell's face.
 //!
-//! Implements: none. Reads a spell's printed characteristics for a rule change's filter.
+//! Implements: none. Reads a spell's characteristics for a rule change's filter.
 
+use super::Spelled;
 use crate::card::{Face, Words};
 use crate::filter::Filter;
 use vellum_card::{Players, Stat, StatValue, Subtype};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
-pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
+pub(super) fn accepts_composed(
+    filter: Filter,
+    face: &Face,
+    spelled: Option<&Spelled>,
+    x: u64,
+) -> bool {
+    let inner = |filter| accepts_composed(filter, face, spelled, x);
+    let types = spelled.map_or(face.types, |c| c.types);
+    let supertypes = spelled.map_or(face.supertypes, |c| c.supertypes);
+    let has = |subtype| match spelled {
+        Some(c) => c.subtypes.contains(c.t.subtypes(), subtype),
+        None => face.subtypes.read(&Words::NONE).contains(subtype),
+    };
     match filter {
         // The zone a spell is cast from is no characteristic of it: `spell_cost` reads it
         // beside the rest of the filter ([`Filter::for_each_cast_zone`]).
         Filter::Any | Filter::InZone(_) | Filter::Owned(Players::EachPlayer) => true,
-        Filter::Types(types) => face.types.intersects(types),
-        Filter::Supertypes(supertypes) => face.supertypes.intersects(supertypes),
-        Filter::Historic => Filter::is_historic(face.types, face.supertypes, || {
-            face.subtypes.read(&Words::NONE).contains(Subtype::Saga)
-        }),
-        // A rule in force is known by its card, not by the permanent whose text says it, and
-        // the spell is not yet an object, so both read as printed.
-        Filter::SubtypeWord(word) => face
-            .subtypes
-            .read(&Words::NONE)
-            .contains(word.read(&Words::NONE)),
+        Filter::Types(asked) => types.intersects(asked),
+        Filter::Supertypes(asked) => supertypes.intersects(asked),
+        Filter::Historic => Filter::is_historic(types, supertypes, || has(Subtype::Saga)),
+        // A rule in force is known by its card, not by the permanent whose text says it, so its
+        // words read as printed.
+        Filter::SubtypeWord(word) => has(word.read(&Words::NONE)),
         Filter::ColorWords(colors) => face.defined_colors().intersects(colors.read(&Words::NONE)),
         Filter::Colorless => face.defined_colors().is_empty(),
         // X is the colors of the spell the filter is part of (see CR 702.78a).
         Filter::SharesColorWithThis => u64::from(face.defined_colors().0) & x != 0,
         Filter::Colored => !face.defined_colors().is_empty(),
         Filter::Multicolored => face.defined_colors().is_multicolored(),
-        Filter::Not(filter) => !accepts_composed(*filter, face, x),
-        Filter::All(filters) => filters
-            .iter()
-            .all(|&filter| accepts_composed(filter, face, x)),
-        Filter::AnyOf(filters) => filters
-            .iter()
-            .any(|&filter| accepts_composed(filter, face, x)),
+        Filter::Not(filter) => !inner(*filter),
+        Filter::All(filters) => filters.iter().all(|&filter| inner(filter)),
+        Filter::AnyOf(filters) => filters.iter().any(|&filter| inner(filter)),
         // See CR 202.3e: "X is treated as the number chosen for it while the object is on
         // the stack." A caller evaluating a card outside the stack passes zero.
         Filter::Stat {
