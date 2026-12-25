@@ -3,8 +3,8 @@
 use vellum_engine::{Decision, GameTable, Layout, Observation};
 
 /// The chapter at `number` of the Saga that `d` is about, as its card says it: "II — Create a
-/// 1/1 white Bird creature token with flying." Only the symbol for a Saga whose own card does
-/// not print the chapter, as one that enters as a copy.
+/// 1/1 white Bird creature token with flying." For a Saga that enters as a copy, `d` is about the
+/// one it copies. Only the symbol where no object that the players see prints the chapter.
 pub fn chapter_label<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,

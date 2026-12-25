@@ -10,6 +10,7 @@ use crate::names;
 /// A Saga whose chapters each leave something to see: cards drawn, a Bird, and +1/+1 counters.
 const SONG: &str = names::LOVE_SONG_OF_NIGHT_AND_DAY;
 const BIRD: &str = "Bird Token";
+const COPY_ENCHANTMENT: &str = names::COPY_ENCHANTMENT;
 const DOUBLING_SEASON: &str = names::DOUBLING_SEASON;
 
 const fn song(name: &'static str) -> Scenario {
@@ -60,6 +61,27 @@ pub const SCENARIOS: &[Scenario] = &[
             ME.counters(SONG, CounterKind::Lore, 2),
             Resolve,
             ME.controls(BIRD, 2),
+            ME.has_cards(Zone::Hand, 0),
+            THEM.has_cards(Zone::Hand, 0),
+        ]),
+    // A copy has read ahead, so its controller chooses for it, reading the chapters of the Saga
+    // it copies.
+    Scenario::new("A copy of an opponent's Saga starts on a chapter of its own")
+        .interaction(&[COPY_ENCHANTMENT])
+        .battlefield(P0, &[names::ISLAND; 3])
+        .battlefield(P1, &[SONG])
+        .hand(P0, &[COPY_ENCHANTMENT])
+        .library(P0, &[names::PLAINS; 4])
+        .library(P1, &[names::ISLAND; 4])
+        .actions(&[
+            ME.casts(COPY_ENCHANTMENT),
+            Resolve,
+            ME.picks_up_to(SONG),
+            ME.starts_on_chapter(2),
+            ME.counters(SONG, CounterKind::Lore, 2),
+            stack(1),
+            Resolve,
+            ME.controls(BIRD, 1),
             ME.has_cards(Zone::Hand, 0),
             THEM.has_cards(Zone::Hand, 0),
         ]),

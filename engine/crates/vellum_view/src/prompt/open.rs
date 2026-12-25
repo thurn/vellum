@@ -462,7 +462,8 @@ fn show_modes<L: Layout>(
 /// modes use, one option for each room the venture marker may move to, each its name and text.
 /// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, tokens to
 /// create, the forms a permanent may become and anchor words, each with the abilities it gives,
-/// the chapters a Saga may start on, the doors an effect may unlock or lock, and the instructions of "[do this] or [do that]".
+/// the chapters a Saga may start on, the doors an effect may unlock or lock, and the
+/// instructions of "[do this] or [do that]".
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,

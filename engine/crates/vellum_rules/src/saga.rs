@@ -10,6 +10,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
+use crate::replacement;
 use crate::replacement::event::{CounterAction, Entry, Event, Sink};
 use crate::stack::trigger;
 use crate::state::{
@@ -216,11 +217,11 @@ pub fn advance<L: Layout>(
         // replacement of only the counters an effect puts does not apply, and any other does.
         // The Saga's controller puts it.
         let by = s.controller(slot);
-        let amount = crate::replacement::counters(
+        let amount = replacement::counters(
             s,
             t,
             sink,
-            crate::replacement::Counters {
+            replacement::Counters {
                 on: slot,
                 kind: CounterKind::Lore,
                 amount: L::Count::from(1),
@@ -378,7 +379,11 @@ pub(crate) fn entering<L: Layout>(
         })?;
         if saga.of(permanent.subtypes) && { permanent.lost } != L::AbilityMask::ALL {
             entry.saga_lore = match last {
-                Some(last) => starting_chapter(s, sink, slot, controller, last)?,
+                Some(last) => {
+                    let values = replacement::entering_values(s, t, slot, *entry, copied);
+                    let shown = replacement::shown_with_face(s, t, slot, values.record(t));
+                    starting_chapter(s, sink, shown, controller, last)?
+                }
                 None => L::Count::from(1),
             };
         }
@@ -386,15 +391,16 @@ pub(crate) fn entering<L: Layout>(
     Ok(())
 }
 
-/// The number `player` chooses for read ahead as the Saga in `slot` enters, from one to its
-/// final chapter number `last` ([`Purpose::ReadAhead`]). A Saga with one chapter leaves nothing
+/// The number `player` chooses for read ahead as a Saga enters, from one to its final chapter
+/// number `last` ([`Purpose::ReadAhead`]). The question is about the object in `shown`, whose
+/// face says the chapters ([`replacement::shown_with_face`]). A Saga with one chapter leaves nothing
 /// to choose, and one with none has no number to choose, so it enters with no lore counters.
 #[cold]
 #[inline(never)]
 fn starting_chapter<L: Layout>(
     s: &State<L>,
     sink: &mut Sink<L>,
-    slot: L::Slot,
+    shown: L::Slot,
     player: Seat,
     last: u8,
 ) -> Result<L::Count, Full> {
@@ -407,11 +413,8 @@ fn starting_chapter<L: Layout>(
     }
     let prompt = Prompt::new(Purpose::ReadAhead);
     let d = Decision::options(player, DecisionKind::Mode, options, prompt)
-        .about(Bitboard::single(slot));
-    let Some(Opt::Number(number)) = d
-        .candidates
-        .option(crate::replacement::answer(s, sink, &d)?)
-    else {
+        .about(Bitboard::single(shown));
+    let Some(Opt::Number(number)) = d.candidates.option(replacement::answer(s, sink, &d)?) else {
         unreachable!("every option is a chapter number");
     };
     Ok(number)
@@ -427,7 +430,7 @@ fn prints_saga<L: Layout>(
     entry: &Entry<L>,
     copied: Option<Copiable<L>>,
 ) -> bool {
-    let (card, face) = crate::replacement::entering_values(s, t, slot, *entry, copied).record(t);
+    let (card, face) = replacement::entering_values(s, t, slot, *entry, copied).record(t);
     t.subtypes()
         .has(Subtype::Saga)
         .of(t.face_subtypes(card, face))

@@ -1,7 +1,10 @@
-//! The choice of the form a creature enters in, and of a counter to remove from a player, which
-//! the session shows in the chooser of a modal ability's modes.
+//! The choice of the form a creature enters in, of the chapter a Saga starts on, and of a counter
+//! to remove from a player, which the session shows in the chooser of a modal ability's modes.
 
-use vellum_cards::names::{CORRUPTED_SHAPESHIFTER, ETCHED_SLITH, ISLAND, PHANTASMAL_IMAGE, PLAINS};
+use vellum_cards::names::{
+    COPY_ENCHANTMENT, CORRUPTED_SHAPESHIFTER, ETCHED_SLITH, ISLAND, LOVE_SONG_OF_NIGHT_AND_DAY,
+    PHANTASMAL_IMAGE, PLAINS,
+};
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
 use vellum_engine::state::CounterKind;
@@ -17,6 +20,13 @@ const SHAPESHIFTERS: Scenario = Scenario::new("a Shapeshifter and a copy of it")
     .at(3, P0, TurnStep::PrecombatMain)
     .hand(P0, &[CORRUPTED_SHAPESHIFTER, PHANTASMAL_IMAGE])
     .battlefield(P0, &[ISLAND; 6])
+    .library(P0, &[PLAINS; 6])
+    .library(P1, &[PLAINS; 6]);
+
+const SONGS: Scenario = Scenario::new("a Saga with read ahead and a copy of it")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[LOVE_SONG_OF_NIGHT_AND_DAY, COPY_ENCHANTMENT])
+    .battlefield(P0, &[PLAINS, PLAINS, PLAINS, ISLAND, ISLAND, ISLAND])
     .library(P0, &[PLAINS; 6])
     .library(P1, &[PLAINS; 6]);
 
@@ -131,6 +141,36 @@ fn a_press_on_a_face_chooses_the_form_the_creature_enters_in() {
     assert_eq!(play.decision().prompt.about, [original]);
     play.press(ButtonId::Option { index: 0 });
     assert_eq!(sizes(&play, CORRUPTED_SHAPESHIFTER), [(0, 12), (3, 3)]);
+}
+
+#[test]
+fn a_saga_with_read_ahead_and_a_copy_of_it_each_list_their_chapters() {
+    let mut play = Play::scenario(&SONGS);
+    let card = play.named(LOVE_SONG_OF_NIGHT_AND_DAY, ZoneName::Hand, Side::YOU)[0];
+    cast(&mut play, LOVE_SONG_OF_NIGHT_AND_DAY);
+    until(&mut play, Purpose::ReadAhead, |_| false);
+    let chapters = [
+        "I \u{2014} You and target opponent each draw two cards.",
+        "II \u{2014} Create a 1/1 white Bird creature token with flying.",
+        "III \u{2014} Put a +1/+1 counter on each of up to two target creatures.",
+    ];
+    let (title, subtitle, options) = words(&play);
+    assert_eq!(
+        (title.as_str(), subtitle.as_str()),
+        ("Read Ahead", "Choose a starting chapter.")
+    );
+    assert_eq!(options, chapters);
+    assert_eq!(play.decision().prompt.about, [card]);
+    play.press(ButtonId::Option { index: 1 });
+
+    // Its own card still says Copy Enchantment, so the Saga it copies shows the chapters.
+    cast(&mut play, COPY_ENCHANTMENT);
+    let original = play.named(LOVE_SONG_OF_NIGHT_AND_DAY, ZoneName::Battlefield, Side::YOU)[0];
+    until(&mut play, Purpose::EnterAsCopy, |_| false);
+    play.choose(|c| *c == Candidate::Object { slot: original });
+    until(&mut play, Purpose::ReadAhead, |_| false);
+    assert_eq!(words(&play).2, chapters);
+    assert_eq!(play.decision().prompt.about, [original]);
 }
 
 #[test]

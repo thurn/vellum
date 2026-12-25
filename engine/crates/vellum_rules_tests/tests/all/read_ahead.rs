@@ -211,7 +211,8 @@ fn a_later_turn_crosses_every_chapter() {
     }
 }
 
-/// A token that is a copy has read ahead, and its controller chooses for it.
+/// A token that is a copy has read ahead, and its controller chooses for it. No player sees the
+/// token yet, so the question is about the Saga it copies, whose face says the chapters.
 #[test]
 fn a_token_copy_starts_on_a_chapter_of_its_own() {
     let mut g = reading();
@@ -221,6 +222,7 @@ fn a_token_copy_starts_on_a_chapter_of_its_own() {
         .unwrap();
     cast(&mut g, COPYIST.name);
     g.pass_both();
+    assert_eq!(g.decide().about.sole(), Some(tome));
     start_on(&mut g, 3, 2);
     assert_eq!(gained(&mut g), 3);
     assert_eq!(lore(&g, tome), 1);

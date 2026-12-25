@@ -20,7 +20,7 @@ mod others;
 pub(crate) use choose::player as choose_player;
 pub(super) use choose::remember_permanents;
 pub(super) use copying::entering_copy;
-pub(crate) use copying::{copy_question, values_copied};
+pub(crate) use copying::{copy_question, shown_with_face, values_copied};
 pub(crate) use others::enters_with_additional;
 
 use vellum_card::{Amount, Behavior, ChosenKind, Condition, Effect, Filter, Objects};

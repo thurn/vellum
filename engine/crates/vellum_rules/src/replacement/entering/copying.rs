@@ -78,7 +78,7 @@ pub(in crate::replacement) type Taken<L> = (Copiable<L>, Duration);
 /// and lasts as long as those values do. It is not optional. An ability it would not have on the
 /// battlefield does not apply ([`layers::lost_entering`], see CR 614.12), and an object that
 /// enters face down has none. The decision is about the object in `listing`, whose face says the
-/// forms: the entering permanent, or the one it copies ([`shown_with_forms`]).
+/// forms: the entering permanent, or the one it copies ([`shown_with_face`]).
 ///
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 #[cold]
@@ -123,7 +123,7 @@ fn form_to_enter<L: Layout>(
         options,
         Prompt::new(Purpose::Form),
     )
-    .about(Bitboard::single(shown_with_forms(
+    .about(Bitboard::single(shown_with_face(
         s,
         t,
         listing,
@@ -139,19 +139,21 @@ fn form_to_enter<L: Layout>(
     Ok(Some((values, duration)))
 }
 
-/// The object that shows the players the forms to choose among: `listing`, or for a token that is
-/// still being created, which no player sees yet, another object with the same face, such as the
-/// permanent it copies.
-fn shown_with_forms<L: Layout>(
+/// The object whose face shows the players what they choose among as a permanent enters with the
+/// card and face of `record`: `listing` where it has that face, or else another object that does,
+/// such as the permanent the entering one copies. A token that is still being created is seen by
+/// no player yet, and a permanent that enters as a copy still shows its own card.
+#[cold]
+pub(crate) fn shown_with_face<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     listing: L::Slot,
     record: (L::Card, FaceIx),
 ) -> L::Slot {
-    if s.object(listing).zone() != Zone::Nowhere {
+    let same = |slot: &L::Slot| s.copiable(*slot).record(t) == record;
+    if s.object(listing).zone() != Zone::Nowhere && same(&listing) {
         return listing;
     }
-    let same = |slot: &L::Slot| s.copiable(*slot).record(t) == record;
     let elsewhere = || {
         [Zone::Graveyard, Zone::Exile, Zone::Stack]
             .into_iter()
