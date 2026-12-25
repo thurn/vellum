@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Designation, Effect, Face, Filter,
-    Governed, Malformed, ManaSet, Players, Subject, Timing, Trigger, TriggerEvent, Types, Zone,
-    ZoneSet,
+    Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, Cost, Designation,
+    Effect, Face, Filter, Governed, Malformed, ManaSet, Objects, Players, Subject, Timing, Trigger,
+    TriggerEvent, Types, Zone, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
@@ -339,6 +339,25 @@ fn with_cost_or_product(ability: &Ability, cost: Cost, product: ManaSet) -> Abil
     mana_ability(ability, cost, product, ability.after_mana())
 }
 
+/// The mana ability `changed`, which may be activated only by a player who controls a permanent
+/// `filter` accepts. [`Ability::if_you_control`] refuses an ability that makes several mana, as a
+/// neighbour of one that makes one mana may, so such a neighbour has the same restriction as a
+/// condition.
+pub(super) fn restricted_to(changed: Ability, filter: &'static Filter) -> Ability {
+    if changed.produces().amount <= 1 {
+        return changed.if_you_control(filter);
+    }
+    let controlled = leak(Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(leak_slice(vec![*filter, Filter::Whose(&Players::You)])),
+    });
+    changed.only_if(leak(Condition::Compare(
+        Amount::Count(controlled),
+        Comparison::AtLeast,
+        Amount::Fixed(1),
+    )))
+}
+
 pub(super) fn mana_ability(
     ability: &Ability,
     cost: Cost,
@@ -359,7 +378,7 @@ pub(super) fn mana_ability(
         Ability::mana_then(cost, leak(Effect::Sequence(leak_slice(steps))))
     };
     if let Some(filter) = ability.only_if_you_control() {
-        changed = changed.if_you_control(filter);
+        changed = restricted_to(changed, filter);
     }
     if let Some(restriction) = ability.spend() {
         changed = changed.spent_only(restriction);
