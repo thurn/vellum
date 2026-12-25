@@ -1656,6 +1656,10 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b15-reveal-hand.json"
+    ],
+    "tools/tests/test_phase_bridge_b15_looked_card.py": [
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b15-looked-card.json"
     ]
   }
 }
