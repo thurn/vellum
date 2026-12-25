@@ -153,6 +153,7 @@ pub(super) fn passes<L: Layout>(
         Filter::Stat { .. }
         | Filter::ChosenNumberIs(_)
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
         | Filter::Warped
@@ -314,8 +315,9 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasAdventure
         | Filter::Modal
         | Filter::InZone(_) => Characteristics::NONE,
-        // Layer 6 gives and takes keywords, and takes disguise with the other abilities.
-        Filter::Keywords(_) | Filter::HasDisguise => {
+        // Layer 6 gives and takes keywords, and takes disguise and unearth with the other
+        // abilities.
+        Filter::Keywords(_) | Filter::HasDisguise | Filter::HasUnearth => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }
         // A basic land type gives a mana ability too (see CR 305.6).

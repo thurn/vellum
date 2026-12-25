@@ -242,6 +242,10 @@ impl Ctx {
         {
             return said;
         }
+        // "If it has unearth": an ability the object has.
+        if filter == Filter::HasUnearth && !self.is_plural(objects) {
+            return format!("{} has unearth", self.objects(objects));
+        }
         // "If this creature isn't saddled": a status said by its adjective alone. Oracle says
         // "is untapped" rather than "isn't tapped".
         if let Filter::Not(inner) = filter

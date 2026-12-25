@@ -128,6 +128,9 @@ pub(in crate::derive) enum Recipe {
     /// The player casts an instant or sorcery card the filter accepts from their graveyard with
     /// the flashback the source grants it.
     Flashback(Filter),
+    /// The player activates the ability the source gives a card the filter accepts in their graveyard
+    /// ([`Modification::GrantToCards`](vellum_card::Modification::GrantToCards)).
+    GivenToCards(Filter),
     PermitFromGraveyard(Option<u8>),
     PermitFromExile,
     /// The card's controller uses a permission for a card it exiled in their next turn.

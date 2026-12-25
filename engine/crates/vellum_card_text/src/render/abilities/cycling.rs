@@ -100,6 +100,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn

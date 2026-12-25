@@ -76,6 +76,12 @@ impl Governed {
                 cost,
                 parts: &[],
             })
+        } else if let Governed::CastFreeOnceEachTurn { from, .. } = *self {
+            Some(KeyedGrant {
+                keyword: GrantedKeyword::FreeFrom(from),
+                cost: ManaCost::NONE,
+                parts: &[],
+            })
         } else if let Governed::AlternativeCost {
             from,
             cost: Some(cost),
@@ -233,6 +239,17 @@ impl RuleChange {
                 own_turn: false,
                 once_each_turn: true,
             },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Once during each of your turns, you may cast a [spell] from [zones] without paying its mana
+    /// cost" ([`Governed::CastFreeOnceEachTurn`]). From a library it is the top card, which an
+    /// ability such as "You may cast spells from the top of your library" must let you cast.
+    pub const fn cast_free_once_each_turn(spells: Filter, from: crate::ids::ZoneSet) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::CastFreeOnceEachTurn { spells, from },
             when: When::AsUsual,
         }
     }

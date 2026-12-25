@@ -145,6 +145,10 @@ pub enum LayerChange<L: Layout = Small> {
     /// Layer 6: "has flashback", of a card in a graveyard ([`Modification::GrantFlashback`]). It
     /// changes nothing of a permanent, as [`LayerChange::GrantEscape`] doesn't.
     GrantFlashback,
+    /// Layer 6: "has [ability]", of a card in a graveyard ([`Modification::GrantToCards`]), whose
+    /// ability is read from the modification. It changes nothing of a permanent, as
+    /// [`LayerChange::GrantEscape`] doesn't.
+    GrantToCards,
     /// Layer 7b: "has base power [power]" ([`Modification::SetBasePower`]), the number settled:
     /// the base toughness stays.
     SetBasePower(L::Pt),
@@ -337,6 +341,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantMayhem => LayerChange::GrantMayhem,
             Modification::GrantDredge(_) => LayerChange::GrantDredge,
             Modification::GrantFlashback { .. } => LayerChange::GrantFlashback,
+            Modification::GrantToCards(_) => LayerChange::GrantToCards,
             Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
             Modification::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
         }))
@@ -372,6 +377,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
+            | LayerChange::GrantToCards
             | LayerChange::Lend { .. }
             | LayerChange::LoseAllAbilities
             | LayerChange::LoseAbility(_)
@@ -434,6 +440,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantMayhem
             | LayerChange::AddEveryBasicLandType
             | LayerChange::GrantFlashback
+            | LayerChange::GrantToCards
             | LayerChange::AddEveryCreatureType
             | LayerChange::SetName(_)
             | LayerChange::Lend { .. } => Ok(()),
@@ -467,6 +474,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetBasePower(p) => LayerChange::SetBasePower(number(p)),
             LayerChange::SetBaseToughness(t) => LayerChange::SetBaseToughness(number(t)),
             LayerChange::GrantFlashback => LayerChange::GrantFlashback,
+            LayerChange::GrantToCards => LayerChange::GrantToCards,
             LayerChange::SetName(number) => LayerChange::SetName(number),
             LayerChange::SwitchPt => LayerChange::SwitchPt,
             LayerChange::Read {
@@ -543,6 +551,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::GrantMayhem
                     | LayerChange::AddEveryBasicLandType
                     | LayerChange::GrantFlashback
+                    | LayerChange::GrantToCards
                     | LayerChange::AddEveryCreatureType
                     | LayerChange::Lend { .. }
                     | LayerChange::Read {
@@ -601,6 +610,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
+            | LayerChange::GrantToCards
             | LayerChange::Lend { .. }
             | LayerChange::Read {
                 layer: Layer::Ability,
@@ -668,6 +678,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::GrantFlashback { .. }
+        | Modification::GrantToCards(_)
         | Modification::SetName(_)
         | Modification::ControlBy(_)
         | Modification::SetBasePower(_)

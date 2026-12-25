@@ -180,6 +180,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::UnlockCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
+        | Governed::CastFreeOnceEachTurn { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }

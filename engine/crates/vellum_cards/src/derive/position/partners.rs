@@ -535,6 +535,7 @@ fn combine(
 
 /// Starting objects have no text changes or X in a resolving ability. The board
 /// fixtures do not start with a stolen card or an object already attached.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(in crate::derive) fn printed(
     filter: Filter,
     permanent: Permanent,
@@ -589,6 +590,7 @@ pub(in crate::derive) fn printed(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

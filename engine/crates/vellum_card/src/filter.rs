@@ -531,6 +531,13 @@ pub enum Filter {
     ///
     /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
     HasDisguise,
+    /// Has unearth ([CR 702.84a]), as "If it has unearth" asks. It is read
+    /// of the abilities the object has now: those of the face that is up which it has not lost, and
+    /// those effects give it, a card in a graveyard included ([`crate::Modification::GrantToCards`]).
+    /// A permanent that an unearth ability returned has unearth only if its text still says so.
+    ///
+    /// [CR 702.84a]: https://yawgatog.com/resources/magic-rules/#R70284a
+    HasUnearth,
     /// "Has an Adventure" ([CR 716.2a]): "If an effect refers to a card, spell, or permanent that
     /// “has an Adventure,” it refers to an object that has the alternative characteristics of an
     /// Adventure spell, even if the object currently doesn’t use them." A copy and a token that is a

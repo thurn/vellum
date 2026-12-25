@@ -25,7 +25,7 @@
 //! card types, subtypes and colors (layers 4 and 5, `vellum_card`'s `Malformed::Everywhere`),
 //! which this module applies, or grant escape, retrace or mayhem to cards in a graveyard, which the
 //! casting rules ask of a card there ([`State::escape_from`], [`State::retrace_from`],
-//! [`State::mayhem_from`]).
+//! [`State::mayhem_from`]), or give such cards an activated ability ([`State::card_grants`]).
 //!
 //! [CR 604.2]: https://yawgatog.com/resources/magic-rules/#R6042
 //! [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
@@ -41,6 +41,7 @@ use crate::copiable::Copiable;
 use crate::effects::LayerChange;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::object::GrantRef;
 use crate::reference::{CardIn, Graveyard};
 use crate::state::State;
 use crate::subtypes::GameSubtypes;
@@ -227,8 +228,8 @@ impl<L: Layout> State<L> {
                 colors_pending = false;
             }
             // Escape, retrace, mayhem, dredge and flashback are abilities, read by `escape_from`,
-            // `retrace_from`, `mayhem_from`, `dredge_from` and `flashback_from`: no
-            // characteristic here.
+            // `retrace_from`, `mayhem_from`, `dredge_from` and `flashback_from`, and so is one given
+            // to cards, read by `card_grants`: no characteristic here.
             if matches!(
                 change,
                 LayerChange::GrantEscape
@@ -237,6 +238,7 @@ impl<L: Layout> State<L> {
                     | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::GrantFlashback
+                    | LayerChange::GrantToCards
             ) {
                 continue;
             }
@@ -501,32 +503,70 @@ impl<L: Layout> State<L> {
         granted: impl Fn(Modification) -> bool,
     ) -> Option<Reach<L>> {
         let mut so_far = None;
-        self.elsewhere.iter().copied().find(|&reach| {
-            let spec = self.reach_spec(t, reach);
-            if !granted(spec.modifications[usize::from(reach.part)]) {
-                return false;
-            }
-            let you = self.controller(reach.source);
-            if let Some(condition) = &spec.condition
-                && !self.turn_condition_holds(condition, you)
-            {
-                return false;
-            }
-            let Objects::Everywhere(filter) = spec.affected else {
-                unreachable!("the layers list only abilities that reach every zone");
-            };
-            let so_far = *so_far.get_or_insert_with(|| self.elsewhere(t, slot));
-            let words = self.words_of(reach.source);
-            crate::filter::passes_so_far(
-                &filter,
-                self,
-                t,
-                (slot, self.object(slot).zone()),
-                you,
-                &words,
-                &so_far,
-            )
-        })
+        (self.elsewhere.iter().copied())
+            .find(|&reach| self.reach_grants(t, slot, reach, &granted, &mut so_far))
+    }
+
+    /// Whether the effect `reach` names grants the card in `slot` the ability `granted` accepts now
+    /// ([`State::granted_from`]). `so_far` keeps the card's characteristics between the effects.
+    fn reach_grants(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        reach: Reach<L>,
+        granted: &impl Fn(Modification) -> bool,
+        so_far: &mut Option<SoFar>,
+    ) -> bool {
+        let spec = self.reach_spec(t, reach);
+        if !granted(spec.modifications[usize::from(reach.part)]) {
+            return false;
+        }
+        let you = self.controller(reach.source);
+        if let Some(condition) = &spec.condition
+            && !self.turn_condition_holds(condition, you)
+        {
+            return false;
+        }
+        let Objects::Everywhere(filter) = spec.affected else {
+            unreachable!("the layers list only abilities that reach every zone");
+        };
+        let so_far = *so_far.get_or_insert_with(|| self.elsewhere(t, slot));
+        let words = self.words_of(reach.source);
+        crate::filter::passes_so_far(
+            &filter,
+            self,
+            t,
+            (slot, self.object(slot).zone()),
+            you,
+            &words,
+            &so_far,
+        )
+    }
+
+    /// The abilities that static abilities give the card in `slot` in its graveyard now
+    /// ([`Modification::GrantToCards`]), in the order those effects apply: each printed among the
+    /// grants of the face whose static ability gives it. The filter sees the card after any changes
+    /// to its types or colors, since layer 6 gives abilities (see CR 613.1f).
+    pub(crate) fn static_card_grants<'s>(
+        &'s self,
+        t: &'s GameTable,
+        slot: L::Slot,
+    ) -> impl Iterator<Item = GrantRef<L>> + 's {
+        let granted = |m| matches!(m, Modification::GrantToCards(_));
+        let in_graveyard = self.object(slot).zone() == Zone::Graveyard;
+        let mut so_far = None;
+        (self.elsewhere.iter().copied())
+            .filter(move |&reach| {
+                in_graveyard && self.reach_grants(t, slot, reach, &granted, &mut so_far)
+            })
+            .map(move |reach| {
+                let part = self.reach_spec(t, reach).modifications[usize::from(reach.part)];
+                let Modification::GrantToCards(grant) = part else {
+                    unreachable!("the part that gives cards an ability");
+                };
+                let (card, face) = self.definition(reach.source).record(t);
+                GrantRef::on_face(t, card, face, grant)
+            })
     }
 
     /// Whether `condition`, which asks only whose turn it is, holds for `you` (see
@@ -676,6 +716,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
+        | LayerChange::GrantToCards
         | LayerChange::SetName(_)
         | LayerChange::Lend { .. } => {
             unreachable!("the card table admits only changes of types, colors and keywords here")
@@ -703,6 +744,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
+            | LayerChange::GrantToCards
             | LayerChange::AddEveryCreatureType
     )
 }

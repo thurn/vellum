@@ -2,8 +2,8 @@
 
 use vellum_card::CounterKind;
 use vellum_engine::card::{
-    AbilityKind, CastingIx, Castings, ChosenKind, CostAction, FaceAbility, FaceIx, ManaColor,
-    ManaCost, ObjectAbility, Types,
+    AbilityKind, CastingIx, Castings, ChosenKind, CostAction, FaceAbility, FaceIx, KeyedGrant,
+    ManaColor, ManaCost, ObjectAbility, Types,
 };
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{FaceUpPayment, Pending};
@@ -498,7 +498,7 @@ pub(super) fn face_ability<L: Layout>(
             (card, face, FaceAbility::Own(i))
         }
         ObjectAbility::CardGrant(k) => {
-            let grant = obs.card(slot).and(obs.shown().card_grant(slot, k))?;
+            let grant = obs.card(slot).and(obs.shown().card_grant(t, slot, k))?;
             let (face, index) = grant.printed(t);
             (grant.card, face, FaceAbility::Grant(index))
         }
@@ -678,7 +678,12 @@ fn cast_candidate<L: Layout>(
         Some(Msg::prompt_candidate_face_down())
     } else if let Some(card) = obs.card(slot) {
         let (cast_face, face) = (face, t.def(card).face(face));
-        let options = costs.paid(face, t.keyed_grants());
+        // "Without paying its mana cost", offered once each turn: the words of any free cast.
+        let offer = (costs.granted_keyed())
+            .and_then(|number| t.keyed_grants().get(number))
+            .filter(|grant| grant.is_free())
+            .map(KeyedGrant::option);
+        let options = (costs.paid(face, t.keyed_grants())).filter(|&option| Some(option) != offer);
         let flashback = granted_flashback(t, obs, slot, face, costs);
         if let Some(cost) = flashback {
             casting_costs.push(CastingCost {
@@ -711,7 +716,7 @@ fn cast_candidate<L: Layout>(
             let (cost, words) = for_life(life, casting_options(options));
             casting_costs.push(cost);
             Some(words)
-        } else if costs.is_free() {
+        } else if costs.is_free() || offer.is_some() {
             pays_nothing_more = !face.reads_mana_spent();
             let others = casting_options(options).unwrap_or_default();
             casting_costs.push(CastingCost {

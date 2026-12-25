@@ -2,7 +2,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::number;
+use super::super::words::{list, number};
 use crate::CostPart;
 use crate::continuous::{Governed, RuleChange, SpellCost, When};
 use crate::effect::{Amount, Objects, Players};
@@ -292,6 +292,26 @@ impl Ctx {
             who
         };
         format!("{who} may cast {noun}{place} without paying their mana costs{timing}")
+    }
+
+    /// "Once during each of your turns, you may cast a spell from your hand or the top of your
+    /// library without paying its mana cost".
+    pub(super) fn free_once_each_turn(&mut self, spells: Filter, from: crate::ZoneSet) -> String {
+        let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
+        let places: Vec<String> = [
+            (crate::Zone::Hand, "your hand"),
+            (crate::Zone::Library, "the top of your library"),
+            (crate::Zone::Exile, "exile"),
+        ]
+        .into_iter()
+        .filter(|&(zone, _)| from.contains(zone))
+        .map(|(_, words)| words.to_owned())
+        .collect();
+        format!(
+            "once during each of your turns, you may cast {spell} from {} without paying its mana \
+             cost",
+            list(&places, "or")
+        )
     }
 
     /// "You may collect evidence 10 rather than pay the mana cost for spells you cast".

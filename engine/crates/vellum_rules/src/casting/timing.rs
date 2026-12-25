@@ -38,7 +38,7 @@ pub(super) fn activated<L: Layout>(
         ObjectAbility::Merged(..) => merged(s, t, slot, ability),
         ObjectAbility::Lent(..) => lent(s, t, slot, ability),
         ObjectAbility::CardGrant(k) => {
-            let grant = s.card_grant(slot, k)?;
+            let grant = s.card_grant(t, slot, k)?;
             let (face, index) = grant.printed(t);
             let granter = Definition::of_face(grant.card, face);
             Some((granter, FaceAbility::Grant(index)))

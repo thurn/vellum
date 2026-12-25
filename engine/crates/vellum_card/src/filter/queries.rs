@@ -116,6 +116,7 @@ impl Filter {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
@@ -215,6 +216,7 @@ impl Filter {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
@@ -298,6 +300,7 @@ impl Filter {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
@@ -393,6 +396,7 @@ impl Filter {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
@@ -463,6 +467,7 @@ impl Filter {
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::Modal
             | Filter::CrewedByThisThisTurn

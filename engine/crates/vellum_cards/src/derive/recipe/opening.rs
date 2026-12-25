@@ -633,7 +633,8 @@ pub(in crate::derive) fn open_recipe(
         | Recipe::Retrace
         | Recipe::Mayhem
         | Recipe::Dredge
-        | Recipe::Flashback(_) => super::graveyard::granted(def, recipe, |label| new(label))?,
+        | Recipe::Flashback(_)
+        | Recipe::GivenToCards(_) => super::graveyard::granted(def, recipe, |label| new(label))?,
         Recipe::PermitFromGraveyard(ability) => super::permits::from_graveyard(def, place, ability),
         Recipe::PermitFromExile => super::permits::from_exile(def, place, false),
         Recipe::PermitFromExileNextTurn => super::permits::from_exile(def, place, true),

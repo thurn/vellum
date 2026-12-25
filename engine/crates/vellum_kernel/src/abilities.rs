@@ -128,13 +128,13 @@ impl<L: Layout> State<L> {
     /// it has not lost ([`State::has_ability`]), a `k`th granted one, one of a merged face, or
     /// one from a lent row of the table of grants.
     #[inline]
-    pub fn has(&self, slot: L::Slot, ability: ObjectAbility) -> bool {
+    pub fn has(&self, t: &GameTable, slot: L::Slot, ability: ObjectAbility) -> bool {
         match ability {
             ObjectAbility::Own(index) => self.has_ability(slot, index),
             ObjectAbility::Granted(k) => self.granted_row(slot, k).is_some(),
             ObjectAbility::Merged(place, _) => self.has_merged(slot, place),
             ObjectAbility::Lent(row, _) => self.has_lent_row(slot, row),
-            ObjectAbility::CardGrant(k) => self.card_grant(slot, k).is_some(),
+            ObjectAbility::CardGrant(k) => self.card_grant(t, slot, k).is_some(),
         }
     }
 

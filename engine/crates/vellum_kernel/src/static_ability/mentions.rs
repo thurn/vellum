@@ -62,6 +62,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
@@ -144,6 +145,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
@@ -261,6 +263,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Targets { .. }
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::Modal
         | Filter::InZone(_) => false,

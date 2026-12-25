@@ -324,6 +324,7 @@ impl Ctx {
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantFlashback { .. }
+                | Modification::GrantToCards(_)
                 | Modification::SetName(_)
                 | Modification::ControlBy(_)
                 | Modification::SetBasePower(_)
@@ -421,7 +422,9 @@ impl Ctx {
                     self.protection(from, super::protection::SaidBy::Resolving)
                 )
             }
-            Modification::Grant(ix) => format!("{} {}", verb("gains", "gain"), self.granted(ix)),
+            Modification::Grant(ix) | Modification::GrantToCards(ix) => {
+                format!("{} {}", verb("gains", "gain"), self.granted(ix))
+            }
             Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantJumpStart

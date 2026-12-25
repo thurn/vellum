@@ -491,7 +491,9 @@ impl Ctx {
                     self.protection(from, super::protection::SaidBy::Static)
                 )
             }
-            Modification::Grant(ix) => format!("{has} {}", self.granted(ix)),
+            Modification::Grant(ix) | Modification::GrantToCards(ix) => {
+                format!("{has} {}", self.granted(ix))
+            }
             Modification::GrantEscape => format!(
                 "{has} escape. The escape cost is equal to the card's mana cost plus {}",
                 list(&self.cost_actions(Cost::of_parts(&ESCAPE_EXILES)), "and")

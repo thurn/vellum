@@ -96,6 +96,8 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 found | Capability::Mayhem.bit()
             } else if let Modification::GrantDredge(_) = modification {
                 found | Capability::Dredge.bit()
+            } else if let Modification::GrantToCards(_) = modification {
+                found | Capability::GivesCardAbilities.bit()
             } else {
                 found
             }

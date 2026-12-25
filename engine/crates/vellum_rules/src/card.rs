@@ -24,7 +24,8 @@ pub use vellum_card::{
     TextWord, Timing, Trigger, TriggerEvent, Types, Words, ZoneSet, counter_kinds, mana,
 };
 pub use vellum_card::{
-    CostKeyword, GrantedKeyword, KeyedGrants, ReducedBy, ReducingKeyword, RewritingKeyword,
+    CostKeyword, GrantedKeyword, KeyedGrant, KeyedGrants, ReducedBy, ReducingKeyword,
+    RewritingKeyword,
 };
 
 /// The result of a body, and of any step of a resolution that can stop it early. The engine

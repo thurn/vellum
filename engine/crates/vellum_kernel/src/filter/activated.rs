@@ -52,7 +52,8 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub(super) fn has_activated_ability_so_far(&self, t: &GameTable, slot: L::Slot) -> bool {
-        self.abilities(t, slot).any(|(_, a)| is_activated(a)) || self.card_grant(slot, 0).is_some()
+        self.abilities(t, slot).any(|(_, a)| is_activated(a))
+            || self.card_grant(t, slot, 0).is_some()
     }
 
     /// Whether the object in `slot` has an activated ability now that isn't a mana ability: a
@@ -63,7 +64,7 @@ impl<L: Layout> State<L> {
     pub(super) fn has_non_mana_activated_ability(&self, t: &GameTable, slot: L::Slot) -> bool {
         self.abilities(t, slot)
             .any(|(_, a)| is_activated_beyond_mana(a))
-            || self.card_grant(slot, 0).is_some()
+            || self.card_grant(t, slot, 0).is_some()
     }
 
     /// Whether the object in `slot` has two or more activated abilities now, so that each has
@@ -73,7 +74,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn has_several_activated_abilities(&self, t: &GameTable, slot: L::Slot) -> bool {
         let intrinsic = self.intrinsic_mana(t, slot).count_ones() as usize;
-        let given = usize::from(self.card_grant(slot, 0).is_some());
+        let given = self.card_grants(t, slot).take(2).count();
         let written = self.abilities(t, slot).filter(|(_, a)| is_activated(a));
         intrinsic + given + written.take(2).count() >= 2
     }

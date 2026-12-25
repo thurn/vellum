@@ -241,6 +241,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::GrantFlashback
+        | LayerChange::GrantToCards
         | LayerChange::AddEveryCreatureType
         | LayerChange::SetName(_)
         | LayerChange::Lend { .. }) => Ok(change),
@@ -360,6 +361,7 @@ fn read<L: Layout>(
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::GrantFlashback { .. }
+        | Modification::GrantToCards(_)
         | Modification::SetName(_)
         | Modification::ControlBy(_)
         | Modification::AddEveryCreatureType
@@ -428,6 +430,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::GrantFlashback
+        | LayerChange::GrantToCards
         | LayerChange::AddEveryCreatureType
         | LayerChange::SetName(_)
         | LayerChange::Lend { .. } => {}
@@ -530,6 +533,7 @@ fn modify<L: Layout>(
         | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
+        | LayerChange::GrantToCards
         // A name is read of the effect as it is asked for (see CR 612.8).
         | LayerChange::SetName(_) => {}
         LayerChange::Grant(..) | LayerChange::Lend { .. } | LayerChange::Protect { .. } => {

@@ -79,6 +79,7 @@ impl Filter {
             | Filter::Targets { .. }
             | Filter::HasFlashback
             | Filter::HasDisguise
+            | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::Modal
             | Filter::Modified

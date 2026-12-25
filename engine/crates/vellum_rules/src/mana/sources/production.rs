@@ -277,7 +277,7 @@ fn lost_every_ability<L: Layout>(
 /// merges.
 #[inline]
 fn merged<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    t.can(Capability::Merges) && s.has(slot, ObjectAbility::Merged(0, AbilityIx::new(0)))
+    t.can(Capability::Merges) && s.has(t, slot, ObjectAbility::Merged(0, AbilityIx::new(0)))
 }
 
 /// Amount and whether the source is consumed by its mana activation, for payment previews.

@@ -3,7 +3,7 @@
 //! for spells you cast." does, for a keyword cost, as "Each legendary spell you cast that's one
 //! or more colors has web-slinging {G}{W}{U}." and "Artifact cards and red creature cards in your
 //! hand have warp {2}{R}." do, for evidence, as "You may collect evidence 10 rather than pay the
-//! mana cost for spells you cast." does, or for emerge, as "Each creature spell you cast has emerge."
+//! mana cost for spells you cast." does, for nothing once on each of a player's turns, or for emerge, as "Each creature spell you cast has emerge."
 //! does.
 //!
 //! Implements: none. Offers the casts whose rules `casting::keyed` and `casting::reduced` hold.
@@ -16,7 +16,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{RuleId, RuleKind, StackItem, State};
+use crate::state::{RuleId, RuleKind, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
@@ -34,7 +34,7 @@ use vellum_kernel::memos::AbilityKey;
 /// to a card in its owner's hand, so the card must have it there too: a card whose other face the
 /// filter accepts does not (see CR 712.6a). A cost of spells cast from a named zone is for a card
 /// there, and one offered once each turn is given while a permanent that says it has not been used
-/// this turn.
+/// this turn. A free cast "once during each of your turns" is given on that player's turn alone.
 fn numbers<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -58,6 +58,12 @@ fn numbers<L: Layout, const TARGETS: bool>(
                 {
                     from.is_none_or(|from| from == s.object(slot).zone())
                         && (!once_each_turn || unused(s, t, now.player, id).is_some())
+                } else if let Governed::CastFreeOnceEachTurn { from, .. } = what {
+                    let zone = s.object(slot).zone();
+                    s.turn().active() == now.player
+                        && from.contains(zone)
+                        && (zone != Zone::Library || is_top(s, now.player, slot))
+                        && unused(s, t, now.player, id).is_some()
                 } else {
                     true
                 }
@@ -70,10 +76,20 @@ fn numbers<L: Layout, const TARGETS: bool>(
     })
 }
 
+/// Whether the card in `slot` is on top of `player`'s library. A card below it may be cast too, as
+/// one with "While you're searching your library, you may cast this card from your library" is, but
+/// not for a cost of spells cast from the top.
+#[cold]
+#[inline(never)]
+fn is_top<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> bool {
+    s.library_cards_from_top(player).next() == Some(slot)
+}
+
 /// Whether the rule change `id`, of the kind that gives spells a cost of mana, gives it to `face`.
 fn accepts(t: &GameTable, id: RuleId, face: &Face) -> bool {
     let (Governed::KeyedCost { spells, .. }
     | Governed::GrantWarp { cards: spells, .. }
+    | Governed::CastFreeOnceEachTurn { spells, .. }
     | Governed::CollectEvidenceInstead { spells, .. }
     | Governed::AlternativeCost { spells, .. }) = t.rule(id).what
     else {
@@ -195,7 +211,8 @@ fn unused<L: Layout>(
 }
 
 /// Uses up the offer that the spell on top of the stack, which `player` has just cast, was cast
-/// for, if a permanent gives it once each turn ([`Governed::AlternativeCost`]): the first such
+/// for, if a permanent gives it once each turn ([`Governed::AlternativeCost`],
+/// [`Governed::CastFreeOnceEachTurn`]): the first such
 /// permanent whose offer is unused remembers it for the turn, as it would remember using an
 /// ability with that limit. No offer is used up where a rule change without the limit gives the
 /// spell the same cost.
@@ -228,7 +245,7 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
             Governed::AlternativeCost {
                 once_each_turn: true,
                 ..
-            }
+            } | Governed::CastFreeOnceEachTurn { .. }
         )
     };
     let giving = s.rules_for(player).common(t.rules_of(RuleKind::KeyedCost));

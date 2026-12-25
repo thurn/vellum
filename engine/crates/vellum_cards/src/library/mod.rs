@@ -102,6 +102,7 @@ pub mod gains_and_surcharges;
 pub mod gift_targets;
 mod given_embalm;
 pub mod given_rules;
+mod given_unearth;
 mod granted_prevention;
 pub mod granted_storm;
 pub mod grants_and_reveals;
@@ -356,6 +357,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     gift_targets::BY_CARD,
     cant_be_attacked::BY_CARD,
     given_embalm::BY_CARD,
+    given_unearth::BY_CARD,
     given_rules::BY_CARD,
     grants_and_reveals::BY_CARD,
     group_bans::BY_CARD,

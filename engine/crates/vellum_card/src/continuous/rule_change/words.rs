@@ -221,6 +221,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UnlockCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
+        | Governed::CastFreeOnceEachTurn { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
@@ -322,6 +323,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
@@ -594,6 +596,12 @@ impl RuleChange {
             }
             (Governed::GrantWarp { cards, .. }, _) => {
                 format!("casting {} from their hand with warp", spells(cards))
+            }
+            (Governed::CastFreeOnceEachTurn { spells: filter, .. }, _) => {
+                format!(
+                    "casting {} without paying, once on each of their turns",
+                    spells(filter)
+                )
             }
             (Governed::CollectEvidenceInstead { spells: filter, .. }, _) => {
                 format!("casting {} by collecting evidence", spells(filter))

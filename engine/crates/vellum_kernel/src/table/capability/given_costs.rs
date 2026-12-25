@@ -34,6 +34,12 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             | super::facts::facts_read_by(&WARP);
         found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
     }
+    // Each permanent that offers it remembers that it was used this turn.
+    found |= if let Governed::CastFreeOnceEachTurn { .. } = rule.what {
+        Capability::KeyedCostRule.bit() | Capability::AbilityUsedThisTurn.bit()
+    } else {
+        Capabilities::NONE
+    };
     // Another alternative cost that a rule gives, offered where the keyword costs are.
     found |= Capabilities::when(
         matches!(rule.what, Governed::CollectEvidenceInstead { .. }),

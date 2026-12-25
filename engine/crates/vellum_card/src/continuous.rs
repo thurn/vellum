@@ -424,6 +424,18 @@ pub enum Modification {
         /// The flashback cost.
         cost: FlashbackCost,
     },
+    /// Layer 6: "[cards in a graveyard] have [ability]", an activated ability that works there, one
+    /// of the source's [`Face::grants`] ([CR 613.1f]), as "Each artifact card in your graveyard has
+    /// unearth {1}{B}{R}." Like [`Modification::GrantEscape`], only an effect on
+    /// [`crate::Objects::Everywhere`] reaches it, and it gives a permanent nothing. Activated, the
+    /// ability is on the stack apart from what gave it ([CR 113.7a]). An index the ability
+    /// names, such as the delayed exile of [`crate::Ability::unearth`], is one of the source's own
+    /// abilities. [`crate::Effect::GrantCardAbility`] is the effect of a resolving spell or ability
+    /// that gives cards one for a while.
+    ///
+    /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    GrantToCards(GrantIx),
 }
 
 /// The cost of a flashback an effect grants ([`Modification::GrantFlashback`]).
@@ -503,6 +515,7 @@ impl Modification {
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }
+            | Modification::GrantToCards(_)
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
@@ -553,6 +566,7 @@ impl Modification {
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
+            | Modification::GrantToCards(_)
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
@@ -605,6 +619,7 @@ impl Modification {
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
+            | Modification::GrantToCards(_)
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::AddEveryCreatureType
@@ -687,6 +702,12 @@ impl Modification {
     /// from 0: [`Modification::Grant`], as a card file writes it.
     pub const fn grant(index: u8) -> Modification {
         Modification::Grant(GrantIx::new(index))
+    }
+
+    /// "[Cards in a graveyard] have [ability]", the ability at `index` of the source's
+    /// [`Face::grants`]: [`Modification::GrantToCards`], as a card file writes it.
+    pub const fn grant_to_cards(index: u8) -> Modification {
+        Modification::GrantToCards(GrantIx::new(index))
     }
 
     /// "Loses [ability]", the ability at `index` of the affected permanent's own face,

@@ -801,7 +801,8 @@ vellum_card::bit_kinds! {
         /// permanent has before counters and other changes apply ([`crate::State::base_power`]).
         ReadsBasePower = 198,
         /// An effect gives a card that is no permanent an activated ability
-        /// ([`vellum_card::Effect::GrantCardAbility`]), which priority looks for and which may cost
+        /// ([`vellum_card::Effect::GrantCardAbility`],
+        /// [`vellum_card::Modification::GrantToCards`]), which priority looks for and which may cost
         /// the card's mana cost ([`vellum_card::CostPart::ItsManaCost`]).
         GivesCardAbilities = 199,
         /// A card asks whether a permanent is or was modified ([`vellum_card::Filter::Modified`]),

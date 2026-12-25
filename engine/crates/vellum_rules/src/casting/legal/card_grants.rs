@@ -1,7 +1,8 @@
-//! Activating the abilities that effects gave cards in a graveyard, as "Target creature card in
-//! your graveyard gains embalm until end of turn" does.
+//! Activating the abilities that effects give cards in a graveyard, as "Target creature card in
+//! your graveyard gains embalm until end of turn" and "Each artifact card in your graveyard has
+//! unearth {1}{B}{R}." do.
 //!
-//! Implements: none. Lists the grants the Effects store keeps on cards as activation options.
+//! Implements: none. Lists what `State::card_grants` finds on cards as activation options.
 
 use crate::card::{AbilityKind, ObjectAbility};
 use crate::decision::{OPTIONS, Opt};
@@ -28,13 +29,13 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
     prunes: bool,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
-    let given = s.cards_given_abilities() & s.zone(ZoneKey::Of(now.player, Zone::Graveyard));
+    let given = s.cards_given_abilities(t, s.zone(ZoneKey::Of(now.player, Zone::Graveyard)));
     for slot in collapse(s, given).sorted(|slot| slot) {
         for k in 0u8.. {
-            let Some(grant) = s.card_grant(slot, k) else {
+            let Some(grant) = s.card_grant(t, slot, k) else {
                 break;
             };
-            if (0..k).any(|earlier| s.card_grant(slot, earlier) == Some(grant)) {
+            if (0..k).any(|earlier| s.card_grant(t, slot, earlier) == Some(grant)) {
                 continue;
             }
             let Some(a) = Some(grant.ability(t)).filter(|a| a.kind() == AbilityKind::Activated)
@@ -50,4 +51,24 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
         }
     }
     Ok(())
+}
+
+/// Whether `now`'s player can activate an ability that effects give the card in `slot`, one in
+/// their graveyard ([`options`]).
+#[cold]
+#[inline(never)]
+pub(super) fn activates<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+) -> bool {
+    s.zone(ZoneKey::Of(now.player, Zone::Graveyard))
+        .contains(slot)
+        && (0u8..).zip(s.card_grants(t, slot)).any(|(k, grant)| {
+            let a = grant.ability(t);
+            let ability = ObjectAbility::CardGrant(k);
+            a.kind() == AbilityKind::Activated
+                && activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
+        })
 }

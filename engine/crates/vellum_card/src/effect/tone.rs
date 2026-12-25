@@ -612,6 +612,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }
+            | Modification::GrantToCards(_)
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
@@ -700,6 +701,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::UnlockCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
+        | Governed::CastFreeOnceEachTurn { .. }
         | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }

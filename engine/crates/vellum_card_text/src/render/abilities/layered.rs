@@ -60,11 +60,13 @@ impl Ctx {
             && let Some(zone) = crate::render::filters::zone_of(filter)
             && matches!(
                 layer.modifications,
-                [Modification::GrantFlashback { .. } | Modification::GrantJumpStart]
+                [Modification::GrantFlashback { .. }
+                    | Modification::GrantJumpStart
+                    | Modification::GrantToCards(_)]
             )
         {
-            // "Each non-Lesson instant and sorcery card in your graveyard has flashback", as
-            // Iroh, Grand Lotus says.
+            // "Each non-Lesson instant and sorcery card in your graveyard has flashback" and "Each
+            // artifact card in your graveyard has unearth {1}{B}{R}".
             let card = Kind::Card(Some(zone));
             let each = self.noun(filter, card).every(card, false);
             (format!("each {each}"), false)

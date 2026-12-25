@@ -166,6 +166,7 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     GrantedKeyword::Warp
                     | GrantedKeyword::Cost
                     | GrantedKeyword::CostFrom(_)
+                    | GrantedKeyword::FreeFrom(_)
                     | GrantedKeyword::Evidence(_) => variant(&grant.keyword),
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),

@@ -488,6 +488,9 @@ impl Ctx {
                 cost,
             } => return self.keyed_cost(spells, &who, keyword, cost),
             Governed::GrantWarp { cards, cost } => return self.hand_has_warp(cards, cost),
+            Governed::CastFreeOnceEachTurn { spells, from } => {
+                return self.free_once_each_turn(spells, from);
+            }
             Governed::CollectEvidenceInstead { spells, evidence } => {
                 return self.evidence_instead(rule.players, spells, evidence, &who);
             }
@@ -694,6 +697,7 @@ impl Ctx {
             | Governed::UnlockCosts(_)
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
+            | Governed::CastFreeOnceEachTurn { .. }
             | Governed::CollectEvidenceInstead { .. }
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }

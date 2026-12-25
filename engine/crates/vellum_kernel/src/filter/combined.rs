@@ -179,6 +179,7 @@ pub(super) fn combined<L: Layout>(
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
         Filter::HasFlashback => printed_flashback(s, t, slot),
         Filter::HasDisguise => has_disguise(s, t, slot),
+        Filter::HasUnearth => has_unearth(s, t, slot),
         Filter::HasAdventure => s.has_adventure(t, slot),
         // Only a spell is modal, never the permanent it becomes.
         Filter::Modal => s.object(slot).zone == Zone::Stack && is_modal(s.definition(slot).face(t)),
@@ -559,6 +560,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
@@ -694,6 +696,26 @@ fn printed_flashback<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> b
 /// Whether `face` prints a flashback cost.
 pub(super) fn prints_flashback(face: &Face) -> bool {
     (face.casting.iter()).any(|option| matches!(option, CastingOption::Flashback { .. }))
+}
+
+/// Whether the object in `slot` has unearth ([`Filter::HasUnearth`]) among the abilities it has now:
+/// a permanent's after the layers, a card's with those effects give it in its graveyard. A card
+/// exiled face down has none (see CR 406.3a). Out of line: only a game with a card that asks comes
+/// here.
+#[cold]
+#[inline(never)]
+fn has_unearth<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let object = s.object(slot);
+    let is_unearth = |a: &vellum_card::Ability| a.unearth_exile_index().is_some();
+    (object.on_battlefield() || !object.face().is_face_down())
+        && (s.abilities(t, slot).any(|(_, a)| is_unearth(a))
+            || s.card_grants(t, slot)
+                .any(|given| is_unearth(given.ability(t))))
+}
+
+/// Whether `face` prints an unearth ability.
+pub(super) fn prints_unearth(face: &Face) -> bool {
+    (face.abilities.iter()).any(|a| a.unearth_exile_index().is_some())
 }
 
 /// Whether the object in `slot` has disguise ([`Filter::HasDisguise`]): the face that is up, or

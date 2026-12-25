@@ -2,7 +2,10 @@
 //! keyword that pays, or lets life pay for mana.
 
 use vellum_card::Governed as G;
-use vellum_card::{CostKeyword, Filter, Governed, Keywords, ManaColor, ManaCost};
+use vellum_card::{
+    CostKeyword, Filter, Governed, Keywords, ManaColor, ManaCost, Players, RuleChange, Zone,
+    ZoneSet,
+};
 
 use super::super::{Neighbours, costs};
 use super::filters;
@@ -31,6 +34,31 @@ pub(super) fn keyed_cost_neighbours(
             cost: ManaCost { generic, ..cost },
         };
         (format!("generic {generic}"), what)
+    }));
+    out
+}
+
+/// Other spells cast free once each turn, the zones they are cast from without one of them, and as
+/// often as the player likes from the first of them.
+pub(super) fn free_once_neighbours(spells: Filter, from: ZoneSet) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::CastFreeOnceEachTurn { spells, from }))
+        .collect();
+    let zones: Vec<Zone> = [Zone::Hand, Zone::Library, Zone::Exile]
+        .into_iter()
+        .filter(|&zone| from.contains(zone))
+        .collect();
+    if zones.len() > 1 {
+        out.extend(zones.iter().map(|&zone| {
+            let from = from.without(ZoneSet::of(zone));
+            let what = G::CastFreeOnceEachTurn { spells, from };
+            (format!("not from {zone:?}"), what)
+        }));
+    }
+    out.extend(zones.first().map(|&zone| {
+        let every = RuleChange::cast_without_paying(Players::You, spells, Some(zone));
+        (format!("each spell from {zone:?}"), every.what)
     }));
     out
 }

@@ -261,6 +261,9 @@ fn activates_now<L: Layout>(
     now: &Situation<L>,
     slot: L::Slot,
 ) -> bool {
+    if t.can(Capability::GivesCardAbilities) && super::card_grants::activates(s, t, now, slot) {
+        return true;
+    }
     let facts = s.definition(slot).facts(t);
     if !facts.activates() {
         return false;
@@ -270,7 +273,7 @@ fn activates_now<L: Layout>(
     }
     let lost = !s.has_every_ability(slot);
     (facts.activated().map(ObjectAbility::Own))
-        .any(|ability| (!lost || s.has(slot, ability)) && activatable(s, t, now, slot, ability))
+        .any(|ability| (!lost || s.has(t, slot, ability)) && activatable(s, t, now, slot, ability))
 }
 
 /// The furthest refusal among the casts of a foretold card's `face` for its foretell cost

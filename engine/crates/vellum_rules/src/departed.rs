@@ -119,6 +119,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Targets { .. }
         | Filter::HasFlashback
         | Filter::HasDisguise
+        | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::Modal
         | Filter::HasWarp
