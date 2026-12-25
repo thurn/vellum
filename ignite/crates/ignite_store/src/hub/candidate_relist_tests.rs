@@ -21,6 +21,7 @@ fn evidence(conn: &Connection, lease: &Lease, required: &[&ResultKey]) -> Eviden
         dropped_witnesses: Vec::new(),
         deferred: Vec::new(),
         incomplete: Vec::new(),
+        failed_listings: Vec::new(),
     }
 }
 

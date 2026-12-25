@@ -110,6 +110,7 @@ fn seeded_with(deadline: Option<u32>) -> Connection {
                 dropped_witnesses: vec![],
                 deferred: vec![key("unit:c"), key("unit:d")],
                 incomplete: Vec::new(),
+                failed_listings: Vec::new(),
             },
             at(30.),
         )?;

@@ -371,6 +371,13 @@ pub struct Evidence {
     /// They never count as passed. Each is also in `required` and in neither verdict list.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incomplete: Vec<ResultKey>,
+    /// Families whose listing failed on this verifier (`<family>:listing` or an unkeyable check),
+    /// when every other family listed. Like `incomplete`, they never allow promotion
+    /// (`listing_complete` stays `false`), but once every required check is answered the
+    /// generation has nothing left to discover without a repair, so the hub treats the platform
+    /// as answered and accepts a repair of the train's own copy.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub failed_listings: Vec<CheckName>,
 }
 
 impl Evidence {

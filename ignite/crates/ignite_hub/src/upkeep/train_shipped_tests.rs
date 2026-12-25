@@ -48,6 +48,7 @@ fn report(conn: &mut Connection, pin: &Pin, repaired: Option<bool>, clock: &Fake
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
+                failed_listings: Vec::new(),
             },
             clock.now(),
         )

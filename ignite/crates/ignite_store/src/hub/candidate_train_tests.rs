@@ -179,6 +179,7 @@ fn report(conn: &Connection, lease: &Lease, platform: Os, pass: bool) -> Action 
             dropped_witnesses: vec![],
             deferred: Vec::new(),
             incomplete: Vec::new(),
+            failed_listings: Vec::new(),
         },
         relisted: false,
     }

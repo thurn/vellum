@@ -69,6 +69,7 @@ pub fn save(
         dropped_witnesses: Vec::new(),
         deferred: Vec::new(),
         incomplete: Vec::new(),
+        failed_listings: Vec::new(),
     });
     if evidence.policy_hash != part.policy_hash {
         return Err(reject("the posted verdicts are for another train policy"));

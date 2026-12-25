@@ -190,6 +190,7 @@ pub(in crate::upkeep) fn verdicts(
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
+                failed_listings: Vec::new(),
             },
             now,
         )?;
@@ -738,4 +739,58 @@ fn a_train_repair_ticket_closes_once_its_checks_are_switched_off_for_the_train()
             .is_empty()
     );
     assert_eq!(ticket(&conn, &owner).status, Status::Closed);
+}
+
+#[test]
+fn a_failed_listing_files_a_train_repair_and_clears_when_listed() {
+    let clock = start();
+    let (mut conn, train, _) = setup(clock.now());
+    let mut upkeep = crate::upkeep::Upkeep::new(None).unwrap();
+    let policy: ignite_core::ids::InputHash = "c".repeat(64).parse().unwrap();
+    let passed = ResultKey {
+        check: "unit:ok".parse().unwrap(),
+        hash: policy.clone(),
+        platform: Some(Os::Linux),
+    };
+    let listing: CheckName = "other:listing".parse().unwrap();
+    let save = |conn: &mut Connection, listing_complete: bool, failed_listings: Vec<CheckName>| {
+        write(conn, |tx| {
+            let lease = lease(
+                tx,
+                &train.pin,
+                &TrainOperation::Verify(Os::Linux),
+                clock.now(),
+            )?;
+            train::save_evidence(
+                tx,
+                &lease,
+                &Evidence {
+                    pin: train.pin.clone(),
+                    platform: Os::Linux,
+                    policy_hash: policy.clone(),
+                    listing_complete,
+                    required: vec![passed.clone()],
+                    passed: vec![passed.clone()],
+                    failed: Vec::new(),
+                    dropped_witnesses: Vec::new(),
+                    deferred: Vec::new(),
+                    incomplete: Vec::new(),
+                    failed_listings,
+                },
+                clock.now(),
+            )
+        });
+    };
+
+    save(&mut conn, false, vec![listing]);
+    clock.advance(60.0);
+    let filed = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed;
+    assert_eq!(filed.len(), 1);
+    let owner = &filed[0];
+    assert!(ticket(&conn, owner).body.contains("other:listing"));
+
+    save(&mut conn, true, Vec::new());
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(ticket(&conn, owner).status, Status::Closed);
 }

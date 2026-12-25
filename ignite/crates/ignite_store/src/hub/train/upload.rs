@@ -17,7 +17,7 @@ pub enum Received {
     Held(Vec<u32>),
     /// Every part has arrived. Its rows are gone, and the caller handles the evidence in the
     /// same transaction, so a refusal of the evidence keeps the parts for a retry.
-    Joined(Upload),
+    Joined(Box<Upload>),
 }
 
 /// Stores `part` under the lease of the platform's verifier. Parts of any other upload from the
@@ -89,7 +89,7 @@ pub fn receive(
         .collect();
     let upload = Upload::join(&parts).map_err(|why| reject(&why))?;
     forget(tx, lease, &part.upload)?;
-    Ok(Received::Joined(upload))
+    Ok(Received::Joined(Box::new(upload)))
 }
 
 fn forget(tx: &Transaction<'_>, lease: &Lease, upload: &InputHash) -> Result<()> {

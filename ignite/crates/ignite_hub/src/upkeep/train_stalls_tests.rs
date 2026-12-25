@@ -136,6 +136,7 @@ fn report(conn: &mut Connection, pin: &Pin, verdicts: usize, now: Timestamp) {
         dropped_witnesses: Vec::new(),
         deferred: Vec::new(),
         incomplete: Vec::new(),
+        failed_listings: Vec::new(),
     };
     write(conn, |tx| {
         let operation = TrainOp::Verify(Os::Linux);
@@ -425,4 +426,41 @@ fn a_round_that_stops_posting_is_a_stall() {
     post(&mut conn, &pin, None, clock.now());
     let closed = clearing::close_cleared(&mut conn, clock.now()).unwrap();
     assert_eq!(closed.len(), 1);
+}
+
+/// When every required check is answered and the only missing listings are recorded in
+/// `failed_listings`, the verifier has nothing left to run on this generation; it waits for a
+/// train repair, not a verdict-stall escalation.
+#[test]
+fn a_platform_with_only_failed_listings_left_is_not_a_verdict_stall() {
+    let (mut conn, clock, pin) = verifying();
+    let evidence = Evidence {
+        pin: pin.clone(),
+        platform: Os::Linux,
+        policy_hash: InputHash::new("c".repeat(64)).unwrap(),
+        listing_complete: false,
+        required: (0..4).map(key).collect(),
+        passed: (0..4).map(key).collect(),
+        failed: Vec::new(),
+        dropped_witnesses: Vec::new(),
+        deferred: Vec::new(),
+        incomplete: Vec::new(),
+        failed_listings: vec![CheckName::new("other:listing").unwrap()],
+    };
+    write(&mut conn, |tx| {
+        let operation = TrainOp::Verify(Os::Linux);
+        let lease = train::claim(
+            tx,
+            &pin,
+            &operation,
+            &writer(),
+            clock.now(),
+            clock.now().plus_seconds(60.0),
+        )
+        .unwrap();
+        train::save_evidence(tx, &lease, &evidence, clock.now()).unwrap();
+    });
+    clock.advance(STALL_SECONDS + 2.0 * MINUTE);
+    failed_round(&mut conn, &pin, clock.now());
+    assert!(file(&mut conn, clock.now()).unwrap().is_empty());
 }

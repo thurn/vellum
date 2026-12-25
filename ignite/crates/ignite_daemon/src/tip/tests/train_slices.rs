@@ -120,7 +120,11 @@ fn a_missing_listing_cannot_finish_the_generation_and_a_changed_key_is_relisted(
     );
     let local = || fleet.local().verify(&fleet.linux, tip);
     assert!(matches!(local().unwrap(), TipOutcome::Waiting { .. }));
-    assert!(!journal::evidence(&db.lock().unwrap(), &pin).unwrap()[0].listing_complete);
+    let saved_missing = journal::evidence(&db.lock().unwrap(), &pin)
+        .unwrap()
+        .remove(0);
+    assert!(!saved_missing.listing_complete);
+    assert_eq!(saved_missing.failed_listings, vec![name("other:listing")]);
     world.work.unlisted.lock().unwrap().clear();
     let changed = check("first", 'b');
     world.work.set_checks(tip, vec![changed.clone()]);
@@ -129,6 +133,7 @@ fn a_missing_listing_cannot_finish_the_generation_and_a_changed_key_is_relisted(
         .unwrap()
         .remove(0);
     assert!(saved.listing_complete);
+    assert!(saved.failed_listings.is_empty());
     assert_eq!(saved.required, std::slice::from_ref(&changed.key));
     assert_eq!(saved.passed, [changed.key]);
     candidate_round::accept_catches(

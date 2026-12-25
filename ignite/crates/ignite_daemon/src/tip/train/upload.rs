@@ -119,6 +119,7 @@ mod tests {
                     .collect(),
                 deferred: vec![],
                 incomplete: vec![],
+                failed_listings: Vec::new(),
             },
             relisted: false,
         }

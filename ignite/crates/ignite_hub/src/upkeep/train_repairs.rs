@@ -119,12 +119,26 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     // verifier is filed at once below, since without it the generation never settles.
     let settled = settled::repairable(&tx, &train, now)?;
     for snapshot in &evidence {
-        let failures = snapshot.failed.iter().map(|result| (result, false));
+        let failures = snapshot.failed.iter().map(|result| (result.clone(), false));
         let unanswered = no_verdict_sample(snapshot)
             .into_iter()
             .filter(|_| settled)
-            .map(|r| (r, true));
-        for (result, no_verdict) in failures.chain(unanswered) {
+            .map(|r| (r.clone(), true));
+        let failed_listings = snapshot
+            .failed_listings
+            .iter()
+            .filter(|_| settled)
+            .map(|check| {
+                (
+                    ResultKey {
+                        check: check.clone(),
+                        hash: snapshot.policy_hash.clone(),
+                        platform: Some(snapshot.platform),
+                    },
+                    true,
+                )
+            });
+        for (result, no_verdict) in failures.chain(unanswered).chain(failed_listings) {
             if switched_off.contains(&result.check) {
                 continue;
             }
@@ -133,14 +147,14 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             if train
                 .owed
                 .iter()
-                .any(|owed| owed.is_open() && owed.covers(result))
+                .any(|owed| owed.is_open() && owed.covers(&result))
             {
                 continue;
             }
             let sighting = Sighting {
                 pin: train.pin.clone(),
                 platform: snapshot.platform,
-                result: Some(result.clone()),
+                result: Some(result),
                 attribution: None,
                 infrastructure: None,
                 no_verdict,
@@ -305,12 +319,20 @@ pub(super) fn clearance(
         let Some(result) = sighting.result.as_ref() else {
             return Clearance::Active;
         };
-        let passed = !evidence
-            .iter()
-            .any(|e| e.failed.iter().any(|r| same_check(r, result)))
-            && evidence
+        let passed = if result.check.as_str().ends_with(":listing") {
+            evidence.iter().any(|e| {
+                e.platform == sighting.platform
+                    && e.listing_complete
+                    && !e.failed_listings.contains(&result.check)
+            })
+        } else {
+            !evidence
                 .iter()
-                .any(|e| e.passed.iter().any(|r| same_check(r, result)));
+                .any(|e| e.failed.iter().any(|r| same_check(r, result)))
+                && evidence
+                    .iter()
+                    .any(|e| e.passed.iter().any(|r| same_check(r, result)))
+        };
         if passed {
             continue;
         }

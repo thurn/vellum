@@ -416,18 +416,7 @@ impl TipVerifier {
                     .into_iter()
                     .find(|e| e.platform == platform);
                 let resumed = saved.is_some();
-                let evidence = saved.unwrap_or_else(|| Evidence {
-                    pin: pin.clone(),
-                    platform,
-                    policy_hash: policy_hash.clone(),
-                    listing_complete: false,
-                    required: vec![],
-                    passed: vec![],
-                    failed: vec![],
-                    dropped_witnesses: vec![],
-                    deferred: Vec::new(),
-                    incomplete: Vec::new(),
-                });
+                let evidence = saved.unwrap_or_else(|| empty_evidence(pin, platform, &policy_hash));
                 if evidence.pin != *pin || evidence.policy_hash != policy_hash {
                     return Err(Error::Conflict("stale train evidence".into()));
                 }
@@ -809,6 +798,11 @@ impl TipVerifier {
         self.report_unlisted(ctx, tip, &unlisted);
         self.report_still_unlisted(ctx, tip, &unlisted, waited);
         evidence.listing_complete = waiting.is_empty();
+        evidence.failed_listings = if !waiting.is_empty() && unlisted.iter().all(|u| u.reportable) {
+            waiting.clone()
+        } else {
+            Vec::new()
+        };
         let selecting = ctx.clock.now();
         let checks = self.select_train(ctx, base, evidence, checks);
         let checks = relist(
@@ -838,5 +832,21 @@ impl TipVerifier {
             evidence,
             tally,
         )
+    }
+}
+
+fn empty_evidence(pin: &Pin, platform: Os, policy_hash: &ignite_core::ids::InputHash) -> Evidence {
+    Evidence {
+        pin: pin.clone(),
+        platform,
+        policy_hash: policy_hash.clone(),
+        listing_complete: false,
+        required: Vec::new(),
+        passed: Vec::new(),
+        failed: Vec::new(),
+        dropped_witnesses: Vec::new(),
+        deferred: Vec::new(),
+        incomplete: Vec::new(),
+        failed_listings: Vec::new(),
     }
 }

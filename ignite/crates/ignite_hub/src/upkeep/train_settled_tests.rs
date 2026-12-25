@@ -119,6 +119,7 @@ fn report_answers(
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
                 incomplete: keys(incomplete),
+                failed_listings: Vec::new(),
             },
             clock.now(),
         )?;

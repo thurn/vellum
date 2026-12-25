@@ -126,9 +126,19 @@ pub(super) fn stalls(conn: &Connection, now: Timestamp) -> Result<Vec<Stall>> {
         return Ok(Vec::new());
     }
     let began = train::generation_since(conn, &record, now)?;
+    let evidence = train::evidence(conn, &record.pin)?;
     let mut stalls = Vec::new();
     for missing in report.missing_evidence {
         if !missing.listing_incomplete && missing.without_verdict == 0 {
+            continue;
+        }
+        // A platform whose evidence is already answered (every required check answered and any
+        // missing listing recorded in `failed_listings`) can produce no more verdicts on this
+        // generation; it waits for a train repair, not a verifier fix.
+        if evidence
+            .iter()
+            .any(|e| e.platform == missing.platform && train::settled::answered(e))
+        {
             continue;
         }
         let progress = report

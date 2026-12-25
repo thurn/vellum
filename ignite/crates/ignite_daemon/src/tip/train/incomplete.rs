@@ -96,6 +96,7 @@ mod tests {
             dropped_witnesses: Vec::new(),
             deferred: Vec::new(),
             incomplete: Vec::new(),
+            failed_listings: Vec::new(),
         };
         note(
             &mut evidence,

@@ -107,6 +107,7 @@ fn relist(tx: &Transaction<'_>, pin: &Pin, platform: Os, now: Timestamp) -> Resu
     let verdicts: HashSet<_> = old.passed.iter().chain(&old.failed).collect();
     let report = Evidence {
         listing_complete: false,
+        failed_listings: Vec::new(),
         required: old
             .required
             .iter()

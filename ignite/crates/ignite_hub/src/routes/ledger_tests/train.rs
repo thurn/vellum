@@ -186,6 +186,7 @@ fn seed_current_train(conn: &mut Connection) {
             dropped_witnesses: vec![],
             deferred: Vec::new(),
             incomplete: Vec::new(),
+            failed_listings: Vec::new(),
         },
         changed,
     )

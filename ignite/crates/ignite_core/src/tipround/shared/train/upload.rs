@@ -123,6 +123,7 @@ mod tests {
                 dropped_witnesses: vec![],
                 deferred: vec![],
                 incomplete: vec![],
+                failed_listings: vec![],
             },
             relisted: true,
         }

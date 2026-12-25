@@ -25,6 +25,7 @@ fn passing(conn: &Connection, lease: &Lease, platform: Os, keys: Vec<ResultKey>)
         dropped_witnesses: vec![],
         deferred: vec![],
         incomplete: vec![],
+        failed_listings: Vec::new(),
     }
 }
 
@@ -223,4 +224,29 @@ fn deferred_keys_are_kept_apart_and_outlast_a_report_without_them() {
     report.passed.push(later);
     send(&mut conn, &linux(), evidence(&lease, report), NOW).unwrap();
     assert_eq!(deferred(&conn), [last]);
+}
+
+/// A family whose listing command fails on the train head leaves `listing_complete` false so
+/// the train cannot promote, while recording it in `failed_listings` lets the generation settle
+/// for a repair instead of waiting until the deadline.
+#[test]
+fn failed_listings_count_as_answered_for_repair_but_not_complete() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = start(&mut conn);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let run = key("unit:run", Os::Linux);
+    let mut report = passing(&conn, &lease, Os::Linux, vec![run]);
+    report.listing_complete = false;
+    assert!(!train::settled::answered(&report));
+    assert!(!train::settled::complete(&report));
+
+    report.failed_listings = vec!["other:listing".parse().unwrap()];
+    assert!(train::settled::answered(&report));
+    assert!(!train::settled::complete(&report));
+
+    send(&mut conn, &linux(), evidence(&lease, report.clone()), NOW).unwrap();
+    assert_eq!(
+        stored(&conn, &pin, Os::Linux).failed_listings,
+        report.failed_listings
+    );
 }

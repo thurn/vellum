@@ -50,12 +50,13 @@ pub fn complete(evidence: &Evidence) -> bool {
     evidence.required.iter().all(|key| verdicts.contains(key))
 }
 
-/// Whether every obligation of `evidence` has a verdict or was given up on, and its listing
-/// is complete. A generation in which every verifier's evidence is answered gets no more
-/// verdicts without a repair.
+/// Whether every obligation of `evidence` has a verdict or was given up on, and either its
+/// listing is complete or every missing listing failed on this verifier (`failed_listings`).
+/// A generation in which every verifier's evidence is answered gets no more verdicts without a
+/// repair.
 #[must_use]
 pub fn answered(evidence: &Evidence) -> bool {
-    if !evidence.listing_complete {
+    if !evidence.listing_complete && evidence.failed_listings.is_empty() {
         return false;
     }
     let answers: HashSet<_> = evidence

@@ -107,6 +107,7 @@ fn report(
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
+                failed_listings: Vec::new(),
             },
             clock.now(),
         )?;
@@ -253,6 +254,7 @@ fn report_partial(
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
+                failed_listings: Vec::new(),
             },
             clock.now(),
         )?;
