@@ -23,7 +23,7 @@ pub(crate) use self::amounts::reads_mana_value_of;
 pub(crate) use self::combined::passes_so_far;
 pub use self::combined::{attacks_one_of, creature_types, targets_match};
 use self::combined::{combined, unblocked};
-pub use self::names::same_name;
+pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::players::{is_an_opponent, is_for, reads};
 use self::players::{is_for_x, owned, owned_by_all, owned_by_controller};

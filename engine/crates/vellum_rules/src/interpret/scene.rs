@@ -21,6 +21,7 @@ pub(crate) use registers::Registers;
 
 use vellum_card::{CastingKind, Objects, Players, SpecIx, Words};
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::Names;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Current;
 
@@ -54,6 +55,8 @@ pub(crate) struct Known<L: Layout> {
     /// Its copiable values (see [CR 707.2](https://yawgatog.com/resources/magic-rules/#R7072)),
     /// which a copy of it made after it left has.
     pub(crate) copiable: Option<Copiable<L>>,
+    /// The name an effect had set for it ([`State::name_set`]), which is no copiable value.
+    pub(crate) name_set: Option<&'static str>,
     pub(crate) power: L::Pt,
     pub(crate) toughness: L::Pt,
     pub(crate) mana_value: u32,
@@ -62,6 +65,19 @@ pub(crate) struct Known<L: Layout> {
     pub(crate) counters: CountersHeld<L>,
     /// The X it remembers: an X/X token's size, which a copy of it made after it left has.
     pub(crate) x: L::Count,
+}
+
+impl<L: Layout> Known<L> {
+    /// The names it had, as [`State::names_of`] reads them of an object that has not moved: the
+    /// one an effect set, which was then its only one (see CR 612.8), or else those among its
+    /// copiable values.
+    pub(crate) fn names(&self, t: &GameTable) -> Names {
+        match (self.name_set, self.copiable) {
+            (Some(name), _) => [Some(name), None],
+            (None, Some(copiable)) => copiable.names(t),
+            (None, None) => [None, None],
+        }
+    }
 }
 
 /// What the last instruction to sacrifice anything sacrificed ([`Objects::Sacrificed`]): the
@@ -608,6 +624,7 @@ impl<L: Layout> Scene<'_, L> {
             controller: self.controller_now(slot),
             owner: self.s.object(slot).owner(),
             copiable: Some(self.s.copiable(slot)),
+            name_set: self.s.name_set(self.t, slot),
             power: self.s.power(self.t, slot),
             toughness: self.s.toughness(self.t, slot),
             mana_value: u32::try_from(self.s.mana_value(self.t, slot)).unwrap_or(u32::MAX),

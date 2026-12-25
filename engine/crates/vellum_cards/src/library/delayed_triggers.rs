@@ -280,6 +280,34 @@ pub const CHOSEN_NAME: &[Scenario] = &[
             THEM.life(17),
             ME.has_cards(Zone::Hand, 1),
         ]),
+    // See CR 612.8: "That object loses any names it had and has only the specified name."
+    Scenario::new("A creature that an effect renamed has lost the chosen name")
+        .interaction(&[names::WITNESS_PROTECTION])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(CLONE_SAGA).counters(CounterKind::Lore, 2),
+                Permanent::new(BEARS),
+                Permanent::new(names::ISLAND),
+            ],
+        )
+        .hand(P0, &[names::WITNESS_PROTECTION])
+        .library(P0, &[names::ISLAND; 6])
+        .library(P1, &[names::ISLAND; 6])
+        .actions(&[
+            ME.casts(names::WITNESS_PROTECTION),
+            Resolve,
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            ME.names(BEARS),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            advance_to(3, TurnStep::PostcombatMain),
+            THEM.life(19),
+            ME.has_cards(Zone::Hand, 1),
+        ]),
 ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as

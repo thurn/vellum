@@ -336,7 +336,7 @@ fn named<L: Layout>(
         .and_then(|n| ChosenValue::<L>::of_number(ChosenKind::CardName, n))
         .and_then(|value| value.card_name(t));
     name.zip(object)
-        .is_some_and(|(name, object)| s.copiable(object.slot).has_name(t, name))
+        .is_some_and(|(name, object)| s.has_name(t, object.slot, name))
 }
 
 /// Queues `pending` `times` times if its intervening "if" clause holds (see CR 603.4), and says

@@ -16,6 +16,7 @@ use crate::{names, props};
 
 const JOHANN: &str = names::JOHANN_APPRENTICE_SORCERER;
 const END: &str = names::THE_END;
+const WITNESS: &str = names::WITNESS_PROTECTION;
 const CRAG: &str = names::THE_IRENCRAG;
 const HUNTER: &str = names::GINGERBREAD_HUNTER;
 const LEGEND: &str = names::ISAMARU_HOUND_OF_KONDA;
@@ -135,6 +136,26 @@ const SEARCH_FOR_ITS_NAME: &[Scenario] = &[
             ME.picks_up_to(BEARS),
             THEM.has(Zone::Graveyard, BEARS, 0),
             ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    // See CR 612.8: "That object loses any names it had and has only the specified name." No card
+    // in the zones is a Legitimate Businessperson, so the search finds nothing to pick.
+    Scenario::new("The End takes no card with the name a renamed creature had lost")
+        .interaction(&[WITNESS])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, ISLAND])
+        .hand(P0, &[END, WITNESS])
+        .battlefield(P1, &[BEARS])
+        .graveyard(P1, &[BEARS])
+        .hand(P1, &[BEARS])
+        .library(P1, &[BEARS, ISLAND, PLAINS, ISLAND])
+        .actions(&[
+            ME.casts(WITNESS),
+            Resolve,
+            ME.casts(END),
+            Resolve,
+            THEM.has(Zone::Exile, BEARS, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.has(Zone::Hand, BEARS, 1),
+            THEM.has(Zone::Library, BEARS, 1),
         ]),
     Scenario::new("The End costs {2} less at 5 life")
         .battlefield(P0, &[SWAMP, SWAMP])

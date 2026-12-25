@@ -329,16 +329,16 @@ impl<L: Layout> Scene<'_, L> {
     fn has_the_chosen_name(&self, slot: L::Slot) -> bool {
         (self.registers.chosen)
             .and_then(|value| value.card_name(self.t))
-            .is_some_and(|name| self.s.copiable(slot).has_name(self.t, name))
+            .is_some_and(|name| self.s.has_name(self.t, slot, name))
     }
 
     /// Whether the object in `slot` has a name in common with one of the objects `others`
     /// names (see [CR 201.2a]): "Two or more objects have the same name if they have at least
-    /// one name in common, even if one or more of those objects have additional names." Names
-    /// are copiable values, so a split card off the stack has both of its halves' and a copy
-    /// has the name it copied. A target the effect has already moved is read as it was last
-    /// known (see [CR 608.2h]): "if it's no longer in that zone, ... the effect uses the
-    /// object's last known information."
+    /// one name in common, even if one or more of those objects have additional names." A split
+    /// card off the stack has both of its halves' names, a copy has the name it copied, and a
+    /// permanent whose name an effect set has only that one (see CR 612.8). A target the effect
+    /// has already moved is read as it was last known (see [CR 608.2h]): "if it's no longer in
+    /// that zone, ... the effect uses the object's last known information."
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -348,7 +348,6 @@ impl<L: Layout> Scene<'_, L> {
             .any(|other| same_name(names, self.s.names_of(self.t, other)))
             || self
                 .moved(others)
-                .filter_map(|known| known.copiable)
                 .any(|known| same_name(names, known.names(self.t)))
     }
 }

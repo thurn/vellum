@@ -23,6 +23,21 @@ was not found and fixed in the same session. Newest first.
   `a_creature_taken_before_it_died_explores_for_who_took_it` in
   `engine/crates/vellum_rules_tests/tests/all/exploring.rs`; no type stops a new
   instruction from reading a row that nothing keeps.
+- **"The same name as that permanent" read a name that an effect had taken away
+  from a permanent that had left.** The End, cast on a Grizzly Bears that
+  Witness Protection had named Legitimate Businessperson, exiled every Grizzly
+  Bears from its controller's zones. The End exiles the creature before it
+  searches, and what a resolving effect remembers of a target it moved (`Known`
+  in `engine/crates/vellum_rules/src/interpret/scene.rs`) held only the target's
+  copiable names. A name that an effect sets is not a copiable value. `Known`
+  now also keeps the name set, and `Known::names` is the one reader of a moved
+  target's names. For the same reason, The Clone Saga's "a creature with the
+  chosen name" accepted a renamed creature by the name it had lost: that trigger
+  now asks `State::has_name`. Guard: the scenarios "The End takes no card with
+  the name a renamed creature had lost" in
+  `engine/crates/vellum_cards/src/library/once_names_and_searches.rs` and "A
+  creature that an effect renamed has lost the chosen name" in
+  `engine/crates/vellum_cards/src/library/delayed_triggers.rs`.
 
 - **A face-down permanent offered to turn face up at X = 0 could not be paid for
   with mana kept for costs that contain {X}.** The engine panicked with "a cost
@@ -7599,6 +7614,7 @@ was not found and fixed in the same session. Newest first.
   player. Both now read the recipient that was dealt the damage. Guard: the
   scenarios `EXILED_IF_DAMAGED` in
   `engine/crates/vellum_cards/src/library/damage/taken.rs`.
+
 - With only Vedalken Engineer to tap, a player was offered an artifact spell
   that costs mana of two colors, such as {W}{U}, and could not pay for it. The
   Engineer's "Add two mana of any one color. Spend this mana only to ..." makes
