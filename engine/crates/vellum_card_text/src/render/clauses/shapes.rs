@@ -9,7 +9,7 @@ use crate::effect::{
     Amount, Comparison, Condition, Effect, FaceDownWay, Objects, PickLimit, Players, Taken,
 };
 use crate::filter::Filter;
-use crate::{CardDef, CastingKind, CounterKind, LibraryPosition, TargetSpec, Zone};
+use crate::{CardDef, CastingKind, CounterKind, LibraryPosition, Stat, TargetSpec, Zone};
 
 impl Ctx {
     /// A run of instructions said as a whole, if it is one of the shapes below.
@@ -369,4 +369,17 @@ impl Ctx {
 /// while it is.
 fn asked_by(first: TargetSpec, second: TargetSpec, kind: CastingKind) -> bool {
     first.unless_paid == Some(kind) && second.if_paid == Some(kind)
+}
+
+/// Whether `condition` asks that a target's power be the greatest among all creatures.
+pub(super) fn greatest_power_of_all(condition: Condition) -> bool {
+    let Condition::Compare(
+        Amount::Power(Objects::Target(_)),
+        Comparison::AtLeast,
+        Amount::Greatest(Stat::Power, &Objects::All { zone, filter }),
+    ) = condition
+    else {
+        return false;
+    };
+    zone == crate::Zone::Battlefield && filter == Filter::Types(crate::Types::CREATURE)
 }

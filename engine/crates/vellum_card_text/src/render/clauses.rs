@@ -16,9 +16,10 @@ use crate::effect::{
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::trigger::TriggerEvent;
-use crate::{Duration, Modification, Stat};
+use crate::{Duration, Modification};
 
 mod any_number;
+mod before_return;
 pub use any_number::render_any_number;
 mod chosen;
 mod delayed_tokens;
@@ -33,6 +34,7 @@ mod plays;
 mod plot_one;
 mod riders;
 mod shapes;
+use shapes::greatest_power_of_all;
 mod subject;
 mod unless;
 
@@ -234,31 +236,6 @@ impl Ctx {
         });
         self.plural = !matches!(count, Amount::Fixed(1));
         clause
-    }
-
-    /// "Return target creature to its owner's hand. If it was tapped, create a Map token.": the
-    /// creature is asked about while it is still on the battlefield, so both branches return it.
-    pub(super) fn tapped_before_return(
-        &mut self,
-        condition: Condition,
-        then: &Effect,
-        otherwise: Option<&Effect>,
-    ) -> Option<Vec<String>> {
-        let Condition::Is(target @ Objects::Target(_), Filter::Tapped) = condition else {
-            return None;
-        };
-        let &Effect::Sequence([first @ Effect::ReturnToHand(moved), rest]) = then else {
-            return None;
-        };
-        let Some(&Effect::ReturnToHand(also)) = otherwise else {
-            return None;
-        };
-        if *moved != target || also != target {
-            return None;
-        }
-        let mut clauses = self.effect(first);
-        clauses.push(format!("if it was tapped, {}", self.effect(rest).join(" ")));
-        Some(clauses)
     }
 
     /// A conditional instruction, followed by its alternative when it has one.
@@ -862,19 +839,6 @@ fn additional_until_end_of_turn(clause: &str) -> String {
         Some((change, each)) => format!("{change} until end of turn for each {each}"),
         None => clause,
     }
-}
-
-/// Whether `condition` asks that a target's power be the greatest among all creatures.
-fn greatest_power_of_all(condition: Condition) -> bool {
-    let Condition::Compare(
-        Amount::Power(Objects::Target(_)),
-        Comparison::AtLeast,
-        Amount::Greatest(Stat::Power, &Objects::All { zone, filter }),
-    ) = condition
-    else {
-        return false;
-    };
-    zone == crate::Zone::Battlefield && filter == Filter::Types(crate::Types::CREATURE)
 }
 
 /// An action said of another player: "discard a card" becomes "discards a card".
