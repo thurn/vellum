@@ -64,6 +64,7 @@ pub fn has_dynamic_kinds(a: &Ability) -> bool {
             [vellum_card::Term {
                 kinds: vellum_card::Kinds::CouldProduce(_)
                     | vellum_card::Kinds::ColorsOfExiledWithThis
+                    | vellum_card::Kinds::ColorsOfThis
                     | vellum_card::Kinds::CommanderIdentity
                     | vellum_card::Kinds::Chosen,
                 amount: vellum_card::Amount::Fixed(1),
@@ -337,15 +338,30 @@ pub fn is_granted_with_life_price(a: &Ability) -> bool {
 /// Whether the mana solver reads `a`, a {T} mana ability whose mana is restricted, from the
 /// abilities a permanent has when a continuous effect grants it: "Artifacts you control have
 /// "{T}: Add {U}. Spend this mana only to cast a spell from anywhere other than your hand.""
-/// It makes a fixed product and does nothing more. A restriction to what the source chose
+/// It makes a fixed product, or one mana of any of the permanent's own colors
+/// ([`makes_own_color`]), and does nothing more. A restriction to what the source chose
 /// ([`vellum_card::Filter::Chosen`]) is refused, since it would be read of the permanent the
 /// ability is granted to, which chose nothing.
 pub fn is_restricted_grant(a: &Ability) -> bool {
     is_tap_for_mana(a)
-        && a.produces() != vellum_card::ManaSet::NONE
+        && (a.produces() != vellum_card::ManaSet::NONE || makes_own_color(a))
         && a.after_mana().is_empty()
         && a.spend()
             .is_some_and(|restriction| !restriction.cast.reads_chosen())
+}
+
+/// Whether a mana ability makes one mana of any of its source's colors, as "Add one mana of any
+/// of this creature's colors." says: which kinds those are is read of the permanent that has the
+/// ability, so a permanent granted it makes its own colors.
+fn makes_own_color(a: &Ability) -> bool {
+    matches!(
+        a.product(),
+        [vellum_card::Term {
+            kinds: vellum_card::Kinds::ColorsOfThis,
+            amount: vellum_card::Amount::Fixed(1),
+            ..
+        }]
+    )
 }
 
 /// Whether the mana solver reads `a`, a mana ability that taps and sacrifices its source

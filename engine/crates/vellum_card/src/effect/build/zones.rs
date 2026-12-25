@@ -631,6 +631,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)

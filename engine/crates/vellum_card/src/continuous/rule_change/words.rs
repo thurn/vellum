@@ -336,6 +336,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)

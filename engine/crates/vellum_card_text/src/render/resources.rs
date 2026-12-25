@@ -493,6 +493,9 @@ impl Ctx {
             crate::mana::Kinds::ColorsOfExiledWithThis => {
                 return format!("{} mana of any of the exiled card's colors", count(self));
             }
+            crate::mana::Kinds::ColorsOfThis => {
+                return format!("{} mana of any of {}'s colors", count(self), self.this);
+            }
             crate::mana::Kinds::IfExiledWithThis(color) => {
                 return format!("{} if an exiled card is that color", symbol(color));
             }

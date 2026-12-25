@@ -241,6 +241,7 @@ impl Scope<'_> {
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::HasWarp
             | Filter::Warped

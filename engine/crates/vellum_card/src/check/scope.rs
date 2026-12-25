@@ -510,6 +510,7 @@ impl Scope<'_> {
         match condition {
             Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::MeldPair(_)
             | Condition::Paid(_)
@@ -518,7 +519,10 @@ impl Scope<'_> {
             {
                 Err(Malformed::CastCondition)
             }
-            Condition::AbilityNotUsedThisTurn | Condition::EchoDue | Condition::TributeNotPaid
+            Condition::AbilityNotUsedThisTurn
+            | Condition::EchoDue
+            | Condition::HasAnotherActivatedAbility
+            | Condition::TributeNotPaid
                 if matches!(self.source, super::Source::None) =>
             {
                 Err(Malformed::NeedsSource)
@@ -532,6 +536,7 @@ impl Scope<'_> {
             | Condition::ItIs(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::FirstOfTurn(crate::TurnStep::BeginningOfCombat | crate::TurnStep::End)
             | Condition::During { turn: None, .. } => Ok(()),

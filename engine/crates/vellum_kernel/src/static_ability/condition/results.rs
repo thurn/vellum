@@ -34,6 +34,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::SpentMana(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did

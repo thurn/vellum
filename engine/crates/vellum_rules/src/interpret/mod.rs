@@ -324,6 +324,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 vellum_card::Kinds::Fixed(_)
                 | vellum_card::Kinds::CouldProduce(_)
                 | vellum_card::Kinds::ColorsOfExiledWithThis
+                | vellum_card::Kinds::ColorsOfThis
                 | vellum_card::Kinds::CommanderIdentity => color,
                 vellum_card::Kinds::IfExiledWithThis(color) => {
                     let linked = source.map_or(0, |source| {

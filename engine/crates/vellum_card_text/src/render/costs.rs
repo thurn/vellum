@@ -192,6 +192,15 @@ impl Ctx {
                 .indefinite(Kind::Permanent);
             let _ = write!(text, " Activate only if you control {noun}.");
         }
+        // "Spend this mana only to activate an ability of a creature. Activate only if this creature
+        // has another activated ability."
+        if let Some(restriction) = ability.spend() {
+            let sentence = self.spend_only(restriction, text);
+            if !sentence.is_empty() {
+                text.push(' ');
+                text.push_str(&sentence);
+            }
+        }
         let mut once = ability.is_once_each_turn();
         match ability.condition() {
             // "Activate only during your turn and only once each turn."
@@ -208,13 +217,6 @@ impl Ctx {
                 let _ = write!(text, " Activate only if {condition}.");
             }
             None => {}
-        }
-        if let Some(restriction) = ability.spend() {
-            let sentence = self.spend_only(restriction, text);
-            if !sentence.is_empty() {
-                text.push(' ');
-                text.push_str(&sentence);
-            }
         }
         if once {
             text.push_str(" Activate only once each turn.");

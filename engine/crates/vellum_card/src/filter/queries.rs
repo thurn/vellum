@@ -127,6 +127,7 @@ impl Filter {
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -225,6 +226,7 @@ impl Filter {
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -306,6 +308,7 @@ impl Filter {
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
@@ -399,6 +402,7 @@ impl Filter {
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
@@ -466,6 +470,7 @@ impl Filter {
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_)

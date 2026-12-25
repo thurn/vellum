@@ -484,6 +484,12 @@ pub enum Kinds {
     /// mana: one of the five terms of "For each color among the exiled cards used to craft this
     /// creature, add one mana of that color." ([`Term::if_exiled`]).
     IfExiledWithThis(ManaColor),
+    /// The colors of the ability's source ([CR 105.2]): "An object can be one or more of the five
+    /// colors, or it can be no color at all." A source with no color makes no mana. The colors
+    /// are those it has as the ability is activated, after every effect that changes them.
+    ///
+    /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
+    ColorsOfThis,
     /// The colors of the controller's commander's identity (`GameTable::commander_identity`).
     CommanderIdentity,
     /// The color the source permanent chose as it entered ([`crate::ChosenKind::Color`]), as
@@ -562,6 +568,16 @@ impl Term {
     pub const fn colors_of_exiled_with_this() -> Term {
         Term {
             kinds: Kinds::ColorsOfExiledWithThis,
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
+    /// "Add one mana of any of this creature's colors." ([`Kinds::ColorsOfThis`]), as Tazri,
+    /// Stalwart Survivor gives each creature its controller has.
+    pub const fn colors_of_this() -> Term {
+        Term {
+            kinds: Kinds::ColorsOfThis,
             amount: Amount::Fixed(1),
             uniform: false,
         }

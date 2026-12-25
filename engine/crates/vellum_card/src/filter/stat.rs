@@ -140,6 +140,7 @@ impl Filter {
             | Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Historic
             | Filter::Keywords(_)
@@ -411,6 +412,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }

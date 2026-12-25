@@ -393,6 +393,7 @@ fn verdict(
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

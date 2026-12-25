@@ -49,6 +49,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::SpentMana(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
@@ -130,6 +131,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::SpentMana(_)
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
@@ -197,6 +199,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         }
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
@@ -409,6 +412,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::During { turn, .. } => during_supported(*turn),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
@@ -665,6 +669,7 @@ pub fn holds<L: Layout>(
         Condition::During { turn, point } => during(s, *turn, *point, results),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
+        | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did

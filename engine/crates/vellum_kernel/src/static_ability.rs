@@ -617,6 +617,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Stat { .. }
         | Filter::HasDisguise
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned

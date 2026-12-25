@@ -80,6 +80,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)

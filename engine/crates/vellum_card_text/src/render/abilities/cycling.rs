@@ -115,6 +115,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)

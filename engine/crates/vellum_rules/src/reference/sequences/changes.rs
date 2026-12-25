@@ -247,6 +247,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
                 reference_could_produce(s, t, s.controller(slot), filter, &words)
             }
             vellum_card::Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
+            vellum_card::Kinds::ColorsOfThis => s.colors(t, slot).0,
             vellum_card::Kinds::IfExiledWithThis(color) => {
                 reference_exiled_colors(s, t, slot) & (1 << color.index())
             }

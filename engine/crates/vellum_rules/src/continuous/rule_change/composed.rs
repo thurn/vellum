@@ -107,6 +107,7 @@ pub(super) fn accepts_composed(
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)

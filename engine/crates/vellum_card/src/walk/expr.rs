@@ -7,6 +7,7 @@ use super::{Node, Visit};
 
 impl Filter {
     /// Calls `visit` with this filter and then with every part inside it.
+    #[allow(clippy::too_many_lines, reason = "one arm for each kind of filter")]
     pub fn walk(&self, visit: Visit) {
         visit(Node::Filter(self));
         match self {
@@ -66,6 +67,7 @@ impl Filter {
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::InZone(_) => {}
             Filter::Whose(players)
@@ -305,6 +307,7 @@ impl Condition {
             | Condition::WonClash
             | Condition::AbilityNotUsedThisTurn
             | Condition::EchoDue
+            | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
             | Condition::ItIs(_)

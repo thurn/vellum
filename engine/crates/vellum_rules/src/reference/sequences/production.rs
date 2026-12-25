@@ -61,6 +61,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                 mask |= match term.kinds {
                     Kinds::Fixed(bits) => bits,
                     Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
+                    Kinds::ColorsOfThis => s.colors(t, slot).0,
                     Kinds::IfExiledWithThis(color) => {
                         reference_exiled_colors(s, t, slot) & (1 << color.index())
                     }

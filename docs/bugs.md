@@ -6,6 +6,18 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A Treasure with a second, conditional mana ability could not be sacrificed
+  at priority.** A creature with "{T}, Sacrifice this creature: Add one mana of
+  any color." that an effect also gave a mana ability with "Activate only if
+  ..." offered only the second ability, though a payment could use both. Such a
+  permanent is planned in sequence, so the scan for plain sources finds nothing
+  for it, and `add_activations` in
+  `engine/crates/vellum_rules/src/mana/priority.rs` then looked only for a
+  sacrifice without {T}. It now asks `tapped_sacrifice` too. No type stops a new
+  form of mana ability from being left out of the options. Guard:
+  `a_treasure_creature_can_still_be_sacrificed_at_priority` in
+  `engine/crates/vellum_rules_tests/tests/all/own_color_mana.rs`.
+
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
   Estate's mana for Vampire spells could not pay for it, and cost changes for

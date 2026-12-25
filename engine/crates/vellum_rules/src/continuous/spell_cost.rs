@@ -414,6 +414,7 @@ fn last_drop_in_filter(
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasActivatedAbility
+        | Filter::HasNonManaActivatedAbility
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)

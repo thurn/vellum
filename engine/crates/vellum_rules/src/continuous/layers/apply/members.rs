@@ -300,6 +300,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Historic
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility
+            | Filter::HasNonManaActivatedAbility
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)

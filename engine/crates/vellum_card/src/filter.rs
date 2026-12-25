@@ -569,6 +569,14 @@ pub enum Filter {
     ///
     /// [CR 602.1]: https://yawgatog.com/resources/magic-rules/#R6021
     HasActivatedAbility,
+    /// Has an activated ability that isn't a mana ability: "creature cards with activated
+    /// abilities that aren't mana abilities" ([CR 605.1a]). It is read as
+    /// [`Filter::HasActivatedAbility`] is, but that neither an activated mana ability nor a basic
+    /// land type's counts. An object with a mana ability and another activated ability has one.
+    /// Tazri, Stalwart Survivor.
+    ///
+    /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
+    HasNonManaActivatedAbility,
     /// "Historic" ([CR 700.6]): "The term historic refers to an object that has the legendary
     /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a
     /// spell or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an

@@ -603,13 +603,28 @@ pub(super) fn dynamic_kinds<L: Layout>(
     };
     match term.kinds {
         Kinds::CouldProduce(filter) => could_produce(s, t, s.controller(slot), filter, words),
+        Kinds::Fixed(_) => 0,
+        Kinds::ColorsOfExiledWithThis
+        | Kinds::ColorsOfThis
+        | Kinds::IfExiledWithThis(_)
+        | Kinds::CommanderIdentity
+        | Kinds::Chosen => own_kinds(s, t, slot, term.kinds),
+    }
+}
+
+/// The kinds of mana of `kinds` for the permanent in `slot`, but for [`Kinds::CouldProduce`],
+/// which reads other permanents: none here.
+fn own_kinds<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, kinds: Kinds) -> u8 {
+    match kinds {
+        Kinds::Fixed(bits) => bits,
         Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
+        Kinds::ColorsOfThis => s.colors(t, slot).0,
         Kinds::IfExiledWithThis(color) => {
             exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
         }
         Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
         Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
-        Kinds::Fixed(_) => 0,
+        Kinds::CouldProduce(_) => 0,
     }
 }
 
@@ -657,19 +672,8 @@ pub(super) fn could_produce<L: Layout>(
                 if amount == 0 {
                     continue;
                 }
-                kinds |= match term.kinds {
-                    Kinds::Fixed(bits) => bits,
-                    Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
-                    Kinds::IfExiledWithThis(color) => {
-                        exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
-                    }
-                    Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
-                    Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
-                    Kinds::CouldProduce(_) => {
-                        has_dynamic = true;
-                        0
-                    }
-                };
+                has_dynamic |= matches!(term.kinds, Kinds::CouldProduce(_));
+                kinds |= own_kinds(s, t, slot, term.kinds);
             }
         }
         known[i] = kinds;
