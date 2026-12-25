@@ -3123,7 +3123,6 @@ def test_a_madness_answer_after_a_pass_adds_no_resolve() -> None:
     assert [s["op"] for s in steps(scenarios[0])] == ["answer", "answer"]
 
 
-
 @pytest.mark.parametrize(
     ("card", "lands", "taps"),
     [
