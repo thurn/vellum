@@ -75,6 +75,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_2024_h1/big/esoteric_duplicator.rs`, and
   `SACRIFICED_SIZED_TOKEN` in
   `engine/crates/vellum_cards/src/library/departed_values.rs`.
+
 - **A "becomes tapped" ability triggered once for a whole stack of tokens.**
   When a spell tapped three identical tokens that the engine keeps as one stack,
   "Whenever a creature becomes tapped" triggered once instead of three times,
