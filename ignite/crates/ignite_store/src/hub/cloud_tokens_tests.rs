@@ -180,7 +180,7 @@ fn upkeep_revokes_tokens_of_tickets_neither_reserved_nor_assigned() {
 }
 
 #[test]
-fn the_storage_caps_and_the_one_transcript_hold_per_token() {
+fn the_storage_caps_hold_per_token() {
     let mut conn = open_in_memory().unwrap();
     let tokens = traded(&mut conn, "T1");
     let grant = verify(&conn, &tokens.report_token, at(61))
@@ -194,10 +194,6 @@ fn the_storage_caps_and_the_one_transcript_hold_per_token() {
     assert!(!add_bundle_bytes(&conn, &grant.hash, 1, 100).unwrap());
     assert!(add_bundle_bytes(&conn, &work.hash, 100, 100).unwrap());
     assert!(!add_bundle_bytes(&conn, &work.hash, 1, 100).unwrap());
-    assert!(take_transcript(&conn, &grant.hash, at(62)).unwrap());
-    assert!(!take_transcript(&conn, &grant.hash, at(63)).unwrap());
-    give_back_transcript(&conn, &grant.hash).unwrap();
-    assert!(take_transcript(&conn, &grant.hash, at(64)).unwrap());
 }
 
 #[test]

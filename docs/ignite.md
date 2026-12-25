@@ -8857,11 +8857,15 @@ home folder, so that a later build compiles only what changed.
 `tools/src/vellum_tools/cloud_report.py` before and after every tool call and at
 every turn end, so a call shows on the session page while it runs. It posts new
 transcript digest lines (`POST /cloud/v1/digest`), the token use of each
-finished model request (`POST /cloud/v1/usage`) and, at the turn end after
-`ignite land`, `ignite release` or `ignite close`, the whole transcript once
-(`PUT /cloud/v1/transcript`). It does nothing where there is no report token, so
-a checkout outside the cloud pays nothing, and it always exits 0 so that it
-never fails a turn. `ignite pool watch <ticket>` follows a cloud session from
+finished model request (`POST /cloud/v1/usage`) and the whole transcript
+(`PUT /cloud/v1/transcript`). The transcript goes first at the end of the turn
+in which the session ran `ignite land`, `ignite release` or `ignite close`, and
+again at the end of every later turn that made model requests, because work
+often goes on after a landing that was refused or runs in the background. The
+hub replaces the transcript it has only with a longer one, and answers 409 to
+any other. The hook does nothing where there is no report token, so a checkout
+outside the cloud pays nothing, and it always exits 0 so that it never fails a
+turn. `ignite pool watch <ticket>` follows a cloud session from
 the hub's copy of this digest.
 
 **The turn-end rule.** A container freezes about 4.5 minutes after a turn ends

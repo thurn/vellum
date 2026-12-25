@@ -75,7 +75,7 @@ pub struct Exchanged {
 /// What a valid token allows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Grant {
-    /// The token's stored hash, which names it in [`add_digest_bytes`] and [`take_transcript`].
+    /// The token's stored hash, which names it in [`add_digest_bytes`].
     pub hash: String,
     pub scope: TokenScope,
     pub ticket: TicketId,
@@ -440,27 +440,6 @@ pub fn session_usage_rows(conn: &Connection, session: &CloudSessionId) -> Result
         |row| row.get(0),
     )?;
     Ok(u64::try_from(count).unwrap_or(0))
-}
-
-/// Takes the one transcript the report token `grant_hash` may send. Returns false when it was
-/// taken before. A caller that then fails to store the transcript gives it back with
-/// [`give_back_transcript`].
-pub fn take_transcript(conn: &Connection, grant_hash: &str, now: Timestamp) -> Result<bool> {
-    let changed = conn.execute(
-        "UPDATE cloud_tokens SET used_at = ?2
-          WHERE hash = ?1 AND scope = 'report' AND used_at IS NULL",
-        params![grant_hash, now.to_string()],
-    )?;
-    Ok(changed > 0)
-}
-
-/// Undoes [`take_transcript`] after a transcript that could not be stored.
-pub fn give_back_transcript(conn: &Connection, grant_hash: &str) -> Result<()> {
-    conn.execute(
-        "UPDATE cloud_tokens SET used_at = NULL WHERE hash = ?1 AND scope = 'report'",
-        [grant_hash],
-    )?;
-    Ok(())
 }
 
 /// Ends the codes and work tokens of tickets that are closed, or neither reserved nor

@@ -9,11 +9,15 @@
 //!   up to [`MAX_SESSION_USAGE_ROWS`] per session.
 //! - `POST /cloud/v1/gate-failure`: why a gate process exited before writing a verdict, in a
 //!   comment on the session's ticket.
-//! - `PUT /cloud/v1/transcript`: the session's whole transcript, once per token, streamed to
+//! - `PUT /cloud/v1/transcript`: the session's whole transcript so far, streamed to
 //!   `<session>.jsonl` in the hub's cloud transcript directory, up to [`MAX_TRANSCRIPT_BYTES`].
+//!   A session that works on sends it again, and a longer one replaces the stored one.
 
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, BufWriter, Read, Write};
+use std::io::{BufRead, BufReader, BufWriter, ErrorKind, Read, Write};
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 
 use rusqlite::{Connection, TransactionBehavior, params};
 use serde_json::json;
@@ -48,6 +52,14 @@ const MAX_NAME_BYTES: usize = 256;
 
 /// A report token may write at most this many gate failure comments.
 const MAX_GATE_REPORTS: i64 = 200;
+
+/// Held while a transcript is compared with the stored one and moved into its place, so that
+/// the longer of two that arrive together is the one kept.
+static REPLACING: Mutex<()> = Mutex::new(());
+
+/// Numbers the files that transcripts are received into, so that two requests of one session
+/// never write to the same file.
+static RECEIVED: AtomicU64 = AtomicU64::new(0);
 
 /// A work token can request fleet verification only while its session holds its ticket.
 pub(super) fn baseline_failure(
@@ -272,38 +284,42 @@ pub(super) fn usage(conn: &Connection, grant: &Grant, body: &[u8], now: Timestam
 
 /// `PUT /cloud/v1/transcript`: reads the transcript from `body` a line at a time, redacts each
 /// line and writes it to the session's file, so the hub never holds the whole transcript in
-/// memory. Answers 409 when the token sent one before and 413 when it is over
-/// [`MAX_TRANSCRIPT_BYTES`]; a transcript not stored may be sent again.
-pub fn store_transcript(
-    conn: &Connection,
-    grant: &Grant,
-    body: &mut dyn Read,
-    files: &CloudFiles<'_>,
-    now: Timestamp,
-) -> Response {
-    match cloud_tokens::take_transcript(conn, &grant.hash, now) {
-        Ok(true) => {}
-        Ok(false) => return failure(409, "the session's transcript was stored already"),
-        Err(error) => return failure(500, &error.to_string()),
-    }
-    let file = files
-        .transcripts
-        .join(format!("{}.jsonl", grant.session.as_str()));
-    let partial = file.with_extension("jsonl.part");
+/// memory. A transcript longer than the stored one replaces it. Answers 409 when the stored one
+/// is as long or longer, and 413 when the new one is over [`MAX_TRANSCRIPT_BYTES`]; both leave
+/// the stored one as it was.
+pub fn store_transcript(grant: &Grant, body: &mut dyn Read, files: &CloudFiles<'_>) -> Response {
+    let session = grant.session.as_str();
+    let file = files.transcripts.join(format!("{session}.jsonl"));
+    let number = RECEIVED.fetch_add(1, Ordering::Relaxed);
+    let partial = files.transcripts.join(format!("{session}.{number}.part"));
     let written = fs::create_dir_all(files.transcripts)
         .and_then(|()| File::create(&partial))
         .and_then(|out| copy_redacted(body, out));
     let response = match written {
-        Ok(Some(bytes)) => match fs::rename(&partial, &file) {
-            Ok(()) => return Response::json(200, &json!(TranscriptStored { bytes })),
+        Ok(Some(bytes)) => match replace_shorter(&partial, bytes, &file) {
+            Ok(true) => return Response::json(200, &json!(TranscriptStored { bytes })),
+            Ok(false) => failure(409, "the stored transcript is as long or longer"),
             Err(error) => failure(500, &error.to_string()),
         },
         Ok(None) => failure(413, "the transcript is too large"),
         Err(error) => failure(400, &format!("could not read the transcript: {error}")),
     };
     let _ = fs::remove_file(&partial);
-    let _ = cloud_tokens::give_back_transcript(conn, &grant.hash);
     response
+}
+
+/// Moves `partial`, of `bytes` bytes, to `file`, unless `file` holds as many bytes or more.
+/// Returns whether it moved it.
+fn replace_shorter(partial: &Path, bytes: u64, file: &Path) -> std::io::Result<bool> {
+    let _replacing = REPLACING.lock().unwrap_or_else(PoisonError::into_inner);
+    match fs::metadata(file) {
+        Ok(stored) if stored.len() >= bytes => return Ok(false),
+        Ok(_) => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    fs::rename(partial, file)?;
+    Ok(true)
 }
 
 /// Copies `body` to `out` a line at a time, redacted. `None` when `body` holds more than

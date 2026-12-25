@@ -295,10 +295,22 @@ fn a_report_token_can_only_report() {
         .dir
         .join("cloud-transcripts")
         .join(format!("{SESSION}.jsonl"));
-    let kept = std::fs::read_to_string(file).unwrap();
+    let kept = std::fs::read_to_string(&file).unwrap();
     assert_eq!(kept, "{\"a\":1}\n{\"token\":\"igcw_[redacted]\"}\n");
     let again = hubs.cloud("PUT", "/transcript", report, transcript.as_bytes());
-    assert_eq!(again.status, 409, "one transcript per token");
+    assert_eq!(again.status, 409, "the hub has this transcript already");
+
+    // The session goes on after it first sent its transcript, and sends a longer one.
+    let longer = format!("{transcript}{{\"b\":2}}\n");
+    let replaced = hubs.cloud("PUT", "/transcript", report, longer.as_bytes());
+    assert_eq!(replaced.status, 200, "{}", replaced.text());
+    let whole = format!("{kept}{{\"b\":2}}\n");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), whole);
+    let shorter = hubs.cloud("PUT", "/transcript", report, transcript.as_bytes());
+    assert_eq!(shorter.status, 409, "a shorter transcript is refused");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), whole);
+    let left = std::fs::read_dir(file.parent().unwrap()).unwrap().count();
+    assert_eq!(left, 1, "a refused transcript leaves no file behind");
 }
 
 #[test]

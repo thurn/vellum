@@ -156,9 +156,7 @@ pub(super) fn respond(
     }
     let (response, conn) = if let (Some(grant), CloudRouteKind::Transcript) = (&grant, route.kind) {
         let body = http.as_reader();
-        caught(conn, |conn| {
-            cloud::store_transcript(conn, grant, body, &files, now)
-        })
+        caught(conn, |_| cloud::store_transcript(grant, body, &files))
     } else {
         let mut body = Vec::new();
         let read = http.as_reader().take(limit + 1).read_to_end(&mut body);
