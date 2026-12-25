@@ -623,14 +623,12 @@ def battlefield_card(
         lines.append(f"addCard(Zone.BATTLEFIELD, {who}, {added}, 1, {tapped});")
     if retap:
         lines.append(f"tapAtStart({who}, PhaseStep.{STEPS[start]}, {quoted});")
-    elif (
-        not permanent["tapped"]
-        and who != "playerA"
-        and ("enters tapped" in cards.oracle.get(name, "") or taps_others(cards))
+    elif not permanent["tapped"] and (
+        "enters tapped" in cards.oracle.get(name, "") or taps_others(cards)
     ):
         # XMage's setup applies replacement effects to the permanents it places, as Bojuka
-        # Bog's "enters tapped" and Zhao's "Nonbasic lands enter tapped", and no untap step
-        # of player B's comes in turn 1.
+        # Bog's "enters tapped" and Zhao's "Nonbasic lands enter tapped", and either player's
+        # may still be tapped when turn 1 starts.
         lines.append(
             f"untapAtStart(playerA, {who}, PhaseStep.{STEPS[start]}, {quoted});"
         )
@@ -645,6 +643,9 @@ def battlefield_card(
         lines.append(f"setChoice({who}, true);")
     if cards.chooses_as_it_enters(name, "card name", "nonland card name"):
         lines.append(f"setChoice({who}, {java_string(ANOTHER_CARD)});")
+    elif "cast a creature spell of the chosen type" in cards.oracle.get(name, ""):
+        # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
+        lines.append(f'setChoice({who}, "Kithkin");')  # As `creature_type` does.
     elif cards.chooses_as_it_enters(
         name,
         "color",

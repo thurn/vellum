@@ -386,7 +386,11 @@ class Payments:
             )
         land_types_change = self.cards.change_land_types()
         lines: list[str] = []
-        for name, produced in _feeding_prices(taps, mana):
+        fed = _feeding_prices(taps, mana)
+        # With two or more prices paid, an earlier one's output floats while a later one is
+        # paid, so each names the colors that pay it.
+        chained = sum(any("spent" in m for m in produced) for _, produced in fed) > 1
+        for name, produced in fed:
             made = made_by(name, list(produced))
             # One tap of a restricted source records an entry for each mana, and the text of
             # its ability names them all, which tells Steelswarm Operator's "{T}: Add
@@ -417,7 +421,8 @@ class Payments:
                 text = (
                     split_mana_ability(priced, colors) if " or " in priced else priced
                 )
-                lines.append(self.cards.tap_source(at, who, name, text))
+                line = self.cards.tap_source(at, who, name, text)
+                lines.append(_spending(line, produced) if chained else line)
                 if priced.endswith("any color"):
                     lines.append(f"setChoice({who}, {java_string(colors[0])});")
                 continue
@@ -525,6 +530,15 @@ class Payments:
                 lines.append(f"setChoice({who}, {java_string(choice)});")
         self.as_made = True
         return lines
+
+
+def _spending(line: str, produced: list[Json]) -> str:
+    """`line`, a `tapSource` command, with the colors that paid the tap's mana cost."""
+    spent = next((cast(list[int], m["spent"]) for m in produced if "spent" in m), [])
+    colors = [c for c, count in zip(SYMBOLS, spent) for _ in range(count)]
+    if not colors:
+        return line
+    return f"{line.removesuffix(');')}, {java_string(','.join(colors))});"
 
 
 def asks_which_color(text: str) -> bool:

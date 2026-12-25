@@ -9,7 +9,7 @@ from typing import Any, cast
 
 import pytest
 
-from vellum_tools import card_store, forge
+from vellum_tools import card_store, forge, xmage_java
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.forge_abilities import activate_step, ability_selector
 from vellum_tools.forge_payment import record_payment_pick, refuse_unexported_pick
@@ -333,3 +333,74 @@ def test_an_ability_naming_a_legend_by_its_short_name_is_selected_past_it() -> N
     )
     facts = cards("Frodo, Sauron's Bane", oracle, activated("{W}"), activated("{B}"))
     assert ability_selector(facts, "Frodo, Sauron's Bane", "Own", 0) == "is a Citizen"
+
+
+def test_chained_prices_name_the_colors_that_pay_them() -> None:
+    # A first filter land's black would otherwise pay the second's {1}, being
+    # ahead of blue in the order XMage pays generic mana from the pool.
+    tap: Json = {"parts": [{"action": "Tap", "of": "This"}]}
+    fixed: Json = {"colors": ["Blue"], "amount": 1}
+    any_color: Json = {"colors": ["White", "Blue", "Black"], "amount": 1}
+    ability: Json = {
+        "kind": "Mana",
+        "cost": {"mana": "{1}", **tap},
+        "produces": any_color,
+    }
+    text = "{1}, {T}: Add one mana of any color."
+    facts = Cards(
+        {
+            name: {
+                "shape": "Single",
+                "faces": [{"name": name, "abilities": [{"index": "Own 0", **a}]}],
+            }
+            for name, a in [
+                ("Grotto", ability),
+                ("Cave", ability),
+                ("Isle", {"kind": "Mana", "cost": tap, "produces": fixed}),
+            ]
+        },
+        {"Grotto": text, "Cave": text, "Isle": "{T}: Add {U}."},
+    )
+
+    def made(source: str, color: str, **more: object) -> Json:
+        return {
+            "source": source,
+            "color": color,
+            "amount": 1,
+            "restricted": False,
+        } | more
+
+    mana = [
+        made("Isle", "Blue"),
+        made("Isle", "Blue"),
+        made("Grotto", "Black", spent=[0, 1, 0, 0, 0, 0]),
+        made("Cave", "Black", spent=[0, 1, 0, 0, 0, 0]),
+    ]
+    taps = ["Isle", "Isle", "Grotto", "Cave"]
+    lines = Payments(facts).as_made_taps("playerA", "X", taps, mana)
+    for name in ("Grotto", "Cave"):
+        assert f'tapSource(X, playerA, "{name}", "{text[:-1]}", "Blue");' in lines
+
+
+def test_setup_untaps_either_players_land_and_names_a_caverns_type() -> None:
+    cavern = (
+        "As this land enters, choose a creature type.\n"
+        "{T}: Add one mana of any color. Spend this mana only to cast a creature spell "
+        "of the chosen type."
+    )
+    facts = Cards({}, {"Cavern": cavern, "Thicket": "This land enters tapped."})
+    faces = cast(
+        xmage_java.Faces,
+        SimpleNamespace(back={}, sagas={}, defense={}, loyalty={}, oracle={}),
+    )
+
+    def setup(card: str) -> str:
+        permanent: Json = {"card": card, "tapped": False, "face": 0, "counters": None}
+        return "\n".join(
+            xmage_java.battlefield_card(
+                faces, facts, "playerA", permanent, "PrecombatMain", 0
+            )
+        )
+
+    assert 'setChoice(playerA, "Kithkin");' in setup("Cavern")
+    assert "untapAtStart(playerA, playerA" in setup("Thicket")

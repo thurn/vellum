@@ -267,6 +267,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         private static final Pattern GENERIC_PAYMENT = Pattern.compile("Pay \\{([0-9]+)\\}\\?");
         private static final Pattern CREW_POWER = Pattern.compile("selected power (-?[0-9]+) of ([0-9]+)");
         private String castCost;
+        // The colors left to pay the cost of the mana ability being tapped.
+        private final List<String> spending = new ArrayList<>();
         private PaymentReplay payment;
         private final Map<String, Integer> startingLore = new HashMap<>();
         private final Set<String> clearStartingPlusOneCounters = new HashSet<>();
@@ -1003,6 +1005,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public boolean playMana(Ability ability, ManaCost unpaid, String promptText, Game game) {
+            if (!spending.isEmpty()) {
+                ManaType spent = ManaType.findByName(spending.remove(0));
+                Assert.assertTrue("no " + spent + " in pool to pay " + unpaid.getText(),
+                        getManaPool().get(spent) > 0);
+                getManaPool().unlockManaType(spent);
+                return true;
+            }
             if (payment == null) {
                 return super.playMana(ability, unpaid, promptText, game);
             }
@@ -1081,11 +1090,18 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
          * XMage's own `activateManaAbility` would pick a Seachrome Coast for "{T}: Add {W}"
          * where Vellum tapped a Plains.
          */
+        private boolean isWhole(String written, String wanted) {
+            return written.equals(wanted) || written.equals(wanted + ".");
+        }
+
         private boolean tap(String name, String text, Game game) {
             // "{2}, {Q}: Add one mana of any color" untaps its source, so that one is tapped.
             boolean untaps = text.split(": ", 2)[0].contains("{Q}");
             // XMage's text has no reminder text ("({Q} is the untap symbol.)").
             text = text.replaceFirst(" \\([^()]*\\)$", "");
+            // Command Tower's own "any color in your commander's color identity", which makes no
+            // mana without a commander, starts as a granted "any color" does.
+            for (boolean whole : new boolean[] {true, false}) {
             for (Permanent permanent : game.getBattlefield().getAllActivePermanents(getId())) {
                 if (permanent.isTapped() != untaps || !permanent.getName().equals(name)) {
                     continue;
@@ -1099,11 +1115,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     written = written.replace("{this}", name);
                     String wanted = text.replace("{this}", name);
                     // `text` may leave out an ability word, which has no rules meaning (CR 207.2c).
-                    if (written.startsWith(wanted)
-                            || written.replaceFirst("^[\\p{L}' ]+ \u2014 ", "").startsWith(wanted)) {
+                    String unnamed = written.replaceFirst("^[\\p{L}' ]+ \u2014 ", "");
+                    if (whole
+                            ? isWhole(written, wanted) || isWhole(unnamed, wanted)
+                            : written.startsWith(wanted) || unnamed.startsWith(wanted)) {
                         return activateAbility(ability.copy(), game);
                     }
                 }
+            }
             }
             if (tapOfferedColor(name, text, game)) {
                 return true;
@@ -1438,8 +1457,21 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
                 if (action.getAction().startsWith(TAP)) {
                     finish(action);
-                    String[] parts = action.getAction().substring(TAP.length()).split("\t", 2);
-                    tap(parts[0], parts[1], game);
+                    String[] parts = action.getAction().substring(TAP.length()).split("\t", 3);
+                    if (parts.length == 2) {
+                        tap(parts[0], parts[1], game);
+                        return true;
+                    }
+                    boolean automatic = getManaPool().isAutoPayment();
+                    spending.addAll(Arrays.asList(parts[2].split(",")));
+                    getManaPool().setAutoPayment(false);
+                    try {
+                        tap(parts[0], parts[1], game);
+                        Assert.assertTrue("XMage did not spend " + spending, spending.isEmpty());
+                    } finally {
+                        spending.clear();
+                        getManaPool().setAutoPayment(automatic);
+                    }
                     return true;
                 }
                 if (action instanceof CastCommand) {
@@ -1614,6 +1646,16 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
      */
     protected void tapSource(int turn, PhaseStep step, TestPlayer player, String card, String text) {
         player.addAction(new PlayerAction("tap " + card, turn, step, TAP + card + "\t" + text));
+    }
+
+    /**
+     * {@link #tapSource} for an ability with a mana cost, paid with mana of the colors `spent`
+     * names, as "Black,Blue". Left to itself XMage pays from the pool in an order of its own
+     * (colorless, then black, blue and on), which can spend a color the spell still needs.
+     */
+    protected void tapSource(int turn, PhaseStep step, TestPlayer player, String card, String text, String spent) {
+        player.addAction(new PlayerAction("tap " + card, turn, step,
+                TAP + card + "\t" + text + "\t" + spent));
     }
 
     /** Taps a source for its recorded color, selecting an ability present in this game. */

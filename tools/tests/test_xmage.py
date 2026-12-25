@@ -2478,7 +2478,7 @@ def test_a_copys_new_target_answers_xmages_change_question(
     [
         ("Pithing Needle", "Black Lotus"),
         ("Painter's Servant", "[choice_skip]"),
-        ("Cavern of Souls", "[choice_skip]"),
+        ("Cavern of Souls", "Kithkin"),
     ],
 )
 def test_setup_answers_as_enters_choices_without_changing_the_game(
