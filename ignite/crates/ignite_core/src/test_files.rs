@@ -17,6 +17,7 @@
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Component, Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 /// The variable that names the directory a run's tests record their reads in.
 pub const READS_ENV: &str = "IGNITE_READS";
@@ -128,11 +129,14 @@ fn file_name(process: u32, test: &str) -> String {
 /// run. This folder's name also holds the time the process first asked for it, so a later
 /// process with the same ID gets another folder. The name is short because macOS limits a
 /// socket's path to 104 bytes, and some tests put sockets in folders under this one.
+///
+/// Nothing removes the folder when the process ends, because a static is never dropped. The
+/// daemon deletes old ones with [`remove_old_temp_dirs`], which knows them by the name given here.
 pub fn temp_dir() -> PathBuf {
     static FOLDER: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
     FOLDER
         .get_or_init(|| {
-            let seconds = std::time::SystemTime::now()
+            let seconds = SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |since| since.as_secs());
             // Six hex digits of the time repeat only after about 194 days.
@@ -149,9 +153,92 @@ pub fn temp_dir() -> PathBuf {
         .clone()
 }
 
+/// Whether `name` is one that [`temp_dir`] gives a folder: `i<process ID>-<time>`, in lowercase
+/// hex digits.
+fn is_temp_dir_name(name: &str) -> bool {
+    let hex = |text: &str, longest: usize| {
+        (1..=longest).contains(&text.len())
+            && text
+                .bytes()
+                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    };
+    name.strip_prefix('i')
+        .and_then(|rest| rest.split_once('-'))
+        .is_some_and(|(process, time)| hex(process, 8) && hex(time, 6))
+}
+
+/// What [`remove_old_temp_dirs`] did.
+#[derive(Debug, Default)]
+pub struct Removed {
+    pub folders: u64,
+    /// Folders that could not be deleted, such as another user's in a shared `/tmp`.
+    pub failed: u64,
+}
+
+/// Deletes the folders in `parent` that [`temp_dir`] made and that last changed at least `age`
+/// before `now`. Everything else in `parent` stays, including files and links with such a name.
+pub fn remove_old_temp_dirs(parent: &Path, now: SystemTime, age: Duration) -> io::Result<Removed> {
+    let mut removed = Removed::default();
+    for entry in fs::read_dir(parent)? {
+        let entry = entry?;
+        if !entry.file_name().to_str().is_some_and(is_temp_dir_name) {
+            continue;
+        }
+        // The metadata of a directory entry does not follow a link. An entry that has gone since
+        // it was listed is no failure.
+        let Ok(metadata) = entry.metadata() else {
+            continue;
+        };
+        let old = metadata
+            .modified()
+            .ok()
+            .and_then(|at| now.duration_since(at).ok())
+            .is_some_and(|since| since >= age);
+        if !metadata.is_dir() || !old {
+            continue;
+        }
+        match fs::remove_dir_all(entry.path()) {
+            Ok(()) => removed.folders += 1,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(_) => removed.failed += 1,
+        }
+    }
+    Ok(removed)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_old_folders_that_temp_dir_made_are_deleted() {
+        let own = temp_dir();
+        let name = own.file_name().unwrap().to_str().unwrap();
+        let parent = own.join("sweep");
+        let made = parent.join(name);
+        fs::create_dir_all(made.join("nested")).unwrap();
+        fs::write(made.join("nested/daemon.db"), "rows").unwrap();
+        let others = ["ignite-attachments", "i12-", "i12-xyz", "i12", "other"];
+        for other in others {
+            fs::create_dir_all(parent.join(other)).unwrap();
+        }
+        fs::write(parent.join("i12-ab"), "a file").unwrap();
+
+        let age = Duration::from_hours(6);
+        let now = SystemTime::now();
+        let early = remove_old_temp_dirs(&parent, now, age).unwrap();
+        assert_eq!((early.folders, early.failed), (0, 0));
+        assert!(made.exists());
+
+        let later = now + Duration::from_hours(7);
+        let late = remove_old_temp_dirs(&parent, later, age).unwrap();
+        assert_eq!((late.folders, late.failed), (1, 0));
+        assert!(!made.exists());
+        for other in others {
+            assert!(parent.join(other).is_dir(), "{other}");
+        }
+        assert!(parent.join("i12-ab").is_file());
+    }
 
     #[test]
     fn a_path_must_lie_inside_the_checkout() {

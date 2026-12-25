@@ -34,6 +34,7 @@ pub(crate) use loops::main_round;
 pub(crate) mod machine_state;
 mod restart_window;
 mod selfupdate;
+mod temp_upkeep;
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};

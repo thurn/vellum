@@ -3047,6 +3047,12 @@ them through a helper of its workspace: `vellum_test_files` in the game's
 workspaces and `ignite_core::test_files` in Ignite's own. Each takes a path
 relative to the checkout's root.
 
+Ignite's tests write their scratch files in a folder that
+`ignite_core::test_files::temp_dir` makes for each test process in the system's
+temporary directory. No test removes its folder, so the daemon's
+`ignite-temp-upkeep` loop deletes, every hour, those that have not changed for 6
+hours.
+
 - **How a read is recorded.** For each run of a `nextest` family, Ignite sets
   `IGNITE_READS` to a fresh directory. The helper appends one line per read,
   `<binary id>\t<test name>\t<path>`, to a file there named after the test's
