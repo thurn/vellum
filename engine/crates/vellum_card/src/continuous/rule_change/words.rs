@@ -18,6 +18,7 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         }
         SpellCost::AtLeast(n) => format!("paying at least {n} for {spells}"),
         SpellCost::PerExtraTarget(_) => format!("paying more for {spells} for each extra target"),
+        SpellCost::Life(n) => format!("paying {n} more life for {spells}"),
     }
 }
 
@@ -182,6 +183,13 @@ pub(super) fn combat_words(what: Governed) -> String {
         }
         Governed::AttackCost(cost) => {
             format!("attacked only by creatures whose controller pays {cost:?} for each")
+        }
+        Governed::AttackCostWithPlaneswalkers(cost) => format!(
+            "attacked, with their planeswalkers, only by creatures whose controller pays {cost:?} \
+             for each"
+        ),
+        Governed::BlockCost(cost) => {
+            format!("with creatures that block only if their controller pays {cost:?} for each")
         }
         Governed::CastSpells(_)
         | Governed::SpellCap { .. }
@@ -569,7 +577,9 @@ impl RuleChange {
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::CombatLimit { .. }
-                | Governed::AttackCost(_)),
+                | Governed::AttackCost(_)
+                | Governed::AttackCostWithPlaneswalkers(_)
+                | Governed::BlockCost(_)),
                 _,
             ) => combat_words(what),
             (Governed::TakeStep(step), When::Never) => format!("skipping their {step:?} steps"),

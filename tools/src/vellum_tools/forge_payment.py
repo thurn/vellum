@@ -406,7 +406,9 @@ def refuse_unexported_pick(
 ) -> None:
     """Do not let Forge choose a card that an escape payment failed to export, or decide for
     itself how many Phyrexian mana symbols to pay with life."""
-    if purpose == "phyrexian-cost" and cast(JsonObject, answer["pick"]).get("n") != 0:
+    # An assertion about the open question answers nothing.
+    pick = cast(JsonObject, answer.get("pick", {"n": 0}))
+    if purpose == "phyrexian-cost" and pick.get("n") != 0:
         raise Unsupported(
             "a choice of how many Phyrexian mana symbols to pay with life"
         )

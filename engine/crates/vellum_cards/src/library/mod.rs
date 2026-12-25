@@ -33,6 +33,7 @@ mod clues_and_found;
 pub mod coins;
 pub mod combat;
 pub mod combat_and_exile;
+pub mod combat_costs;
 pub mod combat_damage_dealt;
 pub mod combat_roles;
 mod constrained_choices;
@@ -235,6 +236,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     coins::BY_CARD,
     combat::BY_CARD,
     combat_and_exile::BY_CARD,
+    combat_costs::BY_CARD,
     combat_damage_dealt::BY_CARD,
     combat_roles::BY_CARD,
     continuous::BY_CARD,

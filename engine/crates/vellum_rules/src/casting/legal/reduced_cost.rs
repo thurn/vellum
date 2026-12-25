@@ -18,8 +18,8 @@ use vellum_kernel::layout::PaymentCost;
 use super::super::costs::{From, fit_cost};
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
-use super::super::targets::{Itself, targetable};
-use super::super::{color_for_life, exiled, owed};
+use super::super::targets::{Itself, costs as target_costs, targetable};
+use super::super::{color_for_life, exiled, owed, target_life};
 use super::payment::{pays_without_spending_mana, permitted_cost};
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
 
@@ -154,6 +154,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             cost,
             kept,
             life,
+            now.target_life.get(),
         ) {
             Ok(true) => None,
             Ok(false) => Some(Refusal::Cost),
@@ -173,7 +174,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
         if refusal.is_none() || !color_for_life::possible(t) {
             return refusal;
         }
-        let beside = owed::beside_cast(s, t, player, slot, face, costs);
+        let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
         let cost = cost.paying_life(0);
         let pays = |cost, life| Ok(pays_left(by, kept, cost, life).is_none());
         match color_for_life::payable_so(s, t, player, cost, beside, pays) {
@@ -190,15 +191,17 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     if let Some(refusal) = refusal {
         return Some(refusal);
     }
+    let ability = face.spell_ability_with(costs);
+    let itself = Itself::casting(slot, face_index, costs);
     (TARGETS
-        && !targetable(
-            s,
-            t,
-            face.spell_ability_with(costs),
-            player,
-            Itself::casting(slot, face_index, costs),
-            0,
-            None,
-        ))
+        && (!targetable(s, t, ability, player, itself, 0, None)
+            // Of what the targets add, only the life is asked here: the mana has the reduction of
+            // a permanent not yet chosen.
+            || (target_costs::priced(t)
+                && !target_costs::some_payable(s, t, ability, face, player, itself, x, &mut |raise| {
+                    Ok(raise.life == 0
+                        || target_life::castable(s, t, player, slot, face, costs, raise.life, 0))
+                })
+                .unwrap_or(true))))
     .then_some(Refusal::Target)
 }

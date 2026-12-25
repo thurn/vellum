@@ -280,7 +280,8 @@ fn takes_from_graveyard(t: &GameTable, face: &'static Face, costs: Castings) -> 
 }
 
 /// Checks the full cost in a game that can ask a caster to tap or move a permanent. `life` is what
-/// was paid with life of the cost's symbols, which `mana` no longer holds.
+/// was paid with life of the cost's symbols, which `mana` no longer holds, and `target_life` the
+/// life that the targets being tried add. Mana abilities that take life must leave both.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -296,10 +297,12 @@ pub(super) fn whole_cost_payable<L: Layout>(
     mana: PaymentCost<L>,
     exclude: Bitboard<L::Slot>,
     life: u16,
+    target_life: u8,
 ) -> Result<bool, Full> {
     // Casting is legal where the alternative whose mana `mana` holds, the least that can be
     // paid ([`super::cost_choice::least_spell_choice`]), can be paid whole, or another can.
-    let least = super::cost_choice::least_spell_choice(s, t, player, slot, face);
+    let least = super::cost_choice::least_spell_choice(s, t, player, slot, face, target_life);
+    let life = life.saturating_add(target_life.into());
     if payable_with(
         s, t, player, slot, face_index, face, costs, from, mana, exclude, least, life,
     )? {

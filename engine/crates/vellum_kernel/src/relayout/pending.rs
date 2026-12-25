@@ -145,6 +145,15 @@ impl<L: Layout> Relayout for Pending<L> {
                     hybrid: remaining.hybrid,
                 },
             },
+            &Pending::PayingToBlock { remaining, done } => Pending::PayingToBlock {
+                remaining: vellum_card::ManaCost {
+                    generic: number(remaining.generic),
+                    symbols: remaining.symbols,
+                    x: remaining.x,
+                    hybrid: remaining.hybrid,
+                },
+                done,
+            },
             &Pending::DeclareBlockers { blocker, done } => Pending::DeclareBlockers {
                 blocker: blocker.map(slot),
                 done,
@@ -225,6 +234,7 @@ impl<L: Layout> Relayout for Pending<L> {
                 paid_hybrid: c.paid_hybrid,
                 from: c.from,
                 life_symbols: c.life_symbols,
+                target_life: c.target_life,
                 replicates: number(c.replicates),
                 activation_reduction: number(c.activation_reduction),
                 packed: c.packed,

@@ -52,6 +52,7 @@ mod stack;
 pub mod start;
 mod steps;
 mod strive;
+mod target_life;
 mod targeted;
 pub(crate) mod targets;
 mod terms;

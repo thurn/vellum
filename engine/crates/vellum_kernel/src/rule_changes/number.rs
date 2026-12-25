@@ -200,7 +200,12 @@ fn number_for(
         {
             Err(Unchecked::Rule)
         }
-        (true, true) => Ok(Replaces::PLAYER_RULE_CHANGE),
+        (true, true) => {
+            if kind.costs_in_combat() {
+                rules.keep_condition(id, ability.condition(), first);
+            }
+            Ok(Replaces::PLAYER_RULE_CHANGE)
+        }
         // Asked of the permanent, with its condition, as the rule is applied.
         (true, false) => {
             rules.keep_condition(id, ability.condition(), first);

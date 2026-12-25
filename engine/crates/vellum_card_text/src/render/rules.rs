@@ -466,7 +466,9 @@ impl Ctx {
             | Governed::Goaded
             | Governed::Alone { .. }
             | Governed::CombatLimit { .. }
-            | Governed::AttackCost(_) => return self.combat_rule(rule.what, &who),
+            | Governed::AttackCost(_)
+            | Governed::AttackCostWithPlaneswalkers(_)
+            | Governed::BlockCost(_) => return self.combat_rule(rule.what, &who),
         };
         match (rule.when, rule.what) {
             (When::Never, _) => format!("{who} can't {what}"),
@@ -570,6 +572,16 @@ impl Ctx {
                     super::words::mana_text(cost)
                 )
             }
+            Governed::AttackCostWithPlaneswalkers(cost) => format!(
+                "creatures can't attack {who} or planeswalkers {who} control unless their \
+                 controller pays {} for each of those creatures",
+                super::words::mana_text(cost)
+            ),
+            // Of every player's creatures, so it names no player.
+            Governed::BlockCost(cost) => format!(
+                "creatures can't block unless their controller pays {} for each of those creatures",
+                super::words::mana_text(cost)
+            ),
             Governed::SpellCap { .. }
             | Governed::CastSpells(_)
             | Governed::CastNamed(_)

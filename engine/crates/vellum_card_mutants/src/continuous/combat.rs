@@ -396,6 +396,24 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
                 )
             })
             .collect(),
+        // One mana more or less, and a cost that leaves planeswalkers out.
+        G::AttackCostWithPlaneswalkers(cost) => costs::unsigned(cost.generic)
+            .map(|generic| {
+                (
+                    format!("attack cost {generic}"),
+                    G::AttackCostWithPlaneswalkers(ManaCost { generic, ..cost }),
+                )
+            })
+            .chain([("planeswalkers free".to_owned(), G::AttackCost(cost))])
+            .collect(),
+        G::BlockCost(cost) => costs::unsigned(cost.generic)
+            .map(|generic| {
+                (
+                    format!("block cost {generic}"),
+                    G::BlockCost(ManaCost { generic, ..cost }),
+                )
+            })
+            .collect(),
         _ => unreachable!("a combat rule"),
     }
 }

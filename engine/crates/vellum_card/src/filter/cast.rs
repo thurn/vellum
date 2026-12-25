@@ -22,6 +22,21 @@ impl Filter {
         None
     }
 
+    /// Whether every spell this accepts has a target: it is [`Filter::Targets`], or a conjunction
+    /// with one.
+    pub const fn needs_a_target(&self) -> bool {
+        if let Filter::All(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].needs_a_target() {
+                    return true;
+                }
+                i += 1;
+            }
+        }
+        matches!(self, Filter::Targets { .. })
+    }
+
     /// Whether this asks what a spell or ability targets ([`Filter::Targets`]), itself or
     /// through a filter it is made of. The caller passes the slot of the filter's source as
     /// X, for "this creature".

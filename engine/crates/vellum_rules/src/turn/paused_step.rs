@@ -87,6 +87,7 @@ pub(crate) fn step_actions<L: Layout>(
         | Pending::UnlockingDoor { .. }
         | Pending::PayingToAttack { .. }
         | Pending::ColorForLife(_)
+        | Pending::PayingToBlock { .. }
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }

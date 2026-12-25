@@ -202,8 +202,10 @@ pub(crate) fn parts_payable<L: Layout>(
 /// alternatives whose parts `player` can pay, as the question of whether the spell can be
 /// cast at all reads it; `base` where the face has no choice of costs. Where no alternative's
 /// parts can be paid, the spell can't be cast, and more
-/// mana than any player pays stands in for the whole cost.
+/// mana than any player pays stands in for the whole cost. `life` is the life the spell's targets
+/// add, which an alternative that takes life must leave.
 #[inline]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn least_spell_cost<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -212,15 +214,26 @@ pub(super) fn least_spell_cost<L: Layout>(
     face: &Face,
     base: ManaCost<u64>,
     x: u64,
+    life: u8,
 ) -> ManaCost<u64> {
     if !t.can(Capability::CostChoices) || face.additional_cost.is_empty() {
         return base;
     }
-    least_cost(s, t, player, slot, among(face.additional_cost), base, x)
+    least_cost(
+        s,
+        t,
+        player,
+        slot,
+        among(face.additional_cost),
+        base,
+        x,
+        life,
+    )
 }
 
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn least_cost<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -229,11 +242,12 @@ fn least_cost<L: Layout>(
     alternatives: &'static [Cost],
     base: ManaCost<u64>,
     x: u64,
+    life: u8,
 ) -> ManaCost<u64> {
     if alternatives.is_empty() {
         return base;
     }
-    match least_alternative(s, t, player, slot, alternatives) {
+    match least_alternative(s, t, player, slot, alternatives, life) {
         Some(index) => plus(base, alternatives[usize::from(index)].mana, x),
         // The most generic mana a cost holds in a small game, which the base cost added to it
         // would overflow.
@@ -244,18 +258,19 @@ fn least_cost<L: Layout>(
 /// The index of the alternative whose mana [`least_spell_cost`] adds to the cost of casting
 /// `face` of the card in `slot`: the first with the least mana, and of those the least life,
 /// among those whose parts `player` can pay. `None` where the face has no choice of costs or no alternative's parts
-/// can be paid.
+/// can be paid beside `life`.
 pub(super) fn least_spell_choice<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: &Face,
+    life: u8,
 ) -> Option<u8> {
     if !t.can(Capability::CostChoices) || face.additional_cost.is_empty() {
         return None;
     }
-    least_alternative(s, t, player, slot, among(face.additional_cost))
+    least_alternative(s, t, player, slot, among(face.additional_cost), life)
 }
 
 fn least_alternative<L: Layout>(
@@ -264,30 +279,42 @@ fn least_alternative<L: Layout>(
     player: Seat,
     slot: L::Slot,
     alternatives: &'static [Cost],
+    life: u8,
 ) -> Option<u8> {
+    let leaves_life = |cost: &Cost| {
+        life == 0
+            || (cost.parts().iter()).all(|part| {
+                if let CostPart::Life(n) = part {
+                    life::can_pay(s, t, player, n.saturating_add(life))
+                } else {
+                    true
+                }
+            })
+    };
     let words = s.words_of(slot);
     (0u8..)
         .zip(alternatives)
-        .filter(|(_, cost)| parts_payable(s, t, player, slot, cost, words))
+        .filter(|(_, cost)| parts_payable(s, t, player, slot, cost, words) && leaves_life(cost))
         .min_by_key(|(_, cost)| (cost.mana.mana_value(), super::owed::life_of(cost, 0)))
         .map(|(index, _)| index)
 }
 
 /// The life that the alternative with the least mana takes, of the choice of costs among `parts`,
 /// a spell's or an ability's of the object in `slot`: what the check of whether `player` can pay
-/// the rest leaves for it. 0 with no such choice.
+/// the rest leaves for it. The targets add `life`. 0 with no such choice.
 pub(super) fn life_of_least<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     parts: &'static [CostPart],
+    life: u8,
 ) -> u16 {
     if !t.can(Capability::CostChoices) {
         return 0;
     }
     let alternatives = among(parts);
-    least_alternative(s, t, player, slot, alternatives).map_or(0, |index| {
+    least_alternative(s, t, player, slot, alternatives, life).map_or(0, |index| {
         super::owed::life_of(&alternatives[usize::from(index)], 0)
     })
 }

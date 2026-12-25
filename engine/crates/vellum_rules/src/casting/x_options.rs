@@ -9,7 +9,7 @@ use vellum_kernel::Number as _;
 
 use crate::card::{Cost, CostAction, CostPart, Face};
 use crate::continuous::rule_change;
-use crate::continuous::spell_cost::SpellCosts;
+use crate::continuous::spell_cost::{Raise, SpellCosts};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -36,6 +36,10 @@ const MAX_X_CAP: u64 = i64::MAX as u64;
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "the ways to bound X share one check of what a value of it costs"
 )]
 pub(super) fn x_options<L: Layout>(
     s: &State<L>,
@@ -68,7 +72,7 @@ pub(super) fn x_options<L: Layout>(
     let payability = Payability::of(s, t, entry);
     let resources = resources_taking_x(t, entry);
     let spell_life = spell_life_beside_x(s, t, c, entry);
-    let pay_at = |x: u64, raise: i64| -> Result<bool, Full> {
+    let pay_at = |x: u64, raise: Raise| -> Result<bool, Full> {
         if let Some(cost) = resources
             && !resources_cover_x(s, t, c.player, cost, x)
         {
@@ -87,17 +91,22 @@ pub(super) fn x_options<L: Layout>(
         };
         let mut probe = entry.clone();
         probe.x = x_count;
+        let c = &Casting {
+            target_life: raise.life,
+            ..*c
+        };
         let Ok(mut cost) = total_cost(s, t, &probe, c) else {
             return Ok(false);
         };
-        if raise != 0 {
-            cost = target_costs::raised(cost, raise);
+        if raise.mana != 0 {
+            cost = target_costs::raised(cost, raise.mana);
         }
         if payability.covers(s, t, c, &probe, cost)? {
             return Ok(true);
         }
         // Emerge's and harmonize's object is chosen after X and reduces the cost too.
-        Ok(t.can(Capability::UsesPermanentToCast) && super::reduced::pays(s, t, c, &probe, raise)?)
+        Ok(t.can(Capability::UsesPermanentToCast)
+            && super::reduced::pays(s, t, c, &probe, raise.mana)?)
     };
 
     if t.can(Capability::XTargets)
@@ -119,7 +128,7 @@ pub(super) fn x_options<L: Layout>(
         && let Some(ability) = entry.ability_in(t)
         && ability.cost().exactly_x().is_some()
     {
-        return exactly_x_options(s, t, c, *ability.cost(), least, |x| pay_at(x, 0));
+        return exactly_x_options(s, t, c, *ability.cost(), least, |x| pay_at(x, Raise::NONE));
     }
     // An ability's targets that X counts or compares with leave the same gaps as a spell's, and
     // an X larger than the number of legal targets can't be announced (see CR 601.2c, and see
@@ -139,7 +148,18 @@ pub(super) fn x_options<L: Layout>(
     {
         return targeted_x_options(&targets, least, pay_at);
     }
-    let can_pay = |x| pay_at(x, 0);
+    // An X that leaves too little for what every legal target adds can't be announced.
+    let can_pay = |x| {
+        if target_costs::priced(t)
+            && let StackItem::Spell { card, face, .. } = entry.item
+        {
+            let face = t.def(card).face(face);
+            return target_costs::entry_payable(s, t, entry, face, x, &mut |raise| {
+                pay_at(x, raise)
+            });
+        }
+        pay_at(x, Raise::NONE)
+    };
     if t.rules_can_change_x_options()
         && let StackItem::Spell { card, face, .. } = entry.item
     {
@@ -322,7 +342,7 @@ fn exactly_x_options<L: Layout>(
 fn targeted_x_options<L: Layout>(
     targets: &XTargets<'_, L>,
     least: u64,
-    pay_at: impl Fn(u64, i64) -> Result<bool, Full>,
+    pay_at: impl Fn(u64, Raise) -> Result<bool, Full>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let probe = rule_change::CastProbe::new();
     let legal = |x| targets.allows(x, &probe, |raise| pay_at(x, raise));

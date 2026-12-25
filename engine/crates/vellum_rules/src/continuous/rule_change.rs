@@ -235,6 +235,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. }
         | Governed::AttackCost(_)
+        | Governed::AttackCostWithPlaneswalkers(_)
+        | Governed::BlockCost(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsFrom(_)

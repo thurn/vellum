@@ -11,6 +11,7 @@
 
 use crate::card::{Ability, Castings, Face, TargetSpec, Words};
 use crate::continuous::rule_change::{self, CastProbe, SpellCosts};
+use crate::continuous::spell_cost::Raise;
 use crate::decision::Refusal;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -142,7 +143,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         &self,
         least: u8,
         probe: &CastProbe,
-        mut refused: impl FnMut(u64, i64) -> Option<Refusal<L>>,
+        mut refused: impl FnMut(u64, Raise) -> Option<Refusal<L>>,
     ) -> Option<Refusal<L>> {
         let mut reason = Refusal::Target;
         for x in self.boundaries(u64::from(least)) {
@@ -170,7 +171,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         &self,
         x: u64,
         probe: &CastProbe,
-        mut pays: impl FnMut(i64) -> Result<bool, Full>,
+        mut pays: impl FnMut(Raise) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
         let Self {
             s,
@@ -188,7 +189,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
                 let words = || words;
                 let ability = Some(ability);
                 let aimed = targetable_through(s, t, ability, player, itself, x, source, words);
-                return Ok(aimed && pays(0)?);
+                return Ok(aimed && pays(Raise::NONE)?);
             }
         };
         if (t.can(Capability::DynamicCastLimit)
@@ -200,7 +201,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
         if self.priced {
             costs::some_payable(s, t, Some(ability), face, player, itself, x, &mut pays)
         } else {
-            pays(0)
+            pays(Raise::NONE)
         }
     }
 }

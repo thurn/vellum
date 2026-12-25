@@ -1,13 +1,14 @@
 //! Boards of attacks and blocks, and the games they end.
 
 use vellum_card_names::names::{
-    ABHORRENT_OCULUS, ADELINE_RESPLENDENT_CATHAR, BEZA_THE_BOUNDING_SPRING, CAUSTIC_BRONCO,
-    COUNTERSPELL, CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, ELITE_SPELLBINDER, GEIST_OF_THE_MOORS,
-    GRIZZLY_BEARS, INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
-    JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES, MALCOLM_ALLURING_SCOUNDREL, MUTAVAULT,
-    ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS, POLLUTED_DELTA, SEACHROME_COAST,
-    SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY, SWAMP, SWIFT_RECONFIGURATION,
-    TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR, TRINKET_MAGE, TUNDRA, WETLAND_SAMBAR,
+    ABHORRENT_OCULUS, ADELINE_RESPLENDENT_CATHAR, ARCHANGEL_OF_TITHES, BEZA_THE_BOUNDING_SPRING,
+    CAUSTIC_BRONCO, COUNTERSPELL, CURRENCY_CONVERTER, DAUTHI_VOIDWALKER, ELITE_SPELLBINDER,
+    GEIST_OF_THE_MOORS, GRIZZLY_BEARS, INVASION_OF_ZENDIKAR, ISLAND, JACE_THE_MIND_SCULPTOR,
+    JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES, KAITO_BANE_OF_NIGHTMARES,
+    MALCOLM_ALLURING_SCOUNDREL, MUTAVAULT, ORNITHOPTER, OVERLORD_OF_THE_MISTMOORS, PLAINS,
+    POLLUTED_DELTA, SEACHROME_COAST, SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP, SUBTLETY,
+    SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, THE_WANDERING_EMPEROR, TRINKET_MAGE,
+    TUNDRA, WETLAND_SAMBAR,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -264,6 +265,35 @@ pub(super) const COMBAT: &[Scenario] = &[
             choose(P0, DecisionKind::Attacker, INSECT_TOKEN),
             choose(P0, DecisionKind::Attacker, INSECT_TOKEN),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        ]),
+    // The opponent's Archangel of Tithes attacks beside Beza, so the human pays {1} for each of
+    // their creatures that blocks. Trinket Mage blocks Beza, and the payment prompt opens.
+    Scenario::new("pay-to-block")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[
+                Permanent::new(TRINKET_MAGE),
+                Permanent::new(SNAPCASTER_MAGE),
+                ISLAND_,
+                PLAINS_,
+            ],
+        )
+        .library(P0, LANDS)
+        .permanents(
+            P1,
+            &[
+                Permanent::new(ARCHANGEL_OF_TITHES),
+                Permanent::new(BEZA_THE_BOUNDING_SPRING),
+                PLAINS_,
+            ],
+        )
+        .library(P1, LANDS)
+        .actions(&[
+            choose(P1, DecisionKind::Attacker, ARCHANGEL_OF_TITHES),
+            choose(P1, DecisionKind::Attacker, BEZA_THE_BOUNDING_SPRING),
+            choose(P0, DecisionKind::Blocker, TRINKET_MAGE),
+            Action::answer(P0, DecisionKind::Blocker, Pick::Done),
         ]),
     // A crowded table: Snapcaster Mage and Trinket Mage block Beza, Jace, Vryn's Prodigy
     // blocks Trinket Mage, and Subtlety flies over.

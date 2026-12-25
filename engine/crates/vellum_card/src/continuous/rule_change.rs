@@ -461,6 +461,28 @@ pub enum Governed {
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     AttackCost(ManaCost),
+    /// "Creatures can't attack you or planeswalkers you control unless their controller pays [cost]
+    /// for each of those creatures": [`Governed::AttackCost`], owed too for each creature that
+    /// attacks a planeswalker the player controls ([CR 508.1h]): "If any of the chosen creatures
+    /// require paying costs to attack, or if any optional costs to attack were chosen, the active
+    /// player determines the total cost to attack." Attacking a battle costs nothing. Made with
+    /// [`When::AsUsual`] for "you", as Archangel of Tithes says it while it is untapped.
+    ///
+    /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
+    AttackCostWithPlaneswalkers(ManaCost),
+    /// "Creatures can't block unless their controller pays [cost] for each of those creatures": a
+    /// cost to block, paid once for each creature that blocks, however many attackers it blocks
+    /// ([CR 509.1d]): "If any of the chosen creatures require paying costs to block, the
+    /// defending player determines the total cost to block." A requirement to block need not be
+    /// obeyed by paying it ([CR 509.1c]): "If a creature can't block unless a player pays a cost,
+    /// that player is not required to pay that cost". Made with [`When::AsUsual`] for each player,
+    /// as Archangel of Tithes says it while it is attacking. The cost must be generic mana, as on
+    /// every such card: a colored symbol could be paid with life ([`Governed::LifeForMana`]),
+    /// which this payment does not ask.
+    ///
+    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+    BlockCost(ManaCost),
     /// "You may play [n] additional lands on each of your turns": more land plays each turn
     /// for the players it applies to ([CR 305.2]): "A player can normally play one land during
     /// their turn; however, continuous effects may increase this number." Each permanent that

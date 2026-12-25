@@ -68,6 +68,19 @@ pub enum SpellCost {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     PerExtraTarget(&'static ManaCost),
+    /// "Cost an additional N life to cast": an additional cost of N life for a spell that the
+    /// filter accepts for what it targets ([CR 601.2f]): "The total cost is the mana cost or
+    /// alternative cost (as determined in rule 601.2b), plus all additional costs and cost
+    /// increases, and minus all cost reductions." A spell cast without paying its mana cost costs
+    /// it too; a copy of a spell is not cast, so it doesn't. A player chooses only targets whose
+    /// life they can pay ([CR 119.4]): "If a cost or effect allows a player to pay an amount of
+    /// life greater than 0, the player may do so only if their life total is greater than or equal
+    /// to the amount of the payment." The filter asks for a target ([`Filter::needs_a_target`]):
+    /// Terror of the Peaks's "Spells your opponents cast that target this creature".
+    ///
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    Life(u8),
 }
 
 /// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast

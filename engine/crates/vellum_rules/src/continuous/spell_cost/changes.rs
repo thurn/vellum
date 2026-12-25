@@ -50,7 +50,8 @@ impl CostChanges {
             SpellCost::AtLeast(n) => self.floor = self.floor.max(n),
             // Strive's colored increase is added with the spell's other costs, before the rule
             // changes (`casting::strive`), so it counts 0 here.
-            SpellCost::PerExtraTarget(_) => {}
+            // Life is no part of the mana ([`super::Raise::life`]).
+            SpellCost::PerExtraTarget(_) | SpellCost::Life(_) => {}
         }
     }
 

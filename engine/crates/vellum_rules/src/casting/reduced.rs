@@ -580,6 +580,25 @@ pub(super) fn pays<L: Layout>(
     Ok(false)
 }
 
+/// Whether the spell being cast by `c`, `entry`, may be paid for once permanents are chosen to
+/// reduce its cost, with `raise` more mana for what it targets: what its choice of targets reads,
+/// since they are chosen first. Of a spell that may sacrifice permanents, only the life is
+/// checked, as how many it sacrifices is still open.
+#[cold]
+#[inline(never)]
+pub(super) fn may_pay<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    raise: i64,
+) -> Result<bool, Full> {
+    if sacrifices_of(t, entry).is_some() {
+        return Ok(super::target_life::covers(s, t, entry, c, 0));
+    }
+    pays(s, t, c, entry, raise)
+}
+
 /// The question of [`CastStep::Reduced`], asked right after the way to cast is chosen and
 /// before any payment. Emerge's is Arena's "Select an artifact to sacrifice.", one object.
 /// Harmonize's lists its creatures by greatest power first, then the end, "none", last
@@ -638,7 +657,7 @@ pub(super) fn decision<L: Layout>(
 #[inline(never)]
 pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable, c: &Casting<L>) -> bool {
     let entry = top(s);
-    if !matches!(c.kind, CastKind::Spell { .. }) {
+    if !matches!(c.kind, CastKind::Spell(_)) {
         return false;
     }
     let Some(spell) = entry.spell() else {

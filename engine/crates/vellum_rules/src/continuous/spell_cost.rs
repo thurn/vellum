@@ -32,7 +32,7 @@ use chosen::has_chosen_value;
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
 use own::own_changes;
 use raises::targeted;
-pub(crate) use raises::{TargetPrices, targets_only_raise};
+pub(crate) use raises::{Raise, TargetPrices, targets_only_raise};
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
@@ -308,7 +308,8 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::Less(_)
                     | SpellCost::AtLeast(_)
                     | SpellCost::LessMana(_)
-                    | SpellCost::PerExtraTarget(_) => 0,
+                    | SpellCost::PerExtraTarget(_)
+                    | SpellCost::Life(_) => 0,
                 };
                 changes.add(change, by);
             }
@@ -327,7 +328,8 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         SpellCost::More(_)
         | SpellCost::MoreBy(_)
         | SpellCost::AtLeast(_)
-        | SpellCost::PerExtraTarget(_) => before && !after,
+        | SpellCost::PerExtraTarget(_)
+        | SpellCost::Life(_) => before && !after,
     }
 }
 
@@ -493,7 +495,8 @@ fn count_of<L: Layout>(
         | SpellCost::Less(_)
         | SpellCost::AtLeast(_)
         | SpellCost::LessMana(_)
-        | SpellCost::PerExtraTarget(_) => Ok(0),
+        | SpellCost::PerExtraTarget(_)
+        | SpellCost::Life(_) => Ok(0),
     }
 }
 

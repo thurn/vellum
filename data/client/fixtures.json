@@ -876,6 +876,13 @@
       "after": 1
     },
     {
+      "name": "pay-to-block",
+      "stops": { "autoTap": false },
+      "board": "pay-to-block",
+      "until": "first paymentPlan decision for seat 0",
+      "after": 1
+    },
+    {
       "name": "pay-other",
       "stops": { "fullControl": true },
       "board": "pay-default",

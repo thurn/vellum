@@ -148,7 +148,7 @@ impl<L: Layout> PayingObjects<L> {
 }
 
 mod casting;
-pub use casting::{CastKind, Casting};
+pub use casting::{CastKind, Casting, SpellCast};
 
 mod resolving;
 pub use resolving::{Resolving, hidden_pick_answer, hidden_pick_of};
@@ -324,6 +324,17 @@ pub enum Pending<L: Layout = Small> {
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     /// [CR 508.1i]: https://yawgatog.com/resources/magic-rules/#R5081i
     PayingToAttack { remaining: ManaCost<L::Mana> },
+    /// The defending player declaring blockers has chosen them and pays `remaining`, what is left
+    /// of the total cost to block (see [CR 509.1d], see [CR 509.1e]), one plan or one source at
+    /// a time. `done` holds the defending players who declared before them, as in
+    /// [`Pending::DeclareBlockers`]; the next one declares once it is all paid.
+    ///
+    /// [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
+    /// [CR 509.1e]: https://yawgatog.com/resources/magic-rules/#R5091e
+    PayingToBlock {
+        remaining: ManaCost<L::Mana>,
+        done: PlayerSet,
+    },
     /// The controller of the permanent in `slot` activates its mana-priced mana ability
     /// `ability` at priority and pays the remaining mana cost `remaining` of its price, by a
     /// payment plan or under manual payment one source at a time.
@@ -432,6 +443,7 @@ impl<L: Layout> Pending<L> {
             | Pending::UnlockingDoor { .. }
             | Pending::ColorForLife(_)
             | Pending::PayingToAttack { .. }
+            | Pending::PayingToBlock { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }

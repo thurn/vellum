@@ -30,7 +30,8 @@ pub(super) fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe
                 | SpellCost::LessMana(_)
                 | SpellCost::LessManaForEach(_)
                 | SpellCost::MoreBy(_)
-                | SpellCost::PerExtraTarget(_) => 0,
+                | SpellCost::PerExtraTarget(_)
+                | SpellCost::Life(_) => 0,
             };
             for &player in players(rule.players) {
                 for named in [true, false] {

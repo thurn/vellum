@@ -29,6 +29,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::costs::{Payability, base_spell_cost, total_cost};
 use super::steps::top;
+use super::targets::costs as target_costs;
 
 /// The step after X is announced, or the first if there is no X: the choice of how to pay the
 /// cost's Phyrexian symbols, where it has some in a game whose cards have them, and otherwise
@@ -141,7 +142,7 @@ pub(super) fn settle<L: Layout>(
 
 /// The answers to [`CastStep::Phyrexian`]: each number of the cost's Phyrexian symbols the
 /// player may pay with 2 life each, from none up, where the rest of the cost can then be
-/// paid. A player pays life only from a life total at least as large (see CR 119.4).
+/// paid, with what some legal targets add to it. A player pays life only from a life total at least as large (see CR 119.4).
 fn options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -165,7 +166,9 @@ fn options<L: Layout>(
         };
         super::costs::lock_reduction(s, t, &mut chosen)?;
         let cost = total_cost(s, t, entry, &chosen)?;
-        if payability.covers(s, t, &chosen, entry, cost)? {
+        if payability.covers(s, t, &chosen, entry, cost)?
+            && target_costs::leaves_targets(s, t, &chosen, entry)?
+        {
             out.push(Opt::Number(L::Count::from(life)))?;
         }
     }
@@ -202,8 +205,9 @@ pub(super) fn decision<L: Layout>(
     ))
 }
 
-/// Pays 2 life for each symbol the casting `c` chose to pay with life, as the first
-/// of the cost's parts that are not mana, whose payment begins at part `from` (see CR 119.4):
+/// Pays 2 life for each symbol the casting `c` chose to pay with life, and the life its targets add
+/// ([`super::target_life`]), as the first of the cost's parts that are not mana, whose payment
+/// begins at part `from` (see CR 119.4):
 /// "If a player pays life, the payment is subtracted from their life total".
 #[inline]
 pub(super) fn pay_life<L: Layout>(
@@ -216,7 +220,25 @@ pub(super) fn pay_life<L: Layout>(
     if from == 0 && c.symbols_for_life() > 0 {
         lose_life(s, t, sink, c)?;
     }
+    if from == 0 && c.target_life > 0 {
+        lose_target_life(s, t, sink, c)?;
+    }
     Ok(())
+}
+
+#[cold]
+#[inline(never)]
+fn lose_target_life<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+) -> Result<(), Full> {
+    life::lose(
+        &mut Game::new(s, t, sink),
+        c.player,
+        L::Life::from(c.target_life),
+    )
 }
 
 #[cold]

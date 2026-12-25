@@ -356,6 +356,9 @@ impl Malformed {
             Malformed::Strive => {
                 "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: escalate any other per-target cost change in `data/card-escalations.json`"
             }
+            Malformed::TargetLife => {
+                "`SpellCost::Life` takes some life for the spells a static ability's filter accepts for what they target (`Filter::Targets`, alone or in `Filter::All`): escalate any other life cost in `data/card-escalations.json`"
+            }
             Malformed::ReductionSymbols => {
                 "`SpellCost::LessMana` takes generic, colored and colorless symbols alone: escalate a reduction with an {X}, hybrid or Phyrexian symbol in `data/card-escalations.json`"
             }

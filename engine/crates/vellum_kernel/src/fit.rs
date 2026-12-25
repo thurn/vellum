@@ -523,6 +523,9 @@ impl<L: Layout> State<L> {
             Pending::PayingToAttack { remaining } => {
                 fits_number::<M::Mana>("attack payment mana", remaining.generic.to_i64())
             }
+            Pending::PayingToBlock { remaining, .. } => {
+                fits_number::<M::Mana>("block payment mana", remaining.generic.to_i64())
+            }
         }
     }
 

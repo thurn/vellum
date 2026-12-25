@@ -35,7 +35,7 @@ pub(super) fn least_symbols<L: Layout, const TARGETS: bool>(
     };
     let at = |phyrexian| activation_mana_at(s, t, player, slot, a, x, phyrexian).ok();
     let cost = at(0)?;
-    let choice = cost_choice::life_of_least(s, t, player, slot, a.cost().parts());
+    let choice = cost_choice::life_of_least(s, t, player, slot, a.cost().parts(), 0);
     let beside = u64::from(owed::life_of(a.cost(), x)) + u64::from(choice);
     let others = if cost.phyrexian_color() == Some(color.index()) {
         0

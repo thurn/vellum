@@ -66,6 +66,7 @@ impl<L: Layout> Before<L> {
             Pending::ColorForLife(ref paying) => {
                 (paying.attacking().is_none()).then(|| special::payer(s, paying))
             }
+            Pending::PayingToBlock { .. } => combat::blocking_player(s),
             Pending::TurningFaceUp { slot, .. }
             | Pending::ManaColor { slot, .. }
             | Pending::ManaPrice { slot, .. }
@@ -200,6 +201,9 @@ pub(super) fn settle<L: Layout>(
         }
         Pending::PayingToAttack { .. } | Pending::ColorForLife(ColorForLife::Attacking { .. }) => {
             combat::settle_payment(s, t, sink)
+        }
+        Pending::PayingToBlock { remaining, done } => {
+            combat::settle_block_payment(s, t, sink, remaining, done, asked_left)
         }
         Pending::DeclareBlockers { blocker, done } => {
             combat::settle_blocks(s, t, sink, blocker, done)

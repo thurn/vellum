@@ -37,10 +37,12 @@ pub(super) fn push_players<L: Layout>(
 }
 
 /// The defending players who have declared blockers or been passed over this combat: those
-/// the open block declaration names, or nobody before it opens.
+/// the open block declaration, or the payment for it, names, or nobody before it opens.
 #[inline]
 pub(super) fn done<L: Layout>(s: &State<L>) -> PlayerSet {
-    if let Pending::DeclareBlockers { done, .. } = *s.pending() {
+    if let Pending::DeclareBlockers { done, .. } | Pending::PayingToBlock { done, .. } =
+        *s.pending()
+    {
         done
     } else {
         PlayerSet::NOBODY

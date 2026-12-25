@@ -10,6 +10,7 @@
 use super::{block_limit, cant_block_alone, is_blockable};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
+use crate::combat::block_cost;
 use crate::combat::defenders::counts_against;
 use crate::combat::{can_block, has};
 use crate::continuous::combat_rules::{blocker_bounds, blocks_only_allows, combat_rules_on};
@@ -154,16 +155,32 @@ impl<L: Layout> BlockBoard<L> {
     #[inline(never)]
     /// The board of `player`'s declaration of blockers, which ignores creatures attacking
     /// other players and blockers other players control (see CR 802.4b).
+    ///
+    /// While blocking costs mana, no requirement to block counts (see [CR 509.1c]): "If a
+    /// creature can't block unless a player pays a cost, that player is not required to pay
+    /// that cost, even if blocking with that creature would increase the number of requirements
+    /// being obeyed."
+    ///
+    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
     pub(super) fn of(s: &State<L>, t: &GameTable, player: crate::ids::Seat) -> Self {
         let limit = block_limit(s, t, player);
         let must_block = t.rules_of(RuleKind::MustBlock);
         let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
-        let kinds = must_block.union(must_be_blocked);
+        let waived = block_cost::in_force(s, t, player);
+        let kinds = if waived {
+            Rules::NONE
+        } else {
+            must_block.union(must_be_blocked)
+        };
         let mut board = Self {
             attackers: Bitboard::EMPTY,
             tracked: Vec::new(),
             pairs: Vec::new(),
-            any: must_block_any(s, t, player),
+            any: if waived {
+                Vec::new()
+            } else {
+                must_block_any(s, t, player)
+            },
             plain: Bitboard::EMPTY,
             declared: Bitboard::EMPTY,
             limit: u16::from(limit),
@@ -178,7 +195,9 @@ impl<L: Layout> BlockBoard<L> {
                 board.attackers.insert(slot);
             }
         }
-        board.pairs = block_pairs(s, t, player, board.attackers);
+        if !waived {
+            board.pairs = block_pairs(s, t, player, board.attackers);
+        }
         for &slot in s.battlefield() {
             if !board.attackers.contains(slot) {
                 continue;

@@ -3,7 +3,8 @@
 //! Implements: none. Checks whether a spell's total cost can be paid.
 
 use super::super::costs::{self, From};
-use super::super::{color_for_life, exiled, graveyard, owed, payment_keywords, start};
+use super::super::targets::{Itself, costs as target_costs};
+use super::super::{color_for_life, exiled, graveyard, owed, payment_keywords, start, target_life};
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
@@ -11,6 +12,8 @@ use super::{
 };
 use crate::card::{Keywords, ManaCost};
 use crate::continuous::rule_change;
+use crate::continuous::spell_cost::Raise;
+use crate::decision::Refusal;
 use crate::state::{RuleKind, SpendAs};
 use vellum_kernel::layout::PaymentCost;
 
@@ -87,6 +90,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
             (owed::of_face(t, face_ref, costs, x))
                 .saturating_add(paid_life)
                 .saturating_add(graveyard::life_to_begin(s, t, player, slot, face, costs, x).into())
+                .saturating_add(now.target_life.get().into())
         } else {
             0
         };
@@ -334,6 +338,12 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
         Some(now.funds(s, t)?)
     };
     (start..=mana::life_symbols(s, t, player, max)).find(|&life| {
+        let added = now.target_life.get();
+        if added > 0
+            && !target_life::castable(s, t, player, slot, face, costs, added, 2 * u16::from(life))
+        {
+            return false;
+        }
         let paid = now.apply_spell_cost(s, t, slot, face, costs, x, base.paying_life(life));
         paid.and_then(costs::fit_cost::<L>).is_ok_and(|cost| {
             let cost = permitted_cost(s, t, player, slot, face_index, From::Priority, cost);
@@ -397,7 +407,7 @@ fn least_symbols<L: Layout, const TARGETS: bool>(
 ) -> Option<u8> {
     let player = now.player;
     let color = color_for_life::color(s, t, player)?;
-    let beside = owed::beside_cast(s, t, player, slot, face, costs);
+    let beside = owed::beside_cast(s, t, player, slot, face, costs, now.target_life.get());
     // One question covers the Phyrexian symbols of the rule's own color.
     let others = if base.phyrexian_color() == Some(color.index()) {
         0
@@ -498,4 +508,62 @@ pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
             true
         })
     })
+}
+
+impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
+    /// Whether the player lacks the life the targets being tried add to the cost of casting `face`
+    /// of the card in `slot` with `costs`, beside the other life it takes and the `paid` life that
+    /// pays for symbols of the cost.
+    #[inline]
+    pub(super) fn lacks_target_life(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        face: &Face,
+        costs: Castings,
+        paid: u16,
+    ) -> bool {
+        let added = self.target_life.get();
+        added > 0 && !target_life::castable(s, t, self.player, slot, face, costs, added, paid)
+    }
+}
+
+/// Why the card in `slot` can't be cast as `face` with the modes `picks`, whose own costs the
+/// player can pay: no legal targets of those modes leave a cost that `pays` accepts.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn modes_refused<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face_index: FaceIx,
+    face: &Face,
+    costs: Castings,
+    picks: vellum_card::ModePicks,
+    mut pays: impl FnMut(Raise) -> bool,
+) -> Option<Refusal<L>> {
+    let modal = face.spell_ability_with(costs)?.modes()?;
+    let itself = Itself::casting(slot, face_index, costs);
+    let found = target_costs::modes_payable(
+        s,
+        t,
+        modal,
+        picks,
+        face,
+        now.player,
+        itself,
+        0,
+        &mut |raise| Ok(pays(raise)),
+    );
+    match found {
+        Ok(true) => None,
+        Ok(false) => Some(Refusal::Target),
+        Err(_) => {
+            now.probe.mark_incomplete();
+            Some(Refusal::Target)
+        }
+    }
 }

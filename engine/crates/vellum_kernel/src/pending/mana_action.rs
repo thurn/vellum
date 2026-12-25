@@ -4,6 +4,7 @@
 
 use vellum_card::{Cost, Door, ManaCost, ObjectAbility};
 
+use crate::PlayerSet;
 use crate::decision::Opt;
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
@@ -22,6 +23,7 @@ pub enum ManaActionStart<L: Layout> {
     FacingUp(L::Slot, Cost, FaceUpPayment<L>),
     Companion(Seat, ManaCost),
     Attacking(ManaCost<L::Mana>),
+    Blocking(ManaCost<L::Mana>, PlayerSet),
     Unlocking(Seat, L::Slot, Door, ManaCost),
     ColorForLife(ColorForLife<L>),
 }
@@ -50,6 +52,7 @@ impl<L: Layout> ManaActionStart<L> {
             } => Self::FacingUp(*slot, *cost, *payment),
             &Pending::CompanionPayment { player, remaining } => Self::Companion(player, remaining),
             &Pending::PayingToAttack { remaining } => Self::Attacking(remaining),
+            &Pending::PayingToBlock { remaining, done } => Self::Blocking(remaining, done),
             &Pending::UnlockingDoor {
                 player,
                 slot,
@@ -110,6 +113,7 @@ impl<L: Layout> ManaActionStart<L> {
             &Self::Companion(player, remaining) => Pending::CompanionPayment { player, remaining },
             &Self::Attacking(remaining) => Pending::PayingToAttack { remaining },
             &Self::ColorForLife(paying) => Pending::ColorForLife(paying),
+            &Self::Blocking(remaining, done) => Pending::PayingToBlock { remaining, done },
             &Self::Unlocking(player, slot, door, remaining) => Pending::UnlockingDoor {
                 player,
                 slot,

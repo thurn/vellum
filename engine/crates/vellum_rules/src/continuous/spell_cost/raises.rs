@@ -15,14 +15,36 @@ use crate::ids::Seat;
 use crate::state::{State, Target};
 use crate::table::{Capability, GameTable};
 
+/// What choosing some targets adds to the total cost of a spell ([`TargetPrices`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Raise {
+    /// Generic mana, negative where the cost is less.
+    pub(crate) mana: i64,
+    /// Life ([`SpellCost::Life`]). Each rule that accepts the spell adds its own, once however
+    /// many of the spell's targets it names.
+    pub(crate) life: u8,
+}
+
+impl Raise {
+    /// No change.
+    pub(crate) const NONE: Raise = Raise { mana: 0, life: 0 };
+
+    fn plus(self, other: Raise) -> Raise {
+        Raise {
+            mana: self.mana.saturating_add(other.mana),
+            life: self.life.saturating_add(other.life),
+        }
+    }
+}
+
 /// One rule that changes what the spell being cast costs if its targets are the right ones.
 struct PricedRule<L: Layout> {
     spells: Filter,
     /// The rule's maker, "this" of its filter, and the player its filter is read for.
     source: L::Slot,
     you: Seat,
-    /// The generic mana it adds, or takes away where negative.
-    by: i64,
+    /// What it adds, or takes away where its mana is negative.
+    by: Raise,
 }
 
 /// The rules that may change what casting one spell costs by what it targets, found once for
@@ -56,8 +78,15 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             let mut changes = CostChanges::default();
             changes.add(change, count_of(s, t, source, you, player, change)?);
             let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
-            let by = wide(changes.more).saturating_sub(wide(changes.less_in_all()));
-            if by != 0 {
+            let by = Raise {
+                mana: wide(changes.more).saturating_sub(wide(changes.less_in_all())),
+                life: if let SpellCost::Life(n) = change {
+                    n
+                } else {
+                    0
+                },
+            };
+            if by != Raise::NONE {
                 rules.push(PricedRule {
                     spells,
                     source,
@@ -115,25 +144,29 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         self.rules.is_empty()
     }
 
-    /// How much the rules add to the generic mana of the spell were its targets `targets`, less
+    /// How much the rules add to the generic mana of the spell, and in life, were its targets `targets`, less
     /// what they take away: what choosing them would change of the total cost being determined
     /// (see [CR 601.2f]), which the caster must be able to pay (see [CR 601.2h]): "The player
     /// pays the total cost."
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
-    pub(crate) fn raise(&self, targets: &[Target<L>]) -> i64 {
+    pub(crate) fn raise(&self, targets: &[Target<L>]) -> Raise {
         self.sum(|rule| {
             let applies = self.verdict(rule, |what, only| {
                 Some(self.matches(rule, targets, what, only))
             });
-            if applies == Some(true) { rule.by } else { 0 }
+            if applies == Some(true) {
+                rule.by
+            } else {
+                Raise::NONE
+            }
         })
     }
 
     /// The least [`TargetPrices::raise`] can be once more targets are chosen after `targets`:
     /// what is still open counts only where it lowers the cost.
-    pub(crate) fn least(&self, targets: &[Target<L>]) -> i64 {
+    pub(crate) fn least(&self, targets: &[Target<L>]) -> Raise {
         self.sum(|rule| {
             let applies = self.verdict(rule, |what, only| {
                 if only {
@@ -146,8 +179,11 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             });
             match applies {
                 Some(true) => rule.by,
-                Some(false) => 0,
-                None => rule.by.min(0),
+                Some(false) => Raise::NONE,
+                None => Raise {
+                    mana: rule.by.mana.min(0),
+                    life: 0,
+                },
             }
         })
     }
@@ -166,10 +202,10 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         answers
     }
 
-    fn sum(&self, by: impl Fn(&PricedRule<L>) -> i64) -> i64 {
+    fn sum(&self, by: impl Fn(&PricedRule<L>) -> Raise) -> Raise {
         self.rules
             .iter()
-            .fold(0, |sum, rule| sum.saturating_add(by(rule)))
+            .fold(Raise::NONE, |sum, rule| sum.plus(by(rule)))
     }
 
     fn verdict(
@@ -201,7 +237,11 @@ pub(crate) fn targets_only_raise(t: &GameTable) -> bool {
         let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
             return true;
         };
-        !spells.reads_spell_targets() || matches!(change, SpellCost::More(_) | SpellCost::MoreBy(_))
+        !spells.reads_spell_targets()
+            || matches!(
+                change,
+                SpellCost::More(_) | SpellCost::MoreBy(_) | SpellCost::Life(_)
+            )
     })
 }
 
