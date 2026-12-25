@@ -2057,6 +2057,49 @@ def test_payment_replays_a_tap_with_variable_mana_output() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("land", "text", "produces", "made", "tap"),
+    [
+        # A Karoo's two colors are recorded as one entry each.
+        (
+            "Boros Garrison",
+            "{T}: Add {R}{W}.",
+            {"colors": [], "amount": 0},
+            [("White", 1), ("Red", 1)],
+            "Boros Garrison",
+        ),
+        # Gilded Lotus's color is the player's choice, so the tap names it.
+        (
+            "Gilded Lotus",
+            "{T}: Add three mana of any one color.",
+            {"colors": ["White", "Blue", "Black", "Red", "Green"], "amount": 3},
+            [("Green", 3)],
+            {"card": "Gilded Lotus", "color": "G", "restricted": False},
+        ),
+    ],
+)
+def test_payment_replays_a_tap_that_makes_several_mana(
+    land: str, text: str, produces: Json, made: list[tuple[str, int]], tap: object
+) -> None:
+    ability = {
+        "kind": "Mana",
+        "cost": {"parts": [{"action": "Tap", "of": "This"}]},
+        "produces": produces,
+    }
+    cards = Cards(
+        {land: {"faces": [{"name": land, "abilities": [ability]}]}},
+        {land: text},
+    )
+    activation: Json = {"action": "Activate", "player": 1, "card": "Mutavault"}
+    mana = [
+        {"source": land, "color": color, "amount": amount, "restricted": False}
+        for color, amount in made
+    ]
+    trace: list[Json] = [{}, {"taps": [land], "mana": mana}]
+    actions: list[Json] = [activation, {"action": "Resolve"}]
+    assert forge.taps(activation, actions, trace, 0, cards, {land}) == [tap]
+
+
 def test_a_source_of_restricted_mana_is_tapped_for_the_mana_vellum_made() -> None:
     # A land like Cavern of Souls makes {C}, or restricted mana of any color: the trace
     # says which it made, so the harness activates the same ability for the same color, and

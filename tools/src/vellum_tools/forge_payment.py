@@ -630,6 +630,13 @@ def taps(
             tapped.append(
                 {"card": name, "color": color, "restricted": made["restricted"]}
             )
+        elif len(produced) == 1 and makes_one_of_several(cards, name, produced[0]):
+            # Several mana of one chosen color, as Gilded Lotus's: only the trace says which.
+            made = produced[0]
+            color = SYMBOLS[cast(str, made["color"])].strip("{}")
+            tapped.append(
+                {"card": name, "color": color, "restricted": made["restricted"]}
+            )
         elif (
             # Multiversal Passage has no mana ability but that of the type chosen for it.
             name in lands
@@ -657,6 +664,7 @@ def taps(
             tapped.append(tap)
         elif (
             cards.taps_for_one_mana(name)
+            or any(adds_all(text, produced) for text in cards.paragraphs(name))
             # Replay a single fixed-output tap when the trace confirms what it made.
             # Forge can float extra mana if its AI chooses a different set of sources.
             or (
@@ -671,6 +679,33 @@ def taps(
         ):
             tapped.append(name)
     return tapped
+
+
+def makes_one_of_several(cards: Cards, name: str, made: JsonObject) -> bool:
+    """Whether `made`, more than one mana of one color, is what a tap ability of `name` that
+    offers a choice of colors makes."""
+    amount = cast(int, made.get("amount", 1))
+    return amount > 1 and any(
+        a["kind"] == "Mana"
+        and a.get("cost") == {"parts": [{"action": "Tap", "of": "This"}]}
+        and cast(JsonObject, a["produces"]).get("amount") == amount
+        and len(cast(list[str], cast(JsonObject, a["produces"])["colors"])) > 1
+        and made["color"] in cast(list[str], cast(JsonObject, a["produces"])["colors"])
+        for a in cards.abilities(name)
+    )
+
+
+def adds_all(paragraph: str, mana: list[JsonObject]) -> bool:
+    """Whether `paragraph` is a tap ability that adds several mana, and `mana` is all of it.
+    The trace records one entry for each color of such an ability, as Boros Garrison's "{T}:
+    Add {R}{W}.", so no single entry is what the ability makes."""
+    added = re.fullmatch(r"\{T\}: Add ((?:\{[WUBRGC]\}){2,})\.", paragraph)
+    made = [
+        SYMBOLS[cast(str, m["color"])]
+        for m in mana
+        for _ in range(cast(int, m.get("amount", 1)))
+    ]
+    return added is not None and sorted(re.findall(r"\{.\}", added[1])) == sorted(made)
 
 
 def sacrificed_for_colors(
