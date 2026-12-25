@@ -4523,5 +4523,29 @@
     "card": "Serum-Core Chimera",
     "scenario": "generated 60: activate ability 1 on the battlefield with exclusive partners",
     "gap": "XMage asks yes or no before asking which nonland card to discard. Vellum asks only for the card, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Annihilating Glare",
+    "scenario": "generated 10: cast from hand with regeneration shields",
+    "gap": "When Annihilating Glare's additional cost is paid as {4}, the Forge exporter still emits unused sacrifice picks."
+  },
+  {
+    "oracle": "forge",
+    "card": "Annihilating Glare",
+    "scenario": "generated 5: cast from hand with regeneration shields",
+    "gap": "Forge did not play Annihilating Glare when its additional cost chooses sacrificing an artifact or creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaya, Intangible Slayer",
+    "scenario": "generated 10: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage records an extra Yes choice for PlayerB on the optional scry 1 of Kaya's 0 ability that the exporter does not align."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thirsting Roots",
+    "scenario": "generated 6: cast from hand with counters on creatures",
+    "gap": "The XMage exporter omits the CHOICE definition for PlayerA on Thirsting Roots's proliferate mode."
   }
 ]

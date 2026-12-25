@@ -3702,5 +3702,35 @@
       "2",
       "least"
     ]
+  },
+  "Black Sun's Twilight": {
+    "reason": "wording",
+    "note": "Choosing a creature card with mana value X or less in your graveyard and returning it to the battlefield tapped is the same as returning a creature card with mana value X or less from your graveyard to the battlefield tapped.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Capricious Hellraiser": {
+    "reason": "wording",
+    "note": "Exiling one card at random from your graveyard three times removes the same uniformly random three cards as exiling three at random, then choosing a noncreature, nonland card among them and optionally casting a copy for free.",
+    "diff": [
+      "Capricious Hellraiser: ~ costs {3} less to cast if [-you have-] {+there are+} nine or more cards in your graveyard .",
+      "Capricious Hellraiser: whenever ~ enters , exile [-three cards-] {+a card at random from your graveyard . exile a card at random from your graveyard . exile a card+} at random from your graveyard . choose a {+card from among a+} noncreature , nonland card [-from among them and-] {+exiled this way .+} copy [-it-] {+that card+} . you may cast the copy without paying its mana cost ."
+    ]
+  },
+  "Kaya, Intangible Slayer": {
+    "reason": "wording",
+    "note": "Checking whether the target is non-Aura before exiling matches Kaya's ruling that the check reads the permanent as it last existed on the battlefield, and the renderer prints the two branches of that if-else separately.",
+    "missing": [
+      "aura",
+      "wasn't",
+      "you"
+    ],
+    "extra": [
+      "non-aura",
+      "otherwise"
+    ],
+    "order": "draw 2, scry 1, exile, create -> draw 2, scry 1, exile, create, exile"
   }
 }
