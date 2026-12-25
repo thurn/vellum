@@ -252,7 +252,12 @@ impl Spec {
 
     fn generated(&self) -> &auto::Generated {
         self.generated.get_or_init(|| {
-            auto::generate(self.catalog, self.def, scenarios(self.catalog, self.def))
+            // Generating a card's specs only plays scenarios to discover what they show; the
+            // card's own checks (`card_check`, `every_scenario`) already run the slow reference
+            // oracle and debug invariants on every scenario.
+            vellum_scenario::without_engine_checks(|| {
+                auto::generate(self.catalog, self.def, scenarios(self.catalog, self.def))
+            })
         })
     }
 
