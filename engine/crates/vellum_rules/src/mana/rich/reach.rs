@@ -10,7 +10,7 @@ use crate::card::{AbilityKind, Amount, CostAction, ManaCost};
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, counted_removal, counted_term, is_unlimited, mana_life, removed_counter,
+    Capability, GameTable, counted_removal, counted_term, is_unlimited, removed_counter,
 };
 
 use super::super::pool::Funds;
@@ -158,5 +158,6 @@ fn most_unlimited<L: Layout>(
         return (made <= price.total(0)).then_some(0);
     }
     let life = s.player(player).life().to_i64().max(0).unsigned_abs();
-    Some(made.saturating_mul(life / u64::from(mana_life(a)).max(1)))
+    let each = u64::from(super::super::toll::Toll::of(s, t, slot, a).life);
+    Some(made.saturating_mul(life / each.max(1)))
 }

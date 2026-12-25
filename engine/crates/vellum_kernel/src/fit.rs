@@ -561,6 +561,7 @@ impl<L: Layout> State<L> {
             CastStep::X
             | CastStep::Phyrexian
             | CastStep::ColorForLife
+            | CastStep::LifeForLess { .. }
             | CastStep::Modes(_)
             | CastStep::TargetCount
             | CastStep::Target { .. }

@@ -25,6 +25,25 @@ pub(super) fn life_part(cost: &crate::card::Cost) -> u8 {
         .sum()
 }
 
+/// The life that the rules the permanent in `slot` says of its mana abilities add to each, read from
+/// its static abilities.
+pub(in crate::reference) fn life_added<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> u8 {
+    (s.abilities(t, slot))
+        .filter_map(|(_, a)| a.rule())
+        .map(|rule| {
+            if let vellum_card::Governed::ManaAbilitiesCostLife { life, .. } = rule.what {
+                life
+            } else {
+                0
+            }
+        })
+        .sum()
+}
+
 /// The energy counters the parts of `cost` take.
 pub(super) fn energy_part(cost: &crate::card::Cost) -> u8 {
     (cost.parts().iter())

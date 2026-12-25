@@ -312,6 +312,38 @@ pub(crate) fn can_pay_total<L: Layout>(
         || (s.player(player).life() >= amount && rule_change::life_can_change(s, t, player))
 }
 
+/// Whether life can be paid for `player` to cast spells and to activate abilities that aren't mana
+/// abilities: no rule change in force says "Players can't pay life to cast spells or to activate
+/// abilities that aren't mana abilities." ([`vellum_card::Governed::PayLifeToCastOrActivate`], see
+/// CR 118.3). One test while no card of the game says it.
+#[inline]
+pub(crate) fn pays_to_cast<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantPayLifeToCast);
+    of_kind.is_empty() || s.rules_for(player).common(of_kind).is_empty()
+}
+
+/// [`can_pay`] for the cost of a spell or of an activated ability that isn't a mana ability. 0 life
+/// can always be paid (see CR 119.4b).
+#[inline]
+pub(crate) fn can_pay_to_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: u8,
+) -> bool {
+    can_pay(s, t, player, amount) && (amount == 0 || pays_to_cast(s, t, player))
+}
+
+/// [`can_pay_total`] for the cost of a spell or of an activated ability that isn't a mana ability.
+pub(crate) fn can_pay_total_to_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    amount: L::Life,
+) -> bool {
+    can_pay_total(s, t, player, amount) && (amount.is_zero() || pays_to_cast(s, t, player))
+}
+
 /// [`Effect::GainLife`](vellum_card::Effect::GainLife): "[Player] gains [amount] life." The
 /// outcome is the life gained.
 pub(crate) fn gain_instruction<L: Layout>(

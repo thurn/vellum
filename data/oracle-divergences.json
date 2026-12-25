@@ -2315,5 +2315,12 @@
     "scenario": "Sigardian Paladin counts the counter your creature enters with",
     "cr": "CR 122.6a (https://yawgatog.com/resources/magic-rules/#R1226a): \"If an object enters the battlefield with counters on it, the effect causing the object to be given counters may specify which player puts those counters on it. If the effect doesn't specify a player, the object's controller puts those counters on it.\"",
     "reason": "XMage's watcher looks the creature up on the battlefield as the counter is put on it, and a creature that is still entering is not there yet, so the counter that its controller puts on it as it enters is not counted."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Karn's Sylex",
+    "scenario": "Karn's Sylex stops K'rrik's life from paying for a spell",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "reason": "XMage lists Dark Ritual as castable with no black mana, although Karn's Sylex says that players can't pay life to cast spells and only K'rrik's life could pay for it. Forge does not offer the spell."
   }
 ]

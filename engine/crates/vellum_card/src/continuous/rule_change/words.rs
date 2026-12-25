@@ -230,6 +230,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
+        | Governed::LifeForLess { .. }
+        | Governed::PayLifeToCastOrActivate
+        | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
@@ -624,6 +627,24 @@ impl RuleChange {
             }
             (Governed::LifeForMana(color), _) => {
                 format!("paying 2 life for each {color:?} mana symbol in a cost")
+            }
+            (
+                Governed::LifeForLess {
+                    spells: filter,
+                    color,
+                },
+                _,
+            ) => {
+                format!(
+                    "paying 2 life to cast {} for less {color:?} mana",
+                    spells(filter)
+                )
+            }
+            (Governed::PayLifeToCastOrActivate, _) => {
+                "paying life to cast spells or activate abilities".to_owned()
+            }
+            (Governed::ManaAbilitiesCostLife { life, .. }, _) => {
+                format!("with mana abilities that cost {life} more life")
             }
             (Governed::GrantEmerge { spells: filter }, _) => {
                 format!("casting {} with emerge", spells(filter))

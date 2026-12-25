@@ -323,7 +323,7 @@ fn spell_life_beside_x<L: Layout>(
 /// Whether `player` can pay `life` life.
 fn life_covers<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, life: u64) -> bool {
     L::Life::try_from_u64(life)
-        .is_some_and(|life| crate::game::life::can_pay_total(s, t, player, life))
+        .is_some_and(|life| crate::game::life::can_pay_total_to_cast(s, t, player, life))
 }
 
 /// The life that `parts` name by a number.
@@ -428,7 +428,7 @@ fn exactly_x_options<L: Layout>(
         0
     };
     let pays = |exclude| {
-        super::color_for_life::payable_so(s, t, c.player, mana, beside, |mana, life| {
+        super::color_for_life::payable_to_cast(s, t, c.player, mana, beside, |mana, life| {
             let paying = paying.owing(paying.owes().saturating_add(life));
             mana::payable(s, t, c.player, mana, exclude, paying)
         })

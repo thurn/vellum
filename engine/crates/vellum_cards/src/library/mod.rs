@@ -169,6 +169,7 @@ pub mod owners_emblems_and_relics;
 pub mod paid;
 pub mod paid_instead;
 pub mod pawprints;
+mod paying_life;
 pub mod permanent_rules;
 mod permanent_statics;
 mod phasing_in;
@@ -410,6 +411,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     prevented_this_way::BY_CARD,
     life::BY_CARD,
     life_for_colors::BY_CARD,
+    paying_life::BY_CARD,
     linked::BY_CARD,
     locked_and_returned::BY_CARD,
     memory::BY_CARD,

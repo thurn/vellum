@@ -81,7 +81,7 @@ pub(super) fn payable<L: Layout>(
         .cost_parts(costs, t.keyed_grants())
         .map(|part| if let CostPart::Life(n) = part { *n } else { 0 });
     let total = others.fold(face.cost.mana_value(), u8::saturating_add);
-    life::can_pay(s, t, player, total)
+    life::can_pay_to_cast(s, t, player, total)
 }
 
 /// The life that the spell `entry`, if it is cast for life, takes for its mana value.

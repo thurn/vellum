@@ -30,7 +30,7 @@ pub(super) fn least_symbols<L: Layout, const TARGETS: bool>(
     x: u64,
 ) -> Option<u8> {
     let player = now.player;
-    let Some(color) = color_for_life::color(s, t, player) else {
+    let Some(color) = color_for_life::color_to_cast(s, t, player) else {
         return plain_symbols(s, t, player, slot, a, x);
     };
     let at = |phyrexian| activation_mana_at(s, t, player, slot, a, x, phyrexian).ok();

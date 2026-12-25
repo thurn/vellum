@@ -504,13 +504,10 @@ impl Ctx {
             Governed::GrantPayment { spells, keyword } => {
                 return self.granted_payment(spells, rule.players, &who, keyword);
             }
-            // "For each {B} in a cost, you may pay 2 life rather than pay that mana."
-            Governed::LifeForMana(color) => {
-                let symbol = ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"][color.index()];
-                return format!(
-                    "for each {symbol} in a cost, {who} may pay 2 life rather than pay that mana"
-                );
-            }
+            Governed::LifeForMana(_)
+            | Governed::LifeForLess { .. }
+            | Governed::PayLifeToCastOrActivate
+            | Governed::ManaAbilitiesCostLife { .. } => return self.life_rule(rule, &who),
             Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
@@ -705,6 +702,9 @@ impl Ctx {
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
             | Governed::LifeForMana(_)
+            | Governed::LifeForLess { .. }
+            | Governed::PayLifeToCastOrActivate
+            | Governed::ManaAbilitiesCostLife { .. }
             | Governed::GrantEmerge { .. }
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)

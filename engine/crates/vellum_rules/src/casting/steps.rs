@@ -326,6 +326,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         CastStep::Replicate { .. } => replicate::settle(s, t, c),
         CastStep::X
         | CastStep::ColorForLife
+        | CastStep::LifeForLess { .. }
         | CastStep::TargetCount
         | CastStep::Target { .. }
         | CastStep::Plan
@@ -389,6 +390,7 @@ pub(super) fn advance<L: Layout>(
             CastStep::X
             | CastStep::Phyrexian
             | CastStep::ColorForLife
+            | CastStep::LifeForLess { .. }
             | CastStep::Replicate { .. }
             | CastStep::Modes(_)
             | CastStep::Divide { .. }
@@ -512,7 +514,9 @@ pub(super) fn pay_total<L: Layout>(
     sink: &mut Sink<L>,
     mut c: Casting<L>,
 ) -> Result<(), Full> {
-    if t.can(Capability::Phyrexian) && super::color_for_life::asks(s, t, &mut c)? {
+    if t.can(Capability::Phyrexian)
+        && (super::life_for_less::asks(s, t, &mut c)? || super::color_for_life::asks(s, t, &mut c)?)
+    {
         return Ok(());
     }
     if c.kind == CastKind::Activation {

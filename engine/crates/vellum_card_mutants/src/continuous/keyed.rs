@@ -115,12 +115,38 @@ pub(super) fn granted_payment_neighbours(
     out
 }
 
-/// A rule that lets life pay for the symbols of a color: each other color.
-pub(super) fn life_for_mana_neighbours(color: ManaColor) -> Neighbours<Governed> {
-    (ManaColor::ALL[..5].iter())
-        .filter(|&&other| other != color)
-        .map(|&other| (format!("life for {other:?}"), G::LifeForMana(other)))
-        .collect()
+/// The neighbours of `what`, a rule about paying life: for each other color, of other spells, one
+/// life more, or no payment of life at all where cards pay for it or some costs can't.
+pub(super) fn life_neighbours(what: Governed) -> Neighbours<Governed> {
+    let others = |color: ManaColor| {
+        (ManaColor::ALL[..5].iter().copied())
+            .filter(move |&other| other != color)
+            .map(|other| (format!("life for {other:?}"), other))
+    };
+    if let G::LifeForMana(color) = what {
+        (others(color))
+            .map(|(name, other)| (name, G::LifeForMana(other)))
+            .collect()
+    } else if let G::LifeForLess { spells, color } = what {
+        let spells_of = filters(spells)
+            .into_iter()
+            .map(|(name, spells)| (name, G::LifeForLess { spells, color }));
+        (others(color))
+            .map(|(name, color)| (name, G::LifeForLess { spells, color }))
+            .chain(spells_of)
+            .collect()
+    } else if let G::ManaAbilitiesCostLife { of, life } = what {
+        let life = life.saturating_add(1);
+        vec![(
+            format!("{life} life"),
+            G::ManaAbilitiesCostLife { of, life },
+        )]
+    } else {
+        vec![(
+            "can't pay life".to_owned(),
+            G::Player(vellum_card::PlayerRules::LIFE_CANT_CHANGE),
+        )]
+    }
 }
 
 /// Other spells given emerge.

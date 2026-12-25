@@ -315,6 +315,7 @@ pub(super) fn total_by_symbol<L: Layout>(
                 targets,
             )?;
             if t.can(Capability::Phyrexian) {
+                cost = super::life_for_less::left_of_spell(s, t, entry, object, cost)?;
                 cost = super::color_for_life::left_of_spell(c, cost);
             }
             // Cards delve exiled pay for generic mana of the locked-in total (see CR 702.66a),

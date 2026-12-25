@@ -198,6 +198,7 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::X => CastStep::X,
                     CastStep::Phyrexian => CastStep::Phyrexian,
                     CastStep::ColorForLife => CastStep::ColorForLife,
+                    CastStep::LifeForLess { color } => CastStep::LifeForLess { color },
                     CastStep::Replicate { most } => CastStep::Replicate { most: number(most) },
                     CastStep::Modes(picks) => CastStep::Modes(picks),
                     CastStep::TargetCount => CastStep::TargetCount,

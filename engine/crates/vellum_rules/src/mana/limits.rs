@@ -6,7 +6,7 @@
 use crate::card::{
     Ability, AbilityKind, Act, CostAction, INTRINSIC_MANA, Limit, ObjectAbility, Types, Words,
 };
-use crate::continuous::ability_cost::{is_raised, mana_ability_begun};
+use crate::continuous::ability_cost::{is_raised, mana_ability_begun, mana_life_added};
 use crate::continuous::rule_change;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
@@ -122,7 +122,8 @@ pub(super) fn is_limited_loan<L: Layout>(
 
 /// Whether a static ability makes a mana ability of the permanent in `slot`, or an intrinsic one
 /// of its basic land types, cost mana that its card doesn't say, as "Activated abilities of
-/// sources with the chosen name cost {2} more to activate" does. Asked only in a game with
+/// sources with the chosen name cost {2} more to activate" does, or life, as "Mana abilities of
+/// this land cost an additional 1 life to activate." does. Asked only in a game with
 /// [`Capability::ActivationTax`]: only the planner of priced mana abilities plans such a source.
 #[cold]
 #[inline(never)]
@@ -134,7 +135,7 @@ pub(super) fn is_taxed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
     (s.abilities(t, slot).map(|(_, a)| a))
         .filter(|a| a.kind() == AbilityKind::Mana)
         .chain((intrinsic != 0).then_some(&INTRINSIC_MANA[0]))
-        .any(|a| is_raised(s, t, player, slot, a))
+        .any(|a| is_raised(s, t, player, slot, a) || mana_life_added(s, t, slot) > 0)
 }
 
 /// Whether an effect lets the controller of the permanent in `slot` activate its exhaust

@@ -69,15 +69,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         ),
         Capability::RemembersCastZone,
     );
-    found |= Capabilities::when(
-        rule.what.ability_cost().is_some()
-            || matches!(rule.what, Governed::Equip(EquipRule::FirstIsFree)),
-        Capability::AbilityCostReduction,
-    );
-    // A mana ability whose cost is raised has a price, whatever its card says.
-    if matches!(rule.what, Governed::AbilityCosts(cost) if cost.more > 0) {
-        found |= Capability::ActivationTax.bit() | Capability::PricedMana.bit();
-    }
+    found |= ability_cost_facts(rule);
     found |= Capabilities::when(
         matches!(
             rule.what,
@@ -135,7 +127,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::GrantPayment { .. }),
         Capability::PaysWithObjects,
     ) | Capabilities::when(
-        matches!(rule.what, Governed::LifeForMana(_)),
+        matches!(
+            rule.what,
+            Governed::LifeForMana(_) | Governed::LifeForLess { .. }
+        ),
         Capability::Phyrexian,
     ) | Capabilities::when(
         matches!(rule.what, Governed::UmbraArmor(_)),
@@ -152,6 +147,26 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
                     !changes.unspent_mana().is_empty(),
                     Capability::KeepsUnspentMana,
                 );
+    }
+    found
+}
+
+/// What a rule that changes what activating abilities costs has the game read.
+fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
+    let mut found = Capabilities::when(
+        rule.what.ability_cost().is_some()
+            || matches!(rule.what, Governed::Equip(EquipRule::FirstIsFree)),
+        Capability::AbilityCostReduction,
+    );
+    // A mana ability whose cost is raised has a price, whatever its card says.
+    if matches!(rule.what, Governed::AbilityCosts(cost) if cost.more > 0) {
+        found |= Capability::ActivationTax.bit() | Capability::PricedMana.bit();
+    }
+    // So does one that takes more life.
+    if matches!(rule.what, Governed::ManaAbilitiesCostLife { .. }) {
+        found |= Capability::ActivationTax.bit()
+            | Capability::PricedMana.bit()
+            | Capability::LifeOrUnlimitedMana.bit();
     }
     found
 }

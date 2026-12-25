@@ -28,6 +28,10 @@ pub enum CastStep<L: Layout = Small> {
     /// ([`vellum_card::Governed::LifeForMana`]), once the total cost is determined and before
     /// any of it is paid (see CR 601.2h).
     ColorForLife,
+    /// Choosing how many times to pay 2 life so that the spell costs as many fewer symbols of
+    /// `color`, as permanents that say so let its caster ([`vellum_card::Governed::LifeForLess`],
+    /// see CR 118.8). Asked once for each such color, before [`CastStep::ColorForLife`].
+    LifeForLess { color: vellum_card::ManaColor },
     /// Announcing how many targets to choose for the current spec (see CR 601.2c).
     TargetCount,
     /// Choosing the targets of the current spec (see CR 601.2c), of which `left` are still to

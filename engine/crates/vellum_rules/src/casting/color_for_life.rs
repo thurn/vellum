@@ -47,10 +47,22 @@ use super::steps::top;
 
 pub(crate) mod special;
 
-/// Whether some card of the game has such a rule.
+/// Whether some card of the game has such a rule, or lets a caster pay life for fewer symbols of a
+/// color ([`super::life_for_less`]): a cost keeps its symbols until both are chosen.
 #[inline]
 pub(crate) fn possible(t: &GameTable) -> bool {
-    !t.rules_of(RuleKind::LifeForMana).is_empty()
+    !t.rules_of(RuleKind::LifeForMana).is_empty() || super::life_for_less::possible(t)
+}
+
+/// [`color`] for the cost of a spell or of an activated ability that isn't a mana ability, which a
+/// rule may keep life from being paid for ([`life::pays_to_cast`]).
+#[inline]
+pub(super) fn color_to_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Option<ManaColor> {
+    color(s, t, player).filter(|_| life::pays_to_cast(s, t, player))
 }
 
 /// The color whose symbols a rule in force lets `player` pay with life. Two rules about one color
@@ -123,6 +135,28 @@ where
     payable_with_life(s, t, player, cost, beside, &mut pays)
 }
 
+/// [`payable_so`] for the cost of a spell or of an activated ability that isn't a mana ability
+/// ([`color_to_cast`]).
+#[inline]
+pub(super) fn payable_to_cast<L: Layout, N, S>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<N, S>,
+    beside: u64,
+    mut pays: impl FnMut(ManaCost<N, S>, u16) -> Result<bool, Full>,
+) -> Result<bool, Full>
+where
+    N: Copy + From<u8> + AddAssign,
+    S: SymbolCount,
+{
+    if life::pays_to_cast(s, t, player) {
+        payable_so(s, t, player, cost, beside, pays)
+    } else {
+        pays(cost, 0)
+    }
+}
+
 #[cold]
 #[inline(never)]
 fn payable_with_life<L: Layout, N, S>(
@@ -193,7 +227,7 @@ where
 /// it was offered, so some number pays it; were there none, mana pays. Where some other number is
 /// the one answer, the question is asked and answered as every question with one answer is, so
 /// that what follows the game sees how the cost was paid.
-fn pays_none<L: Layout>(numbers: &L::Queue<Opt<L>, OPTIONS>) -> bool {
+pub(super) fn pays_none<L: Layout>(numbers: &L::Queue<Opt<L>, OPTIONS>) -> bool {
     match numbers.as_slice() {
         [] => true,
         &[Opt::Number(n)] => n.is_zero(),
@@ -204,7 +238,7 @@ fn pays_none<L: Layout>(numbers: &L::Queue<Opt<L>, OPTIONS>) -> bool {
 /// The question of how many symbols of `color` in `cost` to pay with life, asked as the one about
 /// Phyrexian symbols is ([`Purpose::PhyrexianCost`]). Its count names the color, as one more than
 /// its index, since `cost` holds the symbols as plain ones.
-fn prompt(color: ManaColor, cost: ManaCost) -> Prompt {
+pub(super) fn prompt(color: ManaColor, cost: ManaCost) -> Prompt {
     let symbols = u16::try_from(cost.symbols_of(color)).unwrap_or(u16::MAX);
     let named = u16::try_from(color.index() + 1).expect("a color");
     (Prompt::new(Purpose::PhyrexianCost).cost(cost))
@@ -222,11 +256,14 @@ pub(super) fn left_of_spell<L: Layout>(c: &Casting<L>, cost: PaymentCost<L>) -> 
     }
 }
 
-/// Whether `c` has still to choose how many symbols it pays with life. Its total cost keeps every
+/// Whether `c` has still to choose how many symbols it pays with life, or how often to pay life for
+/// fewer of them ([`super::life_for_less`]). Its total cost keeps every
 /// symbol until then, even where mana of any type may pay for them ([`super::costs::with_any_mana`]).
 #[inline]
 pub(super) fn undecided<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> bool {
-    possible(t) && c.life_for().is_none() && color(s, t, c.player).is_some()
+    possible(t)
+        && c.life_for().is_none()
+        && (super::life_for_less::undecided(t, c) || color_to_cast(s, t, c.player).is_some())
 }
 
 /// Settles how many symbols of the total cost `c` pays with life, before any of it is paid, and
@@ -246,7 +283,7 @@ pub(super) fn asks<L: Layout>(
 #[cold]
 #[inline(never)]
 fn settle<L: Layout>(s: &mut State<L>, t: &GameTable, c: &mut Casting<L>) -> Result<bool, Full> {
-    let Some(color) = in_force(s, t, c.player) else {
+    let Some(color) = color_to_cast(s, t, c.player) else {
         return Ok(false);
     };
     let numbers = cast_numbers(s, t, c, color)?;

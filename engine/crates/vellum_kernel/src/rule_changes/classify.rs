@@ -116,6 +116,22 @@ impl RuleKind {
                 for_players(RuleKind::GrantPayment)
             }
             (Governed::LifeForMana(_), When::AsUsual) => for_players(RuleKind::LifeForMana),
+            // Each permanent that says it offers it once, so it is asked of the permanents.
+            (Governed::LifeForLess { spells, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::LifeForLess)
+            }
+            (Governed::PayLifeToCastOrActivate, When::Never) => {
+                for_players(RuleKind::CantPayLifeToCast)
+            }
+            (
+                Governed::ManaAbilitiesCostLife {
+                    of: Objects::This, ..
+                },
+                When::AsUsual,
+            ) => for_controller(RuleKind::ManaAbilitiesCostLife),
             (Governed::GrantEmerge { spells }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
                     return Err(Unchecked::Filter);
@@ -632,6 +648,9 @@ impl RuleKind {
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }
                 | Governed::LifeForMana(_)
+                | Governed::LifeForLess { .. }
+                | Governed::PayLifeToCastOrActivate
+                | Governed::ManaAbilitiesCostLife { .. }
                 | Governed::GrantEmerge { .. }
                 | Governed::Player(_)
                 | Governed::CounterAny

@@ -153,7 +153,7 @@ pub(crate) fn parts_payable<L: Layout>(
         CostPart::Behold(quality) => {
             super::parts::behold_payable(s, t, player, itself, quality, words)
         }
-        CostPart::Life(n) => life::can_pay(s, t, player, *n),
+        CostPart::Life(n) => life::can_pay_to_cast(s, t, player, *n),
         CostPart::PayCounters(kind, _) => {
             super::parts::counter_parts_fit(s, t, player, *kind, || cost.parts().iter())
         }
@@ -284,7 +284,7 @@ fn least_alternative<L: Layout>(
         life == 0
             || (cost.parts().iter()).all(|part| {
                 if let CostPart::Life(n) = part {
-                    life::can_pay(s, t, player, n.saturating_add(life))
+                    life::can_pay_to_cast(s, t, player, n.saturating_add(life))
                 } else {
                     true
                 }

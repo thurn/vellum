@@ -464,6 +464,16 @@ pub enum RuleKind {
     /// The permanent this is on doesn't phase in (see CR 502.1). Only a resolving effect starts
     /// it, and the untap step asks it of each phased-out permanent.
     CantPhaseIn,
+    /// The controller of the permanent that says it may pay 2 life as they cast some spells, which
+    /// then cost one symbol of a color less (see CR 118.8). Asked as those spells are cast, once for
+    /// each permanent that says it.
+    LifeForLess,
+    /// The players this applies to can't pay life to cast spells or to activate abilities that
+    /// aren't mana abilities (see CR 118.3). Asked as a cost that takes life is checked.
+    CantPayLifeToCast,
+    /// The mana abilities of the permanent with the ability take more life (see CR 601.2f). Asked
+    /// as the mana that a player can make is found, and as one of those abilities is paid for.
+    ManaAbilitiesCostLife,
 }
 
 impl RuleKind {
@@ -471,5 +481,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantPhaseIn as usize + 1;
+    pub(super) const COUNT: usize = Self::ManaAbilitiesCostLife as usize + 1;
 }

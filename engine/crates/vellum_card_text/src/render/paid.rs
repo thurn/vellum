@@ -7,6 +7,7 @@ use super::words::mana_text;
 use crate::CounterKind;
 use crate::ability::AbilityKind;
 use crate::characteristics::Types;
+use crate::continuous::Governed;
 use crate::cost::{CastingKind, CastingOption, CostAction, CostPart};
 use crate::effect::{Amount, Condition, Objects};
 use crate::filter::Filter;
@@ -364,6 +365,41 @@ impl super::Ctx {
             .noun(spells, super::filters::Kind::Spell)
             .singular(super::filters::Kind::Spell);
         format!("each {spell} {who} cast has emerge. The emerge cost is equal to its mana cost")
+    }
+
+    /// A rule about paying life for spells and abilities ([`Governed::LifeForMana`],
+    /// [`Governed::LifeForLess`], [`Governed::PayLifeToCastOrActivate`] and
+    /// [`Governed::ManaAbilitiesCostLife`]).
+    pub(super) fn life_rule(&mut self, rule: &crate::RuleChange, who: &str) -> String {
+        const SYMBOLS: [&str; 6] = ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"];
+        const COLORS: [&str; 6] = ["white", "blue", "black", "red", "green", "colorless"];
+        if let Governed::LifeForMana(color) = rule.what {
+            let symbol = SYMBOLS[color.index()];
+            format!("for each {symbol} in a cost, {who} may pay 2 life rather than pay that mana")
+        } else if let Governed::LifeForLess { spells, color } = rule.what {
+            let spells = self
+                .noun(spells, super::filters::Kind::Spell)
+                .plural(super::filters::Kind::Spell);
+            let (symbol, color) = (SYMBOLS[color.index()], COLORS[color.index()]);
+            format!(
+                "as an additional cost to cast {spells}, {who} may pay 2 life. Those spells cost \
+                 {symbol} less to cast if {who} paid life this way. This effect reduces only the \
+                 amount of {color} mana {who} pay"
+            )
+        } else if let Governed::ManaAbilitiesCostLife { of, life } = rule.what {
+            let of = self.objects(of);
+            format!("mana abilities of {of} cost an additional {life} life to activate")
+        } else {
+            let who = if rule.players == crate::Players::EachPlayer {
+                "players"
+            } else {
+                who
+            };
+            format!(
+                "{who} can't pay life to cast spells or to activate abilities that aren't mana \
+                 abilities"
+            )
+        }
     }
 
     /// A keyword cost a rule gives spells: "each legendary spell you cast that's one or more

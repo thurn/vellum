@@ -72,6 +72,7 @@ pub(crate) fn decision<L: Layout>(
         ),
         CastStep::Phyrexian => phyrexian::decision(s, t, c)?,
         CastStep::ColorForLife => super::super::color_for_life::decision(s, t, c)?,
+        CastStep::LifeForLess { color } => super::super::life_for_less::decision(s, t, c, color)?,
         CastStep::Replicate { most } => replicate::decision(t, top(s), c.player, most)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
@@ -172,6 +173,13 @@ pub(crate) fn perform<L: Layout>(
         CastStep::ColorForLife => {
             let symbols = num("symbols paid with life");
             super::super::color_for_life::answer(s, t, &mut c, symbols);
+            return pay_total(s, t, sink, c);
+        }
+        CastStep::LifeForLess { color } => {
+            let times = num("payments of life");
+            if super::super::life_for_less::answer(s, t, &mut c, color, times)? {
+                return Ok(());
+            }
             return pay_total(s, t, sink, c);
         }
         CastStep::Replicate { .. } => {
