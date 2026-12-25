@@ -406,6 +406,7 @@ fn last_drop_in_filter(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure

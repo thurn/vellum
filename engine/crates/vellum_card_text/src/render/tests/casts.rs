@@ -94,6 +94,21 @@ fn a_given_keyword_cost_renders_as_oracle_text() {
     );
 }
 
+/// Ezio Auditore da Firenze's freerunning for other spells, which one quality names.
+#[test]
+fn a_keyword_cost_given_to_spells_of_one_quality_renders_in_the_plural() {
+    static GIVEN: crate::RuleChange = crate::RuleChange::spells_have(
+        crate::Players::You,
+        Filter::Subtype(crate::Subtype::Assassin),
+        crate::CostKeyword::Freerunning,
+        crate::mana("{B}{B}"),
+    );
+    assert_eq!(
+        render_ability(&Ability::rule_change(&GIVEN)),
+        "Assassin spells you cast have freerunning {B}{B}."
+    );
+}
+
 /// The creature that Scarlet Spider's web-slinging returned.
 #[test]
 fn a_creature_a_keyword_cost_returned_renders_as_oracle_text() {

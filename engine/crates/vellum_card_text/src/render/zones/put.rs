@@ -15,8 +15,8 @@ use super::owners;
 use crate::Types;
 use crate::continuous::Modification;
 use crate::effect::{
-    Amount, Attacking, Choose, Defenders, Effect, LibraryRest, Objects, Players, PutOnto, PutTo,
-    Quality, Revealed,
+    Amount, Attacking, Choose, Defenders, Effect, Found, LibraryRest, Objects, Players, PutOnto,
+    PutTo, Quality, Revealed,
 };
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
@@ -325,23 +325,35 @@ impl Ctx {
     }
 
     /// A search's split between two places: "put one onto the battlefield tapped and the
-    /// other into your hand", or "the others" when it may find more than two, with
+    /// other into your hand", or "the others" when more than one may be left, with
     /// "reveal those cards" first when either destination reveals.
     pub(in crate::render) fn found_split(
         &mut self,
         player: Players,
-        (first, rest): (PutTo, PutTo),
+        to: Found,
         put: &str,
-        two: bool,
+        found: Amount,
     ) -> String {
+        let (count, first, rest) = if let Found::Split { first, rest } = to {
+            (1, first, rest)
+        } else if let Found::SplitMany { count, first, rest } = to {
+            (count, first, rest)
+        } else {
+            unreachable!("only a split search has two places by choice")
+        };
         let reveal = matches!(
             (first, rest),
             (PutTo::Hand { reveal: true }, _) | (_, PutTo::Hand { reveal: true })
         );
         let first_text = self.put_to(player, first);
         let rest_text = self.put_to(player, rest);
-        let other = if two { "the other" } else { "the others" };
-        let split = format!("{put} one {first_text} and {other} {rest_text}");
+        let one_left = matches!(found, Amount::Fixed(n) if n.checked_sub(count) == Some(1));
+        let other = if one_left { "the other" } else { "the others" };
+        let some = match count {
+            1 => "one".to_owned(),
+            _ => format!("{} of them", number(count)),
+        };
+        let split = format!("{put} {some} {first_text} and {other} {rest_text}");
         if reveal {
             let reveal_verb = if self.may {
                 "reveal"

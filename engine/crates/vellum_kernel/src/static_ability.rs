@@ -569,6 +569,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // An attachment's change marks the layers' results stale (`State::attach_to` and
         // `State::unattach`), and a counter's change is an input ([`Inputs::ANY_COUNTERS`]).
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::Modal
         // Which card a permanent is a copy of is settled in layer 1, and whether its own card is
         // double-faced never changes.

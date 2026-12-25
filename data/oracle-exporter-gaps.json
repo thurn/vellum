@@ -4073,5 +4073,35 @@
     "card": "Traumatic Revelation",
     "scenario": "generated 5: choose among two matching cards in opponent's hand from hand",
     "gap": "The script's answer that chooses no card is left unused by XMage's choice from the opponent's hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Viewpoint Synchronization",
+    "scenario": "a search that finds two of three lands puts both onto the battlefield",
+    "gap": "XMage asks which two of the two cards found go onto the battlefield. Vellum asks nothing, as there is nothing to choose, so the exporter has no answer to this extra choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ezio Auditore da Firenze",
+    "scenario": "a player at 10 life after the damage loses the game once the mana is paid",
+    "gap": "As the ability that triggered on the payment resolves, the exporter also queues a no to the payment itself, because it finds \"you may pay\" among the card's abilities. XMage asks once, so that answer is left unused and XMage fails the scenario. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jacob Frye",
+    "scenario": "a card with freerunning is copied and the copy is cast for it",
+    "gap": "The exporter answers yes to a question about the cast, and XMage asks none before it takes the copy's freerunning cost: it stops with 'Choice key [Yes] not found in []'."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jacob Frye",
+    "scenario": "a card with freerunning is copied and the copy is cast for it",
+    "gap": "Forge's harness does not choose the freerunning cost for a copy cast as an ability resolves, so the copy is not cast and the harness stops with 'Resolve with an empty stack at step 7'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jacob Frye",
+    "scenario": "the copy of a card with freerunning may be cast for its mana cost",
+    "gap": "The exporter answers yes to a question about the cast, which XMage does not ask in that form when it offers the copy: it stops with 'Choice key [Yes] not found in []'. Forge plays the scenario."
   }
 ]

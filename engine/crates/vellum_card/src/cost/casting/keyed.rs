@@ -1,9 +1,10 @@
 //! [`CostKeyword`]: the keywords that name another way to pay for a spell, each with its rules
-//! in one table that [`CastingOption::Keyed`] reads, and [`ReducingKeyword`]: the keywords whose
+//! in one table that [`CastingOption::Keyed`] and [`CastingOption::KeyedParts`] read, and [`ReducingKeyword`]: the keywords whose
 //! cost a chosen object reduces, read by [`CastingOption::Reduced`].
 
 use crate::characteristics::{Subtype, Types};
 use crate::cost::{CostAction, CostPart};
+use crate::definition::Face;
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -259,6 +260,33 @@ impl CastingOption {
     /// [CR 702.157a]: https://yawgatog.com/resources/magic-rules/#R702157a
     pub const fn squad(cost: ManaCost) -> CastingOption {
         CastingOption::Squad(cost)
+    }
+
+    /// A way to cast the spell whose keyword names an action and no mana
+    /// ([`CastingOption::KeyedParts`]), as a card file writes it: "Freerunning—Return a blue
+    /// creature you control to its owner's hand." is `CastingOption::keyed_parts` of
+    /// [`CostKeyword::Freerunning`] and that return.
+    pub const fn keyed_parts(keyword: CostKeyword, parts: &'static [CostPart]) -> CastingOption {
+        CastingOption::KeyedParts { keyword, parts }
+    }
+
+    /// The keyword of the [`CostKeyword`] table that names this way to cast, whether its cost is
+    /// mana ([`CastingOption::Keyed`]) or an action ([`CastingOption::KeyedParts`]).
+    pub const fn cost_keyword(self) -> Option<CostKeyword> {
+        if let CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } =
+            self
+        {
+            Some(keyword)
+        } else {
+            None
+        }
+    }
+}
+
+impl Face {
+    /// Whether the face prints `keyword` with some cost.
+    pub fn prints_keyword(&self, keyword: CostKeyword) -> bool {
+        (self.casting.iter()).any(|option| option.cost_keyword() == Some(keyword))
     }
 }
 

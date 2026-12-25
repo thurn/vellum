@@ -20,7 +20,7 @@
 
 use vellum_card_names::names::ISLAND;
 use vellum_engine::TurnStep;
-use vellum_engine::card::{CardDef, CastingOption, Governed, Purpose};
+use vellum_engine::card::{CardDef, Governed, Purpose};
 use vellum_scenario::{Action, P0, Permanent, Scenario};
 use vellum_session::prompt::ShapeBody;
 use vellum_session::protocol::{
@@ -509,7 +509,7 @@ fn select(
                             .front()
                             .casting
                             .iter()
-                            .any(|o| matches!(o, CastingOption::Keyed { .. }));
+                            .any(|o| o.cost_keyword().is_some());
                         (
                             format!("ways to play {}", def.name),
                             format!("castable {}", def.name),

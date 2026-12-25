@@ -2926,5 +2926,13 @@
       "revealed"
     ],
     "extra": []
+  },
+  "Ezio Auditore da Firenze": {
+    "reason": "wording",
+    "note": "\"Ezio\" is the card's short name for itself.",
+    "missing": [
+      "ezio"
+    ],
+    "extra": []
   }
 }

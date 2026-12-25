@@ -177,11 +177,13 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                     Msg::prompt_candidate_for(whole_cost(cost, parts))
                 }
                 // "For sacrifice a Food": the cost as Oracle text writes it. A card that may be cast
-                // by foraging has a cast for each way to forage, and only this tells them apart.
+                // by foraging has a cast for each way to forage, and only this tells them apart. A
+                // keyword whose cost is an action says it so too: "for return a blue creature".
                 CastingOption::FromGraveyard {
                     parts: parts @ [_, ..],
                     ..
-                } => {
+                }
+                | CastingOption::KeyedParts { parts, .. } => {
                     let text = vellum_card_text::render_cost(&Cost::of(ManaCost::NONE, parts));
                     Msg::prompt_candidate_for(lowercase_first(&text))
                 }

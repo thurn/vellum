@@ -98,6 +98,7 @@ impl Scope<'_> {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure
@@ -300,6 +301,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure

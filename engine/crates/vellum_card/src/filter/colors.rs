@@ -85,6 +85,7 @@ impl Filter {
             | Filter::DealtDamageByThisThisTurn
             | Filter::Targets { .. }
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure

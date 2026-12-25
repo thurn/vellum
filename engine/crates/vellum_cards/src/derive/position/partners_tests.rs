@@ -62,6 +62,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
+        | Filter::HasFreerunning
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::ManaCostHasX

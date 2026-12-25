@@ -647,7 +647,7 @@ fn timing_capabilities(face: &Face) -> Capabilities {
 /// The capabilities that come from a face's casting options, costs and permissions.
 #[allow(clippy::too_many_lines)] // One exhaustive match, a line per option.
 fn casting_capabilities(face: &Face) -> Capabilities {
-    use vellum_card::CastingOption;
+    use vellum_card::{CastingOption, CostKeyword};
 
     let mut found = if face.permits_cast_while_searching() {
         Capability::CastWhileSearching.bit()
@@ -708,9 +708,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         }
         // Spectacle's and surge's conditions read the life lost and the spells cast this turn,
         // and mayhem's whether its card was discarded this turn.
-        if let CastingOption::Keyed { keyword, .. } = option
-            && let Some(condition) = keyword.condition()
-        {
+        if let Some(condition) = option.cost_keyword().and_then(CostKeyword::condition) {
             found |= facts_read_by_condition(condition);
         }
     }
@@ -752,7 +750,8 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                         )
                         | enters_with.map_or(Capabilities::NONE, counter_capabilities)
                 }
-                CastingOption::Keyed { keyword, .. } => keyed_capabilities(*keyword),
+                CastingOption::Keyed { keyword, .. }
+                | CastingOption::KeyedParts { keyword, .. } => keyed_capabilities(*keyword),
                 // Miracle asks only of the first card a player draws each turn, so the cards
                 // each player drew this turn are counted.
                 CastingOption::Miracle(_) => {

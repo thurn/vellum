@@ -267,6 +267,17 @@ pub enum CastingOption {
         keyword: CostKeyword,
         cost: ManaCost,
     },
+    /// [`CastingOption::Keyed`] whose cost is `parts` and no mana, as Escape Detection's
+    /// "Freerunning—Return a blue creature you control to its owner's hand." The keyword's cost
+    /// is any cost the card names ([CR 118.1]): "A cost is an action or payment necessary to
+    /// take another action or to stop another action from taking place." The keyword is one
+    /// that is paid rather than the mana cost and has no parts of its own.
+    ///
+    /// [CR 118.1]: https://yawgatog.com/resources/magic-rules/#R1181
+    KeyedParts {
+        keyword: CostKeyword,
+        parts: &'static [CostPart],
+    },
     /// Squad's cost, paid any number of times ([`CastingOption::squad`] has its rules).
     Squad(ManaCost),
     /// Conspire ([CR 702.78a]): "“Conspire” means “As an additional cost to cast this spell, you
@@ -446,6 +457,7 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
+            | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }
@@ -511,6 +523,7 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
+            | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }
@@ -553,7 +566,9 @@ impl CastingOption {
             CastingOption::Gift => CastingKind::Gift,
             CastingOption::Evidence(_) => CastingKind::Evidence,
             CastingOption::Additional { .. } => CastingKind::Additional,
-            CastingOption::Keyed { keyword, .. } => return keyword.kind(),
+            CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
+                return keyword.kind();
+            }
             CastingOption::Morph(_)
             | CastingOption::Megamorph(_)
             | CastingOption::Disguise(_)
@@ -623,6 +638,7 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
             | CastingOption::Keyed { .. }
+            | CastingOption::KeyedParts { .. }
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }
@@ -657,7 +673,7 @@ impl CastingOption {
                 | CastingOption::Reduced { .. }
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
-        ) || matches!(self, CastingOption::Keyed { keyword, .. } if keyword.alternative())
+        ) || self.cost_keyword().is_some_and(CostKeyword::alternative)
     }
 
     /// Whether it is a way printed on a face to cast the card from a graveyard: escape (see
@@ -676,6 +692,7 @@ impl CastingOption {
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::Aftermath
         ) || matches!(self, CastingOption::Keyed { keyword, .. }
+            | CastingOption::KeyedParts { keyword, .. }
             if matches!(keyword.zone(), Zone::Graveyard))
             || matches!(self, CastingOption::Reduced { keyword, .. }
             if matches!(keyword.zone(), Zone::Graveyard))

@@ -4,7 +4,7 @@
 //! Implements: none. Sneak's window is `casting::keyed`'s (see CR 702.190a).
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingOption, Face, FaceIx};
+use crate::card::{Face, FaceIx};
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -60,7 +60,7 @@ fn windowed<L: Layout>(
         castable_def(s, t, slot, from).is_some_and(|def| {
             def.face_ixs().any(|f| {
                 def.face(f).casting.iter().any(|option| {
-                    matches!(option, CastingOption::Keyed { keyword, .. } if keyword.window().is_some())
+                    (option.cost_keyword()).is_some_and(|keyword| keyword.window().is_some())
                 })
             })
         })

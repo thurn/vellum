@@ -290,6 +290,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasUnearth
             | Filter::HasAdventure

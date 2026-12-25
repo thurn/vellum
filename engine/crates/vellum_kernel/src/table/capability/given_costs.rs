@@ -21,6 +21,12 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             Capability::UsesPermanentToCast,
         );
         found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+        // A filter asks which spells have freerunning ([`vellum_card::Filter::HasFreerunning`]), and
+        // an ability a spell is given is a characteristic its face does not say (see CR 109.3).
+        found |= Capabilities::when(
+            keyword == vellum_card::CostKeyword::Freerunning,
+            Capability::OtherZoneCharacteristics,
+        );
         if let Some(condition) = keyword.condition() {
             found |= super::facts::facts_read_by_condition(condition);
         }

@@ -2,7 +2,7 @@
 //! card spells out as one branch.
 
 use super::super::Ctx;
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -38,6 +38,16 @@ pub(super) fn trails(condition: Condition, otherwise: Option<&Effect>) -> bool {
                 | Condition::Compare(Amount::Power(Objects::This), Comparison::Equal, _)
         )
     }
+}
+
+/// Whether Oracle text says `condition` after the payment that `then` starts with: "you may pay
+/// {W}{U}{B}{R}{G} if that player has 10 or less life. When you do, ..." A life total compared so
+/// is of the player the trigger is about.
+pub(super) fn trails_payment(condition: Condition, then: &Effect) -> bool {
+    matches!(
+        condition,
+        Condition::Compare(Amount::Life(Players::ThatPlayer), ..)
+    ) && matches!(then, Effect::Sequence([Effect::MayPay { .. }, ..]))
 }
 
 /// A condition and the instruction it holds for.

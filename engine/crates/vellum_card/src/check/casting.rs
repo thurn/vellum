@@ -111,6 +111,13 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         {
             return Err(Malformed::FlashCost);
         }
+        // An action a keyword names is all of its cost, so there is one, and the keyword is paid
+        // rather than the mana cost and adds no parts of its own.
+        if let CastingOption::KeyedParts { keyword, parts } = face.casting[i]
+            && (parts.is_empty() || !keyword.parts().is_empty() || !keyword.alternative())
+        {
+            return Err(Malformed::Cost);
+        }
         // A replicate cost is mana, or one payment of counters and no mana: the casting steps
         // bound how often it is paid by one or the other, and nothing else is paid by the
         // time. A choice of costs could spend the same counters after the count is

@@ -2084,5 +2084,12 @@
     "scenario": "A God whose own mana cost completes its devotion returns with two counters",
     "cr": "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some replacement effects modify how a permanent enters the battlefield. (See rules 614.1c-d.) Such effects may come from the permanent itself if they affect only that permanent (as opposed to a general subset of permanents that includes it). They may also come from other sources. To determine which replacement effects apply and how they apply, check the characteristics of the permanent as it would exist on the battlefield, taking into account replacement effects that have already modified how it enters the battlefield (see rule 616.1), continuous effects from the permanent's own static abilities that would apply to it once it's on the battlefield, and continuous effects that already exist and would apply to the permanent.\"",
     "reason": "Forge does not count the mana cost of the entering Heliod toward his controller's devotion, so it finds a devotion of four and gives no +1/+1 counters although he enters as a creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jacob Frye",
+    "scenario": "generated 28: attack with a graveyard target on the battlefield",
+    "cr": "CR 704.5e (https://yawgatog.com/resources/magic-rules/#R7045e): \"If a copy of a card is in any zone other than the stack or the battlefield, it ceases to exist.\"",
+    "reason": "The player declines to cast the copy of the exiled card, and XMage leaves that copy in exile beside the card, where the ruling says that the copy ceases to exist the next time state-based actions are performed. Forge agrees with Vellum."
   }
 ]

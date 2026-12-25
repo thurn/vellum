@@ -615,9 +615,8 @@ impl Ctx {
                     let cards = format!("up to {}", c.count_of(count, &one, &many));
                     return format!("{library} library for {cards} with different names, {put} {it} onto the battlefield tapped, then {shuffle}");
                 }
-                Found::Split { first, rest } => {
-                    let two = matches!(count, Amount::Fixed(2));
-                    c.found_split(player, (first, rest), put, two)
+                Found::Split { .. } | Found::SplitMany { .. } => {
+                    c.found_split(player, found, put, count)
                 }
                 Found::Exile | Found::ExileWithThis => {
                     format!("{} {it}", verb("exile", "exiles"))
@@ -741,9 +740,9 @@ impl Ctx {
                 Found::OntoBattlefieldTapped => {
                     format!("{} {it} onto the battlefield tapped", c.verb("put", "puts"))
                 }
-                Found::Split { first, rest } => {
+                Found::Split { .. } | Found::SplitMany { .. } => {
                     let put = c.verb("put", "puts");
-                    c.found_split(owner, (first, rest), put, matches!(count, Amount::Fixed(2)))
+                    c.found_split(owner, found, put, count)
                 }
                 Found::IntoGraveyard => {
                     format!("{} {it} into {whose} graveyard", c.verb("put", "puts"))

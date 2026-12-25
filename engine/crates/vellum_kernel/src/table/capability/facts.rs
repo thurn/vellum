@@ -3,9 +3,9 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, EquipRule, FaceIx,
-    Filter, Governed, Limit, Node, Objects, Players, Span, StatValue, Subject, Tally, Trigger,
-    TriggerEvent, Zone, trigger::CastNumber,
+    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostKeyword, CostPart,
+    EquipRule, FaceIx, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue, Subject,
+    Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 mod triggers;
@@ -413,13 +413,7 @@ fn given_cost_conditions(ability: &Ability) -> Vec<&'static Condition> {
 /// spells ([`given_cost_conditions`]), which walking the definition does not visit.
 fn keyword_conditions(def: &CardDef) -> impl Iterator<Item = &'static Condition> + '_ {
     def.faces.iter().flat_map(|face| {
-        let printed = face.casting.iter().filter_map(|option| {
-            if let CastingOption::Keyed { keyword, .. } = option {
-                keyword.condition()
-            } else {
-                None
-            }
-        });
+        let printed = (face.casting.iter()).filter_map(|option| option.cost_keyword()?.condition());
         let abilities = face.abilities.iter().chain(face.grants);
         printed.chain(abilities.flat_map(given_cost_conditions))
     })
@@ -481,10 +475,8 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             } = option
             {
                 Some(*condition)
-            } else if let CastingOption::Keyed { keyword, .. } = option {
-                keyword.condition()
             } else {
-                None
+                option.cost_keyword().and_then(CostKeyword::condition)
             };
             if let Some(condition) = condition {
                 let mut seen = false;

@@ -118,6 +118,23 @@ was not found and fixed in the same session. Newest first.
   instruction from leaving the layers stale. Guard:
   `an_instruction_after_an_attach_or_an_unattach_reads_the_new_power` in
   `engine/crates/vellum_rules_tests/tests/all/attach_then_read.rs`.
+- **A spell was not given a keyword cost for a type that an effect gives it.**
+  With Maskwood Nexus, a creature spell is an Assassin, but "Assassin spells you
+  cast have freerunning" passed it by, since `accepts` in
+  `engine/crates/vellum_rules/src/casting/legal/granted.rs` read the subtypes
+  printed on the card's face. It now reads `Spelled`, as costs and restricted
+  mana do. Guard:
+  `a_spell_that_an_effect_makes_an_assassin_is_given_what_assassin_spells_have`
+  in `engine/crates/vellum_rules_tests/tests/all/freerunning_readers.rs`.
+
+- **A search that splits its cards between the battlefield and the hand was not
+  known to put a permanent onto the battlefield.**
+  `Found::may_enter_battlefield` in
+  `engine/crates/vellum_card/src/effect/found.rs` lists the destinations that
+  do, and left out `Found::Split`, so nothing that asks whether an effect may
+  change your permanents counted Cultivate. Guard:
+  `a_split_that_sends_cards_to_the_battlefield_says_so` in that file. The list
+  is a `matches!`, so a new destination can still be left out.
 
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren

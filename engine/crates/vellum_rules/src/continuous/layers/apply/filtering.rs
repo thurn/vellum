@@ -46,7 +46,10 @@ pub(super) fn passes<L: Layout>(
         Filter::Colorless => d.colors.is_empty(),
         // Only a spell's cost reads the colors, never a layer, and a permanent is no card
         // in a graveyard or exile that could flash back, nor a modal spell.
-        Filter::SharesColorWithThis | Filter::HasFlashback | Filter::Modal => false,
+        Filter::SharesColorWithThis
+        | Filter::HasFlashback
+        | Filter::HasFreerunning
+        | Filter::Modal => false,
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
         Filter::ColorCount(n) => d.colors.0.count_ones() == u32::from(n),
@@ -328,6 +331,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         )
         | Filter::ChosenNumberIs(_)
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::Modal

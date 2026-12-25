@@ -64,6 +64,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_)
                 | CastingOption::Keyed { .. }
+                | CastingOption::KeyedParts { .. }
                 // A resolution's cast needs no flash (see CR 608.2g).
                 | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Aftermath => return false,

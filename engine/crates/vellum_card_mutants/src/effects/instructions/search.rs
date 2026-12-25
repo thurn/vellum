@@ -89,6 +89,33 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                     add,
                 );
             }
+            // One card fewer goes to the first place.
+            if let Found::SplitMany {
+                count: some,
+                first,
+                rest,
+            } = found
+            {
+                let changed = Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: if some == 2 {
+                        Found::Split { first, rest }
+                    } else {
+                        Found::SplitMany {
+                            count: some - 1,
+                            first,
+                            rest,
+                        }
+                    },
+                };
+                add(
+                    Kind::SearchFilter,
+                    "one card fewer to the first place".to_owned(),
+                    changed,
+                );
+            }
             // One card for each kind goes elsewhere.
             if let Found::OneOfEach(PutTo::Graveyard) = found {
                 let changed = Effect::Search {

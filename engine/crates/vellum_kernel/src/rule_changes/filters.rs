@@ -68,6 +68,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure
@@ -178,6 +179,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure

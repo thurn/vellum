@@ -416,6 +416,7 @@ impl<L: Layout> Policy<'_, L> {
                 // Spectacle, surge, web-slinging, sneak and freerunning: the same spell for
                 // another cost.
                 | CastingOption::Keyed { .. }
+                | CastingOption::KeyedParts { .. }
                 | CastingOption::Aftermath => 0,
                 // Dash trades a lasting blocker for an immediate attacker and keeps the card.
                 CastingOption::Impending { .. }

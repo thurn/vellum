@@ -5,7 +5,7 @@
 use super::Spelled;
 use crate::card::{Face, Words};
 use crate::filter::Filter;
-use vellum_card::{Players, Stat, StatValue, Subtype};
+use vellum_card::{CostKeyword, Players, Stat, StatValue, Subtype};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
@@ -66,6 +66,11 @@ pub(super) fn accepts_composed(
         Filter::Keywords(keywords) => face.keywords.matches(keywords),
         // "Permanent spells you cast that have an Adventure" (see CR 716.2a).
         Filter::HasAdventure => face.has_adventure,
+        // "A spell that has freerunning": printed, or given by a rule change in force.
+        Filter::HasFreerunning => {
+            face.prints_keyword(CostKeyword::Freerunning)
+                || spelled.is_some_and(|c| c.given_freerunning)
+        }
         // "Face-down spells you cast": the face the spell is cast with says it (see CR 708.4).
         Filter::FaceDown => vellum_card::is_face_down_face(face),
         Filter::DoubleFaced

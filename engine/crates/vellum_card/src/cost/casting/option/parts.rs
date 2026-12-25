@@ -177,6 +177,7 @@ impl CastingOption {
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::KeyedParts { .. }
             | CastingOption::Aftermath => ManaCost::NONE,
         }
     }
@@ -206,6 +207,7 @@ impl CastingOption {
             | CastingOption::FromGraveyard { parts, .. }
             | CastingOption::Bestow { parts, .. }
             | CastingOption::Kicker { parts, .. }
+            | CastingOption::KeyedParts { parts, .. }
             | CastingOption::Replicate { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,
             CastingOption::Keyed { keyword, .. } => keyword.parts(),

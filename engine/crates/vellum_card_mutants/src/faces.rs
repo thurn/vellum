@@ -333,6 +333,9 @@ fn casting_option_parts(
         CastingOption::Entwine { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Entwine { cost, parts });
         }
+        CastingOption::KeyedParts { keyword, parts } => {
+            push_parts(parts, &|parts| CastingOption::KeyedParts { keyword, parts });
+        }
         CastingOption::Additional { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Additional { cost, parts });
         }

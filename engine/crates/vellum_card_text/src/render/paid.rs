@@ -367,7 +367,8 @@ impl super::Ctx {
     }
 
     /// A keyword cost a rule gives spells: "each legendary spell you cast that's one or more
-    /// colors has web-slinging {G}{W}{U}".
+    /// colors has web-slinging {G}{W}{U}", and "Assassin spells you cast have freerunning
+    /// {B}{B}" of spells one quality names.
     pub(super) fn keyed_cost(
         &mut self,
         spells: Filter,
@@ -384,11 +385,14 @@ impl super::Ctx {
         } else {
             (spells, "")
         };
-        let spell = self
-            .noun(noun, super::filters::Kind::Spell)
-            .singular(super::filters::Kind::Spell);
+        let noun = self.noun(noun, super::filters::Kind::Spell);
         let name = keyword.words().0.to_lowercase();
         let price = mana_text(cost);
+        if colors.is_empty() {
+            let spells = noun.plural(super::filters::Kind::Spell);
+            return format!("{spells} {who} cast have {name} {price}");
+        }
+        let spell = noun.singular(super::filters::Kind::Spell);
         format!("each {spell} {who} cast{colors} has {name} {price}")
     }
 }

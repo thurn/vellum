@@ -236,7 +236,8 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                     return false;
                 }
 
-                CastingOption::Keyed { keyword, .. } => {
+                CastingOption::Keyed { keyword, .. }
+                | CastingOption::KeyedParts { keyword, .. } => {
                     if !super::super::keyed::offered::<GRAVEYARD>(
                         keyword,
                         face,

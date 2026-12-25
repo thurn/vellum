@@ -67,7 +67,7 @@ fn option_meets_condition<L: Layout>(
             .any(|face| {
                 face.casting.iter().any(|cost| {
                     cost.from_graveyard()
-                        && if let CastingOption::Keyed { keyword, .. } = cost {
+                        && if let Some(keyword) = cost.cost_keyword() {
                             keyword.condition().is_none_or(holds)
                         } else if let CastingOption::FromGraveyard { only_if, .. } = cost {
                             only_if.is_none_or(holds)

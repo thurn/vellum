@@ -333,6 +333,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Suspected
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure

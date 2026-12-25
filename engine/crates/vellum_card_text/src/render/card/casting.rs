@@ -219,8 +219,16 @@ pub(super) fn casting_line(
         // the last of the text, and the other keyed ways' the first.
         CastingOption::Keyed { keyword, cost } => (
             keyword.zone() != crate::Zone::Graveyard,
-            keyed_line(keyword, cost),
+            keyed_line(keyword, &mana_text(cost)),
         ),
+        // "Freerunning—Return a blue creature you control to its owner's hand."
+        CastingOption::KeyedParts { keyword, parts } => {
+            let cost = format!("\u{2014}{}.", dashed_cost(ctx, ManaCost::NONE, parts));
+            (
+                keyword.zone() != crate::Zone::Graveyard,
+                keyed_line(keyword, &cost),
+            )
+        }
     };
     (line.0 == first).then_some(line.1)
 }
@@ -229,12 +237,13 @@ pub(super) fn casting_line(
 /// this spell for its surge cost if you or a teammate has cast another spell this turn.)",
 /// "Jump-start (You may cast this card from your graveyard by discarding a card in addition
 /// to paying its other costs. Then exile this card.)"
-fn keyed_line(keyword: CostKeyword, cost: ManaCost) -> String {
+fn keyed_line(keyword: CostKeyword, cost: &str) -> String {
     let (name, reminder) = keyword.words();
-    let mana = mana_text(cost);
-    let reminder = reminder.replace("{cost}", &mana);
-    if keyword.alternative() {
-        format!("{name} {mana} ({reminder})")
+    let reminder = reminder.replace("{cost}", cost);
+    if cost.starts_with('\u{2014}') {
+        format!("{name}{cost} ({reminder})")
+    } else if keyword.alternative() {
+        format!("{name} {cost} ({reminder})")
     } else {
         format!("{name} ({reminder})")
     }

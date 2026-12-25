@@ -522,6 +522,11 @@ impl Ctx {
             ),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
+            Filter::HasFreerunning if kind == Kind::Spell => noun.numbered_suffix(
+                "that has freerunning".to_owned(),
+                "that have freerunning".to_owned(),
+            ),
+            Filter::HasFreerunning => noun.suffix("with freerunning".to_owned()),
             Filter::HasDisguise => noun.suffix("with disguise".to_owned()),
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(

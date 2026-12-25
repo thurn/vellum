@@ -5,7 +5,8 @@
 
 use core::cmp::Ordering;
 use vellum_card::{
-    CastingOption, Face, Objects, Players, Recipients, Stat, StatValue, Subtype, Words, Zone,
+    CastingOption, CostKeyword, Face, Objects, Players, Recipients, Stat, StatValue, Subtype,
+    Words, Zone,
 };
 
 use super::{Evaluate, Filter, is_for};
@@ -193,6 +194,7 @@ pub(super) fn combined<L: Layout>(
         }
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
         Filter::HasFlashback => printed_flashback(s, t, slot),
+        Filter::HasFreerunning => s.has_keyword_cost(t, slot, CostKeyword::Freerunning),
         Filter::HasDisguise => has_disguise(s, t, slot),
         Filter::HasUnearth => has_unearth(s, t, slot),
         Filter::HasAdventure => s.has_adventure(t, slot),
@@ -612,6 +614,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasUnearth
         | Filter::HasAdventure

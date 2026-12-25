@@ -26,6 +26,8 @@ use crate::zones::library;
 /// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player
 /// announces these while applying the effect." That card goes first, then the others. One card found
 /// goes to `first`, as Cultivate's ruling says of a search that finds one land.
+/// [`Found::SplitMany`] sends `count` cards to `first` in the same way, which enter together
+/// when it is the battlefield. With no more found than that, there is nothing to choose.
 #[cold]
 #[inline(never)]
 pub(super) fn split<L: Layout>(
@@ -33,19 +35,20 @@ pub(super) fn split<L: Layout>(
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     cards: Bitboard<L::Slot>,
-    first: PutTo,
-    rest: PutTo,
+    count: u8,
+    (first, rest): (PutTo, PutTo),
 ) -> Result<(), Stop> {
-    let one = if cards.count() > 1 {
+    let to_first = if cards.count() > u32::from(count) {
         let prompt = Prompt::new(Purpose::Choose)
-            .most(1)
+            .most(count.into())
             .places(library::place_of(first), library::place_of(rest));
-        Bitboard::single(choices::pick(game, resolution, player, cards, prompt)?)
+        let count = count.into();
+        choices::pick_up_to(game, resolution, player, cards, count, count, prompt)?
     } else {
         cards
     };
-    library::put_to(game, player, one, first)?;
-    library::put_to(game, player, cards & !one, rest)?;
+    library::put_to(game, player, to_first, first)?;
+    library::put_to(game, player, cards & !to_first, rest)?;
     Ok(())
 }
 
