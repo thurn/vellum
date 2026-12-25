@@ -711,8 +711,12 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
         (
             // "Sacrifice it and each opponent loses 1,000 life."
             Effect::Sacrifice(Objects::This),
+            // "Sacrifice it and create a Treasure token."
             Effect::LoseLife {
                 player: Players::EachOpponent,
+                ..
+            } | Effect::CreateTokens {
+                player: Players::You,
                 ..
             }
         ) | (

@@ -59,7 +59,8 @@ impl Ctx {
     ) -> Option<Vec<String>> {
         if otherwise.is_some() {
             return self
-                .unless_instead(condition, then, otherwise)
+                .tapped_before_return(condition, then, otherwise)
+                .or_else(|| self.unless_instead(condition, then, otherwise))
                 .or_else(|| self.created_if_none(condition, then, otherwise));
         }
         self.done_unless(condition, then, previous)

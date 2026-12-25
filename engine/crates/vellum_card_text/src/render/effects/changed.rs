@@ -1,5 +1,6 @@
 //! The words of an effect that changes the characteristics of objects for a time.
 
+use crate::Subtype;
 use crate::continuous::{Duration, Modification};
 use crate::effect::Objects;
 use crate::render::Ctx;
@@ -28,6 +29,7 @@ impl Ctx {
             let still = match (still_land, objects) {
                 (false, _) => "",
                 (true, Objects::Target(_)) => " that's still a land",
+                (true, Objects::This) if self.is_a_cave() => ". It's still a Cave land",
                 (true, _) => ". It's still a land",
             };
             let duration = duration_suffix(duration, &self.this);
@@ -57,5 +59,11 @@ impl Ctx {
             duration,
             &after,
         )]
+    }
+
+    /// Whether the face is a Cave, whose land type is named where it says it is still a land.
+    fn is_a_cave(&self) -> bool {
+        self.face
+            .is_some_and(|face| face.subtypes.read(&self.words).contains(Subtype::Cave))
     }
 }

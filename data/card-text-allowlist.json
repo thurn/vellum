@@ -1356,13 +1356,11 @@
   },
   "Nadu, Winged Wisdom": {
     "reason": "wording",
-    "note": "\"Return it to the battlefield under your control\" and \"return it to its owner's hand\" are \"put it onto the battlefield\" and \"put it into your hand\" of a card from your own library.",
+    "note": "\"Return it to the battlefield under your control\" is \"put it onto the battlefield\" of a card from your own library.",
     "missing": [
       "battlefield"
     ],
-    "extra": [
-      "owner"
-    ]
+    "extra": []
   },
   "Ulamog, the Defiler": {
     "reason": "wording",

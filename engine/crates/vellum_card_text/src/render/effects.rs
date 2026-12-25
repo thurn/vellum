@@ -414,7 +414,16 @@ impl Ctx {
             }) => vec![self.clause(*players, ("reveal", "reveals"), |c| {
                 format!("{} hand", c.possessive(*players))
             })],
-            Effect::Reveal(objects) => vec![self.acts(("reveal", "reveals"), objects, "")],
+            Effect::Reveal(objects) => {
+                self.revealed_yours |= matches!(
+                    objects,
+                    Objects::LibraryTop {
+                        players: Players::You,
+                        ..
+                    }
+                );
+                vec![self.acts(("reveal", "reveals"), objects, "")]
+            }
             Effect::ManifestDread(player) => {
                 vec![
                     self.clause(player, ("manifest dread", "manifests dread"), |_| {

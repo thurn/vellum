@@ -426,6 +426,9 @@ impl Ctx {
                     | Subject::AttackingYouOrYourPlaneswalkers
                     | Subject::ThisOr(_) => "creatures".to_owned(),
                 };
+                if self.is_taken_by_attacker() {
+                    return "whenever you're dealt combat damage".to_owned();
+                }
                 let this_turn = trigger.until == Some(Duration::EndOfTurn);
                 let recipient = match (this_turn, trigger.whose) {
                     (true, Players::EachPlayer) => "one or more players",
