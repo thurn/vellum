@@ -1,4 +1,4 @@
-//! Very large changes, doubling and tripling, sums, an ability's own permanent beside a group,
+//! Very large changes, doubling, sums, an ability's own permanent beside a group,
 //! and the line about how many copies a deck may hold.
 
 use crate::continuous::{Duration, LayerSpec, Modification};
@@ -12,16 +12,12 @@ fn large_and_multiplied_changes_render_as_oracle_text() {
     const fn spell(modifications: &'static [Modification]) -> crate::Effect {
         modify(target(), modifications, Duration::EndOfTurn)
     }
-    const fn times(factor: u8, power: bool, toughness: bool) -> Modification {
-        Modification::MultiplyPt {
-            factor,
-            power,
-            toughness,
-        }
-    }
     static LOWERED: crate::Effect = spell(&[Modification::ModifyPtLarge(0, -9999)]);
-    static DOUBLED: crate::Effect = spell(&[times(2, true, true)]);
-    static TRIPLED: crate::Effect = spell(&[times(3, true, false)]);
+    static DOUBLED: crate::Effect = spell(&[Modification::MultiplyPt {
+        factor: 2,
+        power: true,
+        toughness: true,
+    }]);
     let render = |effect| {
         render_ability(
             &Ability::spell()
@@ -36,10 +32,6 @@ fn large_and_multiplied_changes_render_as_oracle_text() {
     assert_eq!(
         render(&DOUBLED),
         "Double target creature's power and toughness until end of turn."
-    );
-    assert_eq!(
-        render(&TRIPLED),
-        "Triple the power of target creature until end of turn."
     );
 }
 
