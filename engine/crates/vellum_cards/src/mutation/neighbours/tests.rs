@@ -9,6 +9,7 @@ use crate::mutation::{cards_with_mutant, result};
 mod filters;
 mod instructions;
 mod modes;
+mod rooms;
 mod triggers;
 
 fn card(name: &str) -> &'static vellum_card::CardDef {
