@@ -618,3 +618,37 @@ def refuse_payment_taken_unasked(card: str, oracle: str) -> None:
         and not xmage_classes.uses(card, "chooseUse")
     ):
         raise Unsupported(f"{card}'s payment, which XMage takes without asking")
+
+
+def refuse_molten_man(setup: Json, actions: list[Json]) -> None:
+    """Refuses a scenario where XMage's Molten Man, Inferno Incarnate differs from its text.
+    XMage counts every player's Mountains for its bonus, not only its controller's. Its
+    leaves-the-battlefield ability uses the effect for "target player sacrifices" with no
+    target, so it sacrifices no land."""
+    molten = "Molten Man, Inferno Incarnate"
+    asserted = [cast(Json, a["assertion"]) for a in actions if a["action"] == "Assert"]
+    states = [a for a in asserted if a["assert"] == "PermanentState"]
+    controllers = {
+        a["object"]["player"] for a in states if a["object"]["name"] == molten
+    }
+    if controllers and any(
+        a["object"]["player"] not in controllers
+        and "Mountain" in a["state"]["subtypes"]
+        for a in states
+    ):
+        raise Unsupported("XMage's Molten Man counts another player's Mountains")
+    already = {
+        zone
+        for player in cast(list[Json], setup["players"])
+        for zone in ("Graveyard", "Exile")
+        if molten in player.get(zone.lower(), [])
+    }
+    if any(
+        a["assert"] == "Count"
+        and a.get("card") == molten
+        and a["zone"] in ("Graveyard", "Exile")
+        and a["zone"] not in already
+        and a["count"]
+        for a in asserted
+    ):
+        raise Unsupported("XMage's Molten Man sacrifices no land when it leaves")
