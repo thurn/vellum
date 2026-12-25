@@ -173,14 +173,29 @@ def test_a_second_commit_follows_the_number_its_first_was_given(repo: Repo) -> N
     )
 
 
-@pytest.mark.parametrize("last", ["", LAST.replace("The last", "Edited")])
+REWORDED: str = LAST.replace("The last", "Reworded")
+
+
 @pytest.mark.parametrize("by_staging", [True, False])
-def test_an_edited_or_removed_variant_beside_an_added_one_conflicts(
-    repo: Repo, last: str, by_staging: bool
+def test_a_comment_edited_on_one_side_takes_that_sides_text(
+    repo: Repo, by_staging: bool
 ) -> None:
-    edited = source(FIRST, last, variant("Editor", 2))
-    added = source(FIRST, LAST, variant("Other", 2))
+    edited = source(FIRST, REWORDED)
+    added = source(FIRST, LAST, variant("Added", 2))
     repo.branches(*((edited, added) if by_staging else (added, edited)))
+    assert_merges(repo, source(FIRST, REWORDED, variant("Added", 2)))
+
+
+@pytest.mark.parametrize(
+    "last", ["", LAST.replace("The last", "Removed"), LAST.replace("= 1", "= 9")]
+)
+def test_a_variant_removed_or_changed_on_both_sides_conflicts(
+    repo: Repo, last: str
+) -> None:
+    repo.branches(
+        source(FIRST, REWORDED, variant("Landed", 2)),
+        source(FIRST, last, variant("Other", 2)),
+    )
     assert_conflicts(repo)
 
 

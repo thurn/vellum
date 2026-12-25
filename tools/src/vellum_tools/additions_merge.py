@@ -1,4 +1,5 @@
-"""The git merge driver for the Rust files under `engine/crates/`.
+"""The git merge driver for the Rust files under `engine/crates/`, `client/crates/` and
+`ignite/crates/`.
 
 Two changes in flight that each add a variant, a match arm, a function or a test at the same
 place of one file conflict in git's text merge, although neither touches what the other wrote.
@@ -13,11 +14,14 @@ merge conflicts, it does these things:
   not what either removed.
 - Where both sides only added lines at one place, and each side's lines are whole entries of a
   list or whole items (see `entries`), the file holds ours' lines and then theirs'.
+- Where both sides changed a count that names the last variant of an enum
+  (`const COUNT: usize = Self::Last as usize + 1;`) to name their own, it names theirs', which
+  is the last one in the merged enum.
 - Where such entries continue one count (`(Memo::Last, 59),`), theirs' go on after ours'.
 - `rustfmt` formats the result, which also shows that it is still Rust.
 
 Everything else is a conflict, with git's conflict markers left in the file: lines that either
-side changed or removed, statements (their order matters), an entry that both sides add, and a
+side changed or removed (but for such a count), statements (their order matters), an entry that both sides add, and a
 number that both sides changed alike, such as the length of the list that both added to.
 
 Ours is the commit that is already on the branch being rebased onto, in `git rebase` and in
@@ -72,6 +76,10 @@ NAMED: re.Pattern[str] = re.compile(
 ALTERNATIVE: re.Pattern[str] = re.compile(r"\| [A-Z&(]")
 # An entry that ends with its number in a count: `Name = 7,` or `(Name, 7),`.
 NUMBERED: re.Pattern[str] = re.compile(r"((?:[^=!<>]=|,) )(\d+)(\)?,)$")
+# A count that names the last variant of an enum.
+LAST: re.Pattern[str] = re.compile(
+    rf"( *{VISIBILITY}const \w+: usize = Self::)(\w+)( as usize \+ 1;\n)"
+)
 IMPORTS: re.Pattern[str] = re.compile(
     rf"^(?P<head> *{VISIBILITY}use [\w:]+::\{{)(?P<names>[^{{}};/]*)\}};\n",
     re.MULTILINE,
@@ -129,7 +137,14 @@ def entries(lines: list[str]) -> list[list[str]]:
 def name(entry: list[str]) -> str:
     """What an entry adds: the function's or the variant's name, or else its first line of code
     up to its value or body."""
-    first = next(t for t in map(code, entry) if t and not t.startswith("#["))
+    line = next(
+        line for line in entry if code(line) and not code(line).startswith("#[")
+    )
+    first = code(line)
+    if first.startswith("''"):
+        # A string names the entry, so it is read with what it says.
+        said = NOT_CODE.sub(lambda m: "" if m[0].startswith("//") else m[0], line)
+        return said.split("=>")[0].strip(" |,\n")
     if named := NAMED.match(first):
         return named[1]
     return re.split(r"=>| = |\{|, \d+\)", first)[0].strip(" |,;")
@@ -258,31 +273,68 @@ def text_merge(
     return done.stdout.decode("utf-8"), done.returncode == 0
 
 
+def last_variant(base: list[str], ours: list[str], theirs: list[str]) -> str | None:
+    """The variant theirs' count names, when the three versions of the lines are one count of
+    an enum's variants and each side names another one as the last."""
+    if not len(base) == len(ours) == len(theirs) == 1:
+        return None
+    found = [LAST.fullmatch(side[0]) for side in (base, ours, theirs)]
+    old, mine, other = found
+    if not old or not mine or not other:
+        return None
+    if len({m[1] + m[3] for m in (old, mine, other)}) != 1:
+        return None
+    return other[2] if len({old[2], mine[2], other[2]}) == 3 else None
+
+
+def check_last(text: str, variant: str) -> None:
+    """Raises `Conflict` unless `variant` is the last one of its enum in the merged `text`."""
+    for body in re.findall(
+        r"^( *)(?:pub(?:\([^)]*\))? )?enum \w+ \{\n(.*?)^\1\}", text, re.M | re.S
+    ):
+        names = re.findall(rf"^{body[0]}    ([A-Z]\w*)", body[1], re.M)
+        if variant in names:
+            if names[-1] != variant:
+                raise Conflict(f"the count names `{variant}`, which is not the last")
+            return
+    raise Conflict(f"no enum has the counted variant `{variant}`")
+
+
 def resolve(text: str) -> str:
     """A text merge with its conflicts resolved, from one that shows the base version too."""
     merged: list[str] = []
     parts: list[list[str]] = []
+    counted: list[str] = []
     for line in text.splitlines(keepends=True):
         mark = line[0] if line[:MARKER] == line[0] * MARKER else ""
         if mark in ("<", "|", "=") and mark:
             parts.append([])
         elif mark == ">":
             ours, base, theirs = parts
-            if base:
+            if not base:
+                merged = both(merged, ours, theirs)
+            elif variant := last_variant(base, ours, theirs):
+                counted.append(variant)
+                merged += theirs
+            else:
                 raise Conflict("both sides changed the same lines")
-            merged = both(merged, ours, theirs)
             parts = []
         else:
             (parts[-1] if parts else merged).append(line)
+    for variant in counted:
+        check_last("".join(merged), variant)
     return "".join(merged)
 
 
-def formatted(text: str) -> str:
-    """The text as `rustfmt` formats it. Raises `Conflict` when it is no Rust or there is no
-    `rustfmt`."""
+def formatted(text: str, shown: str) -> str:
+    """The text as `rustfmt` formats the file `shown`, whose path is from the worktree's top
+    folder. Raises `Conflict` when it is no Rust or there is no `rustfmt`."""
+    config = next(
+        (p for p in Path(shown).parents if (p / "rustfmt.toml").is_file()), Path()
+    )
     try:
         done = subprocess.run(
-            ["rustfmt", "--edition", "2024", "--config-path", "."],
+            ["rustfmt", "--edition", "2024", "--config-path", str(config)],
             input=text.encode("utf-8"),
             capture_output=True,
             check=False,
@@ -294,7 +346,7 @@ def formatted(text: str) -> str:
     return done.stdout.decode("utf-8")
 
 
-def merge(base: Path, ours: Path, theirs: Path) -> str:
+def merge(base: Path, ours: Path, theirs: Path, shown: str) -> str:
     """The merged text of the file from its three versions, which it may rewrite. Raises
     `Conflict`."""
     text, clean = text_merge(base, ours, theirs)
@@ -305,8 +357,8 @@ def merge(base: Path, ours: Path, theirs: Path) -> str:
     same_numbers(*versions)
     for path, version in zip(paths, versions):
         path.write_text(version, encoding="utf-8", newline="\n")
-    shown = text_merge(base, ours, theirs, ("--diff3", f"--marker-size={MARKER}"))[0]
-    return formatted(resolve(shown))
+    marked = text_merge(base, ours, theirs, ("--diff3", f"--marker-size={MARKER}"))[0]
+    return formatted(resolve(marked), shown)
 
 
 def main(argv: list[str]) -> int:
@@ -316,7 +368,7 @@ def main(argv: list[str]) -> int:
     shown = argv[3] if len(argv) > 3 else "a Rust file"
     before = [p.read_bytes() for p in paths]
     try:
-        merged = merge(base, ours, theirs)
+        merged = merge(base, ours, theirs, shown)
         status = 0
     except (Conflict, UnicodeDecodeError) as conflict:
         print(f"{NAME}: {shown}: {conflict}", file=sys.stderr)

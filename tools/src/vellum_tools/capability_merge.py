@@ -8,9 +8,10 @@ rebase conflict on three machines had this file among the conflicting ones, more
 
 The driver starts from git's text merge and changes only two things:
 
-- When the text merge conflicts, and neither side changed or removed a variant that the base
-  version has, the enum holds ours' variants and then the ones only theirs added. Everything
-  outside the enum is still merged by git as text.
+- When the text merge conflicts, the enum holds ours' variants and then the ones only theirs
+  added. A variant of the base version that only one side edited, such as its comment, takes
+  that side's lines. One that a side removed, or that both edited differently, is a conflict.
+  Everything outside the enum is still merged by git as text.
 - A variant that theirs added with a number that another variant has takes the number after the
   highest one.
 
@@ -98,18 +99,37 @@ def text_merge(base: Path, ours: Path, theirs: Path, shown: str) -> tuple[str, b
     return done.stdout.decode("utf-8"), done.returncode == 0
 
 
+def number(variant: str) -> str:
+    """A variant's number."""
+    return VARIANT.findall(variant)[0][2]
+
+
+def numbered(variant: str, new: str) -> str:
+    """A variant's lines with the number `new`."""
+    return VARIANT.sub(rf"\1\2 = {new},", variant)
+
+
 def merge_enum(base: str, ours: str, theirs: str) -> str:
     """Ours' variants and then those only theirs added, from the enum's three bodies."""
     old, mine, other = (variants(body) for body in (base, ours, theirs))
     for name, was in old.items():
-        if other.get(name) != was:
-            raise Conflict(f"the change being applied edits or removes `{name}`")
-        if name not in mine or unnumbered(mine[name]) != unnumbered(was):
-            raise Conflict(f"`{name}` was edited or removed")
+        if name not in other:
+            raise Conflict(f"the change being applied removes `{name}`")
+        if name not in mine:
+            raise Conflict(f"`{name}` was removed")
+        if number(other[name]) != number(was):
+            raise Conflict(f"the change being applied renumbers `{name}`")
+        edit = unnumbered(other[name])
+        if edit == unnumbered(was):
+            continue
+        if unnumbered(mine[name]) not in (unnumbered(was), edit):
+            raise Conflict(f"both sides edit `{name}`")
+        mine[name] = numbered(other[name], number(mine[name]))
     for name in mine.keys() & other.keys() - old.keys():
         if unnumbered(mine[name]) != unnumbered(other[name]):
             raise Conflict(f"both sides add a different `{name}`")
-    return ours + "".join(text for name, text in other.items() if name not in mine)
+    added = [text for name, text in other.items() if name not in mine]
+    return "".join([*mine.values(), *added])
 
 
 def renumber(body: str, added: set[str]) -> str:

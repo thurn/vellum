@@ -3,7 +3,7 @@
 Each driver merges data files that concurrent changes edit at the same place, where git's
 text merge would stop on a conflict: `efficiency_merge.py` for the JSON lists that changes
 add entries to, `capability_merge.py` for the kernel's numbered list of capabilities, and
-`additions_merge.py` for what two changes add at one place of the engine's other Rust files.
+`additions_merge.py` for what two changes add at one place of the other Rust files.
 .gitattributes names the driver of each file. Git ignores the `merge=` attribute of a
 driver its config does not name and merges the file as text, so a machine where `vl` never
 ran merges as before. A cloud container's session start runs this module by itself
