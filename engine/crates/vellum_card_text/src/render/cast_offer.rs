@@ -112,8 +112,8 @@ impl Ctx {
                     crate::Effect::Exile(Objects::LibraryTop { .. })
                 )))
             });
-            let exiled_spells = match cards {
-                Objects::Matching(&Objects::Those, Filter::Types(types)) if exiled => {
+            let exiled_spells = match (cards, terms.spell) {
+                (Objects::Those, Some(&Filter::Types(types))) if exiled => {
                     Some(super::words::types(types))
                 }
                 _ => None,
