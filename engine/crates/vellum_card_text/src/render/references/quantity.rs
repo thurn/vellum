@@ -77,6 +77,7 @@ impl Ctx {
             | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::AllCounters(_)
+            | Amount::DamageTakenThisTurn(_)
             | Amount::BasePower(_)
             | Amount::OfEach(_)
             | Amount::PlayerCounters(..)

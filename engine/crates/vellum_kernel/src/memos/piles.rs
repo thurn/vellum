@@ -51,6 +51,7 @@ impl<L: Layout> State<L> {
                 | Memo::Holds(_)
                 | Memo::TributePaid
                 | Memo::Doors(_)
+                | Memo::DamageTaken(_)
                 | Memo::Damaged
                 | Memo::Resolutions(..)
                 | Memo::AbilityUsedThisTurn(_)

@@ -583,6 +583,15 @@ impl Ctx {
             Amount::CrewersThisTurn => {
                 "the number of creatures that crewed it this turn".to_owned()
             }
+            Amount::DamageTakenThisTurn(Objects::This) => {
+                "the amount of damage dealt to it this turn".to_owned()
+            }
+            Amount::DamageTakenThisTurn(objects) => {
+                format!(
+                    "the amount of damage dealt to {} this turn",
+                    self.objects(*objects)
+                )
+            }
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),
             Amount::ManaSpentOnEntrants => "the amount of mana spent to cast them".into(),

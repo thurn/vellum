@@ -526,6 +526,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::DamageTakenThisTurn(_)
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent

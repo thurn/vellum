@@ -456,6 +456,10 @@ pub enum Memo<L: Layout = Small> {
     /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
     /// beside the [`Memo::ExiledWith`] that names the permanent.
     CraftMaterial,
+    /// How much damage this permanent was dealt this turn, never 0
+    /// ([`vellum_card::Amount::DamageTakenThisTurn`]). Written only in a game with a card that
+    /// asks ([`crate::Capability::ReadsDamageTaken`]), and ended as the next turn begins.
+    DamageTaken(L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -488,6 +492,7 @@ impl<L: Layout> Memo<L> {
             Memo::CombatBand(_) => Kinds::COMBAT_BAND,
             Memo::Prepared(_) => Kinds::PREPARED,
             Memo::CastFromGraveyard(_)
+            | Memo::DamageTaken(_)
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
@@ -540,6 +545,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FaceDownUnder(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
+            | Memo::DamageTaken(_)
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
@@ -684,6 +690,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::CostAttackedPlaneswalker(_)
+            | Memo::DamageTaken(_)
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
@@ -734,6 +741,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FaceDownUnder(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
+            | Memo::DamageTaken(_)
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)

@@ -1909,5 +1909,12 @@
     "scenario": "Hit the Mother Lode makes no Treasures without a discovered card",
     "cr": "CR 701.57c (https://yawgatog.com/resources/magic-rules/#R70157c): \"If the final card exiled during the process described in rule 701.57a has mana value N or less, it is the “discovered card,” regardless of whether it was cast or put into a player’s hand.\"",
     "reason": "The library holds only lands, so no card is the discovered card and none has a mana value less than 10. XMage takes the mana value as 0 and creates ten Treasure tokens. Forge creates none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Torch the Tower",
+    "scenario": "Torch the Tower, bargained, deals a planeswalker 3 damage and exiles it",
+    "cr": "CR 700.4 (https://yawgatog.com/resources/magic-rules/#R7004): \"The term dies means 'is put into a graveyard from the battlefield.'\"",
+    "reason": "XMage's TorchTheTower builds its DamagedByWatcher without planeswalkers, so it doesn't remember that a planeswalker was dealt damage, and puts it into the graveyard. The card says \"a permanent dealt damage\", and a planeswalker put into a graveyard from the battlefield dies too."
   }
 ]

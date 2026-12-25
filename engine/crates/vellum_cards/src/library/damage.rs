@@ -15,6 +15,7 @@ pub use excess::{ADDED_AS_MANA, GAINED_AS_LIFE};
 mod measured;
 mod sole_target;
 mod split;
+mod taken;
 
 /// A creature with negative power assigns no combat damage. Later bonuses still add to
 /// the negative value (see CR 107.1b and CR 510.1a).
@@ -741,6 +742,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         by_creatures::INTERFERENCE,
         by_creatures::PREVENTED_FROM_CREATURES,
     ),
+    (taken::COLONY, taken::TOKENS_FOR_DAMAGE),
+    (taken::TORCH, taken::EXILED_IF_DAMAGED),
     (split::HOWL, split::NAMED_TWICE),
     (split::LYNX, split::FOR_EACH_PLAYER),
     (split::BOLT, split::CREATURE_AND_CONTROLLER),

@@ -217,7 +217,8 @@ impl Amount {
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::AllCounters(objects)
-            | Amount::UnlockedDoors(objects) => objects.walk(visit),
+            | Amount::UnlockedDoors(objects)
+            | Amount::DamageTakenThisTurn(objects) => objects.walk(visit),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

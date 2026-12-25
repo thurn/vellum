@@ -7556,3 +7556,12 @@ was not found and fixed in the same session. Newest first.
   instruction. What an effect remembers of a target it moved now includes the
   owner. The scenario "The owner of a creature shuffled into a shared library
   discovers" guards it.
+- "Those" after an instruction that dealt damage named every permanent the
+  instruction was aimed at, even one whose damage was all prevented, and never
+  one that a replacement effect dealt the damage to instead. "If a permanent
+  dealt damage this way would die this turn, exile it instead" would have exiled
+  an unharmed creature. For the same reason, damage of several amounts that
+  another effect moved from a player to a creature counted as dealt to the
+  player. Both now read the recipient that was dealt the damage. Guard: the
+  scenarios `EXILED_IF_DAMAGED` in
+  `engine/crates/vellum_cards/src/library/damage/taken.rs`.

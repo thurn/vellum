@@ -404,6 +404,7 @@ impl Ctx {
     }
 
     /// "{1} less to cast for each [object]", or "{X} less to cast, where X is [amount]".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(in crate::render) fn less_by(&mut self, amount: Amount, action: &str) -> String {
         match amount {
             Amount::Tally(Players::You, crate::Tally::CardsDrawn, crate::Span::ThisTurn) => {
@@ -496,6 +497,7 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::DamageTakenThisTurn(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }

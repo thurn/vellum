@@ -230,6 +230,9 @@ impl<L: Layout> Store<L> for Memos<L> {
             if let Memo::CrewedByKinds(kinds) = e.memo {
                 crate::fit::fits_number::<M::Count>("the kinds of crewer", kinds.to_i64())?;
             }
+            if let Memo::DamageTaken(amount) = e.memo {
+                crate::fit::fits_number::<M::Count>("damage taken this turn", amount.to_i64())?;
+            }
         }
         room(
             "the memos",

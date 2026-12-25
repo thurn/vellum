@@ -89,6 +89,7 @@ impl Ctx {
     /// "The top card of your library", "the top four cards of target player's library", "the
     /// top X cards of your library, where X is one plus the mana value of the sacrificed
     /// artifact".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn top_cards(&mut self, player: Players, count: Amount) -> String {
         // A sum is said after the library, as X: "the top X cards of your library, where X is
         // one plus the mana value of the sacrificed artifact".
@@ -189,6 +190,7 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::DamageTakenThisTurn(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }

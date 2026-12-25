@@ -848,6 +848,9 @@ vellum_card::bit_kinds! {
         ShieldsReadSource = 211,
         /// A card grants a replacement of damage ([`crate::listener::replaces_own_damage`]).
         GrantsDamageReplacement = 212,
+        /// A card asks how much damage its source was dealt this turn, so each permanent adds up
+        /// what it is dealt ([`crate::Memo::DamageTaken`]).
+        ReadsDamageTaken = 213,
     }
     numbers below Capabilities::BITS;
 }
