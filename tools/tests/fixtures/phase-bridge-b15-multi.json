@@ -1,0 +1,1638 @@
+{
+ "Ashcoat of the Shadow Swarm": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Rat",
+    "Warlock"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Ashcoat of the Shadow Swarm",
+  "non_ability_text": null,
+  "oracle_text": "Whenever Ashcoat attacks or blocks, other Rats you control get +X/+X until end of turn, where X is the number of Rats you control.\nAt the beginning of your end step, you may mill four cards. If you do, return up to two Rat creature cards from your graveyard to your hand. (To mill a card, put the top card of your library into your graveyard.)",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "J22",
+   "PZA"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-12-02",
+    "text": "The value of X is locked in as the first ability resolves. The bonus it grants won't change after that point, even if the number of Rats you control does."
+   },
+   {
+    "date": "2022-12-02",
+    "text": "You choose which Rat creature cards to return to your hand as the last ability resolves. You may choose Rat creature cards milled with this ability."
+   }
+  ],
+  "scryfall_oracle_id": "9cc69ea5-42a2-4306-ac6d-cff5adb20bcb",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks or blocks, other Rats you control get +X/+X until end of turn, where X is the number of Rats you control.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Quantity",
+       "value": {
+        "inner": {
+         "qty": {
+          "filter": {
+           "controller": "You",
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            {
+             "Subtype": "Rat"
+            }
+           ]
+          },
+          "type": "ObjectCount"
+         },
+         "type": "Ref"
+        },
+        "minimum": 0,
+        "type": "ClampMin"
+       }
+      },
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Rat"
+        }
+       ]
+      },
+      "toughness": {
+       "type": "Quantity",
+       "value": {
+        "inner": {
+         "qty": {
+          "filter": {
+           "controller": "You",
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            {
+             "Subtype": "Rat"
+            }
+           ]
+          },
+          "type": "ObjectCount"
+         },
+         "type": "Ref"
+        },
+        "minimum": 0,
+        "type": "ClampMin"
+       }
+      },
+      "type": "PumpAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "AttacksOrBlocks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your end step, you may mill four cards. If you do, return up to two Rat creature cards from your graveyard to your hand.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "destination": "Graveyard",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Mill"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Hand",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": "Graveyard",
+       "owner_library": false,
+       "target": {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Graveyard"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature",
+         {
+          "Subtype": "Rat"
+         }
+        ]
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "multi_target": {
+       "max": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "min": 0
+      },
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_choice_timing": "Resolution",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": true,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Blatant Thievery": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "For each opponent, gain control of target permanent that player controls.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": "TargetPlayer",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ]
+     },
+     "type": "GainControl"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "multi_target": {
+     "max": {
+      "qty": {
+       "filter": {
+        "type": "Opponent"
+       },
+       "type": "PlayerCount"
+      },
+      "type": "Ref"
+     },
+     "min": 1
+    },
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Blue",
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0210b3b4-d253-464f-b533-b79bf67d47a4",
+    "99c6600d-d55b-43d3-81f0-3a1da0637e86",
+    "bb500b63-a61f-4d62-a666-61c7bca94b18"
+   ]
+  },
+  "name": "Blatant Thievery",
+  "non_ability_text": null,
+  "oracle_text": "For each opponent, gain control of target permanent that player controls.",
+  "power": null,
+  "printings": [
+   "C15",
+   "E02",
+   "ONS",
+   "PLST"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If a permanent changes controller after being targeted but before this spell resolves, you won't gain control of that permanent."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "You gain control of only one permanent from each player."
+   }
+  ],
+  "scryfall_oracle_id": "8bb51dd2-cc62-48ea-ae8e-52351073a8c9",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "Colossal Heroics": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Any number of target creatures each get +2/+2 until end of turn. Untap those creatures.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "type": "Pump"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "multi_target": {
+     "max": null,
+     "min": 0
+    },
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Untap"
+      },
+      "target": {
+       "id": 0,
+       "type": "TrackedSet"
+      },
+      "type": "SetTapState"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "c6139443-e31c-4eea-a99e-df9498fe18a8"
+   ]
+  },
+  "name": "Colossal Heroics",
+  "non_ability_text": null,
+  "oracle_text": "Strive \u2014 This spell costs {1}{G} more to cast for each target beyond the first.\nAny number of target creatures each get +2/+2 until end of turn. Untap those creatures.",
+  "power": null,
+  "printings": [
+   "JOU"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2014-04-26",
+    "text": "Colossal Heroics can target any creatures, not just ones that are tapped."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "Heroic abilities will resolve before the spell that caused them to trigger."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "Heroic abilities will trigger only once per spell, even if that spell targets the creature with the heroic ability multiple times."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "Heroic abilities won't trigger when a copy of a spell is created on the stack or when a spell's targets are changed to include a creature with a heroic ability."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "If a spell or ability allows you to cast a strive spell without paying its mana cost, you must pay the additional costs for any targets beyond the first."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "If all of the spell's targets are illegal when the spell tries to resolve, it won't resolve and none of its effects will happen. If one or more of its targets are legal when it tries to resolve, the spell will resolve and affect only those legal targets. It will have no effect on any illegal targets."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "If such a spell is copied, and the effect that copies the spell allows a player to choose new targets for the copy, the number of targets can't be changed. The player may change any number of the targets, including all of them or none of them. If, for one of the targets, the player can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "The mana cost and mana value of strive spells don't change no matter how many targets they have. Strive abilities affect only what you pay."
+   },
+   {
+    "date": "2014-04-26",
+    "text": "You choose how many targets each spell with a strive ability has and what those targets are as you cast it. It's legal to cast such a spell with no targets, although this is rarely a good idea. You can't choose the same target more than once for a single strive spell."
+   }
+  ],
+  "scryfall_oracle_id": "5b01acaf-bcf4-4ac1-ac62-2f25a45c2589",
+  "static_abilities": [],
+  "strive_cost": {
+   "generic": 1,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "toughness": null,
+  "triggers": []
+ },
+ "Dreamshackle Geist": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1b81d90b-708a-48c9-a478-e3b0a3d7e982",
+    "e591ed36-2a6f-493d-b57d-43a18608e811"
+   ]
+  },
+  "name": "Dreamshackle Geist",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nAt the beginning of combat on your turn, choose up to one \u2014\n\u2022 Tap target creature.\n\u2022 Target creature doesn't untap during its controller's next untap step.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "DBL",
+   "PRM",
+   "PVOW",
+   "VOW"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "aa40d270-63d7-4022-ade9-67c1ab65ef70",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of combat on your turn",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "duration": null,
+      "static_abilities": [],
+      "target": null,
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "modal": {
+      "allow_repeat_modes": false,
+      "chooser": {
+       "type": "Controller"
+      },
+      "max_choices": 1,
+      "min_choices": 0,
+      "mode_count": 2,
+      "mode_descriptions": [
+       "Tap target creature.",
+       "Target creature doesn't untap during its controller's next untap step."
+      ]
+     },
+     "mode_abilities": [
+      {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "scope": {
+         "type": "Single"
+        },
+        "state": {
+         "type": "Tap"
+        },
+        "target": {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "type": "SetTapState"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": {
+        "UntilNextStepOf": {
+         "player": {
+          "type": "Controller"
+         },
+         "step": "Untap"
+        }
+       },
+       "effect": {
+        "duration": {
+         "UntilNextStepOf": {
+          "player": {
+           "type": "Controller"
+          },
+          "step": "Untap"
+         }
+        },
+        "static_abilities": [
+         {
+          "active_zones": [],
+          "affected": {
+           "type": "ParentTarget"
+          },
+          "affected_zone": null,
+          "characteristic_defining": false,
+          "condition": null,
+          "description": "doesn't untap during its controller's next untap step",
+          "effect_zone": null,
+          "mode": "CantUntap",
+          "modifications": [
+           {
+            "mode": "CantUntap",
+            "type": "AddStaticMode"
+           }
+          ]
+         }
+        ],
+        "target": {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "type": "GenericEffect"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      }
+     ],
+     "multi_target": {
+      "max": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "BeginCombat",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Inversion Behemoth": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Eldrazi"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Colorless",
+    "Colorless"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "77a5ca5d-a377-4ee4-8e72-5a6b60c67521"
+   ]
+  },
+  "name": "Inversion Behemoth",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of combat on your turn, switch the power and toughness of each of any number of target creatures until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "M3C"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2024-06-07",
+    "text": "Because damage remains marked on a creature until the cleanup step or an effect removes that damage, nonlethal damage dealt to a creature may become lethal if you switch its power and toughness during that turn."
+   },
+   {
+    "date": "2024-06-07",
+    "text": "Effects that switch a creature's power and toughness apply after all other effects, regardless of when those effects began to apply. For instance, if you switch a 2/4 creature's power and toughness and then give it +2/+0 later in the turn, it's a 4/4 creature, not a 6/2 creature."
+   }
+  ],
+  "scryfall_oracle_id": "fedcb737-723b-4a38-b86c-dad6ac7bec7b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 9
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of combat on your turn, switch the power and toughness of each of any number of target creatures until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "SwitchPT"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": null,
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "BeginCombat",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Joraga Auxiliary": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 4,
+      "shards": [
+       "Green",
+       "White"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{4}{G}{W}: Support 2.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "counter_type": "P1P1",
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "PutCounter"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "multi_target": {
+     "max": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "min": 0
+    },
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Soldier",
+    "Ally"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green",
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Green",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "65d920b4-81ab-45be-b763-b6114b879357"
+   ]
+  },
+  "name": "Joraga Auxiliary",
+  "non_ability_text": null,
+  "oracle_text": "{4}{G}{W}: Support 2. (Put a +1/+1 counter on each of up to two other target creatures.)",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "OGW"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2016-01-22",
+    "text": "If a spell with support has other abilities that target creatures, those abilities and the support ability can target the same creature."
+   },
+   {
+    "date": "2016-01-22",
+    "text": "Support can target a creature you don\u2019t control."
+   },
+   {
+    "date": "2016-01-22",
+    "text": "You can\u2019t put more than one +1/+1 counter on any one target using the support action."
+   }
+  ],
+  "scryfall_oracle_id": "b74082da-435c-4e45-9424-1188ad7ef5b3",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ },
+ "Molten Primordial": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Avatar"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Haste"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "a8f5c7e2-f4da-4cee-a7d0-80b29bb73acd"
+   ]
+  },
+  "name": "Molten Primordial",
+  "non_ability_text": null,
+  "oracle_text": "Haste\nWhen this creature enters, for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain haste until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "printings": [
+   "GTC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2013-01-24",
+    "text": "Molten Primordial\u2019s triggered ability can target a creature that\u2019s already untapped."
+   },
+   {
+    "date": "2013-01-24",
+    "text": "You can choose a number of targets up to the number of opponents you have, one target per opponent."
+   }
+  ],
+  "scryfall_oracle_id": "8d8c9f7b-92c7-4284-ad9c-304ce42edba5",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, for each opponent, gain control of up to one target creature that player controls until end of turn. Untap those creatures. They gain haste until end of turn.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "target": {
+       "controller": "TargetPlayer",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "GainControl"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": {
+       "qty": {
+        "filter": {
+         "type": "Opponent"
+        },
+        "type": "PlayerCount"
+       },
+       "type": "Ref"
+      },
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "scope": {
+        "type": "Single"
+       },
+       "state": {
+        "type": "Untap"
+       },
+       "target": {
+        "id": 0,
+        "type": "TrackedSet"
+       },
+       "type": "SetTapState"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": "UntilEndOfTurn",
+       "effect": {
+        "duration": "UntilEndOfTurn",
+        "static_abilities": [
+         {
+          "active_zones": [],
+          "affected": {
+           "type": "ParentTarget"
+          },
+          "affected_zone": null,
+          "characteristic_defining": false,
+          "condition": null,
+          "description": "gain haste",
+          "effect_zone": null,
+          "mode": "Continuous",
+          "modifications": [
+           {
+            "keyword": "Haste",
+            "type": "AddKeyword"
+           }
+          ]
+         }
+        ],
+        "target": null,
+        "type": "GenericEffect"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "sub_link": "SequentialSibling",
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "Rally Maneuver": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Target creature gets +2/+0 and gains first strike until end of turn. Up to one other target creature gets +0/+2 and gains lifelink until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "get +2/+0 and gains first strike",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "type": "AddPower",
+         "value": 2
+        },
+        {
+         "type": "AddToughness",
+         "value": 0
+        },
+        {
+         "keyword": "FirstStrike",
+         "type": "AddKeyword"
+        }
+       ]
+      }
+     ],
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "get +0/+2 and gains lifelink",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "type": "AddPower",
+          "value": 0
+         },
+         {
+          "type": "AddToughness",
+          "value": 2
+         },
+         {
+          "keyword": "Lifelink",
+          "type": "AddKeyword"
+         }
+        ]
+       }
+      ],
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "926ce53e-8e30-4018-a9e7-7266791b5d27"
+   ]
+  },
+  "name": "Rally Maneuver",
+  "non_ability_text": null,
+  "oracle_text": "Target creature gets +2/+0 and gains first strike until end of turn. Up to one other target creature gets +0/+2 and gains lifelink until end of turn.",
+  "power": null,
+  "printings": [
+   "AFR",
+   "HBG"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-07-23",
+    "text": "The first target will always get +2/+0 and first strike. If you target only one creature, you cannot choose to give it +0/+2 and lifelink."
+   },
+   {
+    "date": "2021-07-23",
+    "text": "You cannot target the same creature twice."
+   }
+  ],
+  "scryfall_oracle_id": "6bbdf771-75d5-4910-bd16-6232e254f7f6",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "Retraction Helix": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Until end of turn, target creature gains \"{T}: Return target nonland permanent to its owner's hand.\"",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "gain \"{T}: Return target nonland permanent to its owner's hand.\"",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "definition": {
+          "condition": null,
+          "cost": {
+           "type": "Tap"
+          },
+          "description": "{T}: Return target nonland permanent to its owner's hand.",
+          "duration": null,
+          "effect": {
+           "destination": null,
+           "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+             "Permanent",
+             {
+              "Non": "Land"
+             }
+            ]
+           },
+           "type": "Bounce"
+          },
+          "forward_result": false,
+          "kind": "Activated",
+          "optional": false,
+          "optional_targeting": false,
+          "sub_ability": null,
+          "target_prompt": null
+         },
+         "type": "GrantAbility"
+        }
+       ]
+      }
+     ],
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "4fe8c0b9-fdf4-4fc0-aa7c-774546cdd792",
+    "7aa3fdd0-34d8-47b3-9753-d2929838732e",
+    "a28fde43-76bd-4483-ad79-19842f2f753a"
+   ]
+  },
+  "name": "Retraction Helix",
+  "non_ability_text": null,
+  "oracle_text": "Until end of turn, target creature gains \"{T}: Return target nonland permanent to its owner's hand.\"",
+  "power": null,
+  "printings": [
+   "A25",
+   "BNG",
+   "PIO",
+   "PLST"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "2707f9f4-2b80-47ac-af0a-99fc53af94bf",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "Sink into Takenuma": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Sweep \u2014 Return any number of Swamps you control to their owner's hand. Target player discards a card for each Swamp returned this way.",
+    "duration": null,
+    "effect": {
+     "destination": null,
+     "selection": "at_resolution",
+     "target": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Swamp"
+       }
+      ]
+     },
+     "type": "Bounce"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "multi_target": {
+     "max": null,
+     "min": 0
+    },
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 2147483648,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "filter": {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Swamp"
+          }
+         ]
+        },
+        "type": "FilteredTrackedSetSize"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "Player"
+      },
+      "type": "Discard"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [
+    "Arcane"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "a6080b39-2343-44fb-8663-1163e49d1e8e"
+   ]
+  },
+  "name": "Sink into Takenuma",
+  "non_ability_text": null,
+  "oracle_text": "Sweep \u2014 Return any number of Swamps you control to their owner's hand. Target player discards a card for each Swamp returned this way.",
+  "power": null,
+  "printings": [
+   "PLST",
+   "SOK"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "b1d43244-38b3-498d-8522-9b4011998a66",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ }
+}
