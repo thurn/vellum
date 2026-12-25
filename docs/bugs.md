@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A discard cost could take the only card that made its mana: a Blood token
+  offered to discard Simian Spirit Guide, which then had to be exiled from hand
+  to pay the {1}, and the engine stopped. A spell with a discard cost was
+  offered the same way. Discard costs are now checked against mana from cards in
+  hand. Guard:
+  `a_card_that_must_make_the_mana_is_not_discarded_for_the_same_cost` in
+  `engine/crates/vellum_rules_tests/tests/all/hand_mana.rs`.
+
+- The test-only sequence reference for mana payments gave every token of a stack
+  the same source number beside a priced mana ability that counts, so
+  sacrificing one Treasure used up them all, and it reported the engine as
+  wrong. Each token is now its own source. Guard:
+  `the_sequence_reference_sacrifices_each_token_of_a_stack` in
+  `engine/crates/vellum_rules_tests/tests/all/sacrifice_mana.rs`.
+
 - **The game froze when a spell with X targets could be cast beside a card whose
   price reads targets.** With Malicious Advice ("Tap X target artifacts,
   creatures, and/or lands") in hand and Luminous Rebuke ("This spell costs {3}
@@ -6789,17 +6804,3 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/game/life.rs`). Guard:
   `every_trigger_of_a_batch_is_a_life_gain_event` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/events_apart.rs`.
-- A discard cost could take the only card that made its mana: a Blood token
-  offered to discard Simian Spirit Guide, which then had to be exiled from hand
-  to pay the {1}, and the engine stopped. A spell with a discard cost was
-  offered the same way. Discard costs are now checked against mana from cards in
-  hand. Guard:
-  `a_card_that_must_make_the_mana_is_not_discarded_for_the_same_cost` in
-  `engine/crates/vellum_rules_tests/tests/all/hand_mana.rs`.
-
-- The test-only sequence reference for mana payments gave every token of a stack
-  the same source number beside a priced mana ability that counts, so
-  sacrificing one Treasure used up them all, and it reported the engine as
-  wrong. Each token is now its own source. Guard:
-  `the_sequence_reference_sacrifices_each_token_of_a_stack` in
-  `engine/crates/vellum_rules_tests/tests/all/sacrifice_mana.rs`.
