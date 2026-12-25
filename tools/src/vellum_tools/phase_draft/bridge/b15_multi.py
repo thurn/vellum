@@ -217,7 +217,7 @@ def choose_several(previous: Choice) -> Choice:
                 return one_object(code, build)
             build.chosen_counts = None
             one = one_object(code, build)
-            most = "u8::MAX" if counts.most is None else str(counts.most)
+            most: str = "u8::MAX" if counts.most is None else str(counts.most)
 
             def several(choice: re.Match[str]) -> str:
                 return (
