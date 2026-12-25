@@ -72,15 +72,10 @@ pub enum Effect {
         body: &'static Effect,
         stop: Stop,
     },
-    /// "[Player] chooses one of [objects]", as the instruction is reached (CR 608.2d): what "a card
-    /// exiled with this" or "a nonland card from it" says before the card says what is done with
-    /// it, which the instruction after does to [`Objects::Those`]. With `optional`, "you may": the
-    /// player may choose none. With none to choose among, no one is asked and nothing is chosen
-    /// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)). The `prompt` is what the
-    /// choice is for ([`Prompt`]): a pick of one object. With `hidden`, the pick is not revealed to
-    /// the other players as it is made ([`Effect::hidden_pick`] says how), and takes up to the
-    /// prompt's `most` cards one at a time, as Tooth and Nail's "put up to two creature cards
-    /// from your hand onto the battlefield" does where Elvish Piper's takes one.
+    /// "[Player] chooses one of [objects]" (CR 608.2d), named after as [`Objects::Those`]; with
+    /// `optional`, "you may". With none to choose among, no one is asked
+    /// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)). A `hidden` pick is not
+    /// revealed ([`Effect::hidden_pick`]) and takes up to the `prompt`'s `most`, one at a time.
     Choose {
         player: Players,
         among: Objects,
@@ -151,9 +146,8 @@ pub enum Effect {
     Tap(Objects),
     /// "[Permanents] phase out" ([CR 702.26b]): "If a permanent phases out, its status changes to
     /// “phased out.” Except for rules and effects that specifically mention phased-out
-    /// permanents, a phased-out permanent is treated as though it does not exist." What is
-    /// attached to them phases out with them (CR 702.26g), and they phase in during the untap
-    /// step of the player who controlled them ([CR 502.1]).
+    /// permanents, a phased-out permanent is treated as though it does not exist." Attachments go
+    /// too (CR 702.26g), and all phase in as their controller untaps ([CR 502.1]).
     ///
     /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
     /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
