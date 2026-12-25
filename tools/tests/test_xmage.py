@@ -5051,18 +5051,7 @@ def test_a_search_names_a_card_that_is_also_a_face_down_permanent() -> None:
     export = xmage_java.Export(entry["card"], entry["name"], "search")
     exporter = xmage.Exporter(entry, fixture_faces(), export)
     at = xmage_trace.Position.of(
-        {
-            "turn": 1,
-            "step": "PrecombatMain",
-            "active": 0,
-            "decider": 0,
-            "kind": "ChooseUpTo",
-            "purpose": "search",
-            "stack": [],
-            "forced": [],
-            "flips": [],
-            "face_down": ["Island"],
-        }
+        entry["trace"][0] | {"purpose": "search", "face_down": ["Island"]}
     )
     action = {
         "action": "Answer",
