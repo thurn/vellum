@@ -295,6 +295,13 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          counter is put by an effect, so limiting the replacement to effects changes nothing",
     ),
     (
+        "Gideon, Ally of Zendikar",
+        "ability 0, step 0",
+        "3 SetSubtypeWord(SubtypeWord(Human))",
+        "a planeswalker has a creature type only while something makes it a creature, and in this \
+         pool nothing can give Gideon one before his own ability resolves and sets Human",
+    ),
+    (
         "Kaito, Bane of Nightmares",
         "ability 1, modification",
         "1 SetSubtypeWord(SubtypeWord(Ninja))",
