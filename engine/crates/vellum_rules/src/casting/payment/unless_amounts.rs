@@ -24,12 +24,12 @@ fn asks_for_x(cost: &Cost) -> bool {
     cost.mana.x > 0
         || (cost.parts().iter()).any(|part| {
             matches!(part, CostPart::GenericFor(amount)
-                if !matches!(
-                    amount,
-                    Amount::Count(_)
-                        | Amount::Times(_, Amount::Count(_))
-                        | Amount::Plus(_, Amount::Count(_))
-                ))
+            if !matches!(
+                amount,
+                Amount::Count(_)
+                    | Amount::Times(_, Amount::Count(_))
+                    | Amount::Plus(_, Amount::Count(_))
+            ))
         })
 }
 
@@ -118,6 +118,7 @@ mod tests {
     fn a_fixed_number_plus_a_count_has_no_x() {
         static COUNT: Amount = Amount::Count(&Objects::This);
         static PRICE: Amount = Amount::Plus(2, &COUNT);
-        assert!(!asks_for_x(&Cost::part(&CostPart::GenericFor(&PRICE))));
+        static PART: CostPart = CostPart::GenericFor(&PRICE);
+        assert!(!asks_for_x(&Cost::part(&PART)));
     }
 }

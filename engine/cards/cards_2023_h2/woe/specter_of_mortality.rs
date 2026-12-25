@@ -36,6 +36,7 @@ pub static CARD: CardDef = Printed::SpecterOfMortality
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

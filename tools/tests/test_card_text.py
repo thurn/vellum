@@ -564,5 +564,7 @@ def test_each_players_step_and_a_later_descend_are_phrasing(
         ),
     ],
 )
-def test_one_counter_and_an_opponents_targets_are_phrasing(oracle: str, rendered: str) -> None:
+def test_one_counter_and_an_opponents_targets_are_phrasing(
+    oracle: str, rendered: str
+) -> None:
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
