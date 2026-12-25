@@ -27,6 +27,8 @@
 //!    wait for that gate, 15 minutes and more under load, even those that only needed to push.
 //!    So only a landing that has lost one or two passes takes it before step 2, and for a
 //!    limited time (see [`turn`]).
+//!    A landing that conflicts with a protected one waits for that one before it takes the
+//!    lease (see [`protection`]).
 //!    The lease is renewed once more just before the push; if the hub says another landing
 //!    holds it now, the landing starts over. An emergency in force that does not allow the
 //!    ticket then refuses the push with exit code 6, keeping the gate's results ([`frozen`]).
@@ -77,6 +79,7 @@ mod older_base;
 pub(crate) mod passes;
 mod possibly_fixed;
 mod progress;
+mod protection;
 pub(crate) mod publish;
 mod recheck_first;
 pub mod records;
@@ -244,6 +247,7 @@ impl Landing {
             self.deliver_pending(ctx, |_, _| {}, || self.trees.dispatch_pressure());
             let landed = self.stacked_or_regular(ctx, req, args);
             let reply = landed.unwrap_or_else(|stop| *stop);
+            self.note_conflict(ctx, &reply);
             if let ControlFlow::Break(reply) = self.after_fleet(ctx, reply, &mut waits) {
                 return reply;
             }
@@ -294,6 +298,7 @@ impl Landing {
         self.refuse_if_frozen(ctx, held, &session, &ticket, false, &from_tree)?;
         let repairs = recovery::checked_repairs(ctx, &ticket)?;
         let mut turns = self.turns_of(ctx, &ticket);
+        let mut protection = self.protection(ctx, &ticket);
         let mut home = GateHome::new(self.trees.clone(), held);
         let mut last_passed: Option<Passed> = None;
         let mut last_expressed: Option<Expressed> = None;
@@ -370,6 +375,7 @@ impl Landing {
             if formatted.is_none() {
                 formatted = self.format_changes(ctx, held, &mut rebased, &mut changed)?;
             }
+            protection.cover(&held.path, &rebased.head);
             let format_onto = |reply: Reply| match &formatted {
                 Some(done) => Box::new(done.onto(reply)),
                 None => Box::new(reply),
@@ -617,7 +623,13 @@ impl Landing {
             // A lease that expired while the gate ran, or that another landing took over, is not
             // this landing's any more: pushing now could race the new holder.
             let Some(lease) = self
-                .push_lease(ctx, &holder, &ticket, &mut turns)
+                .push_lease(
+                    ctx,
+                    &holder,
+                    &ticket,
+                    (&held.path, &rebased.head),
+                    &mut turns,
+                )
                 .map_err(io)?
             else {
                 last_cause = format!("the {staging} lease was lost to another landing");

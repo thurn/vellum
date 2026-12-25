@@ -27,7 +27,7 @@ pub fn add(repo: &Path, path: &Path, branch: &str, at: &Commit) -> Result<()> {
     let mut command = cmd::git(repo, ["worktree", "add", "--quiet", "-B", branch]);
     command.arg(path).arg(at.as_str());
     cmd::checked(&mut command)?;
-    Ok(())
+    move_with_folders(path)
 }
 
 /// Adds a worktree at `path` with `at` checked out and no branch, after pruning the
@@ -37,7 +37,7 @@ pub fn add_detached(repo: &Path, path: &Path, at: &Commit) -> Result<()> {
     let mut command = cmd::git(repo, ["worktree", "add", "--quiet", "--detach"]);
     command.arg(path).arg(at.as_str());
     cmd::checked(&mut command)?;
-    Ok(())
+    move_with_folders(path)
 }
 
 /// Puts an existing tree back to a clean checkout of `branch` at `at`.
@@ -73,6 +73,23 @@ pub fn reset(tree: &Path, branch: &str, at: &Commit, keep: &[String]) -> Result<
         clean.arg("-e").arg(format!("/{}/", dir.trim_matches('/')));
     }
     cmd::checked(&mut clean)?;
+    move_with_folders(tree)
+}
+
+/// Has the `git rebase` that a worker runs in `tree` move files with a renamed folder, as Ignite's
+/// own rebases do (see [`cmd::git`]). Every worktree of a repository shares the setting, so it is
+/// written once.
+fn move_with_folders(tree: &Path) -> Result<()> {
+    let name = cmd::DIRECTORY_RENAMES;
+    let mut get = cmd::git(tree, ["config", "--local", "--get", name]);
+    if cmd::output(&mut get)?.stdout.trim_ascii() == b"true" {
+        return Ok(());
+    }
+    // Another command that writes the configuration at this moment holds its lock. The next tree
+    // that is reset sets it then.
+    if let Err(error) = cmd::run(tree, ["config", "--local", name, "true"]) {
+        eprintln!("ignite: {name} was not set: {error}");
+    }
     Ok(())
 }
 

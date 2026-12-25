@@ -608,6 +608,10 @@ impl Hub for CloudHub {
         self.post("/comparisons", request)
     }
 
+    fn landing_protection(&self, ask: &hub::ProtectionRequest) -> Result<hub::ProtectionReply> {
+        self.post("/landing-protection", ask)
+    }
+
     fn audit_work(&self, request: &AuditRequest) -> Result<AuditReply> {
         self.audit_work_retrying(request)
     }

@@ -79,13 +79,14 @@
 //! turn ended without a push goes on as before it. It has another turn after losing as many
 //! passes again, unless the turn was cut off at its limit (see above).
 
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use ignite_core::ids::{CheckName, TicketId};
+use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::protocol::leases::TURN_LIMIT_S;
@@ -96,6 +97,7 @@ use ignite_store::local::land_lost_passes;
 use super::kept_tree::Kept;
 use super::lease::{HeldLease, Want};
 use super::possibly_fixed::Doubted;
+use super::protection::Seen;
 use super::timeline::Timeline;
 use super::turn_cores::{self, Marked};
 use super::{Landing, Stop, line, stop};
@@ -601,13 +603,20 @@ impl Landing {
     /// taken it over. A lease that the hub never granted was not lost when another landing turns
     /// out to have it: the landing goes back to the queue with its pass, which still counts if
     /// the tip has not moved once it gets the lease.
+    ///
+    /// `commit` is what the landing is about to push and the repository that holds it. While it
+    /// conflicts with a protected landing, this one waits without the lease (see
+    /// `super::protection`).
     pub(super) fn push_lease(
         &self,
         ctx: &Context,
         holder: &str,
         ticket: &TicketId,
+        commit: (&Path, &Commit),
         turns: &mut Turns,
     ) -> Result<Option<HeldLease>> {
+        let mut seen = Seen::default();
+        self.wait_for_protected(ctx, ticket, commit, turns, &mut seen)?;
         let turn = turns.turn().take();
         if let Some(turn) = turn {
             if turn.lease.still_held() {
@@ -622,12 +631,20 @@ impl Landing {
             let Some(lease) = self.acquire(ctx, holder, ticket, turns.passes - 1, want)? else {
                 return Ok(None);
             };
-            if lease.still_held() {
-                return Ok(Some(lease));
-            }
-            if !lease.assumed() {
+            if !lease.still_held() {
+                if lease.assumed() {
+                    continue;
+                }
                 return Ok(None);
             }
+            // Another landing may have become the protected one while this one queued.
+            let (repo, head) = commit;
+            let other = Self::conflicts_with_protected(ctx, ticket, repo, head, &mut seen);
+            if !matches!(other, Ok(Some(_))) {
+                return Ok(Some(lease));
+            }
+            drop(lease);
+            self.wait_for_protected(ctx, ticket, commit, turns, &mut seen)?;
         }
     }
 }

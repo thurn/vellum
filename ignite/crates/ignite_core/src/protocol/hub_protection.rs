@@ -1,0 +1,69 @@
+//! `POST /landing-protection`: the landings that rebase conflicts ended, and the one landing that
+//! the hub protects from more of them.
+//!
+//! On December 24, 2026, 23 of 102 landings on two machines ended in a rebase conflict, and one
+//! ticket lost nine landings this way. So the landing of a ticket that lost [`LOST_LANDINGS`]
+//! landings to conflicts is protected: any other landing whose commit conflicts with it waits
+//! before its push until the protected one ends.
+
+use serde::{Deserialize, Serialize};
+
+use crate::ids::{Commit, TicketId};
+use crate::time::Timestamp;
+
+/// How many landings a ticket loses to rebase conflicts before its next one is protected.
+pub const LOST_LANDINGS: u32 = 2;
+
+/// How long after a ticket's last conflict its lost landings count, in seconds.
+pub const LOST_KEPT_S: f64 = 6.0 * 60.0 * 60.0;
+
+/// How long one landing is protected at most, in seconds.
+pub const PROTECTED_S: f64 = 45.0 * 60.0;
+
+/// How long the hub believes in a protected landing that has stopped renewing its request, in
+/// seconds. Its machine may be gone.
+pub const PROTECTION_TTL_S: f64 = 180.0;
+
+/// One request about the landing of `ticket`. A cloud session's ticket is its token's, whatever
+/// the request says.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProtectionRequest {
+    pub ticket: TicketId,
+    pub step: ProtectionStep,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "step", rename_all = "snake_case")]
+pub enum ProtectionStep {
+    /// A landing of the ticket ended in a rebase conflict.
+    Lost,
+    /// Asks how many landings the ticket has lost.
+    Count,
+    /// Asks to protect `commit`, or renews that. `landing` is when the landing began, which
+    /// tells it from the ticket's other landings. Refused for a ticket that lost too few
+    /// landings. Landings that ask while another is protected are protected in turn, oldest first.
+    Protect { landing: Timestamp, commit: Commit },
+    /// The landing that began at `landing` has ended.
+    End { landing: Timestamp },
+    /// Asks which protected landing the ticket's landing must not conflict with. The reply names
+    /// none to the ticket itself, or to a landing that never waits.
+    Look,
+}
+
+/// The landing that the hub protects now.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProtectedLanding {
+    pub ticket: TicketId,
+    pub commit: Commit,
+}
+
+/// The answer to a [`ProtectionRequest`].
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProtectionReply {
+    /// The landings the ticket has lost to conflicts.
+    #[serde(default)]
+    pub lost: u32,
+    /// For [`ProtectionStep::Look`], the landing to wait for if the caller conflicts with it.
+    #[serde(default)]
+    pub protected: Option<ProtectedLanding>,
+}

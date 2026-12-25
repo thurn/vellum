@@ -114,6 +114,13 @@ impl Kept {
         self.tree = None;
     }
 
+    /// Frees the tree if another landing on the machine waits for one.
+    pub(super) fn free_if_wanted(&mut self) {
+        if (self.tree.as_ref()).is_some_and(|kept| kept.trees.replay_waits()) {
+            self.tree = None;
+        }
+    }
+
     pub(super) fn is_some(&self) -> bool {
         self.tree.is_some()
     }

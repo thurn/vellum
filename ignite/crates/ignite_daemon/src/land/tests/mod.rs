@@ -11,6 +11,7 @@ mod frozen;
 mod home;
 mod more;
 mod moving;
+mod protection;
 mod publish;
 mod races;
 mod recheck;
@@ -111,6 +112,7 @@ fn world_with(
         clock: clock.clone(),
         regression_db: Mutex::new(None),
         comparison_db: Mutex::default(),
+        protection_db: Mutex::default(),
         leases: Mutex::new(HashMap::new()),
         acquired: Mutex::default(),
         position: Mutex::default(),

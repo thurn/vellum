@@ -685,6 +685,18 @@ impl LandTrees for CloudLandTrees {
     fn delete_saved(&self, _ticket: &TicketId) -> Result<()> {
         Ok(())
     }
+
+    /// The remote lets a container push no ref of Ignite's own, so no other machine could read
+    /// the commit.
+    fn publish_protected(&self, _: &Path, _: &TicketId, _: &Commit) -> Result<()> {
+        Err(Error::Invalid(
+            "a cloud session cannot publish a protected commit".to_owned(),
+        ))
+    }
+
+    fn withdraw_protected(&self, _ticket: &TicketId) -> Result<()> {
+        Ok(())
+    }
 }
 
 #[cfg(test)]

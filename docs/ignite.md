@@ -904,7 +904,11 @@ How the executable is installed and kept current:
   branch's commits onto the tip one by one with `git merge-tree --write-tree`
   against each commit's own parent and `git commit-tree`, keeping each commit's
   author, author date and message, dropping a commit whose change the tip
-  already has and leaving out merge commits, as `git rebase` does. `Git::revert`
+  already has and leaving out merge commits, as `git rebase` does. Every `git`
+  command of Ignite runs with `merge.directoryRenames=true`, and Ignite sets that
+  in the configuration of the build trees too, so a file that one side added to a
+  folder moves with the folder when the other side renamed it. With Git's
+  default each such file is a conflict. `Git::revert`
   makes one commit on the tip, written as `ignite <ignite@localhost>`, that
   undoes a list of commits, newest first. A conflict in either returns the
   conflicting files. Neither changes any working tree, index or ref, so a ticket
@@ -2054,7 +2058,7 @@ Rules for cores:
   waiting. The causes are `resource:<name>` (a shared resource of the machine,
   such as `resource:bench-vm`), `cores`, `tree-copy`, `tree-cleanup`,
   `lease-build`, `build-slot`, `disk-space`, `shared-build`, `build-outputs`,
-  `landing-tree`, `landing-turn`, `verification`, `build-pack`,
+  `landing-tree`, `landing-turn`, `protected-landing`, `verification`, `build-pack`,
   `outputs-in-use`, `lock` and `other` (`steps::waited::cause`). A record of
   `other` keeps the texts of its longest waits in `waiting_for`. `build-pack` is
   a cloud build's wait for its own verb's commands to leave the tree, so that it
@@ -2069,6 +2073,8 @@ Rules for cores:
   from wait totals so that time spent compiling does not appear under `other`.
   `landing-tree` includes a wait for the `staging` lease while another landing
   pushes, and `landing-turn` is a wait for it during another landing's turn.
+  `protected-landing` is a wait for a landing that is
+  [protected from conflicts](#a-landing-protected-from-conflicts).
   `verification` is a cloud landing's wait for the fleet to run a check that
   fails on `staging` too. `shared-build` is time spent waiting for the result of
   the same build. `build-outputs` is time spent waiting for another build to
@@ -3944,6 +3950,46 @@ The hub keeps each landing's hold of the lease in the `lease_holds` table: the
 ticket, when the hold began and ended, how many passes the landing had lost, and
 whether it was a turn. A cloud session's pass comment also says when the pass
 was a turn.
+
+### A landing protected from conflicts
+
+A turn helps a landing that loses passes to a moved tip. It does not help one
+that a rebase conflict ends during its first gate, or one whose gate is long. On
+December 24, 2026 a change that moved about 230 files lost six landings to
+conflicts between 10:46 AM and 2:47 PM Pacific, and landed only after every
+other landing had been paused for about an hour. From 12:20 PM to 8:35 PM
+Pacific that day, 23 of 102 landings on two machines ended in such a conflict.
+
+So the hub protects a landing whose ticket has lost two others this way
+(`POST /landing-protection`, and `POST /cloud/v1/landing-protection` for a cloud
+session):
+
+- The hub counts each `ignite land` of a ticket that ends in a rebase conflict,
+  wherever the conflict is found. It forgets the count when the ticket lands or
+  closes, and six hours after the last conflict.
+- The ticket's next landing pushes its rebased commit to
+  `refs/ignite/protected/<ticket>` and names it to the hub, again after each
+  rebase that changes it. The ref is deleted when the landing ends. A cloud
+  container cannot push such a ref, so its landings are never protected, but
+  they do wait for a protected one.
+- One landing is protected at a time, the one that asked first. Its protection
+  ends when it ends, after 45 minutes, or 3 minutes after its machine was last
+  heard from. The next one's 45 minutes begin then.
+- Any other landing asks for the protected commit just before it takes the
+  `staging` lease for its push, and replays that commit onto its own. If they
+  conflict, it gives back the lease of any turn it has and waits for the
+  protected landing to end. It keeps its gate's results, and `ignite status`
+  names the ticket it waits for. If they do not conflict, it pushes at once. It
+  asks once more when it has the lease, because another landing may have become
+  the protected one while it queued.
+- Repairs of release trains and of regressions, incident and justiciar tickets,
+  and every landing that an emergency allows never wait.
+- When the hub or the remote does not answer, a landing goes on as if none was
+  protected. One that already waits goes on after 3 minutes without an answer.
+
+A protected landing gets no other advantage: it takes the lease and its turns by
+the same rules as any other. The time that landings wait for it is recorded as
+the wait cause `protected-landing`.
 
 ### Changes to Ignite's own source
 

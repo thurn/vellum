@@ -228,7 +228,17 @@ pub(super) fn conflict(ctx: &Context, tip: &Commit, files: &[String]) -> Stop {
             ignite_core::refname::tracking_name(&repository.remote, &repository.staging)
         ),
     ));
-    stop(Exit::Conflict, &lines)
+    let mut reply = stop(Exit::Conflict, &lines);
+    reply.json = Some(json!({ "text": reply.text, REBASE_CONFLICT: files }));
+    reply
+}
+
+/// The key of the conflicting files in the JSON of a landing's reply to a rebase conflict.
+const REBASE_CONFLICT: &str = "rebase_conflict";
+
+/// Whether `reply` is that of [`conflict`].
+pub(super) fn is_conflict(reply: &Reply) -> bool {
+    (reply.json.as_ref()).is_some_and(|json| json.get(REBASE_CONFLICT).is_some())
 }
 
 /// The session title for a landed ticket: `✅ [<ticket>] <ticket title>`, the title that

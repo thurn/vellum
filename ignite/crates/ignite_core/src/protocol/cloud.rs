@@ -174,6 +174,8 @@ cloud_routes! {
     BaselineFailure => ("POST", "/baseline-failure", Some(TokenScope::Work)),
     // A `ComparisonRequest`, answered with a `ComparisonReply`.
     Comparisons => ("POST", "/comparisons", Some(TokenScope::Work)),
+    // A `ProtectionRequest`, answered with a `ProtectionReply`.
+    LandingProtection => ("POST", "/landing-protection", Some(TokenScope::Work)),
 }
 
 /// The route in [`CLOUD_ROUTES`] that `method` and the full request path `path` name.

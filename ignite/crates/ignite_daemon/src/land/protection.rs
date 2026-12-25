@@ -1,0 +1,316 @@
+//! Protection of a landing whose ticket keeps losing landings to rebase conflicts.
+//!
+//! On December 24, 2026 a change that moved about 230 files lost six landings between 10:46 AM
+//! and 2:47 PM Pacific, because other tickets landed edits that conflicted with it while its gate
+//! ran. A landing's turn (see `super::turn`) did not help: a landing that ends in its first gate
+//! has no lost pass to remember, and a long gate gets no turn. It landed only after every other
+//! landing had been paused for an hour.
+//!
+//! So the hub counts the landings of a ticket that a conflict ended
+//! ([`Landing::note_conflict`]). The next landing of a ticket that lost
+//! [`LOST_LANDINGS`] of them names its commit to the hub ([`Protection`]), after pushing it to a
+//! ref of its own so that other machines can read it. The hub protects one landing at a time, for
+//! 45 minutes at most.
+//!
+//! Every other landing asks for the protected commit just before it takes the lease for its push,
+//! and again once it has the lease, and replays that commit onto its own. On a conflict it waits,
+//! without the lease, until the protected landing ends
+//! ([`Landing::wait_for_protected`]). Its own gate's results stay as they are. The hub names
+//! no commit to a landing that never waits, such as a repair of a release train.
+//!
+//! Protection is a help and never a requirement. When the hub or the remote does not answer, a
+//! landing goes on as if nothing was protected.
+
+use std::path::Path;
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::thread::JoinHandle;
+use std::time::Duration;
+
+use ignite_core::ids::{Commit, TicketId};
+use ignite_core::protocol::client::Reply;
+use ignite_core::protocol::hub::{
+    LOST_LANDINGS, PROTECTION_TTL_S, ProtectedLanding, ProtectionRequest, ProtectionStep,
+};
+use ignite_core::time::Timestamp;
+use ignite_core::traits::{Error, Hub, Rebase, Result};
+
+use super::env::LandTrees;
+use super::turn::Turns;
+use super::{Landing, replies, short};
+use crate::server::Context;
+use crate::steps;
+
+/// How often a protected landing renews its request. The hub forgets it after
+/// [`PROTECTION_TTL_S`].
+const RENEW_EVERY: Duration = Duration::from_secs(60);
+
+/// How long a waiting landing pauses before it asks again, in seconds.
+const POLL_S: f64 = 10.0;
+
+/// What a landing asks the hub while it is protected.
+struct Asks {
+    hub: Arc<dyn Hub>,
+    ticket: TicketId,
+    /// When the landing began, which names it at the hub.
+    landing: Timestamp,
+    /// The commit named to the hub. Locked while a request is sent, so that a renewal never puts
+    /// an older commit back.
+    commit: Mutex<Option<Commit>>,
+}
+
+impl Asks {
+    fn send(&self, step: ProtectionStep) {
+        let request = ProtectionRequest {
+            ticket: self.ticket.clone(),
+            step,
+        };
+        if let Err(error) = self.hub.landing_protection(&request) {
+            eprintln!(
+                "ignite: the protection of {} was not updated: {error}",
+                self.ticket
+            );
+        }
+    }
+
+    fn protect(&self, commit: &Commit) {
+        self.send(ProtectionStep::Protect {
+            landing: self.landing,
+            commit: commit.clone(),
+        });
+    }
+
+    fn renew(&self) {
+        let named = self.commit.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(commit) = named.as_ref() {
+            self.protect(commit);
+        }
+    }
+}
+
+/// The thread that renews a protection, which ends when this is dropped.
+struct Renewer {
+    stop: Arc<(Mutex<bool>, Condvar)>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Renewer {
+    fn start(asks: Arc<Asks>) -> Renewer {
+        let stop = Arc::new((Mutex::new(false), Condvar::new()));
+        let stopped = stop.clone();
+        let thread = std::thread::spawn(move || {
+            let (stopped, wake) = &*stopped;
+            let mut guard = stopped.lock().unwrap_or_else(PoisonError::into_inner);
+            loop {
+                let (next, _) = wake
+                    .wait_timeout_while(guard, RENEW_EVERY, |stopped| !*stopped)
+                    .unwrap_or_else(PoisonError::into_inner);
+                guard = next;
+                if *guard {
+                    return;
+                }
+                asks.renew();
+            }
+        });
+        Renewer {
+            stop,
+            thread: Some(thread),
+        }
+    }
+}
+
+impl Drop for Renewer {
+    fn drop(&mut self) {
+        let (stopped, wake) = &*self.stop;
+        *stopped.lock().unwrap_or_else(PoisonError::into_inner) = true;
+        wake.notify_all();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
+/// The protection of one landing, which ends when this is dropped. It does nothing for a ticket
+/// that has lost fewer than [`LOST_LANDINGS`] landings to conflicts.
+pub(super) struct Protection {
+    asks: Option<Arc<Asks>>,
+    trees: Arc<dyn LandTrees>,
+    renewer: Option<Renewer>,
+}
+
+impl Protection {
+    /// Names `head`, the landing's commit in the repository at `repo`, as the one that other
+    /// landings must not conflict with. Call it whenever a rebase has changed the commit.
+    pub(super) fn cover(&mut self, repo: &Path, head: &Commit) {
+        let Some(asks) = &self.asks else { return };
+        let mut named = asks.commit.lock().unwrap_or_else(PoisonError::into_inner);
+        if named.as_ref() == Some(head) {
+            return;
+        }
+        if let Err(error) = self.trees.publish_protected(repo, &asks.ticket, head) {
+            eprintln!(
+                "ignite: {} of {} is not protected from conflicts: {error}",
+                short(head),
+                asks.ticket
+            );
+            return;
+        }
+        asks.protect(head);
+        *named = Some(head.clone());
+        drop(named);
+        if self.renewer.is_none() {
+            self.renewer = Some(Renewer::start(asks.clone()));
+        }
+    }
+}
+
+impl Drop for Protection {
+    fn drop(&mut self) {
+        // Without a renewer no commit was named.
+        let Some(renewer) = self.renewer.take() else {
+            return;
+        };
+        drop(renewer);
+        let Some(asks) = &self.asks else { return };
+        asks.send(ProtectionStep::End {
+            landing: asks.landing,
+        });
+        if let Err(error) = self.trees.withdraw_protected(&asks.ticket) {
+            eprintln!(
+                "ignite: the protected commit of {} was not deleted from the remote: {error}",
+                asks.ticket
+            );
+        }
+    }
+}
+
+/// The protected landing last seen, and whether it conflicts with the commit about to be pushed.
+#[derive(Default)]
+pub(super) struct Seen(Option<(ProtectedLanding, bool)>);
+
+impl Landing {
+    /// The protection of the landing of `ticket` that begins now.
+    pub(super) fn protection(&self, ctx: &Context, ticket: &TicketId) -> Protection {
+        let request = ProtectionRequest {
+            ticket: ticket.clone(),
+            step: ProtectionStep::Count,
+        };
+        // A hub that does not answer, or is older than the route, protects nothing.
+        let lost = ctx.hub.landing_protection(&request);
+        let asks = lost
+            .is_ok_and(|reply| reply.lost >= LOST_LANDINGS)
+            .then(|| {
+                Arc::new(Asks {
+                    hub: ctx.hub.clone(),
+                    ticket: ticket.clone(),
+                    landing: ctx.clock.now(),
+                    commit: Mutex::default(),
+                })
+            });
+        Protection {
+            asks,
+            trees: self.trees.clone(),
+            renewer: None,
+        }
+    }
+
+    /// Tells the hub when `reply` ends a landing because of a rebase conflict.
+    pub(super) fn note_conflict(&self, ctx: &Context, reply: &Reply) {
+        if !replies::is_conflict(reply) {
+            return;
+        }
+        let ticket =
+            steps::ticket().or_else(|| self.held_tree(ctx, false).ok().map(|held| held.ticket));
+        let Some(ticket) = ticket else { return };
+        let request = ProtectionRequest {
+            ticket,
+            step: ProtectionStep::Lost,
+        };
+        if let Err(error) = ctx.hub.landing_protection(&request) {
+            eprintln!(
+                "ignite: the conflict of {} was not counted: {error}",
+                request.ticket
+            );
+        }
+    }
+
+    /// The protected landing that a push of `head`, of `ticket`, would end with a conflict. Its
+    /// commit is replayed onto `head`, as that landing itself would do after the push. `seen`
+    /// keeps the answer for a protected commit that was asked about before.
+    pub(super) fn conflicts_with_protected(
+        ctx: &Context,
+        ticket: &TicketId,
+        repo: &Path,
+        head: &Commit,
+        seen: &mut Seen,
+    ) -> Result<Option<TicketId>> {
+        let request = ProtectionRequest {
+            ticket: ticket.clone(),
+            step: ProtectionStep::Look,
+        };
+        let Some(other) = ctx.hub.landing_protection(&request)?.protected else {
+            return Ok(None);
+        };
+        let known = seen.0.as_ref().filter(|(landing, _)| *landing == other);
+        let conflicts = if let Some((_, conflicts)) = known {
+            *conflicts
+        } else {
+            let replay = ctx
+                .git
+                .fetch_commit(&other.commit)
+                .and_then(|()| ctx.git.replay(repo, &other.commit, head));
+            // A commit that cannot be read holds nobody up: its landing may just have ended.
+            if let Err(error) = &replay {
+                eprintln!(
+                    "ignite: {ticket} was not compared with the protected {}: {error}",
+                    other.ticket
+                );
+            }
+            matches!(replay, Ok(Rebase::Conflict { .. }))
+        };
+        let blocker = conflicts.then(|| other.ticket.clone());
+        seen.0 = Some((other, conflicts));
+        Ok(blocker)
+    }
+
+    /// Waits until no protected landing conflicts with `head`, the commit in the repository at
+    /// `repo` that the landing of `ticket` is about to push. The landing gives back the lease of
+    /// its turn first, and its landing tree as soon as another landing wants one: the protected
+    /// landing may be that one.
+    pub(super) fn wait_for_protected(
+        &self,
+        ctx: &Context,
+        ticket: &TicketId,
+        (repo, head): (&Path, &Commit),
+        turns: &mut Turns,
+        seen: &mut Seen,
+    ) -> Result<()> {
+        let look =
+            |seen: &mut Seen| Self::conflicts_with_protected(ctx, ticket, repo, head, seen);
+        let Ok(Some(mut other)) = look(seen) else {
+            return Ok(());
+        };
+        turns.end();
+        let mut answered = ctx.clock.now();
+        loop {
+            if steps::stop_requested() {
+                return Err(Error::Conflict("the landing was stopped".to_owned()));
+            }
+            turns.kept.free_if_wanted();
+            let waiting = steps::waiting(format!(
+                "the protected landing of {other}, which this change conflicts with, to end"
+            ));
+            (self.pause)(POLL_S);
+            drop(waiting);
+            match look(seen) {
+                Ok(Some(ticket)) => {
+                    answered = ctx.clock.now();
+                    other = ticket;
+                }
+                Ok(None) => return Ok(()),
+                // A hub that is restarting says nothing about the protected landing.
+                Err(_) if ctx.clock.now().seconds_since(answered) < PROTECTION_TTL_S => {}
+                Err(_) => return Ok(()),
+            }
+        }
+    }
+}

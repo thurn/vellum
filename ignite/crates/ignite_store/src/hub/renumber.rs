@@ -81,6 +81,8 @@ pub const ID_COLUMNS: &[(&str, &str)] = &[
     ("lease_holds", "ticket"),
     ("staging_comparisons", "ticket"),
     ("staging_refusals", "ticket"),
+    ("landing_conflicts", "ticket"),
+    ("protected_landings", "ticket"),
     ("transcript_lines", "ticket"),
 ];
 

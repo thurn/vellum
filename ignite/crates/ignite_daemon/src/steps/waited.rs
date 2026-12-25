@@ -127,6 +127,8 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
     // First, because the text also names checks, whose names could hold any of the words below.
     Cow::Borrowed(if what.starts_with("the fleet's answer about ") {
         "verification"
+    } else if what.starts_with("the protected landing of ") {
+        "protected-landing"
     } else if cores || has(" cores") {
         "cores"
     } else if has("before unpacking a cloud build pack") {
@@ -576,6 +578,10 @@ mod tests {
             (
                 "the staging lease: it is the turn of t.9, which has lost 2 passes",
                 "landing-turn",
+            ),
+            (
+                "the protected landing of t.lock, which this change conflicts with, to end",
+                "protected-landing",
             ),
             ("land-1 to release the idle job lock", "lock"),
             (

@@ -378,6 +378,15 @@ pub trait Hub: Send + Sync {
     ) -> Result<crate::protocol::hub::ComparisonReply> {
         Err(not_supported("share comparisons with staging"))
     }
+    /// Counts landings that ended in a rebase conflict, and protects the next landing of a ticket
+    /// that lost several (`POST /landing-protection`). A hub older than the route is an error,
+    /// and landings then protect nothing.
+    fn landing_protection(
+        &self,
+        _request: &crate::protocol::hub::ProtectionRequest,
+    ) -> Result<crate::protocol::hub::ProtectionReply> {
+        Err(not_supported("protect a landing"))
+    }
     /// The next pending culprit search this machine should run: one it reported itself, or one
     /// a slower machine handed off for which this is the fastest free machine.
     fn next_landing_attribution(&self) -> Result<Option<LandingAttribution>> {

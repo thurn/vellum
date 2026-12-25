@@ -511,6 +511,10 @@ pub use landing_attribution::{
 mod comparisons;
 pub use comparisons::*;
 
+#[path = "hub_protection.rs"]
+mod protection;
+pub use protection::*;
+
 #[path = "hub_retired.rs"]
 pub mod retired;
 

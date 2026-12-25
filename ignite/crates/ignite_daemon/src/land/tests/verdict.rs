@@ -36,7 +36,7 @@ mod switched_off;
 mod turn;
 const TREE: &str = "/ignite-test-trees/tree-01";
 
-fn in_verdict_mode(mut world: World) -> World {
+pub(super) fn in_verdict_mode(mut world: World) -> World {
     world.ctx.config.land.mode = LandMode::Verdict;
     world
 }

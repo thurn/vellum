@@ -275,10 +275,12 @@ impl Landing {
         let mut oldest_base = None;
         let mut excused = Excused::new();
         let doubted = Doubted::default();
+        let mut protection = self.protection(ctx, &ticket);
         let left_to_replay;
         let mut gate_cause = String::new();
         let judged = loop {
             timeline.next_pass(ctx, &gate_cause);
+            protection.cover(&held.path, &at.head);
             let key = VerdictKey {
                 tree: ctx.git.tree_id(&held.path).map_err(io)?,
                 base: at.onto.clone(),
@@ -623,7 +625,13 @@ impl Landing {
                 }
             }
             let Some(lease) = self
-                .push_lease(ctx, &holder, &ticket, &mut turns)
+                .push_lease(
+                    ctx,
+                    &holder,
+                    &ticket,
+                    (&held.path, &replayed),
+                    &mut turns,
+                )
                 .map_err(io)?
             else {
                 last_cause = format!("the {staging} lease was lost to another landing");

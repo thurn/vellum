@@ -35,6 +35,7 @@ pub mod incidents;
 mod landed;
 #[cfg(test)]
 mod landing_recovery_tests;
+pub mod landing_protection;
 pub mod leases;
 pub mod listings;
 pub mod machine_asks;
@@ -763,6 +764,11 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 133,
         sql: include_str!("staging_refusals.sql"),
         code: None,
+    },
+    Migration {
+        version: 134,
+        sql: include_str!("landing_protection.sql"),
+        code: Some(landing_protection::create_trigger),
     },
 ];
 

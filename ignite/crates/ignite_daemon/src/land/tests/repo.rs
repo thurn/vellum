@@ -65,6 +65,8 @@ pub struct Repo {
     /// When each commit was made, by `clock`; a commit made with no clock was made at the epoch.
     pub committed: HashMap<Commit, Timestamp>,
     pub clock: Option<Arc<FakeClock>>,
+    /// Whether a replay conflicts when both sides gave a file different contents, as in git.
+    pub overlaps_conflict: bool,
 }
 
 impl Repo {
@@ -149,7 +151,22 @@ impl Repo {
             };
         }
         let base = self.merge_base(head, tip);
-        let landed_since = self.position(tip).unwrap_or(0) - self.position(&base).unwrap_or(0);
+        if self.overlaps_conflict {
+            let at = |commit: &Commit, path: &String| self.files[commit].get(path).cloned();
+            let files: Vec<String> = (self.files[head].keys())
+                .filter(|path| {
+                    let [old, mine, theirs] = [&base, head, tip].map(|commit| at(commit, path));
+                    mine != old && theirs != old && mine != theirs
+                })
+                .cloned()
+                .collect();
+            if !files.is_empty() {
+                return Rebase::Conflict { files };
+            }
+        }
+        let from = self.position(&base).unwrap_or(0);
+        // A tip that is another ticket's commit is not in the integration branch's history.
+        let landed_since = self.position(tip).unwrap_or(from) - from;
         let replayed = if self.position(head).is_some() {
             // Everything `head` holds is on the integration branch: nothing is left to land.
             tip.clone()

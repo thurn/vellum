@@ -216,6 +216,11 @@ pub trait LandTrees: Send + Sync {
     fn release_ticket(&self, tree: &TreeId, park_at: &Commit, caller: Option<u32>) -> Result<()>;
     /// Deletes the remote branch that held the ticket's work saved at a release.
     fn delete_saved(&self, ticket: &TicketId) -> Result<()>;
+    /// Pushes `commit`, of the repository at `path`, to the ref of `ticket`'s protected landing,
+    /// where every machine can fetch it (see [`super::protection`]).
+    fn publish_protected(&self, path: &Path, ticket: &TicketId, commit: &Commit) -> Result<()>;
+    /// Deletes that ref.
+    fn withdraw_protected(&self, ticket: &TicketId) -> Result<()>;
 }
 
 /// What one check did in [`LandGate::run_checks`].
@@ -598,4 +603,18 @@ impl LandTrees for MachineTrees {
         let config = self.trees.config();
         push::delete(&config.repo, &config.remote, &config.save_branch(ticket))
     }
+
+    fn publish_protected(&self, path: &Path, ticket: &TicketId, commit: &Commit) -> Result<()> {
+        push::overwrite(path, &self.trees.config().remote, commit, &protected(ticket))
+    }
+
+    fn withdraw_protected(&self, ticket: &TicketId) -> Result<()> {
+        let config = self.trees.config();
+        push::delete(&config.repo, &config.remote, &protected(ticket))
+    }
+}
+
+/// The remote ref of the commit of `ticket`'s protected landing.
+fn protected(ticket: &TicketId) -> String {
+    format!("refs/ignite/protected/{ticket}")
 }

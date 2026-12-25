@@ -522,6 +522,7 @@ pub(crate) fn landed(
         now,
     )
     .map_err(|e| store_failure(&e))?;
+    ignite_store::hub::landing_protection::forget(&tx, id).map_err(|e| store_failure(&e))?;
     let fix = LandingFix {
         gate: LandingFix::gate_outcomes(&tx, landed, test_paths).map_err(|e| store_failure(&e))?,
         outcome: FixOutcome::classify(

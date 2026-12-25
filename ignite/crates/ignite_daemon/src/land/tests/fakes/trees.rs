@@ -44,6 +44,8 @@ pub struct TestTrees {
     pub seeds: Mutex<Vec<(TreeId, Commit, Commit)>>,
     /// The products each lease asked for, in order: empty for a lease that named none.
     pub products: Mutex<Vec<Vec<String>>>,
+    /// The commits published for a protected landing, in order, and `None` for each deletion.
+    pub protected: Mutex<Vec<Option<Commit>>>,
 }
 
 impl LandTrees for TestTrees {
@@ -280,6 +282,14 @@ impl LandTrees for TestTrees {
     }
     fn delete_saved(&self, ticket: &TicketId) -> Result<()> {
         self.deleted.lock().unwrap().push(ticket.clone());
+        Ok(())
+    }
+    fn publish_protected(&self, _: &Path, _: &TicketId, commit: &Commit) -> Result<()> {
+        self.protected.lock().unwrap().push(Some(commit.clone()));
+        Ok(())
+    }
+    fn withdraw_protected(&self, _ticket: &TicketId) -> Result<()> {
+        self.protected.lock().unwrap().push(None);
         Ok(())
     }
 }

@@ -10,7 +10,7 @@ use ignite_core::ids::{Commit, Seq, TicketId};
 use ignite_core::protocol::hub::{
     BaselineFailure, BaselineResolution, CachedResult, Claim, ComparisonReply, ComparisonRequest,
     FlakyReport, Landed, LandedCommit, LandedReply, LandingAttribution, LandingRegression,
-    MachineFree, MetricsImport, NewResult, OpenRegression, OpenRegressions, Record,
+    MachineFree, MetricsImport, NewResult, OpenRegression, OpenRegressions, ProtectionReply, ProtectionRequest, Record,
     RegressionAttribution, RegressionFiled, RegressionReport, Reservation, ResultKey, TicketBrief,
     TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, Verdict, VerdictKey,
 };
@@ -20,6 +20,7 @@ use ignite_core::protocol::tickets::{
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
 use ignite_core::traits::{Clock, Error, Hub, Result};
+use ignite_store::hub::landing_protection;
 use ignite_store::hub::staging_comparisons::{self, Place};
 
 pub type Unanswered = Box<dyn FnMut(&LeaseOp) -> bool + Send>;
@@ -38,6 +39,8 @@ pub struct LeaseHub {
     /// Where the hub keeps open regressions and comparisons for `comparisons`, which an older hub
     /// does not answer.
     pub comparison_db: Mutex<Option<rusqlite::Connection>>,
+    /// Where the hub keeps lost and protected landings, which an older hub does not.
+    pub protection_db: Mutex<Option<rusqlite::Connection>>,
     pub leases: Mutex<HashMap<String, (String, Timestamp)>>,
     /// What each acquired lease's holder said about itself, in order.
     pub acquired: Mutex<Vec<serde_json::Value>>,
@@ -440,6 +443,13 @@ impl Hub for LeaseHub {
             .as_mut()
             .ok_or_else(|| Error::NotFound("no comparisons in this test".to_owned()))?;
         Ok(staging_comparisons::answer(conn, Place::Fleet, request, self.clock.now()).unwrap())
+    }
+    fn landing_protection(&self, request: &ProtectionRequest) -> Result<ProtectionReply> {
+        let mut db = self.protection_db.lock().unwrap();
+        let conn = db
+            .as_mut()
+            .ok_or_else(|| Error::NotFound("no protection in this test".to_owned()))?;
+        Ok(landing_protection::answer(conn, request, self.clock.now()).unwrap())
     }
     fn next_landing_attribution(&self) -> Result<Option<LandingAttribution>> {
         self.regression_route("GET", "/regressions/landing", &())

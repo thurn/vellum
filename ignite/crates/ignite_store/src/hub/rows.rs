@@ -663,6 +663,17 @@ crate::tables! {
         check_name: String, ticket: String, at: String,
     }
 
+    /// How many landings a ticket has lost to rebase conflicts (see `landing_protection`).
+    LandingConflict = "landing_conflicts" {
+        ticket: String, lost: i64, last_at: String,
+    }
+
+    /// A landing that is protected from such conflicts, or waits to be.
+    ProtectedLandingRow = "protected_landings" {
+        ticket: String, landing: String, commit_sha: String, asked_at: String, seen_at: String,
+        began_at: Option<String>,
+    }
+
     /// A check a landing found failing at a tip, which tip verification had missed.
     TipMiss = "tip_misses" {
         check_name: String,

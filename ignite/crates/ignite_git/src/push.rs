@@ -106,6 +106,13 @@ fn push_with(
     }
 }
 
+/// Pushes `commit` from `tree` to `branch` on `remote` whatever that branch holds. For a ref that
+/// one landing alone writes.
+pub fn overwrite(tree: &Path, remote: &str, commit: &Commit, branch: &str) -> Result<()> {
+    let refspec = format!("+{commit}:{}", refname::remote_ref(branch));
+    cmd::run(tree, ["push", "--quiet", remote, &refspec]).map(|_| ())
+}
+
 /// Deletes `branch` on `remote`. A branch the remote does not have is not an error. A remote
 /// that cannot be reached is [`Error::Unreachable`].
 pub fn delete(tree: &Path, remote: &str, branch: &str) -> Result<()> {

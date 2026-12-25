@@ -13,8 +13,10 @@ waiting on it accounts for every hour of the incident from that record.
    allowances and end (a freeze still ends once master catches up).
    Otherwise, when master stalls while staging advances, run
    ignite emergency declare <ticket> --landings-only
-   Only new landings refuse (exit 6). For broken builds, hub or daemon faults
-   or resource exhaustion, omit it to also pause hand-offs, heavy verbs and
+   New landings refuse (exit 6) and each refused worker gives its ticket back,
+   so for one landing that keeps losing to conflicts, first land it again: the
+   hub protects it after two losses. For broken builds, hub or daemon faults or
+   resource exhaustion, omit it to also pause hand-offs, heavy verbs and
    tip and train verification (master cannot move). Renew in the same scope;
    ignite emergency allow <repair> land lets a repair land. Ignite down: notes.
 
@@ -29,9 +31,8 @@ waiting on it accounts for every hour of the incident from that record.
    machine:<host>). ignite tell --all or one with IDs, facts and action.
 
 3. Stop the harm first. You may take over work, claims or dependencies.
-   When leased trees hold every build slot, free one with
-   ignite trees evict <tree>; it refuses while a command runs there unless
-   --force, and tells the lease holder. Never delete build output by hand.
+   When leased trees hold every build slot, ignite trees evict <tree> frees
+   one (--force if a command runs there). Never delete build output by hand.
    Back up refs, tickets and state before destructive steps. Prefer a revert
    or fast-forward. Use a lease for force pushes. Keep the operator informed.
    Target moving master within 30 minutes of declaring the incident. If it
@@ -41,9 +42,8 @@ waiting on it accounts for every hour of the incident from that record.
 4. If Ignite blocks its own repair, prove the fix with the smallest check,
    then push it to the release and integration refs or run ignite install
    (main only if integration is broken). Record commits and skipped checks.
-
 5. Verify with ignite status and ignite doctor; if master stalled, confirm it
    advanced before restoring fleet settings. Run ignite pool resume --all if
    you paused, and ignite emergency end unless a freeze ends by itself.
-   Withdraw orders, record the postmortem's evidence (logs, tickets, times),
+   Withdraw orders, record evidence (logs, tickets, times), and
    close the incident ticket once master advances; if stopping, note why.

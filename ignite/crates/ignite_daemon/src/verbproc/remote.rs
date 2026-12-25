@@ -536,6 +536,14 @@ impl<T: LandTrees> LandTrees for RemoteLandTrees<T> {
     fn delete_saved(&self, ticket: &TicketId) -> Result<()> {
         self.local.delete_saved(ticket)
     }
+
+    fn publish_protected(&self, path: &Path, ticket: &TicketId, commit: &Commit) -> Result<()> {
+        self.local.publish_protected(path, ticket, commit)
+    }
+
+    fn withdraw_protected(&self, ticket: &TicketId) -> Result<()> {
+        self.local.withdraw_protected(ticket)
+    }
 }
 
 /// [`CoreLender`] over the daemon's `host-borrow-cores` and `host-return-cores`. A daemon that

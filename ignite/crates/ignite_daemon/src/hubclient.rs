@@ -534,6 +534,10 @@ impl Hub for HubClient {
         self.post("/comparisons", request)
     }
 
+    fn landing_protection(&self, ask: &hub::ProtectionRequest) -> Result<hub::ProtectionReply> {
+        self.post("/landing-protection", ask)
+    }
+
     fn reverted(&self, reverted: &Reverted) -> Result<RevertFiled> {
         self.post("/reverted", reverted)
     }

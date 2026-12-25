@@ -250,6 +250,9 @@ pub fn handle(
         CloudRouteKind::Comparisons => {
             super::comparisons::cloud(conn, &grant.ticket, call.body, now)
         }
+        CloudRouteKind::LandingProtection => {
+            super::landing_protection::cloud(conn, &grant.ticket, call.body, now)
+        }
         CloudRouteKind::RestoreRegressions => {
             let Ok(proof) =
                 serde_json::from_slice::<ignite_core::protocol::hub::RegressionRestore>(call.body)

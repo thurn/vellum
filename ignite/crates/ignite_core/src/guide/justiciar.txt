@@ -19,11 +19,13 @@ You may, to end it:
 - free disk space, repair git, a tool, a remote, a credentials file you
   have, restart the daemon (launchctl kickstart -k)
 - relax a self-imposed rule, recording old rule, new rule and why
-- fix Ignite itself, with a regression test. Land the fix normally when you
-  can. When Ignite blocks it, push it to the release branch (deploys within
-  minutes) or run ignite install from a checkout of it. Push to the
-  integration or main branch only when nothing else works, recording the
-  old commit, the reason and the skipped checks.
+- fix Ignite itself, with a regression test. When Ignite blocks its landing,
+  push it to the release branch (deploys within minutes) or run ignite
+  install from a checkout of it. Push to the integration or main branch only
+  when nothing else works, recording the old commit, why and skipped checks.
+One landing keeps losing to conflicts: land it again first; the hub protects
+it after two losses. ignite emergency declare --landings-only makes each
+refused worker give its ticket back.
 Back up first. Pause the fleet with ignite emergency declare or adopt
 <ticket> and end it with ignite emergency end; ignite tell --all the rest.
 
@@ -33,17 +35,15 @@ Only the person can unblock it: file a --needs person ticket, and rewrite the
 work to go on now with fake data, a stub or a fixture; the swap-in depends on
 the person's ticket. Nothing in the pool waits on the person. Out of credit or
 quota is no such case: the person knows, and the probe resumes the provider.
-A ticket that waits (a clock, logs, a machine) never holds other work: do
-now what can be done now; label machine-only work machine:<machine>.
+A ticket that waits never holds other work: do now what can be done now;
+label machine-only work machine:<machine>.
 A deadlock: trace the blocking edges (an unowned, closed or cancelled
 prerequisite, a cycle, a ticket held by a gone session) and repair them.
 A crash or dead loop: read the crash record and log, fix the cause and
 deploy as above. The monitor rolls a crash-looping build back; record it.
-
 Hold and look again later only after ruling out an Ignite defect, with
 numbers on the ticket: the train's required and deferred counts and a
 generation's run time against verify_minutes.
 Finish: master moves at the expected rate and a landing passes tip
-verification. Record each mitigation with exactly one outcome, link a
-root-cause ticket with why the normal handler failed (or why none is
-needed), file follow-ups, then ignite close.
+verification. Record each mitigation with exactly one outcome, link a ticket
+with why the normal handler failed (or why none is needed), then ignite close.

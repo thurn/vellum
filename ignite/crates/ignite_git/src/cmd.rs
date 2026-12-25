@@ -23,10 +23,18 @@ const CLEARED: &[&str] = &[
     "GIT_PREFIX",
 ];
 
+/// The setting that decides what Git does with a file added to a folder the other side renamed.
+pub(crate) const DIRECTORY_RENAMES: &str = "merge.directoryRenames";
+
 /// A `git` command in `dir`, not yet run.
 /// Automatic maintenance can hold a fetch open while Git repacks the shared object store.
 /// Disable it for Ignite's commands. The daemon runs maintenance itself in a loop of its own
 /// ([`crate::upkeep`]), so a repack never holds up its other work.
+///
+/// `merge.directoryRenames` makes a rebase or a replay move a file that one side added to a folder
+/// that the other side renamed. With Git's default each such file is a conflict: on December 24,
+/// 2026 the landing of a change that moved a folder ended because another ticket had added one
+/// file to the old folder.
 pub(crate) fn git<I, S>(dir: &Path, args: I) -> Command
 where
     I: IntoIterator<Item = S>,
@@ -36,6 +44,7 @@ where
     command
         .current_dir(dir)
         .args(["-c", "maintenance.auto=false"])
+        .args(["-c", &format!("{DIRECTORY_RENAMES}=true")])
         .args(args);
     for name in CLEARED {
         command.env_remove(name);

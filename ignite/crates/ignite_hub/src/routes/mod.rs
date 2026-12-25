@@ -16,6 +16,7 @@ pub mod efficiency;
 pub mod emergency_now;
 pub mod feed;
 pub mod fleet;
+pub mod landing_protection;
 pub mod ledger;
 pub mod listings;
 pub mod maintenance;
