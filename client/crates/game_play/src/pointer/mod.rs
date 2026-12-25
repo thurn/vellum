@@ -450,10 +450,13 @@ impl Pointer {
 /// doing with it: a hand card that is up out of the fan is drawn that far toward its raised
 /// pose. A card a script is moving is drawn where the script has it. The card
 /// under the pointer is marked `HOVERED` by `update`, once the frame's hit test has found it.
+/// `in_tray` and `in_box` say where the card is now, which decides how large it rises whatever
+/// it was when the pointer first raised it: a hand card hovered as a menu opens can be in a
+/// prompt's tray by the time it closes, and at the hand's size would cover the tray's headings.
 pub fn look(
     pointer: &Pointer,
     slot: usize,
-    in_box: bool,
+    (in_tray, in_box): (bool, bool),
     (now, camera): (u64, &Camera),
     tuning: &PointerTuning,
     look: &mut Look,
@@ -473,7 +476,12 @@ pub fn look(
     let lift = pointer.lift(slot, now, tuning);
     if lift > 0.0 {
         let rise = pointer.lifts.iter().find(|lift| lift.slot == slot);
-        let growth = match rise.map(|lift| lift.rise) {
+        let rise = if in_tray {
+            Some(Rise::Tray)
+        } else {
+            rise.map(|lift| lift.rise)
+        };
+        let growth = match rise {
             Some(Rise::Tray) => (
                 tuning.tray_raise_scale,
                 tuning.tray_raise_mm,

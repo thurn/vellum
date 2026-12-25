@@ -86,7 +86,7 @@ impl Show {
                 crate::pointer::look(
                     &self.pointer,
                     slot,
-                    self.table.in_box(slot),
+                    (self.table.in_tray(slot), self.table.in_box(slot)),
                     (now, camera),
                     &data.pointer,
                     look,
