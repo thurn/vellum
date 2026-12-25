@@ -647,6 +647,15 @@ pub enum Taken {
     /// that reached the graveyard, which a "for each card put into your graveyard this way"
     /// counts as [`Amount::ThatMany`]. Intrude on the Mind.
     RevealedPiles { chooser: &'static Players },
+    /// "Choose an opponent. They look at the top [n] cards of your library and separate them into
+    /// a face-down pile and a face-up pile. Put one pile into your hand and the other into your
+    /// graveyard": [`Taken::FaceDownPile`] with the roles swapped. `separator` looks and makes
+    /// the piles ([CR 700.3a]), and the player whose library it is chooses the pile. With
+    /// [`Players::EachOpponent`], that player picks which opponent. The outcome is the cards of
+    /// the pile put into the hand. Sauron's Ransom.
+    ///
+    /// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
+    SeparatedBy { separator: &'static Players },
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:

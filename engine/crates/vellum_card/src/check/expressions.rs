@@ -1,5 +1,6 @@
 //! Validate player and amount expressions against the ability that uses them.
 
+use crate::ids::ZoneSet;
 use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::target::TargetKind;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
@@ -323,6 +324,15 @@ impl Scope<'_> {
                 self.condition(condition),
                 both(self.amount(then), self.amount(otherwise)),
             ),
+            // Read from the last known information once a permanent that is the source has left
+            // (see CR 608.2h), as "return it to its owner's hand. If you do, create ... equal to
+            // its toughness." Only a permanent keeps it, so an ability of a card elsewhere may
+            // not.
+            Amount::Power(objects @ Objects::This) | Amount::Toughness(objects @ Objects::This)
+                if ZoneSet::BATTLEFIELD.includes(self.ability.zones()) =>
+            {
+                self.objects(objects)
+            }
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::ManaValue(objects)

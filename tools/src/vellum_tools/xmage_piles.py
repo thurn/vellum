@@ -66,6 +66,18 @@ def answered(
         if pick["n"] != 0:
             raise Unsupported("choosing the second of two revealed piles")
         return True
+    if (
+        purpose == "separate"
+        and who == "playerB"
+        and p.stack
+        and not exporter.pile_opponent_named
+    ):
+        # `SauronsRansomEffect` has its controller choose the opponent who separates the
+        # cards, before that player's first pick.
+        resolving = cast(str, p.stack[-1]["name"])
+        if "they look at the top" in exporter.faces.oracle.get(resolving, "").lower():
+            exporter.pile_opponent_named = True
+            exporter.emit('setChoice(playerA, "PlayerB");')
     if purpose == "choose-pile":
         # `CuratorOfDestiniesEffect` asks the opponent a yes or no, whose yes is the face-down pile.
         face_down = pick["n"] == 0

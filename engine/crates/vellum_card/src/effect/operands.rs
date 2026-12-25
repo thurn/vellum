@@ -183,6 +183,7 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
         | Taken::RevealedPiles { .. }
+        | Taken::SeparatedBy { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(Choose {
             filter: Filter::Any,
@@ -617,6 +618,14 @@ impl Effect {
             Effect::RevealUntil { player, filter, .. } => {
                 Operands::of_players(player).filter(Some(filter))
             }
+            Effect::RevealUntilCounted {
+                player,
+                filter,
+                count,
+                ..
+            } => Operands::of_players(player)
+                .filter(Some(filter))
+                .amount(count),
             Effect::ExileUntil {
                 player, matching, ..
             } => match matching {
@@ -651,6 +660,7 @@ impl Effect {
                     | Taken::Alternate { .. }
                     | Taken::FaceDownPile { .. }
                     | Taken::RevealedPiles { .. }
+                    | Taken::SeparatedBy { .. }
                     | Taken::FaceDown(_) => None,
                 },
                 size: if let Taken::IntoHand(amount) = take {
@@ -692,7 +702,9 @@ impl Effect {
                     .amount(count)
                     .filter(Some(filter))
             },
-            Effect::DealDamage { to, amount } => to.operands().amount(amount),
+            Effect::DealDamage { to, amount } | Effect::DealDamageExcess { to, amount } => {
+                to.operands().amount(amount)
+            }
             Effect::PreventDamage { to, from, .. } => to.operands().filter(*from),
             Effect::CreateCopies {
                 player,

@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A creature that returned itself had no toughness afterwards.** Riders of
+  the Mark returned itself to hand and created no Soldier tokens. A departed
+  source's last-known information was kept only while its ability was waiting or
+  on the stack, and a resolving ability is off the stack. `Run::remember` now
+  records it. No type stops another kind of move from skipping that call. Guard:
+  the Riders of the Mark scenario in
+  `engine/crates/vellum_cards/src/library/effects_and_piles.rs`.
+
+- **A count read right after the Ring tempted read stale layers.** The Ring Goes
+  South stopped a debug build with "derived read while dirty", because it counted
+  legendary creatures after a new Ring-bearer had changed the layers.
+  `until_instruction` now refreshes them first. Guard: the debug assertion that
+  found it, run by the card's scenario in the same file; no type says whether
+  the layers are fresh.
+
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
   Estate's mana for Vampire spells could not pay for it, and cost changes for

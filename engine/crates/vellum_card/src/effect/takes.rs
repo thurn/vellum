@@ -183,6 +183,7 @@ impl Effect {
             | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
+            | Effect::RevealUntilCounted { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
@@ -190,6 +191,7 @@ impl Effect {
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageExcess { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }

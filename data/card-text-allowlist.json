@@ -2232,5 +2232,15 @@
     "extra": [
       "controller"
     ]
+  },
+  "Hew the Entwood": {
+    "reason": "wording",
+    "note": "\"That many cards\" is the number of lands the instruction before sacrificed, which is the X the card defines, and choosing none of any number is why the sacrifice reads \"you may\".",
+    "missing": [
+      "sacrificed"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

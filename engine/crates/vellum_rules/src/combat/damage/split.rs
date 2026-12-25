@@ -1,4 +1,5 @@
-//! One source dealing different amounts of damage to several recipients at the same time.
+//! One source dealing different amounts of damage to several recipients at the same time, as
+//! parts an instruction names or as damage past lethal that goes to a controller.
 //!
 //! Implements: none. The damage module declares the rules of damage from an effect.
 
@@ -6,6 +7,8 @@ use vellum_card::{Amount, Objects, Recipients};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Bitboard, OneGain, Outcome, Recipient, Run, excess, note_hit, parts};
+use crate::continuous::layers;
+use crate::state::ObjectRef;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 
@@ -43,7 +46,7 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut hits = Hits::<L>::default();
-    let mut damaged = Bitboard::EMPTY;
+    let damaged = Bitboard::EMPTY;
     for &(to, amount) in amounts {
         let (players, objects) = parts(run, to)?;
         if let Some(players) = players {
@@ -60,6 +63,16 @@ pub(crate) fn instruction<L: Layout>(
             }
         }
     }
+    deal(run, source, &hits, damaged)
+}
+
+/// Deals each of `hits` from `source` at the same time.
+fn deal<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    source: ObjectRef<L>,
+    hits: &Hits<L>,
+    mut damaged: Bitboard<L::Slot>,
+) -> Result<Outcome<L>, Full> {
     let (mut dealt, mut to_players) = (0_u32, false);
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
@@ -80,6 +93,52 @@ pub(crate) fn instruction<L: Layout>(
         did: to_players,
         ..Outcome::of(damaged, dealt)?
     })
+}
+
+/// [`Effect::DealDamageExcess`](vellum_card::Effect::DealDamageExcess): "This deals X damage to
+/// target creature. Excess damage is dealt to that creature's controller instead." What is lethal
+/// is read before any damage is dealt, and the two parts are dealt at the same time (see
+/// [CR 120.4a]): "the damage event is modified accordingly." A permanent with nothing lethal
+/// to read, being neither a creature, a planeswalker nor a battle, is dealt all of it.
+///
+/// [CR 120.4a]: https://yawgatog.com/resources/magic-rules/#R1204a
+#[cold]
+#[inline(never)]
+pub(crate) fn excess_to_controller<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Recipients,
+    amount: Amount,
+) -> Result<Outcome<L>, Full> {
+    let source = run.resolution().needed_source();
+    let Some(source) = source else {
+        return Ok(Outcome::NOTHING);
+    };
+    let game = run.game();
+    layers::refresh(game.state, game.table, game.sink)?;
+    let mut hits = Hits::<L>::default();
+    let (_, objects) = parts(run, to)?;
+    if let Some(objects) = objects {
+        let amount = run.scene().amount(amount)?;
+        let mut left = run.permanents(objects);
+        while let Some(permanent) = run.state().next_permanent(&mut left) {
+            let target = Recipient::Permanent(permanent.into());
+            let game = run.game();
+            let lethal = excess::lethal(game.state, game.table, source, target);
+            let slot = permanent.slot();
+            let controller = game.state.controller(slot);
+            let most = lethal.map_or(u64::MAX, |lethal| lethal.amount);
+            let dealt = amount.to_u64().min(most);
+            let count = |n| L::Count::try_from_u64(n).ok_or_else(Full::here);
+            if dealt > 0 {
+                add::<L>(&mut hits, target, count(dealt)?)?;
+            }
+            let rest = amount.to_u64() - dealt;
+            if rest > 0 {
+                add::<L>(&mut hits, Recipient::Player(controller), count(rest)?)?;
+            }
+        }
+    }
+    deal(run, source, &hits, Bitboard::EMPTY)
 }
 
 /// Each recipient once, with all the damage it is dealt.

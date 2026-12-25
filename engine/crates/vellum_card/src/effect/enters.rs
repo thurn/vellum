@@ -186,6 +186,7 @@ impl Effect {
             | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
+            | Effect::RevealUntilCounted { .. }
             | Effect::PutIntoLibrary { .. }
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
@@ -209,6 +210,7 @@ impl Effect {
             | Effect::Amass { .. }
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageExcess { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }

@@ -33,6 +33,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Dig { player, .. }
         | Effect::ExileUntil { player, .. }
         | Effect::RevealUntil { player, .. }
+        | Effect::RevealUntilCounted { player, .. }
         | Effect::Fateseal { player, .. }
         | Effect::Search { player, .. }
         | Effect::Draw { player, .. }
@@ -131,6 +132,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Explore(_)
         | Effect::Mutate(_)
         | Effect::DealDamage { .. }
+        | Effect::DealDamageExcess { .. }
         | Effect::PreventDamage { .. }
         | Effect::AddCounters { .. }
         | Effect::AddCounterOfChoice { .. }

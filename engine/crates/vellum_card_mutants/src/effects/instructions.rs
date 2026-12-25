@@ -368,6 +368,13 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::DealDamage { to, amount } => damage::dealing(to, amount, &mut add),
+        Effect::DealDamageExcess { to, amount } => damage::excess(to, amount, &mut add),
+        Effect::RevealUntilCounted {
+            player,
+            filter,
+            count,
+            then,
+        } => search::reveal_until_counted(player, filter, count, then, &mut add),
         Effect::PreventDamage {
             to,
             prevention,

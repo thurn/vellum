@@ -253,6 +253,15 @@ pub enum Effect {
         filter: Filter,
         then: Option<&'static Revealed>,
     },
+    /// [`Effect::RevealUntil`] with "until they reveal X [filter] cards": `count` is read as the
+    /// instruction applies (see CR 608.2h) in place of [`Revealed::matches`], and with none
+    /// wanted nothing is revealed. The Ring Goes South.
+    RevealUntilCounted {
+        player: Players,
+        filter: Filter,
+        count: Amount,
+        then: &'static Revealed,
+    },
     /// "Put [objects] into their owners' libraries [position]" (CR 400.3).
     PutIntoLibrary {
         objects: Objects,
@@ -382,6 +391,10 @@ pub enum Effect {
     /// battles, creatures, planeswalkers, and players." The source is the object the ability is on,
     /// or the spell ([CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)).
     DealDamage { to: Recipients, amount: Amount },
+    /// [`Effect::DealDamage`] to a permanent, with "excess damage is dealt to that creature's
+    /// controller instead" (see CR 120.4a): the permanent is dealt what is lethal and its
+    /// controller the rest, at the same time. Gandalf's Sanction.
+    DealDamageExcess { to: Recipients, amount: Amount },
     /// Each permanent in `from` deals damage to `to` simultaneously: a permanent, or players
     /// and permanents. When `amount` reads the power of `from`, it reads each source's own.
     /// See [CR 120.2b]: "Damage may be dealt as an effect of a spell or ability."

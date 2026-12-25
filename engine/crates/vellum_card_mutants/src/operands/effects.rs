@@ -24,6 +24,7 @@ pub(in super::super) fn instruction_players(
             | Effect::Fateseal { player, .. }
             | Effect::ExileUntil { player, .. }
             | Effect::RevealUntil { player, .. }
+            | Effect::RevealUntilCounted { player, .. }
             | Effect::Discover { player, .. }
             | Effect::CreateCopies { player, .. }
             | Effect::PermitCast { player, .. }
@@ -59,6 +60,7 @@ pub(in super::super) fn instruction_players(
         Effect::MayCast { .. }
             | Effect::ExileUntil { .. }
             | Effect::RevealUntil { .. }
+            | Effect::RevealUntilCounted { .. }
             | Effect::Discover { .. }
     ) {
         for (name, wrapped) in single_in(who, build) {

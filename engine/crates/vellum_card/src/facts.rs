@@ -195,6 +195,7 @@ impl Effect {
             | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
+            | Effect::RevealUntilCounted { .. }
             | Effect::PutIntoLibrary { .. }
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
@@ -224,6 +225,7 @@ impl Effect {
             | Effect::Subgame
             | Effect::FlipCoin(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageExcess { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
@@ -581,6 +583,10 @@ impl Effect {
                 Recipients::Permanents(_) => false,
             }
         {
+            changed |= Quantities::OPPONENT_LIFE;
+        }
+        // The excess is dealt to whoever controls the permanent.
+        if matches!(self, Effect::DealDamageExcess { .. }) {
             changed |= Quantities::OPPONENT_LIFE;
         }
         if let Effect::LoseLife { player, .. }

@@ -342,6 +342,22 @@ fn reveal_until(
             },
         );
     }
+    if let Some(&then) = then
+        && let PutTo::BattlefieldUnderYours { tapped } = then.found
+    {
+        add(
+            Kind::EffectPlayers,
+            "under the revealing player's control".to_owned(),
+            Effect::RevealUntil {
+                player,
+                filter,
+                then: Some(leak(vellum_card::Revealed {
+                    found: PutTo::Battlefield { tapped },
+                    ..then
+                })),
+            },
+        );
+    }
     for (name, player) in recipients(player) {
         add(
             Kind::EffectPlayers,
@@ -406,4 +422,36 @@ fn by_type(
         "other card types".to_owned(),
         changed(other, matching, otherwise),
     );
+}
+
+/// The neighbours of an [`Effect::RevealUntilCounted`]: one match whatever the count, another
+/// player, and the card found entering under the revealing player's control.
+pub(super) fn reveal_until_counted(
+    player: vellum_card::Players,
+    filter: Filter,
+    count: vellum_card::Amount,
+    then: &'static vellum_card::Revealed,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(
+        Kind::Amount,
+        "one match, whatever the amount".to_owned(),
+        Effect::RevealUntil {
+            player,
+            filter,
+            then: Some(then),
+        },
+    );
+    for (name, player) in recipients(player) {
+        add(
+            Kind::EffectPlayers,
+            name,
+            Effect::RevealUntilCounted {
+                player,
+                filter,
+                count,
+                then,
+            },
+        );
+    }
 }

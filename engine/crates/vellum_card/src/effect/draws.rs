@@ -107,6 +107,7 @@ impl Effect {
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageExcess { .. }
             | Effect::Delay { .. }
             | Effect::Destroy { .. }
             | Effect::Dig { .. }
@@ -191,6 +192,7 @@ impl Effect {
             | Effect::ReturnTransformed { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
+            | Effect::RevealUntilCounted { .. }
             | Effect::Sacrifice(_)
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }

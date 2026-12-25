@@ -80,6 +80,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Doors { .. }
         | Effect::Reveal(_)
         | Effect::RevealUntil { .. }
+        | Effect::RevealUntilCounted { .. }
         | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }
         | Effect::Choice(_)
@@ -116,6 +117,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Subgame
         | Effect::FlipCoin(_)
         | Effect::DealDamage { .. }
+        | Effect::DealDamageExcess { .. }
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
@@ -382,7 +384,12 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         }
         _ if library.is_some() => Err(Malformed::Dig),
         // The two piles are all the cards, and only the graveyard is built for the other one.
-        (Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. }, rest)
+        (
+            Taken::FaceDownPile { .. }
+            | Taken::RevealedPiles { .. }
+            | Taken::SeparatedBy { .. },
+            rest,
+        )
             if *top > 0 || !matches!(rest, LibraryRest::Graveyard) =>
         {
             Err(Malformed::Dig)
@@ -429,6 +436,30 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
                 Err(Malformed::Dig)
             }
         }
+        // Only a choice from cards revealed puts the lands among its cards after the rest.
+        (
+            Taken::Choose(Choose {
+                to: PutTo::BattlefieldLandsTapped,
+                ..
+            })
+            | Taken::ChooseLooked(Choose {
+                to: PutTo::BattlefieldLandsTapped,
+                ..
+            }),
+            _,
+        ) => Err(Malformed::Dig),
+        // A look's cards are its looker's own.
+        (
+            Taken::Choose(Choose {
+                to: PutTo::BattlefieldUnderYours { .. },
+                ..
+            })
+            | Taken::ChooseRevealed(Choose {
+                to: PutTo::BattlefieldUnderYours { .. },
+                ..
+            }),
+            _,
+        ) => Err(Malformed::Dig),
         // A card revealed is not revealed again, and none is offered the battlefield alone.
         (
             Taken::IntoHand(Amount::Divided { .. })
@@ -515,6 +546,14 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
             found: Found::ExileCounting { .. },
             ..
         }
+        // The count is the instruction's own.
+        | Effect::RevealUntilCounted {
+            then: Revealed {
+                matches: 0 | 2..,
+                ..
+            },
+            ..
+        }
         // A reveal until no card is accepted would reveal the whole library for nothing.
         | Effect::RevealUntil {
             then: Some(Revealed { matches: 0, .. }),
@@ -534,6 +573,8 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
             PutTo::BattlefieldOrHand { .. }
                 | PutTo::BattlefieldOrHandIf { .. }
                 | PutTo::BattlefieldFaceDown(_)
+                | PutTo::BattlefieldLandsTapped
+                | PutTo::BattlefieldUnderYours { .. }
         )
     }
     if let Effect::Search {
@@ -560,9 +601,14 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
     } else if let Effect::RevealUntil {
         then: Some(Revealed { found, .. }),
         ..
+    }
+    | Effect::RevealUntilCounted {
+        then: Revealed { found, .. },
+        ..
     } = effect
     {
-        only_a_look(*found)
+        // The card found may enter under the control of the one who had it revealed.
+        !matches!(found, PutTo::BattlefieldUnderYours { .. }) && only_a_look(*found)
     } else {
         false
     }

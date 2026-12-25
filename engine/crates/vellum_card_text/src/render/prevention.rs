@@ -15,6 +15,27 @@ use crate::index::AbilityIx;
 use crate::trigger::TriggerEvent;
 
 impl Ctx {
+    /// "This deals X damage to target creature, where X is ... Excess damage is dealt to that
+    /// creature's controller instead."
+    pub(super) fn deal_excess_damage(&mut self, to: Recipients, amount: Amount) -> Vec<String> {
+        self.this_named.set(true);
+        let to = if let Recipients::Permanents(objects) = to {
+            self.each_of(objects)
+        } else {
+            self.recipients(to)
+        };
+        let dealt = if let Amount::Fixed(n) = amount {
+            format!("{} deals {n} damage to {to}", self.this_word())
+        } else {
+            let x = self.amount(amount);
+            format!("{} deals X damage to {to}, where X is {x}", self.this_word())
+        };
+        vec![
+            dealt,
+            "excess damage is dealt to that creature's controller instead".to_owned(),
+        ]
+    }
+
     /// "This creature deals 3 damage to any target", or "deals 2 damage divided as you choose
     /// among one or two targets".
     pub(super) fn deal_damage(&mut self, to: Recipients, amount: Amount) -> Vec<String> {
