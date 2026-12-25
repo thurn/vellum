@@ -1,5 +1,7 @@
 //! Neighbours of a permission to cast the cards a permanent exiled
-//! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`]).
+//! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`]) or to play cards from
+//! exile whatever exiled them ([`Governed::PlayFromExile`],
+//! [`Governed::PlayFromExileOnceEachTurn`]).
 
 use vellum_card::{CounterKind, Filter, Governed};
 
@@ -83,5 +85,42 @@ pub(super) fn owned(
             with(spells, Some((kind, n + 1))),
         ));
     }
+    out
+}
+
+/// The permission to play exiled cards: for other cards, and for no other mana than the cost names.
+pub(super) fn played(cards: Filter, any_mana: bool) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(cards)
+        .into_iter()
+        .map(|(name, cards)| (name, Governed::PlayFromExile { cards, any_mana }))
+        .collect();
+    if any_mana {
+        let any_mana = false;
+        out.push((
+            "its own colors of mana".to_owned(),
+            Governed::PlayFromExile { cards, any_mana },
+        ));
+    }
+    out
+}
+
+/// The permission for one card each turn: for other cards, for no other mana than the cost names,
+/// and for any number of cards whoever's ability exiled them.
+pub(super) fn played_once_each_turn(cards: Filter, any_color: bool) -> Neighbours<Governed> {
+    let with = |cards, any_color| Governed::PlayFromExileOnceEachTurn { cards, any_color };
+    let mut out: Neighbours<Governed> = filters(cards)
+        .into_iter()
+        .map(|(name, cards)| (name, with(cards, any_color)))
+        .collect();
+    if any_color {
+        out.push(("its own colors of mana".to_owned(), with(cards, false)));
+    }
+    out.push((
+        "any number of times each turn".to_owned(),
+        Governed::PlayFromExile {
+            cards,
+            any_mana: false,
+        },
+    ));
     out
 }

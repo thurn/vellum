@@ -216,7 +216,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // The permission to cast it for its costs from the top of a library may ask for a larger X.
     // Most faces have no {X}, and pay one test for this.
     let library_x = || {
-        if face.cost.x > 0 {
+        // One that asks for a cost beside the spell's others asks for no X.
+        if face.cost.x > 0 && costs.added_way().is_none() {
             library_top::asked_x(s, t, player, slot, face, from)
         } else {
             0

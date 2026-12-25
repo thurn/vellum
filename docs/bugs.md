@@ -21,6 +21,15 @@ was not found and fixed in the same session. Newest first.
   another card gives convoke deals damage"; no type separates a spell's printed
   keywords from all the keywords it has.
 
+- With Falco Spara, Pactweaver and Glarb, Calamity's Augur in play, a spell with
+  {X} on top of the library could be cast for Falco Spara's counter only with
+  the X that Glarb's permission asks for ("mana value 4 or greater"). The least
+  X of a cast from the library was read from every permission in force, not from
+  the one the cast uses. A cast that pays an added cost (`Castings::added_way`)
+  now asks for no X, and the kernel refuses such a permission whose filter reads
+  the mana value (`paid_beside`). Guard: the scenario "Falco Spara asks no more
+  of X than the spell does beside another permission".
+
 - A game crashed with "derived characteristics of a permanent" when a player
   activated an ability of a card in a hand, such as a discard ability on a land
   that also had a conditional mana ability, in a game whose cards could

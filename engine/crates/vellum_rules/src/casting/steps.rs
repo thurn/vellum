@@ -140,9 +140,23 @@ pub(crate) fn begin_cast<L: Layout>(
     // the card there, so what it asks is noted before the card moves (see CR 601.2a).
     let for_life =
         resolving.is_none() && super::life_for_mana::chosen(s, t, player, slot, face, costs);
-    if from == Zone::Library && resolving.is_none() && permission.is_none() && !for_life {
+    if from == Zone::Library
+        && resolving.is_none()
+        && permission.is_none()
+        && !for_life
+        && costs.added_way().is_none()
+    {
         super::legal::use_library_permission(s, t, player, slot, face)?;
     }
+    if standing {
+        exiled::use_once_each_turn(s, t, player, slot, Some(face))?;
+    }
+    // A card in exile that holds an effect "until this card is cast from exile" holds it as a spell.
+    let held = if from == Zone::Exile && t.can(Capability::UntilCastFromExile) {
+        s.held_until_cast(slot)
+    } else {
+        Vec::new()
+    };
     // So is what the resolving effect's offer has its caster pay in counters.
     let for_counters =
         super::counters_for_mana::chosen(s, t, slot, face, resolving.map(|offered| offered.terms));
@@ -209,6 +223,12 @@ pub(crate) fn begin_cast<L: Layout>(
         card,
         (by_rule, from_graveyard_permission),
     )?;
+    if from == Zone::Graveyard
+        && let Some(way) = costs.added_way()
+    {
+        graveyard::begin_added(s, t, player, spell, card, way)?;
+    }
+    s.hold_again(spell.slot(), &held)?;
     if for_life {
         super::life_for_mana::begin(s, spell)?;
     }
@@ -599,7 +619,8 @@ pub(super) fn after_mana<L: Layout>(
 /// continues and gives priority when it finishes (see CR 117.3b).
 #[allow(
     clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
+    clippy::too_many_lines,
+    reason = "reads the face being cast (see CR 709.3b), one thing that happens as it is after another"
 )]
 pub(super) fn finish<L: Layout>(
     s: &mut State<L>,
@@ -617,6 +638,7 @@ pub(super) fn finish<L: Layout>(
     if t.can(Capability::TracksSpellCasts) {
         count_spell(s, t, sink, c.from)?;
     }
+    exiled::end_until_cast(s, t, sink, c.from)?;
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile)
         && let Some(spell) = top(s).object().filter(|_| top(s).spell().is_some())
     {

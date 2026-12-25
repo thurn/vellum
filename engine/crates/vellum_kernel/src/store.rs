@@ -76,6 +76,10 @@ pub enum Duration {
     /// with it: it ends as the same object exiles its next card
     /// ([`State::end_until_another_exiled`]), and not as the source leaves the battlefield.
     UntilAnotherExiled,
+    /// "Until this card is cast from exile": it ends as the card in exile that holds it
+    /// ([`State::hold_until_cast`]) has been cast ([`State::end_until_cast`]). One whose card left
+    /// exile any other way is held by nothing and never ends.
+    UntilCastFromExile,
     /// "For as long as [it] has a [kind] counter on it" (see CR 611.2b), of a layer change on
     /// one permanent: it ends once that permanent has no such counter
     /// ([`State::end_without_counters`]). The kind is the one the effect's source card names
@@ -154,6 +158,7 @@ impl Duration {
             | Duration::WhileAttached
             | Duration::EndOfCombat
             | Duration::UntilAnotherExiled
+            | Duration::UntilCastFromExile
             | Duration::WhileCounter
             | Duration::UntilNextEndStep
             | Duration::WhileTapped
@@ -187,6 +192,7 @@ impl Duration {
             Duration::UntilNextEndStep => 11,
             Duration::WhileTapped => 12,
             Duration::WhileSuspected => 13,
+            Duration::UntilCastFromExile => 14,
         }
     }
 
@@ -217,6 +223,7 @@ impl Duration {
             Duration::WhileSourceHere => "while its source stays on the battlefield".to_owned(),
             Duration::WhileSourceTapped => "while its source stays tapped".to_owned(),
             Duration::UntilAnotherExiled => "until its source exiles another card".to_owned(),
+            Duration::UntilCastFromExile => "until its card is cast from exile".to_owned(),
             Duration::WhileCounter => "while it has a counter of the source's kind".to_owned(),
             Duration::WhileHolderAttached => "while its holder stays attached to it".to_owned(),
             Duration::UntilNextEndStep => "until the next end step".to_owned(),

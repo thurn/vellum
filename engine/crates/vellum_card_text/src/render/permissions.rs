@@ -126,6 +126,9 @@ impl Ctx {
             Duration::UntilAnotherExiledWithThis => {
                 format!("until you exile another card with {}, ", self.this)
             }
+            Duration::UntilThisCardCastFromExile => {
+                format!("until {} is cast from exile, ", self.this)
+            }
             Duration::WhileAffectedHas(kind) => {
                 format!("{}, ", super::words::while_it_has(kind, "it"))
             }
@@ -493,24 +496,7 @@ impl Ctx {
         terms: CastTerms,
     ) -> (String, String, String) {
         match duration {
-            // "You may play the exiled cards for as long as they remain exiled."
-            Duration::Indefinite if what == "them" && cards == Objects::Those => (
-                String::new(),
-                "the exiled cards".to_owned(),
-                " for as long as they remain exiled".to_owned(),
-            ),
-            Duration::Indefinite => {
-                let card = if is_it(&what) {
-                    "that card".to_owned()
-                } else {
-                    what
-                };
-                (
-                    format!("for as long as {card} remains exiled, "),
-                    "it".to_owned(),
-                    String::new(),
-                )
-            }
+            Duration::Indefinite => super::plays::permitted_while_exiled(cards, what),
             Duration::EndOfTurn
                 if cards == Objects::Those && is_it(&what) && !terms.worded_this_turn =>
             {
@@ -615,6 +601,7 @@ impl Ctx {
                 )
             }
             Duration::EndOfCombat
+            | Duration::UntilThisCardCastFromExile
             | Duration::WhileSource(_)
             | Duration::WhileAffectedHas(_)
             | Duration::WhileAffectedTapped

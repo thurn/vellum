@@ -571,6 +571,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::UntilAnotherExiledWithThis => {
             format!(" until you exile another card with {this}")
         }
+        crate::continuous::Duration::UntilThisCardCastFromExile => {
+            format!(" until {this} is cast from exile")
+        }
         crate::continuous::Duration::WhileSource(bound) => {
             format!(" {}", source_bound(bound, this))
         }

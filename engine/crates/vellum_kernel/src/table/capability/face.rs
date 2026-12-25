@@ -329,6 +329,10 @@ impl Capability {
             if a.is_echo() {
                 found |= Capability::Echo.bit();
             }
+            if let Some(terms) = a.graveyard_cast_paying() {
+                found |=
+                    Capability::CastsFromGraveyard.bit() | super::given_costs::beside(terms.parts);
+            }
             if a.graveyard_cast().is_some() || a.grants_each_type_from_graveyard() {
                 found |= Capability::CastsFromGraveyard.bit();
             }

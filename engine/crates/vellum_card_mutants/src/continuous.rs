@@ -63,6 +63,9 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
     if let Some(change) = ability.changes_mana() {
         out.extend(small::mana_changes(change));
     }
+    if let Some(terms) = ability.graveyard_cast_paying() {
+        out.extend(graveyard::each_turn_paying(terms));
+    }
     out
 }
 
@@ -225,7 +228,8 @@ pub(super) fn modify_neighbours(
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAffectedTapped
         | Duration::WhileAttachedToIt(_)
-        | Duration::UntilAnotherExiledWithThis => &[Duration::Indefinite],
+        | Duration::UntilAnotherExiledWithThis
+        | Duration::UntilThisCardCastFromExile => &[Duration::Indefinite],
         // Lasting the turn shows in the end step.
         Duration::UntilNextEndStep => &[Duration::EndOfTurn, Duration::Indefinite],
         Duration::UntilYourNextTurn
@@ -758,6 +762,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromLibraryTopOnceEachTurn { spells } => {
             library_top::once_each_turn(filters(spells), spells)
         }
+        G::CastFromLibraryTopWithParts { spells, parts } => {
+            library_top::with_parts(filters(spells), spells, parts)
+        }
         G::PlotFromLibraryTop => library_top::plot_neighbours(),
         G::CastFromGraveyard { .. } => graveyard::neighbours(what),
         G::CastOnceFromGraveyard {
@@ -814,19 +821,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .into_iter()
             .map(|(name, f)| (name, G::SpendAsAnyColorToCast(f)))
             .collect(),
-        G::PlayFromExile { cards, any_mana } => {
-            let mut out: Neighbours<Governed> = filters(cards)
-                .into_iter()
-                .map(|(name, cards)| (name, G::PlayFromExile { cards, any_mana }))
-                .collect();
-            if any_mana {
-                let any_mana = false;
-                out.push((
-                    "its own colors of mana".to_owned(),
-                    G::PlayFromExile { cards, any_mana },
-                ));
-            }
-            out
+        G::PlayFromExile { cards, any_mana } => exiled::played(cards, any_mana),
+        G::PlayFromExileOnceEachTurn { cards, any_color } => {
+            exiled::played_once_each_turn(cards, any_color)
         }
         // A number of extra land plays of none is refused by the card table.
         G::ExtraLandPlays(n) => costs::unsigned(n)

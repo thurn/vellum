@@ -30,6 +30,7 @@ pub(crate) mod spell_cost;
 pub(crate) mod text;
 pub(crate) mod turns;
 pub(crate) mod unlock_cost;
+mod until_cast;
 
 pub(crate) use by_choice::by_choice_instruction;
 pub(crate) use control::exchange_instruction;
@@ -221,7 +222,7 @@ pub(crate) fn instruction<L: Layout>(
     // "You" in what it says is the ability's controller as it resolves.
     let you = run.resolution().entry.controller();
     let holder = bound::attachment(run, duration);
-    let duration = lasting(duration, you);
+    let (duration, exiled) = until_cast::begins(run, lasting(duration, you));
     // An effect on a permanent spell also applies to the permanent it becomes: see CR 400.7a.
     // One until end of turn names a spell as the one that was cast ("When you next cast a
     // creature spell this turn, it gains haste until end of turn"), and any other names
@@ -363,6 +364,9 @@ pub(crate) fn instruction<L: Layout>(
             start_and_report_pt(game, resolution, permanents, changes, duration)?;
         } else {
             start_on_set(game, resolution, permanents, changes, duration)?;
+        }
+        if let Some((card, since)) = exiled {
+            game.state.hold_until_cast(card, since)?;
         }
     }
     Ok(Outcome::acted_on(run.state(), permanents.slots()))
@@ -514,6 +518,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // the permanent it is on has untapped.
         vellum_card::Duration::WhileAffectedTapped => Duration::WhileTapped,
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
+        // "Until this card is cast from exile": the card in exile holds it ([`until_cast`]).
+        vellum_card::Duration::UntilThisCardCastFromExile => Duration::UntilCastFromExile,
         // "For as long as that Aura is attached to it" (see CR 611.2b): the attachment holds it.
         vellum_card::Duration::WhileAttachedToIt(_) => Duration::WhileHolderAttached,
         // "For as long as [this permanent] ..." (see CR 611.2b): the source holds it, and a

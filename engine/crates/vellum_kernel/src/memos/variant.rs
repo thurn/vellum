@@ -93,6 +93,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Doors(_)
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::SpellTakenFrom(_)
+            | Memo::ExiledBy(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -139,6 +140,8 @@ impl<L: Layout> Memo<L> {
                 && matches!(self, Memo::Marks(marks)
                     if ObjectMarks::SUSPEND.union(ObjectMarks::RETURNS_TO_HAND).contains(marks)))
             || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)
+            // A card in exile holds an effect until it is cast, and the spell while it is being cast.
+            || (matches!(self, Memo::Holds(_)) && matches!(zone, Zone::Exile | Zone::Stack))
     }
 
     /// Whether `other` duplicates this memo on the same object. A permanent can use
@@ -271,6 +274,7 @@ impl<L: Layout> Memo<L> {
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
             Memo::AmountAsCast(asked, amount) => Memo::AmountAsCast(asked, number(amount)),
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
+            Memo::ExiledBy(player) => Memo::ExiledBy(player),
             Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::PhyrexianLife(symbols) => Memo::PhyrexianLife(symbols),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),

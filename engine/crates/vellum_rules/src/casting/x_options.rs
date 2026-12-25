@@ -59,8 +59,15 @@ pub(super) fn x_options<L: Layout>(
     // The permission to cast it from the top of a library may ask for a larger X.
     let least = match entry.item {
         StackItem::Spell {
-            object, card, face, ..
-        } if c.from == crate::state::Zone::Library && !c.resolving() => {
+            object,
+            card,
+            face,
+            costs,
+            ..
+        } if c.from == crate::state::Zone::Library
+            && !c.resolving()
+            && costs.added_way().is_none() =>
+        {
             let face = t.def(card).face(face);
             let asked = super::legal::library_least_x(s, t, c.player, object.slot, face, true);
             least.max(u64::from(asked.unwrap_or(0)))

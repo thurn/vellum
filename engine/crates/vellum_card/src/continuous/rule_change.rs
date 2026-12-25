@@ -455,6 +455,20 @@ pub enum Governed {
     ///
     /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
     CastFromLibraryTopOnceEachTurn { spells: Filter },
+    /// "You may cast [filter] spells from the top of your library by [paying `parts`] in addition to
+    /// paying their other costs": as [`Governed::CastFromLibraryTop`], for the card's own costs and
+    /// an additional one ([CR 118.8]): "Some spells and abilities have additional costs." The cost
+    /// joins the spell's total cost ([CR 601.2f]), so it combines with the spell's own additional and
+    /// alternative costs, and the spell is offered only while it can be paid. Another permission that
+    /// asks for nothing more is a way of its own to cast the card. Nothing in the filter may turn on
+    /// the value of X. Falco Spara, Pactweaver.
+    ///
+    /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    CastFromLibraryTopWithParts {
+        spells: Filter,
+        parts: &'static [CostPart],
+    },
     /// "The top card of your library has plot. The plot cost is equal to its mana cost. You may
     /// plot nonland cards from the top of your library." (see CR 702.170f). The card's own plot
     /// ability works there too. Made with [`When::AsUsual`] for "you": Fblthp, Lost on the Range.
@@ -469,7 +483,7 @@ pub enum Governed {
     /// With `parts`, "by paying [parts] in addition to paying their other costs", an additional
     /// cost ([CR 118.8]): "Some spells and abilities have additional costs." They are life or
     /// forage, and a game's cards may name one that is paid with objects
-    /// ([`crate::GraveyardGrant`]). Life is checked ([CR 119.4]): "If a cost or effect allows a player to pay an amount of life greater than
+    /// ([`crate::AddedGrant`]). Life is checked ([CR 119.4]): "If a cost or effect allows a player to pay an amount of life greater than
     /// 0, the player may do so only if their life total is greater than or equal to the amount of
     /// the payment." With `enters_with`, "If you cast a spell this way, that [permanent] enters
     /// with a [kind] counter on it." Noctis, Prince of Lucis has both, and Osteomancer Adept says it until end of turn. A player who may cast the
@@ -678,6 +692,19 @@ pub enum Governed {
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     /// [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a
     PlayFromExile { cards: Filter, any_mana: bool },
+    /// "Once each turn, you may play a card from exile with a collection counter on it if it was
+    /// exiled by an ability you controlled": as [`Governed::PlayFromExile`], for the cards the filter
+    /// accepts that an ability exiled while the permanent's controller controlled it
+    /// ([CR 109.5]: "The words “you” and “your” on an object refer to the object’s controller"),
+    /// whichever object the ability was of. Each permanent that says it lets its controller play one
+    /// such card each turn, a land or a spell, whoever's turn it is, as
+    /// [`Governed::CastFromLibraryTopOnceEachTurn`] does. With `any_color`, "you may spend mana as
+    /// though it were mana of any color to cast it" ([CR 609.4b]), which pays no `{C}`. Only a static
+    /// ability says it. Evelyn, the Covetous.
+    ///
+    /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    PlayFromExileOnceEachTurn { cards: Filter, any_color: bool },
     /// Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be
     /// destroyed, instead remove all damage marked on it and destroy this Aura.”" It is asked
     /// of each Aura attached to a permanent about to be destroyed, with the ability's

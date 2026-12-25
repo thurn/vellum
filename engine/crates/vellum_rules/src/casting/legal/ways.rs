@@ -21,6 +21,7 @@ use super::super::start;
 use super::super::{commander, graveyard, land};
 use super::{cast_condition_holds, copies, library_top};
 
+pub(super) mod added;
 mod granted;
 mod printed;
 
@@ -68,9 +69,9 @@ pub(super) struct Ways {
     /// With the harmonize an effect gave a card in a graveyard
     /// ([`Castings::GRANTED_HARMONIZE`]).
     pub(super) granted_harmonize: bool,
-    /// For a cost paid with objects that a rule change asks for beside the other costs of these
-    /// spells cast from a graveyard ([`graveyard::paid_with_objects`]).
-    pub(super) by_objects: bool,
+    /// The ways open now to pay what a permission asks for beside the other costs of spells cast
+    /// from a graveyard or the top of a library ([`added::open`]).
+    pub(super) added: added::Open,
     /// With an escape or flashback cost printed on a face of a card in a graveyard
     /// ([`CastingOption::from_graveyard`]).
     pub(super) printed_graveyard: bool,
@@ -115,7 +116,7 @@ impl Ways {
             granted_jump_start: false,
             granted_mayhem: false,
             granted_harmonize: false,
-            by_objects: false,
+            added: added::Open::NONE,
             printed_graveyard: false,
             graveyard: false,
             by_face: false,
@@ -166,10 +167,11 @@ impl Ways {
                     } else {
                         (false, false)
                     };
-                let by_objects = graveyard
-                    && s.holds(player, slot)
-                    && t.can(Capability::CastsFromGraveyard)
-                    && graveyard::paid_with_objects(s, t, player);
+                let added = if graveyard || library_top {
+                    added::open(s, t, player, slot)
+                } else {
+                    added::Open::NONE
+                };
                 let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
                 let mut increase = permission.map_or(0, |p| p.terms.generic());
                 if s.has_command_zone_cards() && commander::castable(s, player, slot) {
@@ -196,7 +198,7 @@ impl Ways {
                     granted_jump_start,
                     granted_mayhem,
                     granted_harmonize,
-                    by_objects,
+                    added,
                     printed_graveyard,
                     graveyard: graveyard || library_top || exiled,
                     by_face: s.cast_permissions().any(|p| {
@@ -264,7 +266,7 @@ impl Ways {
             | self.granted_jump_start
             | self.granted_mayhem
             | self.granted_harmonize
-            | self.by_objects
+            | self.added.any()
             | self.printed_graveyard
     }
 
@@ -379,16 +381,11 @@ impl Ways {
                     mayhem.into_iter().chain(harmonize)
                 })
             });
-        // What a rule change asks for beside the other costs, each way to pay it a cast of its own.
-        let by_objects = self
-            .by_objects
-            .then(|| grants.graveyard())
-            .flatten()
-            .filter(|grant| rule_change::accepts(grant.spells, face, 0))
-            .map(|grant| {
-                option_sets::<false>(face, false, || false, |_| false)
-                    .flat_map(move |costs| grant.ways().map(move |n| costs.with_graveyard_way(n)))
-            });
+        // What a permission asks for beside the other costs, each way to pay it a cast of its own.
+        let added = self
+            .added
+            .any()
+            .then(|| self.added.casts(face, grants, meets_condition));
         let printed = self
             .printed_graveyard
             .then(|| option_sets::<true>(face, false, || false, meets_condition));
@@ -398,7 +395,7 @@ impl Ways {
             .chain(retrace.into_iter().flatten())
             .chain(jump_start.into_iter().flatten())
             .chain(for_mana_cost.into_iter().flatten())
-            .chain(by_objects.into_iter().flatten())
+            .chain(added.into_iter().flatten())
             .chain(printed.into_iter().flatten())
     }
 }
@@ -419,7 +416,7 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
         granted_jump_start: false,
         granted_mayhem: false,
         granted_harmonize: false,
-        by_objects: false,
+        added: added::Open::NONE,
         only: None,
         by_face: false,
         ..ways

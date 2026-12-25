@@ -124,6 +124,9 @@ impl Ctx {
             (Some(Duration::UntilAnotherExiledWithThis), _) => {
                 format!("until you exile another card with {}", self.this)
             }
+            (Some(Duration::UntilThisCardCastFromExile), _) => {
+                format!("until {} is cast from exile", self.this)
+            }
             (Some(Duration::WhileAffectedHas(kind)), _) => super::words::while_it_has(kind, "it"),
             (Some(Duration::WhileAffectedTapped), _) => {
                 "for as long as it remains tapped".to_owned()

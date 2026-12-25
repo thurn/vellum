@@ -403,12 +403,15 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         return Err(Unpayable::ManaAbility);
     }
     let cost = a.cost();
-    // "Exile this card from your graveyard", as encore says (see CR 702.141a), "Exile this
-    // artifact", and craft's exile of its permanent: the steps exile the card of an ability that
-    // works only in a graveyard, or the permanent of one that works on the battlefield.
+    // "Exile this card from your graveyard", as encore says (see CR 702.141a), "Exile this card from
+    // your hand", "Exile this artifact", and craft's exile of its permanent: the steps exile the card
+    // of an ability that works only in a graveyard or only in a hand, or the permanent of one that
+    // works on the battlefield.
     let exiles_itself = |part: &&CostPart| {
         matches!(**part, CostPart::EXILE)
-            && (a.zones() == ZoneSet::GRAVEYARD || a.is_craft() || a.exiles_permanent())
+            && (matches!(a.zones(), ZoneSet::GRAVEYARD | ZoneSet::HAND)
+                || a.is_craft()
+                || a.exiles_permanent())
     };
     // "Return this land to its owner's hand" and "Put a page counter on this artifact": only a
     // permanent goes back to a hand or gets counters.

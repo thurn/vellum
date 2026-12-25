@@ -234,6 +234,7 @@ fn numbers() {
         (Memo::AttackedBattle, 80),
         (Memo::NoncombatDamaged, 81),
         (Memo::AmountAsCast(1, 1), 82),
+        (Memo::ExiledBy(Seat::P0), 83),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -501,6 +502,7 @@ fn durations() {
         (Duration::UntilNextEndStep, 11),
         (Duration::WhileTapped, 12),
         (Duration::WhileSuspected, 13),
+        (Duration::UntilCastFromExile, 14),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

@@ -384,6 +384,9 @@ fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
         ),
         Capability::BoundDurations,
     ) | Capabilities::when(
+        duration == Duration::UntilThisCardCastFromExile,
+        Capability::UntilCastFromExile,
+    ) | Capabilities::when(
         duration == Duration::UntilNextEndStep,
         Capability::UntilNextEndStep,
     )
@@ -461,6 +464,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayFromExile { .. }
+                | Governed::PlayFromExileOnceEachTurn { .. }
         ),
         Capability::CastsExiled,
     ) | Capabilities::when(
@@ -469,8 +473,15 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             Governed::SpendAnyTypeToCast(_)
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::PlayFromExile { any_mana: true, .. }
+                | Governed::PlayFromExileOnceEachTurn {
+                    any_color: true,
+                    ..
+                }
         ),
         Capability::AnyTypeMana,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::PlayFromExileOnceEachTurn { .. }),
+        Capability::ReadsExilers,
     )
 }
 

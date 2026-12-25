@@ -1,6 +1,8 @@
 //! Casts from the top of a library that a rule change lets a player make
 //! ([`Governed::CastFromLibraryTop`]), for the card's own costs or for life, or once each turn
-//! ([`Governed::CastFromLibraryTopOnceEachTurn`]).
+//! ([`Governed::CastFromLibraryTopOnceEachTurn`]). Those that ask for a cost paid with objects beside
+//! the card's own costs ([`Governed::CastFromLibraryTopWithParts`]) are ways of their own
+//! ([`super::ways::added`]).
 //!
 //! Implements: none. Reads the rule changes that permit a cast (see CR 601.3).
 
@@ -41,10 +43,15 @@ pub(super) fn source<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     };
     let castable = copies::castable_def(s, t, top, From::Priority).is_some_and(|def| {
         let permitted = |face| permits(s, t, player, top, face, false);
+        // For a cost paid with objects beside its other costs.
+        let open = super::ways::added::open(s, t, player, top);
+        let added = |face| open.accepts(face, t.keyed_grants());
         def.face_ixs().map(|f| def.face(f)).any(|face| {
-            face.playable() && (permitted(face) || permits(s, t, player, top, face, true))
+            face.playable()
+                && (permitted(face) || permits(s, t, player, top, face, true) || added(face))
         }) || t.can(Capability::Morph)
-            && special::face_down_face(def.front()).is_some_and(|down| permitted(def.face(down)))
+            && special::face_down_face(def.front())
+                .is_some_and(|down| permitted(def.face(down)) || added(def.face(down)))
     });
     if castable {
         Bitboard::single(top)
@@ -160,13 +167,16 @@ fn accepts<L: Layout>(
 }
 
 /// The spells the rule change `id` lets a player cast from the top of their library, whether it
-/// asks for life, and whether it lets them cast only one each turn.
-fn permission(t: &GameTable, id: RuleId) -> (Filter, bool, bool) {
+/// asks for life, and whether it lets them cast only one each turn. None for one that asks for a cost
+/// beside the spell's others, whose casts are ways of their own ([`super::ways::added`]).
+fn permission(t: &GameTable, id: RuleId) -> Option<(Filter, bool, bool)> {
     let what = t.rule(id).what;
     if let Governed::CastFromLibraryTop { spells, pay_life } = what {
-        (spells, pay_life, false)
+        Some((spells, pay_life, false))
     } else if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
-        (spells, false, true)
+        Some((spells, false, true))
+    } else if let Governed::CastFromLibraryTopWithParts { .. } = what {
+        None
     } else {
         unreachable!("a rule of kind CastFromLibraryTop")
     }
@@ -183,7 +193,7 @@ fn rules<'a, L: Layout>(
 ) -> impl Iterator<Item = (Filter, bool)> + 'a {
     let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
     in_force.iter().filter_map(move |id| {
-        let (spells, pay_life, once) = permission(t, id);
+        let (spells, pay_life, once) = permission(t, id)?;
         (!once || begun || rule_change::unused_library_maker(s, t, player, id).is_some())
             .then_some((spells, pay_life))
     })
@@ -215,7 +225,9 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
     let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
     let mut unused = None;
     for id in in_force.iter() {
-        let (spells, pay_life, once) = permission(t, id);
+        let Some((spells, pay_life, once)) = permission(t, id) else {
+            continue;
+        };
         if pay_life || !(0..=last).any(|x| accepts(s, t, slot, spells, face, x.into())) {
             continue;
         }

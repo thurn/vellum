@@ -201,6 +201,7 @@ mod tests {
             Duration::WhileSourceHere,
             Duration::WhileSourceTapped,
             Duration::UntilAnotherExiled,
+            Duration::UntilCastFromExile,
             Duration::WhileCounter,
             Duration::WhileHolderAttached,
             Duration::UntilNextEndStep,

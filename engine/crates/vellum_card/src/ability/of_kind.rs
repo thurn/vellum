@@ -10,7 +10,9 @@ use crate::ids::{Zone, ZoneSet};
 use crate::mana::ManaRestriction;
 use crate::trigger::Trigger;
 
+mod each_turn;
 mod kinds;
+pub use each_turn::EachTurnCast;
 pub(super) use kinds::OfKind;
 
 /// An action a player may take with a card from their opening hand before the first turn
@@ -70,6 +72,7 @@ impl OfKind {
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
@@ -142,6 +145,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
@@ -250,6 +254,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
@@ -357,6 +362,7 @@ impl Ability {
             | OfKind::UpToInDeck(_)
             | OfKind::Reconfigure
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
@@ -412,6 +418,7 @@ impl Ability {
             OfKind::CastFromGraveyard(spells) => Some(spells),
             OfKind::PlayFromGraveyard(play) => Some(&play.spells),
             OfKind::PlayFromGraveyardEachType
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::BandsWithOther(_)
             | OfKind::None
             | OfKind::CostLessBy(_)
@@ -510,6 +517,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::SpecialAction
@@ -627,6 +635,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
@@ -672,6 +681,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
@@ -720,6 +730,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)
@@ -768,6 +779,7 @@ impl Ability {
             | OfKind::Reconfigure
             | OfKind::OpeningHand
             | OfKind::CastFromGraveyard(_)
+            | OfKind::CastFromGraveyardPaying(_)
             | OfKind::PlayFromGraveyardEachType
             | OfKind::PlayFromGraveyard(_)
             | OfKind::BandsWithOther(_)

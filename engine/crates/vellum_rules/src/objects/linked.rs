@@ -118,7 +118,7 @@ pub(crate) fn exile_instruction<L: Layout>(
     run.remember(cards)?;
     let taker = run.taker();
     exile_and_link(run.game(), taker, cards, source)?;
-    Ok(run.now_in(cards, Zone::Exile))
+    run.now_exiled(cards)
 }
 
 /// The creatures on the battlefield that convoked `source` (see

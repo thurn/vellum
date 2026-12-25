@@ -3,13 +3,13 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 use vellum_card::{
-    AbilitySources, Assigns, CostPart, EquipRule, Filter, Governed, GraveyardGrant, Group, Named,
+    AbilitySources, AddedGrant, Assigns, CostPart, EquipRule, Filter, Governed, Group, Named,
     Objects, PermanentRule, Players, RuleChange, SpellCost, TriggerSources, When,
 };
 use vellum_card::{TurnStep, Zone};
 
 use super::{
-    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type,
+    RuleKind, Unchecked, of_a_permanent, of_a_permanent_or_the_chosen_type, of_a_spell_whatever_x,
     of_a_spells_characteristics, of_ability_cost, of_cast_zone_and_characteristics, of_casting,
     of_combat, of_cost, of_library_casts, of_targeting,
 };
@@ -151,13 +151,6 @@ impl RuleKind {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::CantBlock)
-            }
-            // "This creature can't attack or block." and an Aura's "Enchanted creature can't
-            // attack or block.": a ban on attacking that the table also lists with the bans on
-            // blocking (`RuleChanges::number`), asked of the creature itself or of the Aura or
-            // Equipment attached to it, and for "you" or for nobody.
-            (Governed::AttackOrBlock(Objects::This | Objects::AttachedTo), When::Never) => {
-                for_controller(RuleKind::CantAttack)
             }
             // "This creature doesn't untap during your untap step" as a static ability, and
             // "That creature doesn't untap during its controller's untap step for as long as
@@ -342,7 +335,11 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::CastExiledWithThis)
             }
-            (Governed::PlayFromExile { cards, .. }, When::AsUsual) => {
+            (
+                Governed::PlayFromExile { cards, .. }
+                | Governed::PlayFromExileOnceEachTurn { cards, .. },
+                When::AsUsual,
+            ) => {
                 if !of_a_permanent(cards) {
                     return Err(Unchecked::Filter);
                 }
@@ -356,6 +353,12 @@ impl RuleKind {
             (
                 Governed::Attack(
                     Objects::This | Objects::Target(_) | Objects::Those | Objects::AttachedTo,
+                )
+                // "This creature can't attack or block.", "Enchanted creature ..." and "Target
+                // creature ...": the table lists it with the bans on blocking too
+                // (`RuleChanges::number`).
+                | Governed::AttackOrBlock(
+                    Objects::This | Objects::AttachedTo | Objects::Target(_),
                 ),
                 When::Never,
             ) => for_controller(RuleKind::CantAttack),
@@ -564,6 +567,12 @@ impl RuleKind {
                 }
                 for_players(RuleKind::CastFromLibraryTop)
             }
+            (Governed::CastFromLibraryTopWithParts { spells, parts }, When::AsUsual) => {
+                if !paid_beside(spells, parts) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::CastFromLibraryTop)
+            }
             (Governed::PlotFromLibraryTop, When::AsUsual) => {
                 for_players(RuleKind::PlotFromLibraryTop)
             }
@@ -573,7 +582,7 @@ impl RuleKind {
                     return Err(Unchecked::Filter);
                 }
                 let forage = matches!(parts, [part] if part.is_forage()
-                    && part.alternatives().len() == usize::from(GraveyardGrant::MOST_WAYS));
+                    && part.alternatives().len() == usize::from(AddedGrant::MOST_WAYS));
                 if !matches!(parts, [] | [CostPart::Life(_)]) && !forage {
                     return Err(Unchecked::Rule);
                 }
@@ -641,6 +650,7 @@ impl RuleKind {
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
+                | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::PlotFromLibraryTop
                 | Governed::CastFromGraveyard { .. }
                 | Governed::CastOnceFromGraveyard { .. }
@@ -651,6 +661,7 @@ impl RuleKind {
                 | Governed::Equip(_)
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::PlayFromExile { .. }
+                | Governed::PlayFromExileOnceEachTurn { .. }
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
                 | Governed::BeSacrificed(_)
@@ -668,6 +679,12 @@ impl RuleKind {
             ) => Err(Unchecked::Rule),
         }
     }
+}
+
+/// Whether a permission may ask for `parts` beside the other costs of `spells`: spells told by what
+/// they are, whatever the value of X, which is chosen once the cast has begun.
+pub(super) fn paid_beside(spells: Filter, parts: &[CostPart]) -> bool {
+    !parts.is_empty() && of_a_spell_whatever_x(spells)
 }
 
 /// The kind of a rule about permanents: each is asked where the rules can find what it is about.

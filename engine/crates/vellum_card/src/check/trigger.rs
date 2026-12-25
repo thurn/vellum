@@ -482,6 +482,7 @@ pub(super) const fn granted(
                             | Duration::WhileSource(_)
                             | Duration::EndOfCombat
                             | Duration::UntilAnotherExiledWithThis
+                            | Duration::UntilThisCardCastFromExile
                             | Duration::UntilNextEndStep
                             | Duration::EndOfTheirNextTurn
                             | Duration::WhileAffectedHas(_)

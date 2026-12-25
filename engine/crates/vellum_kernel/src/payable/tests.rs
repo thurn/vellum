@@ -99,6 +99,16 @@ static HAND_EXILER: CardDef = CardDef {
     }],
     tokens: &[],
 };
+/// "Return this card to its owner's hand: ...", of a card in that hand.
+static HAND_BOUNCER: CardDef = CardDef {
+    name: "Hand Bouncer",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[activated(Cost::of_parts(&[CostPart::RETURN_THIS])).in_hand()],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
 /// "Discard a card, Sacrifice a creature: ..."
 static DISCARDING_ALTAR: CardDef = CardDef {
     name: "Discarding Altar",
@@ -459,6 +469,7 @@ static PRICED_PRISM: CardDef = CardDef {
 const EXILE_THIS: Cost = Cost::of_parts(&[CostPart::This(CostAction::Exile)]);
 static CARDS: CardTable = CardTable::new(&[
     &FILLER,
+    &HAND_BOUNCER,
     &HAND_MANA,
     &FIELD_EXILER,
     &PRISM,
@@ -535,12 +546,11 @@ fn a_table_accepts_hybrid_convoke_and_convoke_with_delve() {
 fn a_table_refuses_a_cost_the_engine_cannot_pay() {
     let refused = |card, unpayable| Some(TableError::Cost { card, unpayable });
     assert_eq!(
-        table("Hand Exiler").err(),
-        refused(
-            "Hand Exiler",
-            Unpayable::Part(CostPart::This(CostAction::Exile))
-        )
+        table("Hand Bouncer").err(),
+        refused("Hand Bouncer", Unpayable::Part(CostPart::RETURN_THIS))
     );
+    // "Exile this card from your hand" is paid.
+    assert!(table("Hand Exiler").is_ok());
     // A choice of costs is paid: "{T} or {3}".
     assert!(table("Forager").is_ok());
     assert_eq!(

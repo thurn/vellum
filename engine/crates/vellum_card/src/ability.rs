@@ -58,7 +58,7 @@ pub use keywords::{
 pub use limit::Limit;
 pub use modal::{ExtraModes, Modal, Mode, ModeCount, ModePicks};
 use of_kind::OfKind;
-pub use of_kind::{ActivationReduction, OpeningHand};
+pub use of_kind::{ActivationReduction, EachTurnCast, OpeningHand};
 
 /// What kind of ability this is ([CR 113.3](https://yawgatog.com/resources/magic-rules/#R1133)):
 /// "There are four general categories of abilities": spell, activated, triggered and static.

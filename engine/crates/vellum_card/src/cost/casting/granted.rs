@@ -122,19 +122,37 @@ impl KeyedGrant {
     }
 }
 
-/// What a rule change that lets a player cast spells from their graveyard asks for beside their
-/// other costs ([`crate::Governed::CastFromGraveyard`]), where it is paid with objects: "by
-/// foraging in addition to paying their other costs". A cast pays it as the option
-/// [`CastingOption::FromGraveyard`] that a face may list for itself.
+/// What gives an [`AddedGrant`], and so where a cast that pays it is made from and what else limits
+/// it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct GraveyardGrant {
+pub enum AddedBy {
+    /// A rule change, for casts from the caster's graveyard
+    /// ([`crate::Governed::CastFromGraveyard`]).
+    GraveyardRule,
+    /// A permanent, for one cast from its controller's graveyard on each of their turns
+    /// ([`crate::Ability::cast_from_graveyard_each_turn_paying`]).
+    EachTurn,
+    /// A rule change, for casts from the top of the caster's library
+    /// ([`crate::Governed::CastFromLibraryTopWithParts`]).
+    LibraryTop,
+}
+
+/// What a permission to cast spells from a graveyard or from the top of a library asks for beside
+/// their other costs, where it is paid with objects: "by foraging in addition to paying their other
+/// costs". A cast from a graveyard pays it as the option [`CastingOption::FromGraveyard`] that a face
+/// may list for itself, and one from a library as [`CastingOption::Additional`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct AddedGrant {
+    pub by: AddedBy,
     /// The spells that may be cast so.
     pub spells: Filter,
     pub parts: &'static [CostPart],
     pub enters_with: Option<CounterKind>,
+    /// "If a spell cast this way would be put into your graveyard, exile it instead."
+    pub exiled_instead: bool,
 }
 
-impl GraveyardGrant {
+impl AddedGrant {
     /// The most ways one can be paid: forage's two.
     pub const MOST_WAYS: u8 = 2;
 
@@ -146,14 +164,20 @@ impl GraveyardGrant {
             [CostPart::OneOf(ways)] => ways.get(usize::from(way))?.parts(),
             parts => (way == 0).then_some(parts)?,
         };
-        Some(CastingOption::FromGraveyard {
-            only_if: None,
-            parts,
-            enters_with: self.enters_with,
+        Some(match self.by {
+            AddedBy::GraveyardRule | AddedBy::EachTurn => CastingOption::FromGraveyard {
+                only_if: None,
+                parts,
+                enters_with: self.enters_with,
+            },
+            AddedBy::LibraryTop => CastingOption::Additional {
+                cost: ManaCost::NONE,
+                parts,
+            },
         })
     }
 
-    /// The numbers of the ways to pay it ([`GraveyardGrant::option`]).
+    /// The numbers of the ways to pay it ([`AddedGrant::option`]).
     pub fn ways(self) -> impl Iterator<Item = u8> {
         (0..Self::MOST_WAYS).filter(move |&way| self.option(way).is_some())
     }
@@ -170,18 +194,22 @@ impl GraveyardGrant {
 /// free, so a game may have Leyline of Mutation's cost and another that no keyword names. A game's
 /// card table finds them once, so a cast says which it pays by its number alone and its cost is
 /// read without the rule change, which may end before it is paid: the permanent that makes it may
-/// be the creature returned. The [`GraveyardGrant`] of the game is beside them for the same reason.
+/// be the creature returned. The [`AddedGrant`]s of the game are beside them for the same reason, each
+/// with as many places as it has ways to be paid.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct KeyedGrants(
     [Option<KeyedGrant>; KeyedGrants::MOST],
-    Option<GraveyardGrant>,
+    [Option<AddedGrant>; AddedGrant::MOST_WAYS as usize],
 );
 
 impl KeyedGrants {
     /// The most a game has, of whatever sorts: a [`Castings`] has one code for each number, so a
     /// game whose cards give a fifth different cost needs a wider [`Castings`].
     pub const MOST: usize = 4;
-    pub const NONE: KeyedGrants = KeyedGrants([None; KeyedGrants::MOST], None);
+    pub const NONE: KeyedGrants = KeyedGrants(
+        [None; KeyedGrants::MOST],
+        [None; AddedGrant::MOST_WAYS as usize],
+    );
 
     /// Adds `grant` unless it is there already; whether there was room for it.
     #[must_use]
@@ -197,17 +225,39 @@ impl KeyedGrants {
     }
 
     /// Adds `grant` unless it is there already; whether there was room for it, as a [`Castings`]
-    /// has codes for the ways of one.
+    /// has codes for [`AddedGrant::MOST_WAYS`] ways in all.
     #[must_use]
-    pub fn add_graveyard(&mut self, grant: GraveyardGrant) -> bool {
-        *self.1.get_or_insert(grant) == grant
+    pub fn add_beside(&mut self, grant: AddedGrant) -> bool {
+        if self.1.contains(&Some(grant)) {
+            return true;
+        }
+        let (taken, ways) = (self.added().count(), grant.ways().count());
+        let free = (self.1.iter_mut())
+            .find(|place| place.is_none())
+            .filter(|_| ways > 0 && taken + ways <= usize::from(AddedGrant::MOST_WAYS));
+        let Some(place) = free else {
+            return false;
+        };
+        *place = Some(grant);
+        true
     }
 
-    /// What the game's rule changes ask for beside the other costs of a spell cast from a
-    /// graveyard, if one does.
+    /// Each way to pay what the game's permissions ask for beside the other costs of a spell, by the
+    /// number a cast names it with ([`Castings::with_added_way`]): the grant and the number of its
+    /// own way ([`AddedGrant::option`]).
+    pub fn added(&self) -> impl Iterator<Item = (u8, AddedGrant, u8)> + '_ {
+        let ways =
+            (self.1.iter().flatten()).flat_map(|&grant| grant.ways().map(move |n| (grant, n)));
+        (0..)
+            .zip(ways)
+            .map(|(number, (grant, way))| (number, grant, way))
+    }
+
+    /// The grant that a cast paying the way numbered `number` pays, and the number of its own way
+    /// ([`KeyedGrants::added`]).
     #[inline]
-    pub fn graveyard(&self) -> Option<GraveyardGrant> {
-        self.1
+    pub fn added_at(&self, number: u8) -> Option<(AddedGrant, u8)> {
+        (self.added()).find_map(|(at, grant, way)| (at == number).then_some((grant, way)))
     }
 
     /// The grant numbered `number`.
@@ -305,33 +355,33 @@ impl Castings {
         }
     }
 
-    /// The codes of a cast from a graveyard for what a rule change asks beside its other costs,
-    /// by way ([`GraveyardGrant::option`]): the bits of [`Castings::GRANTED_HARMONIZE`] with those
+    /// The codes of a cast for what a permission asks beside its other costs, by the number of the
+    /// way ([`KeyedGrants::added`]): the bits of [`Castings::GRANTED_HARMONIZE`] with those
     /// of [`Castings::GRANTED_MAYHEM`] or [`Castings::ESCAPE`]. Two of those are alternative costs,
     /// so no other cast has both.
-    const GRAVEYARD_WAYS: [Castings; GraveyardGrant::MOST_WAYS as usize] = [
+    const ADDED_WAYS: [Castings; AddedGrant::MOST_WAYS as usize] = [
         Castings(Castings::GRANTED_HARMONIZE.0 | Castings::GRANTED_MAYHEM.0),
         Castings(Castings::GRANTED_HARMONIZE.0 | Castings::ESCAPE.0),
     ];
 
-    /// The same options, cast from a graveyard for what a rule change asks beside the other costs,
-    /// paid the way numbered `way` ([`GraveyardGrant::option`]).
+    /// The same options, cast from a graveyard or the top of a library for what a permission asks
+    /// beside the other costs, paid the way numbered `way` ([`KeyedGrants::added`]).
     #[must_use]
-    pub const fn with_graveyard_way(self, way: u8) -> Castings {
+    pub const fn with_added_way(self, way: u8) -> Castings {
         assert!(
             self.0 & Castings::UNLISTED == 0,
             "one way that no face lists at most"
         );
-        Castings(self.0 | Castings::GRAVEYARD_WAYS[way as usize].0)
+        Castings(self.0 | Castings::ADDED_WAYS[way as usize].0)
     }
 
-    /// The number of the way a cast pays what a rule change asks beside its other costs
-    /// ([`Castings::with_graveyard_way`]).
-    pub const fn graveyard_way(self) -> Option<u8> {
+    /// The number of the way a cast pays what a permission asks beside its other costs
+    /// ([`Castings::with_added_way`]).
+    pub const fn added_way(self) -> Option<u8> {
         let code = self.0 & Castings::UNLISTED;
-        if code == Castings::GRAVEYARD_WAYS[0].0 {
+        if code == Castings::ADDED_WAYS[0].0 {
             Some(0)
-        } else if code == Castings::GRAVEYARD_WAYS[1].0 {
+        } else if code == Castings::ADDED_WAYS[1].0 {
             Some(1)
         } else {
             None
@@ -475,7 +525,7 @@ mod tests {
             assert_eq!(costs.retraces(), retraces);
             assert!(!costs.is_free() && !costs.escapes() && !costs.pays_granted_warp(&grants));
             assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
-            assert!(!costs.discards_instead() && costs.graveyard_way().is_none());
+            assert!(!costs.discards_instead() && costs.added_way().is_none());
             assert_eq!(costs.indices().count(), 1);
             assert!(
                 (costs.paid(&Face::EMPTY, &grants))
@@ -495,20 +545,22 @@ mod tests {
     #[test]
     fn a_cast_from_a_graveyard_pays_one_way_to_forage() {
         let mut grants = KeyedGrants::NONE;
-        let forage = GraveyardGrant {
+        let forage = AddedGrant {
+            by: AddedBy::GraveyardRule,
+            exiled_instead: false,
             spells: Filter::Any,
             parts: &[CostPart::FORAGE],
             enters_with: Some(CounterKind::Finality),
         };
-        assert!(grants.add_graveyard(forage) && grants.add_graveyard(forage));
-        assert!(!grants.add_graveyard(GraveyardGrant {
+        assert!(grants.add_beside(forage) && grants.add_beside(forage));
+        assert!(!grants.add_beside(AddedGrant {
             enters_with: None,
             ..forage
         }));
         assert_eq!(forage.ways().collect::<Vec<_>>(), [0, 1]);
         for (way, cost) in [(0, Cost::FORAGE_EXILE), (1, Cost::FORAGE_SACRIFICE)] {
-            let costs = Castings::only(1).with_graveyard_way(way);
-            assert_eq!(costs.graveyard_way(), Some(way));
+            let costs = Castings::only(1).with_added_way(way);
+            assert_eq!(costs.added_way(), Some(way));
             assert!(!costs.is_free() && !costs.escapes() && !costs.retraces());
             assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
             assert!(!costs.discards_instead() && costs.granted_keyed().is_none());
@@ -532,8 +584,42 @@ mod tests {
             Castings::NONE.with_keyed(0),
             Castings::NONE.with_keyed(1),
         ] {
-            assert_eq!(costs.graveyard_way(), None);
+            assert_eq!(costs.added_way(), None);
         }
+    }
+
+    /// Maestros Ascendancy's cost and Falco Spara's have a way each, told apart by its number, and
+    /// leave no room for a third.
+    #[test]
+    fn two_added_costs_with_one_way_each_have_numbers_of_their_own() {
+        const SACRIFICE: &[CostPart] = &[CostPart::sacrifice(Filter::Any)];
+        const COUNTER: &[CostPart] = &[CostPart::remove_any_counter_from(Filter::Any)];
+        let grant = |by, parts| AddedGrant {
+            by,
+            spells: Filter::Any,
+            parts,
+            enters_with: None,
+            exiled_instead: false,
+        };
+        let graveyard = grant(AddedBy::EachTurn, SACRIFICE);
+        let library = grant(AddedBy::LibraryTop, COUNTER);
+        let mut grants = KeyedGrants::NONE;
+        assert!(grants.add_beside(graveyard) && grants.add_beside(library));
+        assert!(!grants.add_beside(grant(AddedBy::GraveyardRule, COUNTER)));
+        let paid = |way| -> Vec<_> {
+            (Castings::NONE
+                .with_added_way(way)
+                .paid(&Face::EMPTY, &grants))
+            .collect()
+        };
+        assert_eq!(paid(0), [graveyard.option(0).expect("its one way")]);
+        assert_eq!(
+            paid(1),
+            [CastingOption::Additional {
+                cost: ManaCost::NONE,
+                parts: COUNTER,
+            }]
+        );
     }
 
     #[test]

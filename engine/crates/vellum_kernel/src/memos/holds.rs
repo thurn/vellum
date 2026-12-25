@@ -6,6 +6,10 @@
 //! effect's timestamp, little-endian. The memo ends with the permanent, and the effects it
 //! names end first ([`State::end_held_by`]).
 //!
+//! A card in exile holds the effects that last "until this card is cast from exile"
+//! ([`Duration::UntilCastFromExile`]) the same way. Those outlast a memo that ends as the card leaves
+//! exile without being cast, so they are no part of [`Duration::bound_to_source`].
+//!
 //! [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
 //!
 //! Implements: none. Links a source permanent to the effects that last while it stays.
@@ -15,6 +19,8 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::reference::Permanent;
 use crate::state::State;
+#[cfg(doc)]
+use crate::store::Duration;
 use crate::store::Ended;
 
 impl<L: Layout> Memos<L> {

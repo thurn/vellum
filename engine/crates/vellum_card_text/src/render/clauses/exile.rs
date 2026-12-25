@@ -45,8 +45,26 @@ impl Ctx {
     }
 
     /// "Exile up to one target Assassin creature card from your graveyard with a memory counter
-    /// on it": the counter goes on the card as it is exiled.
+    /// on it", "Exile the top card of each player's library with a collection counter on it": the
+    /// counter goes on the card as it is exiled.
     pub(super) fn exiled_with_counter(&mut self, exile: &Effect, add: &Effect) -> Option<String> {
+        if let (
+            Effect::Exile(Objects::LibraryTop {
+                players: Players::EachPlayer,
+                count: Amount::Fixed(1),
+            }),
+            Effect::AddCounters {
+                objects: Objects::Those,
+                kind,
+                count: Amount::Fixed(1),
+            },
+        ) = (exile, add)
+        {
+            let counter = with_article(&format!("{} counter", kind.name()));
+            return Some(format!(
+                "exile the top card of each player's library with {counter} on it"
+            ));
+        }
         let (
             Effect::Exile(Objects::Target(spec)),
             &Effect::AddCounters {

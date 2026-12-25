@@ -4709,5 +4709,50 @@
     "card": "Phyrexian Altar",
     "scenario": "The Altar pays Phantasmal Forces' upkeep with an empty stack",
     "gap": "Forge's AI does not count mana from sacrificing a creature to the Altar, so it declines the upkeep payment without asking for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falco Spara, Pactweaver",
+    "scenario": "Falco Spara casts as many spells as there are counters to remove",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which counter to remove, or from which creature, where only Falco Spara has one. Vellum settles that without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falco Spara, Pactweaver",
+    "scenario": "Falco Spara asks no more of X than the spell does beside another permission",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which counter to remove, or from which creature, where only Falco Spara has one. Vellum settles that without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Maestros Ascendancy",
+    "scenario": "A second Maestros Ascendancy allows a second cast in the same turn",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which of the two Ascendancies lets the spell be cast. They are interchangeable, so Vellum asks nothing and the exporter has no answer to it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Maestros Ascendancy",
+    "scenario": "A second Maestros Ascendancy allows a second cast in the same turn",
+    "gap": "A static ability adds the sacrifice as Forge casts the spell, too late for the harness to script which creature pays it, so Forge's AI chooses and the harness reports the scripted pick as unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Maestros Ascendancy",
+    "scenario": "A spell Maestros Ascendancy let be cast is exiled when it is countered",
+    "gap": "A static ability adds the sacrifice as Forge casts the spell, too late for the harness to script which creature pays it, so Forge's AI chooses and the harness reports the scripted pick as unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Maestros Ascendancy",
+    "scenario": "Maestros Ascendancy casts one sorcery a turn for a creature and exiles it",
+    "gap": "A static ability adds the sacrifice as Forge casts the spell, too late for the harness to script which creature pays it, so Forge's AI chooses and the harness reports the scripted pick as unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Falco Spara, Pactweaver",
+    "scenario": "Falco Spara asks no more of X than the spell does beside another permission",
+    "gap": "The spell on top of the library may be cast under Glarb's permission or under Falco Spara's. Forge has a cast for each, and the harness has no way to say which one the script means. In one run of two Forge took Glarb's before X was chosen, so no counter was removed."
   }
 ]

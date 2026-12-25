@@ -154,7 +154,7 @@ const fn casts_by_foraging(way: u8) -> Action {
         player: P0,
         card: CREATURE,
         face: FaceIx::FRONT,
-        costs: Castings::NONE.with_graveyard_way(way),
+        costs: Castings::NONE.with_added_way(way),
     }
 }
 

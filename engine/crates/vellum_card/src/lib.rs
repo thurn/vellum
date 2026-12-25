@@ -58,9 +58,10 @@ pub mod words;
 
 pub use ability::{
     Ability, AbilityKind, ActivationReduction, Behavior, CommanderKeyword, Custom, DeckCondition,
-    Designation, EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED, ETERNALIZED, ExtraModes,
-    GraveyardCopy, GraveyardPlay, Limit, MADNESS_CAST, Modal, Mode, ModeCount, ModePicks,
-    OpeningHand, SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says, Timing,
+    Designation, EARTHBEND_BECOMES, EARTHBEND_RETURN, EMBALMED, ETERNALIZED, EachTurnCast,
+    ExtraModes, GraveyardCopy, GraveyardPlay, Limit, MADNESS_CAST, Modal, Mode, ModeCount,
+    ModePicks, OpeningHand, SUSPECTED_KEYWORDS, SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP, Says,
+    Timing,
 };
 pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
@@ -77,8 +78,8 @@ pub use continuous::{
 };
 pub use continuous::{AddedToken, SourceBound};
 pub use cost::{
-    AnyNumber, CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost,
-    CostAction, CostKeyword, CostPart, ESCAPE_EXILES, GrantedKeyword, GraveyardGrant, KeyedGrant,
+    AddedBy, AddedGrant, AnyNumber, CastWindow, CastingKind, CastingKinds, CastingOption, Castings,
+    Chosen, Cost, CostAction, CostKeyword, CostPart, ESCAPE_EXILES, GrantedKeyword, KeyedGrant,
     KeyedGrants, Measure, OptionKind, OptionTrigger, ReducedBy, ReducingKeyword, Removed,
     RewritingKeyword,
 };
@@ -173,19 +174,19 @@ pub mod prelude {
         CombatSide, CommanderKeyword, Comparison, Condition, CopyChange, CopyException, Cost,
         CostAction, CostPart, CostedAbilities, CounterKind, CounteredTokens, CrewPower,
         DamageMatch, DeckCondition, Declared, Departure, DieResult, Duration, EMBALMED,
-        ETERNALIZED, Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter,
-        FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveyardPlay, HandSize, Join,
-        KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom, LibraryOrder,
-        LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost, ManaRestriction, ManaSet,
-        Measure, Modal, Mode, ModeCount, Modification, Named, Objects, OpeningHand, OptionKind,
-        PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules, Players, PreventSide,
-        Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Quality, Recipients,
-        Reference, ReferenceNoun, Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST,
-        SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
-        ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span, SparedAuras, SpellCost,
-        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
-        TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
-        TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types, When,
-        Wording, Zone, ZoneMoves, ZoneSet, card, card_with_shape, mana,
+        ETERNALIZED, EachTurnCast, Effect, EquipRule, ExceptIx, ExileMatch, ExtraModes, Face,
+        FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed, GrantIx, GraveyardPlay,
+        HandSize, Join, KeywordEffect, Keywords, Kinds, LayerSpec, Lends, Lent, LentFrom,
+        LibraryOrder, LibraryPosition, LibraryRest, ManaChange, ManaColor, ManaCost,
+        ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named, Objects,
+        OpeningHand, OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules,
+        Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo,
+        Quality, Recipients, Reference, ReferenceNoun, Replacement, Revealed, Rewrite, Room,
+        RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef,
+        ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span,
+        SparedAuras, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes,
+        Taken, Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords,
+        TimeOfDay, Trigger, TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint,
+        TurnStep, Types, When, Wording, Zone, ZoneMoves, ZoneSet, card, card_with_shape, mana,
     };
 }

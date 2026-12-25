@@ -412,6 +412,9 @@ pub enum Malformed {
     /// [`crate::Duration::WhileAffectedTapped`] on an instruction other than an
     /// [`Effect::ChangeRule`] about permanents, which it could follow.
     WhileAffectedTapped,
+    /// [`crate::Duration::UntilThisCardCastFromExile`] on an instruction other than an
+    /// [`Effect::Modify`] that changes no controller.
+    UntilCastFromExile,
     /// [`crate::Duration::WhileAttachedToIt`] on an instruction other than a change of control
     /// ([`Effect::Modify`]) or an [`Effect::BecomeCopy`], or kept by other objects than
     /// [`crate::Objects::This`] and [`crate::Objects::Carried`].

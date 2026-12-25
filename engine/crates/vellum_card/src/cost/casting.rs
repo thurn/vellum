@@ -13,7 +13,7 @@ mod keyed;
 mod kinds;
 mod option;
 
-pub use granted::{GrantedKeyword, GraveyardGrant, KeyedGrant, KeyedGrants};
+pub use granted::{AddedBy, AddedGrant, GrantedKeyword, KeyedGrant, KeyedGrants};
 pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
@@ -289,7 +289,7 @@ impl Castings {
     }
 
     /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize,
-    /// retrace, discard or way from a graveyard ([`GraveyardGrant::option`]), and then the granted
+    /// retrace, discard or way from a graveyard ([`AddedGrant::option`]), and then the granted
     /// keyword cost or emerge cost.
     #[cold]
     #[inline(never)]
@@ -314,8 +314,9 @@ impl Castings {
             Some(CastingOption::keyed(CostKeyword::Mayhem, face.cost))
         } else if self.has_granted_harmonize() {
             Some(CastingOption::harmonize(face.cost))
-        } else if let Some(way) = self.graveyard_way() {
-            grants.graveyard()?.option(way)
+        } else if let Some(way) = self.added_way() {
+            let (grant, way) = grants.added_at(way)?;
+            grant.option(way)
         } else {
             self.retraces().then_some(CastingOption::Retrace)
         }
@@ -452,8 +453,8 @@ mod tests {
             Castings::GRANTED_HARMONIZE,
             Castings::NONE.with_keyed(0),
             Castings::NONE.with_keyed(1),
-            Castings::NONE.with_graveyard_way(0),
-            Castings::NONE.with_graveyard_way(1),
+            Castings::NONE.with_added_way(0),
+            Castings::NONE.with_added_way(1),
         ] {
             assert!(!costs.discards_instead());
         }
@@ -471,7 +472,7 @@ mod tests {
             assert!(!costs.is_free() && !costs.escapes() && !costs.discards_instead());
             assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
             assert!(!costs.retraces());
-            assert_eq!(costs.graveyard_way(), None);
+            assert_eq!(costs.added_way(), None);
             assert_eq!(costs.granted_keyed(), None);
             assert_eq!(
                 costs
@@ -498,8 +499,8 @@ mod tests {
             Castings::NONE.with_keyed(2),
             Castings::NONE.with_keyed(2).with_retrace(),
             Castings::NONE.with_keyed(3),
-            Castings::NONE.with_graveyard_way(0),
-            Castings::NONE.with_graveyard_way(1),
+            Castings::NONE.with_added_way(0),
+            Castings::NONE.with_added_way(1),
         ] {
             assert!(!costs.has_granted_emerge());
         }

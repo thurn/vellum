@@ -92,12 +92,13 @@ pub(crate) fn exile_until_this_leaves_instruction<L: Layout>(
         for &slot in run.in_game_order(held)?.iter() {
             exile_card_until_leaves(run.game(), slot, source)?;
         }
-        return Ok(run.now_in(held, Zone::Exile));
+        return run.now_exiled(held);
     }
     run.remember(permanents.slots())?;
     let mut left = permanents;
     while let Some(object) = run.state().next_permanent(&mut left) {
         exile_until_leaves(run.game(), object, source)?;
     }
+    run.now_exiled(permanents.slots())?;
     Ok(run.left_the_battlefield(permanents.slots()))
 }

@@ -1,8 +1,9 @@
 //! The controller the layer results last gave each permanent, where a static ability made it
-//! other than the permanent's base controller, and each battle's protector.
+//! other than the permanent's base controller, each battle's protector, and the player whose ability
+//! exiled a card.
 //! Implements: none. Stores the controllers and protectors the rules compare and choose.
 
-use super::{Full, Kinds, Layout, Memo, Queue, Seat, State};
+use super::{Bitboard, Full, Kinds, Layout, Memo, Queue, Seat, State, Zone};
 use crate::object::Flag;
 
 impl<L: Layout> State<L> {
@@ -108,5 +109,30 @@ impl<L: Layout> State<L> {
             self.settle_ended(done);
         }
         self.remember(slot, Memo::Protector(player))
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// Has each card in exile of `cards`, just exiled by an ability that `by` controls, remember that
+    /// ([`Memo::ExiledBy`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_exiler(&mut self, cards: Bitboard<L::Slot>, by: Seat) -> Result<(), Full> {
+        for slot in cards.iter() {
+            if self.object(slot).zone() == Zone::Exile {
+                self.remember(slot, Memo::ExiledBy(by))?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether an ability that `player` controlled exiled the card in `slot`.
+    pub fn exiled_by_ability_of(&self, slot: L::Slot, player: Seat) -> bool {
+        self.memos
+            .has(Kinds::CONTROLLED_BY, slot, Memo::ExiledBy(player))
     }
 }

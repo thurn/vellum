@@ -269,6 +269,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
         | Governed::PlayFromExile { .. }
+        | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
         | Governed::BeBlocked(_)
@@ -302,6 +303,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
+        | Governed::CastFromLibraryTopWithParts { .. }
         | Governed::PlotFromLibraryTop
         | Governed::CastFromGraveyard { .. }
         | Governed::CastOnceFromGraveyard { .. }

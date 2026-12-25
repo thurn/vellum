@@ -219,6 +219,8 @@ impl Ctx {
                     with_article(&noun)
                 ),
             )
+        } else if let Some(terms) = ability.graveyard_cast_paying() {
+            (None, self.cast_from_graveyard_each_turn_paying(terms))
         } else if ability.grants_each_type_from_graveyard() {
             (
                 None,

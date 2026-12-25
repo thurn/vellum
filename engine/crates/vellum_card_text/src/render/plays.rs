@@ -5,18 +5,46 @@
 use super::Ctx;
 use super::abilities::sentences;
 use super::filters::{Kind, names_noncreatures};
-use super::words::{list, with_article};
+use super::words::{is_it, list, with_article};
 use crate::CounterKind;
-use crate::ability::Ability;
+use crate::ability::{Ability, EachTurnCast};
 use crate::continuous::{Governed, Modification, RuleChange, When};
 use crate::cost::{Cost, CostPart};
-use crate::effect::{Amount, Players};
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
 
 /// What an ability calls the permanent it is on, where that may be of any permanent type.
 pub(super) const ANY_PERMANENT: &str = "this permanent";
+
+/// How a permission for `cards`, said as `what`, that states no other duration lasts: what goes before
+/// the clause, how the clause names the cards, and what goes after it.
+pub(super) fn permitted_while_exiled(cards: Objects, what: String) -> (String, String, String) {
+    // "You may play the exiled cards for as long as they remain exiled."
+    if what == "them" && cards == Objects::Those {
+        return (
+            String::new(),
+            "the exiled cards".to_owned(),
+            " for as long as they remain exiled".to_owned(),
+        );
+    }
+    // "You may cast this card for as long as it remains exiled."
+    if cards == Objects::ThisIn(Zone::Exile) {
+        let kept = " for as long as it remains exiled".to_owned();
+        return (String::new(), what, kept);
+    }
+    let card = if is_it(&what) {
+        "that card".to_owned()
+    } else {
+        what
+    };
+    (
+        format!("for as long as {card} remains exiled, "),
+        "it".to_owned(),
+        String::new(),
+    )
+}
 
 impl Ctx {
     /// "Once during each of your turns, you may play a land from your graveyard or cast a [spell]
@@ -218,6 +246,77 @@ impl Ctx {
         let whose = self.possessive(players);
         let spell = with_article(&self.noun(spells, Kind::Spell).singular(Kind::Spell));
         format!("once each turn, {who} may cast {spell} from the top of {whose} library")
+    }
+
+    /// "You may cast spells from the top of your library by removing a counter from a creature you
+    /// control in addition to paying their other costs" ([`Governed::CastFromLibraryTopWithParts`]).
+    pub(super) fn cast_from_library_top_with_parts(
+        &mut self,
+        players: Players,
+        spells: Filter,
+        parts: &'static [CostPart],
+    ) -> String {
+        let text = self.cast_from_library_top(players, spells, false);
+        let paying = self.cost_gerunds(Cost::of(ManaCost::NONE, parts));
+        format!(
+            "{text} by {} in addition to paying their other costs",
+            list(&paying, "and")
+        )
+    }
+
+    /// "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard
+    /// by sacrificing a creature in addition to paying its other costs. If a spell cast this way
+    /// would be put into your graveyard, exile it instead"
+    /// ([`Ability::cast_from_graveyard_each_turn_paying`]).
+    pub(super) fn cast_from_graveyard_each_turn_paying(&mut self, terms: &EachTurnCast) -> String {
+        let spell = with_article(&self.noun(terms.spells, Kind::Spell).singular(Kind::Spell));
+        let paying = self.cost_gerunds(Cost::of(ManaCost::NONE, terms.parts));
+        let exiled = if terms.exiled_instead {
+            ". If a spell cast this way would be put into your graveyard, exile it instead"
+        } else {
+            ""
+        };
+        format!(
+            "once during each of your turns, you may cast {spell} from your graveyard by {} in \
+             addition to paying its other costs{exiled}",
+            list(&paying, "and")
+        )
+    }
+
+    /// "You may play cards you don't own with stash counters on them from exile, and mana of any type
+    /// can be spent to cast those spells" ([`Governed::PlayFromExile`]).
+    pub(super) fn play_from_exile(&mut self, who: &str, cards: Filter, any_mana: bool) -> String {
+        let kind = Kind::Card(None);
+        let cards = self.noun(cards, kind).plural(kind);
+        let mana = if any_mana {
+            ", and mana of any type can be spent to cast those spells"
+        } else {
+            ""
+        };
+        format!("{who} may play {cards} from exile{mana}")
+    }
+
+    /// "Once each turn, you may play a card from exile with a collection counter on it if it was
+    /// exiled by an ability you controlled, and you may spend mana as though it were mana of any
+    /// color to cast it" ([`Governed::PlayFromExileOnceEachTurn`]).
+    pub(super) fn play_from_exile_once_each_turn(
+        &mut self,
+        who: &str,
+        cards: Filter,
+        any_color: bool,
+    ) -> String {
+        let kind = Kind::Card(None);
+        let card = with_article(&self.noun(cards, kind).singular(kind));
+        let card = card.replacen("card", "card from exile", 1);
+        let mana = if any_color {
+            ", and you may spend mana as though it were mana of any color to cast it"
+        } else {
+            ""
+        };
+        format!(
+            "once each turn, {who} may play {card} if it was exiled by an ability you \
+             controlled{mana}"
+        )
     }
 
     /// The lands a permission to play them from another zone names: "lands", "historic lands".

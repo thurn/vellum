@@ -20,6 +20,8 @@ pub struct ExiledCasts {
     pub flash: bool,
     /// "Mana of any type can be spent to cast those spells", for their `{C}` symbols too.
     pub any_mana: bool,
+    /// "You may spend mana as though it were mana of any color to cast it", which pays no `{C}`.
+    pub any_color: bool,
     /// "You may play cards exiled with this creature": their land cards too, each as one of the
     /// player's land plays (see CR 305.9).
     pub lands: bool,
@@ -47,6 +49,7 @@ impl Governed {
             Some(ExiledCasts {
                 flash,
                 any_mana,
+                any_color: false,
                 lands,
                 pay_life,
                 owned: None,
@@ -60,6 +63,7 @@ impl Governed {
             Some(ExiledCasts {
                 flash: false,
                 any_mana: false,
+                any_color: false,
                 lands: false,
                 pay_life: false,
                 owned: Some(spells),

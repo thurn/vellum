@@ -471,6 +471,9 @@ impl Ctx {
             Governed::CastFromLibraryTopOnceEachTurn { spells } => {
                 return self.cast_from_library_top_once_each_turn(rule.players, spells);
             }
+            Governed::CastFromLibraryTopWithParts { spells, parts } => {
+                return self.cast_from_library_top_with_parts(rule.players, spells, parts);
+            }
             Governed::PlotFromLibraryTop => {
                 let whose = self.possessive(rule.players);
                 return format!(
@@ -523,14 +526,10 @@ impl Ctx {
             // "You may play cards you don't own with stash counters on them from exile, and mana
             // of any type can be spent to cast those spells."
             Governed::PlayFromExile { cards, any_mana } => {
-                let kind = Kind::Card(None);
-                let cards = self.noun(cards, kind).plural(kind);
-                let mana = if any_mana {
-                    ", and mana of any type can be spent to cast those spells"
-                } else {
-                    ""
-                };
-                return format!("{who} may play {cards} from exile{mana}");
+                return self.play_from_exile(&who, cards, any_mana);
+            }
+            Governed::PlayFromExileOnceEachTurn { cards, any_color } => {
+                return self.play_from_exile_once_each_turn(&who, cards, any_color);
             }
             Governed::SpendAsAnyColor(filter) => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
@@ -722,6 +721,7 @@ impl Ctx {
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
+            | Governed::CastFromLibraryTopWithParts { .. }
             | Governed::PlotFromLibraryTop
             | Governed::CastFromGraveyard { .. }
             | Governed::CastOnceFromGraveyard { .. }
@@ -732,6 +732,7 @@ impl Ctx {
             | Governed::Equip(_)
             | Governed::SpendAsAnyColorToCast(_)
             | Governed::PlayFromExile { .. }
+            | Governed::PlayFromExileOnceEachTurn { .. }
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
             | Governed::BeSacrificed(_)
