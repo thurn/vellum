@@ -37,9 +37,10 @@ def test_those_creatures_are_every_target_before_them() -> None:
     drafted = draft("Molten Primordial", "triggers")
     assert drafted.targets == (f"TargetSpec::one({CREATURE}).for_each_opponent()",)
     assert drafted.effects == (
-        "sequence(&[modify(target(), &[Modification::Control], Duration::EndOfTurn), "
-        "Effect::Untap(target()), modify(target(), "
-        "&[Modification::AddKeywords(Keywords::HASTE)], Duration::EndOfTurn)])",
+        "modify(target(), &[Modification::Control], Duration::EndOfTurn)",
+        "Effect::Untap(target())",
+        "modify(target(), &[Modification::AddKeywords(Keywords::HASTE)], "
+        "Duration::EndOfTurn)",
     )
     (spec,) = draft("Colossal Heroics").targets
     assert spec == f"TargetSpec::up_to(u8::MAX, {CREATURE})"
@@ -67,27 +68,28 @@ def test_up_to_two_cards_are_chosen_and_not_targeted() -> None:
     drafted = draft("Ashcoat of the Shadow Swarm", "triggers", 1)
     assert drafted.targets == ()
     assert drafted.effects == (
-        "sequence(&[may(you(), &mill(you(), 4)), if_then(Condition::Did, "
+        "may(you(), &mill(you(), 4))",
+        "if_then(Condition::Did, "
         "&sequence(&[Effect::ChooseCards { player: you(), among: "
         "cards_in(Zone::Graveyard, &you(), Filter::All(&["
         "Filter::Types(Types::CREATURE), Filter::Subtype(Subtype::Rat)])), "
         "count: Amount::Fixed(2), limit: PickLimit::UpTo, prompt: "
         "Prompt::new(Purpose::Choose).places(Place::Hand, Place::None) }, "
-        "return_to_hand(those())]))])",
+        "return_to_hand(those())]))",
     )
 
 
 def test_lands_returned_this_way_are_counted() -> None:
-    (effect,) = draft("Sink into Takenuma").effects
-    assert "count: Amount::Fixed(u8::MAX), limit: PickLimit::UpTo" in effect
-    assert "count: Amount::ThatMany }" in effect
+    effects = " ".join(draft("Sink into Takenuma").effects)
+    assert "count: Amount::Fixed(u8::MAX), limit: PickLimit::UpTo" in effects
+    assert "count: Amount::ThatMany }" in effects
 
 
 def test_choose_up_to_one_mode() -> None:
-    (effects,) = [draft("Dreamshackle Geist", "triggers")]
-    assert effects.effects == ()
+    drafted = draft("Dreamshackle Geist", "triggers")
+    assert drafted.effects == ()
     assert ".choosing(&Modal::choose(ModeCount::up_to(&Amount::Fixed(1), 2), " in (
-        effects.builder
+        drafted.builder
     )
 
 
