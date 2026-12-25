@@ -37,8 +37,9 @@ impl<L: Layout> Policy<'_, L> {
         pick.choose_fixed(d, |c| {
             let slot = c.object()?;
             Some(match self.damage_change(slot) {
-                // A permanent that counts what it prevents gets the most counters last.
-                Some(Rewrite::PreventAndAddCounters(_)) => -2,
+                // A permanent that counts what it prevents gets the most counters, or the
+                // largest trigger, last.
+                Some(Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_)) => -2,
                 Some(Rewrite::AtLeast(_)) => -1,
                 None => 3,
                 // It deals nothing, but has the player mill what a shield did not prevent.
@@ -76,9 +77,10 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndBothDrawHalf),
                 )
-                | (Replaced::DamageToThis, rewrite @ Rewrite::PreventAndAddCounters(_)) => {
-                    Some(rewrite)
-                }
+                | (
+                    Replaced::DamageToThis,
+                    rewrite @ (Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_)),
+                ) => Some(rewrite),
                 _ => None,
             })
             // An effect that an activated ability of the object started, for this turn.

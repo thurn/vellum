@@ -260,6 +260,7 @@ impl Ability {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::PreventAndTrigger(_)
                 | Rewrite::RevealAndShuffleIntoLibrary => {}
             }
         }

@@ -10,6 +10,7 @@ use super::words::{
     possessive, pt_change, sentence, supertypes, types, with_article,
 };
 use crate::ability::{Ability, AbilityKind, Behavior};
+use crate::characteristics::Keywords;
 use crate::continuous::{LayerSpec, Modification, Replacement, Rewrite};
 use crate::cost::{CastingKind, Cost, CostPart, ESCAPE_EXILES, Measure};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects};
@@ -486,6 +487,14 @@ impl Ctx {
             }
             Modification::SetLandTypeWords(set) => {
                 format!("{is} {}", land_types(set.read(&self.words), plural))
+            }
+            Modification::AddKeywords(Keywords::UNTARGETABLE_BY_NONGREEN) => {
+                "can't be the target of nongreen spells your opponents control or abilities from \
+                 nongreen sources your opponents control"
+                    .to_owned()
+            }
+            Modification::HexproofFromChosenColor => {
+                format!("{has} hexproof from the chosen color")
             }
             Modification::AddKeywords(set) => format!("{has} {}", list(&keywords(set), "and")),
             Modification::AddProtection(from) => {

@@ -606,6 +606,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::SetBasePt(_, _)
             | Modification::SwitchPt
             | Modification::GrantEscape
+            | Modification::HexproofFromChosenColor
             | Modification::Lend(_)
             | Modification::BorrowKeywords { .. }
             | Modification::AddEveryBasicLandType

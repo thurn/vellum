@@ -18,10 +18,12 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
-use crate::state::{CounterKind, ObjectRef, RuleKind, ShieldLimit, State, Subject, Zone, ZoneKey};
+use crate::state::{
+    CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldLimit, State, Subject, Zone, ZoneKey,
+};
 use crate::table::{Capability, GameTable};
 
-use vellum_card::{Filter, Players};
+use vellum_card::{AbilityIx, Filter, Players};
 
 pub(crate) mod lasting;
 mod modifiers;
@@ -231,6 +233,9 @@ enum Change {
     /// dealt to ([`prevented`]). With `prevents` unset the damage can't be prevented, and only
     /// the counters are put (see CR 615.12).
     PreventForCounters { kind: CounterKind, prevents: bool },
+    /// Prevents all of it, and the reflexive ability at this place of the same face triggers for
+    /// that amount ([`prevented`]). It applies only to damage that can be prevented.
+    PreventForTrigger { then: AbilityIx },
     /// Prevents all of it, and these players, read for the controller of the permanent with the
     /// ability, each mill that many cards ([`prevented`]). With `prevents` unset the damage can't
     /// be prevented, and the cards are milled all the same (see CR 615.12).
@@ -305,9 +310,16 @@ fn replaced<L: Layout>(
             Change::PreventNextTime | Change::PreventSome => {
                 let shield = (game.state)
                     .shields_for(subject(p.to), p.source, p.combat)
-                    .find(|shield| shield.at == c.at)
-                    .map(|shield| shield.source);
+                    .find(|shield| shield.at == c.at);
+                let rider = shield.and_then(|shield| match shield.shield.filter {
+                    ShieldFilter::Then(rider) => Some((shield.source, rider)),
+                    _ => None,
+                });
+                let shield = shield.map(|shield| shield.source);
                 let prevented = game.state.prevent_with(c.at, p.amount);
+                if let Some((card, rider)) = rider {
+                    counters.shield_rider((card, rider), prevented)?;
+                }
                 if let (Some(card), Recipient::Player(player)) = (shield, p.to)
                     && !game.state.delayed().is_empty()
                 {
@@ -331,6 +343,12 @@ fn replaced<L: Layout>(
                     counters.add(on, ability, kind, p.amount)?;
                 }
                 left(prevents)
+            }
+            Change::PreventForTrigger { then } => {
+                if let Key::Ability(by, ability) = c.key {
+                    counters.trigger(game, (by, ability), then, (p.amount, p.combat))?;
+                }
+                L::Count::default()
             }
             Change::PreventForMill { players, prevents } => {
                 if let Key::Ability(by, ability) = c.key {

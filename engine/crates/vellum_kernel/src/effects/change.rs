@@ -301,6 +301,12 @@ impl<L: Layout> LayerChange<L> {
                 }
                 _ => return Ok(Resolved::Skip),
             },
+            Modification::HexproofFromChosenColor => match chosen() {
+                Some(ChosenValue::Color(colors)) => {
+                    LayerChange::AddKeywords(Keywords::hexproof_from(colors))
+                }
+                _ => return Ok(Resolved::Skip),
+            },
             // Read as the layers apply: an amount or a lending static ability.
             Modification::DefinePt { .. }
             | Modification::SetBasePt(..)
@@ -684,6 +690,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::SwitchPt
         | Modification::AddProtection(_)
         | Modification::GrantEscape
+        | Modification::HexproofFromChosenColor
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
         | Modification::GrantDredge(_)

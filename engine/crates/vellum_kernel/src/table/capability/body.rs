@@ -238,6 +238,13 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         } else if let Effect::RingTempts(_) = instruction {
             // A Ring-bearer stops being one once another player controls it (see CR 701.54a).
             walked.set(walked.get() | Capability::BoundDurations.bit());
+        } else if let Effect::PreventDamage {
+            prevention: vellum_card::Prevention::NextTimeThisCombat,
+            ..
+        } = instruction
+        {
+            // The shield ends as the combat phase does.
+            walked.set(walked.get() | Capability::BoundDurations.bit());
         } else if keeps_mana(instruction) {
             // The markers of kept mana are entries of the pool's
             // mana that remembers (`crate::mana_memory`).

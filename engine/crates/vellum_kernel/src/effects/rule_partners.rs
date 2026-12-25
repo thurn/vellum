@@ -65,6 +65,25 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// The numbers that resolved effects on `object` began with, of the rule changes `among`
+    /// that keep one ([`Continuous::RuleBy`]): the color, as a set of [`vellum_card::Colors`],
+    /// of each "it can't be blocked by creatures of that color this turn".
+    ///
+    /// [`Continuous::RuleBy`]: super::Continuous::RuleBy
+    #[cold]
+    #[inline(never)]
+    pub fn object_rule_numbers(
+        &self,
+        object: ObjectRef<L>,
+        among: Rules,
+    ) -> impl Iterator<Item = u32> + '_ {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::RULE).iter()).filter_map(move |e| match e.payload {
+            Payload::RuleBy(rule, by) if e.affected == affected && among.contains(rule) => Some(by),
+            _ => None,
+        })
+    }
+
     /// Ends the effects that hold the rule change the game numbered `rule` for `player`, and
     /// gives the card of the first, if there was one: "the next spell you cast this turn can't be
     /// countered" is such an effect, which the next spell takes from its caster.

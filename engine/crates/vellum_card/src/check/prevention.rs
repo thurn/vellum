@@ -2,6 +2,8 @@
 //! ([`Effect::ForEachColor`]): the shape each instruction needs.
 
 use super::{Checked, Malformed};
+use crate::ability::Behavior;
+use crate::continuous::{Replaced, Replacement, Rewrite};
 use crate::definition::Face;
 use crate::effect::{Amount, Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::ids::Zone;
@@ -11,7 +13,8 @@ use crate::trigger::TriggerEvent;
 
 /// A `then` names a reflexive ability of `face` and belongs to a shield on you that the next
 /// damage uses up ([`Malformed::PreventionRider`]): the waiting ability is found by its card
-/// and its controller, the player with the shield. A [`Prevention::AllFromSources`] is about
+/// and its controller, the player with the shield. Or it names a [`Replacement::IF_PREVENTED`]
+/// and belongs to a shield on a target creature, about the combat damage it deals to players. A [`Prevention::AllFromSources`] is about
 /// damage to you and the permanents of a filter. The body of an [`Effect::ForEachColor`] is
 /// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
 #[allow(
@@ -61,9 +64,22 @@ pub(super) const fn rider(face: &Face, effect: &Effect) -> Checked {
             to,
             prevention,
             side,
+            from,
+            combat_only,
             then: Some(then),
-            ..
         } => {
+            // "If damage is prevented this way" of a creature that would deal it to players.
+            if matches!(side, PreventSide::ByToPlayers) {
+                let by_a_target = matches!(to, Recipients::Permanents(Objects::Target(_)))
+                    && matches!(prevention, Prevention::NextTimeThisCombat)
+                    && *combat_only
+                    && from.is_none();
+                return if by_a_target && if_prevented(face, *then) {
+                    Ok(())
+                } else {
+                    Err(Malformed::PreventionRider)
+                };
+            }
             let yours = matches!(to, Recipients::Players(Players::You))
                 && matches!(prevention, Prevention::NextTime)
                 && matches!(side, PreventSide::To);
@@ -94,8 +110,22 @@ pub(super) const fn rider(face: &Face, effect: &Effect) -> Checked {
     }
 }
 
+/// Whether `ability` of `face` is written with [`crate::Replacement::IF_PREVENTED`] and an
+/// effect that asks nothing: it is carried out as damage is dealt, where no question can wait.
+const fn if_prevented(face: &Face, ability: AbilityIx) -> bool {
+    ability.index() < face.abilities.len()
+        && matches!(
+            face.abilities[ability.index()].replacement(),
+            Some(Replacement {
+                replaces: Replaced::None,
+                rewrite: Rewrite::Also,
+            })
+        )
+        && matches!(face.abilities[ability.index()].body(), Behavior::Data(effect) if !effect.asks())
+}
+
 /// Whether `ability` of `face` is written with [`crate::Trigger::REFLEXIVE`].
-const fn reflexive(face: &Face, ability: AbilityIx) -> bool {
+pub(super) const fn reflexive(face: &Face, ability: AbilityIx) -> bool {
     ability.index() < face.abilities.len()
         && matches!(
             face.abilities[ability.index()].trigger(),

@@ -445,7 +445,13 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(_))
+            // What a shield of the same face does once it has prevented damage: it replaces no event
+            // by itself, and the card's check holds its body.
+            (Replaced::None, Rewrite::Also) => {}
+            (
+                Replaced::DamageToThis,
+                Rewrite::PreventAndAddCounters(_) | Rewrite::PreventAndTrigger(_),
+            )
             | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty) => {
                 mask = mask | ReplacementKind::Damage;
             }
@@ -573,6 +579,7 @@ fn kinds(
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty

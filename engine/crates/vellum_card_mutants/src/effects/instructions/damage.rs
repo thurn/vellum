@@ -95,6 +95,7 @@ pub(super) fn preventing(
         Prevention::AllFromSources => Vec::new(),
         Prevention::All => vec![("the next time".to_owned(), Prevention::NextTime)],
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
+        Prevention::NextTimeThisCombat => Vec::new(),
         Prevention::Next(n) => {
             let mut near = vec![
                 ("the next time".to_owned(), Prevention::NextTime),

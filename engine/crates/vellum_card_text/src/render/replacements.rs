@@ -290,6 +290,13 @@ impl Ctx {
                      removed, instead all but one of those counters are removed"
                 )]
             }
+            (Replaced::DamageToThis, Rewrite::PreventAndTrigger(then)) => {
+                let mut clauses = vec![format!(
+                    "if damage would be dealt to {this}, prevent that damage"
+                )];
+                clauses.extend(self.when_prevented(then));
+                clauses
+            }
             (Replaced::Damage(matching), Rewrite::DealtTo(objects)) => {
                 vec![self.redirected_damage(*matching, objects)]
             }
@@ -363,6 +370,7 @@ impl Ctx {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndTrigger(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
@@ -612,6 +620,7 @@ impl Count {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndTrigger(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty

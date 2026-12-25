@@ -290,7 +290,11 @@ pub(crate) fn instruction<L: Layout>(
             Modification::AddProtection(
                 from @ (Protection::ChosenColor | Protection::ColorsOf(_)),
             ) => LayerChange::AddProtection(settled_protection::colors(run, from, permanents)?),
-            Modification::Chosen { kind, .. } => {
+            Modification::Chosen { .. } | Modification::HexproofFromChosenColor => {
+                let kind = match modification {
+                    Modification::Chosen { kind, .. } => kind,
+                    _ => vellum_card::ChosenKind::Color,
+                };
                 match chosen::settled(run, modification, kind, permanents)? {
                     Some(change) => change,
                     None => continue,
@@ -460,6 +464,7 @@ fn on_spells<L: Layout>(
                         Protection::ChosenColor | Protection::ColorsOf(_)
                     )
                     | Modification::Chosen { .. }
+                    | Modification::HexproofFromChosenColor
             );
             if !simple {
                 continue;
@@ -556,6 +561,12 @@ pub(crate) fn change_rule_instruction<L: Layout>(
                 continue;
             }
             about.insert(permanent.slot());
+            if let Governed::BlockedBy { by, .. } = rule.what
+                && by.names_a_chosen_color()
+            {
+                chosen::unblockable_by_chosen_color(run, rule, permanent, duration)?;
+                continue;
+            }
             let (game, resolution) = run.resolving();
             change_rule_about(game, resolution, rule, permanent, duration)?;
         }

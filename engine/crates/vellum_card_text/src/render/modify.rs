@@ -238,8 +238,12 @@ impl Ctx {
                 continue;
             }
             let said_part = self.part(objects, modification, &who, plural);
-            if let (true, Modification::AddKeywords(_), Said::Predicate(predicate), Some(last)) =
-                (after_grant, modification, &said_part, predicates.last_mut())
+            if let (
+                true,
+                Modification::AddKeywords(_) | Modification::HexproofFromChosenColor,
+                Said::Predicate(predicate),
+                Some(last),
+            ) = (after_grant, modification, &said_part, predicates.last_mut())
             {
                 gains.push(predicate.strip_prefix(gain).unwrap_or(predicate).to_owned());
                 *last = format!("{gain}{}", list(&gains, "and"));
@@ -247,7 +251,9 @@ impl Ctx {
             }
             after_grant = matches!(
                 modification,
-                Modification::Grant(_) | Modification::AddKeywords(_)
+                Modification::Grant(_)
+                    | Modification::AddKeywords(_)
+                    | Modification::HexproofFromChosenColor
             );
             match said_part {
                 Said::Clause(clause) => clauses.push(clause),
@@ -325,6 +331,7 @@ impl Ctx {
                 | Modification::SwitchPt
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
+                | Modification::HexproofFromChosenColor
                 | Modification::GrantRetrace
                 | Modification::GrantJumpStart
                 | Modification::BorrowKeywords { .. }
@@ -519,6 +526,14 @@ impl Ctx {
                 verb("becomes", "become"),
                 list(&colors(set.read(&self.words)), "and")
             ),
+            Modification::HexproofFromChosenColor => {
+                let color = if self.chose == Some(crate::ChosenKind::Color) {
+                    "that color"
+                } else {
+                    "the color of your choice"
+                };
+                format!("{} hexproof from {color}", verb("gains", "gain"))
+            }
             Modification::Chosen { kind, set } => {
                 let earlier = self.chose == Some(kind);
                 super::chosen::becomes(verb("becomes", "become"), plural, (kind, set), earlier)

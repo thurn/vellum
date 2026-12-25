@@ -57,6 +57,15 @@ impl Replacement {
         rewrite: Rewrite::None,
     };
 
+    /// "If damage is prevented this way, [effect]": what a shield of the same face does right after
+    /// it prevents damage ([`crate::Effect::PreventDamage`]'s `then`). The ability's body is the
+    /// effect, and [`Amount::Carried`] in it is the amount prevented. It replaces nothing by
+    /// itself.
+    pub const IF_PREVENTED: Replacement = Replacement {
+        replaces: Replaced::None,
+        rewrite: Rewrite::Also,
+    };
+
     /// "This enters tapped."
     pub const ENTERS_TAPPED: Replacement = Replacement::this_enters(Rewrite::EntersTapped);
 
@@ -452,6 +461,8 @@ pub enum Replaced {
     /// Damage any source would deal to the permanent with the ability: "If damage would be
     /// dealt to [this permanent]", with [`Rewrite::PreventAndAddCounters`]
     /// ([`Replacement::prevents_damage_for_counters`]).
+    /// With [`Rewrite::PreventAndTrigger`], a reflexive ability triggers for it instead
+    /// ([`Replacement::prevents_damage_then`]).
     DamageToThis,
     /// The removal, because of damage, of all loyalty counters on a planeswalker the filter
     /// accepts ([`Replacement::leave_one_loyalty`]).
@@ -681,6 +692,15 @@ pub enum Rewrite {
     ///
     /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
     PreventAndAddCounters(CounterKind),
+    /// Prevents all of the damage ([`Replaced::DamageToThis`]), and the ability of the face at this
+    /// place, one written with [`crate::Trigger::REFLEXIVE`], triggers and carries the amount
+    /// prevented ([`Amount::Carried`]): "When damage is prevented this way, this creature deals
+    /// that much damage to any other target." ([CR 603.12]) Damage that several sources deal at
+    /// the same time is prevented as one event, so the ability triggers once for all of it.
+    /// Damage that can't be prevented is dealt and triggers nothing.
+    ///
+    /// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
+    PreventAndTrigger(AbilityIx),
     /// Prevents all of the damage ([`Replaced::Damage`]), and these players each mill that many
     /// cards, "you" being the controller of the permanent with the ability: "prevent that damage
     /// and each opponent mills that many cards" ([`Replacement::prevents_damage_to_mill`]). As

@@ -46,6 +46,11 @@ fn refused_in_force<L: Layout>(
     of_kind: Rules,
 ) -> bool {
     any_in_force(s, t, attacker, of_kind, |by, you, words| match by {
+        BlockedBy::Matching(_) if by.names_a_chosen_color() => {
+            // The color is the one each effect on the attacker began with.
+            let chosen = s.object_rule_numbers(s.object_ref(attacker), of_kind);
+            (chosen.into_iter()).any(|color| u32::from(s.colors(t, blocker).0) & color != 0)
+        }
         BlockedBy::Matching(filter) => filter.matches(s, t, blocker, you, words),
         BlockedBy::OnlyMatching(filter) => !filter.matches(s, t, blocker, you, words),
         BlockedBy::GreaterPower => greater_power_cant_block(s, t, attacker, blocker),

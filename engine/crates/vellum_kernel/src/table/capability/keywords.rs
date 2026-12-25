@@ -86,7 +86,10 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     if keywords.contains(Keywords::SHROUD) {
         found |= Capability::Shroud.bit();
     }
-    if keywords.contains(Keywords::HEXPROOF) || keywords.hexproof_from_quality() {
+    if keywords.contains(Keywords::HEXPROOF)
+        || keywords.hexproof_from_quality()
+        || keywords.contains(Keywords::UNTARGETABLE_BY_NONGREEN)
+    {
         found |= Capability::Hexproof.bit();
     }
     found
@@ -105,6 +108,8 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                         keywords.contains(Keywords::READ_AHEAD),
                         Capability::GrantsEntryChoice,
                     )
+            } else if let Modification::HexproofFromChosenColor = modification {
+                found | Capability::Hexproof.bit()
             } else if let Modification::CantHaveKeywords(_) = modification {
                 found | Capability::ForbidKeywords.bit()
             } else if let Modification::AddProtection(from) = modification {

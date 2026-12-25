@@ -282,6 +282,7 @@ impl Ctx {
             PreventSide::To => "dealt to",
             PreventSide::By => "dealt by",
             PreventSide::ToAndBy => "dealt to and dealt by",
+            PreventSide::ByToPlayers => "dealt to players by",
         };
         let source = from.map(|filter| {
             let noun = self.noun(*filter, Kind::Source).indefinite(Kind::Source);
@@ -320,6 +321,15 @@ impl Ctx {
                      damage"
                 )
             }
+            // "The next time target creature would deal combat damage to one or more players this
+            // combat, prevent that damage".
+            Prevention::NextTimeThisCombat if side == PreventSide::ByToPlayers => format!(
+                "the next time {subject} would deal {damage} to one or more players this combat, \
+                 prevent that damage"
+            ),
+            Prevention::NextTimeThisCombat => {
+                format!("the next time {damage} {event} this combat, prevent that damage")
+            }
             Prevention::NextTime => {
                 format!("the next time {damage} {event} this turn, prevent that damage")
             }
@@ -331,6 +341,21 @@ impl Ctx {
     /// "When damage is prevented this way, this deals that much damage to that source's
     /// controller", after a shield whose `then` is `ability`.
     pub(super) fn when_prevented(&mut self, ability: AbilityIx) -> Vec<String> {
+        // "If damage is prevented this way, create that many ... tokens".
+        let rider = self
+            .face
+            .and_then(|face| face.abilities.get(ability.index()))
+            .filter(|rider| rider.replacement() == Some(&crate::Replacement::IF_PREVENTED));
+        if let Some(rider) = rider {
+            let mut clauses = self.body(rider.body());
+            if let Some(first) = clauses.first_mut() {
+                *first = format!(
+                    "if damage is prevented this way, {}",
+                    super::words::uncapitalized(first)
+                );
+            }
+            return clauses;
+        }
         let saved = self.that_player.replace("that source's controller");
         let clauses = self.reflexive_led("damage is prevented this way", ability, false);
         self.that_player = saved;

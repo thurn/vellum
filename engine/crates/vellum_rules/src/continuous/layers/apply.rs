@@ -356,6 +356,7 @@ fn read<L: Layout>(
         | Modification::SwitchPt
         | Modification::AddProtection(_)
         | Modification::GrantEscape
+        | Modification::HexproofFromChosenColor
         | Modification::GrantRetrace
         | Modification::GrantJumpStart
         | Modification::GrantDredge(_)

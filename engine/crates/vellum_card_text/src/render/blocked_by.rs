@@ -67,6 +67,11 @@ impl Ctx {
             BlockedBy::Matching(Filter::SubtypeWord(word)) => {
                 format!("by {}", plural(word.read(&self.words).name()))
             }
+            BlockedBy::Matching(_)
+                if by.names_a_chosen_color() && self.chose == Some(crate::ChosenKind::Color) =>
+            {
+                "by creatures of that color".to_owned()
+            }
             BlockedBy::Matching(filter) => format!("by {}", self.creatures_matching(*filter)),
             // "Except by Rogues".
             BlockedBy::OnlyMatching(Filter::SubtypeWord(word)) => {

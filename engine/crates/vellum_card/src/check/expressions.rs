@@ -171,6 +171,18 @@ impl Scope<'_> {
                 "Amount::ManaSpentFrom outside the object's own spell or enters ability",
             )),
             Amount::Devoured(_) => Err(Malformed::NotYet("Amount::Devoured of another object")),
+            // The damage prevented (see CR 615.5).
+            Amount::Carried
+                if matches!(
+                    self.ability.replacement(),
+                    Some(crate::Replacement {
+                        replaces: crate::Replaced::None,
+                        rewrite: crate::Rewrite::Also,
+                    })
+                ) =>
+            {
+                Ok(())
+            }
             Amount::Carried => match self.ability.trigger() {
                 Some(trigger) if trigger.delayed => Ok(()),
                 // The value discovered (see CR 701.57a).

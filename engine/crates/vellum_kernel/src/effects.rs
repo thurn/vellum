@@ -70,7 +70,7 @@ pub use moves::MoveReplacement;
 pub use on::EffectsOn;
 pub use permission::{FacesPermitted, Free, Instead, Permission, Permitted, SpendAs};
 pub use prevention::{
-    ChosenSource, FilterAt, Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldScope,
+    ChosenSource, FilterAt, Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope,
 };
 pub use replacing::{LastingReplacement, LastingReplacementAt};
 use sets::Sets;

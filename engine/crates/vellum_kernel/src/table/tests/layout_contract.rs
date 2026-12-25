@@ -313,6 +313,7 @@ fn store_bits() {
         (Keywords::HEXPROOF_FROM_ABILITIES, 50),
         (Keywords::HEXPROOF_FROM_MULTICOLORED, 51),
         (Keywords::READ_AHEAD, 52),
+        (Keywords::UNTARGETABLE_BY_NONGREEN, 53),
     ];
     for (keyword, bit) in keywords {
         assert_eq!(keyword.0, 1 << bit, "{keyword:?}");

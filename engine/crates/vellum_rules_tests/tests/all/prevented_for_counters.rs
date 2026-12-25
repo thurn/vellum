@@ -6,9 +6,10 @@
 //!
 //! [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 
+use vellum_card::effect::build::sequence;
 use vellum_card::phrases::creature_you_control;
 use vellum_card::prelude::{Governed, RuleChange, When, card};
-use vellum_card::{Replacement, Rewrite};
+use vellum_card::{Amount, Effect, Replacement, Rewrite, Trigger};
 
 use super::LAND;
 use super::cast::Game;
@@ -46,6 +47,27 @@ static ABSORBER: CardDef = card(
         ..creature(1, 4)
     }],
 );
+/// "If damage would be dealt to this creature, prevent that damage. When damage is prevented this
+/// way, each opponent loses that much life and you gain 1 life."
+static REFLECTOR: CardDef = card(
+    "Test Reflector",
+    &[Face {
+        abilities: &[
+            Ability::replacing(&Replacement::prevents_damage_then(1)),
+            Ability::triggered(&Trigger::REFLEXIVE).effect(&sequence(&[
+                Effect::LoseLife {
+                    player: Players::EachOpponent,
+                    amount: Amount::Carried,
+                },
+                Effect::GainLife {
+                    player: Players::You,
+                    amount: Amount::Fixed(1),
+                },
+            ])),
+        ],
+        ..creature(1, 4)
+    }],
+);
 static BEAR: CardDef = card("Test Bear", &[creature(2, 2)]);
 static OGRE: CardDef = card("Test Ogre", &[creature(3, 3)]);
 /// "If one or more +1/+1 counters would be put on a creature you control, that many plus one
@@ -71,11 +93,19 @@ static UNPREVENTABLE: CardDef = card(
     })])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &ABSORBER, &BEAR, &OGRE, &SCALES, &UNPREVENTABLE]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &ABSORBER,
+    &REFLECTOR,
+    &BEAR,
+    &OGRE,
+    &SCALES,
+    &UNPREVENTABLE,
+]);
 const DECK: &Decklist = &[
     (20, LAND.name),
     (2, ABSORBER.name),
+    (2, REFLECTOR.name),
     (2, BEAR.name),
     (2, OGRE.name),
     (1, SCALES.name),
@@ -85,11 +115,16 @@ const DECK: &Decklist = &[
 /// A Test Absorber of the starting player's attacks and a Test Bear and a Test Ogre block it,
 /// with `others` on the starting player's battlefield. Returns the game after combat.
 fn blocked_by_two(others: &[&'static str]) -> (Game, Slot) {
+    attacks_into_two(ABSORBER.name, others)
+}
+
+/// [`blocked_by_two`] with the creature `attacker` in place of the Test Absorber.
+fn attacks_into_two(attacker: &str, others: &[&'static str]) -> (Game, Slot) {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
     for name in others {
         g.give(g.me, name, Zone::Battlefield);
     }
-    let absorber = g.give(g.me, ABSORBER.name, Zone::Battlefield);
+    let absorber = g.give(g.me, attacker, Zone::Battlefield);
     let blockers = [BEAR.name, OGRE.name].map(|name| g.give(g.them, name, Zone::Battlefield));
     crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
     g.at(g.me, TurnStep::BeginningOfCombat);
@@ -149,4 +184,23 @@ fn damage_that_cant_be_prevented_is_dealt_and_counted() {
     assert_eq!(dealt.unwrap(), 3);
     assert_eq!(g.s.object(absorber).damage(), 3);
     assert_eq!(plus_ones(&g, absorber), 3);
+}
+
+/// Two blockers' damage is prevented as one event, so "when damage is prevented this way"
+/// triggers once and carries the sum.
+#[test]
+fn the_damage_of_two_blockers_triggers_once() {
+    let (g, reflector) = attacks_into_two(REFLECTOR.name, &[]);
+    assert_eq!(g.s.object(reflector).damage(), 0);
+    assert_eq!(g.s.player(g.them).life(), 15, "2 + 3");
+    assert_eq!(g.s.player(g.me).life(), 21, "one trigger");
+}
+
+/// Nothing is prevented, so nothing triggers "when damage is prevented this way".
+#[test]
+fn damage_that_cant_be_prevented_triggers_nothing() {
+    let (g, reflector) = attacks_into_two(REFLECTOR.name, &[UNPREVENTABLE.name]);
+    assert_ne!(g.s.object(reflector).zone(), Zone::Battlefield, "5 damage");
+    assert_eq!(g.s.player(g.them).life(), 20);
+    assert_eq!(g.s.player(g.me).life(), 20);
 }
