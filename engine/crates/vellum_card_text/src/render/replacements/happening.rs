@@ -51,6 +51,13 @@ impl Ctx {
                 let times = times(n);
                 format!("if {who} would proliferate, {they}proliferate {times} instead")
             }
+            (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
+                let (who, _) = self.who_would(players);
+                format!(
+                    "if {who} would roll one or more dice, instead roll that many dice plus one \
+                     and ignore the lowest roll"
+                )
+            }
             (Replaced::Tokens { players, .. }, Rewrite::PlusToken(token)) => {
                 let under = if players == Players::You {
                     "your".to_owned()

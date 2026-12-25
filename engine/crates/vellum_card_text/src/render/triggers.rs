@@ -428,6 +428,8 @@ impl Ctx {
                 let card = drawn_card(draws, trigger.whose);
                 format!("whenever {} {card}", player_verb("draw"))
             }
+            TriggerEvent::RolledDice => super::dice::rolled(&player_verb("roll"), None),
+            TriggerEvent::RolledNatural(n) => super::dice::rolled(&player_verb("roll"), Some(n)),
             TriggerEvent::GainsLife => format!("whenever {} life", player_verb("gain")),
             TriggerEvent::LosesLife => format!("whenever {} life", player_verb("lose")),
             TriggerEvent::LosesExactLife(n) => self.loses_exact_life_text(trigger, n),
@@ -533,6 +535,8 @@ impl Ctx {
             TriggerEvent::Casts if trigger.this_turn => "it",
             TriggerEvent::Discards
             | TriggerEvent::Draws(_)
+            | TriggerEvent::RolledDice
+            | TriggerEvent::RolledNatural(_)
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }
@@ -816,6 +820,8 @@ impl Ctx {
             | TriggerEvent::ManaAbilityResolves
             | TriggerEvent::Discards
             | TriggerEvent::Draws(_)
+            | TriggerEvent::RolledDice
+            | TriggerEvent::RolledNatural(_)
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::Reflexive

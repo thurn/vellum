@@ -75,8 +75,8 @@ const fn in_effect(effect: &Effect) -> usize {
                     None => 0,
                 }
         }
-        Branches::Table(rows) => {
-            let mut choices = 0;
+        Branches::Table(zero_or_less, rows) => {
+            let mut choices = in_effects(zero_or_less);
             let mut row = 0;
             while row < rows.len() {
                 choices += in_effects(rows[row].effect);

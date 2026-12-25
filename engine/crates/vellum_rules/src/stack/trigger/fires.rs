@@ -586,6 +586,17 @@ pub(super) fn fires<L: Layout>(
             let happened = bearer.is_some() || matches!(classified, ClassifiedTrigger::RingTempted);
             (happened && whose(player)).then(|| info(bearer, player, L::Count::ZERO))
         }
+        MatchedEvent::DieRolled {
+            player,
+            result,
+            natural,
+            source,
+            ..
+        } => {
+            let heard = matches!(classified, ClassifiedTrigger::RolledDice)
+                || matches!(classified, ClassifiedTrigger::RolledNatural(n) if n == natural);
+            (heard && whose(player)).then(|| info(source, player, L::Count::from(result)))
+        }
         // A spell cast, or a copy of one put on the stack (see CR 707.10), which its
         // controller copied.
         MatchedEvent::Copied {

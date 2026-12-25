@@ -5,7 +5,7 @@
 
 use std::cell::RefCell;
 
-use vellum_card::{Behavior, CardDef, Effect};
+use vellum_card::{Behavior, CardDef, Condition, Effect, TriggerEvent};
 use vellum_scenario::Scenario;
 
 /// The most die rolls one scenario fixes: more than any generated scenario makes.
@@ -40,10 +40,21 @@ pub(super) fn rolling(start: &Scenario, result: Option<u8>) -> Scenario {
 }
 
 /// The ends of the rows of every results table on the card, in order, each once; a row
-/// with no upper end ends at the die's last face.
+/// with no upper end ends at the die's last face. A card that asks what a die came up as has
+/// the number it asks for and the one below.
 fn results(def: &CardDef) -> Vec<u8> {
     let results = RefCell::new(Vec::new());
+    let add = |end: u8| {
+        let mut results = results.borrow_mut();
+        if !results.contains(&end) {
+            results.push(end);
+        }
+    };
     for ability in def.faces.iter().flat_map(|face| face.abilities) {
+        if let Some(TriggerEvent::RolledNatural(n)) = ability.trigger().map(|t| t.event) {
+            add(n - 1);
+            add(n);
+        }
         let Behavior::Data(effect) = ability.body() else {
             continue;
         };
@@ -54,12 +65,17 @@ fn results(def: &CardDef) -> Vec<u8> {
                 ..
             }) = *instruction
             {
-                let mut results = results.borrow_mut();
                 for end in rows.iter().flat_map(|row| [row.low, row.high.min(sides)]) {
-                    if !results.contains(&end) {
-                        results.push(end);
-                    }
+                    add(end);
                 }
+            }
+            if let Effect::If {
+                condition: Condition::RolledAtLeast(n),
+                ..
+            } = *instruction
+            {
+                add(n - 1);
+                add(n);
             }
             false
         });

@@ -85,6 +85,8 @@ pub(crate) struct Registers<L: Layout> {
     /// ([`vellum_card::Effect::ChooseCards`] with a [`vellum_card::PickLimit`]), for an instruction that acts on one
     /// after another. Empty until such a choice.
     pub(crate) picked: Vec<L::Slot>,
+    /// Whether [`vellum_card::Effect::RollAgain`] executed in the current die-roll row (see CR 706.3c).
+    pub(crate) roll_again: bool,
 }
 
 impl<L: Layout> Default for Registers<L> {
@@ -114,6 +116,7 @@ impl<L: Layout> Default for Registers<L> {
             counters_paid: L::Count::from(0_u8),
             kept_on_top: L::Count::from(0_u8),
             picked: Vec::new(),
+            roll_again: false,
         }
     }
 }

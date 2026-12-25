@@ -237,6 +237,14 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         bearer: Option<ObjectRef<L>>,
     },
+    /// `player` rolled a die ([`Event::DieRolled`]).
+    DieRolled {
+        player: Seat,
+        sides: u8,
+        result: u8,
+        natural: u8,
+        source: Option<ObjectRef<L>>,
+    },
     /// `spell`, which `controller` controls, was cast (`cast`, from
     /// [`Event::as_cast_or_copy`]) or is a copy of a spell put on the stack
     /// ([`Event::SpellCopied`]), for a trigger on either ("whenever you cast or copy"). A
@@ -372,6 +380,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Cycled { .. } => EventKind::Cycled,
             Self::Crime { .. } => EventKind::Crime,
             Self::RingTempted { .. } => EventKind::RingTempted,
+            Self::DieRolled { .. } => EventKind::DieRolled,
             Self::Copied { .. } => EventKind::SpellCopied,
             Self::Acted { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
@@ -587,8 +596,8 @@ impl<L: Layout> Event<L> {
 
     /// Classifies the events [`Self::matched`] returns `None` for that a trigger may still
     /// listen to ([`super::Listens::SECONDARY`]): a permanent tapping or untapping, a player gaining
-    /// life, counters put on an object and a player getting counters. Out of line, as the trigger matcher asks it only in
-    /// a game whose cards listen to one of those kinds.
+    /// life, counters put on an object, a player getting counters and a player rolling a die. Out of
+    /// line, as the trigger matcher asks it only in a game whose cards listen to one of those kinds.
     #[cold]
     pub fn matched_secondary(&self) -> Option<MatchedEvent<L>> {
         Some(match *self {
@@ -624,6 +633,19 @@ impl<L: Layout> Event<L> {
                 count: amount,
                 by,
             },
+            Event::DieRolled {
+                player,
+                sides,
+                result,
+                natural,
+                source,
+            } => MatchedEvent::DieRolled {
+                player,
+                sides,
+                result,
+                natural,
+                source,
+            },
             Event::ZoneChange { .. }
             | Event::Damage { .. }
             | Event::Draw { .. }
@@ -656,7 +678,6 @@ impl<L: Layout> Event<L> {
             | Event::TurnPlanChanged(_)
             | Event::GainControl { .. }
             | Event::CoinFlip { .. }
-            | Event::DieRolled { .. }
             | Event::Lose { .. }
             | Event::LeftGame { .. }
             | Event::Targeted { .. }

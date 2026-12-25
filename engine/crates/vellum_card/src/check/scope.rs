@@ -247,9 +247,17 @@ impl Scope<'_> {
         Ok(scope.moved)
     }
 
-    /// A results table: what whichever row runs may have moved, with what was moved before it.
-    pub(super) const fn table(self, rows: &[crate::DieResult]) -> Result<Moved, Malformed> {
-        let mut moved = self.moved;
+    /// A results table: what whichever row (or `zero_or_less`) runs may have moved, with what
+    /// was moved before it.
+    pub(super) const fn table(
+        self,
+        zero_or_less: &[Effect],
+        rows: &[crate::DieResult],
+    ) -> Result<Moved, Malformed> {
+        let mut moved = match self.effects(zero_or_less) {
+            Ok(z) => self.moved.or(z),
+            Err(malformed) => return Err(malformed),
+        };
         let mut row = 0;
         while row < rows.len() {
             match self.effects(rows[row].effect) {
@@ -379,7 +387,7 @@ impl Scope<'_> {
             }
             // Each row is read after what the instructions before the roll moved, and the
             // answer is what any one of them may have moved.
-            Branches::Table(rows) => self.table(rows),
+            Branches::Table(zero_or_less, rows) => self.table(zero_or_less, rows),
             Branches::Single => Ok(match moved_by(effect) {
                 Some(objects) => self.moved.with(objects),
                 None => self.moved,
@@ -549,6 +557,7 @@ impl Scope<'_> {
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
+            | Condition::RolledAtLeast(_)
             | Condition::SpentMana(_)
             | Condition::ItIs(_)
             | Condition::AbilityNotUsedThisTurn

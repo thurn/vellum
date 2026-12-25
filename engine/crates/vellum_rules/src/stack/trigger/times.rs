@@ -88,6 +88,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
         | MatchedEvent::RingTempted { .. }
+        | MatchedEvent::DieRolled { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::TappedForMana { .. }
         | MatchedEvent::ManaAbilityResolved { .. }
@@ -642,6 +643,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
         | MatchedEvent::RingTempted { .. }
+        | MatchedEvent::DieRolled { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::TappedForMana { .. }
         | MatchedEvent::ManaAbilityResolved { .. } => ms.saturating_mul(base),

@@ -316,6 +316,7 @@ pub(super) fn instruction<L: Layout>(
         }
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })
+        | Effect::RollAgain
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }

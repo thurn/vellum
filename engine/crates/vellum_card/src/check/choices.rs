@@ -118,7 +118,7 @@ const fn chooses_secretly(effect: &Effect) -> bool {
         | Branches::ForEachObject(_)
         | Branches::Repeat { .. }
         | Branches::Within(_)
-        | Branches::Table(_)
+        | Branches::Table(..)
         | Branches::Single => false,
     }
 }

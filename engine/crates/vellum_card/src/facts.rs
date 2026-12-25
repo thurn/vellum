@@ -148,6 +148,7 @@ impl Effect {
             Effect::Earthbend { target, .. } => is_target(target),
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
+            | Effect::RollAgain
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }

@@ -829,6 +829,8 @@ pub enum Effect {
     RingTempts(Players),
     /// "Roll a d[sides]." and its results table, one ability (see CR 706): [`super::dice`].
     RollDie(super::Roll),
+    /// "Roll again" inside a [`super::DieResult`] row (see CR 706.3c): Delina, Wild Mage.
+    RollAgain,
     /// "[Player] creates [count] X/X [token] tokens, where X is [size]" ([`super::SizedTokens`]).
     CreateSizedTokens(&'static super::SizedTokens),
     /// "Create a [token], then put [n] [kind] counters on it" ([`super::CounteredTokens`]).
@@ -836,16 +838,14 @@ pub enum Effect {
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
     /// "Add [mana]. Until [end of turn or end of combat], you don't lose this mana as steps and
-    /// phases end", an exception to mana pools emptying (see CR 106.4). `until` is
-    /// `Duration::EndOfCombat` (firebending) or `Duration::EndOfTurn` (see CR 514.2).
+    /// phases end" (see CR 106.4, CR 514.2).
     AddManaKept {
         player: Players,
         color: ManaColor,
         amount: Amount,
         until: crate::Duration,
     },
-    /// `AddManaKept` until `Duration::EndOfTurn` of mana that may be spent only as `spent_only`
-    /// says (see CR 106.6): `build::add_mana_kept_restricted`.
+    /// `AddManaKept` of mana that may be spent only as `spent_only` says (see CR 106.6).
     AddManaKeptRestricted {
         player: Players,
         color: ManaColor,

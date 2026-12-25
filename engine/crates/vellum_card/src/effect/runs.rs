@@ -28,9 +28,12 @@ impl Effect {
             Branches::Repeat { body, action, .. } => {
                 body.runs(is) || action.is_some_and(|effect| effect.runs(is))
             }
-            Branches::Table(rows) => rows
-                .iter()
-                .any(|row| row.effect.iter().any(|effect| effect.runs(is))),
+            Branches::Table(zero_or_less, rows) => {
+                zero_or_less.iter().any(|effect| effect.runs(is))
+                    || rows
+                        .iter()
+                        .any(|row| row.effect.iter().any(|effect| effect.runs(is)))
+            }
             Branches::Single => false,
         }
     }
@@ -88,8 +91,9 @@ impl Effect {
             | Branches::ForEachObject(effect)
             | Branches::Within(effect) => effect.permission(read),
             Branches::Repeat { body, .. } => body.permission(read),
-            Branches::Table(rows) => (rows.iter())
-                .flat_map(|row| row.effect)
+            Branches::Table(zero_or_less, rows) => zero_or_less
+                .iter()
+                .chain((rows.iter()).flat_map(|row| row.effect))
                 .find_map(|effect| effect.permission(read)),
             Branches::Single => read(self),
         }

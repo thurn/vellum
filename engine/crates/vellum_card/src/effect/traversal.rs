@@ -29,8 +29,8 @@ pub(crate) enum Branches<'a> {
     /// The body of an [`Effect::ExileUntil`] or an [`Effect::ForEachColor`], or what follows an
     /// [`Effect::Discover`].
     Within(&'static Effect),
-    /// The rows of an [`Effect::RollDie`], of which it runs the one its result falls in.
-    Table(&'static [super::DieResult]),
+    /// The `zero_or_less` branch and rows of an [`Effect::RollDie`].
+    Table(&'static [Effect], &'static [super::DieResult]),
     Single,
 }
 
@@ -74,7 +74,11 @@ impl Effect {
             Effect::Discover {
                 then: Some(then), ..
             } => Branches::Within(then),
-            Effect::RollDie(crate::Roll { results, .. }) => Branches::Table(results),
+            Effect::RollDie(crate::Roll {
+                zero_or_less,
+                results,
+                ..
+            }) => Branches::Table(zero_or_less, results),
             Effect::Choose { .. }
             | Effect::ChooseCards { .. }
             | Effect::KeepByPowerSacrificeRest { .. }
@@ -232,6 +236,7 @@ impl Effect {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
+            | Effect::RollAgain
             | Effect::ExtraTurn(..) => Branches::Single,
         }
     }
@@ -270,7 +275,10 @@ impl Effect {
                         None => false,
                     }
             }
-            Branches::Table(rows) => {
+            Branches::Table(zero_or_less, rows) => {
+                if Effect::Sequence(zero_or_less).starts_subgame() {
+                    return true;
+                }
                 let mut row = 0;
                 while row < rows.len() {
                     if Effect::Sequence(rows[row].effect).starts_subgame() {
@@ -297,6 +305,7 @@ impl Effect {
             }
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
+            | Effect::RollAgain
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
@@ -510,9 +519,14 @@ impl Effect {
                 body.any_instruction(test)
                     || action.is_some_and(|action| action.any_instruction(test))
             }
-            Branches::Table(rows) => rows
-                .iter()
-                .any(|row| row.effect.iter().any(|effect| effect.any_instruction(test))),
+            Branches::Table(zero_or_less, rows) => {
+                zero_or_less
+                    .iter()
+                    .any(|effect| effect.any_instruction(test))
+                    || rows
+                        .iter()
+                        .any(|row| row.effect.iter().any(|effect| effect.any_instruction(test)))
+            }
             Branches::Single => false,
         }
     }
@@ -598,7 +612,10 @@ impl Effect {
                     None => None,
                 },
             },
-            Branches::Table(rows) => {
+            Branches::Table(zero_or_less, rows) => {
+                if let Some(rule) = Effect::Sequence(zero_or_less).starts() {
+                    return Some(rule);
+                }
                 let mut row = 0;
                 while row < rows.len() {
                     if let Some(rule) = Effect::Sequence(rows[row].effect).starts() {
@@ -632,6 +649,7 @@ impl Effect {
             Effect::Keyword(effect) => effect.started_rule(),
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
+            | Effect::RollAgain
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }

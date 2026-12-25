@@ -26,7 +26,8 @@ impl Condition {
             | Condition::EnteredOrCastFromYour(_)
             | Condition::FirstOfTurn(_)
             | Condition::MeldPair(_)
-            | Condition::FirstCastThisTurn { .. } => false,
+            | Condition::FirstCastThisTurn { .. }
+            | Condition::RolledAtLeast(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.names_paid(),
                 None => false,

@@ -76,6 +76,7 @@ import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.ability.effects.CharmEffect;
 import forge.game.replacement.ReplacementEffect;
+import forge.game.replacement.ReplacementType;
 import forge.game.spellability.AbilitySub;
 import forge.game.spellability.OptionalCost;
 import forge.game.spellability.OptionalCostValue;
@@ -4718,10 +4719,12 @@ public final class VellumForgeHarness {
             // one card, with no way to decline. A Siege enters with two effects whose order changes
             // nothing, so Vellum's next answer is its protector instead. A land that enters tapped
             // and chooses a color as it enters, as Uncharted Haven, has two such effects as well,
-            // and Vellum's next answer is the color.
+            // and Vellum's next answer is the color. Effects that each add a die and ignore the
+            // lowest roll, as two Pixie Guides, do the same in any order, so Vellum never asks.
             if (replacing == null && possibleReplacers.size() > 1
                     && !run.isAnswerFor(run.peekPastAsserts(), player, "choose-player")
                     && !run.isAnswerFor(run.peekPastAsserts(), player, "color")
+                    && possibleReplacers.stream().anyMatch(re -> re.getMode() != ReplacementType.RollDice)
                     && possibleReplacers.stream().noneMatch(re -> re.hasParam("Optional"))) {
                 JsonObject pick = run.take(player, Set.of("ChooseObject"), "replacement among " + possibleReplacers);
                 if (pick != null && pick.has("card")) {

@@ -606,6 +606,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             sides,
             result,
             source,
+            ..
         } => GameEvent::DieRolled {
             player: side(player),
             sides,

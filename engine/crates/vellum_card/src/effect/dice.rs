@@ -1,13 +1,20 @@
 //! Rolling a die and its results table ([`Effect::RollDie`]).
 
-use super::{Effect, Players};
+use super::{Amount, Effect, Players};
+use crate::{Replaced, Replacement, Rewrite};
 
 /// [`Effect::RollDie`]: "[player] rolls a d[sides]." and its results table, all one ability
 /// (see CR 706.3b). An empty table is a roll whose result only a later instruction reads.
+/// With `subtract`, that amount is subtracted from the natural result (CR 706.2b); if the
+/// final result is 0 or less, `zero_or_less` runs instead of any table row.
 #[derive(Clone, Copy, Debug)]
 pub struct Roll {
     pub player: &'static Players,
     pub sides: u8,
+    /// Optional amount subtracted from the natural roll (CR 706.2b).
+    pub subtract: Option<&'static Amount>,
+    /// Instructions run if the modified result is 0 or less.
+    pub zero_or_less: &'static [Effect],
     /// The table's rows, in order from the lowest result.
     pub results: &'static [DieResult],
 }
@@ -55,6 +62,25 @@ impl Effect {
         Effect::RollDie(crate::Roll {
             player: &Players::You,
             sides,
+            subtract: None,
+            zero_or_less: &[],
+            results,
+        })
+    }
+
+    /// "Roll a d[sides] and subtract [subtract]. If the result is 0 or less, `zero_or_less`."
+    /// followed by its results table (CR 706.2b), as The Deck of Many Things says.
+    pub const fn roll_d_minus(
+        sides: u8,
+        subtract: &'static Amount,
+        zero_or_less: &'static [Effect],
+        results: &'static [DieResult],
+    ) -> Effect {
+        Effect::RollDie(crate::Roll {
+            player: &Players::You,
+            sides,
+            subtract: Some(subtract),
+            zero_or_less,
             results,
         })
     }
@@ -62,5 +88,16 @@ impl Effect {
     /// The row of `results` a roll of `result` falls in, if any.
     pub fn die_row(results: &'static [DieResult], result: u8) -> Option<&'static DieResult> {
         results.iter().find(|row| row.holds(result))
+    }
+}
+
+impl Replacement {
+    /// "If [players] would roll one or more dice, instead roll that many dice plus one and
+    /// ignore the lowest roll." (CR 706.6): Barbarian Class and Pixie Guide.
+    pub const fn roll_die_advantage(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::RollDie(players),
+            rewrite: Rewrite::ExtraDieIgnoreLowest,
+        }
     }
 }

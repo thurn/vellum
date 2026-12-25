@@ -491,7 +491,10 @@ pub enum Event<L: Layout = Small> {
     DieRolled {
         player: Seat,
         sides: u8,
+        /// The final result after modifiers (see CR 706.2), clamped to 0 if negative.
         result: u8,
+        /// The natural result shown on the top face of the die before modifiers (see CR 706.2).
+        natural: u8,
         source: Option<ObjectRef<L>>,
     },
     /// An attacking creature no blocker was declared for, once the declaration of blockers is

@@ -4,7 +4,7 @@
 use vellum_engine::TurnStep;
 use vellum_engine::Zone;
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM};
+use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
 use crate::{names, props, tokens};
 
@@ -119,10 +119,44 @@ const TARGET_BEFORE_ROLL: &[Scenario] = &[
         ]),
 ];
 
+/// A roll with advantage ([CR 706.6]): "If a player is instructed to ignore a roll, that roll is
+/// considered to have never happened. No abilities trigger because of the ignored roll". Pixie
+/// Guide has Arcane Investigator roll 4 and 15. Only the 15 counts, so it looks at three cards,
+/// and Brazen Dwarf triggers once.
+///
+/// [CR 706.6]: https://yawgatog.com/resources/magic-rules/#R7066
+const ADVANTAGE: &[Scenario] = &[Scenario::new("An ignored die triggers nothing")
+    .interaction(&[names::ARCANE_INVESTIGATOR, names::BRAZEN_DWARF])
+    .rolls(&[4, 15])
+    .battlefield(
+        P0,
+        &[
+            names::PIXIE_GUIDE,
+            names::BRAZEN_DWARF,
+            names::ARCANE_INVESTIGATOR,
+        ],
+    )
+    .permanents(P0, &[Permanent::new(names::ISLAND); 6])
+    .library(
+        P0,
+        &[names::PLAINS, names::SWAMP, names::MOUNTAIN, names::FOREST],
+    )
+    .actions(&[
+        ME.activates(names::ARCANE_INVESTIGATOR, 0),
+        Resolve,
+        ME.picks(names::MOUNTAIN),
+        ME.picks(names::SWAMP),
+        ME.has(Zone::Hand, names::MOUNTAIN, 1),
+        stack(1),
+        Resolve,
+        THEM.life(19),
+    ])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MANA_CRYPT, SCENARIOS),
     (names::ARCANE_INVESTIGATOR, ROLL_D20_TABLE),
     (TRAP, TARGET_BEFORE_ROLL),
+    (names::PIXIE_GUIDE, ADVANTAGE),
 ];

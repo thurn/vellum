@@ -403,6 +403,10 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::CoinFlips;
             }
+            (Replaced::RollDie(players), Rewrite::ExtraDieIgnoreLowest) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::RollDie;
+            }
             (Replaced::Proliferate(players), Rewrite::Multiply(n)) if n > 1 => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Proliferate;
@@ -555,6 +559,7 @@ fn kinds(
                 | Replaced::GainLife(_)
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
+                | Replaced::RollDie(_)
                 | Replaced::Explore(_)
                 | Replaced::Proliferate(_)
                 | Replaced::Counters { .. },
@@ -592,6 +597,7 @@ fn kinds(
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips
+                | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)

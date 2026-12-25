@@ -232,6 +232,8 @@ vellum_card::bit_kinds! {
         /// ([`crate::event::MatchedEvent::ManaAbilityResolved`]), only in a game whose cards
         /// listen to it.
         ManaAbilityResolved = 55,
+        /// A player rolling one or more dice ([`crate::event::Event::DieRolled`]).
+        DieRolled = 56,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;
@@ -270,7 +272,8 @@ impl Listens {
             | EventKind::LifeLost.bit()
             | EventKind::LifeLostExactly.bit()
             | EventKind::CountersPut.bit()
-            | EventKind::PlayerCounters.bit(),
+            | EventKind::PlayerCounters.bit()
+            | EventKind::DieRolled.bit(),
     );
 
     /// The kinds matched when a player loses life.
@@ -413,6 +416,8 @@ vellum_card::bit_kinds! {
         /// `Replaced::ThisUntapsInUntapStep`). A card that gives a permanent the ability has it too,
         /// so it says only whether the game may have one.
         Untap,
+        /// Rolling one or more dice (`vellum_card`'s `Replaced::RollDie`).
+        RollDie,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

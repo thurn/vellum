@@ -57,6 +57,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::Is(..)
         | Condition::CardIs(..)
@@ -144,6 +145,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
@@ -245,6 +247,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Token(_)
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
@@ -437,6 +440,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::Is(..)
         | Condition::CardIs(..)
@@ -703,6 +707,7 @@ pub fn holds<L: Layout>(
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::Is(..)
         | Condition::CardIs(..)

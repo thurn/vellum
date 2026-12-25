@@ -667,6 +667,7 @@ impl Scope<'_> {
             | Effect::EndTurn
             | Effect::AdditionalStep(_)
             | Effect::AdditionalPhases { .. }
+            | Effect::RollAgain
             | Effect::ExtraTurn(_, None) => Ok(()),
         };
         let operands = if matches!(

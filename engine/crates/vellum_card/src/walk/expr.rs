@@ -328,6 +328,7 @@ impl Condition {
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
+            | Condition::RolledAtLeast(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue

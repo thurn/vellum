@@ -170,6 +170,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::CommitsCrime
         // The Ring tempting the player, or any spell they cast.
         | Event::RingTempts
+        // A roll of dice, or any spell the player casts.
+        | Event::RolledDice
         // An act or expend, or any spell the player casts.
         | Event::Acts(_)
         | Event::Expends(_) => Event::Casts,
@@ -226,6 +228,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             vellum_card::PlayerDesignation::Initiative
             | vellum_card::PlayerDesignation::CitysBlessing,
         ) => Event::Takes(vellum_card::PlayerDesignation::Monarch),
+        // Whatever the die shows.
+        Event::RolledNatural(_) => Event::RolledDice,
         // Tempted with no creature to choose, or only with one.
         Event::ChoosesRingBearer => Event::RingTempts,
         Event::Step(TurnStep::Upkeep) | Event::Draws(vellum_card::Draws::Each) => {

@@ -98,11 +98,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Unless { effect, player, cost } => flow::unless(effect, player, cost, &mut add),
         each @ Effect::EachMayPay { .. } => flow::each_may_pay(each, &mut add),
         Effect::Repeat { player, body, stop } => flow::repeat(player, body, stop, &mut add),
-        Effect::RollDie(vellum_card::Roll {
-            player,
-            sides,
-            results,
-        }) => flow::roll_die(player, sides, results, &mut add),
+        Effect::RollDie(roll) => flow::roll_die(roll, &mut add),
         each @ Effect::ForEachPlayer { .. } => flow::for_each_player(each, &mut add),
         Effect::ForEachObject { objects, effect } => flow::for_each_object(objects, effect, &mut add),
         Effect::Choose {
@@ -851,6 +847,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         // Its ability's neighbours are that ability's own.
         | Effect::GrantTrigger { player: None, .. }
         // Its choice and its counters have their own.
+        | Effect::RollAgain
         | Effect::ForEachColor(_) => {}
     }
     out

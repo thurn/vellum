@@ -58,9 +58,9 @@ impl Effect {
             Branches::Repeat { body, action, .. } => body
                 .find_mana_change(visit)
                 .or_else(|| action.and_then(|action| action.find_mana_change(visit))),
-            Branches::Table(rows) => rows
+            Branches::Table(zero_or_less, rows) => zero_or_less
                 .iter()
-                .flat_map(|row| row.effect)
+                .chain(rows.iter().flat_map(|row| row.effect))
                 .find_map(|effect| effect.find_mana_change(visit)),
             Branches::Single => None,
         }

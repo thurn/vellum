@@ -397,7 +397,7 @@ const fn offers_choice(effect: &Effect) -> bool {
         | Branches::ForEachObject(_)
         | Branches::Repeat { .. }
         | Branches::Within(_)
-        | Branches::Table(_)
+        | Branches::Table(..)
         | Branches::Single => false,
     }
 }

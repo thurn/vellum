@@ -263,6 +263,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The player the Ring tempted.
         | ClassifiedTrigger::RingTempted
         | ClassifiedTrigger::RingBearerChosen
+        // The player who rolled the dice.
+        | ClassifiedTrigger::RolledDice
+        | ClassifiedTrigger::RolledNatural(_)
         // The controller of the Saga whose final chapter ability resolved.
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
         ClassifiedTrigger::State(_) => (About::Nothing, false),
@@ -584,6 +587,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::Transformed
         | EventKind::DoorUnlocked
         | EventKind::RingTempted
+        | EventKind::DieRolled
         | EventKind::Acted
         | EventKind::TappedForMana
         | EventKind::ManaAbilityResolved

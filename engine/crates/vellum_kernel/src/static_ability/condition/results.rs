@@ -42,6 +42,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)

@@ -303,10 +303,13 @@ struct Runner<L: Layout = vellum_engine::Small> {
 /// with the state it works on.
 impl<L: Layout> Clone for Runner<L> {
     fn clone(&self) -> Self {
+        // The die rolls the scenario fixes that have not come up yet.
+        let mut events = Sink::recording();
+        events.set_chance(self.events.chance.as_deref().cloned());
         Runner {
             t: std::sync::Arc::clone(&self.t),
             s: self.s.clone(),
-            events: Sink::recording(),
+            events,
             comparison: None,
             upcoming: self.upcoming,
             mana_priority: self.mana_priority,
@@ -318,7 +321,7 @@ impl<L: Layout> Clone for Runner<L> {
             made_mana: self.made_mana.clone(),
             copy_tapped: self.copy_tapped,
             events_read: 0,
-            outcomes_read: 0,
+            outcomes_read: self.outcomes_read,
         }
     }
 }

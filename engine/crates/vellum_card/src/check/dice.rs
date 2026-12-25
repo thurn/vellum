@@ -1,6 +1,67 @@
-//! Checks of a die roll's results table.
+//! Checks of a die roll's results table, and of "roll again" inside one.
 
-use super::Malformed;
+use super::{Checked, Malformed};
+use crate::ability::{Ability, Behavior};
+use crate::effect::{Branches, Effect};
+
+/// Whether each "roll again" of `ability` is in the table of the roll it repeats
+/// ([`Malformed::RollAgain`]).
+pub(super) const fn ability(ability: &Ability) -> Checked {
+    if let Some(modal) = ability.modes() {
+        let mut i = 0;
+        while i < modal.modes.len() {
+            if rolls_nothing_again(modal.modes[i].effect) {
+                return Err(Malformed::RollAgain);
+            }
+            i += 1;
+        }
+    }
+    match ability.body() {
+        Behavior::Data(effect) if rolls_nothing_again(effect) => Err(Malformed::RollAgain),
+        Behavior::Data(_) | Behavior::Custom(_) => Ok(()),
+    }
+}
+
+/// Whether `effect` says "roll again" outside every results table.
+const fn rolls_nothing_again(effect: &Effect) -> bool {
+    if matches!(effect, Effect::RollAgain) {
+        return true;
+    }
+    match effect.branches() {
+        Branches::Sequence(effects) | Branches::OneOf(effects) => {
+            let mut i = 0;
+            while i < effects.len() {
+                if rolls_nothing_again(&effects[i]) {
+                    return true;
+                }
+                i += 1;
+            }
+            false
+        }
+        Branches::If {
+            then, otherwise, ..
+        } => {
+            rolls_nothing_again(then)
+                || match otherwise {
+                    Some(otherwise) => rolls_nothing_again(otherwise),
+                    None => false,
+                }
+        }
+        Branches::Repeat { body, action, .. } => {
+            rolls_nothing_again(body)
+                || match action {
+                    Some(action) => rolls_nothing_again(action),
+                    None => false,
+                }
+        }
+        Branches::May(effect)
+        | Branches::Within(effect)
+        | Branches::Unless(effect, _)
+        | Branches::ForEachPlayer(effect)
+        | Branches::ForEachObject(effect) => rolls_nothing_again(effect),
+        Branches::Table(..) | Branches::Single => false,
+    }
+}
 
 /// Whether a results table covers each result of a `sides`-sided die once, its rows in
 /// order ([`Malformed::DieTable`]). An empty table reads the result later, so it passes.

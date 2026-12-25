@@ -103,7 +103,7 @@ fn secondary_events_classify_only_through_matched_secondary() {
         slot: Slot::new(0),
         incarnation: 1,
     };
-    let events: [(Event<Small>, EventKind); 5] = [
+    let events: [(Event<Small>, EventKind); 6] = [
         (Event::Tap { object, by: None }, EventKind::Tapped),
         (Event::Untap { object }, EventKind::Untapped),
         (
@@ -129,6 +129,16 @@ fn secondary_events_classify_only_through_matched_secondary() {
                 by: None,
             },
             EventKind::CountersPut,
+        ),
+        (
+            Event::DieRolled {
+                player: Seat::P0,
+                sides: 20,
+                result: 7,
+                natural: 9,
+                source: None,
+            },
+            EventKind::DieRolled,
         ),
     ];
     for (event, kind) in events {

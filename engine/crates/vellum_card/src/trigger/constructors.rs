@@ -339,6 +339,16 @@ impl Trigger {
         Trigger::of(TriggerEvent::Draws(Draws::Each), Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] roll one or more dice."
+    pub const fn rolled_dice(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::RolledDice, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "When [whose] roll a natural [n]."
+    pub const fn rolled_natural(whose: Players, n: u8) -> Trigger {
+        Trigger::of(TriggerEvent::RolledNatural(n), Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "Whenever this creature blocks a [filter] creature", once for each such attacker
     /// ([`TriggerEvent::Blocks`]), as on Skystinger.
     pub const fn blocks_a(what: &'static Filter) -> Trigger {

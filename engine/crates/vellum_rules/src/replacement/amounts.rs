@@ -349,3 +349,38 @@ fn flips_won<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<bool, Fu
     }
     Ok(won)
 }
+
+/// How many extra dice `player` rolls and ignores the lowest of when rolling a die
+/// ([`Replacement::roll_die_advantage`], see CR 706.6). Each applicable replacement effect adds 1
+/// (Barbarian Class, Pixie Guide). One AND in a game with no such card.
+#[inline]
+pub(crate) fn extra_dice_ignore_lowest<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+) -> Result<u8, Full> {
+    if !(game.table.replaces_any()).replaces(ReplacementKind::RollDie) {
+        return Ok(0);
+    }
+    extra_dice(game, player)
+}
+
+/// [`extra_dice_ignore_lowest`] in a game with a card that says so.
+#[cold]
+#[inline(never)]
+fn extra_dice<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<u8, Full> {
+    layers::refresh(game.state, game.table, game.sink)?;
+    let s = game.state();
+    let pick = |slot, _: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::RollDie(players),
+            rewrite: Rewrite::ExtraDieIgnoreLowest,
+        } if is_for(&players, player, s.controller(slot)) => Some(()),
+        _ => None,
+    };
+    let mut extra = 0_u8;
+    for (_, _, ability, ()) in super::replacements(s, game.table, ReplacementKind::RollDie, pick) {
+        extra = extra.saturating_add(1);
+        crate::coverage::hit(ability);
+    }
+    Ok(extra)
+}

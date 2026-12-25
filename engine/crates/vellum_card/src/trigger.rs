@@ -824,4 +824,10 @@ pub enum TriggerEvent {
         to: &'static Filter,
         no_greater_mana_value: bool,
     },
+    /// "Whenever [whose] roll one or more dice" (CR 706.1): fires once per die-rolling event,
+    /// carrying the highest non-ignored final result in the trigger's amount.
+    RolledDice,
+    /// "When [whose] roll a natural [n]" (CR 706.2): fires when a die-rolling event has a
+    /// non-ignored natural result equal to `n`. Allowed in `Zone::Graveyard` (Critical Hit).
+    RolledNatural(u8),
 }

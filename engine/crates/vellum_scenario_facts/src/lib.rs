@@ -563,6 +563,15 @@ struct Shape {
     that_player: Option<String>,
 }
 
+/// [`walk`] for a die roll: the roll, then every instruction one of its results may run.
+fn walk_roll(roll: vellum_card::Roll, shape: &Shape, out: &mut Vec<Instruction>) {
+    out.push(instruction("RollDie", shape));
+    let rows = roll.results.iter().flat_map(|row| row.effect);
+    for effect in roll.zero_or_less.iter().chain(rows) {
+        walk(effect, shape, out);
+    }
+}
+
 /// Appends the instructions of `effect` to `out`, in the order written.
 fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
     match *effect {
@@ -579,15 +588,9 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(otherwise, shape, out);
             }
         }
-        // "Roll a d20", then the instructions of every row of its results table.
-        Effect::RollDie(vellum_card::Roll { results, .. }) => {
-            out.push(instruction("RollDie", shape));
-            for row in results {
-                for effect in row.effect {
-                    walk(effect, shape, out);
-                }
-            }
-        }
+        // "Roll a d20", then the instructions of `zero_or_less` and every row of its results table.
+        Effect::RollDie(roll) => walk_roll(roll, shape, out),
+        Effect::RollAgain => out.push(instruction("RollAgain", shape)),
         Effect::Repeat {
             body,
             stop: vellum_card::Stop::UnlessThen { then, .. },

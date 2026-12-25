@@ -603,9 +603,12 @@ pub(super) fn walk(
                 // Two copies of one legendary partner are alike, so either is kept.
                 picks.extend(walk.live.picks(&d).first().map(|&(_, action)| action));
             } else if picks.is_empty()
-                && matches!(d.kind, DecisionKind::Target | DecisionKind::ChooseObject)
+                && matches!(
+                    d.kind,
+                    DecisionKind::Target | DecisionKind::ChooseObject | DecisionKind::BlockTarget
+                )
             {
-                // Two tokens of one name too, as craft's material.
+                // Two tokens of one name too, as craft's material, or an attacker and its copy.
                 picks.extend(silent::one_of_alike(&mut walk, &d));
             } else if ordered_by_name {
                 walk.run.unordered = true;
