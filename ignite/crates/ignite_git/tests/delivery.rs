@@ -82,7 +82,17 @@ fn a_rebase_keeps_the_times_of_files_it_writes_back_unchanged() {
     assert_ne!(modified("theirs.txt"), old);
 
     // A landing's recheck then checks out a replayed commit that holds the same edit.
-    let replayed = git(&repo, &["commit-tree", "HEAD^{tree}", "-p", &tip.to_string(), "-m", "r"]);
+    let replayed = git(
+        &repo,
+        &[
+            "commit-tree",
+            "HEAD^{tree}",
+            "-p",
+            &tip.to_string(),
+            "-m",
+            "r",
+        ],
+    );
     let replayed = Commit::new(replayed.trim()).unwrap();
     ignite_git::worktree::checkout_detached(&repo, &replayed).unwrap();
     assert_eq!(modified("mine.txt"), old);
