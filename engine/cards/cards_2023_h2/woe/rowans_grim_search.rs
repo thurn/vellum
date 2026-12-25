@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::RowansGrimSearch
     .casting(&[CastingOption::Bargain])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

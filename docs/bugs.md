@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/conditional_mana.rs`. A mana
   ability that makes several mana can also no longer use `if_you_control`, whose
   options name only a color.
+
 - **An effect "until your next turn" never ended once "you" had left a
   multiplayer game.** The effect ends as that player's next turn begins, and a
   player who has left begins no turn, so the effect stayed for the rest of the
@@ -42,6 +43,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave/durations.rs`,
   which tries each kind of duration that names a turn. No type can require it,
   because a duration is a value that ends only when a turn asks for it.
+
 - **+1/+2, -0/-1 and other counters did not change power or toughness.** Armor
   Thrull's +1/+2 counter and Shield Sphere's -0/-1 counter appeared on the
   creature and did nothing. Layer 7c applied only the +1/+1 and -1/-1 counters,
@@ -7396,6 +7398,7 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+
 - A spell with convoke or delve could be cast without the color it needs while
   its caster could spend mana of any type on it. With Vizier of the Menagerie,
   five green creatures cast Venerated Loxodon, which costs {4}{W}, and with

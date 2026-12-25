@@ -18,10 +18,8 @@ static FODDER: Objects = permanents(Filter::All(&[
     Filter::Whose(&Players::You),
 ]));
 
-const CREATURE_CARD: Filter = Filter::All(&[
-    Filter::Types(Types::CREATURE),
-    Filter::Not(&Filter::Token),
-]);
+const CREATURE_CARD: Filter =
+    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Token)]);
 
 pub static CARD: CardDef = Printed::LichKnightsConquest
     .abilities(&[Ability::spell().effect(&sequence(&[
@@ -39,6 +37,7 @@ pub static CARD: CardDef = Printed::LichKnightsConquest
     ]))])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

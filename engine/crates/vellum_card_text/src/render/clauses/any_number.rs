@@ -166,7 +166,10 @@ impl Ctx {
                 let first = self.any_number_of(choose, sacrifice, false)?;
                 let kind = Kind::Card(None);
                 // "Creature cards" says that no token is one of them.
-                let cards = self.noun(filter, kind).plural(kind).replace("nontoken ", "");
+                let cards = self
+                    .noun(filter, kind)
+                    .plural(kind)
+                    .replace("nontoken ", "");
                 self.plural = true;
                 Some(vec![
                     first,
