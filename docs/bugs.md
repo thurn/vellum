@@ -11,8 +11,8 @@ was not found and fixed in the same session. Newest first.
   cost kept only how many of its symbols were Phyrexian, and took the first
   color it had as theirs. It now keeps their color where it has another color
   too. Guard: `adding_symbols_of_another_color_keeps_the_color` in
-  `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take
-  their hybrid symbols from `ManaCost::hybrid_plus`.
+  `vellum_card/src/mana/phyrexian.rs`, and both ways to add two costs take their
+  hybrid symbols from `ManaCost::hybrid_plus`.
 
 - After a player was told they may activate Kaito, Dancing Shadow's loyalty
   abilities twice this turn, an opponent who gained control of Kaito and could
