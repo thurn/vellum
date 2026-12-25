@@ -33,32 +33,34 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const WOMBAT: &str = Card::CursedWombat;
-    const VAMPIRE: &str = Card::DreamdrinkerVampire;
+    const WATCHDOG: &str = Card::FaithfulWatchdog;
 
-    // The Vampire uses its once-each-turn ability first. The Wombat's own
+    // The Watchdog uses its once-each-turn ability as it enters. The Wombat's own
     // ability must still be unused afterwards.
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Cursed Wombat's once-each-turn limit is kept for each permanent")
-                .interaction(&[VAMPIRE])
+                .interaction(&[WATCHDOG])
                 .battlefield(
                     P0,
                     &[
                         WOMBAT,
-                        VAMPIRE,
                         Card::Forest,
                         Card::Forest,
                         Card::Forest,
-                        Card::Swamp,
+                        Card::Plains,
                         Card::Swamp,
                         Card::Swamp,
                     ],
                 )
+                .hand(P0, &[WATCHDOG])
                 .actions(&[
-                    ME.activates(VAMPIRE, 0),
+                    ME.casts(WATCHDOG),
                     Resolve,
-                    ME.counters(VAMPIRE, CounterKind::PlusOne, 2),
+                    Resolve,
+                    ME.counters(WATCHDOG, CounterKind::PlusOne, 4),
                     ME.activates(WOMBAT, 0),
+                    Resolve,
                     Resolve,
                     ME.counters(WOMBAT, CounterKind::PlusOne, 3),
                 ]),
