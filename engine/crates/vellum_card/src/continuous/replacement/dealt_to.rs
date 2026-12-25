@@ -37,6 +37,17 @@ impl Replacement {
         }
     }
 
+    /// "If this creature would deal damage to a player, prevent that damage. This creature's
+    /// controller and that player each draw half that many cards, rounded down."
+    /// ([`Rewrite::PreventAndBothDrawHalf`]), of the damage `matching` accepts, whose source is
+    /// the permanent with the ability and whose recipients are players.
+    pub const fn prevents_damage_and_both_draw_half(matching: &'static DamageMatch) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndBothDrawHalf,
+        }
+    }
+
     /// "All damage that would be dealt to [players] is dealt to [objects] instead"
     /// ([`Rewrite::DealtTo`]), "you" being the permanent's controller: With Great Power's
     /// "All damage that would be dealt to you is dealt to enchanted creature instead."

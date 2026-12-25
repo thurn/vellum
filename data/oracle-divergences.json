@@ -1846,5 +1846,19 @@
     "scenario": "Celeborn the Wise counts only cards actually looked at in a 1-card library",
     "cr": "CR 701.22a (https://yawgatog.com/resources/magic-rules/#R70122a): \"To 'scry N' means to look at the top N cards of your library, then put any number of them on the bottom of your library in any order and the rest on top of your library in any order.\"",
     "reason": "XMage passes the instructed scry count (2) instead of the number of cards actually looked at (1) when scrying 2 with a 1-card library, giving Celeborn the Wise +2/+2 instead of +1/+1. Forge agrees with Vellum and the card's ruling."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sokrates, Athenian Teacher",
+    "scenario": "combat damage that can't be prevented is dealt, and both players draw",
+    "cr": "CR 615.12 (https://yawgatog.com/resources/magic-rules/#R61512): \"Some effects state that damage 'can't be prevented.' If unpreventable damage would be dealt, any applicable prevention effects are still applied to it. Those effects won't prevent any damage, but any additional effects they have will take place. Existing damage prevention shields won't be reduced by damage that can't be prevented.\"",
+    "reason": "Forge skips the granted prevention effect when the damage can't be prevented, so nobody draws. The card's ruling of July 5, 2024 says: 'If damage dealt by a creature with the ability granted by Sokrates's last ability can't be prevented for some reason, the appropriate players will still draw half that many cards, rounded down.'"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Caduceus, Staff of Hermes",
+    "scenario": "Caduceus prevents damage to the creature until its player has less life",
+    "cr": "CR 615.6 (https://yawgatog.com/resources/magic-rules/#R6156): \"If damage that would be dealt is prevented, it never happens.\"",
+    "reason": "XMage marks the first Lightning Bolt's damage on the equipped creature although its player has 30 life, so it dies when it becomes 2/2 again. With no Bolt dealt to it first, the creature stays on the battlefield in XMage too. The ability Caduceus gives the creature prevents that damage, as Forge plays it."
   }
 ]

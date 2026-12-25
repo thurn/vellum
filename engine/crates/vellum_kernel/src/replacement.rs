@@ -145,13 +145,27 @@ fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
 /// The kinds of event the static abilities of a card's faces replace ([`Replaces`]), or the
 /// first replacement of its faces the engine cannot apply. A replacement of how its own
 /// permanent enters is found from the entering object's face, so it adds no kind.
+pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
+    // The kinds the granted ones replace are no kinds of the card's own faces: the layers find
+    // which permanents have them ([`crate::table::Capability::GrantsDamageReplacement`]).
+    let mut granted = (def.faces.iter().flat_map(|face| face.grants))
+        .filter(|ability| crate::listener::replaces_own_damage(ability));
+    kinds(def, &mut granted)?;
+    kinds(def, &mut def.faces.iter().flat_map(|face| face.abilities))
+}
+
+/// The kinds of event that `abilities`, each of a face of `def` or granted by one, replace, or
+/// the first the engine cannot apply ([`check`]).
 #[allow(
     clippy::too_many_lines,
     reason = "every pair of event and rewrite is classified explicitly"
 )]
-pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
+fn kinds(
+    def: &CardDef,
+    abilities: &mut dyn Iterator<Item = &'static Ability>,
+) -> Result<Replaces, Unreplaced> {
     let mut mask = Replaces::NONE;
-    for ability in def.faces.iter().flat_map(|face| face.abilities) {
+    for ability in abilities {
         let Some(&Replacement { replaces, rewrite }) = ability.replacement() else {
             continue;
         };
@@ -396,6 +410,15 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Damage;
             }
+            // "This creature's controller and that player": the damage is the permanent's own,
+            // to a player.
+            (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf)
+                if matching.source == Filter::OneOf(&Objects::This)
+                    && matches!(matching.to, Some(Recipients::Players(_))) =>
+            {
+                damage_recipients(matching.to)?;
+                mask = mask | ReplacementKind::Damage;
+            }
             // A redirection (see CR 614.9) is to the permanent with the ability or its host.
             (
                 Replaced::DamageTo(players),
@@ -513,6 +536,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }

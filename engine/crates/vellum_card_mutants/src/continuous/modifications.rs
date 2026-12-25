@@ -352,7 +352,7 @@ pub(super) fn form_rewrites(
 /// The rewrite that is one word from a rewrite with no number: a second token of the same kind
 /// for one more of another, a token added beside any token for one added beside tokens of a card
 /// type, entering tapped for entering untapped, and damage prevented with
-/// nothing milled for it.
+/// nothing milled or drawn for it.
 pub(super) fn other_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
@@ -363,6 +363,7 @@ pub(super) fn other_rewrites(
         Rewrite::PlusTokenTo(_, token) => ("beside any token", Rewrite::PlusToken(token)),
         Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
         Rewrite::PreventAndMill(_) => ("milling nothing", Rewrite::PreventAll),
+        Rewrite::PreventAndBothDrawHalf => ("drawing nothing", Rewrite::PreventAll),
         _ => return,
     };
     out.push((

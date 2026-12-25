@@ -1,7 +1,8 @@
 //! Damage prevented by an ability with an additional effect that counts it: one of the permanent
 //! it would be dealt to, which puts that many counters on the permanent
-//! ([`Replaced::DamageToThis`]), or one of any permanent, which has players mill that many cards
-//! ([`Rewrite::PreventAndMill`]).
+//! ([`Replaced::DamageToThis`]), one of any permanent, which has players mill that many cards
+//! ([`Rewrite::PreventAndMill`]), or one of the permanent that would deal it, which has two
+//! players draw half that many ([`Rewrite::PreventAndBothDrawHalf`]).
 //!
 //! Implements: CR 615.5
 //!
@@ -11,7 +12,7 @@
 //! the effect takes place immediately afterward."
 
 use vellum_card::Players;
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Candidate, Change, Key};
 use crate::bitboard::Bitboard;
@@ -38,39 +39,51 @@ pub(crate) struct Row<L: Layout> {
     amount: L::Count,
 }
 
-/// The cards that one ability has players mill, for the damage it prevented so far.
+/// What an ability has players do with cards for the damage it prevented.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(crate) struct Mill<L: Layout> {
-    /// The permanent with the ability, which may leave before the cards are milled.
+enum Then {
+    /// These players each mill that many, "you" being the permanent's controller.
+    Mill(Players),
+    /// The permanent's controller and this player each draw that many, which is half the damage.
+    BothDraw(Seat),
+}
+
+/// The cards that one ability has players mill or draw, for the damage it prevented so far.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct Cards<L: Layout> {
+    /// The permanent with the ability, which may leave before the cards are milled or drawn.
     by: ObjectRef<L>,
-    /// Its controller, for whom `players` are read.
+    /// Its controller.
     you: Seat,
     ability: ObjectAbility,
-    players: Players,
+    then: Then,
     amount: L::Count,
 }
 
-/// The counters to put, and the cards to mill, for damage dealt at one time. The damage of several sources is one
+/// The counters to put, and the cards to mill or draw, for damage dealt at one time. The damage of several sources is one
 /// event (see CR 510.2), so each ability puts one total once all of it has been dealt or
 /// prevented ([`Prevented::put`]), and a replacement of counters applies to that total once.
 pub(crate) struct Prevented<L: Layout> {
     rows: L::Queue<Option<Row<L>>, MOST>,
-    mills: L::Queue<Option<Mill<L>>, MOST>,
+    cards: L::Queue<Option<Cards<L>>, MOST>,
     /// The permanents whose shield counters' prevention effect removed a counter for this damage
     /// ([`super::Damage::shielded`]), which a redirection may send more of it to.
     shielded: Bitboard<L::Slot>,
     /// The tokens of the stack that is dealing the damage now, each of which would deal the
     /// amount being replaced, or 1.
     tokens: u64,
+    /// The tokens of that stack that deal the amount being replaced together, or 1.
+    together: u64,
 }
 
 impl<L: Layout> Prevented<L> {
     pub(crate) fn new() -> Self {
         Self {
             rows: Default::default(),
-            mills: Default::default(),
+            cards: Default::default(),
             shielded: Bitboard::EMPTY,
             tokens: 1,
+            together: 1,
         }
     }
 
@@ -86,7 +99,12 @@ impl<L: Layout> Prevented<L> {
     /// Counts the damage prevented from now on once for each of `tokens`, which one replacement of
     /// the damage of a stack of tokens stands for.
     pub(crate) fn of_tokens(&mut self, tokens: u64) {
-        self.tokens = tokens;
+        (self.tokens, self.together) = (tokens, 1);
+    }
+
+    /// Counts the damage prevented from now on as dealt by `tokens` tokens of a stack together.
+    pub(crate) fn of_stack(&mut self, tokens: u64) {
+        (self.tokens, self.together) = (1, tokens);
     }
 
     /// Notes that the shield counters of `on` prevented some of the damage.
@@ -131,23 +149,56 @@ impl<L: Layout> Prevented<L> {
         players: Players,
         amount: L::Count,
     ) -> Result<(), Full> {
-        let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
-        let mut mills = self.mills.as_mut_slice().iter_mut().flatten();
-        if let Some(mill) = mills.find(|mill| (mill.by, mill.ability) == (by, ability)) {
-            mill.amount = mill.amount.checked_add(amount).ok_or_else(Full::here)?;
+        self.then((by, you), ability, Then::Mill(players), amount)
+    }
+
+    /// Adds `amount` damage that the permanent `by.0`, which `by.1` controls, would deal to
+    /// `player` and that its `ability` applied to, for that player and the controller to each draw
+    /// half that many cards, rounded down: one damage draws nothing. Each token of a stack deals
+    /// its damage and halves it by an ability of its own. Damage that can't be prevented counts too
+    /// (see CR 615.12).
+    pub(super) fn draw_half(
+        &mut self,
+        by: (ObjectRef<L>, Seat),
+        ability: ObjectAbility,
+        player: Seat,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        let each = amount.to_u64() / self.together;
+        let half = L::Count::try_from_u64(each / 2 * self.together).ok_or_else(Full::here)?;
+        if half.is_zero() {
             return Ok(());
         }
-        self.mills.push(Some(Mill {
+        self.then(by, ability, Then::BothDraw(player), half)
+    }
+
+    /// Adds `amount` cards, for each token of the stack that deals the damage, to those that
+    /// `ability` of the permanent `by.0`, which `by.1` controls, has players mill or draw.
+    fn then(
+        &mut self,
+        (by, you): (ObjectRef<L>, Seat),
+        ability: ObjectAbility,
+        then: Then,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
+        let mut cards = self.cards.as_mut_slice().iter_mut().flatten();
+        if let Some(row) = cards.find(|c| (c.by, c.ability, c.then) == (by, ability, then)) {
+            row.amount = row.amount.checked_add(amount).ok_or_else(Full::here)?;
+            return Ok(());
+        }
+        self.cards.push(Some(Cards {
             by,
             you,
             ability,
-            players,
+            then,
             amount,
         }))
     }
 
     /// Puts each ability's counters on its permanent, if it is still on the battlefield, and has
-    /// the players of each ability that mills cards mill them, in turn order (see CR 101.4).
+    /// the players of each ability that mills or draws cards do so, in turn order (see CR 101.4).
+    /// A player who is both of the two who draw draws twice.
     #[cold]
     #[inline(never)]
     pub(crate) fn put(self, game: &mut Game<'_, L>) -> Result<(), Full> {
@@ -158,13 +209,29 @@ impl<L: Layout> Prevented<L> {
                 counters::add(game, permanent, row.kind, row.amount, by)?;
             }
         }
-        for mill in self.mills.iter().flatten() {
-            let each = game.state.players_in_turn_order(game.state.players());
-            for player in each.filter(|&p| crate::filter::is_for(&mill.players, p, mill.you)) {
-                game.sink.enter_source(|| mill.by);
-                let milled = crate::actions::mill::mill(game, player, mill.amount);
-                game.sink.leave();
-                milled?;
+        for cards in self.cards.iter().flatten() {
+            for player in game.state.players_in_turn_order(game.state.players()) {
+                let times = match cards.then {
+                    Then::Mill(players) => {
+                        u8::from(crate::filter::is_for(&players, player, cards.you))
+                    }
+                    Then::BothDraw(that) => {
+                        u8::from(player == cards.you) + u8::from(player == that)
+                    }
+                };
+                for _ in 0..times {
+                    game.sink.enter_source(|| cards.by);
+                    let done = match cards.then {
+                        Then::Mill(_) => {
+                            crate::actions::mill::mill(game, player, cards.amount).map(|_| ())
+                        }
+                        Then::BothDraw(_) => {
+                            crate::zones::drawing::draw(game, player, cards.amount)
+                        }
+                    };
+                    game.sink.leave();
+                    done?;
+                }
             }
         }
         Ok(())

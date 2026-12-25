@@ -631,7 +631,7 @@ fn deal_keeping<L: Layout>(
         Ok(())
     };
     // `prevented` is there while a permanent replaces damage, as every redirection does.
-    let gathered = (prevented.is_some())
+    let gathered = (prevented.is_some() || t.can(Capability::GrantsDamageReplacement))
         .then(|| Gathered::while_redirecting(&Game::new(s, t, sink), true))
         .flatten();
     let dealt = if let Some(mut gathered) = gathered {

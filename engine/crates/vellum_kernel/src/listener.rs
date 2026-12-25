@@ -28,7 +28,7 @@ pub use classify::{
 mod granted;
 pub use granted::granted_kind;
 mod when_granted;
-pub use when_granted::{is_look_at_top, read_when_granted};
+pub use when_granted::{is_look_at_top, read_when_granted, replaces_own_damage};
 
 /// One triggered ability of a card of the game, under the kind of event it listens to.
 #[derive(Clone, Copy, Debug)]

@@ -9,6 +9,10 @@ use crate::index::ExceptIx;
 
 impl Scope<'_> {
     /// Whether the ability's replacement, if it has one, rewrites its event as the engine can.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, a line per rewrite"
+    )]
     pub(super) const fn rewrite(self) -> Checked {
         match self.ability.replacement() {
             Some(replacement) if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) => {
@@ -95,6 +99,7 @@ impl Scope<'_> {
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndMill(_)
+                | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)

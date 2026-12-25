@@ -38,7 +38,7 @@ use crate::card::{AbilityIx, FaceIx, Layer, Words};
 use crate::decision::{Outcome, StallReason};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue, index};
-use crate::replacement::event::{Listens, Replaces, Sink};
+use crate::replacement::event::{Listens, ReplacementKind, Replaces, Sink};
 use crate::state::{Flag, GrantSource, LayerChange, Rules, State};
 use crate::static_ability::Inputs;
 use crate::table::{Capability, FaceFacts, GameTable};
@@ -205,6 +205,9 @@ fn recompute<L: Layout>(
     };
     if protection {
         replacing |= Replaces::PROTECTION;
+    }
+    if t.can(Capability::GrantsDamageReplacement) && granted::replaces_damage(&s, t) {
+        replacing |= Replaces::kind(ReplacementKind::Damage);
     }
     // What the static abilities read that no layer writes, so that a mutator of one of
     // them marks the results stale: in a game with no card that reads any, nothing. A
