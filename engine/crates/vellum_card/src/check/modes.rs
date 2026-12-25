@@ -26,7 +26,7 @@ impl Scope<'_> {
                 checked = both(
                     checked,
                     Scope {
-                        ability: &modal.modes[i].sharing(shared),
+                        ability: &modal.modes[i].checked_in(shared, self.ability),
                         ..self
                     }
                     .ability(),
@@ -35,7 +35,7 @@ impl Scope<'_> {
             checked = both(
                 checked,
                 Scope {
-                    ability: &modal.modes[i].ability(),
+                    ability: &modal.modes[i].checked_in(modal.modes[i].effect, self.ability),
                     ..self
                 }
                 .ability(),

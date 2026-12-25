@@ -269,7 +269,13 @@ impl Ctx {
             }
             Tally::CardsDrawn => {
                 let drew = has_done(you, span, "drew", "drawn");
-                format!("{who}{drew} {many} cards {when}")
+                // "More than one card", but "two or more cards".
+                let cards = if comparison == Comparison::MoreThan && n == 1 {
+                    "card"
+                } else {
+                    "cards"
+                };
+                format!("{who}{drew} {many} {cards} {when}")
             }
             Tally::AttackersDeclared => format!("{who} attacked with {many} creatures {when}"),
             Tally::LifeLost => format!("{who} lost {life} life {when}"),

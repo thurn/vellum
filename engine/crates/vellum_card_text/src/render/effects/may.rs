@@ -36,7 +36,14 @@ impl Ctx {
                 (("tap", "taps"), self.untapped_things(*chosen))
             }
             [CostPart::Chosen(CostAction::Sacrifice, chosen)] => {
-                (("sacrifice", "sacrifices"), self.sacrificed_things(*chosen))
+                let things = self.sacrificed_things(*chosen);
+                // "Target opponent may sacrifice two permanents of their choice."
+                let choice = if player == Players::You {
+                    ""
+                } else {
+                    " of their choice"
+                };
+                (("sacrifice", "sacrifices"), format!("{things}{choice}"))
             }
             [CostPart::Chosen(CostAction::Exile, chosen)] => {
                 let cards = self.exiled_cards(*chosen);

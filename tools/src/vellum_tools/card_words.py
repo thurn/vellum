@@ -82,6 +82,14 @@ PHRASES: list[tuple[str, str]] = [
     ),
     # A card put into a graveyard this turn may have come from anywhere, said or not.
     (r"\bput there from anywhere this turn\b", "put there this turn"),
+    # A cost that a player may pay is paid with their choice, which cards say or leave out.
+    (r"(\bunless [^.]*?) of (?:their|your) choice\b", r"\1"),
+    # A trigger another trigger grants for the turn: "when [X], whenever [Y] this turn, [Z]",
+    # or with the duration before it, which normalizes to the end of the instruction.
+    (
+        r"(\bwhen(?:ever)? [^,.]+? ?, whenever [^,.]+?) ?, ([^,.]+?) until end of turn\b",
+        r"\1 this turn , \2",
+    ),
     # A tally of this turn is said in the perfect or the past.
     (r"\byou've gained\b", "you gained"),
     # A second change of size is "additional" or not.

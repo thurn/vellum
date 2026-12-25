@@ -1699,5 +1699,12 @@
     "scenario": "The ability can't be activated when no X the player can pay has a target",
     "cr": "CR 602.2b (https://yawgatog.com/resources/magic-rules/#R6022b): \"The remainder of the process for activating an ability is identical to the process for casting a spell listed in rules 601.2b-i. Those rules apply to activating an ability just as they apply to casting a spell. An activated ability's analog to a spell's mana cost (as referenced in rule 601.2f) is its activation cost.\"",
     "reason": "The only creature card in the graveyard has mana value 2 and the player can pay for no X above 1, so no X leaves a legal target. XMage limits the targets to mana value X only after X is announced, and before that it asks only for a creature card in the graveyard, so it offers the ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "No Witnesses",
+    "scenario": "No Witnesses: with no creatures, each player investigates",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied.\"",
+    "reason": "With no creature on the battlefield XMage has nobody investigate. Each player then controls zero creatures, which is the most any player controls, so every player is one who controls the most creatures."
   }
 ]

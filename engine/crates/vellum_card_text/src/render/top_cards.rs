@@ -120,6 +120,13 @@ impl Ctx {
             let whose = self.possessive(player);
             return format!("twice X cards from the top of {whose} library");
         }
+        // "Where X is their total power": of the permanents the instruction before sacrificed.
+        if let Amount::Power(Objects::Sacrificed) = count
+            && self.plural
+        {
+            let whose = self.possessive(player);
+            return format!("the top X cards of {whose} library, where X is their total power");
+        }
         // A counted number is said after the library, as X.
         if let Amount::Count(_)
         | Amount::Times(2, &Amount::Count(_))

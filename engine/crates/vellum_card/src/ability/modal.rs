@@ -192,6 +192,18 @@ impl Mode {
     pub const fn sharing(&self, shared: &'static Effect) -> Ability {
         Ability::spell().targeting(self.targets).effect(shared)
     }
+
+    /// [`Mode::sharing`] as the definition check reads it: under the trigger of the modal
+    /// triggered ability `of`, so that a mode may speak of what caused it to trigger ("That
+    /// spell gains lifelink.").
+    pub(crate) const fn checked_in(&self, shared: &'static Effect, of: &Ability) -> Ability {
+        match of.trigger() {
+            Some(trigger) => Ability::triggered(trigger)
+                .targeting(self.targets)
+                .effect(shared),
+            None => self.sharing(shared),
+        }
+    }
 }
 
 /// The rule change a mode of `modal` starts, if one does.

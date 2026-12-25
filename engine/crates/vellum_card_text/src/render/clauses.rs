@@ -3,6 +3,7 @@
 //! ("destroy target creature"), and two instructions joined by ", then".
 
 use super::Ctx;
+use super::conditions::controls::another_declined;
 use super::joins::{continues_with_then, joined_by_then, push_joined, starts_sentence_with_then};
 use super::shared_subject::join_shared_subject;
 use super::words::{colors, list};
@@ -291,6 +292,7 @@ impl Ctx {
         let state_you = self.other_subject && matches!(condition, Condition::HasChosenName(_))
             || did
                 && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
+        let state_you = state_you || another_declined(condition, previous);
         let greatest = greatest_power_of_all(condition);
         let trailing = greatest || trails(condition, otherwise);
         // "Create a 1/1 white Cat creature token. Then if you have the city's blessing, ...":
@@ -383,6 +385,7 @@ impl Ctx {
             .or_else(|| self.if_you_did_not(effects))
             .or_else(|| self.any_number_tapped(effects))
             .or_else(|| self.any_number_sacrificed_then_sought(effects))
+            .or_else(|| self.any_number_sacrificed_then_exiled(effects))
             .or_else(|| self.discard_any_number_then_investigate(effects))
             .or_else(|| self.reveal_from_hand_or_top(effects))
             .or_else(|| self.any_number_from_milled(effects))

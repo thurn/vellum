@@ -3289,5 +3289,23 @@
     "card": "The Irencrag",
     "scenario": "The Irencrag becomes Everflame and equips the legendary creature",
     "gap": "XMage renames the permanent Everflame, Heroes' Legacy, and the script activates its equip by the card's name, The Irencrag, which XMage then does not find. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Polygraph Orb",
+    "scenario": "generated 37: activate ability 1 on the battlefield with exactly the evidence it collects",
+    "gap": "XMage does not take the choice command the script gives for collecting exactly the evidence the cost asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rakdos, Patron of Chaos",
+    "scenario": "generated 121: reach P1's upkeep before drawing on the battlefield",
+    "gap": "Forge never asks the opponent the may-sacrifice question that Vellum answers, so the harness has no place for the answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rakdos, Patron of Chaos",
+    "scenario": "generated 91: wait for a step twice on the battlefield",
+    "gap": "Forge never asks the opponent the may-sacrifice question that Vellum answers, so the harness has no place for the answer."
   }
 ]
