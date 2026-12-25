@@ -3980,5 +3980,41 @@
       "+1/+1"
     ],
     "extra": []
+  },
+  "Danitha, Benalia's Hope": {
+    "reason": "wording",
+    "note": "\"Put an Aura or Equipment card from your hand or graveyard onto the battlefield\" is printed as choosing one and returning it under its owner's control; a card in your hand or graveyard is owned by you, and the player may choose none.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Ertai Resurrected": {
+    "reason": "wording",
+    "note": "The renderer says \"spell or ability\" for the target; activated and triggered abilities are the only abilities that can be on the stack as targets.",
+    "missing": [
+      "activated",
+      "triggered"
+    ],
+    "extra": []
+  },
+  "Nael, Avizoa Aeronaut": {
+    "reason": "wording",
+    "note": "The renderer states the count in place of X and says \"at least five\" for \"five\"; there are only five basic land types, so the two mean the same.",
+    "missing": [],
+    "extra": [
+      "least"
+    ]
+  },
+  "Voda Sea Scavenger": {
+    "reason": "wording",
+    "note": "\"You may put one of those cards on top\" and \"put up to one of them on top\" both let the player put one or none there.",
+    "missing": [
+      "may"
+    ],
+    "extra": [
+      "up"
+    ]
   }
 }
