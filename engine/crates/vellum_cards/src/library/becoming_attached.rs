@@ -372,7 +372,6 @@ const COUNTED_AFTER_ATTACHING: &[Scenario] = &[Scenario::new(
 )
 .battlefield(P0, &[SHAGRAT, EQUIPMENT])
 .actions(&[
-    advance_to(1, TurnStep::DeclareAttackers),
     ME.attacks_with(SHAGRAT),
     ME.done_attacking(),
     ME.targets(EQUIPMENT),
