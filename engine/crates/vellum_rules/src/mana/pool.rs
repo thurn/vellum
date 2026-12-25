@@ -500,9 +500,10 @@ impl<L: Layout> Funds<L> {
     ) -> bool {
         // More sources of restricted mana than a [`Small`] payment holds: say it may be paid,
         // so that the payment's own scan finds the layout `Full` and the game goes on in
-        // `Large`.
+        // `Large`. Where the rich path is asked next, leave the answer to it: it merges the
+        // sources of one card, so its scan may hold them all and find the cost unpayable.
         let Ok(restricted) = remembered::restricted_sources(s, t, self.player) else {
-            return super::approximate::assumed_payable();
+            return !self.may_have_rich && super::approximate::assumed_payable();
         };
         self.pays_restricted_with(s, t, cost, exclude, paying, restricted.as_slice())
     }
@@ -646,11 +647,20 @@ impl<L: Layout> Funds<L> {
         objects: Bitboard<L::Slot>,
         kinds: impl Fn(L::Slot) -> u8,
     ) -> bool {
-        // More restricted sources than a small layout holds: the payment's own scan finds
-        // the layout full, and the game goes on in a larger one. In a game whose cards make
-        // no restricted mana the list is empty.
+        // Under Mana Flare, or with priced mana abilities, the units below cannot say what the
+        // sources make: the rich path tries the payment in sequence.
+        let rich = || {
+            let player = self.player;
+            super::rich::pays_with_objects(s, t, player, cost, exclude, paying, objects, &kinds)
+        };
+        // More restricted sources than a small layout holds, as in [`Funds::pays_restricted`].
+        // In a game whose cards make no restricted mana the list is empty.
         let Ok(restricted) = remembered::restricted_sources(s, t, self.player) else {
-            return true;
+            return if self.may_have_rich {
+                rich()
+            } else {
+                super::approximate::assumed_payable()
+            };
         };
         let reads = paying.reads_restrictions(t);
         let restricted = restricted.as_slice();
@@ -720,20 +730,7 @@ impl<L: Layout> Funds<L> {
             });
             u.pays(cost)
         });
-        // Under Mana Flare, or with priced mana abilities, the units above cannot say what the
-        // sources make: the rich path tries the payment in sequence.
-        plain
-            || (self.may_have_rich
-                && super::rich::pays_with_objects(
-                    s,
-                    t,
-                    self.player,
-                    cost,
-                    exclude,
-                    paying,
-                    objects,
-                    &kinds,
-                ))
+        plain || (self.may_have_rich && rich())
     }
 
     /// The untapped sources that can pay for `paying`, including sources without an
