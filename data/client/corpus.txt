@@ -7369,6 +7369,13 @@ scar/generated-3-cast-from-hand-with-filter-partners
 scar/generated-4-cast-from-hand-with-filter-partners
 scar/generated-5-cast-from-hand-with-filter-partners
 scar/generated-7-observable-1-1-1-on-indomitable-ancients
+scepter-of-empires/ability-0
+scepter-of-empires/bounced
+scepter-of-empires/deals-1-damage-with-only-throne-of-empires
+scepter-of-empires/deals-1-damage-with-only-throne-of-empires-next-turn
+scepter-of-empires/deals-3-damage-with-crown-and-throne-of-empires
+scepter-of-empires/stops-main
+scepter-of-empires/stops-their-end
 scrapshooter/cast-without-the-gift-does-nothing-as-it-enters
 scrapshooter/s-destroy-can-be-regenerated-and-only-it-entering-triggers
 scrapshooter/s-destroy-can-be-regenerated-and-only-it-entering-triggers-0
