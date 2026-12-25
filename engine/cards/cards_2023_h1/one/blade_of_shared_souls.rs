@@ -21,14 +21,13 @@ pub static CARD: CardDef = Printed::BladeOfSharedSouls
             vellum_card::Subject::This,
             &creature(),
         ))
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-                Filter::Not(&Filter::OneOf(&Objects::TriggeredOn)),
-            ]),
-        ))
+        .target(
+            &TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            )
+            .other_than_that(),
+        )
         .effect(&may(
             you(),
             &become_copy(

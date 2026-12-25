@@ -3172,5 +3172,18 @@
       "your",
       "zone"
     ]
+  },
+  "Incisor Glider": {
+    "reason": "wording",
+    "note": "The most poison counters among the opponents is three or more exactly when an opponent has three or more.",
+    "missing": [
+      "opponent"
+    ],
+    "extra": [
+      "among",
+      "every-opponent",
+      "greatest",
+      "your"
+    ]
   }
 }

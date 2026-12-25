@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::IchorplateGolem
     .abilities(&[
         Ability::triggered(&Trigger::of(
             TriggerEvent::Enters,
-            Subject::A(Filter::All(&[
+            vellum_card::Subject::A(Filter::All(&[
                 Filter::Types(Types::CREATURE),
                 Filter::Whose(&Players::You),
             ])),

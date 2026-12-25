@@ -7,6 +7,7 @@
 //! During your turn, equipped creature has first strike and trample.
 //! Equip {2}{R}
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{REBEL, for_mirrodin};

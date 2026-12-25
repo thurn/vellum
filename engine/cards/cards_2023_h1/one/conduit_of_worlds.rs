@@ -7,6 +7,7 @@
 //! turn, you may cast that card. If you do, you can't cast additional spells this turn. Activate
 //! only as a sorcery.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

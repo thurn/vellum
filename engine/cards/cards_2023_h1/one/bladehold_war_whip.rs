@@ -8,6 +8,7 @@
 //! Equipped creature has double strike.
 //! Equip {3}{R}{W}
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{REBEL, for_mirrodin};

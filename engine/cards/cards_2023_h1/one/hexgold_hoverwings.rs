@@ -8,6 +8,7 @@
 //! Creatures you control that are equipped get +1/+0.
 //! Equip {2}{W}
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{REBEL, for_mirrodin};

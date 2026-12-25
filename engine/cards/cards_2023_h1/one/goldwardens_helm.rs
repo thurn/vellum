@@ -7,6 +7,7 @@
 //! Equipped creature gets +0/+1.
 //! Equip {1}{W} ({1}{W}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{REBEL, for_mirrodin};

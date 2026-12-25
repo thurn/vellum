@@ -6,6 +6,7 @@
 //! for permanent spells you control and nonland permanent cards you own that aren't on the
 //! battlefield.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
