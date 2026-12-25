@@ -16,6 +16,10 @@ pub struct CostFacts {
 
 /// One part of a cost that is not mana.
 #[derive(Debug, Default, Serialize)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one measure of a cost that has no number"
+)]
 pub struct PartFacts {
     /// Tap, Sacrifice, Discard, Exile, Reveal or `RemoveCounter`; Loyalty, Life or `OneOf`.
     pub action: String,
@@ -41,6 +45,9 @@ pub struct PartFacts {
     /// For "any number of cards with total mana value N or greater", collecting evidence's, N.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub total_mana_value: Option<u8>,
+    /// For evidence of the total mana value of the permanents the spell targets.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub targets_mana_value: bool,
     /// Chosen objects tapped each for one generic mana, up to this many, as waterbend's.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub for_generic: Option<u8>,
@@ -127,6 +134,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 Measure::TotalPower(n) => out.total_power = Some(n),
                 Measure::CardTypes(n) => out.card_types = Some(n),
                 Measure::TotalManaValue(n) => out.total_mana_value = Some(n),
+                Measure::TargetsManaValue => out.targets_mana_value = true,
                 Measure::ForGeneric(n) => out.for_generic = Some(n),
                 Measure::UpTo(n) => out.up_to = Some(n),
                 Measure::ForGenericX => out.for_generic_x = true,

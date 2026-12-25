@@ -317,6 +317,8 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         // The X announced is no number of the card's. No printed cost has the others: convoke's
         // part is the rules', not a face's, and harmonize's "up to one" is its keyword's.
         Measure::ForGenericX | Measure::ForMana | Measure::UpTo(_) | Measure::ExactlyX => None,
+        // Fixed evidence instead: none, and one more than none.
+        Measure::TargetsManaValue => Some((1, Measure::TotalManaValue)),
     };
     if let Some((count, measure)) = measure_count {
         out.extend(unsigned(count).map(|n| {
@@ -344,9 +346,13 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
             }
         }
     }
-    out.extend(chosen_filters(chosen, |chosen| {
-        CostPart::Chosen(action, chosen)
-    }));
+    // Evidence of a spell's targets takes any cards, as the engine reads it: it has no filter to
+    // change.
+    if !matches!(chosen.measure, Measure::TargetsManaValue) {
+        out.extend(chosen_filters(chosen, |chosen| {
+            CostPart::Chosen(action, chosen)
+        }));
+    }
     out
 }
 

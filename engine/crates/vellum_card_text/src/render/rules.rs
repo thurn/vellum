@@ -398,6 +398,9 @@ impl Ctx {
                 cost,
             } => return self.keyed_cost(spells, &who, keyword, cost),
             Governed::GrantWarp { cards, cost } => return self.hand_has_warp(cards, cost),
+            Governed::CollectEvidenceInstead { spells, evidence } => {
+                return self.evidence_instead(rule.players, spells, evidence, &who);
+            }
             Governed::GrantPayment { spells, keyword } => {
                 return self.granted_payment(spells, rule.players, &who, keyword);
             }
@@ -573,6 +576,7 @@ impl Ctx {
             | Governed::AbilityCostsBy { .. }
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
+            | Governed::CollectEvidenceInstead { .. }
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
             | Governed::LifeForMana(_)

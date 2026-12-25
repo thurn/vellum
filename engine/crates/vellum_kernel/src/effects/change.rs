@@ -155,6 +155,11 @@ pub enum LayerChange<L: Layout = Small> {
     /// Layer 7b: "has base toughness [toughness]" ([`Modification::SetBaseToughness`]), the
     /// number settled: the base power stays.
     SetBaseToughness(L::Pt),
+    /// Layer 3: "is named [name]" ([`Modification::SetName`]), of a resolved effect: the name
+    /// with this number among the game's ([`GameTable::resolved_name`]). No layer result holds
+    /// it: the state reads it as a name is asked for ([`crate::State::name_set`]). Last, for the
+    /// same reason as [`LayerChange::SetSubtype`].
+    SetName(u8),
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -227,9 +232,14 @@ impl<L: Layout> LayerChange<L> {
                 LayerChange::SetBaseToughness(toughness)
             }
             // No layer result holds a name: the state reads the ability that sets one as a name
-            // is asked for ([`crate::State::name_set`]). And only a resolving effect, which
-            // finds the player itself, names who gains control.
-            Modification::SetName(_) | Modification::ControlBy(_) => return Ok(Resolved::Skip),
+            // is asked for ([`crate::State::name_set`]), and only the name of a resolved effect,
+            // which lasts without its ability, is kept as a number.
+            Modification::SetName(name) => match t.number_of_resolved_name(name) {
+                Some(number) => LayerChange::SetName(number),
+                None => return Ok(Resolved::Skip),
+            },
+            // Only a resolving effect, which finds the player itself, names who gains control.
+            Modification::ControlBy(_) => return Ok(Resolved::Skip),
             Modification::Chosen { kind, set } => {
                 let Some(value) = chosen() else {
                     return Ok(Resolved::Skip);
@@ -325,7 +335,9 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::SetLandTypes(_)
             | LayerChange::LoseLandTypes
             | LayerChange::AddEveryBasicLandType
-            | LayerChange::AddEveryCreatureType => Layer::Type,
+            | LayerChange::AddEveryCreatureType
+            // The layers have no text layer, as they apply nothing in it.
+            | LayerChange::SetName(_) => Layer::Type,
             LayerChange::SetColors(_) | LayerChange::AddColors(_) => Layer::Color,
             LayerChange::AddKeywords(_)
             | LayerChange::AddProtection(_)
@@ -396,6 +408,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::AddEveryBasicLandType
             | LayerChange::GrantFlashback
             | LayerChange::AddEveryCreatureType
+            | LayerChange::SetName(_)
             | LayerChange::Lend { .. } => Ok(()),
         }
     }
@@ -427,6 +440,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetBasePower(p) => LayerChange::SetBasePower(number(p)),
             LayerChange::SetBaseToughness(t) => LayerChange::SetBaseToughness(number(t)),
             LayerChange::GrantFlashback => LayerChange::GrantFlashback,
+            LayerChange::SetName(number) => LayerChange::SetName(number),
             LayerChange::SwitchPt => LayerChange::SwitchPt,
             LayerChange::Read {
                 layer,
@@ -518,6 +532,8 @@ impl<L: Layout> LayerChange<L> {
     pub fn writes(self) -> Characteristics {
         match self {
             LayerChange::Control(_) => Characteristics::CONTROLLER,
+            // A filter that reads a name asks the state, not the layers.
+            LayerChange::SetName(_) => Characteristics::NONE,
             // A card type removed takes the subtypes that go with it (see CR 205.1a).
             LayerChange::AddTypes(_) | LayerChange::RemoveTypes(_) | LayerChange::SetTypes(_) => {
                 Characteristics::TYPES.union(Characteristics::SUBTYPES)

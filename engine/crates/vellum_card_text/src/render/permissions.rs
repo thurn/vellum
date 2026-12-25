@@ -666,6 +666,9 @@ impl Ctx {
                 "if that spell would be put into {graveyard} graveyard, exile it instead"
             ));
         }
+        if terms.bottomed_instead {
+            clauses.push(super::cast_offer::BOTTOMED_INSTEAD.to_owned());
+        }
         clauses
     }
 

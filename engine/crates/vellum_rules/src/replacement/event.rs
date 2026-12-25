@@ -47,6 +47,7 @@ pub use shared::move_one_by;
 use shared::{assert_none_taken, claim_taken, disown_unmoved, match_shared, putters};
 pub(crate) use tapping::{as_one_event, interrupt, resume, set_tapped, tap_together, untap};
 
+mod bottomed;
 mod buried;
 mod prepared;
 use prepared::prepare_arrivals;
@@ -502,6 +503,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     // shuffled there ([`shuffled`]). `None` rather than an empty set, because whether a
     // `Large` set is empty is a comparison of its every word.
     let mut shuffled = None;
+    // Those it puts on the bottom of their owners' libraries, held in the same way.
+    let mut bottomed = None;
     if SHARED {
         claim_taken(s, sink, ordered, entry);
     }
@@ -529,6 +532,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             entry,
             cast: reasons.ordinary == Reason::Resolve,
             shuffle: false,
+            bottom: false,
         };
         if t.can(Capability::CastResolutionTriggers)
             && madness::into_exile(s, t, slot, proposal.from, to, reasons.for_slot(slot))
@@ -539,7 +543,16 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         {
             proposal.to = Zone::Battlefield;
         }
-        let prepared = prepare::prepare_move(s, t, sink, proposal, ordered, auras, &mut shuffled)?;
+        let prepared = prepare::prepare_move(
+            s,
+            t,
+            sink,
+            proposal,
+            ordered,
+            auras,
+            &mut shuffled,
+            &mut bottomed,
+        )?;
         if prepared.is_some() && proposal.from == Zone::Battlefield {
             returning |= s.exiled_until(slot);
         }
@@ -577,8 +590,10 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     // A card that enters a shared graveyard has no owner after the move, so the player who
     // put it there is read now.
     let putters = SHARED.then(|| putters::<L, N>(s, moves.as_slice()));
-    let changed =
-        |slot, object, from, to, mult| zone_change(reasons, place, slot, object, from, to, mult);
+    let place_of = |slot| bottomed::place_of(bottomed.as_ref(), slot, place);
+    let changed = |slot, object, from, to, mult| {
+        zone_change(reasons, place_of(slot), slot, object, from, to, mult)
+    };
     let shufflers = match shuffled {
         None => crate::PlayerSet::NOBODY,
         Some(shuffled) => shuffled::reveal(s, sink, shuffled, moves.as_slice()),
@@ -621,7 +636,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         // The zone a spell was cast from, which the permanent it becomes remembers too.
         let cast_from = origin::cast_from(s, t, slot, from);
         let cast = from == Zone::Stack && origin::was_cast_by_controller(s, t, slot);
-        s.move_object(sink, slot, dest, place)?;
+        s.move_object(sink, slot, dest, place_of(slot))?;
         if dest == Zone::Graveyard && t.can(Capability::ReadsGraveyardArrivals) {
             buried::note(s, slot)?;
         }

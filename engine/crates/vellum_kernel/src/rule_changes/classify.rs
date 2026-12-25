@@ -79,7 +79,9 @@ impl RuleKind {
                 When::AsInstant,
             ) => of_cost(rule.what, spells).and_then(for_players),
             (
-                Governed::KeyedCost { spells, .. } | Governed::GrantWarp { cards: spells, .. },
+                Governed::KeyedCost { spells, .. }
+                | Governed::GrantWarp { cards: spells, .. }
+                | Governed::CollectEvidenceInstead { spells, .. },
                 When::AsUsual,
             ) => {
                 if !of_a_spells_characteristics(spells) {
@@ -467,6 +469,7 @@ impl RuleKind {
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }
+                | Governed::CollectEvidenceInstead { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }
                 | Governed::LifeForMana(_)

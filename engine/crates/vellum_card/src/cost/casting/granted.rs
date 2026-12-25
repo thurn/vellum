@@ -6,7 +6,7 @@ use crate::effect::Condition;
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
-use super::super::CostPart;
+use super::super::{Cost, CostPart};
 
 use super::{CastingKind, CastingOption, Castings, CostKeyword};
 
@@ -22,6 +22,9 @@ pub enum GrantedKeyword {
     Cost,
     /// The same, for spells cast from this zone.
     CostFrom(crate::ids::Zone),
+    /// No keyword, and no mana: collecting this evidence
+    /// ([`crate::Governed::CollectEvidenceInstead`]).
+    Evidence(u8),
 }
 
 /// A keyword and its cost that a rule change gives some spells
@@ -43,6 +46,9 @@ impl KeyedGrant {
             GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => {
                 CastingOption::alternative(self.cost, &[])
             }
+            GrantedKeyword::Evidence(n) => {
+                CastingOption::alternative(self.cost, Cost::collect_evidence(n).parts())
+            }
         }
     }
 
@@ -52,7 +58,9 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
-            GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => None,
+            GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::Evidence(_) => {
+                None
+            }
         }
     }
 
@@ -60,7 +68,10 @@ impl KeyedGrant {
     pub const fn condition(self) -> Option<&'static Condition> {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.condition(),
-            GrantedKeyword::Warp | GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => None,
+            GrantedKeyword::Warp
+            | GrantedKeyword::Cost
+            | GrantedKeyword::CostFrom(_)
+            | GrantedKeyword::Evidence(_) => None,
         }
     }
 
@@ -80,7 +91,8 @@ impl KeyedGrant {
             GrantedKeyword::Keyed(_) => 0,
             GrantedKeyword::Warp => 1,
             GrantedKeyword::Cost => 2,
-            GrantedKeyword::CostFrom(_) => 3,
+            // The codes of a [`Castings`] are all taken, so a game has one of these two.
+            GrantedKeyword::CostFrom(_) | GrantedKeyword::Evidence(_) => 3,
         }
     }
 }
@@ -129,7 +141,7 @@ impl GraveyardGrant {
 
 /// The distinct [`KeyedGrant`]s of a game's cards: number 0 is a keyword of the
 /// [`CostKeyword`] table, number 1 is warp, number 2 is a cost with no keyword and number 3 is one
-/// of spells cast from a named zone. A game's card table finds them once, so a cast says which it pays by its number
+/// of spells cast from a named zone, or evidence collected. A game's card table finds them once, so a cast says which it pays by its number
 /// alone and its cost is read without the rule change, which may end before it is paid: the
 /// permanent that makes it may be the creature returned. The [`GraveyardGrant`] of the game is
 /// beside them for the same reason.
@@ -289,7 +301,7 @@ impl Castings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CastingKind, CastingOption, Cost, Face, mana};
+    use crate::{CastingKind, CastingKinds, CastingOption, Cost, Face, mana};
 
     fn grant(cost: &'static str) -> KeyedGrant {
         KeyedGrant {
@@ -353,6 +365,24 @@ mod tests {
                 .kinds(&Face::EMPTY, &grants)
                 .contains(CastingKind::Warp)
         );
+    }
+
+    #[test]
+    fn a_cast_for_evidence_pays_it_and_no_mana() {
+        let evidence = |n| KeyedGrant {
+            keyword: GrantedKeyword::Evidence(n),
+            cost: ManaCost::NONE,
+        };
+        let mut grants = KeyedGrants::NONE;
+        assert!(grants.add(evidence(10)) && grants.add(evidence(10)));
+        assert!(!grants.add(evidence(8)), "no room for a second amount");
+        let costs = Castings::only(1).with_keyed(3);
+        let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
+        let parts = Cost::collect_evidence(10).parts();
+        assert_eq!(paid, [CastingOption::alternative(ManaCost::NONE, parts)]);
+        // "If its alternative cost was paid" and "if evidence was collected" are about costs that
+        // the face prints.
+        assert_eq!(costs.kinds(&Face::EMPTY, &grants), CastingKinds::NONE);
     }
 
     #[test]

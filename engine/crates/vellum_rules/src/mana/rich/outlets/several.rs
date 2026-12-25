@@ -23,6 +23,7 @@ use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::GameTable;
 
+use super::super::super::outlet::evidence_sets;
 use super::super::super::remembered::Paying;
 use super::{Position, RichSupply, Search, outlets, pays_unstacked};
 
@@ -85,7 +86,7 @@ pub(super) fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply 
 
 impl<L: Layout> Search<'_, L> {
     /// Whether the cost is paid after the outlet at `i`, whose cost taps several permanents or
-    /// exiles several cards, takes some of those it can and what follows. What is left of a stack of tokens
+    /// exiles several cards, or cards that collect evidence, takes some of those it can and what follows. What is left of a stack of tokens
     /// ([`pays_through_outlets`]) counts for as many as it holds, and is used no further once
     /// one of them is tapped.
     #[allow(clippy::too_many_arguments)]
@@ -100,7 +101,11 @@ impl<L: Layout> Search<'_, L> {
     ) -> Result<bool, Full> {
         let o = &self.outlets[i];
         let able = o.fodder & !gone & !tapped;
-        for taken in self.sets(able, o.takes.into()) {
+        let sets = match o.evidence() {
+            Some(n) => evidence_sets(self.s, self.t, self.player, n, able, Bitboard::EMPTY),
+            None => self.sets(able, o.takes.into()),
+        };
+        for taken in sets {
             let (mut next, mut next_gone) = (tapped, gone);
             if o.action == CostAction::Tap {
                 next |= taken;

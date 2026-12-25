@@ -407,9 +407,26 @@ pub fn chosen_cost_being_paid<L: Layout>(
     s: &State<L>,
     t: &GameTable,
 ) -> Option<(CostAction, &'static Chosen, Words)> {
+    if let Pending::Outlet {
+        slot,
+        ability,
+        paid,
+    } = s.pending()
+    {
+        return outlet_evidence(s, t, *slot, *ability, paid.ended);
+    }
     let Pending::Casting(c) = s.pending() else {
         return None;
     };
+    if let CastStep::Outlet {
+        slot,
+        ability,
+        paid,
+        ..
+    } = c.step
+    {
+        return outlet_evidence(s, t, slot, ability, paid.ended);
+    }
     let entry = top(s);
     if matches!(c.step, CastStep::Reduced) {
         let (action, chosen) = super::x_from_cost::part(entry.ability_in(t)?)?;
@@ -423,6 +440,26 @@ pub fn chosen_cost_being_paid<L: Layout>(
     }
     let (action, chosen) = super::parts::part_being_paid(t, entry, c);
     Some((action, chosen, s.entry_words(entry)))
+}
+
+/// The part of an outlet mana ability's cost that collects evidence, while its controller chooses
+/// the cards ([`crate::table::OutletCost::Evidence`]).
+fn outlet_evidence<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: crate::card::ObjectAbility,
+    ended: bool,
+) -> Option<(CostAction, &'static Chosen, Words)> {
+    if ended {
+        return None;
+    }
+    let (_, printed) = s.abilities(t, slot).find(|&(a, _)| a == ability)?;
+    let part = (printed.cost().parts().iter()).find(|part| part.evidence().is_some())?;
+    let vellum_card::CostPart::Chosen(action, chosen) = part else {
+        return None;
+    };
+    Some((*action, chosen, s.ability_words(t, slot, ability)))
 }
 
 /// The objects that the additional cost being paid has its payer choose among, as "a creature

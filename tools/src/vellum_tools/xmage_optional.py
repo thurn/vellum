@@ -142,3 +142,19 @@ def skipped_zones(exporter: Exporter, who: str, source: str, p: Position) -> lis
         return []
     skip = f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
     return [skip, skip]
+
+
+def offered_card(
+    exporter: Exporter, who: str, p: Position, source: str | None, card: str
+) -> str:
+    """The card that an offer to cast one of several is answered with. XMage asks which card
+    to cast first when two or more of the cards offered can be cast. With one, it asks nothing,
+    so the pick is optional. A class of the card's own that takes the exiled card with
+    `chooseTarget` always asks, and reads the target queue."""
+    if (
+        source is not None
+        and xmage_classes.uses(source, "TargetCardInExile(")
+        and xmage_classes.uses(source, "controller.chooseTarget(")
+    ):
+        return f"addTarget({who}, {java_string(card)});"
+    return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(card)});"

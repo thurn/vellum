@@ -185,8 +185,8 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
 }
 
 /// Whether the terms of a cast offered as an effect resolves ([`crate::Effect::MayCast`]) are
-/// among those an offer can say: without paying the mana cost, mana of any type, and exile
-/// instead of a graveyard. The rest are of a permission that lasts ([`Malformed::OfferTerms`]).
+/// among those an offer can say: without paying the mana cost, mana of any type, and exile or the
+/// bottom of a library, not both, instead of a graveyard. The rest are of a permission that lasts ([`Malformed::OfferTerms`]).
 /// An offer `limited` to a mana value is of a free cast ([`Malformed::CastLimit`]).
 pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     if limited && !terms.free {
@@ -196,7 +196,8 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     let CastTerms {
         free: _,
         any_mana: _,
-        exiled_instead: _,
+        exiled_instead,
+        bottomed_instead,
         colorless_any_color,
         costs_more,
         lands_tapped,
@@ -219,6 +220,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || during_your_turn
         || only_if.is_some()
         || worded_this_turn
+        || (exiled_instead && bottomed_instead)
         || !matches!(status, PermitStatus::None)
     {
         return Err(Malformed::OfferTerms);
@@ -376,6 +378,11 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
         matches!(rule.when, crate::When::AsUsual)
             && matches!(rule.players, crate::Players::You)
             && cost.x == 0
+    } else if let Some(rule) = rule
+        && let crate::Governed::CollectEvidenceInstead { evidence, .. } = rule.what
+    {
+        // Evidence 0 would be a free cast in other words.
+        matches!(rule.when, crate::When::AsUsual) && evidence > 0
     } else if let Some(rule) = rule
         && let crate::Governed::GrantPayment { keyword, .. } = rule.what
     {

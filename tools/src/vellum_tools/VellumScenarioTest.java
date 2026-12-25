@@ -1341,7 +1341,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     .anyMatch(ability -> {
                         Permanent permanent = game.getPermanent(ability.getSourceId());
                         if (permanent != null) {
-                            return permanent.isControlledBy(getId()) && permanent.getName().equals(name);
+                            return permanent.isControlledBy(getId()) && named(permanent, name);
                         }
                         Card card = getGraveyard().get(ability.getSourceId(), game);
                         return card != null && card.getName().equals(name);

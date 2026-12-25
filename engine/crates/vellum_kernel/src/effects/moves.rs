@@ -9,6 +9,9 @@
 pub enum MoveReplacement {
     /// "If it would be put into a graveyard, exile it instead."
     ExileInsteadOfGraveyard,
+    /// "If that spell would be put into a graveyard, put it on the bottom of its owner's library
+    /// instead."
+    BottomInsteadOfGraveyard,
     /// What paying a flashback cost does to the spell
     /// (see [CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)): "If the flashback
     /// cost was paid, exile this card instead of putting it anywhere else any time it would

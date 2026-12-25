@@ -103,7 +103,9 @@ pub const fn may_cast_free(player: Players, card: Objects) -> Effect {
 /// [`Effect::MayCast`] on `terms`: "[player] may cast [card]", "and mana of any type can be spent
 /// to cast that spell" ([`CastTerms::any_mana`]), "without paying its mana cost"
 /// ([`CastTerms::free`]), "If that spell would be put into your graveyard, exile it instead"
-/// ([`CastTerms::exiled_instead`]). An offer can say no other term.
+/// ([`CastTerms::exiled_instead`]), or "If that spell would be put into a graveyard, put it on the
+/// bottom of its owner's library instead" ([`CastTerms::bottomed_instead`]). An offer can say no
+/// other term.
 pub const fn may_cast_on(player: Players, card: Objects, terms: &'static CastTerms) -> Effect {
     Effect::MayCast {
         player,

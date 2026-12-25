@@ -410,6 +410,9 @@ pub(super) fn finish_announcing<L: Layout>(
     }
     if !c.triggered() {
         let mut c = c;
+        if super::targets::costs::priced(t) {
+            super::targets::evidence::lock_in(s, t)?;
+        }
         if c.kind == CastKind::Activation && t.can(Capability::AbilityCostReduction) {
             super::costs::lock_aimed_reduction(s, t, &mut c)?;
         }

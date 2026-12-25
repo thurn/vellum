@@ -177,6 +177,14 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         out.push(("colorless mana as itself", own));
         out.push(("mana of any type", own.any_mana()));
     }
+    if terms.bottomed_instead {
+        let stays = CastTerms {
+            bottomed_instead: false,
+            ..terms
+        };
+        out.push(("not put into a library instead", stays));
+        out.push(("exiled instead", stays.exiled_instead()));
+    }
     out
 }
 

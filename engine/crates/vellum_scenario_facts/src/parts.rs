@@ -157,9 +157,10 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
             Some(KeyedFacts {
                 keyword: match grant.keyword {
                     GrantedKeyword::Keyed(keyword) => variant(&keyword),
-                    GrantedKeyword::Warp | GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => {
-                        variant(&grant.keyword)
-                    }
+                    GrantedKeyword::Warp
+                    | GrantedKeyword::Cost
+                    | GrantedKeyword::CostFrom(_)
+                    | GrantedKeyword::Evidence(_) => variant(&grant.keyword),
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),
             })

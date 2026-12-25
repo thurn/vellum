@@ -38,6 +38,7 @@ pub(super) fn static_destinations<'a, L: Layout>(
                 zone: instead,
                 counter: Some(counter),
                 shuffle: false,
+                bottom: false,
                 then: None,
             },
         )),

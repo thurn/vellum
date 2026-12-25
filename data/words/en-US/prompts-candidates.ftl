@@ -102,6 +102,8 @@ prompt-candidate-life = { $count } life
 prompt-candidate-exile-card = exile a card
 # Composed: discarding a card as part of a cost, as Oracle text writes it.
 prompt-candidate-discard-card = discard a card
+# Composed: collecting evidence as a cost, as Oracle text writes it.
+prompt-candidate-collect-evidence = collect evidence { $need }
 # Composed: as `prompt-candidate-exile-card`, where the card must be one of some colors. The
 # colors are `prompt-candidate-colors`.
 prompt-candidate-exile-colored = exile a { $colors } card

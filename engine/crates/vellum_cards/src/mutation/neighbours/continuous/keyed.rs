@@ -48,6 +48,23 @@ pub(super) fn grant_warp_neighbours(cards: Filter, cost: ManaCost) -> Neighbours
     out
 }
 
+/// Other spells cast by collecting evidence, and one more or less of it, never none.
+pub(super) fn evidence_instead_neighbours(spells: Filter, evidence: u8) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::CollectEvidenceInstead { spells, evidence }))
+        .collect();
+    out.extend(
+        costs::unsigned(evidence)
+            .filter(|&evidence| evidence > 0)
+            .map(|evidence| {
+                let what = G::CollectEvidenceInstead { spells, evidence };
+                (format!("evidence {evidence}"), what)
+            }),
+    );
+    out
+}
+
 /// Other spells given the keyword, and the other keywords that pay with objects.
 pub(super) fn granted_payment_neighbours(
     spells: Filter,

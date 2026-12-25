@@ -50,6 +50,7 @@ pub(super) use decision::decision;
 use decision::{after_delve, next_substitute, pay_with};
 mod crew;
 mod eligibility;
+pub(in crate::casting) mod graveyard;
 mod materials;
 mod mill;
 mod moving;
@@ -67,6 +68,7 @@ mod source;
 pub(in crate::casting) use eligibility::payable_through;
 pub(super) use eligibility::tap_beside_mana;
 pub(crate) use eligibility::{beside_source, candidates, candidates_through, payable, purpose};
+pub(in crate::casting) use materials::link_activation;
 pub(crate) use materials::materials_payable;
 pub(crate) use mill::can_mill;
 pub(crate) use player_counters::{
@@ -148,7 +150,8 @@ fn part_listed<L: Layout>(
     if face.additional_cost.is_empty() && costs.is_empty() {
         return None;
     }
-    moving::ordered_parts(t, face, costs).nth(index)
+    let part = moving::ordered_parts(t, face, costs).nth(index)?;
+    Some(graveyard::with_targets(part, entry.x.to_u8_saturating()))
 }
 
 /// The object the cost of `entry` is on: the spell's card, or the ability's source.
@@ -247,6 +250,11 @@ fn spell_parts_payable<L: Layout>(
     let mut has_object_cost = false;
     let mut shares_objects = false;
     for part in face.cost_parts(costs, t.keyed_grants()) {
+        let part = if part.is_evidence_of_targets() {
+            graveyard::with_targets(part, graveyard::targets_evidence(s, slot))
+        } else {
+            part
+        };
         let fits = match part {
             CostPart::Chosen(action, chosen) => {
                 shares_objects |= has_object_cost;
@@ -301,7 +309,7 @@ pub(super) fn alternative_payable<L: Layout>(
     slot: L::Slot,
     face: &Face,
     costs: Castings,
-    cost: &Cost,
+    cost: &'static Cost,
 ) -> bool {
     super::cost_choice::parts_payable(s, t, player, slot, cost, s.words_of(slot))
         && moving::parts_share_enough(s, t, player, slot, face, costs, Some(cost))
@@ -494,6 +502,15 @@ pub(super) fn pay<L: Layout>(
                 | Measure::ForGenericX
                 | Measure::ForMana
                 | Measure::UpTo(_) => {}
+                // Evidence 0, of a spell with no target or of targets that are worth 0, is
+                // collected with no card (see CR 701.59a).
+                Measure::TotalManaValue(0) => {
+                    let none = Bitboard::EMPTY;
+                    pay_with_all(s, t, sink, CostAction::Exile, &chosen, c.player, none)?;
+                }
+                Measure::TargetsManaValue => {
+                    unreachable!("read as evidence of the X the spell keeps")
+                }
                 // X was announced as the ability was activated; 0 takes nothing.
                 Measure::ExactlyX => {
                     let n = step_count(top(s).x.to_u64())?;
@@ -596,7 +613,8 @@ pub(super) fn pay_substitutes<L: Layout>(
             let face = t.def(card).face(face);
             if delves(s, t, c.player, object.slot, face) {
                 let cards = delve_candidates(s, t, c.player, itself(entry));
-                Some((DELVE_PART, delve_most(t, face, costs, cards)))
+                let most = delve_most(s, t, c.player, itself(entry), face, costs, cards);
+                Some((DELVE_PART, most))
             } else {
                 return next_substitute(s, t, sink, c);
             }

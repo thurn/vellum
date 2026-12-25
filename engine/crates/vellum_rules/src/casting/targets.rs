@@ -27,6 +27,7 @@ mod completion;
 pub(super) mod costs;
 pub(crate) mod different;
 pub(super) mod distinct;
+pub(super) mod evidence;
 mod face_down;
 mod on_stack;
 pub(super) mod paid;
@@ -733,6 +734,9 @@ pub(super) fn target_options<L: Layout>(
     if costs::priced(t) || t.can(Capability::AbilityCostReduction) {
         // A table too small to try a choice offers the targets as they are.
         costs::affordable(s, t, c, entry, &mut set).unwrap_or_default();
+    }
+    if costs::priced(t) {
+        evidence::affordable(s, t, c, entry, &mut set).unwrap_or_default();
     }
     set
 }

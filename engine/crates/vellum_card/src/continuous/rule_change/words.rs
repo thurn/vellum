@@ -130,6 +130,10 @@ fn blocked_by_words(by: BlockedBy) -> String {
 }
 
 /// [`RuleChange::words`] of a combat requirement, restriction or cost to attack.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, an arm per rule change"
+)]
 pub(super) fn combat_words(what: Governed) -> String {
     match what {
         Governed::MustBlock(_) => {
@@ -201,6 +205,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::AbilityCostsBy { .. }
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
+        | Governed::CollectEvidenceInstead { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
         | Governed::LifeForMana(_)
@@ -527,6 +532,9 @@ impl RuleChange {
             }
             (Governed::GrantWarp { cards, .. }, _) => {
                 format!("casting {} from their hand with warp", spells(cards))
+            }
+            (Governed::CollectEvidenceInstead { spells: filter, .. }, _) => {
+                format!("casting {} by collecting evidence", spells(filter))
             }
             (Governed::Player(changes), _) => player_words(changes),
             (Governed::MaximumHandSize(HandSize::Set(n)), _) => {

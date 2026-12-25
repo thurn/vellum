@@ -17,7 +17,8 @@ mod keywords;
 mod rule_facts;
 use game::mana_change_capabilities;
 pub(in crate::table) use game::{
-    before_state_actions, granted_trigger, life_gain_rules, merged_listen_away, target_prices,
+    before_state_actions, bottoms_spells, granted_trigger, life_gain_rules, merged_listen_away,
+    target_prices,
 };
 mod set;
 mod targets;
@@ -612,7 +613,9 @@ vellum_card::bit_kinds! {
         ComparesSourcePower = 140,
         /// A rule changes what a spell costs by what it targets
         /// ([`vellum_card::Filter::Targets`]), as "Spells that target this creature cost {2} more"
-        /// does, so a target choice is checked against what the caster can pay.
+        /// does, or a spell's own cost asks for evidence of what it targets
+        /// ([`vellum_card::Measure::TargetsManaValue`]), so a target choice is checked against what
+        /// the caster can pay.
         PricesByTargets = 141,
         /// A trigger listens for another ability triggering (see CR 603.3b).
         AbilityTriggers = 142,

@@ -109,6 +109,9 @@ pub(super) fn pay_with_object<L: Layout>(
             });
             return pay_at_least(s, t, sink, c, picked);
         }
+        Measure::TargetsManaValue => {
+            unreachable!("read as evidence of the X the spell keeps")
+        }
         Measure::Count(_) | Measure::UpTo(_) | Measure::ExactlyX => {
             // CR 601.2h: "The player pays the total cost." The cards stay where they are
             // until the last is chosen, then move at once ([`pay_with_all`]).

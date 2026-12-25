@@ -18,6 +18,7 @@ use crate::table::{Capability, GameTable};
 use vellum_card::Act;
 
 use super::super::steps::top;
+use super::graveyard::Share;
 use super::{Chosen, candidates, graveyard_start, itself, remember_cost_pick};
 
 const INLINE_COST_PARTS: usize = 8;
@@ -84,12 +85,21 @@ pub(in crate::casting) fn ordered_parts<'a>(
         )
 }
 
+/// The parts, with evidence of the targets of the spell of the card in `spell` read as the X it
+/// keeps for it.
 fn collect_parts<L: Layout>(
+    s: &State<L>,
+    spell: L::Slot,
     parts: impl Iterator<Item = &'static CostPart>,
 ) -> Result<L::Queue<CostPartRef, INLINE_COST_PARTS>, Full> {
     let mut ordered: L::Queue<CostPartRef, INLINE_COST_PARTS> = Default::default();
     for part in parts {
-        ordered.push(CostPartRef(part))?;
+        let x = || super::graveyard::targets_evidence(s, spell);
+        ordered.push(CostPartRef(if part.is_evidence_of_targets() {
+            super::graveyard::with_targets(part, x())
+        } else {
+            part
+        }))?;
     }
     Ok(ordered)
 }
@@ -102,7 +112,7 @@ pub(super) fn payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<bool, Full> {
-    let parts = collect_parts::<L>(ordered_parts(t, face, costs))?;
+    let parts = collect_parts(s, spell, ordered_parts(t, face, costs))?;
     Payment { t, player, spell }.can_finish(s, parts.as_slice())
 }
 
@@ -129,9 +139,12 @@ pub(super) fn completable_choices<L: Layout>(
     };
     let face = t.def(card).face(face);
     if !has_moving_parts(t, face, costs) {
-        return Ok(able);
+        return Ok(leaving_evidence(
+            s, t, entry, player, paying, face, costs, able,
+        ));
     }
-    let parts = collect_parts::<L>(ordered_parts(t, face, costs).skip(usize::from(paying.part)))?;
+    let after = ordered_parts(t, face, costs).skip(usize::from(paying.part));
+    let parts = collect_parts(s, itself(entry), after)?;
     // The alternative chosen of a choice of costs is paid alone: its objects are not shared
     // out with the other parts'.
     if let Some(CostPartRef(CostPart::OneOf(_))) = parts.as_slice().first() {
@@ -185,6 +198,47 @@ pub(super) fn completable_choices<L: Layout>(
         }
     }
     Ok(completable)
+}
+
+/// Those of `able`, the next picks of a number of cards from a graveyard, that leave enough mana
+/// value there for the evidence a later part of the spell's cost collects ([`Share`]).
+#[allow(clippy::too_many_arguments)]
+fn leaving_evidence<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    player: Seat,
+    paying: &PayingObjects<L>,
+    face: &Face,
+    costs: Castings,
+    able: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    let mut parts = ordered_parts(t, face, costs).skip(usize::from(paying.part));
+    let counts = matches!(parts.next(), Some(CostPart::Chosen(_, chosen))
+        if chosen.zone == Zone::Graveyard && matches!(chosen.measure, Measure::Count(_)));
+    let mut later = ordered_parts(t, face, costs).skip(usize::from(paying.part) + 1);
+    if !counts || !later.any(super::graveyard::collects) {
+        return able;
+    }
+    let spell = itself(entry);
+    let x = super::graveyard::targets_evidence(s, spell);
+    let share = Share::of(s, t, player, spell, parts, x);
+    let cards = super::graveyard::cards(s, player, spell) & !paying.chosen;
+    let graveyard = s.graveyard(player);
+    able.filter(|slot| {
+        let mut next = *paying;
+        remember_cost_pick(graveyard, &mut next, slot);
+        let above: Bitboard<L::Slot> = graveyard[graveyard_start(graveyard, &next)..]
+            .iter()
+            .copied()
+            .collect();
+        let mut rest = cards;
+        rest.remove(slot);
+        let mut share = share.clone();
+        // The part's own other picks come first, from above this one.
+        share.count_first(u32::from(paying.left) - 1, able & above);
+        share.fits(s, t, rest)
+    })
 }
 
 struct Payment<'a, L: Layout> {
@@ -285,8 +339,14 @@ impl<L: Layout> Payment<'_, L> {
             counted.push(current)?;
         }
         let mut choice: Option<&'static [Cost]> = None;
+        let mut evidence = false;
         for &CostPartRef(part) in parts {
             match part {
+                CostPart::Chosen(_, chosen)
+                    if matches!(chosen.measure, Measure::TotalManaValue(_)) =>
+                {
+                    evidence = true;
+                }
                 CostPart::Chosen(action, chosen) => {
                     let Measure::Count(n) = chosen.measure else {
                         unreachable!("a spell's chosen costs are counted");
@@ -327,9 +387,9 @@ impl<L: Layout> Payment<'_, L> {
                 }
             }
         }
-        let fits = |parts: &'static [CostPart]| -> Result<bool, Full> {
+        let fits = |alternative: &'static [CostPart]| -> Result<bool, Full> {
             let mut counted = counted.clone();
-            for part in parts {
+            for part in alternative {
                 if let CostPart::Chosen(action, chosen) = part
                     && let Measure::Count(n) = chosen.measure
                 {
@@ -338,7 +398,8 @@ impl<L: Layout> Payment<'_, L> {
                     counted.push((chosen.zone, u32::from(n), able))?;
                 }
             }
-            Ok(costs_fit(s, counted.as_slice()))
+            Ok(costs_fit(s, counted.as_slice())
+                && (!evidence || self.evidence_fits(s, parts, counted.as_slice(), picked)))
         };
         let Some(alternatives) = choice else {
             return fits(&[]);
@@ -351,6 +412,32 @@ impl<L: Layout> Payment<'_, L> {
             }
         }
         Ok(false)
+    }
+}
+
+impl<L: Layout> Payment<'_, L> {
+    /// Whether the graveyard, but for the cards of `picked`, holds the evidence that `parts`
+    /// collect beside the cards that the parts of `counted` take from it.
+    #[cold]
+    #[inline(never)]
+    fn evidence_fits(
+        &self,
+        s: &State<L>,
+        parts: &[CostPartRef],
+        counted: &[(Zone, u32, Bitboard<L::Slot>)],
+        picked: Bitboard<L::Slot>,
+    ) -> bool {
+        let evidence = (parts.iter())
+            .map(|part| part.0)
+            .filter(|part| part.evidence().is_some());
+        let mut share = Share::of(s, self.t, self.player, self.spell, evidence, 0);
+        for &(zone, n, able) in counted {
+            if zone == Zone::Graveyard {
+                share.count(n, able);
+            }
+        }
+        let cards = super::graveyard::cards(s, self.player, self.spell);
+        share.fits(s, self.t, cards & !picked)
     }
 }
 
@@ -561,14 +648,16 @@ pub(super) fn parts_share_enough<L: Layout>(
     slot: L::Slot,
     face: &Face,
     costs: Castings,
-    alternative: Option<&Cost>,
+    alternative: Option<&'static Cost>,
 ) -> bool {
     const MOST: usize = 8;
     let mut counted: [(Zone, u32, Bitboard<L::Slot>); MOST] =
         [(Zone::Graveyard, 0, Bitboard::EMPTY); MOST];
     let mut len = 0;
+    let mut evidence = false;
     let parts = face.cost_parts(costs, t.keyed_grants());
     for part in parts.chain(alternative.iter().flat_map(|cost| cost.parts())) {
+        evidence |= super::graveyard::collects(part);
         if let CostPart::Chosen(action, chosen) = part
             && let Measure::Count(n) = chosen.measure
             && len < MOST
@@ -578,5 +667,15 @@ pub(super) fn parts_share_enough<L: Layout>(
             len += 1;
         }
     }
-    len < 2 || costs_fit(s, &counted[..len])
+    if len > 1 && !costs_fit(s, &counted[..len]) {
+        return false;
+    }
+    if !evidence {
+        return true;
+    }
+    let parts = face.cost_parts(costs, t.keyed_grants());
+    let parts = parts.chain(alternative.iter().flat_map(|cost| cost.parts()));
+    let x = super::graveyard::targets_evidence(s, slot);
+    let share = Share::of(s, t, player, slot, parts, x);
+    share.is_single() || share.fits(s, t, super::graveyard::cards(s, player, slot))
 }

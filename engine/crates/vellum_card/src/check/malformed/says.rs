@@ -237,7 +237,7 @@ impl Malformed {
                 "an `Effect::MayCast` with `free_below` must also be `CastTerms::free`"
             }
             Malformed::OfferTerms => {
-                "the `terms` of an `Effect::MayCast` may set only `free`, `any_mana` and `exiled_instead`: use `Effect::PermitCast` for the rest"
+                "the `terms` of an `Effect::MayCast` may set only `free`, `any_mana` and either `exiled_instead` or `bottomed_instead`: use `Effect::PermitCast` for the rest"
             }
             Malformed::ExilePlayer => {
                 "`Effect::ExileUntil` and `Effect::RevealUntil` read one library: name one player, or wrap it in `for_each_player(...)` with `Players::ThatPlayer`"

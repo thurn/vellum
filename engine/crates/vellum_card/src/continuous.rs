@@ -364,9 +364,10 @@ pub enum Modification {
     /// Layer 3: "is ... named [name]" ([CR 612.8]): "Some cards create a continuous effect that
     /// sets the name of an object. This changes the text that represents the object’s name.
     /// That object loses any names it had and has only the specified name." Honest Work names
-    /// the enchanted creature Humble Merchant. Only a static ability with no condition says it,
-    /// of its own permanent or of the one it is attached to; [`Modification::sets_name`] is
-    /// what the state reads a name through.
+    /// the enchanted creature Humble Merchant. A static ability with no condition says it, of
+    /// its own permanent or of the one it is attached to, and so does a resolving spell or
+    /// ability, as Tenth District Hero's "it becomes a legendary creature named Mileva, the
+    /// Stalwart" does. [`Modification::sets_name`] is what the state reads a name through.
     ///
     /// [CR 612.8]: https://yawgatog.com/resources/magic-rules/#R6128
     SetName(&'static str),

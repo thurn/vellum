@@ -277,6 +277,26 @@ impl Ctx {
         format!("{who} may cast {noun}{place} without paying their mana costs{timing}")
     }
 
+    /// "You may collect evidence 10 rather than pay the mana cost for spells you cast".
+    pub(super) fn evidence_instead(
+        &mut self,
+        players: Players,
+        spells: Filter,
+        evidence: u8,
+        who: &str,
+    ) -> String {
+        let noun = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+        let caster = if players == Players::You {
+            "you"
+        } else {
+            "they"
+        };
+        format!(
+            "{who} may collect evidence {evidence} rather than pay the mana cost for {noun} \
+             {caster} cast"
+        )
+    }
+
     /// "The first spell each player casts during each of their turns may be cast without paying its
     /// mana cost".
     fn nth_spell_free(

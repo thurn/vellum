@@ -31,11 +31,12 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{
-    ANY_COLOR, Capability, FaceFacts, GameTable, adds_two_colors, outlet_part, outlet_takes,
+    ANY_COLOR, Capability, FaceFacts, GameTable, adds_two_colors, evidence_taken, outlet_part,
+    outlet_takes,
 };
 
 use super::super::changes::{self, Product};
-use super::super::outlet::outlet_candidates;
+use super::super::outlet::{enough, outlet_candidates};
 use super::super::remembered::Paying;
 use super::super::sources::{
     Sources, abilities_if, allowed, can_tap, controlled, sacrifice_without_tap,
@@ -66,7 +67,7 @@ pub(crate) struct Outlet<L: Layout> {
     /// What its cost takes.
     pub(crate) chosen: Chosen,
     /// How many objects its cost takes ([`outlet_takes`]): more than one only to tap or exile
-    /// them.
+    /// them, and the fewest where it collects evidence ([`Outlet::evidence`]).
     pub(crate) takes: u32,
     /// The objects its cost may take now.
     pub(crate) fodder: Bitboard<L::Slot>,
@@ -81,6 +82,11 @@ impl<L: Layout> Outlet<L> {
             return ANY_COLOR;
         }
         self.printed.produces().colors
+    }
+
+    /// The evidence its cost collects, if it does: its player exiles cards until they reach it.
+    pub(crate) fn evidence(&self) -> Option<u8> {
+        evidence_taken(&self.chosen)
     }
 
     /// Whether the outlet sacrifices the permanent it takes, rather than tapping it.
@@ -132,7 +138,7 @@ pub(crate) fn outlets<L: Layout>(
                 let fodder =
                     outlet_candidates(s, t, player, slot, ability, a, action, &chosen) & !exclude;
                 let takes = outlet_takes(&chosen);
-                if s.count_objects(fodder) < takes.into() {
+                if !enough(s, t, &chosen, fodder) {
                     continue;
                 }
                 out.push(Outlet {
@@ -506,7 +512,11 @@ impl<L: Layout> Search<'_, L> {
         });
         let mut groups: Vec<(Vec<bool>, Bitboard<L::Slot>)> = Vec::new();
         let untappers = self.untappers.all;
-        for slot in (fodder & !sources & !outlets & !untappers).sorted(|slot| slot) {
+        // Which card collects evidence matters by its mana value.
+        let evidence = (self.outlets.iter())
+            .filter(|o| o.evidence().is_some())
+            .fold(Bitboard::EMPTY, |all, o| all | o.fodder);
+        for slot in (fodder & !sources & !outlets & !untappers & !evidence).sorted(|slot| slot) {
             let takers: Vec<bool> = (self.outlets.iter())
                 .map(|o| o.fodder.contains(slot))
                 .collect();
@@ -638,7 +648,7 @@ impl<L: Layout> Search<'_, L> {
             if gone.contains(o.slot) || (o.taps_self && tapped.contains(o.slot)) {
                 continue;
             }
-            if o.takes > 1 {
+            if o.takes > 1 || o.evidence().is_some() {
                 if self.take_several(i, gone, tapped, pool, restricted, seen)? {
                     return Ok(true);
                 }

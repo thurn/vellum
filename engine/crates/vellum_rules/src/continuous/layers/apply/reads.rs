@@ -196,6 +196,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::AddEveryBasicLandType
         | LayerChange::GrantFlashback
         | LayerChange::AddEveryCreatureType
+        | LayerChange::SetName(_)
         | LayerChange::Lend { .. } => return Characteristics::NONE,
     };
     let (power, toughness) = static_ability::amounts_of(spec, part);

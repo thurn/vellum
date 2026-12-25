@@ -212,7 +212,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             // four or more card types among them".
             | Chosen {
                 zone: Zone::Graveyard,
-                measure: Measure::CardTypes(_),
+                // Or evidence of the total mana value of the permanents the spell targets.
+                measure: Measure::CardTypes(_) | Measure::TargetsManaValue,
                 ..
             },
         ) => context == CostContext::Spell,
@@ -685,6 +686,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         {
             return Err(Unpayable::Part(CostPart::LifeX));
         }
+        evidence_of_targets(face)?;
         // A choice of costs is an additional cost the face prints, not a casting option's.
         one_choice(face.additional_cost)?;
         if let Some(part) = face
@@ -697,6 +699,22 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         }
     }
     Ok(())
+}
+
+/// Whether nothing else of `face` announces an X beside evidence of its targets' mana value
+/// ([`Measure::TargetsManaValue`]), which the spell keeps as its X, and only its additional cost
+/// asks for it, once.
+fn evidence_of_targets(face: &vellum_card::Face) -> Result<(), Unpayable> {
+    let mut parts = (face.additional_cost.iter()).filter(|part| part.is_evidence_of_targets());
+    let optional = (face.casting.iter())
+        .flat_map(|option| option.parts())
+        .find(|part| part.is_evidence_of_targets());
+    let announced = face.cost.x > 0 || face.casting.iter().any(|option| option.cost().x > 0);
+    match (parts.next(), parts.next(), optional) {
+        (None, _, None) => Ok(()),
+        (Some(_), None, None) if !announced => Ok(()),
+        (Some(part), ..) | (_, _, Some(part)) => Err(Unpayable::Part(*part)),
+    }
 }
 
 /// The part of an activation cost that taps a creature for each mana, where the engine can't pay

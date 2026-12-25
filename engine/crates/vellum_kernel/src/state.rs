@@ -23,8 +23,9 @@ pub use crate::object::{
 };
 pub use crate::pending::{
     CastKind, CastStep, Casting, ColorForLife, DamageDivision, DamageShare, FaceUpPayment,
-    LethalAssignment, ManaAction, ManaActionStart, ManaProduction, ManaType, OutletPaid,
-    OutletPayment, PayingObjects, Pending, Resolving, hidden_pick_answer, hidden_pick_of,
+    LethalAssignment, MOST_OUTLET_CARDS, ManaAction, ManaActionStart, ManaProduction, ManaType,
+    OutletPaid, OutletPayment, PayingObjects, Pending, Resolving, hidden_pick_answer,
+    hidden_pick_of,
 };
 pub use crate::player::{ManaPool, MulliganStatus, Player};
 pub use crate::stack::{

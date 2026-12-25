@@ -14,13 +14,20 @@ use crate::card::{
 use crate::decision::{Candidates, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, OutletPaid, Pending, PendingTrigger, State, TriggeredAbility};
-use crate::table::{Capability, GameTable, adds_two_colors, outlet_part, outlet_takes};
+use crate::table::{
+    Capability, GameTable, adds_two_colors, evidence_taken, outlet_part, outlet_takes,
+};
 use vellum_card::Amount;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
+
+mod evidence;
+pub(super) use evidence::enough;
+use evidence::evidence_question;
+pub(crate) use evidence::{evidence_options, evidence_question as outlet_evidence, evidence_sets};
 
 use super::changes::{self, Product};
 use super::pay::printed::resolve_changed;
@@ -101,7 +108,7 @@ pub(super) fn ways<L: Layout>(
             chosen,
             able: outlet_candidates(s, t, player, slot, ability, a, action, &chosen),
         })
-        .filter(|way| s.count_objects(way.able) >= outlet_takes(&way.chosen).into())
+        .filter(|way| enough(s, t, &way.chosen, way.able))
         .collect()
 }
 
@@ -158,6 +165,27 @@ fn pick_outlet<L: Layout>(
     let player = s.controller(slot);
     loop {
         let ways = ways(s, t, player, slot, ability, printed, paid);
+        if let [way] = ways.as_slice()
+            && let Some(n) = evidence_taken(&way.chosen)
+        {
+            // The end, or a card with no other answer beside it, is taken without asking.
+            let options = evidence_options(s, t, player, n, way.able, paid)?;
+            match options.as_slice() {
+                [Opt::Done] => {
+                    return choose_colors(s, t, sink, permanent, ability, printed, paid, None);
+                }
+                [Opt::Object(only)] => paid.insert(*only),
+                _ => {
+                    s.ask(Pending::Outlet {
+                        slot,
+                        ability,
+                        paid: OutletPaid::of(paid),
+                    });
+                    return Ok(());
+                }
+            }
+            continue;
+        }
         let left = (ways.iter()).fold(Bitboard::EMPTY, |all, way| all | way.able) & !paid;
         let only = if let [way] = ways.as_slice() {
             let takes = outlet_takes(&way.chosen);
@@ -203,9 +231,16 @@ fn choose_colors<L: Layout>(
     s.ask(Pending::Outlet {
         slot: permanent.slot(),
         ability,
-        paid: OutletPaid::of(paid).after(first),
+        paid: OutletPaid::of(paid)
+            .after(first)
+            .ending(collects_evidence(printed)),
     });
     Ok(())
+}
+
+/// Whether the outlet `a` collects evidence, so that its player ends the choice of cards.
+fn collects_evidence(a: &Ability) -> bool {
+    matches!(outlet_part(a), Some(crate::table::OutletCost::Evidence(_)))
 }
 
 /// The mana an outlet adds, as its controller chose it: all of one color, or one of `color` and
@@ -263,8 +298,9 @@ pub(crate) fn outlet_decision<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     ability: ObjectAbility,
-    paid: Bitboard<L::Slot>,
+    outlet: OutletPaid<L>,
 ) -> Result<Decision<L>, Full> {
+    let paid = outlet.slots();
     let player = s.controller(slot);
     let printed = s
         .abilities(t, slot)
@@ -272,9 +308,16 @@ pub(crate) fn outlet_decision<L: Layout>(
         .map(|(_, a)| a)
         .expect("the outlet ability asked about");
     let ways = ways(s, t, player, slot, ability, printed, paid);
+    if !outlet.ended
+        && let [way] = ways.as_slice()
+        && let Some(n) = evidence_taken(&way.chosen)
+    {
+        let options = evidence_options(s, t, player, n, way.able, paid)?;
+        return Ok(evidence_question(player, n, options));
+    }
     let most = (ways.iter().map(|way| outlet_takes(&way.chosen)).max()).unwrap_or(0);
-    let left = most - paid.count();
-    if left == 0 {
+    let left = most.saturating_sub(paid.count());
+    if left == 0 || outlet.ended {
         return crate::interpret::catalog::decision_among(
             t,
             player,
@@ -320,6 +363,13 @@ pub(crate) fn answer_outlet<L: Layout>(
         .map(|(_, a)| a)
         .expect("the outlet ability asked about");
     let mut paid = outlet.slots();
+    if collects_evidence(printed) && !outlet.ended {
+        let Some(Opt::Object(next)) = option else {
+            return choose_colors(s, t, sink, permanent, ability, printed, paid, None);
+        };
+        paid.insert(next);
+        return pick_outlet(s, t, sink, permanent, ability, printed, paid);
+    }
     if let Some(next) = object {
         paid.insert(crate::zones::tokens::stack::split_one(s, sink, next)?);
         return pick_outlet(s, t, sink, permanent, ability, printed, paid);

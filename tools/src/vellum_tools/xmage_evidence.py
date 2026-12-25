@@ -88,6 +88,36 @@ def tap_answer(
     exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
 
 
+def ends_activation(
+    exporter: Exporter, action: Json, p: Position, source: str | None
+) -> bool:
+    """Whether this pick is the last of the evidence that an ability of `source` collects as
+    it is activated, and leaves cards in the graveyard. Vellum stops asking once no card
+    above the last pick is left; XMage would take the next queued choice too. A pick that
+    Vellum made without asking (one with a `purpose`) comes before the exporter's position.
+    """
+    unasked = "purpose" in action
+    at = exporter.index + (0 if unasked else 1)
+    decider = p.decider
+    if source is None or decider is None or at >= len(exporter.trace):
+        return False
+    after = exporter.trace[at]
+    later = after.forced
+    if unasked:
+        places = [i for i, pick in enumerate(later) if pick is action]
+        later = later[places[0] + 1 :] if places else []
+    return (
+        any(
+            ability["kind"] == "Activated" and is_evidence(ability)
+            for ability in exporter.cards.abilities(source)
+        )
+        and after.purpose != "exile-cost"
+        and all(pick.get("purpose") != "exile-cost" for pick in later)
+        and after.graveyard_cards is not None
+        and after.graveyard_cards[decider] > 0
+    )
+
+
 def answered(
     exporter: Exporter,
     who: str,
@@ -103,6 +133,14 @@ def answered(
     offered = {"tap-cost": "Tap", "may-sacrifice": "Sacrifice"}.get(str(purpose))
     if offered and (count := permanents_paid(exporter, source, offered)):
         tap_answer(exporter, who, p, card, count)
+        return True
+    if (
+        purpose == "exile-cost"
+        and card
+        and ends_activation(exporter, action, p, source)
+    ):
+        exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+        exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
         return True
     announced = collects_x(exporter, source)
     if purpose != "exile-cost" or not (

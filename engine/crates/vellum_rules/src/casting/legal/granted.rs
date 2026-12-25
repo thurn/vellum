@@ -2,7 +2,9 @@
 //! Omniscience does, for some mana, as "You may pay {W}{U}{B}{R}{G} rather than pay the mana cost
 //! for spells you cast." does, for a keyword cost, as "Each legendary spell you cast that's one
 //! or more colors has web-slinging {G}{W}{U}." and "Artifact cards and red creature cards in your
-//! hand have warp {2}{R}." do, or for emerge, as "Each creature spell you cast has emerge." does.
+//! hand have warp {2}{R}." do, for evidence, as "You may collect evidence 10 rather than pay the
+//! mana cost for spells you cast." does, or for emerge, as "Each creature spell you cast has emerge."
+//! does.
 //!
 //! Implements: none. Offers the casts whose rules `casting::keyed` and `casting::reduced` hold.
 
@@ -70,6 +72,7 @@ fn numbers<L: Layout, const TARGETS: bool>(
 fn accepts(t: &GameTable, id: RuleId, face: &Face) -> bool {
     let (Governed::KeyedCost { spells, .. }
     | Governed::GrantWarp { cards: spells, .. }
+    | Governed::CollectEvidenceInstead { spells, .. }
     | Governed::AlternativeCost { spells, .. }) = t.rule(id).what
     else {
         unreachable!("a rule of kind KeyedCost")

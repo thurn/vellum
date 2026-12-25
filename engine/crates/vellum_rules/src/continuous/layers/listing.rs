@@ -134,10 +134,11 @@ pub(super) fn list_static<L: Layout>(
             },
         )
     };
+    let timestamp = granted::timestamp_with(s, o.timestamp(), on.grant_source);
     let mut push = |change: LayerChange<L>, part, first, count| {
         list.get_or_insert_with(Default::default).push(Apply {
             layer: change.layer(),
-            timestamp: o.timestamp(),
+            timestamp,
             order: on.order,
             part,
             target,

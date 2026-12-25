@@ -425,9 +425,7 @@ fn grant<L: Layout>(
         player,
         increase: terms.costs_more,
         on_adventure: false,
-        replacement: terms
-            .exiled_instead
-            .then_some(MoveReplacement::ExileInsteadOfGraveyard),
+        replacement: super::terms::replacement(&terms),
         unavailable_on_turn: (terms.later_turns)
             .then(|| NonZeroU16::new(game.state.turn().number()))
             .flatten(),
@@ -612,7 +610,7 @@ fn begin_stated<L: Layout>(
 
 /// The terms a spell cast while an effect resolves is cast on, and the card of that effect.
 /// The definition check holds them to those an offer can say: without paying the mana cost,
-/// mana of any type, and exile instead of a graveyard.
+/// mana of any type, and exile or the bottom of a library instead of a graveyard.
 #[derive(Clone, Copy)]
 pub(crate) struct Offered<L: Layout> {
     pub(super) terms: CastTerms,
@@ -621,11 +619,10 @@ pub(crate) struct Offered<L: Layout> {
 
 impl<L: Layout> Offered<L> {
     /// Starts the terms on `spell`, just put on the stack. "If that spell would be put into your
-    /// graveyard, exile it instead" is about the spell wherever it leaves the stack from, so it
-    /// covers one that is countered too (see CR 614.1a).
+    /// graveyard, exile it instead", or put it on the bottom of a library, is about the spell
+    /// wherever it leaves the stack from, so it covers one that is countered too (see CR 614.1a).
     pub(super) fn begin_on_spell(&self, s: &mut State<L>, spell: Spell<L>) -> Result<(), Full> {
-        let replacement =
-            (self.terms.exiled_instead).then_some(MoveReplacement::ExileInsteadOfGraveyard);
+        let replacement = super::terms::replacement(&self.terms);
         begin_stated(s, spell, self.source, SpendAs::of(self.terms), replacement)
     }
 }

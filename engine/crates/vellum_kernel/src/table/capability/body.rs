@@ -254,6 +254,12 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             );
             walked.set(walked.get() | any_mana | until);
         }
+        // "It becomes a legendary creature named Mileva, the Stalwart" (see CR 612.8).
+        if let Effect::Modify { modifications, .. } = instruction
+            && (modifications.iter()).any(|m| m.sets_name().is_some())
+        {
+            walked.set(walked.get() | Capability::SetsNames.bit());
+        }
         if let Effect::Modify { duration, .. }
         | Effect::ModifyByChoice(vellum_card::effect::ByChoice { duration, .. })
         | Effect::ChangeText { duration, .. }

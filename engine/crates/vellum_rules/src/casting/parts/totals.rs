@@ -30,10 +30,12 @@ use crate::engine::collapse_in_order;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, State};
+use crate::state::{CastStep, Casting, StackItem, State};
 use crate::table::GameTable;
+use vellum_kernel::UnsignedNumber as _;
 
 use super::super::costs::{graveyard_start, remember_cost_pick};
+use super::graveyard::{self, Share};
 use super::{candidates_through, itself, part_being_paid, pay, pay_with_all, step, top};
 
 /// What the cards of a part paid toward a total must reach together.
@@ -58,7 +60,8 @@ impl Total {
             | Measure::ForMana
             | Measure::AtLeast(_)
             | Measure::UpTo(_)
-            | Measure::ExactlyX => None,
+            | Measure::ExactlyX
+            | Measure::TargetsManaValue => None,
         }
     }
 
@@ -209,7 +212,56 @@ pub(super) fn answers<L: Layout>(
     let above = graveyard
         .get(graveyard_start(graveyard, &paying)..)
         .unwrap_or_default();
-    options(s, t, total, above, able, paying.chosen, false)
+    let options = options(s, t, total, above, able, paying.chosen, false)?;
+    leaving_the_rest(s, t, c, total, options)
+}
+
+/// Those of `offered`, the answers of one pick toward `total`, after which the cards left still pay
+/// the spell's parts that follow this one, where one of the parts collects evidence and another
+/// takes cards of the graveyard too ([`Share`]).
+#[allow(clippy::disallowed_methods, reason = "the face being cast")]
+fn leaving_the_rest<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    total: Total,
+    offered: L::Queue<Opt<L>, OPTIONS>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let entry = top(s);
+    let StackItem::Spell {
+        card, face, costs, ..
+    } = entry.item
+    else {
+        return Ok(offered);
+    };
+    let paying = step(c);
+    let (spell, x) = (itself(entry), entry.x.to_u8_saturating());
+    let after = super::moving::ordered_parts(t, t.def(card).face(face), costs)
+        .skip(usize::from(paying.part) + 1);
+    let share = Share::of(s, t, c.player, spell, after, x);
+    if share.is_empty() || !matches!(total, Total::ManaValue(_)) {
+        return Ok(offered);
+    }
+    let cards = graveyard::cards(s, c.player, spell) & !paying.chosen;
+    let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for &option in offered.iter() {
+        let fits = if let Opt::Object(slot) = option {
+            let mut picked = paying;
+            remember_cost_pick(s.graveyard(c.player), &mut picked, slot);
+            let from = graveyard_start(s.graveyard(c.player), &picked);
+            let above = s.graveyard(c.player)[from..].iter().copied().collect();
+            let mut rest = cards;
+            rest.remove(slot);
+            let left = left(s, t, picked.chosen, total);
+            share.fits_beside(s, t, rest, left, above)
+        } else {
+            share.fits(s, t, cards)
+        };
+        if fits {
+            kept.push(option)?;
+        }
+    }
+    Ok(kept)
 }
 
 /// Applies an answer to the part: a card is added to those chosen, and [`Opt::Done`], or a
