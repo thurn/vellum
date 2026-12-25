@@ -19,20 +19,22 @@ const DOMAIN: Amount = Amount::Distinct(
 
 pub static CARD: CardDef = Printed::NaelAvizoaAeronaut
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-        .where_x()
-        .effect(&sequence(&[
-            dig_up_to_top(
-                you(),
-                DOMAIN,
-                Taken::None,
-                1,
-                LibraryRest::Bottom(LibraryOrder::Random),
-            ),
-            if_then(
-                Condition::Compare(DOMAIN, Comparison::AtLeast, Amount::Fixed(5)),
-                &draw(you(), 1),
-            ),
-        ]))
-        .domain()])
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+            .where_x()
+            .effect(&sequence(&[
+                dig_up_to_top(
+                    you(),
+                    DOMAIN,
+                    Taken::None,
+                    1,
+                    LibraryRest::Bottom(LibraryOrder::Random),
+                ),
+                if_then(
+                    Condition::Compare(DOMAIN, Comparison::AtLeast, Amount::Fixed(5)),
+                    &draw(you(), 1),
+                ),
+            ]))
+            .domain(),
+    ])
     .card();

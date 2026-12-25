@@ -34,7 +34,10 @@ pub static CARD: CardDef = Printed::DanithaBenaliasHope
         ),
         for_each_object(
             those(),
-            &put_onto_attached(&onto_battlefield(Objects::Each), &Filter::OneOf(&Objects::This)),
+            &put_onto_attached(
+                &onto_battlefield(Objects::Each),
+                &Filter::OneOf(&Objects::This),
+            ),
         ),
     ]))])
     .card();

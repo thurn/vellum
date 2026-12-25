@@ -18,7 +18,10 @@ const DOMAIN: Amount = Amount::Distinct(
 pub static CARD: CardDef = Printed::BortukBonerattle
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .only_if(&Condition::Cast(Objects::This))
-        .target(&TargetSpec::graveyard_card(Filter::All(&[creature(), yours()])))
+        .target(&TargetSpec::graveyard_card(Filter::All(&[
+            creature(),
+            yours(),
+        ])))
         .effect(&Effect::If {
             condition: Condition::Compare(Amount::ManaValue(target()), Comparison::AtMost, DOMAIN),
             then: &return_to_battlefield(target()),

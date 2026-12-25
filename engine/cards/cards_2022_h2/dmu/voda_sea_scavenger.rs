@@ -17,12 +17,12 @@ const DOMAIN: Amount = Amount::Distinct(
 
 pub static CARD: CardDef = Printed::VodaSeaScavenger
     .abilities(&[when_enters(&dig_up_to_top(
-                you(),
-                DOMAIN,
-                Taken::None,
-                1,
-                LibraryRest::Bottom(LibraryOrder::Random),
-            ))
-        .where_x()
-        .domain()])
+        you(),
+        DOMAIN,
+        Taken::None,
+        1,
+        LibraryRest::Bottom(LibraryOrder::Random),
+    ))
+    .where_x()
+    .domain()])
     .card();
