@@ -36,6 +36,7 @@ was not found and fixed in the same session. Newest first.
   the combined face. Guards: the scenarios "Urza activates two loyalty abilities
   each turn and no third" and "Urza melds past Containment Priest"; no type
   separates a moving card's face from the face it enters with.
+
 - Firebender Ascension's "causes a triggered ability of that creature to
   trigger" kept the stack place of that ability. When the ability was removed at
   once because it had no legal target, the next ability put on the stack took
