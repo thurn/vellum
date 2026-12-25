@@ -21,6 +21,9 @@ use super::{KINDS, Taps};
 /// same outcome unseen; it never makes a payable cost look unpayable.
 pub(in crate::mana) const MOST_PLANS_WEIGHED: u32 = 4_096;
 
+/// Some of the mana that remembers a payment accepts, a bit per entry of `Sources::remembered`.
+pub(in crate::mana) type RememberedSet = u32;
+
 /// One way to pay a cost: the floating mana spent by kind, how many sources of each class
 /// are tapped, and the mana left floating afterwards.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -29,7 +32,7 @@ pub struct Plan<L: Layout = Small> {
     pub(in crate::mana) taps: Taps<L>,
     pub left: [L::Mana; KINDS],
     /// The mana that remembers it spends, a bit per entry of `Sources::remembered`.
-    pub(in crate::mana) remembered: u8,
+    pub(in crate::mana) remembered: RememberedSet,
     /// Of a payment for a spell that reads the colors of mana spent to cast it
     /// ([`super::super::colors`]), [`super::super::colors::CHOSEN`] and a bit for each color
     /// its mana is spent as; 0 otherwise, where the payment picks the kinds.

@@ -323,19 +323,13 @@ fn may_pay_x<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
     let none = Bitboard::EMPTY;
+    let paying = mana::Paying::NOTHING.with_x(true);
     let options = crate::casting::x_options::affordable_x_options::<L>(0, |x| {
         // A cost keeps its generic part in a byte.
         if u64::from(cost.x).saturating_mul(x) > u64::from(u8::MAX - cost.generic) {
             return Ok(false);
         }
-        payable(
-            game.state,
-            game.table,
-            player,
-            cost.with_x(x),
-            none,
-            mana::Paying::NOTHING,
-        )
+        payable(game.state, game.table, player, cost.with_x(x), none, paying)
     })?;
     if options.is_empty()
         || !choices::yes_no(
@@ -361,7 +355,7 @@ fn may_pay_x<L: Layout>(
         }),
         Prompt::new(Purpose::X),
     )?;
-    super::pay(game, resolution, player, cost.with_x(x.to_u64()))?;
+    pay_owing(game, resolution, player, cost.with_x(x.to_u64()), paying)?;
     game.sink
         .note(crate::replacement::event::Event::ResolutionPayment {
             player,
@@ -426,7 +420,9 @@ pub(super) fn may_pay_counters<L: Layout>(
     )? {
         return Ok(Outcome::NOTHING);
     }
-    super::super::parts::pay_player_counters(game.state, game.sink, player, kind, count);
+    super::super::parts::pay_player_counters(
+        game.state, game.table, game.sink, player, kind, count,
+    )?;
     Ok(Outcome {
         did: true,
         ..Outcome::of(Bitboard::EMPTY, u32::from(count))?
@@ -526,7 +522,9 @@ pub(crate) fn may_pay_any_counters<L: Layout>(
     if paid > game.state.player_counters_of(player, kind) {
         return Err(Full::here().into());
     }
-    super::super::parts::pay_player_counter_count(game.state, game.sink, player, kind, paid);
+    super::super::parts::pay_player_counter_count(
+        game.state, game.table, game.sink, player, kind, paid,
+    )?;
     run.keep_counters_paid(paid);
     Ok(Outcome::of_count(Bitboard::EMPTY, paid))
 }

@@ -273,6 +273,7 @@ mod restricted_mana;
 mod restricted_product;
 mod retarget;
 mod retrace;
+mod reveal_mana;
 mod reveal_until;
 mod revealed_top;
 mod revolt;

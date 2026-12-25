@@ -196,6 +196,7 @@ impl ChosenKind {
             | Purpose::Multikicker
             | Purpose::Squad
             | Purpose::Amplify
+            | Purpose::RevealForMana
             | Purpose::Tribute
             | Purpose::Splice
             | Purpose::Madness

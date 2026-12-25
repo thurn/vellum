@@ -5,8 +5,12 @@
 use vellum_card::CounterKind;
 use vellum_kernel::UnsignedNumber;
 
+use super::super::max_extras;
 use super::super::remembered::Paying;
+use super::{Extra, RichActivation};
+use crate::bitboard::Bitboard;
 use crate::card::{Ability, Limit};
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
@@ -55,4 +59,52 @@ pub(super) fn counter_repeats<L: Layout>(
     } else {
         times.min(1)
     }
+}
+
+/// Adds an extra of the one permanent in `slot` whose `activations` it may make `count` times:
+/// a mana ability without {T} whose cost removes counters from the permanent
+/// ([`counter_repeats`]), or one whose whole cost is mana, life or both, as often as its limit and the life
+/// allow. `unlimited` says that it has no limit ([`is_unlimited`]). One with a limit is never merged
+/// with another permanent's, whose counters differ.
+pub(super) fn push_repeated<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    count: u8,
+    unlimited: bool,
+    activations: Vec<RichActivation<L::Mana>>,
+    extras: &mut Vec<Extra<L>>,
+) -> Result<(), Full> {
+    // One of an ability that works without limit is as good as many: the same ability of another
+    // permanent pays for nothing more.
+    if unlimited
+        && let Some(existing) = extras
+            .iter_mut()
+            .find(|e| e.unlimited && e.count == count && e.activations == activations)
+    {
+        existing.members.insert(slot);
+        existing.least = existing.least.min(s.definition(slot).key());
+        return Ok(());
+    }
+    if extras.len() >= max_extras::<L>() {
+        return Err(Full::here());
+    }
+    let most = activations
+        .iter()
+        .map(RichActivation::total_mana)
+        .max()
+        .unwrap_or(0);
+    extras.push(Extra {
+        members: Bitboard::single(slot),
+        count,
+        most,
+        free: std::cell::OnceCell::new(),
+        outcomes: std::cell::OnceCell::new(),
+        least: s.definition(slot).key(),
+        activations,
+        repeats: true,
+        unlimited,
+        bound: false,
+        ordered: false,
+    });
+    Ok(())
 }

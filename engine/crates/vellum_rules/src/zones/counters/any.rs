@@ -289,7 +289,7 @@ pub(crate) fn remove_player_instruction<L: Layout>(
                 },
             };
             let taken = L::Count::try_from_u64(n).ok_or(Full::here())?;
-            pay_player_counter_count(game.state, game.sink, player, chosen, taken);
+            pay_player_counter_count(game.state, game.table, game.sink, player, chosen, taken)?;
             removed += n;
         }
         total += removed;

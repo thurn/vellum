@@ -48,14 +48,15 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
                     .intersects(OBJECT_PAYMENT_KEYWORDS)
                     || face.waterbends())
                 && ((delve::delves(s, t, now.player, slot, face)
-                    && delve::delve_pays(s, t, funds, now.player, slot, face_index, costs, cost))
+                    && delve::delve_pays(
+                        s, t, funds, now.player, slot, face_index, costs, cost, paying,
+                    ))
                     || convoke::part_of(s, t, now.player, slot, face).is_some_and(|index| {
-                        convoke::convoke_pays(
-                            s, t, funds, now.player, slot, face_index, index, cost,
-                        )
+                        convoke::convoke_pays(s, t, funds, now.player, index, cost, paying)
                     })
                     || super::super::waterbend::card_pays(
                         s, t, funds, now.player, slot, face_index, face, costs, 0, cost, x, kept,
+                        paying,
                     )))
     };
     // The permission the card is cast under may say which mana pays the cost.
@@ -106,11 +107,12 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     (slot, face_index, face, costs): (L::Slot, FaceIx, &'static Face, Castings),
     base: ManaCost<u64>,
     increase: u8,
+    free: bool,
     x: u64,
     reduces: Reduction,
 ) -> Option<Refusal<L>> {
     let player = now.player;
-    let paying = mana::Paying::casting(s, t, slot, face_index);
+    let paying = mana::Paying::casting(s, t, slot, face_index).for_costs(t, face, costs, free);
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
     let pays_left = |by: u64, mut kept: Bitboard<L::Slot>, cost: PaymentCost<L>, life: u16| {
         let paying = paying.owing(paying.owes().saturating_add(life));

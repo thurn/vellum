@@ -444,7 +444,7 @@ pub(super) fn pay<L: Layout>(
     }
     super::phyrexian::pay_life(s, t, sink, &c, from)?;
     if from == 0 && c.free() && t.can(Capability::PlayerCounters) {
-        super::counters_for_mana::pay(s, sink);
+        super::counters_for_mana::pay(s, t, sink)?;
     }
     let mut index = from;
     while let Some(part) = part_paid(t, top(s), &c, index) {

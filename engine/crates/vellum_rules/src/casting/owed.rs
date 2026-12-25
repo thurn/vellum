@@ -247,7 +247,7 @@ pub(super) fn beside_cast<L: Layout>(
 #[inline]
 pub(super) fn paying<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> Paying<L> {
     let entry = top(s);
-    let paying = Paying::entry(s, t, entry);
+    let paying = Paying::entry(s, t, entry, c.free());
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
         return paying;
     }

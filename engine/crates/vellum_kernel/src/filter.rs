@@ -13,7 +13,7 @@ mod warp;
 pub use vellum_card::Filter;
 use vellum_card::{
     CardDef, ChosenKind, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue,
-    Words,
+    Words, Zone,
 };
 
 pub use self::activated::prints_one as prints_activated_ability;
@@ -308,13 +308,24 @@ pub fn mana_cost_is<L: Layout>(
 }
 
 /// Whether the object in `slot` has {X} in its mana cost ([`Filter::ManaCostHasX`]), read of
-/// its copiable mana cost as [`mana_cost_is`] reads it.
+/// its copiable mana cost as [`mana_cost_is`] reads it. A split card that is neither a spell nor a
+/// permanent has the {X} of either half (see [CR 709.4b]): "The mana cost of a split card is the
+/// combined mana costs of its two halves."
+///
+/// [CR 709.4b]: https://yawgatog.com/resources/magic-rules/#R7094b
 #[cold]
 #[inline(never)]
 pub fn mana_cost_has_x<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let face = s.definition(slot).face(t);
-    face.has_mana_cost
-        && face.cost.x > 0
+    let has_x = |face: &vellum_card::Face| face.has_mana_cost && face.cost.x > 0;
+    let object = s.object(slot);
+    let definition = t.def(object.card);
+    if definition.shape.is_split()
+        && !matches!(object.zone, Zone::Stack | Zone::Battlefield)
+        && !object.face.is_face_down()
+    {
+        return has_x(definition.front()) || has_x(definition.face(FaceIx::BACK));
+    }
+    has_x(s.definition(slot).face(t))
         && !(s.object(slot).flags.has(Flag::Copy) && copy_lacks_mana_cost(s, t, slot))
 }
 
@@ -548,7 +559,7 @@ fn owned_by_controller<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
     let o = s.object(slot);
     let controller = if o.on_battlefield() {
         s.derived(slot).controller
-    } else if o.zone == vellum_card::Zone::Stack {
+    } else if o.zone == Zone::Stack {
         o.base_controller
     } else {
         return true;

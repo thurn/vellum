@@ -177,16 +177,26 @@ pub(in crate::mana) fn manual_pay_extra<
                 && (extra.activations.iter()).any(|a| a.ability == Some(ability))
         })
         .expect("an offered extra mana source");
-    let mut activations = extra
-        .activations
-        .iter()
-        .filter(|a| a.ability == Some(ability));
-    let first = activations.next().expect("an offered extra mana ability");
+    let of_ability = (extra.activations.iter()).filter(|a| a.ability == Some(ability));
     let mut extra_used: Taps<L> = Table::filled(0);
     extra_used[ei] = 1;
     let payment = |act: &super::RichActivation<L::Mana>| {
         payment_after_activation(act, pool, &sources, &extra_used, remaining)
     };
+    // The player picks the cards an activation reveals, at least as many as leave the rest payable.
+    let mut reveals = 0;
+    if of_ability.clone().any(|a| a.reveals > 0) {
+        let mut least = None;
+        for act in of_ability.clone() {
+            if least.is_none_or(|n| act.reveals < n) && payment(act)?.0 {
+                least = Some(act.reveals);
+            }
+        }
+        let least = least.unwrap_or(1);
+        reveals = super::super::reveal::reveal_picked(s, t, sink, player, slot, ability, least)?;
+    }
+    let mut activations = of_ability.filter(|a| a.reveals == reveals);
+    let first = activations.next().expect("an offered extra mana ability");
     let (act, (price_spend, made, restricted_made)) = if let Some((base, _)) = first.replacement {
         let mut choices = Vec::new();
         let mut allowed = Vec::new();
@@ -228,6 +238,8 @@ pub(in crate::mana) fn manual_pay_extra<
         }
         chosen
     };
+    // The cards are revealed already.
+    let act = &super::RichActivation { reveals: 0, ..*act };
     sink.together();
     let activated = activate_extra_step(
         s,

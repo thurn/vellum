@@ -44,7 +44,7 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::remembered::{self, Paying, has_restricted};
 use super::rich::Extra;
-use super::solver::PlanRef;
+use super::solver::{PlanRef, RememberedSet};
 use super::{CLASSES, KINDS, Taps};
 pub(super) use split::capacity;
 use split::{link_twins, push_stack, twin_count};
@@ -196,7 +196,10 @@ pub(crate) struct Sources<L: Layout = Small> {
     /// the sources are.
     memory: bool,
     /// Bit `i` is set if `remembered[i]` has a rider.
-    rider_remembered: u8,
+    rider_remembered: RememberedSet,
+    /// The entries of `remembered` before entry `i` that are the same mana as it: one color,
+    /// restriction and source ([`Sources::spends_in_order`]).
+    same_before: L::Queue<RememberedSet, 4>,
     /// Bit `i` is set if `classes[i]` has a rider (for `i < 32`).
     rider_classes: u32,
     /// Whether each mana with a rider does its own thing to the spell, so that plans that spend
@@ -557,6 +560,7 @@ impl<L: Layout> Sources<L> {
             }
             if !s.player(player).remembered_mana().is_empty() {
                 out.remembered = remembered::accepted_entries(s, t, player, paying);
+                out.same_before = riders::same_before(s, player, out.remembered.as_slice());
             }
             out.memory |= out.restricted || !out.remembered.is_empty();
             out.counts_riders = out.memory && paying.counts_riders(t);
@@ -651,7 +655,7 @@ impl<L: Layout> Sources<L> {
     pub(super) fn outcome(
         &self,
         p: PlanRef<'_, L>,
-    ) -> ([L::Mana; KINDS], u16, u8, u64, u8, (bool, u16)) {
+    ) -> ([L::Mana; KINDS], u16, RememberedSet, u64, u8, (bool, u16)) {
         (
             p.left,
             self.sacrificed(p),

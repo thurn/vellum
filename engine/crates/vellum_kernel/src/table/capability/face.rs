@@ -433,6 +433,11 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
             Capability::GraveyardOutlet,
         );
     }
+    // Which cards to reveal is asked as the activation runs, as an order of replacements is. The
+    // cards are in the hand as the mana is made, so a cost pays its mana before it discards.
+    if crate::table::reveal_mana(a).is_some() {
+        found |= Capability::ManaReplacementOrder.bit() | Capability::HandMana.bit();
+    }
     if crate::table::mana_life(a) != 0
         || crate::table::mana_energy(a) != 0
         || crate::table::is_unlimited(a)

@@ -195,7 +195,7 @@ pub(super) fn pays<L: Layout>(
 /// Whether `player` could cast the card in `slot` as `face`, paying `cost`, by waterbending: for
 /// the card's own waterbend cost, with X at `x`, or under a permission that has them waterbend
 /// for it. `increase` is the generic mana the way of casting adds: none for a cast that uses no
-/// such permission. None of `used` pays.
+/// such permission. None of `used` pays. `paying` is that cast.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn card_pays<L: Layout>(
     s: &State<L>,
@@ -210,6 +210,7 @@ pub(super) fn card_pays<L: Layout>(
     cost: PaymentCost<L>,
     x: u64,
     used: Bitboard<L::Slot>,
+    paying: Paying<L>,
 ) -> bool {
     let mut most = printed(t, face, costs, x).unwrap_or(0);
     if increase > 0 {
@@ -220,7 +221,6 @@ pub(super) fn card_pays<L: Layout>(
         return false;
     }
     let cost = after_delve(s, t, player, slot, face, costs, cost);
-    let paying = Paying::casting(s, t, slot, face_index);
     pays(
         s,
         t,
@@ -287,7 +287,7 @@ pub(super) fn entry_pays<L: Layout>(
     } else {
         Some(Funds::of(s, t, c.player)?)
     };
-    let (used, paying) = (Bitboard::EMPTY, Paying::entry(s, t, entry));
+    let (used, paying) = (Bitboard::EMPTY, Paying::entry(s, t, entry, c.free()));
     Ok(pays(
         s,
         t,
@@ -320,7 +320,10 @@ fn ability_pays<L: Layout>(
     let source = entry.object().expect("an activated ability's source").slot;
     let words = s.entry_words(entry);
     let able = parts::candidates_through(s, t, player, source, CostAction::Tap, chosen, words);
-    let (used, paying) = (spent_by_entry(s, t, entry), Paying::entry(s, t, entry));
+    let (used, paying) = (
+        spent_by_entry(s, t, entry),
+        Paying::entry(s, t, entry, false),
+    );
     let funds = Funds::of(s, t, player)?;
     Ok(parts::payable_with_substitutes(
         s, t, &funds, cost, most, able, used, paying,

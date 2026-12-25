@@ -2849,6 +2849,11 @@ recordings do not show them.
   player lost the game with ten poison counters, built like the library loss.
 - **Magecraft trigger from a copy.** A magecraft trigger from a copied spell
   goes on the stack above the copy with the usual trigger presentation.
+- **Mana ability that reveals cards from the hand.** A mana ability that reveals
+  any number of cards, activated by hand, asks for the cards with the card
+  chooser amplify uses, titled "Choose cards to reveal", and shows them with the
+  existing reveal motion. Auto Pay reveals only as many cards as the payment
+  needs and does not ask.
 - **Mana from a card in hand.** A card in hand that can be exiled for mana, such
   as Simian Spirit Guide, is a payment source marked as Auto Pay marks any
   source. As its mana pays, the card flies to exile as a card exiled from hand

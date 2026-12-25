@@ -108,6 +108,9 @@ pub(super) struct Priced<M> {
     /// ([`super::exchanges`]).
     pub(super) exchanges: bool,
     pub(super) exhaust: ExhaustUse,
+    /// Whether it exerts its source for mana that does something to the spell paid for
+    /// ([`super::prune::is_wasteful`]).
+    pub(super) exerts_to_ride: bool,
     pub(super) made: [M; KINDS],
     pub(super) restricted_made: [M; KINDS],
 }

@@ -36,8 +36,12 @@ mod priority;
 mod production;
 mod raised;
 mod remembered;
+mod reveal;
 pub(crate) use approximate::assumed_payable;
-pub(crate) use remembered::{becomes_cast, chosen_type, mark, marks_of, marks_read, may_pay_for};
+pub(crate) use remembered::{
+    becomes_cast, chosen_type, contains_x, mark, marks_of, marks_read, may_pay,
+};
+pub(crate) use reveal::asks as asks_to_reveal;
 pub use vellum_kernel::memos::chosen_color;
 mod rich;
 mod scan;

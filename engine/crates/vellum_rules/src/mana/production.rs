@@ -61,6 +61,9 @@ pub(super) fn activate_product<L: Layout>(
         // {Q} (see CR 107.6).
         event::untap(s, t, sink, permanent)?;
     }
+    if printed.cost().does(CostAction::Exert) {
+        crate::combat::attack_choices::mark_exerted(s, slot, player)?;
+    }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
     pay_cost_toll(s, t, sink, player, Toll::of(printed))?;
     let words = s.ability_words(t, slot, ability);
@@ -237,11 +240,12 @@ pub(super) fn pay_cost_toll<L: Layout>(
         let count = L::Count::try_from_u64(toll.energy.into()).ok_or(Full::here())?;
         crate::casting::parts::pay_player_counter_count(
             s,
+            t,
             sink,
             player,
             CounterKind::Energy,
             count,
-        );
+        )?;
     }
     if toll.life == 0 {
         return Ok(());
@@ -436,18 +440,19 @@ fn finish_product<L: Layout>(
     crate::continuous::layers::refresh(s, t, sink)
 }
 
-/// Adds one mana of each of `colors`, which the activator of an outlet has chosen, with what the
-/// effects in `changes` make of a tap for them.
+/// Adds as much mana of each color as `made` says, restricted as `restricted` says, with what the
+/// effects in `changes` make of a tap for it: the colors the activator of an outlet has chosen, or
+/// the mana that cards revealed add ([`super::reveal`]).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
-pub(super) fn add_two<L: Layout>(
+pub(super) fn add_fixed<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    source: ObjectRef<L>,
-    player: Seat,
-    colors: [ManaColor; 2],
+    (source, player): (ObjectRef<L>, Seat),
+    made: &[(ManaColor, u64)],
+    restricted: Option<RememberedMana<L>>,
     words: vellum_card::Words,
     tapped: bool,
     (changes, product): (MatchingChanges<L::Slot>, changes::Product),
@@ -461,24 +466,25 @@ pub(super) fn add_two<L: Layout>(
         Ok(out)
     };
     // No matching effect leaves the multiplier of a default product at 0.
-    let amount = mana(product.multiplier.max(1))?;
+    let multiplier = product.multiplier.max(1);
     let marks = remembered::marks_of(s, t, source);
     let mut production = ManaProduction {
         words,
         exiled_colors: 0,
         terms: &[],
-        multiplier: amount,
+        multiplier: mana(multiplier)?,
         fixed: each(changes.fixed)?,
         type_produced: mana(changes.type_produced)?,
         if_produced: each(changes.if_produced)?,
         any_color: mana(changes.any_color)?,
         produced: 0,
         tapped,
-        restricted: None,
+        restricted,
         marks,
     };
-    for color in colors {
-        add(s, sink, source, player, color, amount, (None, marks))?;
+    for &(color, amount) in made {
+        let amount = mana(amount.checked_mul(multiplier).ok_or(Full::here())?)?;
+        add(s, sink, source, player, color, amount, (restricted, marks))?;
         production.produced |= 1 << color.index();
     }
     finish_product(s, t, sink, source, player, production)

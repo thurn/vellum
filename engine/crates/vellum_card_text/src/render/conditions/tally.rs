@@ -232,6 +232,10 @@ impl Ctx {
     /// "[Who] gained 3 or more life", "[who] cast two or more spells": a tally compared with a
     /// number other than 0 or 1.
     #[allow(clippy::unused_self)] // A method like its neighbours, for one call shape.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, an arm per tally"
+    )]
     fn tally_counted(
         &self,
         who: &str,
@@ -291,6 +295,10 @@ impl Ctx {
             ),
             Tally::DamageSources => {
                 format!("{many} sources {who} controlled dealt damage {when}")
+            }
+            Tally::EnergyPaidOrLost => {
+                let paid = has_done(you, span, "paid or lost", "paid or lost");
+                format!("{who}{paid} {many} {{E}} {when}")
             }
             Tally::CreaturesAttacked if who == "a player" => {
                 format!("{many} creatures attacked {when}")
@@ -389,6 +397,10 @@ impl Ctx {
 
 /// "[Who] gained life this turn", "[who] descended this turn", "a creature died this turn":
 /// that the tally happened at least once.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, an arm per tally"
+)]
 fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
     let when = span_words(span);
     match tally {
@@ -421,6 +433,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         Tally::LifeLost => format!("{who} lost life {when}"),
         Tally::LifeGained => format!("{who} gained life {when}"),
         Tally::DamageSources => format!("a source {who} controlled dealt damage {when}"),
+        Tally::EnergyPaidOrLost => {
+            let paid = has_done(you, span, "paid or lost", "paid or lost");
+            format!("{who}{paid} {{E}} {when}")
+        }
         Tally::CreaturesAttacked if who == "a player" => format!("a creature attacked {when}"),
         Tally::CreaturesAttacked => format!("a creature {who} controlled attacked {when}"),
         // `Ctx::put_into_exile` words it by its players.
@@ -521,6 +537,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::CardsDiscarded => "discard a card",
         Tally::ExhaustActivations => "activate an exhaust ability",
         Tally::SpellsWarped => "warp a spell",
+        Tally::EnergyPaidOrLost => "pay or lose {E}",
         Tally::CreaturesDied
         | Tally::CreaturesExiled
         | Tally::CreaturesLeft

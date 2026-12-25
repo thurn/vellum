@@ -18,7 +18,7 @@ use crate::table::{
     Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_consumed,
     is_consumed_with_mana_price, is_energy_price, is_instant_mana, is_life_price, is_outlet_mana,
     is_priced, is_simple, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price,
-    mana_life, removed_counter,
+    mana_life, removed_counter, reveal_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -56,10 +56,11 @@ fn is_restricted_product(a: &Ability) -> bool {
 
 /// A tap ability offered by ability index because it has a product the
 /// plain mana options cannot express, a condition the plain sources do not read ("Activate
-/// only if ..."), or shares a source that needs individual options.
+/// only if ..."), counts the cards its cost reveals ([`reveal_mana`]), or shares a source that needs individual options.
 fn is_tap_product(a: &Ability, individual: bool) -> bool {
     a.timing() != Timing::AsInstant
         && (is_restricted_product(a)
+            || reveal_mana(a).is_some()
             || (is_simple(a)
                 && (individual || a.produces() == ManaSet::NONE || a.condition().is_some())))
 }
@@ -84,11 +85,10 @@ fn has_tap_product<L: Layout>(
 }
 
 /// Whether the source can be tapped or untapped for this ability at priority when its mana price
-/// is payable, or need be neither ([`prices_untapped`]). Its mana is unrestricted, and the
-/// cost may also sacrifice the source.
+/// is payable, or need be neither ([`prices_untapped`]). The cost may also sacrifice or exert
+/// the source.
 fn is_mana_priced(a: &Ability) -> bool {
     a.timing() != Timing::AsInstant
-        && a.spend().is_none()
         && (is_tap_with_mana_price(a) || is_untap_with_mana_price(a) || prices_untapped(a))
 }
 
@@ -349,7 +349,7 @@ pub(super) fn activate_paid<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
 ) -> Result<(), Full> {
-    if is_outlet_mana(printed) || is_instant_mana(printed) {
+    if is_outlet_mana(printed) || is_instant_mana(printed) || reveal_mana(printed).is_some() {
         activate_unpriced(s, t, sink, permanent, ability, printed)
     } else {
         activate_product(s, t, sink, permanent, ability, printed)
@@ -369,6 +369,9 @@ fn activate_unpriced<L: Layout>(
     let slot = permanent.slot();
     if is_outlet_mana(printed) {
         return super::outlet::begin_outlet(s, t, sink, permanent, ability, printed);
+    }
+    if let Some(reveals) = reveal_mana(printed) {
+        return super::reveal::activate(s, t, sink, permanent, (ability, printed), reveals);
     }
     if is_tap_product(printed, true) {
         return activate_product(s, t, sink, permanent, ability, printed);

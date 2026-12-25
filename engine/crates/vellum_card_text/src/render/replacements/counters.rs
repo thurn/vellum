@@ -112,6 +112,11 @@ impl Ctx {
             Count::Multiply(n) => format!("{} times that many", number(n)),
             Count::Plus(n) => format!("that many plus {}", number(n)),
         };
+        if let (None, Some(who), Some(kind), Filter::Not(Filter::Any)) =
+            (by, players, kind, objects)
+        {
+            return self.counters_got(who, kind, &many);
+        }
         if let Some(by) = by {
             return self.counters_put_by(by, objects, players, kind.is_none(), &counters, &many);
         }
@@ -131,5 +136,19 @@ impl Ctx {
                  instead"
             )
         }
+    }
+    /// "If you would get one or more {E}, you get that many plus one {E} instead": counters a
+    /// player gets, whoever gives them.
+    fn counters_got(&mut self, who: Players, kind: CounterKind, many: &str) -> String {
+        let player = self.player(who);
+        let they = if who == Players::You { "you" } else { "they" };
+        let counters = if kind == CounterKind::Energy {
+            "{E}".to_owned()
+        } else {
+            format!("{} counters", kind.name())
+        };
+        format!(
+            "if {player} would get one or more {counters}, {they} get {many} {counters} instead"
+        )
     }
 }

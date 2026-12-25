@@ -350,6 +350,12 @@ kinds! {
         ///
         /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
         AttackedPlayers = "players they attacked this turn, one bit each" => None,
+        /// The energy counters the player paid or lost this turn (see [CR 107.14]): "To pay {E}, a
+        /// player removes one energy counter from themselves." Izzet Generatorium's "if you've paid
+        /// or lost four or more {E} this turn" reads it.
+        ///
+        /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
+        EnergyPaidOrLost = "energy paid or lost this turn" => None,
     }
 }
 

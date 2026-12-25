@@ -78,21 +78,28 @@ pub fn may_pay<L: Layout>(
     prompt: Prompt,
     about: Bitboard<L::Slot>,
 ) -> Result<bool, Stop> {
+    let paying = mana::Paying::NOTHING;
+    may_pay_for(game, resolution, player, cost, prompt, about, paying)
+}
+
+/// [`may_pay`] for `paying`, which says whether the cost the effect asks for has {X} in it.
+fn may_pay_for<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    cost: ManaCost,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+    paying: mana::Paying<L>,
+) -> Result<bool, Stop> {
     let none = Bitboard::EMPTY;
     if has_left(game.state, player)
-        || !payable(
-            game.state,
-            game.table,
-            player,
-            cost,
-            none,
-            mana::Paying::NOTHING,
-        )?
+        || !payable(game.state, game.table, player, cost, none, paying)?
         || !choices::yes_no(game, resolution, player, prompt.cost(cost), about)?
     {
         return Ok(false);
     }
-    pay(game, resolution, player, cost)?;
+    pay_owing(game, resolution, player, cost, paying)?;
     game.sink.note(Event::ResolutionPayment {
         player,
         item: resolution.entry.clone(),
@@ -154,7 +161,8 @@ pub fn pay<L: Layout>(
     pay_owing(game, resolution, player, cost, mana::Paying::NOTHING)
 }
 
-/// [`pay`] for `paying`, which says how much life the player still pays once the mana is.
+/// [`pay`] for `paying`, which says how much life the player still pays once the mana is, and
+/// whether the cost the effect asks for has {X} in it.
 fn pay_owing<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -176,6 +184,7 @@ fn pay_owing<L: Layout>(
             cost.map_generic(L::Mana::from)
                 .try_map_symbols()
                 .expect("printed symbols fit"),
+            paying,
         );
     }
     if game.state.profile().payment == Payment::Manual {

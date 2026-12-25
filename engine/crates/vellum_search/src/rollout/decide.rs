@@ -238,13 +238,16 @@ impl RolloutPolicy {
                 })
             }
             // Amplify reveals every card it can: revealing costs nothing, and each card adds
-            // counters. So does attaching each of any number of Equipment to a creature of the
+            // counters, or mana where a mana ability reveals them. So does attaching each of any number of Equipment to a creature of the
             // seat's, and removing a counter from each of its own permanents, which the card
             // rewards. The scores are fixed, so a choice among many is one pass a pick.
             DecisionKind::ChooseUpTo
                 if matches!(
                     d.prompt.purpose,
-                    Purpose::Amplify | Purpose::AttachEach | Purpose::RemoveCounterEach
+                    Purpose::Amplify
+                        | Purpose::RevealForMana
+                        | Purpose::AttachEach
+                        | Purpose::RemoveCounterEach
                 ) =>
             {
                 pick.choose_fixed(d, |c| Some(i32::from(c.object().is_some())))

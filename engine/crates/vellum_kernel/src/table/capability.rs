@@ -301,8 +301,9 @@ vellum_card::bit_kinds! {
         /// A card has miracle (see CR 702.94a), so a player's first draw of a turn asks whether
         /// to cast it.
         Miracle = 64,
-        /// A card has a mana ability that works from its owner's hand, so the mana solver looks
-        /// in the payer's hand for sources.
+        /// A card has a mana ability that works from its owner's hand, or one that reveals cards
+        /// from a hand, so the mana solver looks in the payer's hand for sources, and a cost that
+        /// discards pays its mana first.
         HandMana = 65,
         /// A card has Phyrexian mana in a cost, or lets a player pay life for the symbols of a
         /// color ([`vellum_card::Governed::LifeForMana`]), so casting asks how much is paid so.

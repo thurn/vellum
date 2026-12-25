@@ -403,6 +403,15 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         // {Q} (see CR 107.6), through the untap every other untap takes.
         event::untap(s, t, sink, permanent)?;
     }
+    if act.reveals > 0
+        && let (Some(id), Some(a)) = (act.ability, ability)
+    {
+        let of = (id, a);
+        super::super::reveal::reveal_for_payment(s, t, sink, player, slot, of, act.reveals);
+    }
+    if act.exerts {
+        crate::combat::attack_choices::mark_exerted(s, slot, player)?;
+    }
     super::super::production::remove_cost_counter(s, t, sink, permanent.into(), act.removes)?;
     super::super::production::pay_cost_toll(s, t, sink, player, act.toll)?;
     if act.consumed

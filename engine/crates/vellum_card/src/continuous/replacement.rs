@@ -342,6 +342,30 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would get one or more [kind] counters, they get [rewrite] instead": Izzet
+    /// Generatorium's "If you would get one or more {E} (energy counters), you get that many plus
+    /// one {E} instead" ([CR 614.1a]): "Effects that use the word “instead” are replacement
+    /// effects." It replaces counters a player gets, whoever gives them, and never those put on a
+    /// permanent.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const fn counters_got(
+        players: Players,
+        kind: CounterKind,
+        rewrite: Rewrite,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Counters {
+                objects: &Filter::Not(&Filter::Any),
+                kind: Some(kind),
+                only_effects: false,
+                by: None,
+                players: Some(players),
+            },
+            rewrite,
+        }
+    }
+
     /// "If you would put one or more counters on a permanent or player, [rewrite] instead":
     /// counters of every kind, put by an effect, a cost or a rule, each kind rewritten on
     /// its own. The player affected, or the controller of the permanent affected, orders

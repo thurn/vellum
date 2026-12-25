@@ -12,7 +12,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana;
 use crate::replacement::event::{Event, Sink};
-use crate::state::{CounterKind, State};
+use crate::state::{Count, CounterKind, State};
 use crate::table::{Capability, GameTable};
 
 /// Whether the player can cover the parts payable in this kind of counter.
@@ -65,27 +65,34 @@ pub(crate) fn counter_payment_fits<L: Layout>(
 #[inline(never)]
 pub(crate) fn pay_player_counters<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
     kind: CounterKind,
     count: u8,
-) {
-    pay_player_counter_count(s, sink, player, kind, L::Count::from(count));
+) -> Result<(), Full> {
+    pay_player_counter_count(s, t, sink, player, kind, L::Count::from(count))
 }
 
 /// Pays `count` counters of `kind` from the payer's supply, as [`pay_player_counters`] does,
-/// for a count the player chose that may be beyond a `u8` in `Large`.
+/// for a count the player chose that may be beyond a `u8` in `Large`, or takes them from a player
+/// for an effect that removes them. Energy paid or lost is counted for
+/// the turn where a card asks how much was ([`Count::EnergyPaidOrLost`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn pay_player_counter_count<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
     kind: CounterKind,
     count: L::Count,
-) {
+) -> Result<(), Full> {
     if !count.is_zero() {
         s.remove_player_counters(player, kind, count);
+        if kind == CounterKind::Energy {
+            s.count_by(t, Count::EnergyPaidOrLost, player, count)?;
+        }
         let count = s.player_counters_of(player, kind);
         sink.note(Event::PlayerCounters {
             player,
@@ -94,6 +101,7 @@ pub(crate) fn pay_player_counter_count<L: Layout>(
             added: L::Count::ZERO,
         });
     }
+    Ok(())
 }
 
 /// Pays a part that takes the payer's own resources: their counters, their life or their hand.
@@ -107,15 +115,13 @@ pub(super) fn pay_with_player<L: Layout>(
     let player = top(s).controller();
     let life = match *part {
         CostPart::PayCounters(kind, n) => {
-            pay_player_counters(s, sink, player, kind, n);
-            return Ok(());
+            return pay_player_counters(s, t, sink, player, kind, n);
         }
         // X was announced as the ability was activated, and is no more than its controller's
         // counters ([`crate::casting::x_options`]).
         CostPart::PayCountersX(kind) => {
             let count = top(s).x;
-            pay_player_counter_count(s, sink, player, kind, count);
-            return Ok(());
+            return pay_player_counter_count(s, t, sink, player, kind, count);
         }
         CostPart::DiscardHand => return mana::discard_hand(s, t, sink, player),
         CostPart::Life(n) => L::Life::from(n),

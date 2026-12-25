@@ -187,6 +187,13 @@ pub enum Tally {
     ///
     /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
     CardsPutIntoExile,
+    /// The energy counters the player paid or lost: Izzet Generatorium's "if you've paid or lost
+    /// four or more {E} this turn" ([CR 107.14]): "To pay {E}, a player removes one energy counter
+    /// from themselves." The sum of every payment, whatever it was for, so those made before the
+    /// card that reads it arrived count too.
+    ///
+    /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
+    EnergyPaidOrLost,
 }
 
 /// When a [`Tally`] is counted over.

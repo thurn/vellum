@@ -28,10 +28,10 @@ use super::sources::Sources;
 pub(super) use super::units::fixed_units;
 use super::{KINDS, Taps, units::Supply, units::sum_mana};
 pub(super) use choice::MOST_PLANS_WEIGHED;
-pub(super) use choice::RankedPlans;
 use choice::Rating;
 pub use choice::{Plan, PlanRef, Plans};
-use costly::{costliest_last, drop_costlier, same_price};
+pub(super) use choice::{RankedPlans, RememberedSet};
+use costly::{costliest_last, drop_costlier, exerted_last, same_price};
 use floating::drop_floating_for_nothing;
 pub(super) use spread::spent_by_class;
 
@@ -156,7 +156,9 @@ fn walk<L: Layout, const MEMORY: bool>(
         let next_rem = rem - 1;
         for spent in [true, false] {
             let add = u64::from(spent);
-            if must + add > total {
+            if must + add > total
+                || spent && !sources.spends_in_order(plan.remembered, position - KINDS)
+            {
                 continue;
             }
             if have_max + add + next_rem < total {
@@ -496,6 +498,12 @@ pub(super) fn plans_from<L: Layout>(
                 &mut ranked,
             )?;
             out = ranked.into_plans();
+            if out.entries.len() > 1 {
+                exerted_last(sources, &mut out);
+                while out.entries.len() > 1 {
+                    out.entries.pop();
+                }
+            }
         }
         return (!failed.get()).then_some(out).ok_or(Full::here());
     }
@@ -664,6 +672,9 @@ pub(super) fn plans_from<L: Layout>(
     }
     if sources.costly.is_some() {
         costliest_last(sources, &mut kept);
+    }
+    if kept.len() > 1 && super::rich::may_exert(&sources.extras) {
+        exerted_last(sources, &mut kept);
     }
     if watching {
         // More of the mana the spell counts first, but no more sacrificed for it.

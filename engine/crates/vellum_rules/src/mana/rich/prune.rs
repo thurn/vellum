@@ -10,13 +10,14 @@ use crate::card::ManaCost;
 use crate::fixed::Full;
 use crate::layout::{Layout, Table};
 
-use super::super::solver::RankedPlans;
+use super::super::solver::{RankedPlans, RememberedSet};
 use super::super::sources::Sources;
+use super::super::units::pay_unit;
 use super::super::{KINDS, Taps};
 use super::extra::Priced;
 use super::pays_from_state;
 use super::plans::plan_taps;
-use super::walk::{Free, is_free};
+use super::walk::{Free, add_symbols, is_free};
 
 /// Whether no rich plan could be offered beside the plans in `out` of a payment `total` mana
 /// strong from `init_pool` and `sources`, so [`super::plans::plans`] need not search. Where
@@ -158,6 +159,70 @@ pub(super) fn only_wasteful<L: Layout>(
         && sources.extras[usize::from(option.extra)].most <= u64::from(price.generic)
 }
 
+/// What a plan that exerts a permanent for mana with a rider makes that activation for: the extra
+/// it activates, its price and its mana, which only the spell takes.
+pub(super) struct Exerted<M> {
+    pub(super) extra: u16,
+    pub(super) price: ManaCost,
+    pub(super) restricted_made: [M; KINDS],
+}
+
+impl<M: vellum_kernel::UnsignedNumber> Exerted<M> {
+    /// The first such activation of a plan's `steps`.
+    pub(super) fn of<L: Layout<Mana = M>>(
+        sources: &Sources<L>,
+        steps: &[super::Step<M>],
+    ) -> Option<Self> {
+        if !super::has_rider(&sources.extras) {
+            return None;
+        }
+        steps.iter().find_map(|step| {
+            let act = &sources.extras[usize::from(step.extra)].activations[step.activation];
+            (act.exerts && act.rider).then_some(Exerted {
+                extra: step.extra,
+                price: act.price,
+                restricted_made: step.restricted_made,
+            })
+        })
+    }
+}
+
+/// [`is_wasteful`], where `exerted` is an activation made for what its mana does to the spell, as
+/// "If any of that mana is spent on a creature spell, it gains haste until end of turn" does. The
+/// spell is paid for without it as often as not, so the plan is wasteful only if it could do
+/// without another of its sources and still make this activation.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn is_wasteful_beside<L: Layout>(
+    init_pool: [L::Mana; KINDS],
+    sources: &Sources<L>,
+    plan_taps: &Taps<L>,
+    extra_used: &Taps<L>,
+    rem_used: RememberedSet,
+    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
+    exerted: Option<Exerted<L::Mana>>,
+) -> Result<bool, Full> {
+    let Some(exerted) = exerted else {
+        return is_wasteful(init_pool, sources, plan_taps, extra_used, rem_used, cost);
+    };
+    // What the other sources pay: the price, and what the activation's mana leaves of the cost.
+    let mut rest: ManaCost<u64, u64> = cost
+        .map_generic(vellum_kernel::UnsignedNumber::to_u64)
+        .try_map_symbols()
+        .expect("wide symbols fit");
+    for (k, &n) in exerted.restricted_made.iter().enumerate() {
+        for _ in 0..n.to_u64() {
+            if !pay_unit(&mut rest, k) {
+                break;
+            }
+        }
+    }
+    rest.generic = (rest.generic).saturating_add(exerted.price.generic.into());
+    add_symbols(&mut rest, exerted.price);
+    let mut others = extra_used.clone();
+    others[usize::from(exerted.extra)] -= 1;
+    is_wasteful(init_pool, sources, plan_taps, &others, rem_used, rest)
+}
+
 /// Whether `cost` could still be paid from `init_pool` with one fewer extra activation or one
 /// fewer plain tap than this plan used.
 pub(super) fn is_wasteful<L: Layout>(
@@ -165,7 +230,7 @@ pub(super) fn is_wasteful<L: Layout>(
     sources: &Sources<L>,
     plan_taps: &Taps<L>,
     extra_used: &Taps<L>,
-    rem_used: u8,
+    rem_used: RememberedSet,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
     if !sources.has_memory() {
@@ -191,12 +256,7 @@ pub(super) fn is_wasteful<L: Layout>(
         // Remaining unused activations in this extra class; saturating at 0 means none left.
         base_extra[i] = e.count.saturating_sub(extra_used[i]);
     }
-    let all_rem = if sources.remembered().is_empty() {
-        0
-    } else {
-        u8::try_from((1u16 << sources.remembered().len()) - 1).expect("at most 4 remembered")
-    };
-    let rem_unused = all_rem & !rem_used;
+    let rem_unused = sources.all_remembered() & !rem_used;
     for (i, &n) in extra_used.as_slice().iter().enumerate() {
         if n == 0 {
             continue;

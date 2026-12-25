@@ -6,7 +6,7 @@
 use vellum_card::definition::Shape;
 use vellum_card::{
     Ability, Amount, CardDef, Condition, Cost, CostPart, CounterKind, Effect, Face, Filter,
-    ManaCost, ObjectAbility, Players, Trigger, Types,
+    ManaCost, ObjectAbility, Players, Replacement, Rewrite, Trigger, Types,
     effect::build::{
         add_player_counters, destroy, may_pay_any_counters, may_pay_cost, permanents, reflexive,
         sequence,
@@ -60,14 +60,52 @@ static ENERGY_DEVICE: CardDef = CardDef {
                     add_player_counters(Players::You, ENERGY, 1),
                 ]),
             ),
+            Ability::activated(Cost::NONE).effect(&Effect::AddPlayerCounters {
+                player: Players::You,
+                kind: ENERGY,
+                count: Amount::PlayerCounters(Players::You, ENERGY),
+            }),
         ],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
     tokens: &[],
 };
-static CARDS: CardTable = CardTable::new(&[&LAND, &ENERGY_DEVICE]);
-const DECK: &Decklist = &[(40, "Test Land"), (4, "Test Energy Device")];
+/// "If you would get one or more {E}, you get that many plus one {E} instead."
+static ONE_MORE: CardDef = vellum_card::definition::card(
+    "Test One More",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::replacing(&Replacement::counters_got(
+            Players::You,
+            ENERGY,
+            Rewrite::Plus(1),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// "If you would get one or more {E}, you get twice that many {E} instead."
+static TWICE: CardDef = vellum_card::definition::card(
+    "Test Twice",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::replacing(&Replacement::counters_got(
+            Players::You,
+            ENERGY,
+            Rewrite::Multiply(2),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static CARDS: CardTable = CardTable::new(&[&LAND, &ENERGY_DEVICE, &ONE_MORE, &TWICE]);
+const DECK: &Decklist = &[
+    (40, "Test Land"),
+    (4, "Test Energy Device"),
+    (2, "Test One More"),
+    (2, "Test Twice"),
+];
 
 fn game() -> (Game, Slot) {
     let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
@@ -472,4 +510,43 @@ fn any_amount_of_energy_renders_with_the_amount_paid() {
         ),
         "{rendered}"
     );
+}
+
+/// The affected player chooses which of two replacements applies first ([CR 616.1]): "the affected
+/// object's controller (or its owner if it has no controller) or the affected player chooses one
+/// to apply". Two energy become five or six.
+///
+/// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+#[test]
+fn a_player_orders_one_more_energy_and_twice_as_much() {
+    for (first, energy) in [(ONE_MORE.name, 6), (TWICE.name, 5)] {
+        let (mut game, device) = game();
+        let rewrites = [ONE_MORE.name, TWICE.name]
+            .map(|name| (name, game.give(game.me, name, Zone::Battlefield)));
+        activate(&mut game, device, 1);
+        let d = game.current();
+        assert_eq!((d.prompt.purpose, d.len()), (Purpose::Replace, 2), "{d:?}");
+        let (_, slot) = rewrites
+            .into_iter()
+            .find(|&(name, _)| name == first)
+            .unwrap();
+        game.pick(Opt::Object(slot));
+        assert_eq!(
+            game.s.player_counters_of(game.me, ENERGY),
+            energy,
+            "{first}"
+        );
+    }
+}
+
+/// "If you would get one or more {E}": getting none is not replaced.
+#[test]
+fn no_energy_is_not_one_more() {
+    let (mut game, device) = game();
+    game.give(game.me, ONE_MORE.name, Zone::Battlefield);
+    // "You get {E} for each energy you have": none.
+    activate(&mut game, device, 7);
+    assert_eq!(game.s.player_counters_of(game.me, ENERGY), 0);
+    activate(&mut game, device, 0);
+    assert_eq!(game.s.player_counters_of(game.me, ENERGY), 2);
 }

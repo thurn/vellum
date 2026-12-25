@@ -9,7 +9,7 @@ use vellum_kernel::UnsignedNumber as _;
 use super::super::KINDS;
 use super::super::remembered::Paying;
 use super::super::rich::{marked_spent, watched_extras};
-use super::super::solver::PlanRef;
+use super::super::solver::{PlanRef, RememberedSet};
 use super::{CLASS_ALTERNATIVE, COSTLY_RANK, Class, Sources};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
@@ -26,7 +26,7 @@ pub(in crate::mana) struct Watched {
     /// How much of the floating mana of each kind is marked as such.
     pool: [u64; KINDS],
     /// The entries of [`Sources::remembered`] marked as such, a bit each.
-    remembered: u8,
+    remembered: RememberedSet,
 }
 
 /// Ranks the classes of `classes` whose sources are in `watched` before every other, so that a

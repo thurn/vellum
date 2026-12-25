@@ -26,7 +26,7 @@ impl Ctx {
                 spells,
                 modifications,
                 duration,
-            }) => Some(self.gained_as_spent(spells, modifications, duration)),
+            }) => Some(self.gained_as_spent(spells, modifications, duration, made)),
             Some(Rider::Triggers { ability, .. }) => Some(self.triggered_as_spent(ability)),
             // A paragraph of its own says what triggers ([`Ctx::whenever_cast_with_its_mana`]).
             Some(Rider::WheneverCast { .. }) => Some(String::new()),
@@ -52,13 +52,20 @@ impl Ctx {
         spells: Filter,
         modifications: &'static [Modification],
         duration: Duration,
+        made: &str,
     ) -> String {
         let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
         self.it_next.set(true);
         let change = self.modify(Objects::This, modifications);
         self.it_next.set(false);
         let lasts = duration_suffix(duration, &self.this);
-        format!("If that mana is spent on {spell}, {change}{lasts}.")
+        // One of several mana made together is enough: "If any of that mana is spent on".
+        let mana = if adds_several(made) {
+            "any of that mana"
+        } else {
+            "that mana"
+        };
+        format!("If {mana} is spent on {spell}, {change}{lasts}.")
     }
 
     /// "When that mana is spent to cast a red instant or sorcery spell, copy that spell and you
@@ -129,6 +136,10 @@ impl Ctx {
                 .noun(Filter::Not(&restriction.cast), Kind::Spell)
                 .indefinite(Kind::Spell);
             return format!("This mana can't be spent to cast {spell}.");
+        }
+        // "Spend this mana only on costs that contain {X}."
+        if restriction.also == AlsoPays::CostsWithX {
+            return "Spend this mana only on costs that contain {X}.".to_string();
         }
         let spell = self
             .noun(restriction.cast, Kind::Spell)

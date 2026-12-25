@@ -17,7 +17,8 @@ use super::super::limits::ExhaustUse;
 use super::super::units::symbol_kinds;
 use super::extra::Priced;
 use super::prune::{
-    Spare, generic_only, is_wasteful, offers_nothing, only_wasteful, recolored_kinds,
+    Exerted, Spare, generic_only, is_wasteful_beside, offers_nothing, only_wasteful,
+    recolored_kinds,
 };
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -85,9 +86,16 @@ pub(in crate::mana) fn plans<L: Layout>(
     // only where that finds no plan and the plain path found none, so that every payable cost
     // has a plan.
     let alternatives = sources.has_alternatives();
-    // More of the mana that the spell counts by what made it, then fewer taps.
+    // More of the mana that the spell counts by what made it, then fewer permanents exerted, then
+    // fewer taps.
     let total = cost.total(0);
-    let weight = |p: PlanRef<'_, L>| (std::cmp::Reverse(sources.counted(p, total)), plan_taps(p));
+    let weight = |p: PlanRef<'_, L>| {
+        (
+            std::cmp::Reverse(sources.counted(p, total)),
+            super::exerts(&sources.extras, p.sequence),
+            plan_taps(p),
+        )
+    };
     let mut search = |tap_alternatives: bool, out: &mut RankedPlans<L>| {
         run_search(
             s,
@@ -116,13 +124,14 @@ pub(in crate::mana) fn plans<L: Layout>(
                 let wasteful = if recount::applies(sources) {
                     recount::wasteful(s, t, player, sources, &entry, sequence, cost)
                 } else {
-                    is_wasteful(
+                    is_wasteful_beside(
                         init_pool,
                         sources,
                         &entry.taps,
                         extra_used,
                         entry.remembered,
                         cost,
+                        Exerted::of(sources, &sequence.steps),
                     )
                 };
                 let Ok(wasteful) = wasteful else {
@@ -141,13 +150,15 @@ pub(in crate::mana) fn plans<L: Layout>(
                 {
                     return false;
                 }
+                // A plan that exerts a permanent is taken only where no other pays.
+                let exerts = super::exerts(&sources.extras, Some(sequence)) > 0;
                 let sequence = std::mem::take(sequence);
                 if let Some((pos, _)) = same {
                     out.replace_rich(pos, entry, sequence);
                 } else if out.push_rich(entry, sequence).is_err() {
                     *full = true;
                     return false;
-                } else if greedy {
+                } else if greedy && !exerts {
                     *stop = true;
                 }
                 true
@@ -186,13 +197,14 @@ pub(in crate::mana) fn each_plan<L: Layout>(
         sources,
         (by_outcome, true, has_plan),
         &mut |entry, sequence, extra_used, full, stop| {
-            let Ok(wasteful) = is_wasteful(
+            let Ok(wasteful) = is_wasteful_beside(
                 init_pool,
                 sources,
                 &entry.taps,
                 extra_used,
                 entry.remembered,
                 cost,
+                Exerted::of(sources, &sequence.steps),
             ) else {
                 *full = true;
                 return false;
@@ -240,6 +252,7 @@ fn run_search<L: Layout>(
                     toll: act.toll,
                     exchanges: unlimited::exchanges(extra),
                     exhaust: act.exhaust,
+                    exerts_to_ride: act.exerts && act.rider,
                     made,
                     restricted_made,
                 });
@@ -430,7 +443,16 @@ impl<L: Layout> PlanSearch<'_, L> {
             // Activations that are already wasteful lead only to wasteful plans: more sources
             // never make one less so.
             let taps: Taps<L> = Table::filled(0);
-            let wasteful = is_wasteful(self.init_pool, self.sources, &taps, used, 0, self.cost);
+            let exerted = (chosen.iter().map(|&i| &self.options[i]))
+                .find(|o| o.exerts_to_ride)
+                .map(|o| Exerted {
+                    extra: o.extra,
+                    price: o.price,
+                    restricted_made: o.restricted_made,
+                });
+            let pool = self.init_pool;
+            let wasteful =
+                is_wasteful_beside(pool, self.sources, &taps, used, 0, self.cost, exerted);
             match wasteful {
                 Ok(wasteful) if !wasteful || self.recounts => {
                     self.search(free, i, used, budget, chosen);
@@ -506,7 +528,7 @@ impl<L: Layout> PlanSearch<'_, L> {
                     if self.done()
                         || self.enough()
                         || !unlimited::order_matters(&self.options, chosen)
-                        || !next_permutation(&mut order)
+                        || !unlimited::next_permutation(&mut order)
                     {
                         break;
                     }
@@ -732,22 +754,6 @@ pub(super) fn pays_dfs<L: Layout>(
         }
     }
     Ok(false)
-}
-
-/// Rearranges `order` into the next greater permutation, as C++'s `next_permutation`: false,
-/// leaving it sorted, after the greatest.
-fn next_permutation(order: &mut [usize]) -> bool {
-    let Some(i) = order.windows(2).rposition(|w| w[0] < w[1]) else {
-        order.reverse();
-        return false;
-    };
-    let j = order
-        .iter()
-        .rposition(|&x| x > order[i])
-        .expect("a greater element");
-    order.swap(i, j);
-    order[i + 1..].reverse();
-    true
 }
 
 /// Total number of sources a plan taps (plain sources plus rich steps).

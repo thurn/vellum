@@ -9,7 +9,7 @@ use vellum_card::{Amount, Cost, CostPart};
 use vellum_kernel::Number as _;
 
 use super::optional::{may_pay_counters, may_pay_counters_for};
-use super::{UNLESS, may_pay, may_pay_life, unless_about, unless_life_about};
+use super::{UNLESS, may_pay_for, may_pay_life, unless_about, unless_life_about};
 use crate::card::{ManaCost, Stop};
 use crate::ids::Seat;
 use crate::interpret::Run;
@@ -17,6 +17,16 @@ use crate::layout::Layout;
 use vellum_card::Effect;
 
 /// The mana of an [`Effect::Unless`] whose amount is known only as the instruction is reached:
+/// Whether the words of `cost` have {X} in them: "{X}", or "{X}, where X is this creature's power" for
+/// an amount, but not "{1} for each card in your graveyard".
+fn asks_for_x(cost: &Cost) -> bool {
+    cost.mana.x > 0
+        || (cost.parts().iter()).any(|part| {
+            matches!(part, CostPart::GenericFor(amount)
+                if !matches!(amount, Amount::Count(_) | Amount::Times(_, Amount::Count(_))))
+        })
+}
+
 /// `more` generic mana beside the mana of `cost`, for "unless its controller pays {X}" and "{1}
 /// for each card in your graveyard" (see [CR 107.3a]): "While a spell is on the stack, any X in its
 /// mana cost ... equals the announced value." The question names the amount, and {0} is asked for
@@ -45,7 +55,8 @@ pub(super) fn unless_generic<L: Layout>(
     };
     let about = unless_about(run, effect);
     let (game, resolution) = run.resolving();
-    may_pay(game, resolution, player, mana, UNLESS, about)
+    let paying = crate::mana::Paying::NOTHING.with_x(asks_for_x(&cost));
+    may_pay_for(game, resolution, player, mana, UNLESS, about, paying)
 }
 
 /// The life of an [`Effect::Unless`] that is an amount, read as the ability resolves: "Ward—Pay

@@ -107,13 +107,13 @@ pub(super) fn substitute_options<L: Layout>(
         return Ok(out);
     }
     let can_end = if delving {
-        delve::after_delve_pays(s, t, entry, funds.as_ref(), cost)
+        delve::after_delve_pays(s, t, entry, funds.as_ref(), cost, c.free())
     } else if paying_objects.part == waterbend::PART {
-        waterbent_rest_pays(s, t, entry, funds.as_ref(), cost, 0, Bitboard::EMPTY)
+        waterbent_rest_pays(s, t, c, entry, funds.as_ref(), (cost, 0, Bitboard::EMPTY))
     } else if no_mana {
         cost.is_zero()
     } else {
-        substitute_mana_payable(s, t, entry, cost, activation.as_ref())?
+        substitute_mana_payable(s, t, c, entry, cost, activation.as_ref())?
     };
     if can_end {
         out.push(Opt::Done)?;
@@ -185,12 +185,19 @@ fn object_options<L: Layout>(
             }
             None => able,
         };
-        let paying = mana::Paying::entry(s, t, entry);
+        let paying = mana::Paying::entry(s, t, entry, c.free());
         let keeps = if delving {
             let most = (left - 1).min(u8::try_from(later.count()).unwrap_or(u8::MAX));
-            delve::after_delve_pays(s, t, entry, funds, delve::after_delving::<L>(fewer, most))
+            delve::after_delve_pays(
+                s,
+                t,
+                entry,
+                funds,
+                delve::after_delving::<L>(fewer, most),
+                c.free(),
+            )
         } else if paying_objects.part == waterbend::PART {
-            waterbent_rest_pays(s, t, entry, funds, fewer, left - 1, rest)
+            waterbent_rest_pays(s, t, c, entry, funds, (fewer, left - 1, rest))
         } else if let Some(activation) = activation {
             let funds = funds.expect("activation costs can spend mana");
             let after =
@@ -223,6 +230,7 @@ fn object_options<L: Layout>(
 fn substitute_mana_payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    c: &Casting<L>,
     entry: &StackEntry<L>,
     cost: PaymentCost<L>,
     activation: Option<&ActivationPayment<L>>,
@@ -236,7 +244,7 @@ fn substitute_mana_payable<L: Layout>(
         entry.controller(),
         cost,
         Bitboard::EMPTY,
-        mana::Paying::entry(s, t, entry),
+        mana::Paying::entry(s, t, entry, c.free()),
     )
 }
 
@@ -246,14 +254,13 @@ fn substitute_mana_payable<L: Layout>(
 fn waterbent_rest_pays<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    c: &Casting<L>,
     entry: &StackEntry<L>,
     funds: Option<&Funds<L>>,
-    cost: PaymentCost<L>,
-    most: u8,
-    used: Bitboard<L::Slot>,
+    (cost, most, used): (PaymentCost<L>, u8, Bitboard<L::Slot>),
 ) -> bool {
     let face = t.def(entry.card()).face(entry.face());
-    let paying = mana::Paying::entry(s, t, entry);
+    let paying = mana::Paying::entry(s, t, entry, c.free());
     let player = entry.controller();
     let spell = entry.object().expect("a spell's card").slot;
     waterbend::pays(s, t, funds, player, spell, face, cost, most, used, paying)

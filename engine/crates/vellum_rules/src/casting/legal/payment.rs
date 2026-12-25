@@ -36,37 +36,37 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     face_ref: &Face,
     costs: Castings,
     increase: u8,
+    free: bool,
     x: u64,
     paid_life: u16,
 ) -> bool {
+    let contains_x = mana::contains_x(t, face_ref, costs, free);
+    let paying = mana::Paying::casting(s, t, slot, face).with_x(contains_x);
     if t.can(Capability::RemembersMana)
         && t.restrictions()
             .iter()
-            .any(|r| mana::may_pay_for(r.cast, face_ref))
+            .any(|r| mana::may_pay(r, face_ref, contains_x))
     {
         let Some(restricted) = now.restricted(s, t) else {
             return mana::assumed_payable();
         };
         let has_pool = !s.player(now.player).remembered_mana().is_empty();
-        if has_pool
+        if (has_pool
             || restricted
                 .iter()
-                .any(|r| mana::may_pay_for(t.restriction(r.restriction).cast, face_ref))
+                .any(|r| mana::may_pay(t.restriction(r.restriction), face_ref, contains_x)))
+            && paying.reads_restrictions(t)
+            && funds.pays_restricted_with(s, t, cost, Bitboard::EMPTY, paying, restricted)
         {
-            let paying = mana::Paying::casting(s, t, slot, face);
-            if paying.reads_restrictions(t)
-                && funds.pays_restricted_with(s, t, cost, Bitboard::EMPTY, paying, restricted)
-            {
-                return true;
-            }
+            return true;
         }
     }
     if t.can(Capability::PaysWithObjects) {
         let keywords = payment_keywords::of(s, t, player, slot, face_ref);
         if (keywords.contains(Keywords::DELVE)
-            && delve::delve_pays(s, t, funds, player, slot, face, costs, cost))
+            && delve::delve_pays(s, t, funds, player, slot, face, costs, cost, paying))
             || convoke::part_among(keywords).is_some_and(|index| {
-                convoke::convoke_pays(s, t, funds, player, slot, face, index, cost)
+                convoke::convoke_pays(s, t, funds, player, index, cost, paying)
             })
             || waterbend::card_pays(
                 s,
@@ -81,6 +81,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
                 cost,
                 x,
                 Bitboard::EMPTY,
+                paying,
             )
         {
             return true;
@@ -104,7 +105,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
         } else {
             mana::toll::Toll::NONE
         };
-        funds.pays_casting(s, t, cost, slot, face, owes, &now.rich_sources)
+        funds.pays_casting(s, t, cost, paying.owing_all(owes), &now.rich_sources)
     }
 }
 
@@ -137,7 +138,8 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
                     .intersects(OBJECT_PAYMENT_KEYWORDS)
                 || face.waterbends())))
         && pays_otherwise(
-            s, t, now, funds, cost, player, slot, face_index, face, costs, increase, x, paid_life,
+            s, t, now, funds, cost, player, slot, face_index, face, costs, increase, free, x,
+            paid_life,
         ))
         || (t.can(Capability::Phyrexian)
             && phyrexian_cast_symbols(
@@ -182,7 +184,19 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     cost != printed
         && (funds.pays(s, t, cost, Bitboard::EMPTY)
             || pays_otherwise(
-                s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase, x,
+                s,
+                t,
+                now,
+                funds,
+                cost,
+                now.player,
+                slot,
+                face_index,
+                face,
+                costs,
+                increase,
+                from.free(),
+                x,
                 paid_life,
             ))
 }
@@ -282,7 +296,7 @@ pub(super) fn pays_without_spending_mana<L: Layout, const TARGETS: bool>(
 }
 
 /// In a game whose cards have a mana ability that works in a hand (`mana::hand`), whether the
-/// player can pay `cost` to cast the card in `slot` as `face` without that card's own mana: the
+/// player can pay `cost` to cast the card in `slot`, the cast `paying`, without that card's own mana: the
 /// card is on the stack before its cost is paid (see [CR 601.2a]): "a player first moves that
 /// card ... from where it is to the stack." The funds found once for the decision count it, so
 /// a card among them is checked again without it.
@@ -296,16 +310,9 @@ pub(super) fn pays_without_itself<L: Layout>(
     funds: &Funds<L>,
     cost: PaymentCost<L>,
     slot: L::Slot,
-    face: FaceIx,
+    paying: mana::Paying<L>,
 ) -> bool {
-    !funds.has_source(slot)
-        || funds.pays_for(
-            s,
-            t,
-            cost,
-            Bitboard::single(slot),
-            mana::Paying::casting(s, t, slot, face),
-        )
+    !funds.has_source(slot) || funds.pays_for(s, t, cost, Bitboard::single(slot), paying)
 }
 
 /// The least number of Phyrexian symbols (at least `start`) `now.player` must pay with 2 life
@@ -375,6 +382,7 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
                         face,
                         costs,
                         increase,
+                        free,
                         x,
                         2 * u16::from(life),
                     )
@@ -481,8 +489,8 @@ pub(super) fn least_cast_symbols<L: Layout, const TARGETS: bool>(
         now.funds(s, t).is_some_and(|funds| {
             funds.pays(s, t, cost, Bitboard::EMPTY)
                 || pays_otherwise(
-                    s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase, x,
-                    life,
+                    s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase,
+                    free, x, life,
                 )
         })
     };

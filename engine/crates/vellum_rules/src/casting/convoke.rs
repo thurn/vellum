@@ -192,8 +192,8 @@ pub(super) fn creatures_pay<L: Layout>(
     funds.pays_with_objects(s, t, cost, spent, paying, able & !spent, &|_| ANY_COLOR)
 }
 
-/// Whether `player` can pay `cost` for casting the card in `slot` as its face `face`, a spell
-/// with convoke or improvise whose part is at `index`, tapping the objects that part may tap
+/// Whether `player` can pay `cost` for the cast `paying`, a spell with convoke or improvise
+/// whose part is at `index`, tapping the objects that part may tap
 /// for some of it and paying the rest with mana ([`Funds::pays_with_objects`]).
 #[allow(clippy::too_many_arguments)]
 pub(super) fn convoke_pays<L: Layout>(
@@ -201,17 +201,15 @@ pub(super) fn convoke_pays<L: Layout>(
     t: &GameTable,
     funds: &Funds<L>,
     player: Seat,
-    slot: L::Slot,
-    face: FaceIx,
     index: u8,
     cost: PaymentCost<L>,
+    paying: mana::Paying<L>,
 ) -> bool {
     let objects = objects(s, player, index);
     let kinds = |o| kinds(s, index, o);
     if let Some(supply) = funds.with_free_substitutes(t, objects, kinds) {
         return supply.pays(cost);
     }
-    let paying = mana::Paying::casting(s, t, slot, face);
     funds.pays_with_objects(s, t, cost, Bitboard::EMPTY, paying, objects, &kinds)
 }
 
@@ -256,9 +254,8 @@ pub(super) fn entry_pays<L: Layout>(
         return Ok(false);
     };
     let funds = Funds::of(s, t, c.player)?;
-    Ok(convoke_pays(
-        s, t, &funds, c.player, slot, face, index, cost,
-    ))
+    let paying = mana::Paying::entry(s, t, entry, c.free());
+    Ok(convoke_pays(s, t, &funds, c.player, index, cost, paying))
 }
 
 /// For each artifact already offered for improvise, also offer a mana ability whose
@@ -300,7 +297,7 @@ pub(super) fn improvise_mana<L: Layout>(
         // Any delving is over: the cards left in the graveyard pay for nothing more.
         let entry = super::steps::top(&after);
         let funds = Funds::of(&after, t, cast.player)?;
-        if super::delve::after_delve_pays(&after, t, entry, Some(&funds), remaining) {
+        if super::delve::after_delve_pays(&after, t, entry, Some(&funds), remaining, cast.free()) {
             out.push(option)?;
         }
     }
@@ -624,11 +621,10 @@ pub fn card_pays<L: Layout>(
         t,
         &funds,
         player,
-        slot,
-        face,
         index,
         cost.map_generic(L::Mana::from)
             .try_map_symbols()
             .expect("printed symbols fit"),
+        mana::Paying::casting(s, t, slot, face),
     )))
 }

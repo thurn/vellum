@@ -17,17 +17,18 @@ use crate::state::{Derived, State};
 use crate::table::{
     Capability, GameTable, is_bare_mana_price, is_consumed, is_consumed_with_mana_price,
     is_energy_price, is_life_price, is_tap_for_mana, is_tap_with_mana_price,
-    is_untap_with_mana_price, removed_counter,
+    is_untap_with_mana_price, removed_counter, reveal_mana,
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
 use super::super::limits::ExhaustUse;
 use super::super::remembered::{self, Paying};
+use super::super::reveal;
 use super::super::sources::{allowed, can_tap, may_sacrifice_for_mana};
 use super::super::toll::Toll;
 use super::super::{KINDS, max_extras};
 use super::additions::record_additions;
-use super::repeats::{counter_repeats, life_or_unlimited};
+use super::repeats::{counter_repeats, life_or_unlimited, push_repeated};
 use super::{Extra, RichSupply};
 
 /// One evaluated term of a mana ability's product: `amount` units of mana of `kinds`.
@@ -71,6 +72,10 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether the ability can be activated only once (exhaust), so a payment spends it only
     /// where no other plan pays ([`super::spends_limited`]).
     pub(super) limited: bool,
+    /// Whether its cost exerts its source, which then stays tapped (see CR 701.43a), so a payment
+    /// makes it only where another plan costs more or gives the spell less
+    /// ([`super::exerts`]).
+    pub(super) exerts: bool,
     /// Whether it is an exhaust ability, activated before or not: the order of those matters
     /// ([`super::unlimited::Budget::exhausting`]).
     pub(super) exhaust: ExhaustUse,
@@ -79,6 +84,8 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether an amount it makes is counted from the game, as "for each creature you control"
     /// is, so sacrificing a permanent before it can change it ([`super::recount`]).
     pub(super) counted: bool,
+    /// How many cards of its controller's hand its cost reveals ([`super::super::reveal`]).
+    pub(super) reveals: u8,
     /// The life and energy its cost takes.
     pub(in crate::mana) toll: Toll,
 }
@@ -273,9 +280,11 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             rider: false,
             conditional: false,
             limited: false,
+            exerts: false,
             exhaust: ExhaustUse::None,
             removes: None,
             counted: false,
+            reveals: 0,
             toll: Toll::NONE,
         };
         if changes.can_replace() {
@@ -372,6 +381,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                 &changes,
                 restricted,
                 rider,
+                0,
                 &mut own,
             )?;
             if !own.is_empty() {
@@ -382,17 +392,20 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             continue;
         }
         let before = activations.len();
-        eval_activation(
-            s,
-            t,
-            slot,
-            obj_ability,
-            a,
-            &changes,
-            restricted,
-            rider,
-            activations,
-        )?;
+        for reveals in reveal::numbers(s, t, player, slot, (obj_ability, a), paying) {
+            eval_activation(
+                s,
+                t,
+                slot,
+                obj_ability,
+                a,
+                &changes,
+                restricted,
+                rider,
+                reveals,
+                activations,
+            )?;
+        }
         has_restricted |= restricted && activations.len() != before;
     }
     if activations.is_empty() {
@@ -448,52 +461,18 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     Ok(has_restricted)
 }
 
-/// Adds an extra of the one permanent in `slot` whose `activations` it may make `count` times:
-/// a mana ability without {T} whose cost removes counters from the permanent
-/// ([`counter_repeats`]), or one whose whole cost is mana, life or both, as often as its limit and the life
-/// allow. `unlimited` says that it has no limit ([`is_unlimited`]). One with a limit is never merged
-/// with another permanent's, whose counters differ.
-fn push_repeated<L: Layout>(
-    s: &State<L>,
-    slot: L::Slot,
-    count: u8,
-    unlimited: bool,
-    activations: Vec<RichActivation<L::Mana>>,
-    extras: &mut Vec<Extra<L>>,
-) -> Result<(), Full> {
-    // One of an ability that works without limit is as good as many: the same ability of another
-    // permanent pays for nothing more.
-    if unlimited
-        && let Some(existing) = extras
-            .iter_mut()
-            .find(|e| e.unlimited && e.count == count && e.activations == activations)
-    {
-        existing.members.insert(slot);
-        existing.least = existing.least.min(s.definition(slot).key());
-        return Ok(());
-    }
-    if extras.len() >= max_extras::<L>() {
-        return Err(Full::here());
-    }
-    let most = activations
-        .iter()
-        .map(RichActivation::total_mana)
-        .max()
-        .unwrap_or(0);
-    extras.push(Extra {
-        members: Bitboard::single(slot),
-        count,
-        most,
-        free: std::cell::OnceCell::new(),
-        outcomes: std::cell::OnceCell::new(),
-        least: s.definition(slot).key(),
-        activations,
-        repeats: true,
-        unlimited,
-        bound: false,
-        ordered: false,
-    });
-    Ok(())
+/// Whether the cost of the mana ability `a` is one of the forms that a payment plans, but for one
+/// that reveals cards ([`reveal_mana`]).
+fn has_planned_cost(a: &Ability) -> bool {
+    is_consumed(a)
+        || is_tap_for_mana(a)
+        || is_tap_with_mana_price(a)
+        || is_untap_with_mana_price(a)
+        || is_bare_mana_price(a)
+        || is_consumed_with_mana_price(a)
+        || removed_counter(a).is_some()
+        || is_life_price(a)
+        || is_energy_price(a)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -506,18 +485,10 @@ fn eval_activation<L: Layout>(
     changes: &MatchingChanges<L::Slot>,
     restricted: bool,
     rider: bool,
+    reveals: u8,
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<(), Full> {
-    if !is_consumed(a)
-        && !is_tap_for_mana(a)
-        && !is_tap_with_mana_price(a)
-        && !is_untap_with_mana_price(a)
-        && !is_bare_mana_price(a)
-        && !is_consumed_with_mana_price(a)
-        && removed_counter(a).is_none()
-        && !is_life_price(a)
-        && !is_energy_price(a)
-    {
+    if reveals == 0 && !has_planned_cost(a) {
         return Ok(());
     }
     let mut terms = [(0, 0, false); 8];
@@ -526,6 +497,10 @@ fn eval_activation<L: Layout>(
     for term in a.product() {
         let amount = if let Amount::Fixed(n) = term.amount {
             u64::from(n)
+        } else if reveals > 0
+            && let Some(per_card) = reveal_mana(a)
+        {
+            u64::from(per_card.each) * u64::from(reveals)
         } else {
             crate::interpret::counted_amount_through(s, t, slot, term.amount, words())?.to_u64()
         };
@@ -575,9 +550,13 @@ fn eval_activation<L: Layout>(
         rider,
         conditional: a.condition().is_some(),
         limited: a.limit().is_once(),
+        exerts: a.cost().does(CostAction::Exert),
         exhaust: ExhaustUse::of(s, t, slot, obj_ability, a),
         removes: removed_counter(a),
-        counted: (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
+        reveals,
+        // The cards it reveals are found as the payment is planned.
+        counted: reveals == 0
+            && (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
         toll: Toll::of(a),
     };
     let no_changes = MatchingChanges::default();
@@ -634,6 +613,7 @@ pub(super) fn total_now<L: Layout>(
         &changes,
         act.restricted,
         act.rider,
+        act.reveals,
         &mut now,
     )?;
     Ok(now

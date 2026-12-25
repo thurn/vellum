@@ -35,7 +35,7 @@ impl<L: Layout> Payability<L> {
     ) -> Payability<L> {
         Payability {
             exclude: spent_by_entry(s, t, entry),
-            paying: mana::Paying::entry(s, t, entry),
+            paying: mana::Paying::entry(s, t, entry, false),
             other: PermanentCost::of_entry(t, entry, None),
         }
     }
@@ -73,7 +73,11 @@ impl<L: Layout> Payability<L> {
         if super::super::parts::forbids_mana(t, entry) {
             return convoke::entry_pays(s, t, c, entry, cost);
         }
-        let paying = owed::before(s, t, entry, c, self.paying);
+        let mut paying = owed::before(s, t, entry, c, self.paying);
+        // Whether the cast is free of its mana cost is known of `c` alone.
+        if t.can(Capability::RemembersMana) && c.free() {
+            paying = paying.for_entry(t, entry, true);
+        }
         // A choice of costs made for `c` is read here: `self` was found before it was.
         let chosen = c
             .cost_choice()

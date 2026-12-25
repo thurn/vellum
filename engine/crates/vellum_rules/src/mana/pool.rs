@@ -451,9 +451,7 @@ impl<L: Layout> Funds<L> {
         s: &State<L>,
         t: &GameTable,
         cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
-        slot: L::Slot,
-        face: crate::card::FaceIx,
-        owes: super::toll::Toll,
+        paying: Paying<L>,
         cached: &CastingSources<L>,
     ) -> bool {
         if !self.may_have_rich {
@@ -462,13 +460,18 @@ impl<L: Layout> Funds<L> {
         // A mana ability that exiles cards from a graveyard may not take the card being cast from
         // there, which is on the stack by the time mana is paid (see CR 601.2a).
         if t.can_either(Capability::RemembersMana, Capability::GraveyardOutlet) {
-            let paying = Paying::casting(s, t, slot, face).owing_all(owes);
             return self.pays_for(s, t, cost, Bitboard::EMPTY, paying);
         }
         let none = Bitboard::EMPTY;
         // The sources every spell shares may take life or energy that this one still costs.
-        if !owes.is_none() {
-            return self.pays_for(s, t, cost, none, Paying::NOTHING.owing_all(owes));
+        if !paying.owes_all().is_none() {
+            return self.pays_for(
+                s,
+                t,
+                cost,
+                none,
+                Paying::NOTHING.owing_all(paying.owes_all()),
+            );
         }
         if !super::rich::out_of_reach(self, s, t, cost, none, Paying::NOTHING) {
             let sources = cached.get_or_init(|| {

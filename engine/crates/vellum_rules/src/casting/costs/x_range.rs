@@ -15,7 +15,7 @@ use crate::card::{CastingOption, Castings, Face, KeyedGrants};
 /// cost that will be paid as it's being cast (such as an {X} in its mana cost; see rule 107.3),
 /// the player announces the value of that variable."
 #[inline]
-pub(in crate::casting) fn x_range_start(
+pub(crate) fn x_range_start(
     face: &Face,
     costs: Castings,
     grants: &KeyedGrants,

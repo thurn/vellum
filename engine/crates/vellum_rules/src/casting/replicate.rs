@@ -142,7 +142,7 @@ pub(super) fn record_paid<L: Layout>(
         let count = (times.to_u64().checked_mul(u64::from(each)))
             .and_then(L::Count::try_from_u64)
             .ok_or_else(Full::here)?;
-        super::parts::pay_player_counter_count(s, sink, player, kind, count);
+        super::parts::pay_player_counter_count(s, t, sink, player, kind, count)?;
     }
     Ok(())
 }

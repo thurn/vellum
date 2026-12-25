@@ -519,6 +519,13 @@ impl Holes<'_> {
                 decline: Msg::prompt_done(),
                 ..Said::arranges(Msg::prompt_amplify_title(i64::from(count)))
             },
+            // Composed: a mana ability's pick of hand cards to reveal ends with Done, as amplify's
+            // does.
+            Purpose::RevealForMana => Said {
+                counted: Msg::prompt_done(),
+                decline: Msg::prompt_done(),
+                ..Said::arranges(Msg::prompt_reveal_for_mana_title())
+            },
             // Soulbond's pick of up to one creature, which a decline ends unpaired.
             Purpose::Pair => Said::picks(Msg::prompt_pair_title()).declining(),
             // "Tap three untapped artifacts you control.", a cost that can't be declined.

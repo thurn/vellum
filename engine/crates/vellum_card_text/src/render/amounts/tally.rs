@@ -63,6 +63,10 @@ impl Ctx {
 
     /// "The number of [tally] [players] [span]", the sum over the players: the life they
     /// gained or lost, the spells they cast, the cards they drew, the creatures that died.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, an arm per tally"
+    )]
     pub(in crate::render) fn tally_amount(
         &mut self,
         players: Players,
@@ -127,6 +131,10 @@ impl Ctx {
             Tally::PermanentsLeft => self.left_amount("permanents", players, when),
             Tally::NonlandsLeft => self.left_amount("nonland permanents", players, when),
             Tally::SpellsWarped => format!("the number of spells {who} warped {when}"),
+            Tally::EnergyPaidOrLost => {
+                let paid = has_done(you, span, "paid or lost", "paid or lost");
+                format!("the amount of {{E}} {who}{paid} {when}")
+            }
             Tally::DealtDamage => format!("the number of times {who} was dealt damage {when}"),
             Tally::PlayedFromElsewhere => format!(
                 "the number of cards {who} played {when} from anywhere other than {} hand",

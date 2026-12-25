@@ -11,16 +11,17 @@ use crate::layout::Layout;
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
 
-/// The cards of the payer's graveyard that no mana ability may exile for a payment, in a game
-/// with one that could ([`crate::table::Capability::GraveyardOutlet`]).
+/// The cards that no mana ability activated for a payment may exile or reveal, in a game with one
+/// that could: from the payer's graveyard ([`crate::table::Capability::GraveyardOutlet`]) or
+/// their hand ([`crate::table::reveal_mana`]).
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Spared<L: Layout> {
     None,
-    /// The card being cast from there, which is on the stack by the time its mana is paid.
+    /// The card being cast, which is on the stack by the time its mana is paid.
     Card(L::Slot),
-    /// Every card, for a spell with delve. Its caster exiles cards for its generic mana before
+    /// Every card of the graveyard and the card being cast, for a spell with delve. Its caster exiles cards for its generic mana before
     /// they activate mana abilities, and how many was settled without counting such an ability.
-    All,
+    All(L::Slot),
 }
 
 impl<L: Layout> Spared<L> {
@@ -30,23 +31,23 @@ impl<L: Layout> Spared<L> {
     pub(super) fn casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Self {
         let face = s.copiable(slot).turned(t, face).face(t);
         if face.keywords.contains(Keywords::DELVE) {
-            Self::All
-        } else if s.object(slot).zone() == Zone::Graveyard {
-            Self::Card(slot)
+            Self::All(slot)
         } else {
-            Self::None
+            Self::Card(slot)
         }
     }
 }
 
 impl<L: Layout> Paying<L> {
-    /// The cards of `player`'s graveyard that no mana ability may exile for this payment.
+    /// The cards that no mana ability `player` activates for this payment may exile or reveal.
     #[inline]
     pub(crate) fn spared(self, s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
         match self.spared {
             Spared::None => Bitboard::EMPTY,
             Spared::Card(slot) => Bitboard::single(slot),
-            Spared::All => s.zone(ZoneKey::Of(player, Zone::Graveyard)),
+            Spared::All(slot) => {
+                s.zone(ZoneKey::Of(player, Zone::Graveyard)) | Bitboard::single(slot)
+            }
         }
     }
 

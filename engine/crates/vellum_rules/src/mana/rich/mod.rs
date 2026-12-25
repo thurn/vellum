@@ -47,6 +47,7 @@ use crate::table::{Capability, GameTable};
 
 use super::pool::{Funds, Outlets};
 use super::remembered::Paying;
+use super::solver::RememberedSet;
 use super::sources::Sources;
 use super::units::Units;
 use super::{KINDS, Taps};
@@ -143,6 +144,24 @@ pub(super) fn spends_limited<L: Layout>(
     })
 }
 
+/// Whether any extra source has a mana ability that exerts it.
+pub(super) fn may_exert<L: Layout>(extras: &[Extra<L>]) -> bool {
+    (extras.iter()).any(|e| e.activations.iter().any(|a| a.exerts))
+}
+
+/// How many permanents a plan's rich sequence exerts for mana, as "{R}, {T}, Exert this land: Add
+/// {R}{R}." does.
+pub(super) fn exerts<L: Layout>(
+    extras: &[Extra<L>],
+    sequence: Option<&Sequence<L::Mana>>,
+) -> usize {
+    sequence.map_or(0, |seq| {
+        (seq.steps.iter())
+            .filter(|st| extras[usize::from(st.extra)].activations[st.activation].exerts)
+            .count()
+    })
+}
+
 /// How much restricted mana from activations with a rider `plan`'s rich sequence spends.
 pub(super) fn rides<L: Layout>(extras: &[Extra<L>], sequence: Option<&Sequence<L::Mana>>) -> u64 {
     let Some(seq) = sequence else {
@@ -214,7 +233,7 @@ pub(super) fn pays_from_state<L: Layout>(
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     taps: &Taps<L>,
-    rem_used: u8,
+    rem_used: RememberedSet,
     extra_used: &Taps<L>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
@@ -238,7 +257,7 @@ pub(super) fn pays_from_state_with<L: Layout>(
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     taps: &Taps<L>,
-    rem_used: u8,
+    rem_used: RememberedSet,
     extra_used: &Taps<L>,
     bonus_land: Option<(u8, u8)>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
@@ -294,7 +313,7 @@ pub(super) fn pays_from_state_memo<L: Layout>(
     pool: [L::Mana; KINDS],
     sources: &Sources<L>,
     taps: &Taps<L>,
-    rem_used: u8,
+    rem_used: RememberedSet,
     extra_used: &Taps<L>,
     bonus_land: Option<(u8, u8)>,
     cost: ManaCost,
@@ -325,7 +344,7 @@ fn pays_from_units_with<L: Layout>(
     mut base: RichSupply,
     sources: &Sources<L>,
     taps: &Taps<L>,
-    rem_used: u8,
+    rem_used: RememberedSet,
     extra_used: &Taps<L>,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     spare: &RichSupply,

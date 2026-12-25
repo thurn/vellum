@@ -112,12 +112,17 @@ pub(super) fn affordable<L: Layout>(
 /// Pays the counters of the spell being cast, if it is cast for some.
 #[cold]
 #[inline(never)]
-pub(super) fn pay<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) {
+pub(super) fn pay<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
     let entry = top(s);
     let player = entry.controller();
     if let Some(spell) = entry.spell()
         && let Some((kind, count)) = s.counters_for_cost(spell)
     {
-        pay_player_counters(s, sink, player, kind, count);
+        pay_player_counters(s, t, sink, player, kind, count)?;
     }
+    Ok(())
 }

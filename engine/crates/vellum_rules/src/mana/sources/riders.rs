@@ -3,8 +3,29 @@
 //! Implements: none. Counts the mana with riders that a plan spends (see CR 106.6a).
 
 use super::super::rich;
+use super::super::solver::RememberedSet;
 use super::{Class, PlanRef, Sources};
-use crate::layout::{Layout, Table as _};
+use crate::ids::Seat;
+use crate::layout::{Layout, Queue as _, Table as _};
+use crate::state::State;
+
+/// For each of `remembered`, the entries of `player`'s pool a payment accepts, those before it
+/// that are the same mana, a bit each.
+pub(super) fn same_before<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    remembered: &[(u8, u8, bool)],
+) -> L::Queue<RememberedSet, 4> {
+    let mut same: L::Queue<RememberedSet, 4> = Default::default();
+    let held = s.player(player).remembered_mana();
+    for (i, &(place, ..)) in remembered.iter().enumerate() {
+        let before = (remembered[..i].iter().enumerate())
+            .filter(|&(_, &(earlier, ..))| held[usize::from(earlier)] == held[usize::from(place)])
+            .fold(0, |bits, (j, _)| bits | 1 << j);
+        same.push_bounded(before);
+    }
+    same
+}
 
 impl<L: Layout> Sources<L> {
     #[inline]
@@ -19,6 +40,20 @@ impl<L: Layout> Sources<L> {
     #[inline]
     pub(in crate::mana) fn counts_riders(&self) -> bool {
         self.counts_riders
+    }
+
+    /// Whether a plan that spends the remembered mana in `spent` may spend entry `i` too: only
+    /// after every entry before it that is the same mana. Which of two {R} from one ability a
+    /// payment spends is no choice, so only one of the plans that differ in that is a plan.
+    #[inline]
+    pub(in crate::mana) fn spends_in_order(&self, spent: RememberedSet, i: usize) -> bool {
+        let same = self.same_before.as_slice()[i];
+        spent & same == same
+    }
+
+    /// Every entry of the remembered mana.
+    pub(in crate::mana) fn all_remembered(&self) -> RememberedSet {
+        (0..self.remembered().len()).fold(0, |bits, i| bits | 1 << i)
     }
 
     /// How often a plan gives the spell a rider: a plan that does has a different outcome from one

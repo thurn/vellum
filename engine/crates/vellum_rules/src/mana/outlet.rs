@@ -573,11 +573,10 @@ fn activate_outlet_whole<L: Layout>(
             .is_none_or(|(_, product)| !product.replaces())
     {
         crate::coverage::hit(printed);
-        let colors = [color, second];
+        let made = [(color, 1), (second, 1)];
         let altered = changed.unwrap_or_default();
-        return production::add_two(
-            s, t, sink, source, controller, colors, words, tapped, altered,
-        );
+        let to = (source, controller);
+        return production::add_fixed(s, t, sink, to, &made, None, words, tapped, altered);
     }
     if let Some((changes, product)) = changed {
         resolve_changed(

@@ -5,6 +5,7 @@
 
 use crate::layout::{Layout, Queue};
 
+use super::super::rich;
 use super::super::sources::Sources;
 use super::{Plan, PlanRef, Plans};
 
@@ -35,6 +36,35 @@ pub(super) fn drop_costlier<L: Layout>(sources: &Sources<L>, kept: &mut Plans<L>
             .iter()
             .any(|&(other_lethal, fewer)| fewer < taps && other_lethal <= lethal)
     });
+}
+
+/// Drops each of `kept` that exerts more permanents for mana than another plan that costs its payer
+/// no more and gives the spell no less, and puts the others last, by how many they exert: an
+/// exerted permanent "won't untap during your next untap step" (see CR 701.43a), so a payment
+/// exerts one only where the other sources cannot pay, or for what its mana does to the spell,
+/// which its payer chooses.
+#[cold]
+#[inline(never)]
+pub(super) fn exerted_last<L: Layout>(sources: &Sources<L>, kept: &mut Plans<L>) {
+    let sequences = &kept.sequences;
+    let costs: Vec<_> = (kept.entries.iter())
+        .map(|p| {
+            let p = PlanRef::resolve(p, sequences);
+            let exerts = rich::exerts(&sources.extras, p.sequence);
+            let costs = (sources.sacrificed(p), sources.price(p));
+            (exerts, costs, sources.rides(p) > 0)
+        })
+        .collect();
+    let mut each = costs.iter();
+    kept.entries.retain(|_| {
+        let &(exerts, cost, rides) = each.next().expect("the costs of each plan");
+        !costs.iter().any(|&(fewer, other_cost, other_rides)| {
+            fewer < exerts && other_cost <= cost && other_rides >= rides
+        })
+    });
+    let sequences = &kept.sequences;
+    (kept.entries.as_mut_slice())
+        .sort_by_key(|p| rich::exerts(&sources.extras, PlanRef::resolve(p, sequences).sequence));
 }
 
 /// Orders `kept` so that a plan that would bring its payer to 0 life comes last, after the

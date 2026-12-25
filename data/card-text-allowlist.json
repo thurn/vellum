@@ -2040,5 +2040,16 @@
       "least",
       "was"
     ]
+  },
+  "Rosheen, Roaring Prophet": {
+    "reason": "wording",
+    "note": "\"Add {C}{C} for each card revealed this way\" and an amount of {C} equal to twice the number of the revealed cards are the same mana.",
+    "missing": [
+      "{c}"
+    ],
+    "extra": [
+      "amount",
+      "twice"
+    ]
   }
 }

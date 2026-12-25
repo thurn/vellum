@@ -5395,6 +5395,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Mana ability that reveals cards from the hand",
+      "rule": "A mana ability that reveals any number of cards, activated by hand, asks for the cards with the card chooser amplify uses, titled \"Choose cards to reveal\", and shows them with the existing reveal motion. Auto Pay reveals only as many cards as the payment needs and does not ask."
+    },
+    {
+      "kind": "not-seen",
       "name": "Mana from a card in hand",
       "rule": "A card in hand that can be exiled for mana, such as Simian Spirit Guide, is a payment source marked as Auto Pay marks any source. As its mana pays, the card flies to exile as a card exiled from hand as a cost does, and the mana streaks to the spell as a land's does. No recording shows a card paying mana from hand."
     },

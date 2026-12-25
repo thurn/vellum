@@ -303,3 +303,19 @@ pub(super) fn fewest_exchanges<L: Layout>(
     }
     Ok(budget)
 }
+
+/// Rearranges `order` into the next greater permutation, as C++'s `next_permutation`: false,
+/// leaving it sorted, after the greatest.
+pub(super) fn next_permutation(order: &mut [usize]) -> bool {
+    let Some(i) = order.windows(2).rposition(|w| w[0] < w[1]) else {
+        order.reverse();
+        return false;
+    };
+    let j = order
+        .iter()
+        .rposition(|&x| x > order[i])
+        .expect("a greater element");
+    order.swap(i, j);
+    order[i + 1..].reverse();
+    true
+}

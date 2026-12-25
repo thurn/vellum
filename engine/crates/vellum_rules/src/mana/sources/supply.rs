@@ -14,6 +14,7 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use super::super::remembered::Paying;
+use super::super::solver::RememberedSet;
 use super::super::units::{Either, Supply};
 use super::super::{KINDS, Taps};
 use super::{Sources, capacity};
@@ -43,7 +44,7 @@ impl<L: Layout> Sources<L> {
         &self,
         pool: [L::Mana; KINDS],
         tapped: &Taps<L>,
-        spent: u8,
+        spent: RememberedSet,
     ) -> Supply<L> {
         let mut u = Supply::<L>::NONE;
         for (k, &n) in pool.iter().enumerate() {
@@ -92,7 +93,7 @@ impl<L: Layout> Sources<L> {
         &self,
         u: &mut Supply<L>,
         tapped: &Taps<L>,
-        spent: u8,
+        spent: RememberedSet,
         mut either: Option<&mut Vec<Either>>,
     ) {
         if !self.remembered.is_empty() {

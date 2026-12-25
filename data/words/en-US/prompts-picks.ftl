@@ -776,6 +776,11 @@ prompt-amplify =
     .title = Amplify { $count }
     .subtitle = Choose cards to reveal
 
+# Composed: no recording shows a mana ability that reveals cards. Built as amplify's pick of hand
+# cards is, titled with what to do.
+prompt-reveal-for-mana =
+    .title = Choose cards to reveal
+
 # Composed: no recording shows soulbond. Modelled on exploit's "Sacrifice a creature?" over the
 # creatures the soulbond creature may pair with, answered by one of them or by Decline.
 prompt-pair =

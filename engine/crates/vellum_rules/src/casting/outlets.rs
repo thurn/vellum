@@ -119,7 +119,8 @@ fn paid_with_itself<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot>
     let entry = top(s);
     let spent = spent_by_entry(s, t, entry);
     if t.can(Capability::GraveyardOutlet) {
-        spent | Paying::entry(s, t, entry).spared(s, entry.controller())
+        // Which cards are spared does not depend on what the spell costs.
+        spent | Paying::entry(s, t, entry, false).spared(s, entry.controller())
     } else {
         spent
     }
@@ -705,12 +706,12 @@ pub(super) fn pay_resolving<L: Layout>(
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     cost: PaymentCost<L>,
+    paying: Paying<L>,
 ) -> crate::card::Flow {
     let t = game.table;
     let keeps = move |after: &State<L>, cost: PaymentCost<L>| {
-        mana::payable(after, t, player, cost, Bitboard::EMPTY, Paying::NOTHING)
+        mana::payable(after, t, player, cost, Bitboard::EMPTY, paying)
     };
-    let paying = Paying::NOTHING;
     let payment = game.state.profile().payment;
     let greedy = payment == Payment::Greedy;
     let mut remaining = cost;

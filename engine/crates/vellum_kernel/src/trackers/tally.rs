@@ -45,6 +45,7 @@ impl Count {
             Tally::NoncombatDamage(color) => Count::noncombat_damage(color),
             Tally::DamageSources => Some(Count::DamageSources),
             Tally::CreaturesAttacked => Some(Count::CreaturesAttacked),
+            Tally::EnergyPaidOrLost => Some(Count::EnergyPaidOrLost),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -113,6 +114,7 @@ impl TurnFlag {
             | Tally::EnteredMatching(_)
             | Tally::DamageSources
             | Tally::CreaturesAttacked
+            | Tally::EnergyPaidOrLost
             | Tally::PutIntoGraveyard { .. }
             | Tally::SpellsCastMatching(_) => None,
         }

@@ -37,6 +37,7 @@ mod mana_abilities;
 mod mana_face;
 mod names;
 mod resolved_names;
+mod reveal_mana;
 mod ring;
 mod rules;
 
@@ -53,6 +54,7 @@ pub use mana_abilities::{
     is_unlimited, is_untap_with_mana_price, mana_energy, mana_life, removed_counter,
 };
 pub use mana_face::{ManaFace, land_mana};
+pub use reveal_mana::{RevealMana, reveal_mana};
 
 /// A decklist: how many of each card, by name.
 pub type Decklist = [(u8, &'static str)];

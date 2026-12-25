@@ -111,7 +111,9 @@ fn choices<L: Layout>(
                 (color, mana),
                 beside.into(),
                 &mut |_, left, life| {
-                    let paying = Paying::NOTHING.owing(beside.saturating_add(life));
+                    let paying = Paying::NOTHING
+                        .owing(beside.saturating_add(life))
+                        .with_x(cost.mana.x > 0);
                     mana::payable_without_outlets(s, t, player, left, none, paying)
                 },
             )?;

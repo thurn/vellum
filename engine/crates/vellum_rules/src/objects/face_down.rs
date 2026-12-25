@@ -92,7 +92,8 @@ fn face_up_costs<L: Layout>(
     let manifest = (s.manifested(permanent.slot())
         && front.types.contains(Types::CREATURE)
         && !front.cost.is_zero())
-    .then(|| Cost::mana(front.cost.with_x(0)));
+    // Its {X} stays in it, for mana spent only on costs that have one. X is 0 as it is paid.
+    .then(|| Cost::mana(front.cost));
     // Paying the face-down cast's cost does all that paying the same mana cost would, and
     // more for megamorph, so a second way to pay the same is not offered.
     if manifest.is_some() && manifest == morph {
@@ -238,7 +239,9 @@ fn mana_payable<L: Layout>(
         cost.mana.with_x(0),
         beside.into(),
         |mana, life| {
-            let paying = mana::Paying::NOTHING.owing(beside.saturating_add(life));
+            let paying = mana::Paying::NOTHING
+                .owing(beside.saturating_add(life))
+                .with_x(cost.mana.x > 0);
             mana::payable_without_outlets(s, t, player, mana, Bitboard::EMPTY, paying)
         },
     )
@@ -389,23 +392,16 @@ pub(crate) fn pay_rest<L: Layout>(
     if remaining.is_zero() {
         return pay_other_parts(s, t, sink, permanent, cost, 0);
     }
+    let paying = mana::Paying::NOTHING.with_x(cost.mana.x > 0);
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let mut as_paid = remaining;
-        let plans = plans(
-            s,
-            t,
-            sink,
-            player,
-            &mut as_paid,
-            greedy,
-            mana::Paying::NOTHING,
-        )?;
+        let plans = plans(s, t, sink, player, &mut as_paid, greedy, paying)?;
         debug_assert!(!plans.is_empty(), "a cost offered is payable");
         if let Some(plan) = plans.only()
             && !crate::turn::stops::asks_payment(s, player)
         {
-            pay_plan(s, t, sink, player, as_paid, plan, mana::Paying::NOTHING)?;
+            pay_plan(s, t, sink, player, as_paid, plan, paying)?;
             return pay_other_parts(s, t, sink, permanent, cost, 0);
         }
     }
@@ -469,7 +465,7 @@ pub(crate) fn decision<L: Layout>(
             });
         }
     };
-    let paying = mana::Paying::NOTHING;
+    let paying = mana::Paying::NOTHING.with_x(cost.mana.x > 0);
     special_action_payment(s, t, sink, player, remaining, paying)
 }
 
@@ -578,7 +574,8 @@ pub(crate) fn perform<L: Layout>(
             return pay_other_parts(s, t, sink, permanent, cost, paying.part + 1);
         }
     };
-    let remaining = pay_mana(s, t, sink, player, remaining, option, mana::Paying::NOTHING)?;
+    let paying = mana::Paying::NOTHING.with_x(cost.mana.x > 0);
+    let remaining = pay_mana(s, t, sink, player, remaining, option, paying)?;
     if remaining.is_zero() {
         pay_other_parts(s, t, sink, permanent, cost, 0)
     } else {
@@ -713,7 +710,7 @@ fn pay_other_parts<L: Layout>(
     for (part, &part_cost) in (from..).zip(cost.parts().iter().skip(usize::from(from))) {
         match part_cost {
             CostPart::PayCounters(kind, amount) => {
-                parts::pay_player_counters(s, sink, player, kind, amount);
+                parts::pay_player_counters(s, t, sink, player, kind, amount)?;
             }
             CostPart::Life(amount) => {
                 life::pay(&mut Game::new(s, t, sink), player, L::Life::from(amount))?;

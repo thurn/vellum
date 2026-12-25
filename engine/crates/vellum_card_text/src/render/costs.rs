@@ -667,6 +667,7 @@ impl Ctx {
                     noun.plural(kind)
                 )
             }
+            Measure::AtLeast(0) => format!("any number of {}", noun.plural(kind)),
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
             Measure::TotalManaValueX => format!(
                 "one or more {}{}",

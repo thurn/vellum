@@ -84,6 +84,7 @@ pub(super) fn delve_pays<L: Layout>(
     face: FaceIx,
     costs: Castings,
     cost: PaymentCost<L>,
+    paying: mana::Paying<L>,
 ) -> bool {
     let cards = delve_candidates(s, t, player, slot);
     let face_ref = s.copiable(slot).turned(t, face).face(t);
@@ -94,13 +95,11 @@ pub(super) fn delve_pays<L: Layout>(
             t,
             funds,
             player,
-            slot,
-            face,
             part,
             after_delving::<L>(cost, most),
+            paying,
         );
     }
-    let paying = mana::Paying::casting(s, t, slot, face);
     payable_with_substitutes(s, t, funds, cost, most, cards, Bitboard::EMPTY, paying)
 }
 
@@ -178,6 +177,7 @@ pub(super) fn entry_pays<L: Layout>(
         face,
         costs,
         cost,
+        mana::Paying::entry(s, t, entry, c.free()),
     ))
 }
 
@@ -191,6 +191,7 @@ pub(super) fn after_delve_pays<L: Layout>(
     entry: &StackEntry<L>,
     funds: Option<&Funds<L>>,
     cost: PaymentCost<L>,
+    free: bool,
 ) -> bool {
     if cost.is_zero() {
         return true;
@@ -202,9 +203,9 @@ pub(super) fn after_delve_pays<L: Layout>(
         unreachable!("delve is a spell ability");
     };
     let player = entry.controller();
+    let paying = mana::Paying::entry(s, t, entry, free);
     let bends = waterbend::most(s, t, entry);
     if bends > 0 {
-        let paying = mana::Paying::entry(s, t, entry);
         let (face, used) = (t.def(card).face(face), Bitboard::EMPTY);
         return waterbend::pays(
             s,
@@ -221,21 +222,11 @@ pub(super) fn after_delve_pays<L: Layout>(
     }
     if let Some(part) = convoke::part_of(s, t, player, object.slot, t.def(card).face(face)) {
         return match funds {
-            Some(funds) => {
-                convoke::convoke_pays(s, t, funds, player, object.slot, face, part, cost)
-            }
+            Some(funds) => convoke::convoke_pays(s, t, funds, player, part, cost, paying),
             None => convoke::objects_pay(s, player, part, cost),
         };
     }
-    funds.is_some_and(|funds| {
-        funds.pays_for(
-            s,
-            t,
-            cost,
-            Bitboard::EMPTY,
-            mana::Paying::entry(s, t, entry),
-        )
-    })
+    funds.is_some_and(|funds| funds.pays_for(s, t, cost, Bitboard::EMPTY, paying))
 }
 
 /// The cards in `player`'s graveyard that delve could exile for the spell whose card is in

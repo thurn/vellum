@@ -220,6 +220,26 @@ was not found and fixed in the same session. Newest first.
   `a_cost_and_each_digger_take_cards_of_their_own_on_150_seeded_boards` in
   `engine/crates/vellum_rules_tests/tests/all/outlet_payment/foragers.rs`.
 
+- **Two identical restricted mana made a pointless question.** With two {R} from
+  one Arena of Glory floating, a spell for {R} asked its player which of the two
+  to spend. The mana solver kept plans apart by which units they spent, though
+  the units were the same mana. A plan now spends such a unit only after every
+  one before it that is the same. Guard: the scenario "The Arena's two mana give
+  haste to two creature spells" in
+  `engine/crates/vellum_cards/src/library/mana_priced_riders.rs`.
+
+- **More than eight restricted mana in a pool overflowed a payment plan.** A
+  plan marked the units it spends in the bits of a byte, which a wide game's
+  pool can exceed. It now has 32 bits, and a payment considers at most 32 such
+  units. Guard: `ten_floating_mana_pay_one_cost_in_a_wide_game` in
+  `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+
+- **Decree of Justice never triggered when it was cycled.** Its "When you cycle
+  this card" ability worked only on the battlefield, as an ability does by
+  default, but the cycled card is in the graveyard. Guard: the definition check
+  `Malformed::CycledThis` refuses such a trigger that does not work in the
+  graveyard and in exile.
+
 - **A second reflexive ability did not see the coin flip the first one saw.** In
   "flip a coin. When you win the flip, ... When you lose the flip, ...", a won
   flip triggered both abilities, because the first reflexive instruction cleared

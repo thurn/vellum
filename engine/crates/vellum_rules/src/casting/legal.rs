@@ -291,7 +291,15 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     ))));
             if !pays
                 || (t.can(Capability::HandMana)
-                    && !pays_without_itself(s, t, funds, cost, slot, face_index))
+                    && !pays_without_itself(
+                        s,
+                        t,
+                        funds,
+                        cost,
+                        slot,
+                        mana::Paying::casting(s, t, slot, face_index)
+                            .for_costs(t, face, costs, free),
+                    ))
             {
                 return Some(Refusal::Mana);
             }
@@ -378,7 +386,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     {
         let x = u64::from(least.unwrap_or(0));
         let at = (slot, face_index, face, costs);
-        return reduced_cost::refused(s, t, now, at, base(x), increase, x, reduces);
+        return reduced_cost::refused(s, t, now, at, base(x), increase, free, x, reduces);
     }
     if t.can(Capability::CostedModes)
         && let Some(modal) = face

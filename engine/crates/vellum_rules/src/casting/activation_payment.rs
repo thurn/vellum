@@ -68,6 +68,10 @@ impl ChosenRemoval {
 }
 
 /// The ability's source and the permanent reserved for an ordinary part of its cost.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each says one thing about the cost that has no other form"
+)]
 pub(super) struct ActivationPayment<L: Layout> {
     pub source: ObjectRef<L>,
     pub player: Seat,
@@ -84,6 +88,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     owes: Toll,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
     exhausts: bool,
+    /// Whether the ability's cost has {X} in it ([`Paying::with_x`]).
+    contains_x: bool,
     equip: bool,
     /// The X announced for the ability, or the one asked about, which a part paid with objects
     /// of total mana value X ([`Measure::TotalManaValueX`]) must come to.
@@ -196,6 +202,7 @@ impl<L: Layout> ActivationPayment<L> {
             }),
             owes: Toll::NONE,
             exhausts: false,
+            contains_x: cost.mana.x > 0,
             equip: ability.is_equip(),
             x: 0,
         }
@@ -221,7 +228,9 @@ impl<L: Layout> ActivationPayment<L> {
         } else {
             Paying::NOTHING
         };
-        paying.owing_all(self.owes).exhausting(self.exhausts)
+        (paying.owing_all(self.owes))
+            .exhausting(self.exhausts)
+            .with_x(self.contains_x)
     }
 
     /// Cost matching follows [CR 609.4b]: "this affects only how the player may pay a cost. It doesn't change

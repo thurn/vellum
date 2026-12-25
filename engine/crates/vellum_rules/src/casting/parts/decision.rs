@@ -122,7 +122,7 @@ fn leaving_mana<L: Layout>(
     } = step(c);
     let mut kept = spent_by_entry(s, t, entry);
     kept |= picked;
-    let paying = mana::Paying::entry(s, t, entry);
+    let paying = mana::Paying::entry(s, t, entry, c.free());
     let full = std::cell::Cell::new(None);
     let pays = |exclude| {
         mana::payable(s, t, c.player, cost, exclude, paying).unwrap_or_else(|error| {

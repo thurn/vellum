@@ -353,10 +353,12 @@ fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
 /// ([`is_untap_with_mana_price`]), pays a mana price and sacrifices or exiles it
 /// ([`is_consumed_with_mana_price`]), pays a mana price alone, as often as its limit allows
 /// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), pays energy with {T}
-/// ([`is_energy_price`]), or exiles its card from its owner's hand ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
+/// ([`is_energy_price`]), reveals cards from its controller's hand
+/// ([`crate::table::reveal_mana`]), or exiles its card from its owner's hand
+/// ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
 pub fn ability(a: &Ability) -> Result<(), Unpayable> {
-    if is_instant_mana(a) || is_hand_mana(a) {
+    if is_instant_mana(a) || is_hand_mana(a) || crate::table::reveal_mana(a).is_some() {
         return Ok(());
     }
     if is_outlet_mana(a) {

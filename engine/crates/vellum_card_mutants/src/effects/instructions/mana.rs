@@ -300,6 +300,7 @@ fn restrictions(
     for (also, costs) in [
         (AlsoPays::EquipAbilities, "equip abilities"),
         (AlsoPays::UnlockCosts, "unlocking doors"),
+        (AlsoPays::CostsWithX, "costs with X"),
     ] {
         if restriction.also == also {
             let next = leak(ManaRestriction {

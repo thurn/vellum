@@ -342,6 +342,7 @@ fn payable_with<L: Layout>(
         return parts::spell_payable(s, t, player, slot, face, costs);
     };
     let paying = Paying::casting(s, t, slot, face_index)
+        .for_costs(t, face, costs, from.free())
         .with_tap_cost(t, slot, face_index, face, costs)
         // The least X, 0, takes no life.
         .owing_all(owed::of_face(t, face, costs, 0).and_life(life).and_life(

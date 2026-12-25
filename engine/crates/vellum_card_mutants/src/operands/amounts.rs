@@ -488,6 +488,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Tally::DamageSources => Some(Tally::CreaturesAttacked),
                 // A card that was exiled from any zone, and a creature that was.
                 Tally::CardsPutIntoExile => Some(Tally::CreaturesExiled),
+                // What a player pays beside energy.
+                Tally::EnergyPaidOrLost => Some(Tally::ManaSpentOnSpells),
                 // The damage of sources of another color.
                 Tally::NoncombatDamage(ManaColor::Red) => {
                     Some(Tally::NoncombatDamage(ManaColor::White))

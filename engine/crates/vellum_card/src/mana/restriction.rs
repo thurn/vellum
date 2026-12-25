@@ -133,6 +133,15 @@ pub enum AlsoPays {
     /// The unlock costs of the doors of Rooms (see CR 116.2m), as Smoky Lounge's "Spend this mana
     /// only to cast Room spells and unlock doors." says.
     UnlockCosts,
+    /// Any cost with an {X} symbol in it: "Spend this mana only on costs that contain {X}."
+    /// (Rosheen, Roaring Prophet). That is the cost of a spell whose mana cost, additional cost
+    /// or alternative cost being paid has {X}, of an activated ability whose cost has it, and a
+    /// cost with it that an effect asks for. The mana pays for any part of such a cost, and X
+    /// may be 0. A spell cast without paying its mana cost has none of its mana cost's {X} in
+    /// what is paid ([CR 107.3b]): "the only legal choice for X is 0".
+    ///
+    /// [CR 107.3b]: https://yawgatog.com/resources/magic-rules/#R1073b
+    CostsWithX,
 }
 
 impl AlsoPays {
@@ -144,7 +153,8 @@ impl AlsoPays {
             AlsoPays::Nothing
             | AlsoPays::Everything
             | AlsoPays::EquipAbilities
-            | AlsoPays::UnlockCosts => None,
+            | AlsoPays::UnlockCosts
+            | AlsoPays::CostsWithX => None,
         }
     }
 
@@ -156,7 +166,7 @@ impl AlsoPays {
             | AlsoPays::AbilitiesOfSources(_)
             | AlsoPays::EquipAbilities
             | AlsoPays::UnlockCosts => true,
-            AlsoPays::Nothing | AlsoPays::Everything => false,
+            AlsoPays::Nothing | AlsoPays::Everything | AlsoPays::CostsWithX => false,
         }
     }
 }

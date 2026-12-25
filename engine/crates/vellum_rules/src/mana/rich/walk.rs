@@ -10,6 +10,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 
 use super::super::pool::pay_unit;
+use super::super::solver::RememberedSet;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
 use super::{RichSupply, Step};
@@ -82,7 +83,7 @@ pub(super) fn is_free<L: Layout>(sources: &Sources<L>, ei: usize) -> bool {
 /// What a [`Walk`] has chosen: remembered mana, plain sources, and the members of [`Free`]
 /// sources, as the steps that activate them.
 pub(super) struct Chosen<L: Layout> {
-    pub(super) rem_used: u8,
+    pub(super) rem_used: RememberedSet,
     pub(super) taps: Taps<L>,
     /// `(class_index, color_index)` for each plain source this payment taps.
     pub(super) plain: Vec<(u8, u8)>,
@@ -109,22 +110,19 @@ impl WalkCost {
 
     pub(super) fn add_price(&mut self, price: ManaCost) {
         self.exact_total = self.exact_total.saturating_add(price.total(0));
-        for (symbol, more) in self.minimum_symbols.symbols.iter_mut().zip(price.symbols) {
-            *symbol = symbol.saturating_add(u64::from(more));
-        }
-        for (pair, count) in price.hybrid.pairs() {
-            let index = vellum_card::Hybrid::pair(pair).expect("a hybrid pair");
-            let sum = self
-                .minimum_symbols
-                .hybrid
-                .count(index)
-                .saturating_add(u64::from(count));
-            self.minimum_symbols.hybrid = self
-                .minimum_symbols
-                .hybrid
-                .try_with_count(index, sum)
-                .expect("wide symbols fit");
-        }
+        add_symbols(&mut self.minimum_symbols, price);
+    }
+}
+
+/// Adds the colored, colorless and hybrid symbols of `price` to those of `cost`.
+pub(super) fn add_symbols<N>(cost: &mut ManaCost<N, u64>, price: ManaCost) {
+    for (symbol, more) in cost.symbols.iter_mut().zip(price.symbols) {
+        *symbol = symbol.saturating_add(u64::from(more));
+    }
+    for (pair, count) in price.hybrid.pairs() {
+        let index = vellum_card::Hybrid::pair(pair).expect("a hybrid pair");
+        let sum = (cost.hybrid.count(index)).saturating_add(u64::from(count));
+        cost.hybrid = (cost.hybrid.try_with_count(index, sum)).expect("wide symbols fit");
     }
 }
 
@@ -243,11 +241,14 @@ impl<'a, L: Layout> Walk<'a, L> {
             return true;
         }
         if pos < rem_len {
-            let bit = 1u8 << pos;
-            ch.rem_used |= bit;
+            let bit: RememberedSet = 1 << pos;
             let remaining = remaining - 1;
-            let more = self.walk(pos + 1, must + 1, have_max + 1, remaining, true, ch, f);
-            ch.rem_used &= !bit;
+            let mut more = true;
+            if self.sources.spends_in_order(ch.rem_used, pos) {
+                ch.rem_used |= bit;
+                more = self.walk(pos + 1, must + 1, have_max + 1, remaining, true, ch, f);
+                ch.rem_used &= !bit;
+            }
             return more && self.walk(pos + 1, must, have_max, remaining, false, ch, f);
         }
         if pos < rem_len + classes.len() {

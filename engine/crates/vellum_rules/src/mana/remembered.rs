@@ -42,8 +42,9 @@ pub(super) use marked::{keep_source, spend_counted};
 pub(crate) use marked::{mark, marks_of, marks_read};
 mod pool;
 pub(super) use pool::{add_amount, add_units, made_by, spend};
+mod with_x;
+pub(crate) use with_x::{contains_x, may_pay};
 mod spells;
-pub(crate) use spells::may_pay_for;
 use spells::spell_has_chosen;
 
 /// What a payment is for, as mana whose restriction reads it sees it: the spell it casts, if
@@ -82,6 +83,8 @@ pub struct Paying<L: Layout = Small> {
     owes: Toll,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
     pub(crate) exhausts: bool,
+    /// Whether the cost paid has an {X} symbol in it ([`AlsoPays::CostsWithX`], [`with_x`]).
+    contains_x: bool,
     spared: Spared<L>,
 }
 
@@ -99,6 +102,7 @@ impl<L: Layout> Paying<L> {
         tap_cost: None,
         owes: Toll::NONE,
         exhausts: false,
+        contains_x: false,
         spared: Spared::None,
     };
 
@@ -106,16 +110,7 @@ impl<L: Layout> Paying<L> {
     pub(crate) fn card(card: L::Card, face: FaceIx) -> Paying<L> {
         Paying {
             spell: Some((card, face)),
-            object: None,
-            abilities: 0,
-            source: None,
-            colors: false,
-            marks: 0,
-            from: None,
-            tap_cost: None,
-            owes: Toll::NONE,
-            exhausts: false,
-            spared: Spared::None,
+            ..Paying::NOTHING
         }
     }
 
@@ -151,9 +146,12 @@ impl<L: Layout> Paying<L> {
     /// A payment for casting the card in `slot` as its face `face`, not yet on the stack: in a
     /// game whose cards make no restricted mana, one for nothing, which reads nothing.
     #[inline]
+    #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
     pub fn casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Paying<L> {
         let spared = if t.can(Capability::GraveyardOutlet) {
             Spared::casting(s, t, slot, face)
+        } else if t.can(Capability::RemembersMana) {
+            Spared::Card(slot)
         } else {
             Spared::None
         };
@@ -167,6 +165,7 @@ impl<L: Layout> Paying<L> {
         Paying {
             marks: marks_read(t, card, face),
             from: Some(s.object(slot).zone()),
+            contains_x: contains_x(t, t.def(card).face(face), Castings::NONE, false),
             spared,
             ..Paying::card(card, face)
         }
@@ -196,6 +195,7 @@ impl<L: Layout> Paying<L> {
     #[inline]
     pub(crate) fn activating_ability(self, ability: &vellum_card::Ability) -> Self {
         self.exhausting(ability.limit() == vellum_card::Limit::Exhaust)
+            .for_ability(ability)
     }
 
     /// The same payment, which begins to activate an exhaust ability if `exhausts`.
@@ -235,20 +235,28 @@ impl<L: Layout> Paying<L> {
         u64::try_from(life - i64::from(self.owes.life)).unwrap_or(0)
     }
 
-    /// A payment for the spell or ability on the stack.
+    /// A payment for the spell or ability on the stack, a spell cast `free` of its mana cost
+    /// ([`vellum_kernel::pending::Casting::free`]) or not.
     #[inline]
     #[allow(
         clippy::disallowed_methods,
         reason = "reads the face of the spell being paid for"
     )]
-    pub(crate) fn entry(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
-        let mut paying =
-            Self::spending(s, t, entry).owing_all(crate::casting::owed::after_mana(s, t, entry));
+    pub(crate) fn entry(
+        s: &State<L>,
+        t: &GameTable,
+        entry: &StackEntry<L>,
+        free: bool,
+    ) -> Paying<L> {
+        let mut paying = Self::spending(s, t, entry, free)
+            .owing_all(crate::casting::owed::after_mana(s, t, entry));
         if t.can(Capability::GraveyardOutlet)
-            && let StackItem::Spell { card, face, .. } = entry.item
+            && let StackItem::Spell {
+                object, card, face, ..
+            } = entry.item
             && t.def(card).face(face).keywords.contains(Keywords::DELVE)
         {
-            paying.spared = Spared::All;
+            paying.spared = Spared::All(object.slot);
         }
         if t.can(Capability::UsesPermanentToCast)
             && let StackItem::Spell {
@@ -263,7 +271,7 @@ impl<L: Layout> Paying<L> {
 
     /// Spending restrictions and colors read by the spell or ability.
     #[inline]
-    fn spending(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
+    fn spending(s: &State<L>, t: &GameTable, entry: &StackEntry<L>, free: bool) -> Paying<L> {
         if !t.can_either(Capability::RemembersMana, Capability::MarksMana) {
             return Paying::colors_of(t, entry, Paying::NOTHING);
         }
@@ -288,7 +296,7 @@ impl<L: Layout> Paying<L> {
                 }),
             StackItem::Triggered { .. } => Paying::NOTHING,
         };
-        Paying::colors_of(t, entry, paying)
+        Paying::colors_of(t, entry, paying.for_entry(t, entry, free))
     }
 
     /// `paying`, marked as a payment for a spell that reads the colors of mana spent to cast
@@ -324,7 +332,10 @@ impl<L: Layout> Paying<L> {
     #[inline]
     pub(crate) fn reads_restrictions(&self, t: &GameTable) -> bool {
         t.can(Capability::RemembersMana)
-            && (self.spell.is_some() || self.abilities != 0 || pays_everything(t))
+            && (self.spell.is_some()
+                || self.abilities != 0
+                || self.contains_x
+                || pays_everything(t))
     }
 
     /// Whether mana under the restriction the game numbered `restriction` may be spent on it,
@@ -341,6 +352,9 @@ impl<L: Layout> Paying<L> {
         restriction: RestrictionId,
         chosen_type: u8,
     ) -> bool {
+        if self.contains_x && t.restriction(restriction).also == AlsoPays::CostsWithX {
+            return true;
+        }
         let Some((card, face)) = self.spell else {
             let bit = restriction.index() < 32 && self.abilities & (1 << restriction.index()) != 0;
             let also = t.restriction(restriction).also;
@@ -415,17 +429,9 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
         }
     }
     Paying {
-        spell: None,
-        object: None,
         abilities,
         source,
-        colors: false,
-        marks: 0,
-        from: None,
-        tap_cost: None,
-        owes: Toll::NONE,
-        exhausts: false,
-        spared: Spared::None,
+        ..Paying::NOTHING
     }
 }
 
@@ -679,6 +685,11 @@ fn several_more<L: Layout>(
     }
 }
 
+/// The most mana that remembers one payment spends from a pool: a bit each in a plan's set
+/// (`mana::solver::RememberedSet`). A pool holds more only after a player floats that much by
+/// hand, and the rest stays for the next payment.
+const MOST_ACCEPTED: usize = 32;
+
 /// The mana that remembers in `player`'s pool that `paying` accepts: each entry's place in
 /// the pool, its kind as a [`ManaColor`] index, and whether its restriction has a rider.
 pub(crate) fn accepted_entries<L: Layout>(
@@ -693,6 +704,9 @@ pub(crate) fn accepted_entries<L: Layout>(
     }
     let entries = s.player(player).remembered_mana().iter();
     for (i, mana) in (0u8..).zip(entries) {
+        if out.len() == MOST_ACCEPTED {
+            break;
+        }
         if paying.accepts(s, t, mana.restriction, mana.chosen_type)
             && !out.push_if_room((
                 i,

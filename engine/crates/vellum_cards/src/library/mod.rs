@@ -72,6 +72,7 @@ mod eldrazi_aggro;
 mod elsewhere;
 mod elves;
 pub mod emblems;
+mod energy;
 mod entered_together;
 pub mod entering_copies;
 pub mod entering_ways;
@@ -120,6 +121,7 @@ pub mod linked_search_and_attached;
 mod locked_and_returned;
 mod lose_hold_choose;
 pub mod mana;
+mod mana_priced_riders;
 mod mana_riders;
 mod mana_sources;
 pub mod mana_triggers;
@@ -294,6 +296,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     do_once::BY_CARD,
     dungeons::BY_CARD,
     either_payment::BY_CARD,
+    energy::BY_CARD,
     eldrazi_aggro::BY_CARD,
     elsewhere::BY_CARD,
     elves::BY_CARD,
@@ -344,6 +347,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     locked_and_returned::BY_CARD,
     memory::BY_CARD,
     mana::BY_CARD,
+    mana_priced_riders::BY_CARD,
     mana_riders::BY_CARD,
     played_from_elsewhere::BY_CARD,
     mana_sources::BY_CARD,

@@ -637,4 +637,9 @@ purposes! {
     /// lists the forms, the permanent or the one it enters as a copy of, and each option is the
     /// index of one of that face's exceptions as a number option.
     Form = "form" => Mode,
+    /// Cards in the hand to reveal for the cost of a mana ability that adds mana for each, as
+    /// "Reveal any number of cards with {X} in their mana cost in your hand. Add {C}{C} for each
+    /// card revealed this way." asks. One pick at a time, each card picked leaving the list, the
+    /// end offered first. [`Prompt::count`] is how much mana each card adds.
+    RevealForMana = "reveal-for-mana" => Pick,
 }

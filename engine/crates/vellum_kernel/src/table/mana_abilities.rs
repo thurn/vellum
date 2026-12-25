@@ -254,14 +254,17 @@ fn plans_mana(a: &Ability) -> bool {
 }
 
 /// Whether a mana ability costs a fixed mana price and {T}, with an optional sacrifice of
-/// its source or payment of life ([`mana_life`]). The rich solver pays the price before tapping
-/// or sacrificing the source.
+/// its source, payment of life ([`mana_life`]) or exertion of its source, as "{R}, {T}, Exert this
+/// land: Add {R}{R}." says. The rich solver pays the price before tapping or sacrificing the
+/// source.
 pub fn is_tap_with_mana_price(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
         && !a.cost().mana.is_zero()
         && a.cost().mana.x == 0
-        && (matches!(a.cost().parts(), [CostPart::TAP])
-            || (mana_life(a) != 0 && life_beside(a, &[CostPart::TAP]))
+        && (matches!(
+            a.cost().parts(),
+            [CostPart::TAP] | [CostPart::TAP, CostPart::EXERT] | [CostPart::EXERT, CostPart::TAP]
+        ) || (mana_life(a) != 0 && life_beside(a, &[CostPart::TAP]))
             || (a.cost().does(CostAction::Tap) && has_consuming_parts(a)))
 }
 
