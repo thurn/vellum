@@ -3706,6 +3706,12 @@ public final class VellumForgeHarness {
                     if (sacrifice != sacrificing) {
                         continue;
                     }
+                    // "Add {G} for each creature you control" with none adds nothing, while
+                    // the type another effect gives the land still adds {G}.
+                    if (forge.game.ability.AbilityUtils.calculateAmount(
+                            card, ability.getParamOrDefault("Amount", "1"), ability) == 0) {
+                        continue;
+                    }
                     if (sacrifice && (ability.getPayCosts().getCostParts().size() != 2
                             || !ability.getPayCosts().hasSpecificCostType(CostTap.class)
                             || !ability.getParamOrDefault("Amount", "1").equals(made.has("amount") ? made.get("amount").getAsString() : "1"))) {
