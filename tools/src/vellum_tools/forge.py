@@ -77,6 +77,7 @@ from .forge_casting import (
     casting_option,
     melded,
     placed_face,
+    resolves,
     splices_onto_cast,
 )
 from .forge_commander import CommanderMark, commander_setup
@@ -669,9 +670,7 @@ def export(
                     purpose = "enters-exile"
                 converted = step(action, described, purpose)
                 if converted is not None:
-                    if purpose == "madness" and (
-                        not steps or steps[-1].get("op") != "resolve"
-                    ):
+                    if purpose == "madness" and not resolves(steps):
                         steps.append({"op": "resolve"})
                     add_position_details(converted, position)
                     add_mode_mana(converted, action, position)

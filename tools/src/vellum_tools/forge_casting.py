@@ -116,7 +116,8 @@ def splices_onto_cast(
     (CR 702.47a): Forge asks which cards to splice as the spell is cast, all at once, so the
     picks go on the cast step, and Done adds nothing. A madness answer (CR 702.35a) is not
     folded: Vellum asks it as the discard happens with its trigger resolved, and Forge asks as
-    the trigger resolves, so `forge.py` resolves the trigger before the answer."""
+    the trigger resolves, so `forge.py` resolves the trigger before the answer unless the script
+    already does (`resolves`)."""
     if (
         purpose != "splice"
         or action["action"] != "Answer"
@@ -128,3 +129,18 @@ def splices_onto_cast(
     if card is not None:
         cast("list[object]", steps[-1].setdefault("splice", [])).append(card)
     return True
+
+
+def resolves(steps: list[dict[str, object]]) -> bool:
+    """Whether the last step resolves the top of the stack: a "resolve", or a player's pass
+    of priority, which Forge's other players follow with their own."""
+    last = next((s for s in reversed(steps) if s["op"] != "assert"), None)
+    if last is None:
+        return False
+    if last["op"] == "resolve":
+        return True
+    return (
+        last["op"] == "answer"
+        and last.get("purpose") == "priority"
+        and cast("dict[str, object]", last["pick"])["pick"] == "Pass"
+    )
