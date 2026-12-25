@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   counts the cost checks, and
   `a_game_with_x_targets_and_a_price_read_from_targets_ends` plays the game that
   froze.
+
 - **The turn's counts of creatures that died and permanents sacrificed took a
   stack of tokens for one.** In a game large enough to keep identical tokens as
   one stack, three Soldier tokens that died together added 1 to "the number of
