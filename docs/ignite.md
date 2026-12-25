@@ -517,10 +517,10 @@ The verbs an agent uses while working:
 - `ignite ticket <verb>` creates, shows, lists, links and comments on tickets.
   `ignite ticket children <epic> --open` lists an epic's unfinished tickets with
   their assignees, blockers and last comments, and `ignite ticket dep list <id>`
-  shows what a ticket waits on and what waits on it.
-  `ignite ticket export` prints every ticket with its comments and history as
-  JSON lines, and `--ancestor <epic>` only those under one epic. If it stops
-  early, it exits with an error and says on standard error after which ticket.
+  shows what a ticket waits on and what waits on it. `ignite ticket export`
+  prints every ticket with its comments and history as JSON lines, and
+  `--ancestor <epic>` only those under one epic. If it stops early, it exits
+  with an error and says on standard error after which ticket.
 
 - `ignite why <check>` prints a check's record: its cost, its failures, where it
   runs and why. A family name searches only that family. For a substring or
