@@ -549,11 +549,12 @@ fn add<L: Layout>(
         let mana = RememberedMana { color, ..mana };
         return remembered::add_units(s, sink, source, player, mana, amount.to_u64());
     }
+    let maker = source;
     let source = Some(source);
     let added = s.add_mana(player, source, color, amount)?;
     sink.note_from(source, added);
     if marks != 0 {
-        s.mark_mana(player, color, marks, amount)?;
+        s.mark_mana(player, color, marks, amount, maker)?;
     }
     Ok(())
 }

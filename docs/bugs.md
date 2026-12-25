@@ -7442,3 +7442,17 @@ was not found and fixed in the same session. Newest first.
   Guard: the definition check refuses a question about a flip after any other
   instruction (`Malformed::StaleFlip` in
   `engine/crates/vellum_card/src/check/coin_flips.rs`).
+
+- The Myriad Pools, Barracks of the Thousand and Tecutlan did not trigger on a
+  spell cast with their mana when the mana came from an ability another card
+  gave the land, such as Chromatic Lantern's or Urborg, Tomb of Yawgmoth's Swamp
+  type. Only the mana ability printed on the card named the trigger, and the
+  mana kept the card that made it and not the permanent, so with two of one
+  permanent the wrong one could trigger, or both for the mana of one. All mana
+  of a permanent with such an ability is now marked with that permanent
+  (`ASKED_ABOUT` in `engine/crates/vellum_kernel/src/mana_memory/marks.rs`), and
+  spending it has that permanent trigger. Guard:
+  `only_the_permanent_that_made_the_mana_triggers` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_riders.rs`, and the scenarios
+  of Chromatic Lantern and Urborg in
+  `engine/crates/vellum_cards/src/library/mana_riders.rs`.

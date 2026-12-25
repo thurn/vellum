@@ -690,7 +690,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
         // A restricted ability made it: the mana that remembers, last in the pool.
         remembered::spend(s, t, player, pool - 1, paying)?;
     } else if !vellum_kernel::Number::is_zero(s.player(player).mana()[color]) {
-        remembered::spend_counted(s, player, color, L::Mana::ONE, &paying)?;
+        remembered::spend_counted(s, t, player, color, L::Mana::ONE, &paying)?;
     } else {
         let accepted = remembered::accepted_entries(s, t, player, paying);
         let &(at, ..) = (accepted.iter())

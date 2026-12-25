@@ -500,7 +500,9 @@ fn a_wide_game_counts_the_same() {
     let marked = wide.player(g.me).marked_mana();
     assert_eq!((marked.len(), marked[0].marks), (1, 1));
     wide.add_mana(g.me, None, ManaColor::White, 1000).unwrap();
-    wide.mark_mana(g.me, ManaColor::White, 1, 600).unwrap();
+    let maker = wide.object_ref(wide.battlefield()[0]);
+    wide.mark_mana(g.me, ManaColor::White, 1, 600, maker)
+        .unwrap();
     let spent = wide.spend_marked_mana(g.me, ManaColor::White, 500, 1);
     assert_eq!(spent[0], 500);
     let spent = wide.spend_marked_mana(g.me, ManaColor::White, 450, 0);

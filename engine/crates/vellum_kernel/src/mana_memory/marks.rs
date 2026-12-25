@@ -9,8 +9,14 @@
 //! color first, and one that reads the marks spends the marked mana first
 //! ([`State::spend_marked_mana`]): the player chooses which mana they spend, and a card
 //! that counts marked mana rewards spending more of it. Mana with a spending restriction
-//! has an entry of its own, which carries its marks ([`RememberedMana::marks`]). A game whose
-//! cards ask about no mana's source ([`crate::table::Capability::MarksMana`]) has no marks.
+//! has an entry of its own, which carries its marks ([`RememberedMana::marks`]).
+//!
+//! One more mark, [`ASKED_ABOUT`], is of the mana of a permanent that itself asks which spells
+//! were cast with it, as "Whenever you cast a permanent spell using mana produced by The Myriad
+//! Pools" does. Such mana also remembers which permanent made it ([`RememberedMana::maker`]),
+//! so a marker is about the mana of one of them.
+//!
+//! A game whose cards ask about no mana's source ([`crate::table::Capability::MarksMana`]) has no marks.
 //!
 //! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
 //!
@@ -22,12 +28,25 @@ use super::{RememberedMana, RestrictionId, marked_len, restricted_len};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, UnsignedNumber as _};
+use crate::object::ObjectRef;
 use crate::player::{ManaPool, Player};
 use crate::state::State;
 use crate::table::GameTable;
 
-/// The most subtypes one game's cards may ask of the source of mana: a bit each in a byte.
-pub const MANA_MARKS: usize = 8;
+/// The most subtypes one game's cards may ask of the source of mana: a bit each in a byte,
+/// beside [`ASKED_ABOUT`].
+pub const MANA_MARKS: usize = 7;
+
+/// The mark of mana made by a permanent with an ability that triggers as a spell is cast with
+/// that permanent's mana ([`vellum_card::Rider::WheneverCast`]), whichever of its mana abilities
+/// made it. It is no subtype, so [`State::spend_marked_mana`] does not count it.
+pub const ASKED_ABOUT: u8 = 1 << MANA_MARKS;
+
+/// Which permanent mana with the marks `marks` remembers as its maker, if `source` made it.
+#[inline]
+pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>> {
+    (marks & ASKED_ABOUT != 0).then_some(source)
+}
 
 /// The subtypes the cards of one game ask of the source of mana ([`Amount::ManaSpentFrom`]), in
 /// order of first appearance: the place of each is the number of its bit in the marks.
@@ -140,8 +159,9 @@ impl<L: Layout> Player<L> {
 }
 
 impl<L: Layout> State<L> {
-    /// Marks `amount` mana of `color` just added to the player's pool as made by a permanent of
-    /// the subtypes `marks`, a bit each ([`GameTable::mana_marks`]).
+    /// Marks `amount` mana of `color` just added to the player's pool as made by `source`, a
+    /// permanent of the subtypes `marks`, a bit each ([`GameTable::mana_marks`]), or one that
+    /// asks about its mana ([`ASKED_ABOUT`]).
     ///
     /// # Errors
     ///
@@ -154,13 +174,16 @@ impl<L: Layout> State<L> {
         color: ManaColor,
         marks: u8,
         amount: L::Mana,
+        source: ObjectRef<L>,
     ) -> Result<(), Full> {
+        let made_by = maker(marks, source);
         let mut left = amount.to_u64();
         let pool = &mut self.player_mut(player).remembered;
         for marker in pool.as_mut_slice() {
             if marker.restriction == RestrictionId::MARKED
                 && marker.color == color
                 && marker.marks == marks
+                && marker.maker == made_by
             {
                 let more = u8::try_from(left).unwrap_or(u8::MAX);
                 let more = more.min(u8::MAX - marker.chosen_type);
@@ -176,6 +199,7 @@ impl<L: Layout> State<L> {
                 chosen_type: count,
                 marks,
                 source: L::Card::default(),
+                maker: made_by,
             };
             let at = restricted_len(pool.as_slice());
             pool.insert(at, marker)?;
