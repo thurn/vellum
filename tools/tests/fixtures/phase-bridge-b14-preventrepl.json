@@ -1,0 +1,859 @@
+{
+ "argivian blacksmith": {
+  "name": "Argivian Blacksmith",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: Prevent the next 2 damage that would be dealt to target artifact creature this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": {
+      "Next": 2
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact",
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "AllDamage"
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{T}: Prevent the next 2 damage that would be dealt to target artifact creature this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "80240b6b-d20d-4dfb-a2c5-c272c3b43a70",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ATQ",
+   "ME4"
+  ]
+ },
+ "spore frog": {
+  "name": "Spore Frog",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Frog"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Sacrifice this creature: Prevent all combat damage that would be dealt this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": "All",
+     "target": {
+      "type": "Any"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "CombatDamage"
+    },
+    "cost": {
+     "type": "Sacrifice",
+     "target": {
+      "type": "SelfRef"
+     },
+     "count": 1
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Sacrifice ~: Prevent all combat damage that would be dealt this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "97db6c39-e690-49b6-93a6-e51b8dfad10b",
+  "metadata": {
+   "source_printing_ids": [
+    "3164ebb4-269a-4be6-a535-a112303f9fe8",
+    "6d42fd52-34ea-4d1b-80dc-58fb0593bb5b",
+    "7a0d52a9-8694-46b4-aa0e-7b42b45b11db",
+    "e6e31407-2038-45b0-ac15-79c55a3119c4"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BLC",
+   "MH1",
+   "PCY",
+   "PLST",
+   "SLD"
+  ],
+  "rarities": [
+   "common",
+   "rare"
+  ]
+ },
+ "samite censer-bearer": {
+  "name": "Samite Censer-Bearer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Rebel",
+    "Cleric"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{W}, Sacrifice this creature: Prevent the next 1 damage that would be dealt to each creature you control this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": {
+      "Next": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "recipient_scope": {
+      "type": "All"
+     },
+     "scope": "AllDamage"
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "White"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{W}, Sacrifice ~: Prevent the next 1 damage that would be dealt to each creature you control this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "e980e565-2612-467e-aff1-e0a9ec1b80e9",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "FUT"
+  ],
+  "rulings": [
+   {
+    "date": "2007-05-01",
+    "text": "This ability sets up a separate 1-point damage prevention shield on each creature you control at the time the ability resolves."
+   }
+  ]
+ },
+ "essence burn": {
+  "name": "Essence Burn",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Essence Burn deals 5 damage to target black or green creature or planeswalker. If that permanent would die this turn, exile it instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 5
+     },
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "HasColor",
+          "color": "Black"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "HasColor",
+          "color": "Green"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Planeswalker"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "HasColor",
+          "color": "Black"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Planeswalker"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "HasColor",
+          "color": "Green"
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "AddTargetReplacement",
+      "replacement": {
+       "event": "Moved",
+       "execute": {
+        "kind": "Spell",
+        "effect": {
+         "type": "ChangeZone",
+         "origin": "Battlefield",
+         "destination": "Exile",
+         "target": {
+          "type": "SelfRef"
+         },
+         "owner_library": false,
+         "enter_transformed": false,
+         "enter_tapped": false,
+         "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "mode": {
+        "type": "Mandatory"
+       },
+       "valid_card": {
+        "type": "SelfRef"
+       },
+       "description": null,
+       "condition": null,
+       "destination_zone": "Graveyard",
+       "consume_on_apply": true,
+       "expiry": {
+        "type": "EndOfTurn"
+       }
+      },
+      "target": {
+       "type": "Any"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "~ deals 5 damage to target black or green creature or planeswalker. If that permanent would die this turn, exile it instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "f1216f36-00fd-4d03-85c1-f4910a02d4d0",
+  "metadata": {
+   "source_printing_ids": [
+    "3802a45a-0a6f-4a1b-85b5-276bbfd67d75",
+    "d2e958de-70de-4156-8f9b-b2c0c1ba704a"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "FRA"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "sawhorn nemesis": {
+  "name": "Sawhorn Nemesis",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dinosaur"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "As this creature enters, choose a player.\nIf a source would deal damage to the chosen player or a permanent they control, it deals double that damage instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Choose",
+      "choice_type": "Player",
+      "persist": true
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "As ~ enters, choose a player.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   },
+   {
+    "event": "DamageDone",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "If a source would deal damage to the chosen player or a permanent they control, it deals double that damage instead.",
+    "condition": null,
+    "damage_modification": {
+     "type": "Double"
+    },
+    "damage_target_filter": {
+     "PlayerOrPermanentsControlledBy": {
+      "player": {
+       "type": "SourceChosenPlayer"
+      },
+      "permanent_type": null
+     }
+    }
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "2f9107c5-991a-4c20-9b77-2e2fb4b9dc53",
+  "metadata": {
+   "source_printing_ids": [
+    "29b33e43-ffd5-4697-8261-9b4f5de36a19",
+    "b3f1c76f-9afc-47b1-a223-4ff5aab91c3a"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "M3C"
+  ],
+  "rulings": [
+   {
+    "date": "2024-06-07",
+    "text": "If another effect (or effects) modifies how much damage a source would deal to the chosen player or a permanent they control (for example, by preventing some of that damage), the player being dealt damage or the controller of the permanent being dealt damage chooses the order in which any such effects, including the effect of Sawhorn Nemesis, apply. If all of the damage is prevented before Sawhorn Nemesis's effect would apply, its effect no longer applies."
+   },
+   {
+    "date": "2024-06-07",
+    "text": "If damage dealt is being divided or assigned among multiple permanents or players, that damage is divided or assigned before any effects that modify how much damage will be dealt. For example, if you attack the chosen player with a 5/5 creature with trample and it's blocked by a 2/2 creature they control, you can assign 2 damage to the blocker and 3 damage to the defending player. Those amounts are then doubled to 4 and 6, respectively."
+   },
+   {
+    "date": "2024-06-07",
+    "text": "The damage is dealt by the same source as the original source of damage. The doubled damage isn't dealt by Sawhorn Nemesis unless it was the original source of damage."
+   },
+   {
+    "date": "2024-06-07",
+    "text": "The protector of a battle with the Siege subtype is not that battle's controller."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "charging tuskodon": {
+  "name": "Charging Tuskodon",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dinosaur"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Trample\nIf this creature would deal combat damage to a player, it deals double that damage to that player instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Trample"
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "DamageDone",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "If ~ would deal combat damage to a player, it deals double that damage to that player instead.",
+    "condition": null,
+    "damage_modification": {
+     "type": "Double"
+    },
+    "damage_source_filter": {
+     "type": "SelfRef"
+    },
+    "damage_target_filter": {
+     "Player": {
+      "player": {
+       "type": "Any"
+      }
+     }
+    },
+    "combat_scope": "CombatOnly"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "1198d47a-4235-4678-bd2e-20f2a97b5924",
+  "metadata": {
+   "source_printing_ids": [
+    "8e49960d-4b45-4d3b-9c6e-e7b717b4feaa",
+    "d43024d3-d557-4c8f-9273-00384ab44860"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PLST",
+   "RIX"
+  ],
+  "rulings": [
+   {
+    "date": "2018-01-19",
+    "text": "If Charging Tuskodon has trample damage to assign to a player, that damage is assigned based on its actual power and is doubled only as it’s dealt. For example, if Charging Tuskodon is blocked by a 3/3 creature, the attacking player can assign 1 damage to the defending player and then Charging Tuskodon deals 2 damage to that player."
+   },
+   {
+    "date": "2018-01-19",
+    "text": "The doubled damage Charging Tuskodon deals is still combat damage."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "barbed wire": {
+  "name": "Barbed Wire",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of each player's upkeep, this artifact deals 1 damage to that player.\n{2}: Prevent the next 1 damage that would be dealt by this artifact this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PreventDamage",
+     "amount": {
+      "Next": 1
+     },
+     "target": {
+      "type": "Any"
+     },
+     "recipient_scope": {
+      "type": "Single"
+     },
+     "scope": "AllDamage",
+     "damage_source_filter": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{2}: Prevent the next 1 damage that would be dealt by ~ this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "ScopedPlayer"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "At the beginning of each player's upkeep, ~ deals 1 damage to that player.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "cdc6e187-73d2-4f79-a0ff-daa6d2de5bdb",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MMQ"
+  ]
+ }
+}
