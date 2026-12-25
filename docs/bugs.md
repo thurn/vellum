@@ -14,6 +14,26 @@ was not found and fixed in the same session. Newest first.
   keeps its {X} count. Guard:
   `a_manifested_creature_with_x_turns_face_up_with_the_mana` in
   `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+- **A second delayed ability made by one effect lost the objects it should
+  carry.** Apple of Eden, Isu Relic exiles a hand and makes two delayed
+  abilities about those cards, one on playing them and one that returns the rest
+  at the next end step. The rest stayed in exile for good. A delayed ability
+  acts on nothing, so `delayed_triggers::instruction` came to an empty outcome,
+  and "those cards" in the instruction after it named nothing. It now keeps the
+  outcome of the instruction before it, as a reflexive ability does. Guard:
+  `a_land_played_this_way_draws_its_owner_a_card` in
+  `engine/crates/vellum_rules_tests/tests/all/delayed.rs`.
+
+- **A Vehicle that asks what crewed it forgot the answer in two places.** Each
+  capability that makes a Vehicle remember its crewers is listed in the tests
+  that keep a leaving permanent's last known information (`look_back.rs`) and
+  that let a player tap creatures past the crew cost (`may_tap_more`). A new one
+  was missing from both, so Adrestia returned to its owner's hand drew no card,
+  and an Assassin could not be tapped after another creature had paid. No type
+  ties the lists together. Guards:
+  `a_vehicle_that_has_left_remembers_its_assassin` and
+  `an_assassin_tapped_past_the_crew_cost_counts` in
+  `engine/crates/vellum_rules_tests/tests/all/crew_triggers.rs`.
 
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add

@@ -214,12 +214,9 @@ impl Ctx {
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], true)
             }
-            Condition::DealtCombatDamageBy { players, sources } => {
-                self.dealt_combat_damage_by(players, *sources, true)
-            }
-            Condition::DealtCombatDamageWith { players, sources } => {
-                self.dealt_combat_damage_with(players, *sources, true)
-            }
+            Condition::DealtCombatDamageBy { .. }
+            | Condition::DealtCombatDamageWith { .. }
+            | Condition::CrewedThisTurnBy(_) => self.done_by_a_creature(condition, true),
             Condition::EnteredThisTurnUnder {
                 players,
                 filter,
@@ -451,12 +448,9 @@ impl Ctx {
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], false)
             }
-            Condition::DealtCombatDamageBy { players, sources } => {
-                self.dealt_combat_damage_by(players, *sources, false)
-            }
-            Condition::DealtCombatDamageWith { players, sources } => {
-                self.dealt_combat_damage_with(players, *sources, false)
-            }
+            Condition::DealtCombatDamageBy { .. }
+            | Condition::DealtCombatDamageWith { .. }
+            | Condition::CrewedThisTurnBy(_) => self.done_by_a_creature(condition, false),
             Condition::EnteredThisTurnUnder {
                 players,
                 filter,

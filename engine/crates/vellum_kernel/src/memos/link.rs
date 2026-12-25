@@ -9,7 +9,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::ids::SlotId;
-use crate::layout::{Layout, Queue};
+use crate::layout::{Layout, Number as _, Queue};
 use crate::object::ObjectRef;
 use crate::relayout::slot;
 
@@ -202,6 +202,48 @@ impl<L: Layout> crate::state::State<L> {
         u8::try_from(crews.count()).unwrap_or(u8::MAX)
     }
 
+    /// The kinds of creature that crewed the Vehicle in `slot` this turn
+    /// ([`Memo::CrewedByKinds`]). With no such memo in the game, one AND.
+    pub fn crewer_kinds(&self, slot: L::Slot) -> L::Count {
+        (self.memos)
+            .find(LinkKind::Crewed.kinds(), slot, |memo| {
+                if let Memo::CrewedByKinds(kinds) = memo {
+                    Some(kinds)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or_default()
+    }
+
+    /// Adds `kinds`, those of a creature just tapped to crew the Vehicle in `slot`, to the ones
+    /// it remembers ([`Memo::CrewedByKinds`]). A creature of no kind leaves nothing.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_crewer_kinds(
+        &mut self,
+        slot: L::Slot,
+        kinds: L::Count,
+    ) -> Result<(), crate::fixed::Full> {
+        if kinds.is_zero() {
+            return Ok(());
+        }
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot
+                && let Memo::CrewedByKinds(before) = &mut e.memo
+            {
+                *before = L::Count::try_from_i64(before.to_i64() | kinds.to_i64())
+                    .ok_or(crate::fixed::Full::here())?;
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::CrewedByKinds(kinds))
+    }
+
     /// Has the permanent in `slot` remember that it was attached to `host`, which is about to
     /// leave the battlefield ([`Memo::WasAttachedTo`]). Remembering it twice does nothing more.
     ///
@@ -370,6 +412,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::PutIntoGraveyardThisTurn
             | Memo::CombatDamaged(_)
             | Memo::FirstCast(..)
+            | Memo::CrewedByKinds(_)
             | Memo::FirstEntry(..) => true,
         });
         self.settle_ended(done);

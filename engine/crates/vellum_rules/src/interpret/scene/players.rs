@@ -149,6 +149,16 @@ impl<L: Layout> Scene<'_, L> {
                         who.insert(owner(object.slot));
                     }
                 }
+                // "Its owner" of a spell countered or a land gone since is still that player: a
+                // card's owner is the same wherever it went (see CR 108.3).
+                if objects == Objects::TriggeredOn
+                    && who.is_empty()
+                    && let Some(gone) = self.subject.info.object
+                    && !self.s.object(gone.slot).is_token()
+                    && let Some(owner) = self.s.object(gone.slot).owner()
+                {
+                    who.insert(owner);
+                }
                 who
             }
             // See CR 102.1: everyone in the game, but them.

@@ -78,6 +78,7 @@ impl Ctx {
         arrival: Arrival,
     ) -> String {
         let each = self.each_copied(of, count, arrival);
+        let of_named = of;
         let created = self.clause(player, ("create", "creates"), |c| {
             let of = match (named, &each) {
                 (Some(named), _) => named.to_owned(),
@@ -135,7 +136,10 @@ impl Ctx {
             }
             // "A token that's a copy of another target attacking creature and that's tapped
             // and attacking", and "a tapped token that's a copy of ...".
-            if let Some(words) = c.arrival_words(arrival, count) {
+            if copies_each_exiled(of_named) && arrival.attacking.is_some() {
+                // "Create a tapped and attacking token that's a copy of it": "it" is a card.
+                text = text.replacen("a token", "a tapped and attacking token", 1);
+            } else if let Some(words) = c.arrival_words(arrival, count) {
                 text.push_str(" and ");
                 text.push_str(&words);
             } else if arrival.tapped {
@@ -175,6 +179,19 @@ impl Ctx {
             let group = self.objects(of);
             let each = group.strip_prefix("each ")?;
             return Some((each.to_owned(), "that permanent"));
+        }
+        // "For each creature card you own in exile with a memory counter on it, create a tapped
+        // and attacking token that's a copy of it."
+        if copies_each_exiled(of)
+            && let Objects::All { filter, .. } = of
+        {
+            let kind = Kind::Card(None);
+            let card = self.noun(filter, kind).singular(kind);
+            let each = match card.split_once(" you own") {
+                Some((card, rest)) => format!("{card} you own in exile{rest}"),
+                None => format!("{card} in exile"),
+            };
+            return Some((each, "it"));
         }
         arrival.attached_to?;
         let Objects::All {
@@ -656,4 +673,15 @@ fn compares_with_another(filter: Filter) -> bool {
         return parts.iter().any(|&part| compares_with_another(part));
     }
     matches!(filter, Filter::SharesNameWithAnother(_))
+}
+
+/// Whether the copies are of each card in exile that a filter accepts.
+pub(super) const fn copies_each_exiled(of: Objects) -> bool {
+    matches!(
+        of,
+        Objects::All {
+            zone: Zone::Exile,
+            ..
+        }
+    )
 }

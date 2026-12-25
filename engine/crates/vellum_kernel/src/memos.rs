@@ -207,6 +207,7 @@ impl<L: Layout> Store<L> for Memos<L> {
                     e.memo,
                     Memo::Convoked(_)
                         | Memo::CrewedBy(_)
+                        | Memo::CrewedByKinds(_)
                         | Memo::Mounted(_)
                         | Memo::WasAttachedTo(_)
                         | Memo::BuriedWith(_)
@@ -225,6 +226,9 @@ impl<L: Layout> Store<L> for Memos<L> {
             }
             if let Memo::AbilityUsedThisTurn(key) | Memo::AbilityUsedOnce(key) = e.memo {
                 key.fits::<M>()?;
+            }
+            if let Memo::CrewedByKinds(kinds) = e.memo {
+                crate::fit::fits_number::<M::Count>("the kinds of crewer", kinds.to_i64())?;
             }
         }
         room(

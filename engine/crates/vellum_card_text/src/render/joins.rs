@@ -609,6 +609,18 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
                         ..
                     }
                 )
+                // "Exile up to one target ... card ... with a memory counter on it. Then for each
+                // creature card you own in exile with a memory counter on it, create ..."
+                | (
+                    Effect::AddCounters { .. },
+                    Effect::CreateCopies {
+                        of: Objects::All {
+                            zone: crate::Zone::Exile,
+                            ..
+                        },
+                        ..
+                    }
+                )
                 // "Copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on
                 // this creature."
                 | (Effect::CopySpell { .. }, Effect::AddCounters { .. })

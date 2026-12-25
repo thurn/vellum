@@ -153,6 +153,7 @@ pub mod player_counter_triggers;
 pub mod plotting;
 pub mod punisher;
 pub mod references;
+mod remembered_objects;
 pub mod remembered_turn;
 pub mod removed_counters;
 pub mod replaced_events;
@@ -368,6 +369,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     modal_triggers::BY_CARD,
     modified::BY_CARD,
     mounted::BY_CARD,
+    remembered_objects::BY_CARD,
     multiplayer::BY_CARD,
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,

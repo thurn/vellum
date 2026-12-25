@@ -142,6 +142,7 @@ impl<L: Layout> State<L> {
                 | Memo::Convoked(_)
                 | Memo::WasAttachedTo(_)
                 | Memo::CrewedBy(_)
+                | Memo::CrewedByKinds(_)
                 | Memo::BuriedWith(_)
                 | Memo::Mounted(_)
                 | Memo::DamagedBy(_)

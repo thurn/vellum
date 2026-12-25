@@ -440,6 +440,13 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
     SpellTakenFrom(Seat),
+    /// The kinds of creature that crewed this Vehicle this turn, one bit for each filter a card
+    /// asks about ([`crate::trackers::Tallies::crewer_filters`]) that accepted a creature as it
+    /// was tapped for the cost (see [CR 702.122c]). Written only in a game with a card that asks
+    /// ([`crate::Capability::ReadsCrewerKinds`]), and removed at cleanup.
+    ///
+    /// [CR 702.122c]: https://yawgatog.com/resources/magic-rules/#R702122c
+    CrewedByKinds(L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -491,6 +498,7 @@ impl<L: Layout> Memo<L> {
             | Memo::SpellTakenFrom(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
             | Memo::CrewedBy(_)
+            | Memo::CrewedByKinds(_)
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::WasAttachedTo(_)
@@ -537,6 +545,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
+            | Memo::CrewedByKinds(_)
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::ManaSpent(_)
@@ -650,6 +659,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
+            | Memo::CrewedByKinds(_)
             | Memo::BuriedWith(_)
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
@@ -754,6 +764,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_)
+            | Memo::CrewedByKinds(_)
             | Memo::SpellTakenFrom(_) => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)

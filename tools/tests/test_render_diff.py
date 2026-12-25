@@ -63,6 +63,14 @@ def test_legendary_name_before_of_can_stand_alone_in_a_self_reference() -> None:
     assert not render_diff.compare(name, [Face(name, oracle[0].text)], rendered).matches
 
 
+def test_legendary_given_name_before_a_hyphenated_name_can_stand_alone() -> None:
+    name = "Kara Ibn-Many'Paths"
+    oracle = [Face(name, "Whenever Kara attacks, draw a card.", legendary=True)]
+    rendered = [Face(name, "Whenever Kara Ibn-Many'Paths attacks, draw a card.")]
+    assert render_diff.compare(name, oracle, rendered).matches
+    assert not render_diff.compare(name, [Face(name, oracle[0].text)], rendered).matches
+
+
 def test_unify_punctuation_writes_minus_signs_quotes_and_em_dashes_plainly() -> None:
     text = "−3: You get an emblem with “Draw.”\nEvoke — Exile"
     assert render_diff.unify_punctuation(text, PLAIN) == (

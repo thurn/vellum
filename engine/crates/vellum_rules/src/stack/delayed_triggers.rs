@@ -86,7 +86,9 @@ fn waits_for_your_turn(trigger: &Trigger) -> bool {
 /// is the new object it became
 /// (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)): "An object that moves
 /// from one zone to another becomes a new object". It acts on nothing, so its outcome is
-/// nothing.
+/// that of the instruction before it, as a reflexive ability's is: a second delayed ability reads
+/// the same objects, "whenever you play a land or cast a spell this way, ... At the beginning of
+/// the next end step, return the exiled cards".
 #[cold]
 #[inline(never)]
 pub(crate) fn instruction<L: Layout>(
@@ -132,7 +134,7 @@ pub(crate) fn instruction<L: Layout>(
         });
     game.state
         .delay_trigger(game.sink, of, amount, objects, turn)?;
-    Ok(Outcome::NOTHING)
+    Ok(run.outcome())
 }
 
 /// [`Effect::GrantTrigger`](vellum_card::Effect::GrantTrigger): "Until [duration], whenever

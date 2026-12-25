@@ -24,6 +24,26 @@ impl Ctx {
             return None;
         };
         match made? {
+            // "Whenever you play a land or cast a spell this way, ... Return the exiled cards to
+            // their owner's hand": both abilities carry the cards an instruction before exiled.
+            Effect::Delay {
+                object: Some(Objects::Those),
+                ..
+            } => {
+                self.carried_exiled = true;
+                let clauses = self.delay(*ability, None, None);
+                self.carried_exiled = false;
+                Some(clauses)
+            }
+            // "For each ..., create a tapped and attacking token that's a copy of it. Exile those
+            // tokens at end of combat."
+            Effect::CreateCopies { of, .. } if super::super::copies::copies_each_exiled(*of) => {
+                let mut clauses = self.delay_for_tokens(*ability, Amount::X);
+                if let Some(first) = clauses.first_mut() {
+                    *first = first.replacen(" them ", " those tokens ", 1);
+                }
+                Some(clauses)
+            }
             // After a copy "that's tapped and attacking", "it" could be the creature copied,
             // so Oracle says "the token": "Exile the token at end of combat."
             Effect::CreateCopies {

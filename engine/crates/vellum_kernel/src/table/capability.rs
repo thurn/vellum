@@ -850,6 +850,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Replaced::ThisTurnedFaceUp`]), so turning a permanent face up reads the
         /// face it turns up for one (see CR 708.11).
         ActsAsTurnedUp = 208,
+        /// A card asks whether a creature of some kind crewed its source this turn
+        /// ([`Condition::CrewedThisTurnBy`]), so a Vehicle remembers the kinds of its crewers
+        /// ([`crate::Memo::CrewedByKinds`]).
+        ReadsCrewerKinds = 209,
     }
     numbers below Capabilities::BITS;
 }

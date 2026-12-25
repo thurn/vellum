@@ -476,8 +476,17 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     }
     // The cards an instruction before moved, as "for each creature card exiled this way" names
     // them, are copied where they are now (see CR 400.7j), and so is a card exiled with this
-    // object, as "a copy of the exiled card" names it (see CR 607.2a).
-    if matches!(of, Objects::Those | Objects::ExiledWithThis) {
+    // object, as "a copy of the exiled card" names it (see CR 607.2a), and each card in exile that
+    // a filter accepts, "for each creature card you own in exile with a memory counter on it".
+    if matches!(
+        of,
+        Objects::Those
+            | Objects::ExiledWithThis
+            | Objects::All {
+                zone: Zone::Exile,
+                ..
+            }
+    ) {
         let cards =
             (run.scene().objects(of)).filter(|slot| !run.state().object(slot).on_battlefield());
         for card in cards.sorted(|card| card) {

@@ -431,7 +431,9 @@ impl Ctx {
                         clause
                     };
                 push_joined(&mut clauses, clause, then);
-                previous = None;
+                // "... with a memory counter on it. Then for each creature card ..."
+                let copies = |after: &&Effect| matches!(after, Effect::CreateCopies { .. });
+                previous = remaining.first().filter(copies).map(|_| next);
                 made = None;
                 continue;
             }
@@ -624,7 +626,10 @@ impl Ctx {
             }
             // "You may look at and play those cards for as long as they remain exiled."
             (
-                Some(Effect::Keyword(crate::KeywordEffect::ExileFaceDownSeenBy { viewer, .. })),
+                Some(Effect::Keyword(crate::KeywordEffect::ExileFaceDownSeenBy {
+                    viewer,
+                    cards: Objects::LibraryTop { .. },
+                })),
                 &Effect::PermitCast {
                     player,
                     cards: Objects::Those,

@@ -286,7 +286,11 @@ pub(crate) fn tapped_for_mount<L: Layout>(
     t: &GameTable,
     by: L::Slot,
 ) -> Result<(), Full> {
-    if t.can_either(Capability::ReadsCrewedBy, Capability::ReadsMountedBy) {
+    if t.can_any([
+        Capability::ReadsCrewedBy,
+        Capability::ReadsCrewerKinds,
+        Capability::ReadsMountedBy,
+    ]) {
         remember_mount(s, t, by)?;
     }
     if t.listens_anywhere().hears(EventKind::Acted) {
@@ -298,8 +302,8 @@ pub(crate) fn tapped_for_mount<L: Layout>(
 
 /// Notes what the creature in `by` was tapped for, if the top of the stack is a crew or saddle
 /// ability: on the creature, that it crewed or saddled that permanent this turn
-/// ([`Memo::Mounted`]), and on a Vehicle that the creature crewed it ([`Memo::CrewedBy`]). Each is
-/// noted once however often the creature is tapped, and only in a game with a card that reads it.
+/// ([`Memo::Mounted`]), and on a Vehicle that the creature crewed it ([`Memo::CrewedBy`]) and which
+/// of the kinds that a card asks about it was then ([`Memo::CrewedByKinds`]). Each is noted once however often the creature is tapped, and only in a game with a card that reads it.
 #[cold]
 #[inline(never)]
 fn remember_mount<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> Result<(), Full> {
@@ -307,11 +311,15 @@ fn remember_mount<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> Re
         return Ok(());
     };
     let act = (entry.ability_in(t)).and_then(|a| mount_act(a, Act::Crews, Act::Saddles));
-    let (Some(act), Some(mount)) = (act, entry.object()) else {
+    let (Some(act), Some(mount), player) = (act, entry.object(), entry.controller()) else {
         return Ok(());
     };
     if t.can(Capability::ReadsMountedBy) && !s.linked(LinkKind::Mounted, mount).contains(by) {
         s.remember(by, Memo::linked(LinkKind::Mounted, mount))?;
+    }
+    if t.can(Capability::ReadsCrewerKinds) && act == Act::Crews && s.is_current(mount) {
+        let kinds = s.crewer_kinds_of(t, player, by)?;
+        s.remember_crewer_kinds(mount.slot, kinds)?;
     }
     let creature = s.object_ref(by);
     // The Vehicle may be gone by the time a cost is paid; a new object in its slot is not it.

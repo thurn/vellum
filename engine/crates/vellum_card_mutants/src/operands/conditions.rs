@@ -282,14 +282,21 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
-        Condition::CreatureDiedThisTurn(filter) => history_parts(
-            vellum_card::Players::EachPlayer,
-            filter,
-            |_, filter| Condition::CreatureDiedThisTurn(filter),
-            Scope::Battlefield,
-            rebuild,
-            valid,
-        )
+        Condition::CreatureDiedThisTurn(filter) | Condition::CrewedThisTurnBy(filter) => {
+            let build = if matches!(condition, Condition::CrewedThisTurnBy(_)) {
+                Condition::CrewedThisTurnBy
+            } else {
+                Condition::CreatureDiedThisTurn
+            };
+            history_parts(
+                vellum_card::Players::EachPlayer,
+                filter,
+                |_, filter| build(filter),
+                Scope::Battlefield,
+                rebuild,
+                valid,
+            )
+        }
         .into_iter()
         .filter(|&(_, other)| other != condition)
         .collect(),

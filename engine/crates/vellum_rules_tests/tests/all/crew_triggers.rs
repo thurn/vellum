@@ -124,8 +124,66 @@ static NIGHTFALL: CardDef = card(
         .abilities(&[Ability::spell().effect(&Effect::ItBecomes(TimeOfDay::Night))])],
 );
 
+/// A 3/3 Vehicle with "Crew 1" and "{0}: If an Assassin crewed this Vehicle this turn, you gain
+/// 250 life.", which asks what Adrestia's attack trigger asks.
+static WARSHIP: CardDef = card(
+    "Test Warship",
+    &[Face {
+        types: Types::ARTIFACT,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Vehicle])),
+        power: Some(3),
+        toughness: Some(3),
+        abilities: &[
+            Ability::activated(Cost::NONE).effect(&if_then(
+                Condition::CrewedThisTurnBy(&Filter::Subtype(Subtype::Assassin)),
+                &gain_life(Players::You, 250),
+            )),
+            Ability::crew(1),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 1/1 Assassin.
+static KILLER: CardDef = card(
+    "Test Killer",
+    &[Face {
+        types: Types::CREATURE,
+        subtypes: SubtypeWords::new(Subtypes::of(&[Subtype::Assassin])),
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A free sorcery: "Each creature you control becomes an Assassin in addition to its other types
+/// until end of turn."
+static RECRUITMENT: CardDef = card(
+    "Test Recruitment",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&modify(
+            permanents(creature_you_control()),
+            &[Modification::AddSubtype(Subtype::Assassin)],
+            Duration::EndOfTurn,
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &VEHICLE, &PILOT, &RIDER, &MOUNT, &ENGINE, &SAGE, &NIGHTFALL,
+    &LAND,
+    &VEHICLE,
+    &PILOT,
+    &RIDER,
+    &MOUNT,
+    &ENGINE,
+    &SAGE,
+    &NIGHTFALL,
+    &WARSHIP,
+    &KILLER,
+    &RECRUITMENT,
 ]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -136,6 +194,9 @@ const DECK: &Decklist = &[
     (1, "Test Engine"),
     (1, "Test Sage"),
     (2, "Test Nightfall"),
+    (1, "Test Warship"),
+    (2, "Test Killer"),
+    (1, "Test Recruitment"),
 ];
 
 fn game() -> Game {
@@ -154,9 +215,15 @@ fn activate(g: &mut Game, slot: Slot, ability: u8, with: &[Slot]) {
         ability: ObjectAbility::own(ability),
     });
     for &creature in with {
-        if g.current().kind == DecisionKind::ChooseObject {
-            g.pick_object(creature);
+        match g.current().kind {
+            DecisionKind::ChooseObject => g.pick_object(creature),
+            DecisionKind::ChooseUpTo => g.pick(Opt::Object(creature)),
+            _ => (),
         }
+    }
+    // The first answer taps no more creatures than the cost needs.
+    if g.current().kind == DecisionKind::ChooseUpTo {
+        g.choose(Choice(0));
     }
     // Two triggers of different abilities are put on the stack in an order their controller
     // chooses: the first offered goes on first.
@@ -342,4 +409,107 @@ fn night_becoming_night_triggers_nothing() {
     resolve_all(&mut g);
     assert_eq!(life(&g), before);
     assert_eq!(g.s.day_night(), DayNight::Night);
+}
+
+/// Has the Warship in `ship` ask whether an Assassin crewed it, `between` happening while the
+/// ability is on the stack, and says whether one did.
+fn an_assassin_crewed(g: &mut Game, ship: Slot, between: impl FnOnce(&mut Game)) -> bool {
+    let before = life(g);
+    activate(g, ship, 0, &[]);
+    between(g);
+    resolve_all(g);
+    let gained = life(g) - before;
+    assert!(gained == 0 || gained == 250);
+    gained == 250
+}
+
+/// Puts the permanent in `slot` into its owner's graveyard, its last-known information kept.
+fn bury(g: &mut Game, slot: Slot) {
+    crate::facade::replacement::event::move_one(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        slot,
+        Zone::Graveyard,
+        crate::facade::replacement::event::Reason::Effect,
+    )
+    .unwrap();
+}
+
+/// Adrestia's ruling: it was crewed by an Assassin "even if that creature has left the
+/// battlefield or stopped being an Assassin since".
+#[test]
+fn an_assassin_that_crewed_counts_after_it_has_left() {
+    let mut g = game();
+    let me = g.me;
+    let ship = g.give(me, WARSHIP.name, Zone::Battlefield);
+    let killer = g.give(me, KILLER.name, Zone::Battlefield);
+    assert!(!an_assassin_crewed(&mut g, ship, |_| ()));
+    activate(&mut g, ship, 1, &[killer]);
+    resolve_all(&mut g);
+    bury(&mut g, killer);
+    assert!(an_assassin_crewed(&mut g, ship, |_| ()));
+}
+
+/// The Vehicle is asked as it last existed once it has left (see CR 608.2h).
+#[test]
+fn a_vehicle_that_has_left_remembers_its_assassin() {
+    let mut g = game();
+    let me = g.me;
+    let ship = g.give(me, WARSHIP.name, Zone::Battlefield);
+    let killer = g.give(me, KILLER.name, Zone::Battlefield);
+    activate(&mut g, ship, 1, &[killer]);
+    resolve_all(&mut g);
+    assert!(an_assassin_crewed(&mut g, ship, |g| bury(g, ship)));
+}
+
+/// What the creature was as it was tapped decides (see CR 702.122c), so becoming an Assassin
+/// later changes nothing.
+#[test]
+fn a_creature_that_became_an_assassin_after_it_crewed_does_not_count() {
+    let mut g = game();
+    let me = g.me;
+    let ship = g.give(me, WARSHIP.name, Zone::Battlefield);
+    let rider = g.give(me, RIDER.name, Zone::Battlefield);
+    let recruitment = g.give(me, RECRUITMENT.name, Zone::Hand);
+    activate(&mut g, ship, 1, &[rider]);
+    resolve_all(&mut g);
+    g.pick(cast(recruitment));
+    resolve_all(&mut g);
+    assert!((g.s.derived(rider).subtypes).contains(g.t.subtypes(), Subtype::Assassin));
+    assert!(!an_assassin_crewed(&mut g, ship, |_| ()));
+}
+
+/// A second creature that is no Assassin takes nothing back, and the turn's end does.
+#[test]
+fn an_assassin_counts_beside_another_crewer_until_the_turn_ends() {
+    let mut g = game();
+    let me = g.me;
+    let ship = g.give(me, WARSHIP.name, Zone::Battlefield);
+    let killer = g.give(me, KILLER.name, Zone::Battlefield);
+    let rider = g.give(me, RIDER.name, Zone::Battlefield);
+    activate(&mut g, ship, 1, &[killer]);
+    resolve_all(&mut g);
+    activate(&mut g, ship, 1, &[rider]);
+    resolve_all(&mut g);
+    assert!(an_assassin_crewed(&mut g, ship, |_| ()));
+    while g.s.turn().active() == me {
+        g.decide();
+        g.choose(Choice(0));
+    }
+    assert_eq!(g.s.crewer_kinds(ship), 0);
+}
+
+/// Tapping a creature past the crew cost matters where a card asks what kind of creature crewed
+/// (see CR 702.122a), so the player may tap the Assassin after another creature paid the cost.
+#[test]
+fn an_assassin_tapped_past_the_crew_cost_counts() {
+    let mut g = game();
+    let me = g.me;
+    let ship = g.give(me, WARSHIP.name, Zone::Battlefield);
+    let rider = g.give(me, RIDER.name, Zone::Battlefield);
+    let killer = g.give(me, KILLER.name, Zone::Battlefield);
+    activate(&mut g, ship, 1, &[rider, killer]);
+    resolve_all(&mut g);
+    assert!(an_assassin_crewed(&mut g, ship, |_| ()));
 }
