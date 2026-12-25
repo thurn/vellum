@@ -2999,6 +2999,6 @@ def test_forge_replays_a_sacrifice_that_made_two_colors_at_once() -> None:
         for color in ("Blue", "Green")
     ]
     trace: list[Json] = [{"taps": []}, {"taps": ["Ditch"], "mana": made}]
-    assert forge.taps(spell, [spell, {"action": "Resolve"}], trace, 0, cards, set()) == [
-        {"card": "Ditch", "ability": ": Add {G}{U}", "colors": "U G"}
-    ]
+    assert forge.taps(
+        spell, [spell, {"action": "Resolve"}], trace, 0, cards, set()
+    ) == [{"card": "Ditch", "ability": ": Add {G}{U}", "colors": "U G"}]
