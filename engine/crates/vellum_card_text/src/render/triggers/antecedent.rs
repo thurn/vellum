@@ -92,7 +92,7 @@ pub(in crate::render) fn names_itself_again(
             },
         )
         | (
-            TriggerEvent::Attacks,
+            TriggerEvent::Attacks | TriggerEvent::AttacksBattle,
             Effect::Modify {
                 objects: Objects::This,
                 ..

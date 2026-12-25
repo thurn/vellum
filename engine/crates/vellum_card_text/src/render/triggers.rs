@@ -141,6 +141,7 @@ impl Ctx {
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
+            | TriggerEvent::AttacksBattle
             | TriggerEvent::Blocks { .. }
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
@@ -454,7 +455,7 @@ impl Ctx {
                 let ((base, _), words) = super::conditions::taking(designation);
                 format!("whenever {} {words}", player_verb(base))
             }
-            TriggerEvent::CombatDamageBatch => {
+            TriggerEvent::CombatDamageBatch | TriggerEvent::CombatDamageBatchOrBattle => {
                 let creatures = match trigger.subject {
                     Subject::A(filter) | Subject::Another(filter) => {
                         self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
@@ -472,6 +473,11 @@ impl Ctx {
                 let recipient = match (this_turn, trigger.whose) {
                     (true, Players::EachPlayer) => "one or more players",
                     _ => &who,
+                };
+                let recipient = if trigger.event == TriggerEvent::CombatDamageBatchOrBattle {
+                    format!("{recipient} or battle")
+                } else {
+                    recipient.to_owned()
                 };
                 let duration = if this_turn { " this turn" } else { "" };
                 // "One or more creatures you control each with power greater than its base power
@@ -574,6 +580,7 @@ impl Ctx {
             | TriggerEvent::DiesTotalingPower
             | TriggerEvent::ChoosesRingBearer
             | TriggerEvent::Attacks
+            | TriggerEvent::AttacksBattle
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
@@ -627,7 +634,9 @@ impl Ctx {
             // "Whenever this or another Spirit becomes the target of a spell, it phases out."
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn => "it",
-            TriggerEvent::CombatDamageBatch => "those creatures",
+            TriggerEvent::CombatDamageBatch | TriggerEvent::CombatDamageBatchOrBattle => {
+                "those creatures"
+            }
             TriggerEvent::IsDealtDamage {
                 to: DamageTaker::PermanentBySource | DamageTaker::PlayerOrPermanentBySource,
                 ..
@@ -725,6 +734,7 @@ impl Ctx {
                 format!("attacks {}", self.player(trigger.whose))
             }
             TriggerEvent::Attacks => "attacks".to_owned(),
+            TriggerEvent::AttacksBattle => "attacks a battle".to_owned(),
             TriggerEvent::AttacksWith(declared) => Self::attacks_with_verb(declared),
             TriggerEvent::AttacksWithOther(filter) => self.attacks_with_other_verb(filter),
             TriggerEvent::AttacksAndIsntBlocked => "attacks and isn't blocked".to_owned(),
@@ -810,6 +820,7 @@ impl Ctx {
             | TriggerEvent::PlayerLoses
             | TriggerEvent::GetsCounters(_)
             | TriggerEvent::CombatDamageBatch
+            | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::PutIntoExile { .. }

@@ -52,6 +52,7 @@ pub(super) fn resolve_per_member_self<L: Layout>(
                         | TriggerEvent::PlaysFrom { .. }
                         | TriggerEvent::Step(_)
                         | TriggerEvent::Attacks
+                        | TriggerEvent::AttacksBattle
                         | TriggerEvent::TurnedFaceUp
                         | TriggerEvent::ClassLevel(_)
                         | TriggerEvent::BecomesMonstrous

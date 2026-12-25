@@ -38,6 +38,7 @@ pub enum AttackTrigger {
     Attacks,
     PlayerAttacks(Declared),
     AbilityTriggers,
+    AttacksBattle,
     AttacksWith(Declared),
     AttacksWithOther(&'static Filter),
 }
@@ -58,6 +59,7 @@ pub enum Toward {
     Anything,
     Player,
     PlayerOrPlaneswalker,
+    PlayerOrBattle,
     Permanent,
 }
 
@@ -67,6 +69,7 @@ impl Toward {
             DealtTo::Anything => Self::Anything,
             DealtTo::Player => Self::Player,
             DealtTo::PlayerOrPlaneswalker => Self::PlayerOrPlaneswalker,
+            DealtTo::PlayerOrBattle => Self::PlayerOrBattle,
             DealtTo::Permanent(_) | DealtTo::SoleTarget(_) => Self::Permanent,
         }
     }
@@ -164,7 +167,11 @@ pub enum ClassifiedTrigger {
     FinalSagaChapter,
     PhasesIn,
     DesignationTaken(PlayerDesignation),
-    CombatDamageBatch,
+    /// [`TriggerEvent::CombatDamageBatch`], or with `battles`
+    /// [`TriggerEvent::CombatDamageBatchOrBattle`].
+    CombatDamageBatch {
+        battles: bool,
+    },
     /// "Deals N or more damage": the total a source deals at one time.
     DealsTotal {
         dealing: Dealing,
@@ -307,6 +314,7 @@ impl ClassifiedTrigger {
             TriggerEvent::LeavesWithoutDying => Self::LeavesWithoutDying,
             TriggerEvent::ExiledToCraft => Self::ExiledToCraft,
             TriggerEvent::Attacks => Self::Attack(AttackTrigger::Attacks),
+            TriggerEvent::AttacksBattle => Self::Attack(AttackTrigger::AttacksBattle),
             TriggerEvent::Blocks { what: None } => Self::Block,
             TriggerEvent::Blocks { what: Some(what) } => {
                 Self::Blocked(BlockedTrigger::Blocks { what })
@@ -371,7 +379,8 @@ impl ClassifiedTrigger {
             TriggerEvent::FinalSagaChapterResolves => Self::FinalSagaChapter,
             TriggerEvent::Mutates => Self::Mutated,
             TriggerEvent::Takes(designation) => Self::DesignationTaken(designation),
-            TriggerEvent::CombatDamageBatch => Self::CombatDamageBatch,
+            TriggerEvent::CombatDamageBatch => Self::CombatDamageBatch { battles: false },
+            TriggerEvent::CombatDamageBatchOrBattle => Self::CombatDamageBatch { battles: true },
             TriggerEvent::Miracle => return Err(EventlessTrigger::Miracle),
             TriggerEvent::Reflexive => return Err(EventlessTrigger::Reflexive),
             TriggerEvent::Room(_) => return Err(EventlessTrigger::Room),
@@ -464,7 +473,7 @@ impl ClassifiedTrigger {
             Self::FinalSagaChapter => EventKind::FinalSagaChapter,
             Self::PhasesIn => EventKind::PhasesIn,
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
-            Self::CombatDamageBatch => EventKind::CombatDamageBatch,
+            Self::CombatDamageBatch { .. } => EventKind::CombatDamageBatch,
             Self::Dies => EventKind::Dies,
             Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying => EventKind::Leaves,
             Self::ExiledToCraft => EventKind::ExiledToCraft,

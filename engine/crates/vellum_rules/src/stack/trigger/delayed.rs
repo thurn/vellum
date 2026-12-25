@@ -103,7 +103,7 @@ pub(super) fn match_delayed<L: Layout>(
         let mut of = d.of;
         let mut fired = false;
         if let (
-            ClassifiedTrigger::Attack(AttackTrigger::Attacks),
+            ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle),
             &MatchedEvent::Attack { attackers, .. },
         ) = (classified, e)
             && !matches!(trigger.subject, Subject::This | Subject::AttachedTo)

@@ -25,8 +25,8 @@ impl Kinds {
     pub(super) const FACE_DOWN_UNDER: u32 = 1 << 16;
     pub(super) const MORPHED: u32 = 1 << 17;
     pub(super) const CLASS_LEVEL: u32 = 1 << 18;
-    /// Shared by [`Memo::Solved`] and [`Memo::Monstrous`], two designations, and
-    /// [`Memo::Marks`], a permanent's statuses.
+    /// Shared by [`Memo::Solved`] and [`Memo::Monstrous`], two designations,
+    /// [`Memo::Marks`], a permanent's statuses, and [`Memo::AttackedBattle`].
     pub(super) const SOLVED: u32 = 1 << 19;
     pub(super) const COMBAT_BAND: u32 = 1 << 20;
     pub(super) const PREPARED: u32 = 1 << 21;

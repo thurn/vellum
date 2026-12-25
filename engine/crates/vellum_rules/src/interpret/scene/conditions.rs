@@ -13,7 +13,7 @@ use crate::filter::matches_outside;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Count, State, Tracker};
+use crate::state::{AttackTarget, Count, State, Tracker};
 
 use super::Scene;
 
@@ -144,6 +144,20 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Monstrous(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.is_monstrous(slot))
+            }
+            Condition::AttackingBattle(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty()
+                    && objects.all(|slot| {
+                        matches!(
+                            self.s.object(slot).attack_target(),
+                            Some(AttackTarget::Battle(_))
+                        )
+                    })
+            }
+            Condition::AttackedBattleThisTurn(names) => {
+                let objects = self.objects(names);
+                !objects.is_empty() && objects.all(|slot| self.s.attacked_battle_this_turn(slot))
             }
             // A permanent stays renowned until it leaves the battlefield (see CR 702.112b).
             Condition::Renowned(names) => {

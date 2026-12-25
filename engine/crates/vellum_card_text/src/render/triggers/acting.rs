@@ -3,8 +3,10 @@
 use super::super::filters::ATTACKING_YOU;
 use super::Ctx;
 use super::Kind;
+use crate::characteristics::Types;
 use crate::continuous::Duration;
 use crate::effect::Players;
+use crate::filter::Filter;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -99,7 +101,7 @@ impl Ctx {
                 ("whenever", "a source you control".to_owned())
             }
             Subject::A(filter) => {
-                let kind = subject_kind(trigger.event);
+                let kind = subject_kind(trigger.event, filter);
                 let named = super::parts::named_before_the_verb(trigger.event, filter);
                 ("whenever", self.noun(named, kind).indefinite(kind))
             }
@@ -144,16 +146,30 @@ impl Ctx {
     }
 }
 
-/// What kind of object the subject of `event` is. Only a spell has targets as it deals damage.
-fn subject_kind(event: TriggerEvent) -> Kind {
-    if let TriggerEvent::DealsDamage {
-        to: crate::DealtTo::SoleTarget(_),
-        ..
-    } = event
-    {
+/// What kind of object `subject`, the filter of the subject of `event`, is about. Only a spell has
+/// targets as it deals damage, and only a spell is an instant or a sorcery as it does.
+fn subject_kind(event: TriggerEvent, subject: Filter) -> Kind {
+    let TriggerEvent::DealsDamage { to, .. } = event else {
+        return Kind::Permanent;
+    };
+    if matches!(to, crate::DealtTo::SoleTarget(_)) || asks_for_spells(subject) {
         Kind::Spell
     } else {
         Kind::Permanent
+    }
+}
+
+/// Whether `filter` accepts only instants and sorceries.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other filter accepts permanents too"
+)]
+fn asks_for_spells(filter: Filter) -> bool {
+    match filter {
+        Filter::Types(types) => Types::INSTANT.union(Types::SORCERY).contains(types),
+        Filter::All(each) => each.iter().any(|&one| asks_for_spells(one)),
+        Filter::AnyOf(each) => !each.is_empty() && each.iter().all(|&one| asks_for_spells(one)),
+        _ => false,
     }
 }
 
@@ -163,6 +179,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
     matches!(
         event,
         TriggerEvent::Attacks
+            | TriggerEvent::AttacksBattle
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked

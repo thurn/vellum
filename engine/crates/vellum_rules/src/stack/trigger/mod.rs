@@ -513,7 +513,10 @@ fn holds_carrying<L: Layout>(
     if holds {
         if let TriggerEvent::BecomesAttached { .. } = trigger.event {
             permanents::carry_attachment(s, pending, e)?;
-        } else if trigger.event == TriggerEvent::CombatDamageBatch {
+        } else if matches!(
+            trigger.event,
+            TriggerEvent::CombatDamageBatch | TriggerEvent::CombatDamageBatchOrBattle
+        ) {
             attack::carry_dealers(s, t, trigger, pending, e, words)?;
         } else if trigger.batched {
             counters::carry_kind(s, a, pending, e)?;

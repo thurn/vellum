@@ -62,6 +62,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Cast
             | Memo::Solved
             | Memo::Monstrous
+            | Memo::AttackedBattle
             | Memo::Drawn
             | Memo::CombatBand(_)
             // The planeswalker may have left since: the creature then attacks nothing.
@@ -203,6 +204,7 @@ impl<L: Layout> Memo<L> {
             Memo::ClassLevel(level) => Memo::ClassLevel(level),
             Memo::Solved => Memo::Solved,
             Memo::Monstrous => Memo::Monstrous,
+            Memo::AttackedBattle => Memo::AttackedBattle,
             Memo::Marks(marks) => Memo::Marks(marks),
             Memo::CombatBand(band) => Memo::CombatBand(slot(band)),
             Memo::Prepared(copy) => Memo::Prepared(copy.map(slot)),

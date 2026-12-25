@@ -128,6 +128,7 @@ impl<L: Layout> State<L> {
                 | Memo::ClassLevel(_)
                 | Memo::Solved
                 | Memo::Monstrous
+                | Memo::AttackedBattle
                 | Memo::Marks(_)
                 | Memo::CombatBand(_)
                 | Memo::Prepared(_)

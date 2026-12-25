@@ -595,7 +595,9 @@ impl Ctx {
         } else if modal.spree {
             "Spree".to_owned()
         } else if let Some(&amount) = modal.choose.up_to {
-            if let Amount::Fixed(n) = amount {
+            if matches!(amount, Amount::Fixed(n) if usize::from(n) == modal.modes.len()) {
+                "Choose any number —".to_owned()
+            } else if let Amount::Fixed(n) = amount {
                 format!("Choose up to {} —", super::words::number(n))
             } else if matches!(amount, Amount::Carried) {
                 "Choose up to that many —".to_owned()

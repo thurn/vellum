@@ -73,6 +73,7 @@ impl Scope {
         } else if matches!(
             event,
             TriggerEvent::Attacks
+                | TriggerEvent::AttacksBattle
                 | TriggerEvent::Blocks { .. }
                 | TriggerEvent::BecomesBlocked { .. }
                 | TriggerEvent::AttacksAndIsntBlocked

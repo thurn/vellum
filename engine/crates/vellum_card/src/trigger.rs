@@ -167,6 +167,13 @@ pub enum TriggerEvent {
     /// ([CR 508.3a](https://yawgatog.com/resources/magic-rules/#R5083a)): it "triggers if
     /// that creature is declared as an attacker." Once for each such creature.
     Attacks,
+    /// "Whenever [subject] attacks a battle" ([CR 508.3a]): it "triggers if that creature is
+    /// declared as an attacker attacking that player or permanent." Any battle counts, whoever
+    /// controls or protects it. The object and the player are those of
+    /// [`TriggerEvent::Attacks`], the player being the battle's protector.
+    ///
+    /// [CR 508.3a]: https://yawgatog.com/resources/magic-rules/#R5083a
+    AttacksBattle,
     /// "Whenever [whose] attack": once for a declaration of attackers
     /// ([CR 508.3d](https://yawgatog.com/resources/magic-rules/#R5083d)): it "triggers if
     /// one or more creatures that player controls are declared as attackers." The subject is
@@ -345,6 +352,11 @@ pub enum TriggerEvent {
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     CombatDamageBatch,
+    /// "Whenever one or more [subject] deal combat damage to a player or battle":
+    /// [`TriggerEvent::CombatDamageBatch`], and once too for the creatures of one controller that
+    /// dealt combat damage to one battle at the same time, whoever protects it. For a battle the
+    /// player is its protector.
+    CombatDamageBatchOrBattle,
     /// "When you reveal this card this way", the triggered ability miracle's static ability is
     /// linked to ([CR 702.94a]): "You may reveal this card from your hand as you draw it if
     /// it's the first card you've drawn this turn. When you reveal this card this way, you may

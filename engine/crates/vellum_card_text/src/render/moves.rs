@@ -167,6 +167,11 @@ impl Ctx {
         {
             return Some("put your commander into your hand from the command zone".to_owned());
         }
+        if *among == Objects::Carried
+            && let Some(clause) = self.dealer_return(*player, *optional, bounce)
+        {
+            return Some(clause);
+        }
         // "Whenever you manifest dread, put a card you put into your graveyard this way into your
         // hand": the trigger records one card, or two.
         if *among == Objects::TriggeredOn

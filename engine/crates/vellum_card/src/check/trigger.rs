@@ -164,7 +164,9 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
                 | TriggerEvent::BecomesAttached { .. }
                 | TriggerEvent::CombatDamageBatch
         )
-        || ((trigger.is_batched_entry() || trigger.is_batched_exile())
+        // The creatures that dealt the damage, not only those still yours.
+        || ((matches!(trigger.event, TriggerEvent::CombatDamageBatchOrBattle)
+            || trigger.is_batched_entry() || trigger.is_batched_exile())
             && matches!(objects, Objects::Carried))
     {
         Ok(())

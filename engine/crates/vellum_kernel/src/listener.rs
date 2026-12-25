@@ -173,7 +173,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The permanents tapped, or the creatures dealt excess damage, any player's.
         ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage
         | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
-        ClassifiedTrigger::Attack(AttackTrigger::Attacks)
+        ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle)
         | ClassifiedTrigger::Block
         | ClassifiedTrigger::CountersRemoved(_)
         // The source; under a permanent recipient, the permanent dealt the damage.
@@ -195,7 +195,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Tokens
         | ClassifiedTrigger::Cast(_)
         | ClassifiedTrigger::Discard
-        | ClassifiedTrigger::CombatDamageBatch
+        | ClassifiedTrigger::CombatDamageBatch { .. }
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy
         // The permanents untapped, and the player who untapped them.
@@ -213,7 +213,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         ClassifiedTrigger::Sacrificed
         | ClassifiedTrigger::Damage(
             DamageTrigger::Source {
-                to: Toward::Player | Toward::PlayerOrPlaneswalker,
+                to: Toward::Player | Toward::PlayerOrPlaneswalker | Toward::PlayerOrBattle,
                 ..
             },
         )
@@ -329,7 +329,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         (About::This, Subject::A(_) | Subject::Another(_))
             if matches!(
                 classified,
-                ClassifiedTrigger::Attack(AttackTrigger::Attacks)
+                ClassifiedTrigger::Attack(AttackTrigger::Attacks | AttackTrigger::AttacksBattle)
             ) =>
         {
             Ok(())
@@ -617,7 +617,12 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
                         trigger,
                         zones: ability.zones(),
                     });
-                } else if trigger.delayed && trigger.event == TriggerEvent::CombatDamageBatch {
+                } else if trigger.delayed
+                    && matches!(
+                        trigger.event,
+                        TriggerEvent::CombatDamageBatch | TriggerEvent::CombatDamageBatchOrBattle
+                    )
+                {
                     // Combat only emits damage batches in games with a subscriber.
                     delayed_events |= Listens::event(EventKind::CombatDamageBatch);
                 } else if matches!(trigger.event, TriggerEvent::ControlChanges { .. }) {

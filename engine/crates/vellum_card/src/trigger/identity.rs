@@ -118,6 +118,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
+            | TriggerEvent::AttacksBattle
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
@@ -143,6 +144,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::BecomesMonstrous
             | TriggerEvent::BecomesPlotted
             | TriggerEvent::CombatDamageBatch
+            | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::Reflexive
             | TriggerEvent::Exploits
             | TriggerEvent::BecomesTapped
@@ -231,6 +233,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::ExiledToCraft
             | TriggerEvent::Attacks
+            | TriggerEvent::AttacksBattle
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
@@ -265,6 +268,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::Sacrifices
             | TriggerEvent::CombatDamageBatch
+            | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::Miracle
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::CommitsCrime

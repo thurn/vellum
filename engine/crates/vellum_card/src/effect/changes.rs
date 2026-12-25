@@ -3,6 +3,7 @@
 
 use super::Effect;
 use super::traversal::Branches;
+use crate::{Ability, Behavior};
 
 impl Effect {
     /// The `part`-th [`Effect::ChangeMana`] instruction inside this effect in pre-order traversal.
@@ -24,76 +25,6 @@ impl Effect {
             seen = seen.saturating_add(1);
             core::ptr::eq(change, target).then_some(index)
         })
-    }
-
-    /// The place of the [`Effect::ReplaceDamage`] of `target` (by pointer identity) among those
-    /// inside this effect, in pre-order.
-    pub fn damage_change_part(&self, target: &'static crate::DamageMatch) -> Option<u8> {
-        let seen = std::cell::Cell::new(0u8);
-        self.any(&|instruction| {
-            let Effect::ReplaceDamage { matching, .. } = *instruction else {
-                return false;
-            };
-            let found = core::ptr::eq(matching, target);
-            seen.set(seen.get().saturating_add(u8::from(!found)));
-            found
-        })
-        .then(|| seen.get())
-    }
-
-    /// What the [`Effect::ReplaceDamage`] at `part` ([`Effect::damage_change_part`]) matches, and
-    /// what happens instead.
-    pub fn damage_change_at(
-        &self,
-        part: u8,
-    ) -> Option<(&'static crate::DamageMatch, crate::Rewrite)> {
-        let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
-        self.any(&|instruction| {
-            if let Effect::ReplaceDamage {
-                matching, rewrite, ..
-            } = *instruction
-            {
-                if seen.get() == part {
-                    found.set(Some((matching, rewrite)));
-                    return true;
-                }
-                seen.set(seen.get().saturating_add(1));
-            }
-            false
-        });
-        found.get()
-    }
-
-    /// The place of the [`Effect::ReplaceUntil`] of `target` (by pointer identity) among those
-    /// inside this effect, in pre-order.
-    pub fn lasting_replacement_part(&self, target: &'static crate::Replacement) -> Option<u8> {
-        let seen = std::cell::Cell::new(0u8);
-        self.any(&|instruction| {
-            let Effect::ReplaceUntil { replacement, .. } = *instruction else {
-                return false;
-            };
-            let found = core::ptr::eq(replacement, target);
-            seen.set(seen.get().saturating_add(u8::from(!found)));
-            found
-        })
-        .then(|| seen.get())
-    }
-
-    /// The replacement of the [`Effect::ReplaceUntil`] at `part`
-    /// ([`Effect::lasting_replacement_part`]).
-    pub fn lasting_replacement_at(&self, part: u8) -> Option<&'static crate::Replacement> {
-        let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
-        self.any(&|instruction| {
-            if let Effect::ReplaceUntil { replacement, .. } = *instruction {
-                if seen.get() == part {
-                    found.set(Some(replacement));
-                    return true;
-                }
-                seen.set(seen.get().saturating_add(1));
-            }
-            false
-        });
-        found.get()
     }
 
     fn find_mana_change<T>(
@@ -133,5 +64,87 @@ impl Effect {
                 .find_map(|effect| effect.find_mana_change(visit)),
             Branches::Single => None,
         }
+    }
+}
+
+impl Ability {
+    /// Whether `test` holds of an instruction of this ability: of its effect, of what its modes
+    /// share or of one of its modes.
+    fn any_instruction(&self, test: &impl Fn(&Effect) -> bool) -> bool {
+        matches!(self.body(), Behavior::Data(effect) if effect.any(test))
+            || self.modes().is_some_and(|modal| {
+                modal.shared.is_some_and(|shared| shared.any(test))
+                    || modal.modes.iter().any(|mode| mode.effect.any(test))
+            })
+    }
+
+    /// The place of the [`Effect::ReplaceDamage`] of `target` (by pointer identity) among those
+    /// in this ability, those of its modes included, in pre-order.
+    pub fn damage_change_part(&self, target: &'static crate::DamageMatch) -> Option<u8> {
+        let seen = std::cell::Cell::new(0u8);
+        self.any_instruction(&|instruction| {
+            let Effect::ReplaceDamage { matching, .. } = *instruction else {
+                return false;
+            };
+            let found = core::ptr::eq(matching, target);
+            seen.set(seen.get().saturating_add(u8::from(!found)));
+            found
+        })
+        .then(|| seen.get())
+    }
+
+    /// What the [`Effect::ReplaceDamage`] at `part` ([`Ability::damage_change_part`]) matches, and
+    /// what happens instead.
+    pub fn damage_change_at(
+        &self,
+        part: u8,
+    ) -> Option<(&'static crate::DamageMatch, crate::Rewrite)> {
+        let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
+        self.any_instruction(&|instruction| {
+            if let Effect::ReplaceDamage {
+                matching, rewrite, ..
+            } = *instruction
+            {
+                if seen.get() == part {
+                    found.set(Some((matching, rewrite)));
+                    return true;
+                }
+                seen.set(seen.get().saturating_add(1));
+            }
+            false
+        });
+        found.get()
+    }
+
+    /// The place of the [`Effect::ReplaceUntil`] of `target` (by pointer identity) among those
+    /// in this ability, those of its modes included, in pre-order.
+    pub fn lasting_replacement_part(&self, target: &'static crate::Replacement) -> Option<u8> {
+        let seen = std::cell::Cell::new(0u8);
+        self.any_instruction(&|instruction| {
+            let Effect::ReplaceUntil { replacement, .. } = *instruction else {
+                return false;
+            };
+            let found = core::ptr::eq(replacement, target);
+            seen.set(seen.get().saturating_add(u8::from(!found)));
+            found
+        })
+        .then(|| seen.get())
+    }
+
+    /// The replacement of the [`Effect::ReplaceUntil`] at `part`
+    /// ([`Ability::lasting_replacement_part`]).
+    pub fn lasting_replacement_at(&self, part: u8) -> Option<&'static crate::Replacement> {
+        let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
+        self.any_instruction(&|instruction| {
+            if let Effect::ReplaceUntil { replacement, .. } = *instruction {
+                if seen.get() == part {
+                    found.set(Some(replacement));
+                    return true;
+                }
+                seen.set(seen.get().saturating_add(1));
+            }
+            false
+        });
+        found.get()
     }
 }

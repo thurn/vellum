@@ -46,7 +46,7 @@ fn damage_event(event: TriggerEvent) -> TriggerEvent {
             at_least,
             exactly_toughness,
         },
-        (_, DealtTo::PlayerOrPlaneswalker | DealtTo::Permanent(_))
+        (_, DealtTo::PlayerOrPlaneswalker | DealtTo::PlayerOrBattle | DealtTo::Permanent(_))
         | (Dealing::Any | Dealing::Noncombat, DealtTo::Player) => {
             Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event
         }
@@ -108,6 +108,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::DealtExcessNoncombatDamage => Event::Dies,
         // Blocking instead, attacking whether blocked or not, or attacking without another matcher.
         Event::Blocks { what: None }
+        // Or attacking a player too.
+        | Event::AttacksBattle
         | Event::AttacksAndIsntBlocked | Event::AttacksWithOther(_) => Event::Attacks,
         // Once for each such attacker, or once for a block of any.
         Event::Blocks { what: Some(_) } => Event::Blocks { what: None },
@@ -181,6 +183,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Cycling discards the card: any discard, cycling or not. Discarding is also something
         // else that a player does to one or more of what is theirs, as untapping is.
         Event::Casts | Event::Cycles | Event::UntapsInUntapStep => Event::Discards,
+        // Damage to players alone.
+        Event::CombatDamageBatchOrBattle => Event::CombatDamageBatch,
         Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
         damage @ Event::DealsDamage { .. } => damage_event(damage),
         // Any ability or spell, not only a backup ability.

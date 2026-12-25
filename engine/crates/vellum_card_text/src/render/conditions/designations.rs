@@ -15,6 +15,13 @@ impl Ctx {
         format!("{} {word}", be(&what, self.is_plural(objects), is))
     }
 
+    /// "It attacked a battle this turn", or with `did` false, "it didn't attack a battle this turn".
+    pub(super) fn attacked_battle(&mut self, objects: Objects, did: bool) -> String {
+        let what = self.condition_subject(objects);
+        let attacked = if did { "attacked" } else { "didn't attack" };
+        format!("{what} {attacked} a battle this turn")
+    }
+
     /// "This creature is paired with another creature", or "isn't" (soulbond, see CR 702.95d).
     pub(super) fn paired(&mut self, objects: Objects, is: bool) -> String {
         self.designated(objects, "paired with another creature", is)

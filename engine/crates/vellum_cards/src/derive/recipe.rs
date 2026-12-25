@@ -169,6 +169,8 @@ pub(in crate::derive) enum Recipe {
     /// The source, a battle with one defense counter, beside a creature of its controller's
     /// that may attack it: combat damage removes its last counter (see CR 120.3h).
     DefeatBattle,
+    /// Player 0 attacks beside a battle of theirs that the opponent protects.
+    AttackBattle,
     WithoutPermanent(Filter),
     ObserveState,
     EmptyHand,
@@ -277,6 +279,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::AttacksWithOther(_)
         | TriggerEvent::AttacksAndIsntBlocked
         | TriggerEvent::BecomesTapped => on(event, Recipe::Attack),
+        // An attack on the opponent or on a battle, which the branches choose between.
+        TriggerEvent::AttacksBattle => vec![Recipe::AttackBattle],
         TriggerEvent::BecomesUntapped | TriggerEvent::UntapsInUntapStep => {
             vec![Recipe::BeginTurnWithTappedSource]
         }
@@ -297,10 +301,11 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // For combat damage the trigger's player is the recipient, and an attack is the damage
         // to a player every creature can deal.
         TriggerEvent::DealsDamage {
-            to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
+            to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker | DealtTo::PlayerOrBattle,
             ..
         }
-        | TriggerEvent::CombatDamageBatch => on(event, |recipient| {
+        | TriggerEvent::CombatDamageBatch
+        | TriggerEvent::CombatDamageBatchOrBattle => on(event, |recipient| {
             Recipe::Attack(if recipient == P0 { P1 } else { P0 })
         }),
         TriggerEvent::Step(step) | TriggerEvent::FirstStep(step) => {

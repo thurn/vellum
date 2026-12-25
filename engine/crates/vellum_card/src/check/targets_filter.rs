@@ -181,7 +181,10 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if filter.reads_base_power()
         && !matches!(
             trigger.event,
-            TriggerEvent::Attacks | TriggerEvent::CombatDamageBatch
+            TriggerEvent::Attacks
+                | TriggerEvent::AttacksBattle
+                | TriggerEvent::CombatDamageBatch
+                | TriggerEvent::CombatDamageBatchOrBattle
         )
     {
         return Err(Malformed::NotYet(

@@ -71,6 +71,8 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::AttackingBattle(_)
+        | Condition::AttackedBattleThisTurn(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
@@ -152,6 +154,8 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::AttackingBattle(_)
+        | Condition::AttackedBattleThisTurn(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
@@ -222,6 +226,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::AttackingBattle(_)
+        | Condition::AttackedBattleThisTurn(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
@@ -394,6 +400,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::Paid(_)
         | Condition::OnBattlefield(Objects::This)
         | Condition::Monstrous(Objects::This)
+        // "As long as it attacked a battle this turn", marked as attackers are declared.
+        | Condition::AttackedBattleThisTurn(Objects::This)
         | Condition::Renowned(Objects::This)
         | Condition::Paired(Objects::This)
         // "As long as this Aura entered this turn", of the permanent with the ability.
@@ -437,6 +445,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::AttackingBattle(_)
+        | Condition::AttackedBattleThisTurn(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)
@@ -617,6 +627,10 @@ pub fn holds<L: Layout>(
         Condition::Paid(kind) => s.paid(s.battlefield()[at], *kind),
         // See CR 701.37b: a permanent stays monstrous until it leaves the battlefield.
         Condition::Monstrous(Objects::This) => s.is_monstrous(s.battlefield()[at]),
+        // Whatever became of the battle since (see CR 508.1b): it attacked it when it attacked.
+        Condition::AttackedBattleThisTurn(Objects::This) => {
+            s.attacked_battle_this_turn(s.battlefield()[at])
+        }
         // See CR 702.112b: "Once a permanent becomes renowned, it stays renowned until it
         // leaves the battlefield."
         Condition::Renowned(Objects::This) => {
@@ -695,6 +709,8 @@ pub fn holds<L: Layout>(
         | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::AttackingBattle(_)
+        | Condition::AttackedBattleThisTurn(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)

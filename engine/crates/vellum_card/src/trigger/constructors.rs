@@ -98,6 +98,18 @@ impl Trigger {
         Trigger::of(TriggerEvent::CombatDamageBatch, Subject::A(creatures)).whose(whose)
     }
 
+    /// "Whenever one or more [creatures] deal combat damage to [whose] or battle", once for each
+    /// player and each battle dealt damage and each controller of such creatures
+    /// ([`TriggerEvent::CombatDamageBatchOrBattle`]). The effect names the creatures that dealt
+    /// the damage as [`crate::Objects::Carried`] ("one of those Dragons").
+    pub const fn combat_damage_batch_or_battle(creatures: Filter, whose: Players) -> Trigger {
+        Trigger::of(
+            TriggerEvent::CombatDamageBatchOrBattle,
+            Subject::A(creatures),
+        )
+        .whose(whose)
+    }
+
     /// "Whenever the Ring tempts [whose]" ([`TriggerEvent::RingTempts`]), as on Faramir, Field
     /// Commander, whose "if you chose a creature other than Faramir as your Ring-bearer" is
     /// [`crate::Condition::ChoseOtherRingBearer`].

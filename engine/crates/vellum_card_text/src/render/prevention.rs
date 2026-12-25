@@ -484,7 +484,9 @@ impl Ctx {
         let clause = self.replaced_damage(*matching, dealt);
         // "If a source you control would deal noncombat damage to a permanent or player this
         // turn, it deals that much damage plus X instead."
-        if matching.to.is_none() && duration == Duration::EndOfTurn {
+        if (matching.to.is_none() || matching.players_and_kind().is_some())
+            && duration == Duration::EndOfTurn
+        {
             return clause
                 .replacen(", it deals", " this turn, it deals", 1)
                 .replacen(" to that permanent or player instead", " instead", 1);
@@ -492,6 +494,11 @@ impl Ctx {
         let prefix = self.duration_prefix(duration);
         format!("{prefix}{clause}")
     }
+}
+
+/// Whether `objects` are all battles, whoever controls or protects them.
+fn of_any_battle(objects: Objects) -> bool {
+    matches!(objects, Objects::All { filter, .. } if filter == Filter::Types(Types::BATTLE))
 }
 
 /// Whether `filter` asks for creatures, whose damage a card says without "sources".
@@ -678,6 +685,12 @@ impl Ctx {
             Recipients::Permanents(objects) => permanent(objects),
             Recipients::Both(players, objects) => {
                 let permanents = permanent(objects);
+                // "A player or battle", of any battle.
+                let permanents = if of_any_battle(objects) {
+                    "battle"
+                } else {
+                    &permanents
+                };
                 format!("{} or {permanents}", player(players))
             }
         }

@@ -135,3 +135,35 @@ impl<L: Layout> State<L> {
         done.any
     }
 }
+
+impl<L: Layout> State<L> {
+    /// Notes that the creature in `slot` was declared as an attacker attacking a battle this turn
+    /// ([`Memo::AttackedBattle`]), if it has not been already. The layer results are then stale.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_attacked_battle(&mut self, slot: L::Slot) -> Result<(), Full> {
+        if self.attacked_battle_this_turn(slot) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::AttackedBattle)
+    }
+
+    /// Whether the permanent in `slot` was declared as an attacker attacking a battle this turn
+    /// ([`State::note_attacked_battle`]).
+    #[inline]
+    pub fn attacked_battle_this_turn(&self, slot: L::Slot) -> bool {
+        self.memos.has(Kinds::SOLVED, slot, Memo::AttackedBattle)
+    }
+
+    /// Forgets which creatures attacked a battle this turn, as the next turn begins.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_attacked_battles(&mut self) {
+        let done = self.memos.end(|e| e.memo != Memo::AttackedBattle);
+        self.settle_ended(done);
+    }
+}

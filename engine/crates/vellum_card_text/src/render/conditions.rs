@@ -151,6 +151,10 @@ impl Ctx {
             }
             Condition::Monstrous(objects) => self.designated(objects, "monstrous", true),
             Condition::Renowned(objects) => self.designated(objects, "renowned", true),
+            Condition::AttackingBattle(objects) => {
+                self.designated(objects, "attacking a battle", true)
+            }
+            Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, true),
             Condition::Paired(objects) => self.paired(objects, true),
             Condition::WasControlledBy(o, p) => self.was_controlled(o, p, true),
             Condition::AnyWasControlledBy(o, p) => self.any_was_controlled(o, p, true),
@@ -411,6 +415,10 @@ impl Ctx {
             }
             Condition::Monstrous(objects) => self.designated(objects, "monstrous", false),
             Condition::Renowned(objects) => self.designated(objects, "renowned", false),
+            Condition::AttackingBattle(objects) => {
+                self.designated(objects, "attacking a battle", false)
+            }
+            Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, false),
             Condition::Paired(objects) => self.paired(objects, false),
             Condition::WasControlledBy(objects, players) => {
                 self.was_controlled(objects, players, false)

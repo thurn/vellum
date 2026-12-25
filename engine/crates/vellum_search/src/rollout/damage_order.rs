@@ -15,7 +15,7 @@
 //!
 //! [`Purpose::Replace`]: vellum_engine::card::Purpose::Replace
 
-use vellum_engine::card::{Ability, AbilityKind, Behavior, Purpose, Replaced, Rewrite};
+use vellum_engine::card::{Ability, AbilityKind, Purpose, Replaced, Rewrite};
 use vellum_engine::{Choice, Decision, Layout, Opt};
 
 use super::Pick;
@@ -53,7 +53,7 @@ impl<L: Layout> Policy<'_, L> {
 
     /// The rewrite of the first static ability of the object in `slot` that multiplies or
     /// adds to damage ([`Replaced::Damage`]), if it has one, or else of the first activated
-    /// ability that does so for a while ([`vellum_engine::card::Effect::ReplaceDamage`]).
+    /// or triggered ability that does so for a while ([`vellum_engine::card::Effect::ReplaceDamage`]).
     #[allow(
         clippy::disallowed_methods,
         reason = "reads the static abilities of a permanent's face as it shows"
@@ -81,14 +81,11 @@ impl<L: Layout> Policy<'_, L> {
                 }
                 _ => None,
             })
-            // An effect that an activated ability of the object started, for this turn.
+            // An effect that an activated or triggered ability of the object started, for this turn.
             .or_else(|| {
                 (face.abilities.iter())
-                    .filter(|a| a.kind() == AbilityKind::Activated)
-                    .find_map(|a| match a.body() {
-                        Behavior::Data(effect) => effect.damage_change_at(0),
-                        Behavior::Custom(_) => None,
-                    })
+                    .filter(|a| matches!(a.kind(), AbilityKind::Activated | AbilityKind::Triggered))
+                    .find_map(|a| a.damage_change_at(0))
                     .map(|(_, rewrite)| rewrite)
             })
     }

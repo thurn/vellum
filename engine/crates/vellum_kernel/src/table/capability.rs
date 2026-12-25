@@ -853,6 +853,8 @@ vellum_card::bit_kinds! {
         LentAnyColor = 221,
         /// Damage may leave a planeswalker one counter ([`vellum_card::Rewrite::LeaveOneLoyalty`]).
         LeavesOneLoyalty = 222,
+        /// [`Condition::AttackedBattleThisTurn`]: each creature that attacks a battle is marked.
+        AttackedBattle = 223,
     }
     numbers below Capabilities::BITS;
 }

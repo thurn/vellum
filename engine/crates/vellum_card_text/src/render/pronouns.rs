@@ -78,6 +78,7 @@ impl Ctx {
         ) || matches!(
             trigger.event,
             TriggerEvent::Attacks
+                | TriggerEvent::AttacksBattle
                 | TriggerEvent::AttacksWith(Declared::ALONE)
                 | TriggerEvent::Enters
                 | TriggerEvent::Leaves
@@ -144,6 +145,7 @@ impl Ctx {
                     && matches!(
                         trigger.event,
                         TriggerEvent::Attacks
+                            | TriggerEvent::AttacksBattle
                             | TriggerEvent::AttacksWith(_)
                             | TriggerEvent::DealsDamage { .. }
                             | TriggerEvent::Enters

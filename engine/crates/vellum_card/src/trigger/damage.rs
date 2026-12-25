@@ -35,6 +35,11 @@ pub enum DealtTo {
     /// ("deals combat damage to a player or planeswalker"). The trigger's player is the player
     /// dealt the damage or the planeswalker's controller.
     PlayerOrPlaneswalker,
+    /// A player the trigger's `whose` accepts, or any battle ("deals combat damage to a player or
+    /// battle", "deals damage to an opponent or battle"). A battle counts whoever protects it: "a
+    /// battle" says nothing of its controller or its protector. The trigger's player is the
+    /// player dealt the damage or the battle's protector.
+    PlayerOrBattle,
     /// A permanent the filter accepts ("deals combat damage to a creature", Voracious Cobra,
     /// Kashi-Tribe Warriors). The trigger's object is the damaged permanent, which an effect
     /// names as [`crate::Objects::TriggeredOn`] ("that creature"), and its player that
@@ -128,10 +133,13 @@ impl Trigger {
         Dealing::Combat,
         DealtTo::PlayerOrPlaneswalker,
     );
+    /// "Whenever this creature deals combat damage to a player or battle."
+    pub const DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_BATTLE: Trigger =
+        Trigger::deals_damage(Subject::This, Dealing::Combat, DealtTo::PlayerOrBattle);
 
     /// "Whenever [subject] deals [dealing] damage [to]" ([`TriggerEvent::DealsDamage`]), for
-    /// any player: chain [`Trigger::whose`] to say which players a [`DealtTo::Player`] or
-    /// [`DealtTo::PlayerOrPlaneswalker`] recipient may be. Kashi-Tribe Warriors' "Whenever this
+    /// any player: chain [`Trigger::whose`] to say which players a [`DealtTo::Player`],
+    /// [`DealtTo::PlayerOrPlaneswalker`] or [`DealtTo::PlayerOrBattle`] recipient may be. Kashi-Tribe Warriors' "Whenever this
     /// creature deals combat damage to a creature, tap that creature" is
     /// [`Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE`].
     pub const fn deals_damage(subject: Subject, dealing: Dealing, to: DealtTo) -> Trigger {

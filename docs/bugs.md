@@ -47,6 +47,15 @@ was not found and fixed in the same session. Newest first.
   "Aragorn triggers once for the kinds of counters one instruction puts" in
   `engine/crates/vellum_cards/src/library/ring_triggers.rs` guards the engine
   path, and `add_counter_kinds`'s documentation says when to use it.
+- **A mode that changed damage or moves for a while stopped the game.** Rankle
+  and Torbran's third mode, "if a source would deal damage to a player or battle
+  this turn, it deals that much damage plus 2 instead", panicked as it resolved.
+  A lasting change is stored by its place among the instructions of its ability,
+  and only the ability's own effect was searched, never its modes.
+  `Ability::damage_change_part` and `Ability::lasting_replacement_part` in
+  `engine/crates/vellum_card/src/effect/changes.rs` now search the modes too,
+  and the `Effect` methods that did not are gone. Guard: the scenarios in
+  `engine/cards/cards_2023_h1/mom/rankle_and_torbran.rs`.
 
 - **Tribute to Hunger gained the toughness of the card in the graveyard.** An
   opponent who sacrificed a 2/2 that Giant Growth had made a 5/5 gave its caster

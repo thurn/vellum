@@ -149,8 +149,33 @@ pub(super) fn announce_attack<L: Layout>(
             note_attacked(s, t, attackers, count)?;
         }
     }
+    if t.can(Capability::AttackedBattle) {
+        note_attacks_on_battles(s, attackers)?;
+    }
     let declared = s.declare_attack(s.permanents_in(attackers));
     event::settle(s, t, sink, declared)
+}
+
+/// Marks each of `attackers` that attacks a battle ([`State::note_attacked_battle`]), in battlefield
+/// order, for a card that asks whether a creature attacked one this turn.
+#[cold]
+#[inline(never)]
+fn note_attacks_on_battles<L: Layout>(
+    s: &mut State<L>,
+    attackers: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    for i in 0..s.battlefield().len() {
+        let slot = s.battlefield()[i];
+        if attackers.contains(slot)
+            && matches!(
+                s.object(slot).attack_target(),
+                Some(AttackTarget::Battle(_))
+            )
+        {
+            s.note_attacked_battle(slot)?;
+        }
+    }
+    Ok(())
 }
 
 /// Notes whom the active player attacks with `attackers` (see [CR 508.6]): "A player has

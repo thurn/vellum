@@ -2,8 +2,9 @@
 //! creatures".
 
 use super::super::Ctx;
-use crate::effect::Objects;
-use crate::trigger::TriggerEvent;
+use super::super::filters::Kind;
+use crate::effect::{Effect, Objects, Players};
+use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
     /// How a carried object is named once the carried tokens are known: "it", "them",
@@ -28,6 +29,7 @@ impl Ctx {
             Some(false) => "it",
             Some(true) => "them",
             None if self.carries_attackers() => "those creatures",
+            None if self.carries_dealers() => "those creatures",
             None if self.carried_exiled => "the exiled cards",
             None if self.carried_milled => "those creatures",
             // "Exile this creature. Return it", "Target creature gets +2/+2. Sacrifice it".
@@ -50,6 +52,46 @@ impl Ctx {
     pub(in super::super) fn carries_attackers(&self) -> bool {
         self.trigger
             .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::PlayerAttacks(_)))
+    }
+
+    /// Whether the trigger is about creatures that dealt combat damage together, so that what it
+    /// carries is those creatures.
+    pub(in super::super) fn carries_dealers(&self) -> bool {
+        self.trigger
+            .is_some_and(|trigger| trigger.event == TriggerEvent::CombatDamageBatchOrBattle)
+    }
+
+    /// "Those Dragons": the creatures that dealt the combat damage, by the word the trigger has for
+    /// them ([`Ctx::carries_dealers`]).
+    pub(in super::super) fn those_dealers(&mut self) -> Option<String> {
+        let trigger = self.trigger.filter(|_| self.carries_dealers())?;
+        let Subject::A(filter) = trigger.subject else {
+            return None;
+        };
+        let dealers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        let dealers = dealers.strip_suffix(" you control").unwrap_or(&dealers);
+        Some(format!("those {dealers}"))
+    }
+
+    /// "You may return one of those Dragons to its owner's hand", of the creatures that dealt the
+    /// combat damage.
+    pub(in super::super) fn dealer_return(
+        &mut self,
+        player: Players,
+        optional: bool,
+        bounce: &Effect,
+    ) -> Option<String> {
+        if !matches!(bounce, Effect::ReturnToHand(Objects::Those)) {
+            return None;
+        }
+        let those = self.those_dealers()?;
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        self.may |= optional;
+        Some(self.clause(player, ("return", "returns"), |_| {
+            format!("one of {those} to its owner's hand")
+        }))
     }
 
     /// Whether the trigger is about permanents that entered together, so that what it carries is

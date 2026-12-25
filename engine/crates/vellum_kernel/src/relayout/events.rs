@@ -401,10 +401,12 @@ impl<L: Layout> Relayout for Event<L> {
             &Event::CombatDamageBatch {
                 controller,
                 player,
+                battle,
                 sources,
             } => Event::CombatDamageBatch {
                 controller,
                 player,
+                battle,
                 sources: bits(sources),
             },
             &Event::TurnedFaceUp { object, by } => Event::TurnedFaceUp {

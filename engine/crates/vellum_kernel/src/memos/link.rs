@@ -466,6 +466,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::TargetedBy(_)
             | Memo::Solved
             | Memo::Monstrous
+            | Memo::AttackedBattle
             | Memo::Marks(_)
             | Memo::CombatBand(_)
             | Memo::Prepared(_)

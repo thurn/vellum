@@ -4169,5 +4169,23 @@
     "card": "Steel Seraph",
     "scenario": "generated 35: to BeginningOfCombat of turn 4 on the battlefield with filter partners",
     "gap": "The Forge harness reaches the scripted resolve of the beginning of combat trigger with an empty stack. XMage plays the same scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zurgo and Ojutai",
+    "scenario": "Zurgo and Ojutai returns itself to hand after it damages a battle",
+    "gap": "The exporter answers \"you may return one of those Dragons\" with a yes, and XMage asks for the Dragon as a choice of targets that may be left empty, so the command matches nothing XMage asks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zurgo and Ojutai",
+    "scenario": "generated 18: attack with your creatures on the battlefield",
+    "gap": "XMage asks for the Dragon to return as a choice of targets that may be left empty as the ability resolves, and the exporter writes no target for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Doomskar Warrior",
+    "scenario": "generated 110: cast and on to the next upkeep from hand with three creatures among the top six cards",
+    "gap": "XMage asks which card to reveal as a target when the combat damage ability resolves, and the exporter writes no target for that look at the library in this scenario."
   }
 ]

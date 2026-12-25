@@ -436,7 +436,9 @@ impl Ctx {
             },
         ) = (then, instruction)
         else {
-            return self.flashback_instead_if(condition, then, Some(instruction));
+            return self
+                .counter_instead(condition, then, instruction)
+                .or_else(|| self.flashback_instead_if(condition, then, Some(instruction)));
         };
         if *objects != Objects::Target(*spec) || duration != same {
             return self.flashback_instead_if(condition, then, Some(instruction));
@@ -598,6 +600,39 @@ impl Ctx {
             }
             _ => self.size_or_flashback_instead(condition, then, instruction),
         }
+    }
+
+    /// "Target attacking creature gets +1/+1 until end of turn. If it's attacking a battle, put a
+    /// +1/+1 counter on it instead."
+    fn counter_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        instruction: &Effect,
+    ) -> Option<Vec<String>> {
+        let (
+            Effect::AddCounters {
+                objects: Objects::Target(spec),
+                ..
+            },
+            Effect::Modify {
+                objects: Objects::Target(same),
+                ..
+            },
+        ) = (then, instruction)
+        else {
+            return None;
+        };
+        if spec != same {
+            return None;
+        }
+        let mut clauses = self.effect(instruction);
+        let condition = self.condition(condition);
+        let mut alternative = self.effect(then);
+        alternative.last_mut()?.push_str(" instead");
+        prefix_first(&mut alternative, &format!("if {condition}, "));
+        clauses.extend(alternative);
+        Some(clauses)
     }
 
     /// "Target creature you control deals damage equal to its power to target creature an opponent

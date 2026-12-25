@@ -139,6 +139,12 @@ fn parts_with(
         Condition::Monstrous(which) => {
             object_condition(which, Condition::Monstrous, rebuild, valid)
         }
+        Condition::AttackingBattle(which) => {
+            object_condition(which, Condition::AttackingBattle, rebuild, valid)
+        }
+        Condition::AttackedBattleThisTurn(which) => {
+            object_condition(which, Condition::AttackedBattleThisTurn, rebuild, valid)
+        }
         Condition::Renowned(which) => object_condition(which, Condition::Renowned, rebuild, valid),
         Condition::Paired(which) => object_condition(which, Condition::Paired, rebuild, valid),
         Condition::ShareCardType(which) => {

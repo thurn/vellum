@@ -123,7 +123,9 @@ pub(super) fn trigger_player(trigger: &Trigger, zones: ZoneSet) -> Option<Player
         EachPlayer
             if matches!(
                 trigger.event,
-                Event::DealsDamage { .. } | Event::CombatDamageBatch
+                Event::DealsDamage { .. }
+                    | Event::CombatDamageBatch
+                    | Event::CombatDamageBatchOrBattle
             ) =>
         {
             You

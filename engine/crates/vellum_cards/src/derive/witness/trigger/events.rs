@@ -303,6 +303,7 @@ fn equipment_triggers(
             TriggerEvent::Attacks
                 | TriggerEvent::DealsDamage { .. }
                 | TriggerEvent::CombatDamageBatch
+                | TriggerEvent::CombatDamageBatchOrBattle
         )
     }) {
         let mut opening = Opening::new(def, place, "equip a creature and attack");
@@ -411,7 +412,9 @@ fn combat_damage_graveyard(
             !t.delayed
                 && matches!(
                     t.event,
-                    TriggerEvent::DealsDamage { .. } | TriggerEvent::CombatDamageBatch
+                    TriggerEvent::DealsDamage { .. }
+                        | TriggerEvent::CombatDamageBatch
+                        | TriggerEvent::CombatDamageBatchOrBattle
                 )
         }) && a
             .targets()

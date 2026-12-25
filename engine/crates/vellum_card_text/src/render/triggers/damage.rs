@@ -77,6 +77,7 @@ impl Ctx {
                 " or a planeswalker you control"
             }
             DealtTo::PlayerOrPlaneswalker => " or a planeswalker they control",
+            DealtTo::PlayerOrBattle => " or battle",
         };
         let (whom, _) = self.trigger_player(whose);
         format!("{damage} to {whom}{planeswalker}")
@@ -105,6 +106,7 @@ pub(super) fn damaged(to: DealtTo) -> &'static str {
         DealtTo::Anything
         | DealtTo::Player
         | DealtTo::PlayerOrPlaneswalker
+        | DealtTo::PlayerOrBattle
         | DealtTo::Permanent(_)
         | DealtTo::SoleTarget(_) => "that creature",
     }

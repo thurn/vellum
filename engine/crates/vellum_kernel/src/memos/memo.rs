@@ -490,6 +490,11 @@ pub enum Memo<L: Layout = Small> {
     /// ([`vellum_card::ChoiceEffect::NoteUnnotedCreatureType`]), one memo for each. Every player
     /// knows it. It is no copiable value, so a copy starts with none.
     NotedType(u8),
+    /// The creature was declared as an attacker attacking a battle this turn
+    /// ([`vellum_card::Condition::AttackedBattleThisTurn`]). The layers read it. Written only in a
+    /// game with [`crate::Capability::AttackedBattle`], and ended as the next turn begins
+    /// ([`State::note_attacked_battle`]).
+    AttackedBattle,
 }
 
 impl<L: Layout> Memo<L> {
@@ -521,7 +526,11 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::HeldAsCast(_) => Kinds::CAST,
             Memo::ClassLevel(_) => Kinds::CLASS_LEVEL,
-            Memo::Solved | Memo::Monstrous | Memo::Marks(_) | Memo::RingBearer(_) => Kinds::SOLVED,
+            Memo::Solved
+            | Memo::Monstrous
+            | Memo::AttackedBattle
+            | Memo::Marks(_)
+            | Memo::RingBearer(_) => Kinds::SOLVED,
             Memo::CombatBand(_) => Kinds::COMBAT_BAND,
             Memo::Prepared(_) => Kinds::PREPARED,
             Memo::CastFromGraveyard(_)
@@ -594,6 +603,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatBand(_)
             | Memo::Solved
             | Memo::Monstrous
+            | Memo::AttackedBattle
             | Memo::Marks(_)
             | Memo::Prepared(_)
             | Memo::Convoked(_)
@@ -665,6 +675,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ClassLevel(_)
             | Memo::Solved
             | Memo::Monstrous
+            | Memo::AttackedBattle
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::RingBearer(_) => true,
@@ -772,6 +783,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CombatBand(_)
             | Memo::Solved
             | Memo::Monstrous
+            | Memo::AttackedBattle
             | Memo::Marks(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)

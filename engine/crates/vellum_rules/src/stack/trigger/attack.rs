@@ -40,7 +40,7 @@ pub(super) fn attack_trigger<L: Layout>(
     let s = subject.state;
     let whose = |player: Seat| is_for(&trigger.whose, player, you);
     Ok(match kind {
-        AttackTrigger::Attacks => {
+        AttackTrigger::Attacks | AttackTrigger::AttacksBattle => {
             let host = match trigger.subject {
                 Subject::AttachedTo => subject.attached_host(),
                 // One creature: a filter that accepts one at most of each player's, as "your
@@ -59,18 +59,13 @@ pub(super) fn attack_trigger<L: Layout>(
             let Some(slot) = host.filter(|&slot| attackers.contains(slot)) else {
                 return Ok(None);
             };
-            // CR 702.105a: "'Dethrone' means 'Whenever this creature attacks the player with
-            // the most life or tied for most life, put a +1/+1 counter on this creature.'"
-            // Attacking a planeswalker or battle never matches.
-            if trigger.whose != Players::EachPlayer {
-                let attacks_them = if trigger.whose == Players::MostLife {
-                    attacks_most_life(s, slot)
-                } else {
-                    attacks_one_of(s, slot, &trigger.whose, you)
-                };
-                if !attacks_them {
-                    return Ok(None);
-                }
+            if matches!(kind, AttackTrigger::AttacksBattle) && !attacks_a_battle(s, slot) {
+                return Ok(None);
+            }
+            if trigger.whose != Players::EachPlayer
+                && !attacks_whom_it_names(s, slot, &trigger.whose, you)
+            {
+                return Ok(None);
             }
             // The player the creature attacks, or the controller of the planeswalker it attacks,
             // is recorded now for `vellum_card::Players::DefendingPlayer`: see CR 508.5, by which
@@ -328,16 +323,18 @@ pub(super) fn carry_dealers<L: Layout>(
 /// filter accepts, so that a declaration of several is several occurrences of its event.
 #[inline]
 pub(super) fn each_attacker(trigger: &Trigger) -> bool {
-    trigger.event == TriggerEvent::Attacks
-        && match &trigger.subject {
-            Subject::A(filter) => !filter.at_most_one_each(),
-            Subject::Another(_) => true,
-            Subject::This
-            | Subject::AttachedTo
-            | Subject::AttackingYouOrYourPlaneswalkers
-            | Subject::Carried(_)
-            | Subject::ThisOr(_) => false,
-        }
+    matches!(
+        trigger.event,
+        TriggerEvent::Attacks | TriggerEvent::AttacksBattle
+    ) && match &trigger.subject {
+        Subject::A(filter) => !filter.at_most_one_each(),
+        Subject::Another(_) => true,
+        Subject::This
+        | Subject::AttachedTo
+        | Subject::AttackingYouOrYourPlaneswalkers
+        | Subject::Carried(_)
+        | Subject::ThisOr(_) => false,
+    }
 }
 
 /// Matches a declaration of several attackers against a trigger about each of them
@@ -369,6 +366,34 @@ pub(super) fn fire_each<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Whether `attacker` is attacking a battle, whoever controls or protects it (see CR 508.3a).
+#[cold]
+#[inline(never)]
+fn attacks_a_battle<L: Layout>(s: &State<L>, attacker: L::Slot) -> bool {
+    matches!(
+        s.object(attacker).attack_target(),
+        Some(AttackTarget::Battle(_))
+    )
+}
+
+/// Whether `attacker` is attacking a player that `whose` names, for an attack trigger of `you` that
+/// names one. CR 702.105a: "'Dethrone' means 'Whenever this creature attacks the player with the
+/// most life or tied for most life, put a +1/+1 counter on this creature.'" Attacking a planeswalker
+/// or battle never matches.
+#[inline]
+fn attacks_whom_it_names<L: Layout>(
+    s: &State<L>,
+    attacker: L::Slot,
+    whose: &Players,
+    you: Seat,
+) -> bool {
+    if *whose == Players::MostLife {
+        attacks_most_life(s, attacker)
+    } else {
+        attacks_one_of(s, attacker, whose, you)
+    }
 }
 
 /// Whether `attacker` is attacking a player (not a planeswalker or battle) who has the most
@@ -479,6 +504,7 @@ pub(super) fn ability_triggered<L: Layout>(
             matches!(
                 trigger.event,
                 TriggerEvent::Attacks
+                    | TriggerEvent::AttacksBattle
                     | TriggerEvent::AttacksWith(_)
                     | TriggerEvent::AttacksWithOther(_)
             )

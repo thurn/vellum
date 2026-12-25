@@ -54,6 +54,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::AttackingBattle(_)
+        | Condition::AttackedBattleThisTurn(_)
         | Condition::Renowned(_)
         | Condition::WasControlledBy(..)
         | Condition::AnyWasControlledBy(..)

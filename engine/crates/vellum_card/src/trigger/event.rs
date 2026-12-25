@@ -44,6 +44,7 @@ impl TriggerEvent {
                     }
                     | Self::Takes(_)
                     | Self::CombatDamageBatch
+                    | Self::CombatDamageBatchOrBattle
                     | Self::BecomesTargetOfSpellOrAbility
                     | Self::BecomesTargetOfBackupAbility
                     | Self::GainsLife

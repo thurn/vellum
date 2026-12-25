@@ -103,6 +103,7 @@ pub(crate) fn without_a_scene<L: Layout>(
             Some((s.object(slot).attached_to()).is_some_and(|host| s.object(host).is_attacking()))
         }
         Condition::Monstrous(Objects::This) => Some(s.is_monstrous(slot)),
+        Condition::AttackedBattleThisTurn(Objects::This) => Some(s.attacked_battle_this_turn(slot)),
         Condition::Renowned(Objects::This) => Some(s.marks(slot).contains(ObjectMarks::RENOWNED)),
         Condition::EchoDue => Some(s.marks(slot).contains(ObjectMarks::ECHO_DUE)),
         Condition::TributeNotPaid => Some(!s.tribute_paid(slot)),
@@ -137,6 +138,8 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::ChoseOtherRingBearer
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
+        | Condition::AttackingBattle(_)
+        | Condition::AttackedBattleThisTurn(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
         | Condition::WasControlledBy(..)

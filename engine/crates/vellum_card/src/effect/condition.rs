@@ -229,6 +229,24 @@ pub enum Condition {
     ///
     /// [CR 701.37b]: https://yawgatog.com/resources/magic-rules/#R70137b
     Monstrous(Objects),
+    /// "If it's attacking a battle": there is such an object, and every one is an attacking
+    /// creature whose attack is on a battle now. One put onto the battlefield attacking a battle
+    /// counts, and one stops counting as the battle leaves combat (see [CR 506.4c]): "It
+    /// continues to be an attacking creature, although it is not attacking any player,
+    /// planeswalker, or battle." Rampaging Geoderm.
+    ///
+    /// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
+    AttackingBattle(Objects),
+    /// "As long as it attacked a battle this turn": there is such an object, and every one was
+    /// declared as an attacker attacking a battle this turn, whatever became of the battle or
+    /// of the attack since ([CR 508.1b]): "the active player announces which player,
+    /// planeswalker, or battle each of the chosen creatures is attacking." A creature put onto
+    /// the battlefield attacking never "attacked" ([CR 508.4]). Kept only in a game with a card
+    /// that asks (`vellum_kernel`'s `Memo::AttackedBattle`). War Historian.
+    ///
+    /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    AttackedBattleThisTurn(Objects),
     /// "If you both own and control this and a [filter] named [its partner]": the ability's
     /// controller owns and controls this permanent and a permanent the filter accepts that has
     /// the name of the other card of this card's meld pair
@@ -572,6 +590,8 @@ impl Condition {
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
+            | Condition::AttackingBattle(objects)
+            | Condition::AttackedBattleThisTurn(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::ShareCardType(objects)
@@ -649,6 +669,8 @@ impl Condition {
                 | Condition::EnteredOrCastFromYour(_)
                 | Condition::YouDiscarded(_)
                 | Condition::Monstrous(_)
+                | Condition::AttackingBattle(_)
+                | Condition::AttackedBattleThisTurn(_)
                 | Condition::Renowned(_)
                 | Condition::Paired(_)
                 | Condition::WasControlledBy(..)

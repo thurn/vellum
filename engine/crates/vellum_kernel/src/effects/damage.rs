@@ -16,7 +16,7 @@ use super::{Affects, Kinds, Payload};
 
 /// A resolved [`vellum_card::Effect::ReplaceDamage`]: the instruction, by the face, ability (none
 /// for the face's spell) and place among such instructions
-/// ([`vellum_card::Effect::damage_change_part`]) on its source card, the player who controlled
+/// ([`vellum_card::Ability::damage_change_part`]) on its source card, the player who controlled
 /// the spell or ability, and the color words of its text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct DamageEffect {

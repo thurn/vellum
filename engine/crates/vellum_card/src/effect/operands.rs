@@ -360,8 +360,9 @@ impl Effect {
                 parts,
                 ..Operands::of_objects(from)
             },
-            // The permanents are those the same player controls, which the definition check
-            // requires and the damage rules read, so no filter of theirs is listed.
+            // The permanents are those the same player controls or those of a kind that asks only
+            // what they are, which the definition check requires and the damage rules read, so no
+            // filter of theirs is listed.
             Effect::ReplaceDamage { matching, .. } => match &matching.to {
                 Some(
                     Recipients::Players(players)

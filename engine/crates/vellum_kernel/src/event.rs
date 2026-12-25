@@ -381,12 +381,14 @@ pub enum Event<L: Layout = Small> {
         designation: vellum_card::PlayerDesignation,
     },
     /// The creatures `sources`, which `controller` controls, dealt combat damage to `player` at
-    /// the same time (see CR 510.2): one event for each controller and player, after the
+    /// the same time (see CR 510.2), or with `battle`, to one battle that `player` protects: one
+    /// event for each controller and player or battle, after the
     /// [`Event::Damage`] events of those creatures. Only trigger matching reads it: the rules
     /// raise it in a game whose cards listen to it and keep it from the sink.
     CombatDamageBatch {
         controller: Seat,
         player: Seat,
+        battle: bool,
         sources: Bitboard<L::Slot>,
     },
     /// The previous game ended by restarting. Views start over with the next game.

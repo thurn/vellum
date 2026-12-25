@@ -559,7 +559,8 @@ impl Scope<'_> {
     /// effect (see CR 614.1a) about one player, fixed as the instruction resolves.
     /// [`crate::DamageMatch::to`] is [`Players::ThatPlayer`] ([`about_that_player`]), with or
     /// without the permanents that player controls when damage would be dealt, or `None` for any
-    /// permanent or player, and the end is one that no object bounds. An amount
+    /// permanent or player, or every player and the permanents of a kind
+    /// ([`crate::DamageMatch::players_and_kind`]), and the end is one that no object bounds. An amount
     /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d).
     #[expect(
         clippy::wildcard_enum_match_arm,
@@ -581,9 +582,13 @@ impl Scope<'_> {
         ) {
             return Err(Malformed::WhileSource);
         }
-        if matching.to.is_some() && !about_that_player(matching) {
+        let of_a_kind = match matching.players_and_kind() {
+            Some(filter) => about_the_object(&filter, false),
+            None => false,
+        };
+        if matching.to.is_some() && !about_that_player(matching) && !of_a_kind {
             return Err(Malformed::NotYet(
-                "a lasting change of damage to anything but that player, or any permanent or player",
+                "a lasting change of damage to anything but that player, any permanent or player, or a player or a permanent of a kind",
             ));
         }
         match rewrite {

@@ -32,4 +32,19 @@ impl DamageMatch {
         to: None,
         combat: None,
     };
+
+    /// The filter of the permanents where it is about damage to any player or to a permanent of a
+    /// kind, whoever controls it: "a player or battle" (Rankle and Torbran).
+    pub const fn players_and_kind(&self) -> Option<Filter> {
+        match self.to {
+            Some(Recipients::Both(
+                crate::Players::EachPlayer,
+                crate::Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    filter,
+                },
+            )) => Some(filter),
+            _ => None,
+        }
+    }
 }

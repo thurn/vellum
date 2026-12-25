@@ -122,6 +122,7 @@ pub enum MatchedEvent<L: Layout> {
     CombatDamageBatch {
         controller: Seat,
         player: Seat,
+        battle: bool,
         sources: Bitboard<L::Slot>,
     },
     Blocked {
@@ -503,10 +504,12 @@ impl<L: Layout> Event<L> {
             &Event::CombatDamageBatch {
                 controller,
                 player,
+                battle,
                 sources,
             } => MatchedEvent::CombatDamageBatch {
                 controller,
                 player,
+                battle,
                 sources,
             },
             &Event::Blocked {

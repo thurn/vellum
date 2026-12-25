@@ -6,7 +6,9 @@
 
 use vellum_card::{DamageMatch, Filter, Players, Recipients, Rewrite, Words};
 
-use super::{Candidate, Change, Damage, Key, accepts_source, body_of, shown};
+use vellum_kernel::filter::Evaluate as _;
+
+use super::{Candidate, Change, Damage, Key, ability_of, accepts_source, shown};
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, UnsignedNumber as _};
@@ -19,7 +21,7 @@ use crate::{bitboard::Bitboard, continuous};
 /// the instruction names now. The permanents those players control are not fixed: whoever
 /// controls a permanent as it would be dealt damage is asked then, since the effect changes
 /// neither the characteristics nor the control of any object (see [CR 611.2c]). An effect on
-/// damage to any permanent or player is kept once, on the player who controls the spell or
+/// damage to any permanent or player, or to any player or a permanent of a kind, is kept once, on the player who controls the spell or
 /// ability. An amount it adds is read now, and adding 0 starts nothing.
 ///
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
@@ -32,6 +34,7 @@ pub(crate) fn instruction<L: Layout>(
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
     let players = match matching.to {
+        _ if matching.players_and_kind().is_some() => Players::You,
         Some(Recipients::Players(players) | Recipients::Both(players, _)) => players,
         None => Players::You,
         Some(Recipients::Permanents(_) | Recipients::PlayersWho(..)) => {
@@ -51,9 +54,9 @@ pub(crate) fn instruction<L: Layout>(
     let (controller, card) = (entry.controller(), entry.card());
     let (face, ability) = (entry.face(), entry.ability());
     let duration = continuous::lasting(duration, controller);
-    let part = body_of(run.game().table, card, face, ability)
-        .and_then(|body| body.damage_change_part(matching))
-        .expect("the instruction is in the body of the ability it came from");
+    let part = ability_of(run.game().table, card, face, ability)
+        .and_then(|ability| ability.damage_change_part(matching))
+        .expect("the instruction is in the ability it came from");
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let effect = DamageEffect {
@@ -89,8 +92,8 @@ pub(super) fn candidates<L: Layout>(
     add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
 ) -> Result<(), Full> {
     for at in s.damage_effects() {
-        let found = body_of(t, at.source, at.effect.face, at.effect.ability)
-            .and_then(|body| body.damage_change_at(at.effect.part));
+        let found = ability_of(t, at.source, at.effect.face, at.effect.ability)
+            .and_then(|ability| ability.damage_change_at(at.effect.part));
         let Some((matching, rewrite)) = found else {
             continue;
         };
@@ -122,8 +125,15 @@ fn accepts<L: Layout>(
     matching: &DamageMatch,
     p: &Damage<L>,
 ) -> bool {
+    let words = || Words::of_color_changes(at.effect.colors);
     let to = match p.to {
         _ if matching.to.is_none() => true,
+        to if let Some(kind) = matching.players_and_kind() => match to {
+            Recipient::Player(_) => true,
+            Recipient::Permanent(r) => {
+                s.is_current(r) && kind.matches(s, t, r.slot, at.effect.controller, &words())
+            }
+        },
         Recipient::Player(player) => player == at.player,
         Recipient::Permanent(r) => {
             matches!(matching.to, Some(Recipients::Both(..)))
@@ -132,15 +142,13 @@ fn accepts<L: Layout>(
         }
     };
     to && matching.combat.is_none_or(|combat| combat == p.combat)
-        && (matching.source == Filter::Any || {
-            let words = Words::of_color_changes(at.effect.colors);
-            accepts_source(
+        && (matching.source == Filter::Any
+            || accepts_source(
                 s,
                 t,
                 matching.source,
                 p.source,
                 at.effect.controller,
-                &words,
-            )
-        })
+                &words(),
+            ))
 }

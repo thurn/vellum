@@ -608,6 +608,8 @@ impl Scope<'_> {
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
+            | Condition::AttackingBattle(objects)
+            | Condition::AttackedBattleThisTurn(objects)
             | Condition::Paired(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
             Condition::EnteredOrCastFromYour(_) => both(

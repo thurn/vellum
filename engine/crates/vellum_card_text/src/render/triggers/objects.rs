@@ -32,7 +32,7 @@ impl Ctx {
             matches!(
                 trigger.event,
                 TriggerEvent::DealsDamage {
-                    to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
+                    to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker | DealtTo::PlayerOrBattle,
                     ..
                 }
             )

@@ -25,6 +25,8 @@ impl Trigger {
     pub const YOU_GAIN_LIFE: Trigger = Trigger::gains_life(Players::You);
     /// "Whenever this attacks."
     pub const ATTACKS: Trigger = Trigger::of(TriggerEvent::Attacks, Subject::This);
+    /// "Whenever this attacks a battle."
+    pub const ATTACKS_A_BATTLE: Trigger = Trigger::of(TriggerEvent::AttacksBattle, Subject::This);
 
     /// Whether it triggers on one creature's attack ("attacks", "attacks alone", "and at least
     /// two other creatures attack"), on its becoming blocked or on its not being blocked, and so
@@ -41,6 +43,7 @@ impl Trigger {
         matches!(
             self.event,
             TriggerEvent::Attacks
+                | TriggerEvent::AttacksBattle
                 | TriggerEvent::AttacksWith(_)
                 | TriggerEvent::AttacksWithOther(_)
                 | TriggerEvent::BecomesBlocked { by: None }

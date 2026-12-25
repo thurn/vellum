@@ -70,6 +70,8 @@ impl Condition {
             | Condition::CastFrom(objects, _)
             | Condition::YouDiscarded(objects)
             | Condition::Monstrous(objects)
+            | Condition::AttackingBattle(objects)
+            | Condition::AttackedBattleThisTurn(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::WasControlledBy(objects, _)

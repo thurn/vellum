@@ -20,7 +20,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
-use crate::layout::{Layout, PerPlayer, Queue, Small, Table};
+use crate::layout::{Layout, Queue, Small};
 use crate::replacement::Prevented;
 use crate::replacement::event::{EventKind, Listens, Recipient, ReplacementKind, Sink};
 use crate::stack::trigger::damage::{
@@ -610,7 +610,7 @@ fn deal_keeping<L: Layout>(
     let batches = t.listens_anywhere().hears(EventKind::CombatDamageBatch);
     let keeps_lifelink = tally.keeps_lifelink();
     let lost_before = life_lost::before(s, t);
-    let mut dealt_to: PerPlayer<L, Bitboard<L::Slot>> = Table::filled(Bitboard::EMPTY);
+    let mut dealt_to = batch::Batches::new(s, t, batches);
     // The permanents whose shield counters' prevention effect has removed a counter in this
     // step. It is one prevention effect (see [CR 122.1c]): "One or more shield counters on a
     // permanent create a single replacement effect and a single prevention effect", so the
@@ -627,11 +627,8 @@ fn deal_keeping<L: Layout>(
         if let Some(controller) = lifelink {
             tally.lifelink(source, controller, amount)?;
         }
-        if batches
-            && !amount.is_zero()
-            && let Recipient::Player(player) = to
-        {
-            dealt_to[player.index()].insert(source.slot);
+        if batches && !amount.is_zero() {
+            dealt_to.note(source, to)?;
         }
         Ok(())
     };

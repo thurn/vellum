@@ -44,7 +44,7 @@ pub(super) const fn counts(dealing: Dealing, combat: bool) -> bool {
 /// it, combat or noncombat, and the recipient is one `to` accepts. "Whenever this deals damage"
 /// has the source as the trigger's object and the ability's controller as its player;
 /// "whenever this deals combat damage to a player" the player (or the controller of the
-/// planeswalker) as its player; and "whenever this deals combat damage to a creature" the
+/// planeswalker, or the protector of the battle) as its player; and "whenever this deals combat damage to a creature" the
 /// damaged creature as its object and that creature's controller as its player. Combat damage
 /// is raised once for each source and recipient, so a creature that deals combat damage to two
 /// blockers matches twice, once with each ([CR 603.2c]): "An ability triggers only once each
@@ -84,9 +84,10 @@ pub(super) fn source_side<L: Layout>(
         (Toward::Anything, _) => subject
             .matches_source(source, words)
             .then(|| TriggerInfo::new(Some(source), you, amount)),
-        (Toward::Player | Toward::PlayerOrPlaneswalker, Recipient::Player(player))
-            if whose(player) && subject.matches_source(source, &words) =>
-        {
+        (
+            Toward::Player | Toward::PlayerOrPlaneswalker | Toward::PlayerOrBattle,
+            Recipient::Player(player),
+        ) if whose(player) && subject.matches_source(source, &words) => {
             Some(TriggerInfo::new(Some(source), player, amount))
         }
         (Toward::PlayerOrPlaneswalker, Recipient::Permanent(object)) => {
@@ -94,6 +95,10 @@ pub(super) fn source_side<L: Layout>(
                 .filter(|&player| whose(player) && subject.matches_source(source, &words))
                 .map(|player| TriggerInfo::new(Some(source), player, amount))
         }
+        // "A battle" is any, whoever controls or protects it.
+        (Toward::PlayerOrBattle, Recipient::Permanent(object)) => battle_protector(s, object)
+            .filter(|_| subject.matches_source(source, &words))
+            .map(|player| TriggerInfo::new(Some(source), player, amount)),
         (Toward::Permanent, Recipient::Permanent(object)) => {
             let TriggerEvent::DealsDamage {
                 to: recipient @ (DealtTo::Permanent(filter) | DealtTo::SoleTarget(filter)),
@@ -114,7 +119,10 @@ pub(super) fn source_side<L: Layout>(
                 .map(|player| TriggerInfo::new(Some(object), player, amount))
         }
         (
-            Toward::Player | Toward::PlayerOrPlaneswalker | Toward::Permanent,
+            Toward::Player
+            | Toward::PlayerOrPlaneswalker
+            | Toward::PlayerOrBattle
+            | Toward::Permanent,
             Recipient::Player(_),
         )
         | (Toward::Player, Recipient::Permanent(_)) => None,
@@ -166,6 +174,21 @@ fn damaged_permanent<L: Layout>(
 fn planeswalker_controller<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> Option<Seat> {
     (s.permanent(object).is_some() && s.derived(object.slot).types.contains(Types::PLANESWALKER))
         .then(|| s.controller(object.slot))
+}
+
+/// The protector of a battle dealt damage, or its controller where it has none, read after the
+/// event as [`planeswalker_controller`] reads a planeswalker. The battle is still there: one
+/// whose last defense counter the damage removed is put into a graveyard, or defeated, only
+/// later (see CR 704.3). None for any other permanent.
+#[cold]
+#[inline(never)]
+pub(crate) fn battle_protector<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> Option<Seat> {
+    (s.permanent(object).is_some() && s.derived(object.slot).types.contains(Types::BATTLE)).then(
+        || {
+            s.protector(object.slot)
+                .unwrap_or_else(|| s.controller(object.slot))
+        },
+    )
 }
 
 /// The recipient's side ([`TriggerEvent::IsDealtDamage`] and, once the amount is found to be

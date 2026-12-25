@@ -257,12 +257,14 @@ pub(super) fn fires<L: Layout>(
         MatchedEvent::CombatDamageBatch {
             controller,
             player,
+            battle,
             sources,
         } => {
-            let ClassifiedTrigger::CombatDamageBatch = classified else {
+            let ClassifiedTrigger::CombatDamageBatch { battles } = classified else {
                 return Ok(None);
             };
-            if !whose(player) {
+            // "A battle" is any, whoever protects it.
+            if !(if battle { battles } else { whose(player) }) {
                 return Ok(None);
             }
             let dealing = subject.count(sources, &words());
@@ -272,7 +274,7 @@ pub(super) fn fires<L: Layout>(
                     .and_then(L::Count::try_from_i64)
                     .ok_or(Full::here())?;
                 // "That player": the one dealt damage, or for "to you", who dealt it.
-                let dealt_to_you = trigger.whose == vellum_card::Players::You;
+                let dealt_to_you = !battle && trigger.whose == vellum_card::Players::You;
                 let about = if dealt_to_you { controller } else { player };
                 Some(info(None, about, count))
             } else {

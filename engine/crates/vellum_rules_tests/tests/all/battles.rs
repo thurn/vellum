@@ -7,7 +7,8 @@
 
 use vellum_card::card_with_shape;
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::deal_damage_to_any_target;
+use vellum_card::effect::build::{deal_damage_to_any_target, gain_life};
+use vellum_card::{Filter, Players, Trigger};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -78,8 +79,28 @@ static SHOCK: CardDef = vellum_card::card(
             .effect(&const { deal_damage_to_any_target(2) })])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &SIEGE, &OGRE, &BEAR, &WURM, &CLERIC, &WALKER, &SHOCK]);
+/// "Whenever one or more creatures you control deal combat damage to a player or battle, you gain
+/// 1 life." and "Whenever one or more creatures you control deal combat damage to a player, you
+/// gain 10 life."
+static SPOILS: CardDef = vellum_card::card(
+    "Test Spoils",
+    &[Face::EMPTY.types(Types::ENCHANTMENT).abilities(&[
+        Ability::triggered(
+            &const { Trigger::combat_damage_batch_or_battle(YOUR_CREATURE, Players::EachPlayer) },
+        )
+        .effect(&const { gain_life(Players::You, 1) }),
+        Ability::triggered(
+            &const { Trigger::combat_damage_batch(YOUR_CREATURE, Players::EachPlayer) },
+        )
+        .effect(&const { gain_life(Players::You, 10) }),
+    ])],
+);
+const YOUR_CREATURE: Filter =
+    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &SIEGE, &OGRE, &BEAR, &WURM, &CLERIC, &WALKER, &SHOCK, &SPOILS,
+]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
@@ -90,6 +111,7 @@ const DECK: &Decklist = &[
     (2, CLERIC.name),
     (2, WALKER.name),
     (4, SHOCK.name),
+    (1, SPOILS.name),
 ];
 
 fn game() -> Game {
@@ -338,4 +360,40 @@ fn a_battle_that_leaves_combat_leaves_its_attackers_attacking_nothing() {
         Some(AttackTarget::Removed)
     );
     assert_eq!(g.s.defending_player(ogre), None);
+}
+
+/// CR 510.2: combat damage is dealt at once, so "one or more creatures" that deal it to one battle
+/// trigger an ability once, and those that deal it to a player at the same time once more. "To a
+/// player" alone ignores the battle.
+#[test]
+fn a_batch_of_combat_damage_is_counted_for_each_battle_and_each_player() {
+    let mut g = game();
+    let slot = siege(&mut g);
+    g.give(g.me, SPOILS.name, Zone::Battlefield);
+    let ogre = g.give(g.me, OGRE.name, Zone::Battlefield);
+    let bears = [(); 2].map(|()| g.give(g.me, BEAR.name, Zone::Battlefield));
+    let life = |g: &Game| g.s.player(g.me).life();
+    let before = life(&g);
+    until(&mut g, DecisionKind::Attacker);
+    for (attacker, target) in [(ogre, None), (bears[0], Some(slot)), (bears[1], Some(slot))] {
+        g.pick(Opt::attack(attacker));
+        g.pick(Opt::Defender(target));
+    }
+    if g.decide().kind == DecisionKind::Attacker {
+        g.pick(Opt::Done);
+    }
+    no_blocks(&mut g);
+    while g.decide().kind != DecisionKind::CastOffer {
+        let d = g.decide();
+        let first = d.candidates.option(Choice(0)).expect("a candidate");
+        // Two of the abilities are alike but for their numbers: any order gives the same life.
+        g.pick(if d.kind == DecisionKind::Priority {
+            Opt::Pass
+        } else {
+            first
+        });
+    }
+    g.pick(Opt::Pass);
+    settle(&mut g);
+    assert_eq!(life(&g) - before, 12);
 }

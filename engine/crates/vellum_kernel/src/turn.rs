@@ -331,6 +331,9 @@ impl<L: Layout> State<L> {
         if !(t.rules_of(crate::rule_changes::RuleKind::ActivatesLoyaltyTwice)).is_empty() {
             self.forget_loyalty_again();
         }
+        if t.can(Capability::AttackedBattle) {
+            self.forget_attacked_battles();
+        }
         // A static ability that applies during one player's turn (`Condition::TurnOf`), or
         // during the turn its permanent entered (`Condition::EnteredThisTurn`), may
         // begin or stop applying (see [CR 611.3a](https://yawgatog.com/resources/magic-rules/#R6113a)):

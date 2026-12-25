@@ -17,7 +17,7 @@ use super::{Affects, Kinds, Payload};
 
 /// A resolved [`vellum_card::Effect::ReplaceUntil`]: the instruction, by the face, ability (none
 /// for the face's spell) and place among such instructions
-/// ([`vellum_card::Effect::lasting_replacement_part`]) on its source card, and the color words of its
+/// ([`vellum_card::Ability::lasting_replacement_part`]) on its source card, and the color words of its
 /// text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LastingReplacement {

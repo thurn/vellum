@@ -9,7 +9,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
-use crate::card::{AbilityKind, Effect, ObjectAbility};
+use crate::card::{Ability, AbilityKind, Effect, ObjectAbility};
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -486,30 +486,36 @@ fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, combat: bool) -> bool {
         })
 }
 
-/// The instructions of the ability `ability` of a card's face, or of the face's spell with none:
-/// where an effect in the Effects store came from.
+/// The ability `ability` of a card's face, or the face's spell with none: where an effect in the
+/// Effects store came from.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads an ability by the face and place a stored effect recorded"
 )]
-pub(super) fn body_of<C: vellum_kernel::CardId>(
+pub(super) fn ability_of<C: vellum_kernel::CardId>(
+    t: &GameTable,
+    card: C,
+    face: vellum_card::FaceIx,
+    ability: Option<vellum_card::FaceAbility>,
+) -> Option<&'static Ability> {
+    let face = t.def(card).face(face);
+    match ability {
+        Some(ability) => Some(face.ability(ability)),
+        None => (face.abilities.iter()).find(|a| a.kind() == AbilityKind::Spell),
+    }
+}
+
+/// The instructions of [`ability_of`], but for those of its modes.
+fn body_of<C: vellum_kernel::CardId>(
     t: &GameTable,
     card: C,
     face: vellum_card::FaceIx,
     ability: Option<vellum_card::FaceAbility>,
 ) -> Option<&'static Effect> {
-    let face = t.def(card).face(face);
-    let ability = match ability {
-        Some(ability) => face.ability(ability),
-        None => face
-            .abilities
-            .iter()
-            .find(|a| a.kind() == AbilityKind::Spell)?,
-    };
-    let crate::card::Behavior::Data(effect) = ability.body() else {
-        return None;
-    };
-    Some(effect)
+    match ability_of(t, card, face, ability)?.body() {
+        crate::card::Behavior::Data(effect) => Some(effect),
+        crate::card::Behavior::Custom(_) => None,
+    }
 }
 
 /// The filter `read` finds in the first prevention instruction of `effect` that has one.
