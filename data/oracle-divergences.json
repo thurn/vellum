@@ -2308,5 +2308,26 @@
     "scenario": "Magma Pummeler loses its counters after both halves of a fight",
     "cr": "CR 701.14a (https://yawgatog.com/resources/magic-rules/#R70114a): \"A spell or ability may instruct a creature to fight another creature or it may instruct two creatures to fight each other. Each of those creatures deals damage equal to its power to the other creature.\"",
     "reason": "Watchwolf survives in Forge, which removes Magma Pummeler's +1/+1 counters as it prevents Watchwolf's half of the fight, so the Pummeler has lost deathtouch when its own half is dealt. Both halves are dealt at the same time, while it still has the counters. XMage agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Cut of the Profits",
+    "scenario": "generated 20: cast with options 1 from hand with filter partners",
+    "cr": "CR 707.10 (https://yawgatog.com/resources/magic-rules/#R70710): \"To copy a spell, activated ability, or triggered ability means to put a copy of it onto the stack; a copy of a spell isn't cast and a copy of an activated ability isn't activated. A copy of a spell or ability copies both the characteristics of the spell or ability and all decisions made for it, including modes, targets, the value of X, and additional or alternative costs. (See rule 601, 'Casting Spells.') Choices that are normally made on resolution are not copied. If an effect of the copy refers to objects used to pay its costs, it uses the objects used to pay the costs of the original spell or ability. A copy of a spell is owned by the player under whose control it was put on the stack. A copy of a spell or ability is controlled by the player under whose control it was put on the stack. A copy of a spell is itself a spell, even though it has no spell card associated with it. A copy of an ability is itself an ability.\"",
+    "reason": "Forge's casualty copy does not keep the value of X announced for the original spell, so the copy draws no cards and loses no life. The card's 2022-04-29 ruling says X is the same for the spell and its copy."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Majestic Metamorphosis",
+    "scenario": "generated 9: cast from hand with every permanent an enchantment",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "XMage removes the permanent's other card types, such as enchantment, when it becomes an artifact creature, which should keep every card type it had."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Majestic Metamorphosis",
+    "scenario": "generated 10: cast from hand with every permanent an enchantment",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "XMage removes the permanent's other card types, such as enchantment, when it becomes an artifact creature, which should keep every card type it had."
   }
 ]
