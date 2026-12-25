@@ -46,8 +46,6 @@ CASTING = {
     "Megamorph": ("CastingOption::Megamorph(Cost::mana({cost}))", ()),
 }
 UNSUPPORTED_KEYWORDS = (
-    "Prototype",
-    "Mutate",
     "Overload",
     "Entwine",
     "Spree",
