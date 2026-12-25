@@ -1,7 +1,8 @@
 //! Paying life equal to a spell's mana value rather than its mana cost, as a permission to cast
 //! it from the top of a library, or from among the cards a permanent exiled, asks (`vellum_card`'s
 //! [`Governed::CastFromLibraryTop`](vellum_card::Governed) and `CastExiledWithThis` with
-//! `pay_life`).
+//! `pay_life`), or one that a resolved effect gave
+//! ([`CastTerms::pay_life_mana_value`](vellum_card::CastTerms::pay_life_mana_value)).
 //!
 //! Implements: none. Pays an alternative cost the rule change names (see CR 118.9).
 //!
@@ -68,13 +69,10 @@ pub(super) fn payable<L: Layout>(
     }
     let owed = match s.object(slot).zone() {
         Zone::Stack => s.has_cost_change(s.object_ref(slot), CostChange::LifeForMana),
-        Zone::Library | Zone::Exile => super::legal::face_costs_life(s, t, player, slot, face),
-        Zone::Hand
-        | Zone::Battlefield
-        | Zone::Graveyard
-        | Zone::Nowhere
-        | Zone::Merged
-        | Zone::Command => false,
+        Zone::Library | Zone::Exile | Zone::Graveyard => {
+            super::legal::face_costs_life(s, t, player, slot, face)
+        }
+        Zone::Hand | Zone::Battlefield | Zone::Nowhere | Zone::Merged | Zone::Command => false,
     };
     if !owed {
         return true;

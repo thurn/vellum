@@ -384,9 +384,12 @@ fn end_held<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> R
     Ok(())
 }
 
-/// Whether `player` may cast the card in `slot` only for life equal to its mana value, as the
-/// permanent that exiled it asks, and under no other permission. One test in a game with no
-/// permanent that lets the cards it exiled be cast.
+/// Whether `player` may cast the card in `slot` only for life equal to its mana value, as an
+/// effect's permission on the card asks ([`CastTerms::pay_life_mana_value`]), or as the permanent
+/// that exiled it does, and under no other permission. A card in a hand is cast as any other is. One
+/// test in a game with neither.
+///
+/// [`CastTerms::pay_life_mana_value`]: vellum_card::CastTerms::pay_life_mana_value
 #[inline]
 pub(super) fn asks_life<L: Layout>(
     s: &State<L>,
@@ -394,8 +397,13 @@ pub(super) fn asks_life<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    permission(s, t, player, slot).is_some_and(|terms| terms.pay_life)
-        && super::start::permission(s, t, player, slot, FaceIx::FRONT).is_none()
+    if !t.can(Capability::CastsExiled) || s.object(slot).zone() == Zone::Hand {
+        return false;
+    }
+    match super::start::permission(s, t, player, slot, FaceIx::FRONT) {
+        Some(granted) => granted.terms.is_for_life(),
+        None => permission(s, t, player, slot).is_some_and(|terms| terms.pay_life),
+    }
 }
 
 /// The land cards in exile that a permanent lets `player` play now

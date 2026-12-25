@@ -503,7 +503,7 @@ pub(crate) fn permission<L: Layout>(
             && permission_met(s, t, p)
     });
     let mut found = fitting.next();
-    // The player would rather not use up a permission that allows so many spells.
+    // The player would rather not use up a permission that allows so many cards.
     if found.is_some_and(|p| p.terms.limit().is_some()) {
         found = fitting.find(|p| p.terms.limit().is_none()).or(found);
     }
@@ -579,7 +579,7 @@ pub(crate) fn begin_on_spell<L: Layout>(
 ) -> Result<(), Full> {
     let Permitted { terms, source, .. } = permission;
     if let Some(limit) = terms.limit() {
-        s.use_up_cast_limit(limit);
+        s.use_up_cast_limit(limit, None);
     }
     let bends = terms.waterbend();
     let generic = terms.generic() - bends;

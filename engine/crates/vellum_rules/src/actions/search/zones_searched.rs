@@ -132,7 +132,9 @@ pub(crate) fn zones_instruction<L: Layout>(
         Found::ExileWithThis => exile_with_source(game, resolution, searcher, cards)?,
         Found::ExileCounting { from } => {
             let library = zones.contains(&Zone::Library).then_some(owner);
-            return exile_counting(game, (searcher, owner), library, cards, from);
+            let outcome = exile_counting(game, (searcher, owner), library, cards, from)?;
+            run.keep_found(cards);
+            return Ok(outcome);
         }
         Found::ExileFaceDown => {
             exile_face_down_with_source(game, resolution, searcher, cards)?;
@@ -168,7 +170,8 @@ pub(crate) fn zones_instruction<L: Layout>(
     if zones.contains(&Zone::Library) {
         shuffle::shuffle(game, owner)?;
     }
-    Ok(Outcome::acted_on(game.state, cards))
+    run.keep_found(cards);
+    Ok(Outcome::acted_on(run.state(), cards))
 }
 
 /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of

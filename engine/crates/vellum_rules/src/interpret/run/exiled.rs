@@ -5,6 +5,7 @@
 use super::Run;
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
+use crate::state::Zone;
 use crate::table::Capability;
 
 impl<L: Layout> Run<'_, '_, L> {
@@ -18,5 +19,11 @@ impl<L: Layout> Run<'_, '_, L> {
         for slot in exiled.sorted(|slot| slot) {
             self.registers.exiled.push(s.object_ref(slot));
         }
+    }
+
+    /// [`Run::keep_exiled`] of the cards of `found`, just found by a search, that it exiled.
+    pub(crate) fn keep_found(&mut self, found: Bitboard<L::Slot>) {
+        let s = &*self.game.state;
+        self.keep_exiled(found.filter(|slot| s.object(slot).zone() == Zone::Exile));
     }
 }

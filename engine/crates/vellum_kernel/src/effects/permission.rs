@@ -138,6 +138,9 @@ pub enum Free {
     /// without paying their mana costs." Which is on the card that permits it
     /// ([`vellum_card::CardDef::permit_free_for`]).
     Some,
+    /// None: every spell cast under it is cast for life equal to its mana value rather than its mana
+    /// cost, an alternative cost too ([`CastTerms::pay_life_mana_value`]).
+    ForLife,
 }
 
 impl Free {
@@ -148,13 +151,11 @@ impl Free {
     }
 }
 
-/// What a [`Permission`] lets its player play. No permission both plays lands and limits its spells,
-/// which the definition check holds, so an entry of the store keeps to its size
-/// ([`super::ContinuousEffect`]).
+/// What a [`Permission`] lets its player play, and how many cards: any number, or no more than the
+/// limit it shares with the permissions that the same instruction gave ([`CastTerms::max_casts`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Plays {
-    /// Spells alone: any number, or no more than the limit it shares with the permissions that the
-    /// same instruction gave ([`CastTerms::max_casts`]).
+    /// Spells alone.
     Spells(Option<CastLimit>),
     /// A land card may be played under it as well as a spell cast
     /// (see [CR 116.2a](https://yawgatog.com/resources/magic-rules/#R1162a)): "To play a land, a
@@ -163,6 +164,7 @@ pub enum Plays {
     Lands {
         /// "Each land played this way enters tapped."
         tapped: bool,
+        limit: Option<CastLimit>,
     },
 }
 
@@ -171,9 +173,21 @@ impl Plays {
     #[must_use]
     pub const fn lands_too(lands: bool) -> Plays {
         if lands {
-            Plays::Lands { tapped: false }
+            Plays::Lands {
+                tapped: false,
+                limit: None,
+            }
         } else {
             Plays::Spells(None)
+        }
+    }
+
+    /// The same cards, no more than `limit` of them.
+    #[must_use]
+    pub const fn limited(self, limit: Option<CastLimit>) -> Plays {
+        match self {
+            Plays::Spells(_) => Plays::Spells(limit),
+            Plays::Lands { tapped, .. } => Plays::Lands { tapped, limit },
         }
     }
 }
@@ -271,6 +285,9 @@ impl std::hash::Hash for Permission {
         if self.free == Free::Some {
             "some spells free".hash(h);
         }
+        if self.is_for_life() {
+            "for life".hash(h);
+        }
         if let Some(limit) = self.limit() {
             ("limit", limit).hash(h);
         }
@@ -305,16 +322,15 @@ impl Permission {
     /// Whether a land played under it enters tapped.
     #[inline]
     pub fn lands_tapped(self) -> bool {
-        self.plays == Plays::Lands { tapped: true }
+        matches!(self.plays, Plays::Lands { tapped: true, .. })
     }
 
-    /// The limit on the spells cast under it and the permissions given with it, if they say one
+    /// The limit on the cards played under it and the permissions given with it, if they say one
     /// ([`CastTerms::max_casts`]).
     #[inline]
     pub fn limit(self) -> Option<CastLimit> {
         match self.plays {
-            Plays::Spells(limit) => limit,
-            Plays::Lands { .. } => None,
+            Plays::Spells(limit) | Plays::Lands { limit, .. } => limit,
         }
     }
 
@@ -344,9 +360,17 @@ impl Permission {
         self.free == Free::Every
     }
 
+    /// Whether every spell cast under it is cast for life equal to its mana value rather than its mana
+    /// cost ([`Free::ForLife`]).
+    #[inline]
+    pub fn is_for_life(self) -> bool {
+        self.free == Free::ForLife
+    }
+
     /// Whether the spell's mana cost is not paid: it is cast without paying it, or by paying
     /// another cost ([`Permission::instead`]). Either way the card's own alternative costs can't
-    /// be paid (see CR 118.9a), and X is zero (see CR 107.3b).
+    /// be paid (see CR 118.9a), and X is zero (see CR 107.3b). Not of a permission to cast it for life
+    /// ([`Permission::is_for_life`]), whose casts are options of their own.
     #[inline]
     pub fn waives_mana_cost(self) -> bool {
         self.is_free() || self.instead.is_some()

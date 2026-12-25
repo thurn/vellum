@@ -5057,5 +5057,29 @@
     "card": "Ziatora, the Incinerator",
     "scenario": "generated 172: to End of turn 3 on the battlefield with two extra creatures",
     "gap": "The script's answers at Ziatora's end step do not match the choices XMage asks, so XMage stops at a wrong choice command. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kotose, the Silent Spider",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for the cards with the same name in the graveyard, the hand and the library one zone after another, even where a zone holds none. Vellum asks once for all three zones, and not at all where none is found, so the exporter has no answer for each zone."
+  },
+  {
+    "oracle": "xmage",
+    "card": "March of Reckless Joy",
+    "scenario": "generated 37: use a casting permission from exile in your next turn from hand",
+    "gap": "XMage asks for the number of cards to exile from hand before it asks which ones, even when none can be exiled. Vellum asks for one at a time and then whether to stop, and chooses without asking where only one choice is legal, so the exporter has no number to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nashi, Moon Sage's Scion",
+    "scenario": "generated 17: cast the card a trigger exiled on the battlefield",
+    "gap": "XMage offers the exiled card as an ordinary cast whose cost it replaces with the life. The exporter scripts every such cast of Vellum's as \"Cast without paying its mana cost\", which XMage does not offer for this card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kotose, the Silent Spider",
+    "scenario": "Kotose's controller casts one of three exiled copies with black mana",
+    "gap": "XMage asks for the cards with the same name in the graveyard, the hand and the library one zone after another, even where a zone holds none. Vellum asks once for all three zones, so the exporter has no answer for each zone. Forge plays the scenario."
   }
 ]

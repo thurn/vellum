@@ -413,6 +413,83 @@ impl Ctx {
         Some(format!("{spell} from among those exiled cards"))
     }
 
+    /// "Until end of turn, you may play one of those cards", "you may play up to two of those cards
+    /// until the end of your next turn": what goes before the clause, the cards, and what goes after
+    /// it, for a permission to play a number of cards ([`CastTerms::max_casts`]).
+    pub(super) fn so_many_of_them(
+        &self,
+        cards: Objects,
+        what: &str,
+        duration: crate::Duration,
+        terms: CastTerms,
+    ) -> Option<(String, String, String)> {
+        let most = terms.max_casts.filter(|_| terms.played)?;
+        let all = match cards {
+            Objects::Those => "those cards",
+            Objects::ExiledThisWay => "the exiled cards",
+            _ => what,
+        };
+        let before = self.duration_prefix(duration);
+        if most == 1 {
+            return Some((before, format!("one of {all}"), String::new()));
+        }
+        let cards = format!("up to {} of {all}", super::words::number(most));
+        // The time goes after the cards: " until the end of your next turn".
+        let after = format!(" {}", before.trim_end_matches(", "));
+        Some((String::new(), cards, after))
+    }
+
+    /// Adds to the last of `clauses`, the clause that permits the cast, that other mana may be spent as
+    /// mana of any color: "and you may spend mana as though it were mana of any color to cast it".
+    pub(super) fn spend_as_any_color(
+        &mut self,
+        player: Players,
+        terms: CastTerms,
+        several: bool,
+        clauses: &mut [String],
+    ) {
+        let mana = if terms.any_color {
+            "mana"
+        } else if terms.colorless_any_color {
+            "colorless mana"
+        } else {
+            return;
+        };
+        let spells = if several {
+            "those spells"
+        } else if terms.max_casts.is_some() {
+            "it"
+        } else {
+            "that spell"
+        };
+        self.may = true;
+        let spend = self.clause(player, ("spend", "spends"), |_| {
+            format!("{mana} as though it were mana of any color to cast {spells}")
+        });
+        let last = clauses
+            .last_mut()
+            .expect("the clause that permits the cast");
+        *last = format!("{last}, and {spend}");
+    }
+
+    /// "If you cast a spell this way, pay life equal to its mana value rather than paying its mana
+    /// cost" ([`CastTerms::pay_life_mana_value`]).
+    pub(super) fn life_for_mana_value(
+        &mut self,
+        player: Players,
+        terms: CastTerms,
+    ) -> Option<String> {
+        if !terms.pay_life_mana_value {
+            return None;
+        }
+        let pay = "pay life equal to its mana value rather than paying its mana cost";
+        Some(if self.player(player) == "you" {
+            format!("if you cast a spell this way, {pay}")
+        } else {
+            format!("if they cast a spell this way, they {pay}")
+        })
+    }
+
     /// "You may play that card this turn. You may cast Equipment spells this way without paying their
     /// mana costs."
     pub(super) fn permit_play_free_for(
@@ -475,10 +552,11 @@ impl Ctx {
     }
 }
 
-/// How many spells a permission allows, where [`Ctx::one_from_among_them`] doesn't say it. No card
+/// How many spells a permission allows, where neither [`Ctx::one_from_among_them`] nor
+/// [`Ctx::so_many_of_them`] says it. No card
 /// says a limit so yet, so the words are Vellum's own.
 pub(super) fn limited(terms: CastTerms) -> Option<String> {
-    let most = super::words::number(terms.max_casts?);
+    let most = super::words::number(terms.max_casts.filter(|_| !terms.played)?);
     Some(format!(
         "no more than {most} of those cards may be cast this way"
     ))

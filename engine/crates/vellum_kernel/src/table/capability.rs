@@ -203,7 +203,8 @@ with_first_capabilities! {
     FlashConditions = 147,
     /// A permanent lets its controller cast the cards it exiled
     /// ([`vellum_card::Governed::CastExiledWithThis`]) or play some exiled cards
-    /// ([`vellum_card::Governed::PlayFromExile`]), so the priority decision looks for
+    /// ([`vellum_card::Governed::PlayFromExile`]), or a permission asks for life rather than a
+    /// spell's mana cost, so the priority decision looks for
     /// those cards, and a cast from exile reads the permission's terms.
     CastsExiled = 148,
     /// A permission lets mana of any type be spent to cast a card, or a rule change does for

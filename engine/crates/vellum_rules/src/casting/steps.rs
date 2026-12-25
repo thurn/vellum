@@ -122,7 +122,9 @@ pub(crate) fn begin_cast<L: Layout>(
     // a graveyard (see CR 702.81a, see CR 118.9a), so a flashback permission the card also has does
     // nothing to it.
     let permission = if resolving.is_none() && !own_cost {
+        // One that asks for life allows only that cast, so any other is by another permission.
         start::permission(s, t, player, slot, face)
+            .filter(|p| !p.terms.is_for_life() || costs.is_free())
     } else {
         None
     };
