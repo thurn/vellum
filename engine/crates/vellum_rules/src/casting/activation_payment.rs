@@ -93,6 +93,9 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// The part that discards chosen cards, in a game where a card in the hand makes mana
     /// ([`Capability::HandMana`]) or a mana ability may take it ([`Capability::CardOutlet`]).
     discard: Option<(&'static Chosen, Words)>,
+    /// Whether the cards of `graveyard` and `discard` are taken before the mana is paid
+    /// ([`parts::mana_before_parts`]), so that a plan has nothing left to keep for them.
+    cards_first: bool,
     /// The life and energy the ability's cost still takes once its mana is paid ([`owed`]).
     owes: Toll,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
@@ -171,6 +174,7 @@ impl<L: Layout> ActivationPayment<L> {
         if let Some((ChosenRemoval::OneOf(_, chosen), _)) = &mut payment.removal {
             *chosen = choice;
         }
+        payment.cards_first = !parts::mana_before_parts(s, t);
         payment.owes = owed::after_mana(s, t, entry);
         let paying = Paying::entry(s, t, entry, false);
         payment.moved = paying.moved();
@@ -238,6 +242,7 @@ impl<L: Layout> ActivationPayment<L> {
                     None
                 }
             }),
+            cards_first: false,
             owes: Toll::NONE,
             exhausts: false,
             moved: None,
@@ -508,14 +513,18 @@ impl<L: Layout> ActivationPayment<L> {
                     }
                 }
             })
-            && self.graveyard.is_none_or(|(chosen, words)| {
-                let (player, source) = (self.player, self.source.slot);
-                parts::payable_through(s, t, player, source, CostAction::Exile, chosen, words)
-            })
-            && self.discard.is_none_or(|(chosen, words)| {
-                let (player, source) = (self.player, self.source.slot);
-                parts::payable_through(s, t, player, source, CostAction::Discard, chosen, words)
-            })
+            && (self.cards_first || self.cards_available(s, t))
+    }
+
+    /// Whether the cards the cost takes from the graveyard and the hand are there to take.
+    fn cards_available(&self, s: &State<L>, t: &GameTable) -> bool {
+        self.graveyard.is_none_or(|(chosen, words)| {
+            let (player, source) = (self.player, self.source.slot);
+            parts::payable_through(s, t, player, source, CostAction::Exile, chosen, words)
+        }) && self.discard.is_none_or(|(chosen, words)| {
+            let (player, source) = (self.player, self.source.slot);
+            parts::payable_through(s, t, player, source, CostAction::Discard, chosen, words)
+        })
     }
 
     #[cold]

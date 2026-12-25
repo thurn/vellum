@@ -6,6 +6,20 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With Agatha's Soul Cauldron in the game, discarding the last card in hand for
+  Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
+  game with "a spell offered is payable". Where a rule lets mana be spent as
+  though it were mana of any color, each plan for an ability's mana was checked
+  against the rest of its cost. That check asked for a card to discard even
+  where the discard had been paid before the mana. A cost that exiles a card
+  from a graveyard failed the same way. `ActivationPayment` in
+  `engine/crates/vellum_rules/src/casting/activation_payment.rs` now asks for
+  those cards only where the mana is paid first. Guard:
+  `any_color_activation_pays_after_its_cost_takes_the_last_card` in
+  `engine/crates/vellum_rules_tests/tests/all/payment/any_color.rs`. No type
+  says which parts of a cost are paid already, but the random games that shrink
+  found this and still look for its class.
+
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A
   cost kept only how many of its symbols were Phyrexian, and took the first

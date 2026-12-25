@@ -140,6 +140,31 @@ pub mod scenarios {
                 ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
                 THEM.counters(Prop::GreenWhiteCreature, CounterKind::MinusOne, 1),
             ]),
+        // The discard is paid before the mana, so no card is left in the hand when the mana is.
+        Scenario::new("Yawgmoth discards the last card while mana of any color pays")
+            .interaction(&[Card::AgathasSoulCauldron])
+            .battlefield(
+                P0,
+                &[
+                    YAWGMOTH,
+                    Card::AgathasSoulCauldron,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .permanents(
+                P1,
+                &[Permanent::new(Prop::GreenWhiteCreature).counters(CounterKind::MinusOne, 1)],
+            )
+            .hand(P0, &[Card::Island])
+            .actions(&[
+                ME.activates(YAWGMOTH, 2),
+                stack(1),
+                ME.has_cards(Zone::Hand, 0),
+                Resolve,
+                ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
+                ME.has(Zone::Graveyard, Card::Island, 1),
+            ]),
         // CR 704.5q: the -1/-1 counter and the +1/+1 counter are removed as a pair.
         Scenario::new("A -1/-1 counter from Yawgmoth cancels a +1/+1 counter")
             .permanents(

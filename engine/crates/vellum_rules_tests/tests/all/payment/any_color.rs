@@ -239,3 +239,66 @@ fn any_color_plan_checks_a_mana_source_that_sacrifices_itself() {
         assert_eq!(g.s.object(source).zone(), Zone::Battlefield);
     }
 }
+
+/// An ability takes a card from the hand or the graveyard before its mana is paid, in a game with
+/// no mana ability that could take that card, so paying the mana needs no other card there.
+#[test]
+fn any_color_activation_pays_after_its_cost_takes_the_last_card() {
+    static CREATURE: CardDef = CardDef {
+        name: "Test Card-Taking Activator",
+        shape: vellum_card::definition::Shape::Single,
+        faces: &[Face {
+            types: Types::CREATURE,
+            power: Some(2),
+            toughness: Some(2),
+            abilities: &[
+                Ability::activated(Cost::of(
+                    vellum_card::mana("{W}"),
+                    &[CostPart::discard(Filter::Any)],
+                ))
+                .effect(&DRAW_ONE_EFFECT),
+                Ability::activated(Cost::of(
+                    vellum_card::mana("{W}"),
+                    &[CostPart::exile(1, Zone::Graveyard, Filter::Any)],
+                ))
+                .effect(&DRAW_ONE_EFFECT),
+            ],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static CARDS: CardTable = CardTable::new(&[&CREATURE, &COLOR_CAULDRON, &ISLAND]);
+    let deck = &[
+        (4, CREATURE.name),
+        (4, COLOR_CAULDRON.name),
+        (32, ISLAND.name),
+    ];
+    for payment in [Payment::KeepMostPayable, Payment::Manual, Payment::Greedy] {
+        for (index, from, to) in [
+            (0, Zone::Hand, Zone::Graveyard),
+            (1, Zone::Graveyard, Zone::Exile),
+        ] {
+            let mut g = Game::with(
+                &CARDS,
+                deck,
+                Profile {
+                    payment,
+                    ..Profile::EXACT
+                },
+            );
+            let creature = g.give(g.me, CREATURE.name, Zone::Battlefield);
+            g.give(g.me, COLOR_CAULDRON.name, Zone::Battlefield);
+            let island = g.give(g.me, ISLAND.name, Zone::Battlefield);
+            let taken = g.give(g.me, ISLAND.name, from);
+            assert_eq!(g.s.zone(ZoneKey::Of(g.me, from)).count(), 1);
+            g.pick(Opt::Activate {
+                slot: creature,
+                ability: ObjectAbility::Own(AbilityIx::new(index)),
+            });
+            assert_eq!(g.s.object(taken).zone(), to);
+            assert!(g.s.object(island).is_tapped());
+            assert_eq!(g.s.stack().len(), 1);
+        }
+    }
+}
