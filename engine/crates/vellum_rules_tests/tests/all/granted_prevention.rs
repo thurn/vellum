@@ -7,12 +7,12 @@
 //! [CR 113.10]: https://yawgatog.com/resources/magic-rules/#R11310
 //! [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 
-use vellum_card::effect::build::fight;
+use vellum_card::effect::build::{change_rule, fight};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::prelude::{
-    Ability, Amount, CardDef, Comparison, Condition, Cost, Effect, Face, Filter, Governed,
-    Keywords, LayerSpec, Modification, Objects, Players, RuleChange, TargetSpec, Trigger, Types,
-    When, Zone as CardZone, card, target, this,
+    Ability, Amount, CardDef, Comparison, Condition, Cost, Duration, Effect, Face, Filter,
+    Governed, Keywords, LayerSpec, Modification, Objects, PlayerRules, Players, RuleChange,
+    TargetSpec, Trigger, Types, When, Zone as CardZone, card, target, this,
 };
 use vellum_card::{DamageMatch, Recipients, Replaced, Replacement, Rewrite};
 use vellum_kernel::format::Format;
@@ -125,6 +125,23 @@ static CHASM: CardDef = card(
         &Replacement::prevents_damage_to(Players::You),
     )])],
 );
+/// "You have protection from everything."
+const PROTECTED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::Player(PlayerRules::PROTECTION_FROM_EVERYTHING),
+    when: When::AsUsual,
+};
+static WARD: CardDef = card(
+    "Test Ward",
+    &[enchantment(&[Ability::rule_change(&PROTECTED)])],
+);
+/// "{0}: You gain protection from everything until your next turn."
+static VOW: CardDef = card(
+    "Test Vow",
+    &[enchantment(&[Ability::activated(Cost::NONE).effect(
+        &change_rule(&PROTECTED, Duration::UntilYourNextTurn),
+    )])],
+);
 static BEAR: CardDef = card("Test Bear", &[creature(2, 2)]);
 static OGRE: CardDef = card("Test Ogre", &[creature(5, 5)]);
 /// A 2/6 with lifelink and "{0}: This creature fights target creature."
@@ -170,6 +187,8 @@ static CARDS: CardTable = CardTable::new(&[
     &HUSH,
     &UNPREVENTABLE,
     &CHASM,
+    &WARD,
+    &VOW,
     &BEAR,
     &OGRE,
     &HEALER,
@@ -184,6 +203,8 @@ const DECK: &Decklist = &[
     (1, HUSH.name),
     (1, UNPREVENTABLE.name),
     (1, CHASM.name),
+    (1, WARD.name),
+    (1, VOW.name),
     (4, BEAR.name),
     (2, OGRE.name),
     (1, HEALER.name),
@@ -401,32 +422,58 @@ fn unpreventable_damage_is_dealt_and_both_players_draw() {
 #[test]
 fn the_damaged_player_chooses_between_preventing_and_drawing() {
     for drawing in [true, false] {
-        let mut g = game();
-        g.at(g.me, TurnStep::BeginningOfCombat);
-        let ogre = g.give(g.me, OGRE.name, Zone::Battlefield);
-        g.give(g.me, ACADEMY.name, Zone::Battlefield);
-        let chasm = g.give(g.them, CHASM.name, Zone::Battlefield);
-        refresh(&mut g);
-        let (mine, _) = hands(&g);
-        loop {
-            let d = g.decide();
-            assert_ne!(g.s.turn().step(), TurnStep::PostcombatMain, "never asked");
-            match d.kind {
-                DecisionKind::Attacker if g.s.object(ogre).is_attacking() => g.pick(Opt::Done),
-                DecisionKind::Attacker => g.pick(Opt::attack(ogre)),
-                DecisionKind::ChooseObject => {
-                    assert_eq!(d.player, g.them);
-                    g.pick(Opt::Object(if drawing { ogre } else { chasm }));
-                    break;
-                }
-                _ => g.choose(Choice(0)),
-            }
-        }
-        let drawn = if drawing { 2 } else { 0 };
-        // The turn may have passed to the other player, who then drew a card for it.
-        assert_eq!(hands(&g).0, mine + drawn);
-        assert_eq!(g.s.player(g.them).life(), 20);
+        choose_prevention(CHASM.name, drawing);
     }
+}
+
+/// Protection prevents the damage too (see CR 702.16j), so it is offered, shown by the permanent
+/// that gives it or by the card of the effect that did.
+#[test]
+fn a_protected_player_chooses_between_protection_and_drawing() {
+    for protection in [WARD.name, VOW.name] {
+        for drawing in [true, false] {
+            choose_prevention(protection, drawing);
+        }
+    }
+}
+
+/// Attacks with an Ogre that draws instead into a player for whom the permanent `preventer`
+/// prevents the damage, and has that player choose.
+fn choose_prevention(preventer: &str, drawing: bool) {
+    let mut g = game();
+    g.main(g.them);
+    let preventer_slot = g.give(g.them, preventer, Zone::Battlefield);
+    refresh(&mut g);
+    if preventer == VOW.name {
+        g.pick(Opt::Activate {
+            slot: preventer_slot,
+            ability: ObjectAbility::own(0),
+        });
+        resolve_all(&g.t, &mut g.s, &mut g.x);
+    }
+    g.at(g.me, TurnStep::BeginningOfCombat);
+    let ogre = g.give(g.me, OGRE.name, Zone::Battlefield);
+    g.give(g.me, ACADEMY.name, Zone::Battlefield);
+    refresh(&mut g);
+    let (mine, _) = hands(&g);
+    loop {
+        let d = g.decide();
+        assert_ne!(g.s.turn().step(), TurnStep::PostcombatMain, "never asked");
+        match d.kind {
+            DecisionKind::Attacker if g.s.object(ogre).is_attacking() => g.pick(Opt::Done),
+            DecisionKind::Attacker => g.pick(Opt::attack(ogre)),
+            DecisionKind::ChooseObject => {
+                assert_eq!(d.player, g.them);
+                g.pick(Opt::Object(if drawing { ogre } else { preventer_slot }));
+                break;
+            }
+            _ => g.choose(Choice(0)),
+        }
+    }
+    let drawn = if drawing { 2 } else { 0 };
+    // The turn may have passed to the other player, who then drew a card for it.
+    assert_eq!(hands(&g).0, mine + drawn);
+    assert_eq!(g.s.player(g.them).life(), 20);
 }
 
 /// What a permanent is granted is read for damage only in a game whose cards grant such an ability.

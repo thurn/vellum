@@ -150,21 +150,25 @@ fn turn_up_before_damage<L: Layout>(game: &mut Game<'_, L>, p: &Damage<L>) -> Re
 /// Whether the damage would be dealt to a player with protection from its source, which
 /// prevents it: from everything ([CR 702.16j]), "All damage that would be dealt to such a
 /// permanent or player is prevented.", or from each of their opponents, one of whom controls the
-/// source (see [CR 702.16k]). The source's controller is read as it is or as it last existed (see
-/// CR 608.2h), or its owner if it has none. One AND while no card in the game gives a player protection.
+/// source (see [CR 702.16k]). One AND while no card in the game gives a player protection.
 ///
 /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
 /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
 #[inline]
 fn player_protected<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>) -> bool {
-    let controller = || {
-        if s.is_current(p.source) {
-            s.controller_or_owner(p.source.slot)
-        } else {
-            s.last_known(p.source).map(|known| known.derived.controller)
-        }
-    };
+    let controller = || source_controller(s, p);
     matches!(p.to, Recipient::Player(player) if rule_change::protected_from(s, t, player, controller))
+}
+
+/// The controller of the source of `p`, as it is or as it last existed (see CR 608.2h), or
+/// its owner if it has none.
+#[inline]
+fn source_controller<L: Layout>(s: &State<L>, p: &Damage<L>) -> Option<Seat> {
+    if s.is_current(p.source) {
+        s.controller_or_owner(p.source.slot)
+    } else {
+        s.last_known(p.source).map(|known| known.derived.controller)
+    }
 }
 
 /// A replacement or prevention effect of damage, by where it comes from: what [CR 614.5]
@@ -706,6 +710,24 @@ pub(super) fn shown<L: Layout>(
         copies = public.filter(|slot| s.object(slot).is_token() && s.card_really_is(slot) == card);
     }
     Ok(s.in_game_order(t, copies)?.as_slice().first().copied())
+}
+
+/// The object a player choosing an order is shown for the protection of the player dealt `p`:
+/// the permanent whose static ability gives it, or else the card of the resolved effect that
+/// does ([`shown`]).
+fn protection_shown<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    p: &Damage<L>,
+) -> Result<Option<L::Slot>, Full> {
+    let Recipient::Player(player) = p.to else {
+        return Ok(None);
+    };
+    match rule_change::protection_giver(s, t, player, source_controller(s, p)) {
+        Some(Ok(permanent)) => Ok(Some(permanent)),
+        Some(Err(card)) => shown(s, t, card),
+        None => Ok(None),
+    }
 }
 
 /// What a shield on the recipient is on.

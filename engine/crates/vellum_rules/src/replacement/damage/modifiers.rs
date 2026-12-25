@@ -347,9 +347,10 @@ pub(super) fn redirected_to<L: Layout>(
     })
 }
 
-/// `c` with the card that made it as the object to show for it, where it is a shield and that card
-/// is in a public zone ([`super::shown`]). A shield that prevents all the damage is shown by none
-/// until another effect is worth choosing over it.
+/// `c` with an object to show for it, where it has none yet and is a shield whose card is in a
+/// public zone ([`super::shown`]) or a player's protection ([`super::protection_shown`]). A
+/// shield that prevents all the damage and protection are shown by none until another effect is
+/// worth choosing over them.
 #[cold]
 #[inline(never)]
 fn shown_by_its_card<L: Layout>(
@@ -358,17 +359,21 @@ fn shown_by_its_card<L: Layout>(
     p: &Damage<L>,
     c: Candidate<L::Slot>,
 ) -> Result<Candidate<L::Slot>, Full> {
-    let mut shields = s.shields_for(super::subject(p.to), p.source, p.combat);
-    if c.shown.is_none()
-        && matches!(c.key, Key::Shield(_))
-        && let Some(shield) = shields.find(|shield| shield.at == c.at)
-    {
-        return Ok(Candidate {
-            shown: super::shown(s, t, shield.source)?,
-            ..c
-        });
+    if c.shown.is_some() {
+        return Ok(c);
     }
-    Ok(c)
+    let shown = match c.key {
+        Key::Shield(_) => {
+            let mut shields = s.shields_for(super::subject(p.to), p.source, p.combat);
+            match shields.find(|shield| shield.at == c.at) {
+                Some(shield) => super::shown(s, t, shield.source)?,
+                None => None,
+            }
+        }
+        Key::Protection => super::protection_shown(s, t, p)?,
+        _ => None,
+    };
+    Ok(Candidate { shown, ..c })
 }
 
 /// The effect of `found` to apply next, or none when none applies.
@@ -396,7 +401,8 @@ fn shown_by_its_card<L: Layout>(
 /// kind: a shield, a multiplier, an addition, a minimum, a redirection, the first offered by
 /// default. 1 damage that one effect doubles and another raises to 4 is 4 if it is doubled first
 /// and 8 if it is raised first. A
-/// shield whose card is in no public zone cannot be shown, and is applied first without asking.
+/// shield whose card is in no public zone cannot be shown, and is applied first without asking,
+/// as is protection that no permanent or public card gives.
 ///
 /// An ability of the permanent that prevents the damage and puts that many counters on it
 /// ([`Change::PreventForCounters`]) is chosen over every effect that only prevents, which would
@@ -411,7 +417,8 @@ fn shown_by_its_card<L: Layout>(
 /// An ability that prevents the damage and has that player and its controller draw cards
 /// ([`Change::PreventForDraw`]) is offered beside an effect that prevents all of it, since the
 /// player may want the cards, and beside every other kind. A shield that prevents all the damage
-/// is then shown by its card ([`shown_by_its_card`]).
+/// is then shown by its card, and a player's protection by what gives it
+/// ([`shown_by_its_card`]).
 ///
 /// Two redirections send the damage to different permanents, and the one applied last decides
 /// which is dealt it, so the first two are both offered. A third is offered next with whichever

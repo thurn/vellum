@@ -64,7 +64,6 @@ pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
 pub(crate) use makers::{makers, permissions, unused_library_maker, unused_this_turn};
 use player::player_rules_of;
-pub(crate) use player::protected_from;
 pub use player::{
     cant_gain_life, keeps_unspent_mana, maximum_hand, protected_from_everything,
     protected_from_opponents,
@@ -73,6 +72,7 @@ pub(crate) use player::{
     draws_allowed, exhaust_begun, exhausts_again, life_can_change, life_can_rise, limits_draws,
     player_rule_any, settle_for_draws, unspent_mana,
 };
+pub(crate) use player::{protected_from, protection_giver};
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub(crate) use sacrifice::{cant_be_sacrificed, cant_turn_face_up, sacrificable, says_of_itself};
 pub(crate) use spelled::Spelled;
