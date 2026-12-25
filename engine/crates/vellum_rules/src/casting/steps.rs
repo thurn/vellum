@@ -616,6 +616,15 @@ pub(super) fn finish<L: Layout>(
     {
         crate::interpret::protect_next_spell(s, t, c.player, spell)?;
     }
+    // A token that becomes cast is a copy of a card (see CR 707.12), not a copy of a spell,
+    // which "isn't cast" (see CR 707.10) and never comes through here. Being a token does not
+    // say which, so the cast copy remembers that it was cast.
+    if t.can(Capability::RemembersCast)
+        && let Some(spell) = top(s).object().filter(|_| top(s).spell().is_some())
+        && s.object(spell.slot).is_token()
+    {
+        s.remember(spell.slot, Memo::Cast)?;
+    }
     let entry = top(s);
     if let StackItem::Spell {
         object: spell,
@@ -627,12 +636,6 @@ pub(super) fn finish<L: Layout>(
     } = entry.item
     {
         hit_casting_options(s, t, spell.slot, card, face, costs);
-        // A token that becomes cast is a copy of a card (see CR 707.12), not a copy of a
-        // spell, which "isn't cast" (see CR 707.10) and never comes through here. Being a
-        // token does not say which, so the cast copy remembers that it was cast.
-        if t.can(Capability::RemembersCast) && s.object(spell.slot).is_token() {
-            s.remember(spell.slot, Memo::Cast)?;
-        }
         let cast = Event::Cast {
             spell,
             controller,
