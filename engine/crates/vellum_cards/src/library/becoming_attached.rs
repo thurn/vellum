@@ -367,17 +367,18 @@ const ATTACHED_TO_THIS: &[Scenario] = &[
 /// attached by the first is counted by the second.
 ///
 /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
-const COUNTED_AFTER_ATTACHING: &[Scenario] = &[Scenario::new(
-    "an Equipment attached as it attacks is counted for the amass that follows",
-)
-.battlefield(P0, &[SHAGRAT, EQUIPMENT])
-.actions(&[
-    ME.attacks_with(SHAGRAT),
-    ME.target_count(1),
-    Resolve,
-    ME.pt(SHAGRAT, 5, 5),
-    ME.token_pt("Orc Army Token", 1, 1),
-])];
+const COUNTED_AFTER_ATTACHING: &[Scenario] =
+    &[
+        Scenario::new("an Equipment attached as it attacks is counted for the amass that follows")
+            .battlefield(P0, &[SHAGRAT, EQUIPMENT])
+            .actions(&[
+                ME.attacks_with(SHAGRAT),
+                ME.target_count(1),
+                Resolve,
+                ME.pt(SHAGRAT, 5, 5),
+                ME.token_pt("Orc Army Token", 1, 1),
+            ]),
+    ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
