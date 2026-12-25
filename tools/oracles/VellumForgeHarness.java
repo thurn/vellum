@@ -917,9 +917,10 @@ public final class VellumForgeHarness {
 
         /**
          * Drops each "yes" to a "you may" that Forge never asked: its script does what the card
-         * says without asking, as Bloodhall Ooze's counter. A player with priority has resolved
-         * whatever asked, so the answer can't be asked later. The comparisons check what Forge
-         * then did.
+         * says without asking, as Bloodhall Ooze's counter. So too each "done" that taps nothing
+         * more for convoke, improvise or waterbend, which Forge asks only when something can be.
+         * A player with priority has resolved whatever asked, so the answer can't be asked
+         * later. The comparisons check what Forge then did.
          */
         void skipUnaskedMay() {
             for (int i = next; i < steps.size(); i++) {
@@ -927,10 +928,16 @@ public final class VellumForgeHarness {
                 if (op(step).equals("assert")) {
                     continue;
                 }
-                if (!op(step).equals("answer") || !step.get("kind").getAsString().equals("YesNo")
-                        || !step.has("purpose") || step.get("purpose").isJsonNull()
-                        || !step.get("purpose").getAsString().equals("may")
-                        || !step.getAsJsonObject("pick").get("pick").getAsString().equals("Yes")) {
+                if (!op(step).equals("answer") || !step.has("purpose") || step.get("purpose").isJsonNull()) {
+                    return;
+                }
+                String kind = step.get("kind").getAsString();
+                String purpose = step.get("purpose").getAsString();
+                String pick = step.getAsJsonObject("pick").get("pick").getAsString();
+                boolean may = kind.equals("YesNo") && purpose.equals("may") && pick.equals("Yes");
+                boolean done = kind.equals("ManaPayment") && pick.equals("Done")
+                        && Set.of("convoke", "improvise", "waterbend").contains(purpose);
+                if (!may && !done) {
                     return;
                 }
                 notes.add("Forge never asked: " + step);
