@@ -1367,11 +1367,6 @@ break-down/an-artifact-creature-regenerates-from-break-down
 break-down/makes-no-junk-when-its-only-target-leaves
 break-down/s-junk-exiles-the-top-card-which-may-be-played-this-turn
 break-down/s-junk-exiles-the-top-card-which-may-be-played-this-turn-0
-breeches-the-blastmaker/a-countered-second-spell-is-still-copied
-breeches-the-blastmaker/a-countered-second-spell-is-still-copied-ask-5
-breeches-the-blastmaker/a-countered-second-spell-is-still-copied-ask-6
-breeches-the-blastmaker/a-countered-second-spell-is-still-copied-no-5
-breeches-the-blastmaker/a-lost-flip-deals-the-countered-second-spells-mana-value
 brisela-voice-of-nightmares/brisela-attacks-with-flying-first-strike-vigilance-and-lifelink
 brisela-voice-of-nightmares/briselas-opponents-cant-cast-spells-with-mana-value-3-or-less
 broadside-bombardiers/counts-the-front-faces-mana-value-of-a-transformed-permanent
@@ -3917,6 +3912,11 @@ ghoulcallers-accomplice/generated-4-spend-one-mana-after-ability-0-from-the-grav
 ghoulcallers-accomplice/generated-4-spend-one-mana-after-ability-0-from-the-graveyard-0
 giant-growth/s-bonus-ends-with-the-turn
 giant-growth/s-bonus-ends-with-the-turn-0
+gideon-ally-of-zendikar/ability-0
+gideon-ally-of-zendikar/ability-1
+gideon-ally-of-zendikar/ability-2
+gideon-ally-of-zendikar/bounced
+gideon-ally-of-zendikar/gideon-stays-protected-from-a-second-source-of-damage
 gift-chooser
 gift-declined-stack
 gift-promised-resolves
@@ -6506,13 +6506,6 @@ psychic-frog/loses-flying-at-the-end-of-the-turn-0
 psychic-frog/loses-flying-at-the-end-of-the-turn-pass
 psychic-frog/stops-main
 psychic-frog/stops-their-end
-psychosis-crawler/generated-1-cast-from-hand
-psychosis-crawler/generated-2-draw-outside-the-draw-step-on-the-battlefield
-psychosis-crawler/generated-3-cast-from-hand-with-seven-cards-in-hand
-psychosis-crawler/generated-4-draw-two-cards-with-divination-on-the-battlefield
-psychosis-crawler/generated-5-draw-outside-the-draw-step-on-the-battlefield
-psychosis-crawler/generated-6-draw-outside-the-draw-step-on-the-battlefield
-psychosis-crawler/generated-7-draw-outside-the-draw-step-on-the-battlefield
 purphoros-god-of-the-forge/purphoros-at-devotion-4-is-no-creature-and-a-fifth-red-symbol-makes-it-attack
 purphoros-god-of-the-forge/purphoros-at-devotion-4-is-no-creature-and-a-fifth-red-symbol-makes-it-attack-pass
 purphoros-god-of-the-forge/purphoross-bonus-lasts-until-end-of-turn
