@@ -4419,5 +4419,15 @@
       "sacrificed"
     ],
     "extra": []
+  },
+  "Even the Score": {
+    "reason": "wording",
+    "note": "\"An opponent has drawn four or more cards this turn\" and \"an opponent drew four or more cards this turn\" count the same cards.",
+    "missing": [
+      "drawn"
+    ],
+    "extra": [
+      "drew"
+    ]
   }
 }
