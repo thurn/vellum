@@ -793,18 +793,6 @@ class Cards:
         dig = self.instruction(card, "Dig", face)
         return None if dig is None or dig.get("top") else cards_taken(dig)
 
-    def flips_a_coin_each_turn(self, card: str) -> bool:
-        """Whether `card` has a triggered ability at a step of each turn that flips a coin."""
-        return any(
-            a["kind"] == "Triggered"
-            and a.get("trigger") == "Step"
-            and any(
-                i["kind"] == "FlipCoin"
-                for i in cast(list[Json], a.get("instructions", []))
-            )
-            for a in self.abilities(card)
-        )
-
 
 # The doors of a Room that each face of its definition has unlocked, the left one first
 # (`vellum_card`'s `Shape::Room`).

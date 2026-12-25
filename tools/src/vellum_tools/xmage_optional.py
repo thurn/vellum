@@ -104,6 +104,12 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 # yes or no first. "You may choose a creature card from among them" (Kaya,
                 # Spirits' Justice) asks once, for up to one. Both take the card as a target.
                 return (xmage_classes.uses(card, "chooseUse"), "addTarget")
+    if any(
+        i.get("optional") for i in exporter.cards.hand_exile_choices(card)
+    ) and xmage_classes.takes_up_to_one(card):
+        # "You may choose a nonland card from it" (Severance Priest) is one choice of up to
+        # one card, with no yes or no first.
+        return (False, "setChoice")
     return exporter.cards.may_choose(card)
 
 

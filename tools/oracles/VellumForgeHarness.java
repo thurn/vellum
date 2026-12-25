@@ -921,9 +921,14 @@ public final class VellumForgeHarness {
          * says without asking, as Bloodhall Ooze's counter. So too each "done" that taps nothing
          * more for convoke, improvise or waterbend, which Forge asks only when something can be.
          * A player with priority has resolved whatever asked, so the answer can't be asked
-         * later. The comparisons check what Forge then did.
+         * later. The comparisons check what Forge then did. While the spell or ability that the
+         * script resolves is still on the stack, what follows is its answers, which Forge has
+         * yet to ask for.
          */
         void skipUnaskedMay() {
+            if (mode == Mode.RESOLVE && onStack(resolving)) {
+                return;
+            }
             for (int i = next; i < steps.size(); i++) {
                 JsonObject step = steps.get(i);
                 if (op(step).equals("assert")) {
@@ -4891,6 +4896,23 @@ public final class VellumForgeHarness {
                 if (paid.isPresent()) {
                     return paid.get();
                 }
+            }
+            // "Target opponent may sacrifice two permanents. If they don't, ...": Vellum asks for
+            // them one pick at a time, and a first answer without a card declines.
+            if (!chosenWay && cost.getCostParts().size() == 1
+                    && cost.getCostParts().get(0) instanceof CostSacrifice sacrifice
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "may-sacrifice")) {
+                JsonObject pick = run.takeFor(player, "may-sacrifice");
+                if (!pick.has("card")) {
+                    return false;
+                }
+                ArrayDeque<JsonObject> picks = new ArrayDeque<>();
+                for (; pick != null; pick = run.takeFollowingFor(player, "may-sacrifice")) {
+                    picks.add(pick);
+                }
+                Cost payment = cost.copy();
+                payment.getCostParts().set(0, run.new ScriptedSacrifice(sacrifice, picks));
+                return new CostPayment(payment, sa).payComputerCosts(new AiCostDecision(player, sa, true));
             }
             if (!chosenWay) {
                 JsonObject pick = run.take(player, YES_NO, "pay " + words(cost) + " for " + sa);

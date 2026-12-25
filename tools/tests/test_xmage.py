@@ -1119,29 +1119,6 @@ def test_a_look_at_a_library_left_unordered_at_the_end_is_unsupported() -> None:
     )
 
 
-def test_upkeep_payment_granted_to_creatures_is_unsupported_in_turn_1() -> None:
-    # XMage plays player A's turn 1 upkeep, where The Tabernacle at Pendrell Vale makes it
-    # ask whether to pay for each creature, a choice the exporter cannot script there.
-    dump = json.loads(FIXTURE.read_text())
-    entry = next(
-        e
-        for e in dump
-        if e["name"] == "Mana Crypt's flip lost: 3 damage to its controller"
-    )
-    name = "The Tabernacle at Pendrell Vale"
-    entry["setup"]["players"][1]["battlefield"].append(
-        {"card": name, "tapped": False, "face": 0, "counters": None}
-    )
-    faces = fixture_faces()
-    faces.oracle[name] = (
-        'All creatures have "At the beginning of your upkeep, destroy this creature unless '
-        'you pay {1}."'
-    )
-    export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS | {name})
-    assert export.unsupported is not None
-    assert name in export.unsupported
-
-
 @pytest.mark.parametrize(
     ("name", "oracle"),
     [
@@ -1150,15 +1127,19 @@ def test_upkeep_payment_granted_to_creatures_is_unsupported_in_turn_1() -> None:
             "Phantasmal Forces",
             "Flying\nAt the beginning of your upkeep, sacrifice this creature unless you pay {U}.",
         ),
+        (
+            "The Tabernacle at Pendrell Vale",
+            'All creatures have "At the beginning of your upkeep, destroy this creature unless '
+            'you pay {1}."',
+        ),
     ],
 )
-@pytest.mark.parametrize("seat", [0, 1])
-def test_an_upkeep_payment_before_the_start_is_asked_of_the_active_player_alone(
-    seat: int, name: str, oracle: str
+def test_an_upkeep_payment_before_the_start_is_not_asked(
+    name: str, oracle: str
 ) -> None:
-    # XMage's turn 1 is the turn the scenario starts in, so it plays the upkeep of the player
-    # whose turn it is and asks whether to pay, a choice the exporter cannot script there. The
-    # other player has had no upkeep yet.
+    # XMage plays the start turn from its untap step, so its upkeep would ask for the payment
+    # again, and Mana Crypt would flip a coin. The harness stops the triggers of the steps that
+    # Vellum's setup has passed, so the scenario is exported and nothing answers them.
     dump = json.loads(FIXTURE.read_text())
     entry = next(
         e
@@ -1166,14 +1147,16 @@ def test_an_upkeep_payment_before_the_start_is_asked_of_the_active_player_alone(
         if e["name"] == "Mana Crypt's flip lost: 3 damage to its controller"
     )
     entry["setup"]["step"] = "PrecombatMain"
-    entry["setup"]["players"][seat]["battlefield"].append(
+    entry["setup"]["players"][entry["setup"]["active"]]["battlefield"].append(
         {"card": name, "tapped": False, "face": 0, "counters": None}
     )
+    entry["actions"], entry["trace"] = [], []
     faces = fixture_faces()
     faces.oracle[name] = oracle
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS | {name})
-    refused = export.unsupported is not None and name in export.unsupported
-    assert refused is (seat == entry["setup"]["active"])
+    assert export.unsupported is None
+    assert "skipStepTriggersBefore(PhaseStep.PRECOMBAT_MAIN);" in export.body
+    assert not any("setFlipCoinResult" in line for line in export.body)
 
 
 def test_xmages_unless_pays_question_is_answered_no_where_vellum_does_not_ask() -> None:
@@ -4859,26 +4842,6 @@ def test_declining_a_siege_cast_is_unsupported() -> None:
         xmage_guards.refuse_declined_siege_cast(writer, "Invasion")
     # Other offers to cast are declined as XMage asks them.
     xmage_guards.refuse_declined_siege_cast(writer, "Lantern")
-
-
-@pytest.mark.parametrize(
-    ("oracle", "asks"),
-    [
-        (
-            "Flying\nAt the beginning of your upkeep, sacrifice this creature unless you pay {U}.",
-            True,
-        ),
-        (
-            "At the beginning of your upkeep, you may sacrifice a nonartifact creature. If you do,"
-            " put a +1/+1 counter on this creature. If you don't, tap this creature.",
-            True,
-        ),
-        ("At the beginning of your upkeep, you may sacrifice a land.", False),
-        ("At the beginning of your upkeep, draw a card.", False),
-    ],
-)
-def test_an_upkeep_choice_before_the_start_is_found(oracle: str, asks: bool) -> None:
-    assert xmage_start.pays_at_upkeep(oracle) is asks
 
 
 @pytest.mark.parametrize(

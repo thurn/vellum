@@ -407,13 +407,6 @@ def test_searches_are_told_apart_by_who_searches_and_whether_they_may() -> None:
     assert not losers.may_search("Gadget")
 
 
-def test_a_coin_flip_each_turn_is_a_step_trigger_that_flips() -> None:
-    flip = ability(0, "Triggered", does("FlipCoin"), trigger="Step")
-    assert gadget(flip).flips_a_coin_each_turn("Gadget")
-    enters = ability(0, "Triggered", does("FlipCoin"), trigger="Enters")
-    assert not gadget(enters).flips_a_coin_each_turn("Gadget")
-
-
 def test_two_triggers_on_one_event_are_told_apart_by_the_written_ones_text() -> None:
     oracle = "Flying\nWhen this creature enters, tap target creature.\nEvoke {1}"
     evoke = {"bit": 0, "alternative": True, "keyword": "Evoke", "cost": {"mana": "{1}"}}
@@ -656,3 +649,26 @@ def test_the_other_face_of_a_borrower_lends_it_nothing() -> None:
     pinger = {"faces": [{"name": "Pinger", "abilities": [ability(0, "Activated")]}]}
     cards = Cards({"Jewel // Locus": crafted, "Pinger": pinger})
     assert cards.ability_card("Locus", {"Lent": [0, 0]}) == ("Pinger", "Own", 0)
+
+
+def test_prowess_is_named_by_its_keyword_in_xmage() -> None:
+    # Prowess has no cost, so its rule never says that a cost was paid.
+    assert (
+        trigger_order_choice("Gadget", "Prowess", keyword=True, batched=False)
+        == "vellum-trigger\tGadget\ttext\tProwess"
+    )
+
+
+@pytest.mark.parametrize(
+    ("source", "one"),
+    [
+        ("new TargetCard(0, 1, Zone.HAND, filter)", True),
+        ("chooseUse(...) new TargetCard(0, 1, Zone.HAND, filter)", False),
+        ("new TargetCard(Zone.HAND, filter)", False),
+    ],
+)
+def test_a_pick_of_up_to_one_card_asks_no_yes_or_no(
+    monkeypatch: pytest.MonkeyPatch, source: str, one: bool
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda _card, name: name in source)
+    assert xmage_classes.takes_up_to_one("Gadget") is one

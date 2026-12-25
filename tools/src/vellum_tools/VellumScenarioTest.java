@@ -728,9 +728,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
         @Override
         public boolean choose(Outcome outcome, Choice choice, Game game) {
+            // Some of XMage's choices have no message, such as Fertile Imagination's card type.
+            String message = choice.getMessage() == null ? "" : choice.getMessage();
             // XMage asks how much of a reduction of "up to" some generic mana to take, where
             // Vellum always takes all of it.
-            if (choice.getMessage().startsWith("Reduce cost of ")) {
+            if (message.startsWith("Reduce cost of ")) {
                 choice.setChoice(choice.getChoices().stream()
                         .max(java.util.Comparator.comparingInt(Integer::parseInt)).get());
                 return true;
@@ -745,7 +747,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
             }
             if (payment != null && payment.convoker != null
-                    && choice.getMessage().startsWith("Choose mana color to reduce from ")) {
+                    && message.startsWith("Choose mana color to reduce from ")) {
                 String color = payment.convoker.color;
                 Assert.assertTrue("no recorded convoke color among " + choice.getChoices(),
                         color != null && choice.getChoices().contains(color));
@@ -753,8 +755,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 return true;
             }
             if ((castCost != null || getChoices().isEmpty()) && choice.isKeyChoice()
-                    && (choice.getMessage().equals("You may choose an alternative cost")
-                        || choice.getMessage().equals("Choose an alternative cost"))) {
+                    && (message.equals("You may choose an alternative cost")
+                        || message.equals("Choose an alternative cost"))) {
                 String wanted = castCost == null ? NORMAL_COST : castCost;
                 for (Map.Entry<String, String> item : choice.getKeyChoices().entrySet()) {
                     if (item.getValue().startsWith(wanted)) {
@@ -767,7 +769,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     Assert.fail("Cast cost " + wanted + " is missing from " + choice.getKeyChoices().values());
                 }
             }
-            if ((choice.isManaColorChoice() || "Pick a mana type".equals(choice.getMessage()))
+            if ((choice.isManaColorChoice() || "Pick a mana type".equals(message))
                     && manaColor < 0 && !queuedAnswers(choice)
                     && (outcome == Outcome.PutManaInPool || !queued(CHOICE_SKIP::equals))) {
                 // A source XMage chose to pay with asks a color the script does not know:
