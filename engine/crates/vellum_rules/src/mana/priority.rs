@@ -449,16 +449,19 @@ pub(crate) fn is_standalone_activate<L: Layout>(
     slot: L::Slot,
     ability: ObjectAbility,
 ) -> bool {
-    is_alternative(s, t, slot, ability)
-        // A card in a shared graveyard, whose ability may be activated there, has no
-        // controller, and its ability is no sacrifice alternative of a permanent.
-        || (t.can(Capability::SacrificeAlternative)
-            && s.controller_or_owner(slot).is_some_and(|player| {
+    // Only a permanent is sacrificed for mana (see CR 701.21a: "To sacrifice a permanent, its
+    // controller moves it from the battlefield directly to its owner's graveyard"), and only a
+    // permanent has derived characteristics, which these checks read: a card activating an
+    // ability from a hand or a graveyard has neither.
+    (s.object(slot).on_battlefield()
+        && (is_alternative(s, t, slot, ability)
+            || (t.can(Capability::SacrificeAlternative) && {
+                let player = s.controller(slot);
                 sacrifice_without_tap(s, t, player, slot).is_some_and(|(id, _)| id == ability)
                     || (needs_ability_options(s, t, slot)
                         && source(s, t, player, slot, s.derived(slot)).is_none()
                         && tapped_sacrifice(s, t, player, slot) == Some(ability))
-            }))
+            })))
         || (t.can_either(Capability::PricedMana, Capability::ManaChanges)
             && s.abilities(t, slot).any(|(a, printed)| {
                 a == ability

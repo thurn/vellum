@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A game crashed with "derived characteristics of a permanent" when a player
+  activated an ability of a card in a hand, such as a discard ability on a land
+  that also had a conditional mana ability, in a game whose cards could
+  sacrifice a source for mana. `is_standalone_activate` asked what the card
+  makes as a permanent, which a card off the battlefield is not. It now asks the
+  sacrifice questions only of a permanent. Guard:
+  `a_hand_activates_beside_a_sacrificed_mana_source`; no type separates a
+  permanent's slot from any other object's on this path.
+
 - Ingesting Quantum Entanglement crashed the renderer with a stack overflow,
   which left every card of the run without a result. "Whenever this enchantment
   enters and at the beginning of your end step" becomes two triggers that share

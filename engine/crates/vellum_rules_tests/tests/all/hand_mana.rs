@@ -498,3 +498,68 @@ fn a_card_that_must_make_the_mana_is_not_discarded_for_the_same_cost() {
         assert_eq!(zone(&g, fodder), Zone::Graveyard, "spell: {spell}");
     }
 }
+
+/// "Sacrifice this artifact: Add {R}.", which gives the game mana abilities that sacrifice
+/// their source.
+static PETAL: CardDef = vellum_card::definition::card(
+    "Test Petal",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::This(CostAction::Sacrifice)]),
+            ManaSet::one(ManaColor::Red),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// A land with a conditional mana ability and, in hand, "Discard this card: You gain 1 life."
+static CHANNEL: CardDef = vellum_card::definition::card(
+    "Test Channel",
+    &[Face::EMPTY.types(Types::LAND).abilities(&[
+        Ability::mana(Cost::of_parts(&[CostPart::TAP]), ManaSet::one(ManaColor::Red))
+            .only_if(&vellum_card::Condition::HasAnotherActivatedAbility),
+        Ability::activated(Cost::of_parts(&[CostPart::This(CostAction::Discard)]))
+            .in_hand()
+            .effect(&vellum_card::effect::build::gain_life(
+                vellum_card::effect::build::you(),
+                1,
+            )),
+    ])],
+);
+
+/// Cards in hand are not permanents, so no check of a sacrificed mana source applies to them,
+/// though their other mana abilities are of a kind that such a check reads.
+#[test]
+fn a_hand_activates_beside_a_sacrificed_mana_source() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &GUIDE, &PETAL, &CHANNEL]);
+    let deck = &[
+        (37, LAND.name),
+        (1, GUIDE.name),
+        (1, PETAL.name),
+        (1, CHANNEL.name),
+    ];
+    let mut g = Game::with(
+        &CARDS,
+        deck,
+        Profile {
+            payment: Payment::Manual,
+            ..Profile::EXACT
+        },
+    );
+    assert!(g.t.can(Capability::SacrificeAlternative));
+    g.give(g.me, PETAL.name, Zone::Battlefield);
+    let guide = g.give(g.me, GUIDE.name, Zone::Hand);
+    let channel = g.give(g.me, CHANNEL.name, Zone::Hand);
+    g.pick(Opt::Mana {
+        slot: guide,
+        color: ManaColor::Red,
+    });
+    assert_eq!(zone(&g, guide), Zone::Exile);
+    g.pick(Opt::Activate {
+        slot: channel,
+        ability: vellum_card::ObjectAbility::own(1),
+    });
+    assert_eq!(zone(&g, channel), Zone::Graveyard);
+    assert_eq!(g.s.stack().len(), 1);
+}
