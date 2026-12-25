@@ -58,6 +58,13 @@ was not found and fixed in the same session. Newest first.
   `a_lent_abilitys_use_is_remembered_from_small_to_large_and_back` test in
   `engine/crates/vellum_kernel/src/memos/tests.rs`; and the comparison of both
   layouts that random games run.
+- **A card with two faces was offered as the wrong kind of spell.** Kellan, the
+  Kid's "you may cast a permanent spell" offered Stomp, an instant, from
+  Bonecrusher Giant, and Omnispell Adept's "cast an instant or sorcery spell"
+  did not offer it. The offer filtered the cards in hand by type and then offered
+  every face. The kind of spell is now part of the offer's terms
+  (`CastTerms::spell`) and is read of each face. Guard: the scenarios of Kellan,
+  the Kid and Omnispell Adept, and the card-mutant that drops the kind of spell.
 
 - **A permanent destroyed together with others forgot which modes it had
   chosen.** "Choose one that hasn't been chosen this turn" is remembered by the
