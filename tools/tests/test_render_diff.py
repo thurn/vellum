@@ -495,6 +495,11 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "Put a flying counter on it. It's a Spirit in addition to its other types.",
             "Put a flying counter on it. It becomes a Spirit in addition to its other types.",
         ),
+        (
+            "~ costs {1} less to cast for each 1 life your opponent have lost thi turn.",
+            "~ costs {X} less to cast, where X is the amount of life each opponent lost "
+            "this turn.",
+        ),
     ],
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:

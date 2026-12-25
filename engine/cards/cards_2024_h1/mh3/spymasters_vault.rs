@@ -8,6 +8,7 @@
 //! this turn. (Draw X cards, then discard X cards. Put a +1/+1 counter on that creature for each
 //! nonland card discarded this way.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::KeywordEffect;
