@@ -573,6 +573,7 @@
     "tools/tests/test_modal_oracles.py": [
       "data/card-store.tsv",
       "data/oracle-token-names.json",
+      "data/oracle-xmage-card-bugs.json",
       "tools/src/vellum_tools/xmage_ring.py"
     ],
     "tools/tests/test_model_trial_new.py": [
@@ -586,6 +587,7 @@
     "tools/tests/test_oracle_casting.py": [
       "data/card-store.tsv",
       "data/oracle-token-names.json",
+      "data/oracle-xmage-card-bugs.json",
       "tools/src/vellum_tools/xmage_ring.py"
     ],
     "tools/tests/test_oracle_costs.py": [
@@ -1710,6 +1712,7 @@
     "tools/tests/test_xmage_commander.py": [
       "data/card-store.tsv",
       "data/oracle-token-names.json",
+      "data/oracle-xmage-card-bugs.json",
       "tools/src/vellum_tools/xmage_ring.py"
     ],
     "tools/tests/test_xmage_counters.py": [
