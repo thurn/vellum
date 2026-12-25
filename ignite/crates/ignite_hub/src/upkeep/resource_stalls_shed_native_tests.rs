@@ -476,6 +476,43 @@ fn a_close_proving_one_check_reopens_the_owner_for_the_rest() {
     assert_eq!(gate(&mut conn, id), all[1..]);
 }
 
+/// The ticket keeps its first landing when it reopens. A later worker who finds
+/// nothing left to land closes it, and that close holds for the same master.
+#[test]
+fn an_unlanded_close_holds_after_an_earlier_claim_landed() {
+    let mut conn = setup();
+    let all = names(0..2);
+    let fail = sweep(&mut conn, "aaaa", 1, &all);
+    assert_eq!(post(&mut conn, &fail, 1), 200);
+    let owner = repairs(&conn).unwrap()[0].owner.clone().unwrap();
+    let id = owner.as_str();
+    let work = serde_json::json!({"commits":["bbbb"],"files":[],"note":"repaired",
+        "repair_passes":[]});
+    conn.execute(
+        "UPDATE tickets SET status='closed',landed=?2,claimed_at=?3,landed_at=?4,closed_at=?4
+         WHERE id=?1",
+        params![id, work.to_string(), at(2).to_string(), at(3).to_string()],
+    )
+    .unwrap();
+    record(&conn, "m-1", 4..=4, healthy());
+    Upkeep::new(None).unwrap().pass(&mut conn, at(4)).unwrap();
+    let reopened = ticket(&conn, id);
+    assert_eq!(reopened.status, Status::Open);
+    assert!(reopened.landed_at.is_some());
+
+    conn.execute(
+        "UPDATE tickets SET status='closed',claimed_at=?2,closed_at=?3 WHERE id=?1",
+        params![id, at(5).to_string(), at(6).to_string()],
+    )
+    .unwrap();
+    let retry = sweep(&mut conn, "aaaa", 7, &all);
+    assert_eq!(post(&mut conn, &retry, 7), 200);
+    assert_eq!(ticket(&conn, id).status, Status::Closed);
+    let later = sweep(&mut conn, "cccc", 13, &all);
+    assert_eq!(post(&mut conn, &later, 13), 200);
+    assert_eq!(ticket(&conn, id).status, Status::Open);
+}
+
 #[test]
 fn other_platforms_families_and_masters_get_owners_of_their_own() {
     use ignite_store::hub::tip_coverage::native::{Repair, save_repairs};

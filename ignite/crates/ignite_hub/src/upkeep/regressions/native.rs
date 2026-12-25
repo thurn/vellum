@@ -195,7 +195,7 @@ fn classify(tx: &Transaction<'_>, row: &mut Repair, owner: Option<Ticket>) -> Re
     // another master reopens it. A close that landed a fix proving only some
     // of the ticket's checks reopens it for the rest.
     if let Some(ticket) = owner.as_ref().filter(|t| dedicated(t))
-        && ticket.landed_at.is_none()
+        && !landed_in_last_claim(ticket)
         && row.open_for.as_ref() == Some(&row.target)
     {
         return Ok(Need::Judged(ticket.id.clone()));
@@ -206,6 +206,17 @@ fn classify(tx: &Transaction<'_>, row: &mut Repair, owner: Option<Ticket>) -> Re
     Ok(Need::Dedicated(
         owner.filter(dedicated).map(|ticket| ticket.id),
     ))
+}
+
+/// Whether the worker who last held `ticket` landed something on it. A ticket
+/// keeps its landing when it reopens, so an earlier worker's landing can stand
+/// beside a later worker's close that landed nothing. Reading that landing as
+/// the later worker's once reopened a ticket after every close, for a renamed
+/// check that no sweep could pass again.
+fn landed_in_last_claim(ticket: &Ticket) -> bool {
+    ticket
+        .landed_at
+        .is_some_and(|landed| ticket.claimed_at.is_none_or(|claimed| claimed <= landed))
 }
 
 /// Gives every failure in `sweep` one dedicated owner: the open one, the
