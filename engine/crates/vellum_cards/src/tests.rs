@@ -38,7 +38,6 @@ mod slot_order;
 
 mod store;
 mod text;
-mod vocabulary;
 
 /// The generated tables: one card and one list of scenarios per card file, under the card's
 /// own name, and a constant for every card.
