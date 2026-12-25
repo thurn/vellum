@@ -576,3 +576,22 @@ def test_one_counter_and_an_opponents_targets_are_phrasing(
     oracle: str, rendered: str
 ) -> None:
     assert card_words.spoken(oracle) == card_words.spoken(rendered)
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "the number of tapped creatures that opponent controls.",
+            "the number of tapped creatures that player controls.",
+        ),
+        (
+            "target creature becomes a copy of target creature card in exile.",
+            "target creature becomes a copy of target exiled creature card.",
+        ),
+    ],
+)
+def test_that_opponent_and_a_card_in_exile_are_phrasing(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

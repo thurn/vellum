@@ -83,7 +83,10 @@ impl Ctx {
             Filter::Whose(players) => noun.suffix(self.controls(*players, false)),
             Filter::Owned(players) => {
                 let owner = self.zone_owner(*players);
-                let verb = if owner == "your" {
+                // "Each permanent you control but don't own".
+                let verb = if owner == "your" && noun.has_suffix("you control") {
+                    "but don't own"
+                } else if owner == "your" {
                     "you don't own"
                 } else {
                     "they don't own"

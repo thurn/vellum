@@ -1,5 +1,6 @@
 //! The words of a trigger about the object that acts or that the event happens to.
 
+use super::super::filters::ATTACKING_YOU;
 use super::Ctx;
 use super::Kind;
 use crate::continuous::Duration;
@@ -54,6 +55,9 @@ impl Ctx {
             && let Some(subject) = self.batched_subject(trigger, Kind::Permanent)
         {
             return format!("whenever {subject} {}{duration}", self.event_verb(trigger));
+        }
+        if let Some(text) = self.attacks_you_text(trigger, duration) {
+            return text;
         }
         let (word, subject) = match trigger.subject {
             Subject::This => (
@@ -138,6 +142,27 @@ impl Ctx {
             "{word} {subject} {}{duration}{buried}",
             self.event_verb(trigger)
         )
+    }
+
+    /// "Whenever a creature with flying attacks you or a planeswalker you control": the verb
+    /// says whom it attacks, so the noun doesn't.
+    fn attacks_you_text(&mut self, trigger: &Trigger, duration: &str) -> Option<String> {
+        let Subject::A(filter @ crate::Filter::All(parts)) = trigger.subject else {
+            return None;
+        };
+        if trigger.event != TriggerEvent::Attacks
+            || !parts.contains(&crate::Filter::AttackingYouOrYourPlaneswalkers)
+        {
+            return None;
+        }
+        let kind = Kind::Permanent;
+        let mut noun = self.noun(filter, kind);
+        noun.drop_suffix(ATTACKING_YOU);
+        let subject = noun.indefinite(kind);
+        Some(format!(
+            "whenever {subject} attacks you or a planeswalker you control{duration}{}",
+            self.while_buried(trigger)
+        ))
     }
 }
 

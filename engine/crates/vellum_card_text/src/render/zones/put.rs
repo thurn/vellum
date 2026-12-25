@@ -15,7 +15,8 @@ use super::owners;
 use crate::Types;
 use crate::continuous::Modification;
 use crate::effect::{
-    Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Quality, Revealed,
+    Amount, Attacking, Choose, Defenders, LibraryRest, Objects, Players, PutOnto, PutTo, Quality,
+    Revealed,
 };
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
@@ -337,6 +338,23 @@ impl Ctx {
     /// it", "put this card from your hand onto the battlefield": an ability that works in the
     /// zone its card is in, and puts the card itself onto the battlefield.
     fn put_itself_onto(&self, onto: &PutOnto, tapped: &str) -> Option<String> {
+        // "If this card is exiled, put it onto the battlefield attacking": a triggered ability
+        // that works only in exile, which says where the card must be.
+        if onto.objects == Objects::This
+            && onto.attacking == Some(Attacking::Players(Defenders::EachOpponent))
+            && matches!(onto.under, None | Some(Players::You))
+            && onto.changed.is_empty()
+            && onto.attacking_if.is_none()
+            && !onto.linked
+            && self
+                .ability
+                .is_some_and(|a| a.zones() == ZoneSet::EXILE && a.trigger().is_some())
+        {
+            let counters = with_counters(onto, false);
+            return Some(format!(
+                "if this card is exiled, put it onto the battlefield{tapped}{counters}"
+            ));
+        }
         if onto.objects != Objects::This || onto.under.is_some() {
             return None;
         }

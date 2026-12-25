@@ -326,6 +326,10 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bif you exiled an? (land|nonland) card this way\b",
         r"if at least one \1 card was exiled this way",
     ),
+    # An opponent named again is "that opponent" or "that player".
+    (r"\bthat opponent\b", "that player"),
+    # A card in exile that is targeted is "target exiled card" or "target card in exile".
+    (r"\btarget exiled ((?:creature )?card)\b", r"target \1 in exile"),
 ]
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".

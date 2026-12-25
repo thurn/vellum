@@ -26,7 +26,6 @@ was not found and fixed in the same session. Newest first.
   covers a card not yet cast. No type stops a new filter from reading the face.
   Guard: the Tomb scenarios in
   `engine/crates/vellum_cards/src/library/locked_and_returned.rs`.
-
 - **A creature that changed control and died explored for the wrong player.**
   With its "it explores" ability on the stack, the ability's controller explored
   instead of the player who last controlled the creature (see CR 701.44c).
@@ -35,7 +34,6 @@ was not found and fixed in the same session. Newest first.
   `a_creature_taken_before_it_died_explores_for_who_took_it` in
   `engine/crates/vellum_rules_tests/tests/all/exploring.rs`; no type stops a new
   instruction from reading a row that nothing keeps.
-
 - **"The same name as that permanent" read a name that an effect had taken away
   from a permanent that had left.** The End, cast on a Grizzly Bears that
   Witness Protection had named Legitimate Businessperson, exiled every Grizzly
@@ -51,7 +49,6 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/once_names_and_searches.rs` and "A
   creature that an effect renamed has lost the chosen name" in
   `engine/crates/vellum_cards/src/library/delayed_triggers.rs`.
-
 - **A choice of cards in a graveyard offered tokens sacrificed just before.**
   After sacrificing creature tokens, "return that many creature cards from your
   graveyard" listed those tokens, and a pick spent on one returned nothing. A

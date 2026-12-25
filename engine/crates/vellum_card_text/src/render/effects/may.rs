@@ -187,6 +187,11 @@ impl Ctx {
         {
             return clauses;
         }
+        if player == Players::You
+            && let Some(clauses) = self.may_search_then_place(effect)
+        {
+            return clauses;
+        }
         self.may = true;
         let mut clauses = self.effect(effect);
         if std::mem::take(&mut self.may) {

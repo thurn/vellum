@@ -3873,5 +3873,11 @@
     "card": "Nahiri, Forged in Fury",
     "scenario": "Nahiri lets an Equipment she exiled be cast without paying its mana cost",
     "gap": "XMage makes every cast of an Equipment exiled this way free and so offers one plain cast. Vellum offers the free cast beside the paid one, as the ruling of 2023-05-12 allows, and the exporter looks for an alternative named 'Cast without paying its mana cost'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "What Must Be Done",
+    "scenario": "generated 6: cast from hand with exclusive partners",
+    "gap": "XMage asks for one more choice when the returned card is Summon: Choco/Mog, a Saga creature that enters with a lore counter and two +1/+1 counters, most likely the order of the two counter effects (CR 616.1), which does not change the result and Vellum does not ask. The exporter has no answer to it. Forge plays the scenario."
   }
 ]

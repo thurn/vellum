@@ -83,6 +83,7 @@ mod one_color;
 mod opening;
 mod paid;
 mod permissions;
+mod split_moves;
 pub use permissions::opponents_exiled_counter_card;
 mod phases;
 mod player_rules;

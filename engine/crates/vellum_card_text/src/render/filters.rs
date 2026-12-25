@@ -107,6 +107,9 @@ impl Suffix {
     }
 }
 
+/// The words for [`Filter::AttackingYouOrYourPlaneswalkers`] after its noun.
+pub(super) const ATTACKING_YOU: &str = "attacking you and/or planeswalkers you control";
+
 /// A noun phrase built from a filter: words before the noun, the noun or its alternatives,
 /// and words after it.
 #[derive(Clone, Default)]
@@ -335,7 +338,7 @@ impl Ctx {
                     .extend(combat::adjective(filter).map(str::to_owned));
             }
             Filter::AttackingYouOrYourPlaneswalkers => {
-                noun.suffix("attacking you and/or planeswalkers you control".to_owned());
+                noun.suffix(ATTACKING_YOU.to_owned());
             }
             Filter::AttackingPlayer(players) => {
                 noun.suffix(format!("that's attacking {}", combat::attacked(*players)));
@@ -629,6 +632,16 @@ impl Noun {
     }
 
     /// Appends a suffix that reads the same for singular and plural nouns.
+    /// Whether `text` is one of the words after the noun.
+    pub(super) fn has_suffix(&self, text: &str) -> bool {
+        self.suffixes.iter().any(|s| s.text(false) == text)
+    }
+
+    /// Takes `text` back out of the words after the noun, where something else says it.
+    pub(super) fn drop_suffix(&mut self, text: &str) {
+        self.suffixes.retain(|s| s.text(false) != text);
+    }
+
     pub(super) fn suffix(&mut self, text: String) {
         self.suffixes.push(Suffix::Fixed(text));
     }
