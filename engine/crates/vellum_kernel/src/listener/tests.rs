@@ -190,6 +190,29 @@ fn a_filtered_creature_attacking_is_matched() {
     assert_eq!(listens_to(&trigger, B), Ok(Some(EventKind::Attack)));
 }
 
+/// "Whenever a creature blocks" is matched against each blocker declared, for a permanent and for
+/// a delayed ability alike.
+#[test]
+fn a_filtered_creature_blocking_is_matched() {
+    let creature = Subject::A(Filter::Types(Types::CREATURE));
+    let blocks = Trigger::of(TriggerEvent::Blocks { what: None }, creature);
+    assert_eq!(listens_to(&blocks, B), Ok(Some(EventKind::Block)));
+    let this_turn = blocks.until(vellum_card::Duration::EndOfTurn);
+    assert_eq!(listens_to(&this_turn, B), Ok(None));
+}
+
+/// "A permanent entering causes a triggered ability to trigger" says nothing of which permanent.
+#[test]
+fn an_entry_that_causes_a_trigger_names_no_permanent() {
+    let caused = Trigger::ENTERING_CAUSES_A_TRIGGER;
+    assert_eq!(listens_to(&caused, B), Ok(Some(EventKind::Enters)));
+    let by_a_creature = Trigger {
+        subject: Subject::A(Filter::Types(Types::CREATURE)),
+        ..caused
+    };
+    assert_eq!(listens_to(&by_a_creature, B), Err(Unmatched::Subject));
+}
+
 /// Combat damage to a player is matched against a filter of the creature that dealt it, as
 /// the monarch's "whenever a creature deals combat damage to the monarch" says.
 #[test]

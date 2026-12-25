@@ -39,6 +39,15 @@ static LENS: CardDef = card(
 static THREE: Trigger = Trigger::attack_with(Players::You, creature(), Declared::at_least(3));
 static TWO_ANY: Trigger =
     Trigger::attack_with(Players::EachPlayer, creature(), Declared::at_least(2));
+static AT_PLANESWALKERS: Trigger = Trigger::attacks_your_planeswalkers(Players::EachOpponent);
+static COMPANION: CardDef = card(
+    "Test Companion",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(&AT_PLANESWALKERS).effect(&GAIN)],
+        ..Face::EMPTY
+    }],
+);
 static GUIDE: CardDef = card(
     "Test Guide",
     &[Face {
@@ -73,5 +82,13 @@ fn a_count_of_a_players_attackers() {
         render(&GUIDE),
         "Whenever you attack with three or more creatures, you gain 1 life.\n\
          Whenever two or more creatures attack, you gain 1 life."
+    );
+}
+
+#[test]
+fn an_opponent_attacks_planeswalkers_of_yours() {
+    assert_eq!(
+        render(&COMPANION),
+        "Whenever an opponent attacks one or more planeswalkers you control, you gain 1 life."
     );
 }

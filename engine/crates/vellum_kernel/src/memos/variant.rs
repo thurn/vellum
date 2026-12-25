@@ -142,6 +142,9 @@ impl<L: Layout> Memo<L> {
             || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)
             // A card in exile holds an effect until it is cast, and the spell while it is being cast.
             || (matches!(self, Memo::Holds(_)) && matches!(zone, Zone::Exile | Zone::Stack))
+            // A card discarded is wherever the discard put it.
+            || matches!(self, Memo::Marks(marks)
+                if marks.contains(ObjectMarks::DISCARDED_IN_CLEANUP))
     }
 
     /// Whether `other` duplicates this memo on the same object. A permanent can use

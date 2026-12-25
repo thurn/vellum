@@ -76,6 +76,15 @@ impl Trigger {
     /// "Whenever this becomes the target of a spell or ability."
     pub const BECOMES_TARGET_OF_SPELL_OR_ABILITY: Trigger =
         Trigger::of(TriggerEvent::BecomesTargetOfSpellOrAbility, Subject::This);
+    /// "Whenever a permanent entering causes a triggered ability to trigger"
+    /// ([`TriggerEvent::AbilityTriggers`]), Strict Proctor's. Its effect names that ability as
+    /// [`crate::Objects::TriggeredOn`].
+    pub const ENTERING_CAUSES_A_TRIGGER: Trigger = Trigger::of(
+        TriggerEvent::AbilityTriggers {
+            cause: super::Cause::Entering,
+        },
+        Subject::A(Filter::Any),
+    );
     /// "Whenever this creature mutates."
     pub const MUTATES: Trigger = Trigger::of(TriggerEvent::Mutates, Subject::This);
     /// "When you reveal this card this way" ([`TriggerEvent::Miracle`]).

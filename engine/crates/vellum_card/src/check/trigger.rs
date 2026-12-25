@@ -58,6 +58,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     {
         return Err(Malformed::AttacksWithFilter);
     }
+    if let Err(malformed) = named_by_the_event(trigger) {
+        return Err(malformed);
+    }
     if let TriggerEvent::CountersPut(_) = trigger.event {
         return if trigger.batched && trigger.delayed {
             Err(Malformed::BatchedTrigger)
@@ -78,8 +81,7 @@ pub(super) const fn check(ability: &Ability) -> Checked {
         };
     }
     if let TriggerEvent::Discards = trigger.event {
-        return if trigger.batched
-            && (trigger.delayed || !matches!(trigger.subject, Subject::A(Filter::Any)))
+        return if trigger.batched && (trigger.delayed || !matches!(trigger.subject, Subject::A(_)))
         {
             Err(Malformed::BatchedTrigger)
         } else {
@@ -110,6 +112,36 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     }
     if !batches(trigger) {
         return Err(Malformed::BatchedTrigger);
+    }
+    Ok(())
+}
+
+/// "A permanent entering causes a triggered ability to trigger" keeps the ability and not the
+/// permanent, so no filter can say which permanent. "Attacks one or more planeswalkers you
+/// control" says nothing of which creatures attack, or of how many.
+const fn named_by_the_event(trigger: &crate::Trigger) -> Checked {
+    if let TriggerEvent::AbilityTriggers {
+        cause: crate::Cause::Entering,
+    } = trigger.event
+        && (trigger.delayed || !matches!(trigger.subject, Subject::A(Filter::Any)))
+    {
+        return Err(Malformed::NotYet(
+            "\"[a kind of permanent] entering causes a triggered ability to trigger\"",
+        ));
+    }
+    if let TriggerEvent::PlayerAttacks(declared) | TriggerEvent::AttacksWith(declared) =
+        trigger.event
+        && declared.is_at_your_planeswalkers()
+        && (matches!(trigger.event, TriggerEvent::AttacksWith(_))
+            || !matches!(trigger.subject, Subject::A(Filter::Any))
+            || declared.number() != 1
+            || declared.is_exact()
+            || declared.is_at_you()
+            || declared.per_player())
+    {
+        return Err(Malformed::NotYet(
+            "\"attacks one or more planeswalkers you control\" with a count or kind of attacker",
+        ));
     }
     Ok(())
 }

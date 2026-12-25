@@ -32,6 +32,8 @@ pub use subject::Subject;
 pub enum Cause {
     /// A creature attacking caused its own ability to trigger.
     Attacking,
+    /// A permanent entering caused an ability of any object to trigger.
+    Entering,
 }
 
 /// What a triggered ability triggers on
@@ -183,7 +185,10 @@ pub enum TriggerEvent {
     /// the number of the subject's creatures declared.
     PlayerAttacks(Declared),
     /// "[Subject] attacking causes a triggered ability of that creature to trigger."
-    /// The event names the ability on the stack (CR 603.3b).
+    /// With [`Cause::Entering`], "a permanent entering causes a triggered ability to trigger",
+    /// whatever object has the ability, and the subject is any
+    /// ([`Trigger::ENTERING_CAUSES_A_TRIGGER`]). The event names the ability on the stack
+    /// (CR 603.3b).
     AbilityTriggers { cause: Cause },
     /// "At the beginning of [whose] [step]"
     /// ([CR 500.6](https://yawgatog.com/resources/magic-rules/#R5006)): "When a phase or
@@ -207,7 +212,9 @@ pub enum TriggerEvent {
     /// only once each time its trigger event occurs. However, it can trigger repeatedly if one
     /// event contains multiple occurrences." The discarding player is the card's owner
     /// ([CR 701.9a](https://yawgatog.com/resources/magic-rules/#R7019a)): "To discard a card,
-    /// move it from its owner's hand to that player's graveyard."
+    /// move it from its owner's hand to that player's graveyard." [`Trigger::batched`], it is
+    /// "discard one or more [subject]", once for all the cards discarded together, and its amount
+    /// is how many of them the subject accepts.
     Discards,
     /// "Whenever [whose] draw a card": once for each card drawn (CR 603.2c), each draw one
     /// event of its own ([CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)): "If a

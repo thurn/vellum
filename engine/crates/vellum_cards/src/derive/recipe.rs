@@ -273,7 +273,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // blocker available leaves unblocked: two blockers would only ask how the attacker
         // divides its damage, which the oracles do not answer alike.
         TriggerEvent::Attacks
-        | TriggerEvent::AbilityTriggers { .. }
+        | TriggerEvent::AbilityTriggers {
+            cause: vellum_card::Cause::Attacking,
+        }
         | TriggerEvent::PlayerAttacks(_)
         | TriggerEvent::AttacksWith(_)
         | TriggerEvent::AttacksWithOther(_)
@@ -436,6 +438,10 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::ManaAbilityResolves
         // An effect puts the permanent onto the battlefield attacking, which no recipe does.
         | TriggerEvent::EntersAttacking
+        // `witness::trigger` casts a creature whose own ability its entering triggers.
+        | TriggerEvent::AbilityTriggers {
+            cause: vellum_card::Cause::Entering,
+        }
         | TriggerEvent::FinalSagaChapterResolves => Vec::new(),
         // A door is unlocked as its half is cast, and by the special action, which the walk
         // from each place of a Room with a locked door takes.

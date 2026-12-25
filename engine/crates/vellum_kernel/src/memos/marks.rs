@@ -92,6 +92,15 @@ impl ObjectMarks {
     /// which only a card in exile has.
     pub const LOYALTY_AGAIN: ObjectMarks = ObjectMarks::of(1 << 11);
 
+    /// The card was discarded in the cleanup step in progress, whose discards are chosen one at a
+    /// time and are one event (see CR 514.1), until the last of them. Written only in a game that
+    /// listens for a player discarding one or more cards. No other object has both of these bits:
+    /// [`ObjectMarks::ACTIVATED_THIS_TURN`] is for permanents, whose
+    /// [`ObjectMarks::ATTACKED_THIS_COMBAT`] ends with the combat phase, and
+    /// [`ObjectMarks::RETURNS_TO_HAND`] for cards in exile.
+    pub const DISCARDED_IN_CLEANUP: ObjectMarks =
+        ObjectMarks::RETURNS_TO_HAND.union(ObjectMarks::ACTIVATED_THIS_TURN);
+
     /// The statuses the layers read: renowned, saddled, suspected, harnessed and having dealt
     /// damage.
     pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED
@@ -247,6 +256,18 @@ impl<L: Layout> State<L> {
                 ObjectMarks::COUNTERS_PUT.union(ObjectMarks::PLUS_ONE_PUT),
             );
         }
+    }
+
+    /// The cards discarded in the cleanup step in progress
+    /// ([`ObjectMarks::DISCARDED_IN_CLEANUP`]), which it forgets: the step has no more discards.
+    #[cold]
+    #[inline(never)]
+    pub fn take_discarded_in_cleanup(&mut self) -> Bitboard<L::Slot> {
+        let cards = self.marked(ObjectMarks::DISCARDED_IN_CLEANUP);
+        for slot in cards.iter() {
+            self.unmark(slot, ObjectMarks::DISCARDED_IN_CLEANUP);
+        }
+        cards
     }
 
     /// Forgets which permanents had an ability activated this turn

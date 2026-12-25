@@ -158,10 +158,7 @@ pub(super) fn pay_with_source<L: Layout>(
                 Zone::Graveyard,
                 Reason::Discard,
             )?;
-            if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
-                crate::stack::trigger::discard_batch(s, t, discarder, 1)?;
-            }
-            Ok(())
+            crate::stack::trigger::discard_batch_of_one(s, t, discarder, source.slot)
         }
         CostAction::RemoveCounter(kind) => {
             let Some(kind) = kind.or_else(|| counters::any::only_kind(s, source.slot, None)) else {

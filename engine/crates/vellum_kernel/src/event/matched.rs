@@ -63,9 +63,10 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         multiplicity: L::Multiplicity,
     },
+    /// `player` discarded `cards` together, each where the discard put it.
     DiscardBatch {
         player: Seat,
-        count: L::Count,
+        cards: Bitboard<L::Slot>,
     },
     PutIntoGraveyard {
         object: ObjectRef<L>,

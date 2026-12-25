@@ -29,6 +29,7 @@ use crate::mana;
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::zones::counters;
+use vellum_card::prompt::Place;
 
 mod evidence;
 pub(super) use evidence::may_collect_evidence;
@@ -95,8 +96,8 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return may_sacrifice(run, player, chosen);
         }
-        [CostPart::Chosen(CostAction::Exile, ref chosen)] => {
-            return may_pay_and_exile(run, player, cost.mana, chosen);
+        [CostPart::Chosen(action @ (CostAction::Exile | CostAction::Discard), ref chosen)] => {
+            return may_pay_with_cards(run, player, cost.mana, (action, chosen));
         }
         _ => unreachable!("the load check refuses any other optional cost"),
     };
@@ -291,17 +292,18 @@ fn may_sacrifice<L: Layout>(
 }
 
 /// "You may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard", or "you may exile two
-/// cards from your graveyard", which asks no mana, as the effect resolves (see CR 118.12): one
-/// question for the whole cost, then the cards, then the mana. A player who can't pay both parts is
-/// not asked (see CR 118.3). The question's count is the number of cards. The outcome records
-/// whether they paid, for a following "if you do", and the cards exiled.
+/// cards from your graveyard", which asks no mana, or "you may pay {1} and discard a card", as the
+/// effect resolves (see CR 118.12): one question for the whole cost, then the cards, then the mana. A player who can't pay both parts is
+/// not asked (see CR 118.3). The question's count is the number of cards, and for a
+/// discard its place is the graveyard. The outcome records whether they paid, for a following "if
+/// you do", and the cards exiled or discarded.
 #[cold]
 #[inline(never)]
-fn may_pay_and_exile<L: Layout>(
+fn may_pay_with_cards<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     mana: vellum_card::ManaCost,
-    chosen: &Chosen,
+    (action, chosen): (CostAction, &Chosen),
 ) -> Result<Outcome<L>, Stop> {
     let Measure::Count(n) = chosen.measure else {
         unreachable!("the load check accepts only a number of cards");
@@ -310,12 +312,21 @@ fn may_pay_and_exile<L: Layout>(
     let words = resolution.words(game);
     let none = Bitboard::EMPTY;
     let (s, t) = (&*game.state, game.table);
-    let able: Bitboard<L::Slot> = (s.zone(crate::state::ZoneKey::Of(player, chosen.zone)))
+    // A token returned to a hand is no card to discard.
+    let able: Bitboard<L::Slot> = s
+        .only_cards(s.zone(crate::state::ZoneKey::Of(player, chosen.zone)))
         .filter(|slot| chosen.filter.matches(s, t, slot, player, &words));
     if able.count() < u32::from(n) || !payable(s, t, player, mana, none, mana::Paying::NOTHING)? {
         return Ok(Outcome::NOTHING);
     }
-    let prompt = Prompt::new(Purpose::MayPay).cost(mana).count(u16::from(n));
+    let (picks, put) = if action == CostAction::Discard {
+        (Purpose::Discard, Place::Graveyard)
+    } else {
+        (Purpose::ExileCost, Place::None)
+    };
+    let prompt = (Prompt::new(Purpose::MayPay).cost(mana))
+        .count(u16::from(n))
+        .places(put, Place::None);
     if !choices::yes_no(game, resolution, player, prompt, none)? {
         return Ok(Outcome::NOTHING);
     }
@@ -325,7 +336,7 @@ fn may_pay_and_exile<L: Layout>(
     }
     while picked.count() < u32::from(n) {
         let left = u32::from(n) - picked.count();
-        let prompt = Prompt::new(Purpose::ExileCost).most(u16::try_from(left).unwrap_or(u16::MAX));
+        let prompt = Prompt::new(picks).most(u16::try_from(left).unwrap_or(u16::MAX));
         picked.insert(choices::pick(
             game,
             resolution,
@@ -335,13 +346,7 @@ fn may_pay_and_exile<L: Layout>(
         )?);
     }
     crate::casting::parts::pay_with_all(
-        game.state,
-        game.table,
-        game.sink,
-        CostAction::Exile,
-        chosen,
-        player,
-        picked,
+        game.state, game.table, game.sink, action, chosen, player, picked,
     )?;
     if !mana.is_zero() {
         super::pay(game, resolution, player, mana)?;

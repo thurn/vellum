@@ -166,6 +166,13 @@ impl Holes<'_> {
                 title: Msg::prompt_may_pay_exile_alone(count),
                 ..Said::default()
             },
+            // Mana, and cards discarded with it.
+            Purpose::MayPay if count > 0 && matches!(to, Place::Graveyard) => Said {
+                title: Msg::prompt_may_pay_discard_title(count, self.cost.unwrap_or("{0}")),
+                yes: Msg::prompt_may_pay_exile_yes(),
+                no: Msg::prompt_decline(),
+                ..Said::default()
+            },
             // Mana, and cards exiled from the payer's graveyard with it.
             Purpose::MayPay if count > 0 => Said {
                 title: match self.source.filter(|_| self.does == Does::Transform) {

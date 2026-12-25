@@ -2231,5 +2231,26 @@
     "scenario": "generated 2: cast from hand with regeneration shields",
     "cr": "CR 601.2c (https://yawgatog.com/resources/magic-rules/#R6012c): \"The player announces their choice of an appropriate object or player for each target the spell requires.\"",
     "reason": "XMage cannot cast The Fall of Kroog at all: TheFallOfKroogTarget.possibleTargets reads the chosen opponent from the spell on the stack, and returns nothing while the card is still in hand, so the cast is never offered. Forge plays it as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Strict Proctor",
+    "scenario": "An ability removed for want of a target leaves the next one taxed once",
+    "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers.\"",
+    "reason": "Uktabi Orangutan's ability triggers as it enters, and is removed from the stack only afterward because there is no artifact to target, so Strict Proctor's ability triggers for it too. XMage raises the event of an ability triggering only once its targets are chosen, so Strict Proctor triggers for Soul Warden's ability alone. The life gained is the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Strict Proctor",
+    "scenario": "An ability removed for want of a target leaves the next one taxed once",
+    "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers.\"",
+    "reason": "Uktabi Orangutan's ability triggers as it enters, and is removed from the stack only afterward because there is no artifact to target, so Strict Proctor's ability triggers for it too. Forge raises the event of an ability triggering only once its targets are chosen, so Strict Proctor triggers for Soul Warden's ability alone. The life gained is the same."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mage Hunters' Onslaught",
+    "scenario": "Each creature that blocks costs its controller 1 life, until the turn ends",
+    "cr": "CR 119.3 (https://yawgatog.com/resources/magic-rules/#R1193): \"If an effect causes a player to gain life or lose life, that player's life total is adjusted accordingly.\"",
+    "reason": "XMage puts the ability on the stack once for each of the two blockers, as Vellum does, but both resolve and the blockers' controller stays at 20 life. Forge has that player lose 2 life, as Vellum does."
   }
 ]

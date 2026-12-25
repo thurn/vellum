@@ -196,6 +196,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Tokens
         | ClassifiedTrigger::Cast(_)
         | ClassifiedTrigger::Discard
+        // The cards discarded together, and the player who discarded them.
+        | ClassifiedTrigger::DiscardBatch
         | ClassifiedTrigger::CombatDamageBatch { .. }
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy
@@ -258,14 +260,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::CountersGotten(_)
         // The criminal.
         | ClassifiedTrigger::Crime
-        // The player who discarded one or more cards.
-        | ClassifiedTrigger::DiscardBatch
         // The player the Ring tempted.
         | ClassifiedTrigger::RingTempted
         | ClassifiedTrigger::RingBearerChosen
         // The controller of the Saga whose final chapter ability resolved.
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
-        ClassifiedTrigger::State(_) => (About::Nothing, false),
+        // An ability triggered as a permanent entered, and nothing says which permanent.
+        ClassifiedTrigger::Enters(EntersTrigger::AbilityTriggers)
+        | ClassifiedTrigger::State(_) => (About::Nothing, false),
         // The permanent dealt damage, any player's; the player dealt damage; the source that
         // dealt damage to the player, or to the player or a permanent of theirs. A trigger on each
         // source that damages a permanent is about that permanent.
@@ -325,6 +327,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "Whenever a creature blocks": one event for each creature declared as a blocker.
+        (About::This, Subject::A(_) | Subject::Another(_)) if kind == EventKind::Block => Ok(()),
         // "Whenever a creature you control attacks": once for each attacker the filter accepts
         // (see CR 603.2c). "Whenever your Ring-bearer attacks" accepts one at most.
         (About::This, Subject::A(_) | Subject::Another(_))
@@ -639,6 +643,11 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
                 {
                     // Combat only emits damage batches in games with a subscriber.
                     delayed_events |= Listens::event(EventKind::CombatDamageBatch);
+                } else if trigger.delayed
+                    && matches!(trigger.event, TriggerEvent::Blocks { what: None })
+                {
+                    // Blocks are matched only in games with a subscriber.
+                    delayed_events |= Listens::event(EventKind::Block);
                 } else if matches!(trigger.event, TriggerEvent::ControlChanges { .. }) {
                     // Control changes are looked for only in games with a subscriber.
                     delayed_events |= Listens::event(EventKind::ControlChanged);

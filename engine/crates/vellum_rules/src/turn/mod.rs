@@ -33,6 +33,7 @@ use crate::zones::drawing;
 use untap::untap;
 use vellum_card::{RuleChange, TurnPhase};
 use vellum_kernel::mana_memory::Keeps;
+use vellum_kernel::memos::ObjectMarks;
 use vellum_kernel::rule_changes::RuleKind;
 use vellum_kernel::{Placement, TurnChange};
 
@@ -617,6 +618,9 @@ pub(crate) fn cleanup_discard<L: Layout>(
         Zone::Graveyard,
         Reason::Discard,
     )?;
+    if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
+        s.mark(slot, ObjectMarks::DISCARDED_IN_CLEANUP)?;
+    }
     if cleanup_discards(s, t) == 0 {
         finish_discards(s, t, sink, discarder, count)
     } else {
@@ -636,7 +640,8 @@ pub(crate) fn finish_discards<L: Layout>(
 ) -> Result<(), Full> {
     s.settle_question();
     if count > 0 && t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
-        crate::stack::trigger::discard_batch(s, t, discarder, u32::from(count))?;
+        let cards = s.take_discarded_in_cleanup();
+        crate::stack::trigger::discard_batch(s, t, discarder, cards)?;
     }
     finish_cleanup(s, t, sink)
 }

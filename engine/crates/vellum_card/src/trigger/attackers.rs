@@ -7,9 +7,11 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 /// How many creatures a declaration of attackers must have, for
-/// [`TriggerEvent::AttacksWith`] and [`TriggerEvent::PlayerAttacks`], packed in one byte: the
+/// [`TriggerEvent::AttacksWith`] and [`TriggerEvent::PlayerAttacks`], packed in two bytes: the
 /// low five bits are the number (at most 31), the sixth counts only attackers of the
-/// ability's controller, the seventh counts each attacked player separately and the top bit says "exactly" rather than "at least".
+/// ability's controller, the seventh counts each attacked player separately, the eighth says
+/// "exactly" rather than "at least", and the ninth counts only attackers of planeswalkers the
+/// ability's controller controls.
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -19,13 +21,13 @@ use crate::filter::Filter;
 ///
 /// [CR 508.3a]: https://yawgatog.com/resources/magic-rules/#R5083a
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Declared(u8);
+pub struct Declared(u16);
 
 impl Declared {
     /// The bit that says "exactly" rather than "at least".
-    const EXACTLY: u8 = 0x80;
+    const EXACTLY: u16 = 0x80;
     /// Count separately for each attacked player.
-    const PLAYER: u8 = 0x40;
+    const PLAYER: u16 = 0x40;
 
     /// "Attack a player with ...", excluding attacks on planeswalkers and battles.
     #[must_use]
@@ -39,7 +41,7 @@ impl Declared {
     }
 
     /// Count only the creatures that attack the ability's controller.
-    const YOU: u8 = 0x20;
+    const YOU: u16 = 0x20;
 
     /// "Attack you": only the creatures that attack the ability's controller are counted, never
     /// one that attacks a planeswalker they control or a battle they protect. Sabotage
@@ -55,8 +57,29 @@ impl Declared {
         self.0 & Self::YOU != 0
     }
 
+    /// Count only the creatures that attack a planeswalker the ability's controller controls.
+    const YOUR_PLANESWALKERS: u16 = 0x100;
+
+    /// "Attacks one or more planeswalkers you control" ([CR 508.3b]): such an ability "triggers
+    /// if one or more creatures are declared as attackers attacking that player or permanent."
+    /// It triggers once for the declaration, however many creatures attack however many of those
+    /// planeswalkers, and never for a creature that attacks the player or a battle. Mila, Crafty
+    /// Companion.
+    ///
+    /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+    #[must_use]
+    pub const fn at_your_planeswalkers(self) -> Self {
+        Self(self.0 | Self::YOUR_PLANESWALKERS)
+    }
+
+    /// Whether only the creatures that attack planeswalkers of the ability's controller are
+    /// counted.
+    pub const fn is_at_your_planeswalkers(self) -> bool {
+        self.0 & Self::YOUR_PLANESWALKERS != 0
+    }
+
     /// The bits of the number.
-    const NUMBER: u8 = 0x1f;
+    const NUMBER: u16 = 0x1f;
 
     /// "One or more": any declaration that has the subject's creature in it.
     pub const ANY: Declared = Declared::at_least(1);
@@ -73,8 +96,8 @@ impl Declared {
     ///
     /// If `n` is above 31.
     pub const fn at_least(n: u8) -> Declared {
-        assert!(n <= Self::NUMBER);
-        Declared(n)
+        assert!((n as u16) <= Self::NUMBER);
+        Declared(n as u16)
     }
 
     /// Exactly `n` creatures.
@@ -83,13 +106,13 @@ impl Declared {
     ///
     /// If `n` is above 31.
     pub const fn exactly(n: u8) -> Declared {
-        assert!(n <= Self::NUMBER);
-        Declared(n | Self::EXACTLY)
+        assert!((n as u16) <= Self::NUMBER);
+        Declared(n as u16 | Self::EXACTLY)
     }
 
     /// The number of creatures.
     pub const fn number(self) -> u8 {
-        self.0 & Self::NUMBER
+        (self.0 & Self::NUMBER) as u8
     }
 
     /// Whether the number is exact rather than a least number.
@@ -130,6 +153,12 @@ impl Trigger {
     /// `Declared::at_least(2)`. The trigger's amount is the number of `attackers` declared.
     pub const fn attack_with(whose: Players, attackers: Filter, declared: Declared) -> Trigger {
         Trigger::of(TriggerEvent::PlayerAttacks(declared), Subject::A(attackers)).whose(whose)
+    }
+
+    /// "Whenever [whose] attacks one or more planeswalkers you control"
+    /// ([`Declared::at_your_planeswalkers`]).
+    pub const fn attacks_your_planeswalkers(whose: Players) -> Trigger {
+        Trigger::attack_with(whose, Filter::Any, Declared::ANY.at_your_planeswalkers())
     }
 
     /// "Whenever [subject] attacks alone", a creature of an attack by [whose]

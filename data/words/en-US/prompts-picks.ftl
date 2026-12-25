@@ -702,6 +702,15 @@ prompt-may-pay-exile =
         }
     .yes = Pay
 
+# Composed: as `prompt-may-pay-exile`, for cards discarded with the mana ("You may pay {1} and
+# discard a card").
+prompt-may-pay-discard =
+    .title =
+        { $most ->
+            [1] Pay { $cost } and discard a card?
+           *[other] Pay { $cost } and discard { prompt-number-word } cards?
+        }
+
 # Arena: I3Te0m1bBFw 17:50.8 ("Create a Treasure token?", over Decline and Take Action).
 prompt-may-create-tokens =
     .title = Create { $what }?

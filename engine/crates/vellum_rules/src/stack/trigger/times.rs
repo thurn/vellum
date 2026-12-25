@@ -13,7 +13,7 @@ use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Recipient};
 use crate::state::{AbilityRef, LastKnown, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::{DamageTaker, Dealing, Filter, Governed, TriggerCause, TriggerSources, Types};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
@@ -275,6 +275,25 @@ impl<L: Layout> Caused<L> {
             (TriggerCause::CreatureDying, caused) => caused.is_a_creature_dying(s),
             (TriggerCause::PermanentEntering(_) | TriggerCause::CreatureAttacking, _) => false,
         }
+    }
+}
+
+/// Notes on the ability `of`, which `trigger` had trigger on `e`, that a permanent entering
+/// caused that, if one did, for "whenever a permanent entering causes a triggered ability to
+/// trigger" to read as the ability is put on the stack. A land played enters too, but "whenever a
+/// player plays a land" is caused by the playing. One test in a game with no such card.
+#[inline]
+pub(super) fn note_entering<L: Layout>(
+    t: &GameTable,
+    of: &mut AbilityRef<L, TriggeredAbility>,
+    trigger: &Trigger,
+    e: &MatchedEvent<L>,
+) {
+    if t.can(Capability::AbilityTriggers)
+        && matches!(e, MatchedEvent::Enters { .. })
+        && trigger.event != TriggerEvent::PlaysLand
+    {
+        of.controller.note_entering();
     }
 }
 

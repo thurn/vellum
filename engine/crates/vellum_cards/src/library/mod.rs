@@ -34,6 +34,7 @@ mod cast_from_anywhere;
 pub mod cast_memory;
 pub mod casting;
 mod casting_permits;
+pub mod causes_and_batches;
 pub mod checks_and_targeting;
 pub mod choices;
 pub mod chosen;
@@ -288,6 +289,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     blighted_lands::BY_CARD,
     block_triggers::BY_CARD,
     cases_and_combats::BY_CARD,
+    causes_and_batches::BY_CARD,
     casting::BY_CARD,
     casting::FOR_COUNTERS,
     casting::PERMISSIONS,

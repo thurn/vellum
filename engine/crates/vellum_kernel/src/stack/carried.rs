@@ -704,7 +704,7 @@ impl<L: Layout> State<L> {
     /// Repairs the stack places that triggered abilities name ([`TriggerInfo::stack_entry`])
     /// after the entry at `place` left the stack, or, with `inserted`, after one was inserted
     /// there. Only triggers on the stack above it and those waiting for it can name it.
-    pub(crate) fn repair_stack_entries(&mut self, place: usize, inserted: bool) {
+    pub fn repair_stack_entries(&mut self, place: usize, inserted: bool) {
         let repair = |info: &mut TriggerInfo<L>| {
             if info.stack_entry().is_some() {
                 *info = if inserted {

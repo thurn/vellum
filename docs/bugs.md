@@ -13,6 +13,15 @@ was not found and fixed in the same session. Newest first.
   Guard: `only_the_player_told_so_may_activate_a_second_loyalty_ability`; no
   type says which permissions on a permanent belong to one player.
 
+- Firebender Ascension's "causes a triggered ability of that creature to
+  trigger" kept the stack place of that ability. When the ability was removed at
+  once because it had no legal target, the next ability put on the stack took
+  its place, and Firebender Ascension then copied that one. `remove_unannounced`
+  now makes every trigger that named the removed ability name nothing. Guard:
+  the scenario "An ability removed for want of a target leaves the next one
+  taxed once"; a place on the stack is a number, so no type tells an old one
+  from a new one.
+
 - Joyful Stormsculptor's "whenever you cast a spell that has convoke" did not
   trigger on a spell that another card gave convoke, such as an artifact cast
   with Chief Engineer on the battlefield. A cast trigger's filter read the

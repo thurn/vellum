@@ -134,8 +134,8 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
     )
 }
 
-/// Whether `ability` is a "one or more cards are put into a graveyard" trigger whose effect
-/// names those cards ([`Objects::TriggeredOn`]), as "put them onto the battlefield" does. Such
+/// Whether `ability` is a "one or more cards are put into a graveyard" trigger, or a "you discard
+/// one or more cards" one, whose effect names those cards ([`Objects::TriggeredOn`]), as "put them onto the battlefield" does. Such
 /// an ability carries every card that matched, as a group, and one that has left the graveyard
 /// since stays where it is (see [CR 400.7]): "An object that moves from one zone to another
 /// becomes a new object with no memory of, or relation to, its previous existence."
@@ -145,7 +145,11 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
 #[inline(never)]
 pub(crate) fn names_the_batch(ability: &Ability) -> bool {
     let batched = ability.trigger().is_some_and(|trigger| {
-        trigger.batched && matches!(trigger.event, TriggerEvent::PutIntoGraveyard { .. })
+        trigger.batched
+            && matches!(
+                trigger.event,
+                TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::Discards
+            )
     });
     let mut names = false;
     if batched {
@@ -212,6 +216,10 @@ pub(crate) fn match_batched_entering<L: Layout>(
         entered.for_each(|slot| all.insert(slot));
         let object = s.object_ref(first);
         let mut info = TriggerInfo::new(Some(object), controller, L::Count::ZERO);
+        let mut of = of;
+        if t.can(Capability::AbilityTriggers) {
+            of.controller.note_entering();
+        }
         let a = ability(t, &of);
         if t.can(Capability::EntersReadingManaSpent) && a.reads_mana_spent_on_entrants() {
             info.amount = mana_spent_on(s, all)?;

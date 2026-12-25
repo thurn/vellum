@@ -123,6 +123,9 @@ impl Ctx {
                     "whenever {noun} attacking causes a triggered ability of that creature to trigger"
                 )
             }
+            TriggerEvent::AbilityTriggers {
+                cause: crate::Cause::Entering,
+            } => "whenever a permanent entering causes a triggered ability to trigger".to_owned(),
             TriggerEvent::ClassLevel(level) => format!("when this Class becomes level {level}"),
             TriggerEvent::Miracle => "when you reveal this card this way".to_owned(),
             TriggerEvent::Room(_) => "when you move your venture marker into this room".to_owned(),
@@ -393,30 +396,7 @@ impl Ctx {
             {
                 "whenever one or more players discard one or more cards".to_owned()
             }
-            TriggerEvent::Discards => {
-                let card = if trigger.batched {
-                    "one or more cards".to_owned()
-                } else {
-                    match trigger.subject {
-                        Subject::Another(filter) => {
-                            let kind = Kind::Card(None);
-                            format!("another {}", self.noun(filter, kind).singular(kind))
-                        }
-                        // "Whenever an opponent discards a land card".
-                        Subject::A(filter) if filter != crate::filter::Filter::Any => {
-                            let kind = Kind::Card(None);
-                            self.noun(filter, kind).indefinite(kind)
-                        }
-                        Subject::This
-                        | Subject::AttachedTo
-                        | Subject::Carried(_)
-                        | Subject::AttackingYouOrYourPlaneswalkers
-                        | Subject::ThisOr(_)
-                        | Subject::A(_) => "a card".to_owned(),
-                    }
-                };
-                format!("whenever {} {card}", player_verb("discard"))
-            }
+            TriggerEvent::Discards => self.discards_text(trigger, &player_verb("discard")),
             TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::LeavesGraveyard => {
                 self.graveyard_trigger_text(trigger)
             }

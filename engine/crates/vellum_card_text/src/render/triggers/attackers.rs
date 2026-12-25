@@ -25,6 +25,10 @@ impl Ctx {
         } else {
             attack
         };
+        // "Whenever an opponent attacks one or more planeswalkers you control".
+        if declared.is_at_your_planeswalkers() {
+            return format!("whenever {attack} one or more planeswalkers you control");
+        }
         if declared.is_at_you() {
             return self.attack_you_text(trigger, declared, &who);
         }

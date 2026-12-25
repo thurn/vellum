@@ -28,6 +28,10 @@ pub enum EntersTrigger {
     /// "Enters or transforms into [this face]": matched against an entry and against a
     /// transform ([`crate::event::Event::Transformed`]).
     EntersOrTransforms,
+    /// "A permanent entering causes a triggered ability to trigger"
+    /// ([`TriggerEvent::AbilityTriggers`]): matched as that ability is put on the stack, and
+    /// never against the entry itself.
+    AbilityTriggers,
     /// "Enters transformed": with its back face up ([`TriggerEvent::EntersTransformed`]).
     EntersTransformed,
 }
@@ -326,6 +330,9 @@ impl ClassifiedTrigger {
             TriggerEvent::AbilityTriggers {
                 cause: vellum_card::Cause::Attacking,
             } => Self::Attack(AttackTrigger::AbilityTriggers),
+            TriggerEvent::AbilityTriggers {
+                cause: vellum_card::Cause::Entering,
+            } => Self::Enters(EntersTrigger::AbilityTriggers),
             TriggerEvent::PlayerAttacks(declared) => {
                 Self::Attack(AttackTrigger::PlayerAttacks(declared))
             }

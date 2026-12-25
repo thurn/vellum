@@ -193,6 +193,35 @@ fn event_origins(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec
                     .extend([Stimulus::AttackThrough(TURN), Stimulus::Keep]);
                 out.push(opening);
             }
+            // Its controller pays, or its ability is countered. With no ability of its own to
+            // trigger, a creature that enters does nothing.
+            TriggerEvent::AbilityTriggers {
+                cause: vellum_card::Cause::Entering,
+            } => {
+                for (title, card, casts_paid) in [
+                    (
+                        "cast a creature whose ability its entering triggers",
+                        names::ELVISH_VISIONARY,
+                        2,
+                    ),
+                    (
+                        "cast such a creature with no mana to spare",
+                        names::ELVISH_VISIONARY,
+                        1,
+                    ),
+                    (
+                        "cast a creature with no triggered ability",
+                        props::GREEN_CREATURE.card,
+                        2,
+                    ),
+                ] {
+                    let mut opening = Opening::new(def, place, title);
+                    add_mana_for(&mut opening, P0, card, casts_paid);
+                    opening.cast(def, P0, card);
+                    opening.stimuli.push(Stimulus::Keep);
+                    out.push(opening);
+                }
+            }
             TriggerEvent::Casts
                 if ability.condition_at_trigger_only()
                     && matches!(

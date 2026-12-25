@@ -189,7 +189,9 @@ fn of_attacker<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat) -> TriggerInfo
 /// The creatures of `attackers` that `declared` counts for an ability `you` control: every one,
 /// or for "attack you" ([`Declared::at_you`]) those that attack that player, never a planeswalker
 /// they control or a battle they protect ([CR 508.3b]): such an ability "triggers if one or more
-/// creatures are declared as attackers attacking that player or permanent."
+/// creatures are declared as attackers attacking that player or permanent." For "attacks one or
+/// more planeswalkers you control" ([`Declared::at_your_planeswalkers`]) they are those that
+/// attack a planeswalker that player controls.
 ///
 /// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
 #[inline]
@@ -201,6 +203,11 @@ fn attacking_you<L: Layout>(
 ) -> Bitboard<L::Slot> {
     if declared.is_at_you() {
         attackers.filter(|slot| s.object(slot).attack_target() == Some(AttackTarget::Player(you)))
+    } else if declared.is_at_your_planeswalkers() {
+        attackers.filter(|slot| {
+            matches!(s.object(slot).attack_target(), Some(AttackTarget::Planeswalker(walker))
+                if s.controller(walker) == you)
+        })
     } else {
         attackers
     }
@@ -481,71 +488,4 @@ fn has_other_attacker<L: Layout>(
         return false;
     }
     others.any(|other| filter.matches(s, subject.table, other, you, &words))
-}
-
-/// CR 603.3b: "Second, each player, in APNAP order, puts all remaining triggered
-/// abilities they control on the stack in any order they choose." The first ability
-/// now has a stack position. Record it before choosing its targets so a trigger
-/// removed for lack of targets still caused the second ability to trigger.
-#[cold]
-pub(super) fn ability_triggered<L: Layout>(
-    s: &mut State<L>,
-    t: &crate::table::GameTable,
-    tr: &crate::state::PendingTrigger<L>,
-) -> Result<(), Full> {
-    use crate::card::TriggerEvent;
-    use crate::replacement::event::EventKind;
-    let Some(attacker) = tr.of.source else {
-        return Ok(());
-    };
-    // One that names its granter keeps that permanent as its object.
-    if (tr.info.object != Some(attacker) && !super::ability(t, &tr.of).names_granter())
-        || !super::ability(t, &tr.of).trigger().is_some_and(|trigger| {
-            matches!(
-                trigger.event,
-                TriggerEvent::Attacks
-                    | TriggerEvent::AttacksBattle
-                    | TriggerEvent::AttacksWith(_)
-                    | TriggerEvent::AttacksWithOther(_)
-            )
-        })
-    {
-        return Ok(());
-    }
-    let place = s.stack().len() - 1;
-    super::visit_kind(s, t, EventKind::Attack, &mut |s, trigger, of, words| {
-        if !matches!(
-            trigger.event,
-            TriggerEvent::AbilityTriggers {
-                cause: vellum_card::Cause::Attacking
-            }
-        ) {
-            return Ok(());
-        }
-        let subject = MatchSubject {
-            state: s,
-            table: t,
-            subject: &trigger.subject,
-            source: of.source.map(|r| r.slot),
-            controller: of.controller.seat(),
-        };
-        if subject.matches(attacker, || {
-            words.unwrap_or_else(|| subject.source.map_or(Words::NONE, |slot| s.words_of(slot)))
-        }) {
-            let info = TriggerInfo::new(None, tr.of.controller.seat(), L::Count::ZERO)
-                .with_stack_entry(place);
-            let words = words.map(|w| s.capture_ability_words(w)).transpose()?;
-            super::enqueue(
-                s,
-                t,
-                PendingTrigger {
-                    of,
-                    info,
-                    words,
-                    batch: tr.batch,
-                },
-            )?;
-        }
-        Ok(())
-    })
 }
