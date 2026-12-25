@@ -2,7 +2,7 @@
 with a size the effect settles, and ones whose ability is in the next sentence.
 
 - A Role is one of the shared statics of `crate::tokens`, created attached to a permanent
-  (`create_role`, CR 303.4f). The Royal Role has no static yet, so it is refused.
+  (`create_role`, CR 303.4f). `b14_tokens` adds the Royal Role.
 - "an X/X green Treefolk": `Effect::CreateSizedTokens`, for a creature token whose power
   and toughness are the same amount (CR 111.3) and whose store record says `*`/`*`.
 - "Create two Devils. They have "..."" says the same as "with "..."", which b9 reads.

@@ -1,0 +1,1226 @@
+{
+ "Akroan Crusader": {
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [
+       "R"
+      ],
+      "name": "Soldier Token",
+      "oracle_text": "",
+      "power": "1",
+      "toughness": "1",
+      "type_line": "Token Creature \u2014 Soldier"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Soldier Token",
+    "scryfall_id": "dfb0ae06-9a02-4cd6-bc1d-423662d7a1bd"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell that targets ~, create a 1/1 red Soldier creature token with haste.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Red"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Haste"
+      ],
+      "name": "Soldier",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Soldier"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "filter": {
+        "type": "SelfRef"
+       },
+       "type": "Targets"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": []
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "Basilica Shepherd": {
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [],
+      "name": "Phyrexian Mite Token",
+      "oracle_text": "Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)\nThis creature can't block.",
+      "power": "1",
+      "toughness": "1",
+      "type_line": "Token Artifact Creature \u2014 Phyrexian Mite"
+     }
+    ],
+    "keywords": [
+     "Toxic"
+    ],
+    "layout": "token",
+    "name": "Phyrexian Mite Token",
+    "scryfall_id": "a0b4b9cc-b0a4-4383-881b-e843e5d8a8c1"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, create two 1/1 colorless Phyrexian Mite artifact creature tokens with toxic 1 and \"~ can't block.\"",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "enters_attacking": false,
+      "keywords": [
+       {
+        "Toxic": 1
+       }
+      ],
+      "name": "Phyrexian Mite",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "~ can't block.",
+        "effect_zone": null,
+        "mode": "CantBlock",
+        "modifications": []
+       }
+      ],
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Creature",
+       "Phyrexian",
+       "Mite"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Charmed Clothier": {
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [],
+      "name": "Royal",
+      "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has ward {1}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)",
+      "type_line": "Token Enchantment \u2014 Aura Role"
+     },
+     {
+      "colors": [],
+      "name": "Young Hero",
+      "oracle_text": "Enchant creature\nEnchanted creature has \"Whenever this creature attacks, if its toughness is 3 or less, put a +1/+1 counter on it.\"",
+      "type_line": "Token Enchantment \u2014 Aura Role"
+     }
+    ],
+    "keywords": [
+     "Enchant"
+    ],
+    "layout": "flip",
+    "name": "Royal // Young Hero",
+    "scryfall_id": "cff8ef48-2988-4d21-837e-01f1459e07c5"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, create a Royal Role token attached to another target creature you control.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "attach_to": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Royal Role",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Enchantment",
+       "Aura",
+       "Role"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Dora Milaje Elite": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "count": 1,
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "Sacrifice"
+    },
+    "description": "Sacrifice ~: Legendary permanents you control gain indestructible until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "HasSupertype",
+          "value": "Legendary"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Permanent"
+        ]
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "gain indestructible",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "keyword": "Indestructible",
+         "type": "AddKeyword"
+        }
+       ]
+      }
+     ],
+     "target": null,
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [],
+      "name": "Vibranium Token",
+      "oracle_text": "Indestructible\n{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.",
+      "type_line": "Token Artifact \u2014 Vibranium"
+     }
+    ],
+    "keywords": [
+     "Indestructible"
+    ],
+    "layout": "token",
+    "name": "Vibranium Token",
+    "scryfall_id": "252ff4c7-758e-4ceb-aed1-ef15a94e245e"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "comparator": "GT",
+        "count": {
+         "qty": {
+          "filter": {
+           "controller": "You",
+           "properties": [
+            {
+             "type": "InZone",
+             "zone": "Battlefield"
+            }
+           ],
+           "type": "Typed",
+           "type_filters": [
+            "Land"
+           ]
+          },
+          "type": "ObjectCount"
+         },
+         "type": "Ref"
+        },
+        "filter": {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Land"
+         ]
+        },
+        "relation": {
+         "type": "Opponent"
+        },
+        "type": "ControlsCount"
+       },
+       "type": "PlayerCount"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, if an opponent controls more lands than you, create a tapped Vibranium token.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Indestructible"
+      ],
+      "name": "Vibranium",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": true,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Vibranium"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Goblin Wizardry": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Create two 1/1 red Goblin Wizard creature tokens with prowess.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "Red"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "enters_attacking": false,
+     "keywords": [
+      "Prowess"
+     ],
+     "name": "Goblin Wizard",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Goblin",
+      "Wizard"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [
+       "R"
+      ],
+      "name": "Goblin Wizard Token",
+      "oracle_text": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)",
+      "power": "1",
+      "toughness": "1",
+      "type_line": "Token Creature \u2014 Goblin Wizard"
+     }
+    ],
+    "keywords": [
+     "Prowess"
+    ],
+    "layout": "token",
+    "name": "Goblin Wizard Token",
+    "scryfall_id": "fd7094d6-6e23-47f2-a9da-4dd680294ac8"
+   }
+  ]
+ },
+ "Iron Hills Blacksmith": {
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [],
+      "name": "Axe",
+      "oracle_text": "Equipped creature gets +1/+0.\nEquip {2} ({2}: Attach to target creatre you control. Equip only as a sorcery.)",
+      "type_line": "Token Artifact \u2014 Equipment"
+     }
+    ],
+    "keywords": [
+     "Equip"
+    ],
+    "layout": "token",
+    "name": "Axe",
+    "scryfall_id": "6f7a3999-e341-43bb-9b8f-6c1a05b98906"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, create a colorless Equipment artifact token named Axe with \"Equipped creature gets +1/+0\" and equip {2}.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Axe",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "controller": null,
+         "properties": [
+          {
+           "type": "EquippedBy"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "Equipped creature gets +1/+0",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "type": "AddPower",
+          "value": 1
+         },
+         {
+          "type": "AddToughness",
+          "value": 0
+         }
+        ]
+       },
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": null,
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "definition": {
+           "ability_tag": {
+            "type": "Equip"
+           },
+           "activation_restrictions": [
+            {
+             "type": "AsSorcery"
+            }
+           ],
+           "condition": null,
+           "cost": {
+            "cost": {
+             "generic": 2,
+             "shards": [],
+             "type": "Cost"
+            },
+            "type": "Mana"
+           },
+           "description": "equip {2}",
+           "duration": null,
+           "effect": {
+            "selection": {
+             "at_resolution": {}
+            },
+            "target": {
+             "controller": "You",
+             "properties": [],
+             "type": "Typed",
+             "type_filters": [
+              "Creature"
+             ]
+            },
+            "type": "Attach"
+           },
+           "forward_result": false,
+           "kind": "Activated",
+           "optional": false,
+           "optional_targeting": false,
+           "sub_ability": null,
+           "target_prompt": null
+          },
+          "type": "GrantAbility"
+         }
+        ]
+       }
+      ],
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Equipment"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Monkey Cage": {
+  "records": [],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When a creature enters, sacrifice ~ and create X 2/2 green Monkey creature tokens, where X is that creature's mana value.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [
+        "Green"
+       ],
+       "count": {
+        "qty": {
+         "scope": {
+          "type": "EventSource"
+         },
+         "type": "ObjectManaValue"
+        },
+        "type": "Ref"
+       },
+       "enters_attacking": false,
+       "keywords": [],
+       "name": "Monkey",
+       "owner": {
+        "type": "Controller"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "tapped": false,
+       "toughness": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "type": "Token",
+       "types": [
+        "Creature",
+        "Monkey"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Tenured Tethermage": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "filter": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Artifact"
+      ]
+     },
+     "requirement": {
+      "count": 2,
+      "requirement": "count"
+     },
+     "type": "TapCreatures"
+    },
+    "description": "Tap two untapped artifacts you control: Put two +1/+1 counters on ~.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "counter_type": "P1P1",
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "PutCounter"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "R"
+      ],
+      "name": "Heartwood Token",
+      "oracle_text": "{T}: Add {R} or {G}.",
+      "type_line": "Token Artifact \u2014 Heartwood"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Heartwood Token",
+    "scryfall_id": "eb4bf635-04d7-4994-9f70-4ff573a767e7"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, you may sacrifice a land. If you do, create two tapped Heartwood tokens.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [
+        "Green",
+        "Red"
+       ],
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "enters_attacking": false,
+       "keywords": [],
+       "name": "Heartwood",
+       "owner": {
+        "type": "Controller"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "tapped": true,
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "type": "Token",
+       "types": [
+        "Artifact",
+        "Heartwood"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Tolsimir Wolfblood": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: Create Voja, a legendary 2/2 green and white Wolf creature token.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "Green",
+      "White"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "enters_attacking": false,
+     "keywords": [],
+     "name": "Voja",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "supertypes": [
+      "Legendary"
+     ],
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Wolf"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "W"
+      ],
+      "name": "Voja",
+      "oracle_text": "",
+      "power": "2",
+      "toughness": "2",
+      "type_line": "Token Legendary Creature \u2014 Wolf"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Voja",
+    "scryfall_id": "af8ba142-4f39-45e4-8872-b6e348fd760c"
+   }
+  ]
+ },
+ "Vernal Sovereign": {
+  "records": [
+   {
+    "faces": [
+     {
+      "colors": [
+       "G",
+       "W"
+      ],
+      "name": "Elemental Token",
+      "oracle_text": "This creature's power and toughness are each equal to the number of creatures you control.",
+      "power": "*",
+      "toughness": "*",
+      "type_line": "Token Creature \u2014 Elemental"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Elemental Token",
+    "scryfall_id": "7ec88cb2-7a77-45ae-b2c8-f8d09452d619"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ enters or attacks, create a green and white Elemental creature token with \"~'s power and toughness are each equal to the number of creatures you control.\"",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Green",
+       "White"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Elemental",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Quantity",
+       "value": {
+        "qty": {
+         "filter": {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       }
+      },
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": true,
+        "condition": null,
+        "description": "~'s power and toughness are each equal to the number of creatures you control.",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "type": "SetDynamicPower",
+          "value": {
+           "qty": {
+            "filter": {
+             "controller": "You",
+             "properties": [],
+             "type": "Typed",
+             "type_filters": [
+              "Creature"
+             ]
+            },
+            "type": "ObjectCount"
+           },
+           "type": "Ref"
+          }
+         },
+         {
+          "type": "SetDynamicToughness",
+          "value": {
+           "qty": {
+            "filter": {
+             "controller": "You",
+             "properties": [],
+             "type": "Typed",
+             "type_filters": [
+              "Creature"
+             ]
+            },
+            "type": "ObjectCount"
+           },
+           "type": "Ref"
+          }
+         }
+        ]
+       }
+      ],
+      "tapped": false,
+      "toughness": {
+       "type": "Quantity",
+       "value": {
+        "qty": {
+         "filter": {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       }
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Elemental"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "EntersOrAttacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}

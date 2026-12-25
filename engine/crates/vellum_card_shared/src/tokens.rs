@@ -162,6 +162,27 @@ pub static POWERSTONE: CardDef = Token::PowerstoneToken
         .spent_only(&ARTIFACT_SPELLS_AND_EVERYTHING_ELSE)])
     .card();
 
+/// The predefined Vibranium token
+/// ([CR 111.10w](https://yawgatog.com/resources/magic-rules/#R11110w)): "A Vibranium token is a
+/// colorless Vibranium artifact token with indestructible and "{T}: Add {C}. This mana can't be
+/// spent to cast a nonartifact spell.""
+pub static VIBRANIUM: CardDef = Token::VibraniumToken
+    .keywords(Keywords::INDESTRUCTIBLE)
+    .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless))
+        .spent_only(&ARTIFACT_SPELLS_AND_EVERYTHING_ELSE)])
+    .card();
+
+/// The predefined Heartwood token
+/// ([CR 111.10x](https://yawgatog.com/resources/magic-rules/#R11110x)): "A Heartwood token is a
+/// red and green Heartwood artifact token with "{T}: Add {R} or {G}.""
+pub static HEARTWOOD: CardDef = Token::HeartwoodToken
+    .abilities(&[Ability::tap_for_mana(ManaSet {
+        // R and G.
+        colors: 0b1_1000,
+        amount: 1,
+    })])
+    .card();
+
 /// The Blood token's name: its subtype plus the word "Token"
 /// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
 pub const BLOOD_TOKEN: &str = "Blood Token";
@@ -514,6 +535,21 @@ pub static MONSTER_ROLE: CardDef = Token::Monster
             Modification::AddKeywords(Keywords::TRAMPLE),
         ])),
     ])
+    .card();
+
+/// The Royal Role token
+/// ([CR 111.10m](https://yawgatog.com/resources/magic-rules/#R11110m)): "A Royal Role token is a
+/// colorless Aura Role enchantment token named Royal with enchant creature and "Enchanted
+/// creature gets +1/+1 and has ward {1}.""
+pub static ROYAL_ROLE: CardDef = Token::Royal
+    .abilities(&[
+        ENCHANT_CREATURE,
+        Ability::static_ability(&enchanted(&[
+            Modification::ModifyPt(1, 1),
+            Modification::grant(0),
+        ])),
+    ])
+    .grants(&[Ability::ward(Cost::mana(ManaCost::generic(1)))])
     .card();
 
 /// The Sorcerer Role token

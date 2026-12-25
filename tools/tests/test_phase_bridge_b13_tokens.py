@@ -65,8 +65,10 @@ def test_a_role_is_created_attached_to_the_target() -> None:
 
 
 def test_a_role_without_a_shared_static_is_refused() -> None:
+    text = json.dumps(node("Charmed Clothier", "triggers"))
+    invented = json.loads(text.replace('"Royal Role"', '"NoSuchKind Role"'))
     with pytest.raises(Unsupported) as error:
-        triggered("Charmed Clothier")
+        triggers.triggered(invented, made("Charmed Clothier"))
     assert error.value.node_kind == "effect:Token.name"
 
 
