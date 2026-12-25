@@ -227,12 +227,15 @@ def target(tool: str, given: object) -> str | None:
 
 
 class Transcripts(LineSource):
-    """Every Claude Code transcript whose working directory is the main checkout or below it,
-    such as a worktree."""
+    """Every Claude Code transcript of one account whose working directory is the main
+    checkout or below it, such as a worktree. `provider` names the account: it labels the
+    rows, and names the source so that each account keeps its own read positions."""
 
-    name = "claude"
-
-    def __init__(self, root: Path, checkout: Path, host: str) -> None:
+    def __init__(
+        self, root: Path, checkout: Path, host: str, *, provider: str = PROVIDER
+    ) -> None:
+        self.provider = provider
+        self.name = provider
         self.root = root
         self.project: str = project_name(checkout)
         self.host = host
@@ -270,7 +273,7 @@ class Transcripts(LineSource):
                 "notifications",
                 {
                     "host": self.host,
-                    "provider": PROVIDER,
+                    "provider": self.provider,
                     "transcript": transcript_of(path)[0],
                     "call": found[1],
                     "time": text_field(record, "timestamp"),
@@ -300,7 +303,7 @@ class Transcripts(LineSource):
         )
         key: dict[str, object] = {
             "host": self.host,
-            "provider": PROVIDER,
+            "provider": self.provider,
             "transcript": transcript_of(path)[0],
         }
         time = text_field(record, "timestamp")
@@ -439,6 +442,8 @@ class Transcripts(LineSource):
         ran. The transcripts that providers have deleted keep their rows as they were.
         """
         setting = f"commands_without_heredocs:{self.host}"
+        if self.provider != PROVIDER:
+            setting += f":{self.provider}"
         if db.execute("SELECT 1 FROM settings WHERE key = ?", (setting,)).fetchone():
             return
         cut = {
@@ -446,7 +451,7 @@ class Transcripts(LineSource):
             for r in db.execute(
                 "SELECT DISTINCT transcript FROM tool_calls WHERE host = ? AND provider = ? "
                 "AND length(command) = ?",
-                (self.host, PROVIDER, COMMAND_CHARACTERS),
+                (self.host, self.provider, COMMAND_CHARACTERS),
             )
         }
         for path in self.files():
@@ -484,7 +489,7 @@ class Transcripts(LineSource):
                 (
                     command,
                     self.host,
-                    PROVIDER,
+                    self.provider,
                     transcript,
                     str(block.get("id")),
                     COMMAND_CHARACTERS,
@@ -494,10 +499,10 @@ class Transcripts(LineSource):
     def finish(self, db: windows.Connection, changed: list[Path]) -> int:
         self.repair_commands(db)
         found = [transcript_of(p) for p in changed]
-        written = windows.derive(db, self.host, PROVIDER, found)
+        written = windows.derive(db, self.host, self.provider, found)
         tops = sorted({parent or transcript for transcript, parent in found})
-        written += timing.refresh(db, self.host, PROVIDER, tops)
-        return written + tokens.refresh(db, self.host, PROVIDER, tops)
+        written += timing.refresh(db, self.host, self.provider, tops)
+        return written + tokens.refresh(db, self.host, self.provider, tops)
 
 
 class CloudTranscripts(Transcripts):
@@ -507,10 +512,9 @@ class CloudTranscripts(Transcripts):
     apart from the machines' and reach the ticket page through the same `spend` export.
     """
 
-    name = "claude-cloud"
-
     def __init__(self, directory: Path) -> None:
         super().__init__(directory, Path(), "")
+        self.name = "claude-cloud"
         self.directory = directory
 
     def folders(self) -> list[Path]:

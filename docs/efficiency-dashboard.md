@@ -247,7 +247,14 @@ The sources use data that other tools already record.
   `<id>/subagents/*.jsonl` for subagents). Each assistant message carries a
   message id, the model, a timestamp and a `usage` object with the four token
   classes. Each tool call and each tool result has a timestamp, the tool's name
-  and its input, such as a shell command.
+  and its input, such as a shell command. A second Claude account, a
+  `[pool.cli.<name>]` provider in `ignite.toml` with the `claude` dialect and
+  its own `CLAUDE_CONFIG_DIR` in `env`, keeps its transcripts in that
+  directory's `projects`. Its rows carry `<name>`, the provider name its plan
+  usage samples use, so each account's plan is fitted to its own requests.
+  Dollars, tokens and time include every account; the summary's plan figures and
+  a ticket's share of the `claude` plan count only the first. A cloud session's
+  cost is recorded under `claude` whichever account ran it.
 - **Claude desktop session records** (one JSON file per session in the desktop
   app's data directory). Each maps the session id that Enact records on a ticket
   (`local_<uuid>`) to its current transcript id (`cliSessionId`) and its earlier

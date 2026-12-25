@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_efficiency import bead, claude, cli, ingest, store
+from vellum_efficiency import bead, claude, cli, ingest, paths, store
 from tests.legacy_sources import Beads
 from tests.synthetic import CHECKOUT, PROJECT, Transcript, listing
 from tests.synthetic import bead as bead_record
@@ -381,3 +381,51 @@ def test_a_replaced_cloud_transcript_counts_each_request_once(tmp_path: Path) ->
     with db:
         db.execute("UPDATE sources SET fingerprint = '1:0'")
     assert send(4) == [("m1", 1), ("m2", 2), ("m3", 3), ("m4", 4)]
+
+
+def test_each_claude_account_is_read_and_labelled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    config = tmp_path / "ignite.toml"
+    config.write_text(
+        '[pool.cli.claude-b]\nprogram = "claude"\ndialect = "claude"\n'
+        'env = { CLAUDE_CONFIG_DIR = "~/.claude-b" }\n'
+        '[pool.cli.codex]\ndialect = "codex"\n'
+    )
+    for directory, ticket in ((".claude", "by-a"), (".claude-b", "by-b")):
+        path = tmp_path / directory / "projects" / PROJECT / f"{ticket}.jsonl"
+        start = ("c1", "Bash", {"command": f"ignite start {ticket}"})
+        Transcript(path).request(
+            "2026-11-15T10:00:00.000Z", "m1", tools=(start,), model="claude-opus-5-5"
+        ).result("2026-11-15T10:00:01.000Z", "c1").save()
+    tickets: bytes = listing(bead_record("by-a"), bead_record("by-b"))
+
+    def ingested(found: Path | None) -> None:
+        accounts = [
+            claude.Transcripts(root, CHECKOUT, HOST, provider=name)
+            for name, root in paths.claude_accounts(found)
+        ]
+        ingest.run(
+            tmp_path / "store.sqlite",
+            tmp_path / "lock",
+            [Beads(lambda: tickets), *accounts],
+            HOST,
+        )
+
+    def costs() -> list[tuple[str, str, int, bool]]:
+        return [
+            (str(r[0]), str(r[1]), int(r[2]), r[3] > 0)
+            for r in open_db(tmp_path).execute(
+                "SELECT provider, bead, count(*), sum(dollars) FROM requests "
+                "GROUP BY provider, bead ORDER BY provider"
+            )
+        ]
+
+    ingested(None)
+    assert costs() == [("claude", "by-a", 1, True)]
+    ingested(config)
+    both = [("claude", "by-a", 1, True), ("claude-b", "by-b", 1, True)]
+    assert costs() == both
+    ingested(config)
+    assert costs() == both

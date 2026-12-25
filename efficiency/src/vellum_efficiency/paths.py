@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 import platform
 import sys
+import tomllib
 from pathlib import Path
 
 
@@ -53,6 +54,36 @@ def host() -> str:
 def claude_projects() -> Path:
     """Where Claude Code keeps its transcripts, one folder per working directory."""
     return Path.home() / ".claude" / "projects"
+
+
+def claude_accounts(config: Path | None) -> list[tuple[str, Path]]:
+    """Each Claude account's provider name and transcript folder: `claude` in the default
+    directory, then, by name, every `[pool.cli.<name>]` of the `ignite.toml` `config` whose
+    dialect is `claude` and whose `env` names its own `CLAUDE_CONFIG_DIR`."""
+    default = ("claude", claude_projects())
+    if config is None:
+        return [default]
+    try:
+        found: object = tomllib.loads(config.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return [default]
+    for key in ("pool", "cli"):
+        found = found.get(key) if isinstance(found, dict) else None
+    others: list[tuple[str, Path]] = []
+    for name, table in found.items() if isinstance(found, dict) else []:
+        if not isinstance(table, dict) or table.get("dialect") != "claude":
+            continue
+        env = table.get("env")
+        directory = env.get("CLAUDE_CONFIG_DIR") if isinstance(env, dict) else None
+        if not isinstance(directory, str) or not directory:
+            continue
+        root = (
+            Path.home() / directory[2:]
+            if directory.startswith("~/")
+            else Path(directory)
+        )
+        others.append((str(name), root / "projects"))
+    return [default, *sorted(others)]
 
 
 def claude_sessions() -> Path:
