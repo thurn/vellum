@@ -37,17 +37,18 @@ pub mod scenarios {
     const GHIRED: &str = Card::GhiredMirrorOfTheWilds;
     const ALARM: &str = "Raise the Alarm";
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Ghired copies a token that entered this turn",
-    )
-    .interaction(&[ALARM])
-    .battlefield(P0, &[GHIRED, Card::Plains, Card::Plains])
-    .hand(P0, &[ALARM])
-    .actions(&[
-        ME.casts(ALARM),
-        Resolve,
-        Action::activate_granted(P0, GHIRED, 0),
-        Resolve,
-        ME.has(Zone::Battlefield, "Soldier Token", 3),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Ghired copies a token that entered this turn")
+                .interaction(&[ALARM])
+                .battlefield(P0, &[GHIRED, Card::Plains, Card::Plains])
+                .hand(P0, &[ALARM])
+                .actions(&[
+                    ME.casts(ALARM),
+                    Resolve,
+                    Action::activate_granted(P0, GHIRED, 0),
+                    Resolve,
+                    ME.has(Zone::Battlefield, "Soldier Token", 3),
+                ]),
+        ];
 }

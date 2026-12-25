@@ -11,9 +11,7 @@
 use crate::prelude::*;
 use vellum_card::Subject;
 
-static VAMPIRE_ROGUE: CardDef = Token::VampireRogueToken
-    .keywords(Keywords::LIFELINK)
-    .card();
+static VAMPIRE_ROGUE: CardDef = Token::VampireRogueToken.keywords(Keywords::LIFELINK).card();
 
 pub static CARD: CardDef = Printed::BaronBertramGraywater
     .abilities(&[
