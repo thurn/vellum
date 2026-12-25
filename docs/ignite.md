@@ -10921,15 +10921,14 @@ report no utilization, a plan-limit end is the source of usage holds.
 A hold can stop all the workers that would report an early reset, and a cloud
 session reports no usage at all. So while a plan window holds a provider, or
 while a Claude account has cloud sessions open, the cloud launcher's daemon
-checks the shared plan. For
-`codex` it reads account usage every 5 minutes. For `claude`, and for each
-provider of its dialect with an `env` of its own, it runs a one-word probe every
-15 minutes on Haiku if configured, otherwise on the usual probe model. It
-publishes the windows Claude reports even when the plan refuses the probe. The
-quota check never starts a CLI hold or files a ticket. Both checks date readings
-from the start of the request so a newer worker reading wins. A lower reading
-can end the hold even if the reset time stays the same. These checks skip
-monthly budgets and `claude-api`.
+checks the shared plan. For `codex` it reads account usage every 5 minutes. For
+`claude`, and for each provider of its dialect with an `env` of its own, it runs
+a one-word probe every 15 minutes on Haiku if configured, otherwise on the usual
+probe model. It publishes the windows Claude reports even when the plan refuses
+the probe. The quota check never starts a CLI hold or files a ticket. Both
+checks date readings from the start of the request so a newer worker reading
+wins. A lower reading can end the hold even if the reset time stays the same.
+These checks skip monthly budgets and `claude-api`.
 
 Other eligible providers divide the work while a provider is held. A provider
 with zero share never takes unpinned work, even when every other provider is
