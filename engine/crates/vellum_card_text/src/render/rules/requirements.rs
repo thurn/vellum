@@ -3,13 +3,23 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::continuous::{Duration, Governed, RuleChange};
+use crate::characteristics::Types;
+use crate::continuous::{Duration, Governed, Group, RuleChange, When};
 use crate::effect::{Effect, Objects};
+use crate::filter::Filter;
 
 impl Ctx {
     /// "This creature attacks each combat if able" or "Those tokens attack that player if able",
     /// where `what` is "each combat" or the player.
     pub(in crate::render) fn attacks_if_able(&mut self, objects: Objects, what: &str) -> String {
+        // "Goblin creatures attack each combat if able.", with "all" or "each" only of every
+        // creature there is.
+        if (Governed::MustAttack(objects).group())
+            .is_some_and(|group| group.other || group.filter != Filter::Types(Types::CREATURE))
+        {
+            let creatures = self.banned_creatures(objects);
+            return format!("{creatures} attack {what} if able");
+        }
         let verb = if self.is_plural(objects) {
             "attack"
         } else {
@@ -125,5 +135,40 @@ impl Ctx {
             (self.objects(attackers), "this combat")
         };
         format!("{blockers} {verb} {attackers} {when} if able")
+    }
+
+    /// "Each creature attacks this turn if able", of every creature there is, and "those creatures
+    /// attack this turn if able".
+    pub(in crate::render) fn group_attacks_this_turn(&mut self, what: Governed) -> Option<String> {
+        let Governed::MustAttack(objects) = what else {
+            return None;
+        };
+        let every = |group: Group| group.filter == Filter::Types(Types::CREATURE);
+        if what.group().is_some_and(every) {
+            return Some("each creature attacks this turn if able".to_owned());
+        }
+        (objects == Objects::Those && self.is_plural(objects))
+            .then(|| "those creatures attack this turn if able".to_owned())
+    }
+
+    /// "It can't be blocked this turn." and "Target creature can't block this turn."
+    pub(in crate::render) fn block_ban_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
+        if let Governed::BeBlocked(attackers) = rule.what {
+            let attackers = self.banned_creatures(attackers);
+            return Some(format!("{attackers} can't be blocked this turn"));
+        }
+        if let (Governed::Block(blockers), When::Never) = (rule.what, rule.when) {
+            // "Each creature with toughness greater than its power" compares each with itself.
+            if let Some(group) = rule.what.group() {
+                let creature = self.noun(group.filter, Kind::Permanent);
+                let one = creature.singular(Kind::Permanent);
+                if one.contains(" its ") {
+                    return Some(format!("each {one} can't block this turn"));
+                }
+            }
+            let blockers = self.banned_creatures(blockers);
+            return Some(format!("{blockers} can't block this turn"));
+        }
+        None
     }
 }

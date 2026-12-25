@@ -33,6 +33,7 @@ mod composed;
 mod conditions;
 mod counter;
 mod crews;
+pub(crate) mod groups;
 mod hexproof;
 mod legends;
 mod locks;
@@ -377,8 +378,8 @@ pub fn loyalty_as_instant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
 /// Made by a static ability of its own about itself, or of an Aura or Equipment attached to
 /// it about the creature it is attached to ([`super::combat_rules::attached_ban`]), whose
 /// condition holds; or started on the creature by a resolved effect, "Target creature can't
-/// block this turn." ([`restricted_by_an_effect`]), or of a set it is in, "Creatures without
-/// flying can't block this turn." ([`super::combat_rules::banned_with_a_group`]).
+/// block this turn." ([`restricted_by_an_effect`]); or of a set it is in, "Creatures without
+/// flying can't block this turn." ([`groups`]).
 ///
 /// [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
@@ -394,7 +395,7 @@ pub(crate) fn cant_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
             && own_condition_holds(s, t, slot, id)
     }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
         || restricted_by_an_effect(s, slot, of_kind)
-        || super::combat_rules::banned_with_a_group(s, t, slot, of_kind)
+        || groups::includes(s, t, slot, RuleKind::CantBlock)
 }
 
 /// Whether a card of this game allows a blocker to choose more than one attacker (see CR 509.1a).
@@ -656,7 +657,7 @@ pub(crate) fn own_rule_holds<L: Layout>(
         return false;
     }
     // An effect may keep a permanent tapped, which the untap step reads apart (its
-    // `locked_by_effects`); no effect makes any other rule asked of a permanent.
+    // `untap_lock_apart`); no effect makes any other rule asked of a permanent.
     debug_assert!(
         kind == RuleKind::StaysTapped
             || (s.effect_rules_on(s.object_ref(slot)).common(of_kind)).is_empty(),
@@ -672,11 +673,20 @@ pub(crate) fn own_rule_holds<L: Layout>(
 pub(crate) fn static_untap_lock<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::StaysTapped);
     let own = object_rules(s, t, slot).common(of_kind);
-    // An Aura's "Enchanted creature doesn't untap" is not of the Aura.
+    // An Aura's "Enchanted creature doesn't untap" is not of the Aura, and "Islands don't
+    // untap" is of whatever its filter accepts ([`untap_lock_apart`]).
     own.iter().any(|id| {
-        t.rule(id).what.about() != Some(vellum_card::Objects::AttachedTo)
+        t.rule(id).what.about() == Some(vellum_card::Objects::This)
             && own_condition_holds(s, t, slot, id)
     }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
+}
+
+/// Whether something other than [`static_untap_lock`] keeps the permanent in `slot` tapped during
+/// its controller's untap step: an effect started on it, or a rule of a set it is in, "Islands
+/// don't untap during their controllers' untap steps." ([`groups`]).
+pub(crate) fn untap_lock_apart<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    restricted_by_an_effect(s, slot, t.rules_of(RuleKind::StaysTapped))
+        || groups::includes(s, t, slot, RuleKind::StaysTapped)
 }
 
 /// Whether a static rule or an ongoing effect keeps a permanent tapped during its controller's
@@ -685,12 +695,7 @@ pub(crate) fn static_untap_lock<L: Layout>(s: &State<L>, t: &GameTable, slot: L:
 /// more of a player's permanents from untapping."
 pub fn stays_tapped_in_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let kind = t.rules_of(RuleKind::StaysTapped);
-    !kind.is_empty()
-        && (static_untap_lock(s, t, slot)
-            || !s
-                .effect_rules_on(s.object_ref(slot))
-                .common(kind)
-                .is_empty())
+    !kind.is_empty() && (static_untap_lock(s, t, slot) || untap_lock_apart(s, t, slot))
 }
 
 /// The rule changes the static abilities of the permanent in `slot` make: those of the face

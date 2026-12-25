@@ -5614,7 +5614,11 @@ public final class VellumForgeHarness {
         public void declareAttackers(Player attacker, Combat combat) {
             JsonObject pick = run.take(player, Set.of("Attacker"), "declare attackers");
             if (pick == null) {
-                return; // no attack unless the script says so
+                // No attack unless the script says so, or a requirement forces it: Vellum makes the
+                // only legal declaration without asking, so the script has no answer for it
+                // during an advance.
+                attackAsRequired(combat);
+                return;
             }
             while (pick != null && pick.get("pick").getAsString().equals("Card")) {
                 String name = pick.get("card").getAsString();
@@ -5658,6 +5662,17 @@ public final class VellumForgeHarness {
                         .orElseThrow(() -> new StepFailed("Forge does not offer " + name + " to attack " + attacked));
                 combat.addAttacker(card, attacked);
                 pick = run.takeFollowing(player, Set.of("Attacker"));
+            }
+        }
+
+        /**
+         * Attacks with the creatures that must attack, where declaring none is illegal. Forge would
+         * otherwise ask again without end.
+         */
+        private void attackAsRequired(Combat combat) {
+            if (!CombatUtil.validateAttackers(combat)) {
+                combat.getAttackConstraints().getLegalAttackers().getLeft()
+                        .forEach(combat::addAttacker);
             }
         }
 

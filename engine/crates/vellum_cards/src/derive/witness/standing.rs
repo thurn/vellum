@@ -21,6 +21,7 @@ use crate::{CARDS, names, props};
 mod affected;
 mod bans;
 mod board;
+mod groups;
 mod rules;
 mod thresholds;
 mod untap_lock;
@@ -35,6 +36,7 @@ pub(in crate::derive) fn last_openings(def: &'static CardDef) -> Vec<Opening> {
         bans::openings(def, place, &mut out);
         rules::openings(def, place, &mut out);
         untap_lock::openings(def, place, &mut out);
+        groups::openings(def, place, &mut out);
     }
     out
 }

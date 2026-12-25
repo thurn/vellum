@@ -207,6 +207,7 @@ fn enumerate_attacks<L: Layout>(
         }
         let on = combat_rules_on(s, t, slot);
         on.common(t.rules_of(RuleKind::MustAttack)).iter().count()
+            + rule_change::groups::count(s, t, slot, RuleKind::MustAttack) as usize
             + goad_requirements(s, t, slot, on)
     };
 

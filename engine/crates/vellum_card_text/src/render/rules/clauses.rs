@@ -74,10 +74,15 @@ impl Ctx {
     /// "Creatures you control can't attack", "creatures without flying can't block this turn": a
     /// rule about a set names it without "all".
     pub(in crate::render) fn banned_creatures(&mut self, creatures: Objects) -> String {
-        if let Objects::All { filter, .. } = creatures {
-            self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
-        } else {
-            self.objects(creatures)
+        match creatures {
+            Objects::All { filter, .. } => {
+                self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
+            }
+            Objects::Other(&Objects::All { filter, .. }) => {
+                let others = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                format!("other {others}")
+            }
+            _ => self.objects(creatures),
         }
     }
 

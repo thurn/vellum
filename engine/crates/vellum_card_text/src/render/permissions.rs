@@ -316,6 +316,11 @@ impl Ctx {
         {
             return vec![format!("{} this turn", self.rule_change(rule))];
         }
+        if duration == Duration::EndOfTurn
+            && let Some(clause) = self.group_attacks_this_turn(rule.what)
+        {
+            return vec![clause];
+        }
         // "Target creature must be blocked this turn if able."
         if let (Governed::MustBeBlocked(objects), Duration::EndOfTurn) = (rule.what, duration) {
             let attackers = self.objects(objects);
@@ -462,19 +467,6 @@ impl Ctx {
             }
             _ => None,
         }
-    }
-
-    /// "It can't be blocked this turn." and "Target creature can't block this turn."
-    fn block_ban_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
-        if let Governed::BeBlocked(attackers) = rule.what {
-            let attackers = self.objects(attackers);
-            return Some(format!("{attackers} can't be blocked this turn"));
-        }
-        if let (Governed::Block(blockers), crate::When::Never) = (rule.what, rule.when) {
-            let blockers = self.banned_creatures(blockers);
-            return Some(format!("{blockers} can't block this turn"));
-        }
-        None
     }
 
     /// A mana change from a resolving spell or ability, with how long it lasts:

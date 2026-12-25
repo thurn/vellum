@@ -3711,5 +3711,17 @@
     "card": "Keys to the House",
     "scenario": "a locked door is unlocked by the same words",
     "gap": "The exporter names the target by its card, Grand Entryway // Elegant Rotunda, but XMage's test player picks a target by the name the permanent has, and a Room has only the names of its unlocked doors (CR 709.5), so it never finds the Room with one door locked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Diplomats",
+    "scenario": "the controller of a creature that must attack chooses what it attacks",
+    "gap": "XMage declares a creature that must attack itself and then asks its controller for the player or planeswalker it attacks. The exporter names the target with the attack, so the script has no answer to this separate question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Assault",
+    "scenario": "generated 31: reach P0's upkeep before drawing on the battlefield",
+    "gap": "The scenario starts after combat, with the opponent's Goblin untapped. XMage plays that turn from its beginning, so the Goblin has to attack in its combat and is tapped at the end."
   }
 ]

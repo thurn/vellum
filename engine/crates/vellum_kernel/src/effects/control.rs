@@ -183,7 +183,7 @@ impl<L: Layout> State<L> {
     /// which no longer has anyone to apply to (see [CR 800.4k]): "If a player who has left the
     /// game would begin a turn, that turn doesn't begin." A ban that they made on a set of creatures
     /// is kept for them but is of the creatures, so it lasts as long as it says: "creatures can't
-    /// attack this turn" ([`vellum_card::Governed::group_banned_from_combat`]).
+    /// attack this turn" ([`vellum_card::Governed::started_group`]).
     ///
     /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
     /// [CR 800.4k]: https://yawgatog.com/resources/magic-rules/#R8004k
@@ -194,7 +194,7 @@ impl<L: Layout> State<L> {
             // What dealt damage this turn did, whoever controlled it: the note ends with the turn.
             (_, Payload::DamageSource(_)) => true,
             (Affects::Player(p), Payload::Rule(id)) if p == player => {
-                t.rule(id).what.group_banned_from_combat().is_some()
+                t.rule(id).what.started_group().is_some()
             }
             (Affects::Player(p), _) if p == player => false,
             // A control of this combat phase stays, to say that it ends with the phase

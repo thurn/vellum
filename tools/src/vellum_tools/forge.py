@@ -521,8 +521,8 @@ def export(
                         in ("Attacker", "Blocker", "AttackTarget", "BlockTarget")
                         and pick != "Done"
                         # A declaration Vellum made silently while advancing is the only
-                        # legal one, a block a requirement forces, which the harness makes
-                        # from Forge's own requirements during the advance.
+                        # legal one, an attack or a block a requirement forces, which the
+                        # harness makes from Forge's own requirements during the advance.
                         and not (0 < i and actions[i - 1]["action"] == "AdvanceTo")
                     )
                     # Forge keeps a spell copy's target without asking when no other target

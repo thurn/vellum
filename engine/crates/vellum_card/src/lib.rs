@@ -68,10 +68,11 @@ pub use check::Malformed;
 pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy,
     CANT_BE_COUNTERED, ChosenKind, CostedAbilities, CrewPower, DamageMatch, Draws, Duration,
-    EntryAction, ExiledCasts, FlashbackCost, GOADED, Governed, GraveyardCasts, HandSize, Layer,
-    LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange, Modification, NEXT_SPELL_HAS,
-    Named, PlayerRules, Protection, PtSigns, Replaced, Replacement, Rewrite, RuleChange,
-    SourceClass, SpellCost, Tapped, TriggerCause, TriggerSources, UnspentMana, When, names_maker,
+    EntryAction, ExiledCasts, FlashbackCost, GOADED, Governed, GraveyardCasts, Group, HandSize,
+    Layer, LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange, Modification,
+    NEXT_SPELL_HAS, Named, PlayerRules, Protection, PtSigns, Replaced, Replacement, Rewrite,
+    RuleChange, SourceClass, SpellCost, Tapped, TriggerCause, TriggerSources, UnspentMana, When,
+    names_maker,
 };
 pub use continuous::{AddedToken, SourceBound};
 pub use cost::{

@@ -10,8 +10,7 @@ more sentences that mean this permanent.
   creatures this turn" and "doesn't untap for as long as you control this" are rule
   changes for a while.
 
-A shape with no vocabulary, or a rule the engine asks of only one creature ("creatures
-can't block this turn"), is refused as `GenericEffect:<mode>` or by the reader of its
+A shape with no vocabulary is refused as `GenericEffect:<mode>` or by the reader of its
 mode.
 """
 
