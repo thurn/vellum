@@ -41,3 +41,25 @@ pub static CARD: CardDef = Printed::SpiderPunk
     ])
     .grants(&[Ability::riot()])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const PINGER: &str = Card::CunningSparkmage;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::setup()
+        .titled("Spider-Punk stops a shield counter from preventing noncombat damage")
+        .interaction(&[PINGER])
+        .battlefield(P0, &[Card::SpiderPunk, PINGER])
+        .permanents(
+            P1,
+            &[Permanent::new(Prop::Shielded).counters(CounterKind::Shield, 1)],
+        )
+        .actions(&[
+            ME.activates(PINGER, 0),
+            ME.targets(Prop::Shielded),
+            Resolve,
+            THEM.has(Zone::Graveyard, Prop::Shielded, 1),
+        ])];
+}
