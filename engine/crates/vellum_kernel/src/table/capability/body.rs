@@ -64,6 +64,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                             | vellum_card::KeywordEffect::ExileFaceDownLinked(_)
                             | vellum_card::KeywordEffect::ExileFaceDownSeenBy { .. }
                             | vellum_card::KeywordEffect::CloakShuffled(_)
+                            | vellum_card::KeywordEffect::CloakShuffledTapped(_)
                     ) | Effect::Dig {
                         take: vellum_card::Taken::FaceDown(_),
                         ..
@@ -369,12 +370,17 @@ fn rule_change_capabilities(effect: &Effect) -> Capabilities {
         matches!(instruction, Effect::ChangeRule { rule, .. }
             if RuleKind::of(rule).is_ok_and(RuleKind::is_combat))
             || matches!(instruction, Effect::Goad(_))
+            || (instruction.shared_rules().iter())
+                .any(|rule| RuleKind::of(rule).is_ok_and(RuleKind::is_combat))
     }) {
         found |= Capability::CombatRequirements.bit();
     }
     let facts = Cell::new(Capabilities::NONE);
     effect.any(&|instruction| {
         if let Effect::ChangeRule { rule, .. } = instruction {
+            facts.set(facts.get() | facts_read_by_rule(rule));
+        }
+        for rule in instruction.shared_rules() {
             facts.set(facts.get() | facts_read_by_rule(rule));
         }
         false

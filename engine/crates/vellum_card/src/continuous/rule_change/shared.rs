@@ -14,6 +14,27 @@ pub static GOADED: RuleChange = RuleChange {
     when: When::AsUsual,
 };
 
+/// What [`crate::KeywordEffect::Detain`] starts on each permanent it detains
+/// ([CR 701.35a](https://yawgatog.com/resources/magic-rules/#R70135a)): "that permanent can’t
+/// attack or block and its activated abilities can’t be activated." Mana abilities are activated
+/// abilities too.
+pub static DETAINED: [RuleChange; 3] = [
+    never(Players::You, Governed::Attack(Objects::Those)),
+    never(Players::You, Governed::Block(Objects::Those)),
+    never(
+        Players::EachPlayer,
+        Governed::ActivateAbilitiesOf(Objects::Those),
+    ),
+];
+
+const fn never(players: Players, what: Governed) -> RuleChange {
+    RuleChange {
+        players,
+        what,
+        when: When::Never,
+    }
+}
+
 /// "[Spell] can't be countered", said of one spell ([`Governed::Counter`]): what
 /// [`crate::KeywordEffect::NextSpellCantBeCountered`] marks a player with, and then starts on the
 /// spell they cast.

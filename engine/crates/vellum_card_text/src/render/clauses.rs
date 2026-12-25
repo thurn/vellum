@@ -201,6 +201,7 @@ impl Ctx {
             .or_else(|| self.discard_any_number_then_investigate(effects))
             .or_else(|| self.reveal_from_hand_or_top(effects))
             .or_else(|| self.any_number_from_milled(effects))
+            .or_else(|| self.one_of_each_from_milled(effects))
             .or_else(|| self.any_number_sacrificed_then_matched(effects))
             .or_else(|| self.any_number_exiled_then_reflexive(effects))
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))

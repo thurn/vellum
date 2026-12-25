@@ -51,6 +51,16 @@ impl Ctx {
             KeywordEffect::CloakShuffled(_) | KeywordEffect::ReturnFaceDown(_) => {
                 vec![self.put_face_down(effect)]
             }
+            KeywordEffect::CloakShuffledTapped(objects) => {
+                let what = self.objects(objects);
+                vec![
+                    format!(
+                        "exile {what} in a face-down pile, shuffle that pile, then cloak those cards"
+                    ),
+                    "they enter tapped".to_owned(),
+                ]
+            }
+            KeywordEffect::Detain(objects) => vec![format!("detain {}", self.objects(objects))],
             KeywordEffect::Fabricate { count, .. } => {
                 vec![super::abilities::fabricate_choice(count)]
             }

@@ -26,12 +26,15 @@ use crate::zones;
 /// face-down pile, shuffles the pile and cloaks its cards for the ability's controller, all at
 /// once. A token is exiled and stays there until it ceases to exist (see [CR 111.8]): "A token
 /// that has left the battlefield can't move to another zone or come back onto the battlefield."
-/// So does a card that a replacement effect put elsewhere. The outcome is the permanents cloaked.
+/// So does a card that a replacement effect put elsewhere. With `tapped` the permanents enter
+/// tapped ([`vellum_card::KeywordEffect::CloakShuffledTapped`]). The outcome is the permanents
+/// cloaked.
 ///
 /// [CR 111.8]: https://yawgatog.com/resources/magic-rules/#R1118
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
+    tapped: bool,
 ) -> Result<Outcome<L>, Stop> {
     let named = run.elsewhere_than(objects, Zone::Exile);
     if named.is_empty() {
@@ -49,7 +52,7 @@ pub(crate) fn instruction<L: Layout>(
     });
     shuffle(game.state, game.table, cards)?;
     let cards = manifest::allowed(game, cards, player)?;
-    manifest::manifest_together(game, cards, player, FaceDownWay::Cloak)?;
+    manifest::manifest_together(game, cards, player, FaceDownWay::Cloak, tapped)?;
     Ok(run.now_in(cards, Zone::Battlefield))
 }
 

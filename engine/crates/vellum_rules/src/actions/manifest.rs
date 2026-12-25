@@ -81,7 +81,7 @@ pub fn manifest<L: Layout>(
     way: FaceDownWay,
     remember: bool,
 ) -> Result<(), Full> {
-    manifest_together(game, Bitboard::single(card), player, way)?;
+    manifest_together(game, Bitboard::single(card), player, way, false)?;
     let s = &mut *game.state;
     let object = s.object(card);
     if remember && object.zone() == Zone::Battlefield && object.face().is_face_down() {
@@ -91,12 +91,13 @@ pub fn manifest<L: Layout>(
 }
 
 /// [`manifest`] of several `cards` that enter at once, as those of one pile do, each without
-/// [`Memo::Manifested`].
+/// [`Memo::Manifested`]. With `tapped` they enter tapped.
 pub(super) fn manifest_together<L: Layout>(
     game: &mut Game<'_, L>,
     cards: Bitboard<L::Slot>,
     player: Seat,
     way: FaceDownWay,
+    tapped: bool,
 ) -> Result<(), Full> {
     let s = &mut *game.state;
     // The cards each player already knew.
@@ -105,6 +106,7 @@ pub(super) fn manifest_together<L: Layout>(
     let entry = Entry {
         controller: Some(player),
         face: way.face(),
+        tapped,
         ..Entry::default()
     };
     event::move_batch_by(

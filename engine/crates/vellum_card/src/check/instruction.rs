@@ -10,6 +10,7 @@ use crate::continuous::Duration;
 use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
+use crate::{Filter, PickLimit};
 
 /// Whether a [`crate::StackEffect::ChangeTargets`] of `of` changes what `ability` targets on
 /// the stack, as [`Malformed::ChangeTargets`] says: `of` is a target spell or ability, and
@@ -305,6 +306,12 @@ impl Scope<'_> {
             {
                 Err(Malformed::Chosen)
             }
+            // One of each kind needs the kinds.
+            Effect::ChooseCards {
+                among,
+                limit: PickLimit::OneOfEach,
+                ..
+            } if !matches!(among, Objects::Matching(_, Filter::AnyOf(_))) => Err(Malformed::Chosen),
             Effect::MayCast {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..

@@ -269,6 +269,22 @@ pub const fn choose_up_to_total(
     }
 }
 
+/// [`Effect::ChooseCards`] of up to one card of `among` for each kind of its [`Filter::AnyOf`],
+/// none included ([`PickLimit::OneOfEach`]): "a Saga card and/or a land card from among them".
+/// The cards chosen are [`Objects::Those`] to the next instruction.
+pub const fn choose_one_of_each(player: Players, among: Objects, prompt: Prompt) -> Effect {
+    let Objects::Matching(_, Filter::AnyOf(kinds)) = among else {
+        panic!("one of each kind needs a set narrowed by a Filter::AnyOf");
+    };
+    Effect::ChooseCards {
+        player,
+        among,
+        count: Amount::Fixed(kinds.len() as u8),
+        limit: PickLimit::OneOfEach,
+        prompt,
+    }
+}
+
 /// [`Effect::ChooseValue`]: "[player] chooses [a card name]", "choose a color", remembered
 /// for the rest of the resolution.
 pub const fn choose_value(player: Players, kind: ChosenKind) -> Effect {

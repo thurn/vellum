@@ -459,6 +459,11 @@ impl Effect {
             if let Some(rule) = instruction.started_rule() {
                 result = visit(rule);
             }
+            for rule in instruction.shared_rules() {
+                if result.is_ok() {
+                    result = visit(rule);
+                }
+            }
             result.is_err()
         });
         result
@@ -586,6 +591,16 @@ impl Effect {
                 None
             }
             Branches::Single => self.started_rule(),
+        }
+    }
+
+    /// The rule changes this instruction starts beside those an ability names
+    /// ([`Effect::started_rule`]), as "detain" does. The game numbers them all the same.
+    pub const fn shared_rules(&self) -> &'static [RuleChange] {
+        if let Effect::Keyword(effect) = self {
+            effect.shared_rules()
+        } else {
+            &[]
         }
     }
 

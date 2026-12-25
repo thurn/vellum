@@ -39,7 +39,7 @@ pub use hand_size::HandSize;
 pub use named::Named;
 pub use record::RuleChange;
 pub(crate) use shared::next_spell_has_rule;
-pub use shared::{CANT_BE_COUNTERED, GOADED, NEXT_SPELL_HAS};
+pub use shared::{CANT_BE_COUNTERED, DETAINED, GOADED, NEXT_SPELL_HAS};
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
 pub use words::payment_keyword;

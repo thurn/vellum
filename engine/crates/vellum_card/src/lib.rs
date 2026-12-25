@@ -67,12 +67,12 @@ pub use characteristics::{
 pub use check::Malformed;
 pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy,
-    CANT_BE_COUNTERED, ChosenKind, CostedAbilities, CrewPower, DamageMatch, Draws, Duration,
-    EntryAction, EquipRule, ExiledCasts, FlashbackCost, GOADED, Governed, GraveyardCasts, Group,
-    HandSize, Layer, LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange, Modification,
-    NEXT_SPELL_HAS, Named, PlayerRules, Protection, PtSigns, Replaced, Replacement, Rewrite,
-    RuleChange, SparedAuras, SpellCost, Tapped, TriggerCause, TriggerSources, UnspentMana, When,
-    names_maker,
+    CANT_BE_COUNTERED, ChosenKind, CostedAbilities, CrewPower, DETAINED, DamageMatch, Draws,
+    Duration, EntryAction, EquipRule, ExiledCasts, FlashbackCost, GOADED, Governed, GraveyardCasts,
+    Group, HandSize, Layer, LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange,
+    Modification, NEXT_SPELL_HAS, Named, PlayerRules, Protection, PtSigns, Replaced, Replacement,
+    Rewrite, RuleChange, SparedAuras, SpellCost, Tapped, TriggerCause, TriggerSources, UnspentMana,
+    When, names_maker,
 };
 pub use continuous::{AddedToken, SourceBound};
 pub use cost::{

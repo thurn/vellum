@@ -8,10 +8,11 @@
 use crate::Other as _;
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    choose_cards, except_those, exile, permanents, put_into_library, sequence, those,
+    choose_cards, choose_one_of_each, except_those, exile, permanents, put_into_library, sequence,
+    those,
 };
 use vellum_card::{
-    Ability, CardDef, Cost, Face, Filter, LibraryPosition, ObjectAbility, Objects, Players,
+    Ability, CardDef, Cost, Face, Filter, LibraryPosition, ObjectAbility, Objects, Players, Prompt,
     Purpose, Types,
 };
 use vellum_kernel::format::Format;
@@ -22,7 +23,7 @@ use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{Event, Sink};
 use crate::facade::state::{State, Zone, ZoneKey};
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, DecisionKind, Decklist, GameTable, Opt, Profile, Scratch};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, GameTable, Opt, Profile, Scratch};
 
 /// "Your library and graveyard", as one set.
 const LIBRARY_AND_GRAVEYARD: Objects = Objects::CardsIn {
@@ -88,8 +89,12 @@ static ELK: CardDef = creature("Test Elk");
 static OWL: CardDef = creature("Test Owl");
 static FOX: CardDef = creature("Test Fox");
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DOOM, &BEAR, &WOLF, &ELK, &OWL, &FOX]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &DOOM, &BEAR, &WOLF, &ELK, &OWL, &FOX, &PICKER, &GOLEM,
+]);
 const DECK: &Decklist = &[
+    (2, "Test Picker"),
+    (1, "Test Golem"),
     (30, "Test Land"),
     (1, "Test Doom"),
     (2, "Test Bear"),
@@ -98,6 +103,95 @@ const DECK: &Decklist = &[
     (1, "Test Owl"),
     (1, "Test Fox"),
 ];
+
+/// "Exile an artifact card and/or a creature card from your graveyard."
+static PICKER: CardDef = CardDef {
+    name: "Test Picker",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::NONE).effect(&sequence(&[
+            choose_one_of_each(
+                Players::You,
+                Objects::Matching(&GRAVEYARD, ARTIFACT_OR_CREATURE),
+                Prompt::new(Purpose::Choose),
+            ),
+            exile(those()),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+const GRAVEYARD: Objects = Objects::CardsIn {
+    players: &Players::You,
+    zones: &[Zone::Graveyard],
+};
+
+const ARTIFACT_OR_CREATURE: Filter = Filter::AnyOf(&[
+    Filter::Types(Types::ARTIFACT),
+    Filter::Types(Types::CREATURE),
+]);
+
+/// A card of both kinds.
+static GOLEM: CardDef = CardDef {
+    name: "Test Golem",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT.union(Types::CREATURE),
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// The objects the open pick offers. A pick that may end lists them as options beside its end.
+fn offered_slots(game: &mut Game) -> Vec<Slot> {
+    let d = game.current();
+    (0..d.len())
+        .filter_map(|i| match d.candidates.option(Choice::at(i)) {
+            Some(Opt::Object(slot)) => Some(slot),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The names the open pick offers.
+fn offered(game: &mut Game) -> Vec<&'static str> {
+    let slots = offered_slots(game);
+    let mut names: Vec<_> = (slots.into_iter())
+        .map(|slot| game.s.definition_name(&game.t, slot))
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+/// A card of both kinds fills whichever place the other pick leaves.
+#[test]
+fn one_card_of_each_kind_is_offered_while_each_picked_has_a_place_of_its_own() {
+    for (first, then) in [
+        (GOLEM.name, vec![BEAR.name, PICKER.name]),
+        (BEAR.name, vec![GOLEM.name, PICKER.name]),
+    ] {
+        let (mut game, _) = game();
+        let me = game.me;
+        let device = game.give(me, PICKER.name, Zone::Battlefield);
+        for name in [BEAR.name, GOLEM.name, PICKER.name, LAND.name] {
+            game.give(me, name, Zone::Graveyard);
+        }
+        activate(&mut game, device, 0);
+        assert_eq!(offered(&mut game), [BEAR.name, GOLEM.name, PICKER.name]);
+        let slot = (offered_slots(&mut game).into_iter())
+            .find(|&slot| game.s.definition_name(&game.t, slot) == first)
+            .expect("the first pick is offered");
+        game.pick(Opt::Object(slot));
+        assert_eq!(offered(&mut game), then, "after {first}");
+    }
+}
 
 /// A game of [`DECK`] mirrors with the Doom device on the starting player's battlefield.
 fn game() -> (Game, Slot) {

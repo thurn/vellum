@@ -42,6 +42,13 @@ pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
             add(Kind::Amount, name, build(among, count, limit));
         }
     }
+    if limit == PickLimit::OneOfEach {
+        add(
+            Kind::Amount,
+            "any of the kinds".to_owned(),
+            build(among, count, PickLimit::UpTo),
+        );
+    }
     if let PickLimit::UpToTotal(stat, total) = limit {
         let other = if stat == Stat::ManaValue {
             Stat::Power

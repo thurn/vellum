@@ -2,7 +2,7 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 701.16, CR 701.30, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 701.16, CR 701.30, CR 701.35, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
 mod attached;
 mod behold;
@@ -10,6 +10,7 @@ mod blight;
 mod bolster;
 mod clash;
 mod connive;
+mod detain;
 mod endure;
 mod exploit;
 mod fabricate;
@@ -77,8 +78,12 @@ pub(crate) fn keyword<L: Layout>(
             Ok(exile_face_down_seen_by(run, cards, viewer)?)
         }
         KeywordEffect::CloakShuffled(objects) => {
-            crate::actions::cloak_pile::instruction(run, objects)
+            crate::actions::cloak_pile::instruction(run, objects, false)
         }
+        KeywordEffect::CloakShuffledTapped(objects) => {
+            crate::actions::cloak_pile::instruction(run, objects, true)
+        }
+        KeywordEffect::Detain(objects) => Ok(detain::instruction(run, objects)?),
         KeywordEffect::ReturnFaceDown(objects) => {
             crate::actions::return_face_down::instruction(run, objects)
         }

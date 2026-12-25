@@ -52,6 +52,19 @@ pub enum KeywordEffect {
     /// [CR 111.8]: https://yawgatog.com/resources/magic-rules/#R1118
     /// [CR 701.24a]: https://yawgatog.com/resources/magic-rules/#R70124a
     CloakShuffled(Objects),
+    /// [`KeywordEffect::CloakShuffled`] followed by "They enter tapped." ([CR 614.1c]): the
+    /// permanents cloaked enter tapped. Become Anonymous.
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    CloakShuffledTapped(Objects),
+    /// "Detain [permanents]" ([CR 701.35a]): "Certain spells and abilities can detain a
+    /// permanent. Until the next turn of the controller of that spell or ability, that permanent
+    /// can’t attack or block and its activated abilities can’t be activated." One that attacks or
+    /// blocks already goes on doing so. It starts [`crate::DETAINED`] on each. The outcome is the
+    /// permanents detained. Tax Collector.
+    ///
+    /// [CR 701.35a]: https://yawgatog.com/resources/magic-rules/#R70135a
+    Detain(Objects),
     /// "Return [cards] to the battlefield face down under their owners' control" ([CR 708.3]):
     /// "Objects that are put onto the battlefield face down are turned face down before they enter
     /// the battlefield". Each is a 2/2 creature that was neither manifested nor cloaked, so it has
@@ -311,12 +324,14 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -358,6 +373,8 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(objects)
             | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::CloakShuffled(objects)
+            | KeywordEffect::CloakShuffledTapped(objects)
+            | KeywordEffect::Detain(objects)
             | KeywordEffect::ReturnFaceDown(objects)
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
@@ -404,6 +421,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
@@ -420,6 +438,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -442,6 +461,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
@@ -456,6 +476,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -472,6 +493,16 @@ impl KeywordEffect {
     pub const fn modifications(&self) -> &'static [crate::Modification] {
         if let KeywordEffect::Suspect(_) = self {
             crate::ability::SUSPECTED
+        } else {
+            &[]
+        }
+    }
+
+    /// The rule changes it starts that the game numbers and no ability is said to name, so that
+    /// a mode of an ability may start them beside another mode's own ([`Effect::shared_rules`]).
+    pub(crate) const fn shared_rules(&self) -> &'static [crate::RuleChange] {
+        if let KeywordEffect::Detain(_) = self {
+            &crate::DETAINED
         } else {
             &[]
         }
@@ -507,6 +538,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
@@ -516,6 +548,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -537,6 +570,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
@@ -553,6 +587,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -584,6 +619,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -596,6 +632,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -624,6 +661,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
+            | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
@@ -634,6 +672,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
+            | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
