@@ -4262,5 +4262,17 @@
     "extra": [
       "most"
     ]
+  },
+  "Ajani, Sleeper Agent": {
+    "reason": "wording",
+    "note": "Three counters give each target at least one, so \"any number of target creatures\" (at most three, as the target range says) means \"up to three\". The revealed card came from your library, so the bottom of its owner's library is the bottom of yours.",
+    "missing": [
+      "3",
+      "up"
+    ],
+    "extra": [
+      "any",
+      "owner"
+    ]
   }
 }
