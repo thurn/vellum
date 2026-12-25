@@ -21,15 +21,16 @@ pub static CARD: CardDef = Printed::YggdrasilRebirthEngine
             &Players::You,
             creature(),
         ))),
-        Ability::activated(Cost::TAP)
-            .effect(&exile_linked(top_of_library(&Players::You, 3))),
+        Ability::activated(Cost::TAP).effect(&exile_linked(top_of_library(&Players::You, 3))),
         Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
             .as_a_sorcery()
             .effect(&sequence(&[
                 choose(
                     you(),
                     EXILED_CREATURE_CARD,
-                    Prompt::new(Purpose::Look).most(1).places(Place::Battlefield, Place::None),
+                    Prompt::new(Purpose::Look)
+                        .most(1)
+                        .places(Place::Battlefield, Place::None),
                 ),
                 put_onto_battlefield(&onto_battlefield_under(those(), Players::You)),
                 modify(

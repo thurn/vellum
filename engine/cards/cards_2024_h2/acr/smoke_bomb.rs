@@ -25,8 +25,10 @@ pub static CARD: CardDef = Printed::SmokeBomb
             condition: None,
             modifications: &[Modification::AddKeywords(Keywords::SHROUD)],
         }),
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .effect(&sequence(&[sacrifice(this()), reflexive(Condition::Did, 2)])),
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
+            sacrifice(this()),
+            reflexive(Condition::Did, 2),
+        ])),
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::permanent(creature_you_control()))
             .effect(&change_rule(&UNBLOCKABLE, Duration::EndOfTurn)),

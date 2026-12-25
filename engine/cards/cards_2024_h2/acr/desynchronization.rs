@@ -10,8 +10,10 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Desynchronization
-    .abilities(&[Ability::spell().effect(&return_to_hand(permanents(Filter::All(&[
-        nonland(),
-        Filter::Not(&Filter::Historic),
-    ]))))])
+    .abilities(&[
+        Ability::spell().effect(&return_to_hand(permanents(Filter::All(&[
+            nonland(),
+            Filter::Not(&Filter::Historic),
+        ])))),
+    ])
     .card();
