@@ -338,6 +338,7 @@ fn onto_battlefield<L: Layout>(
         // A split card off the stack has both halves' card types (see CR 709.4c).
         let types = run.state().copiable(slot).types(table);
         !types.intersects(Types::INSTANT.union(Types::SORCERY))
+            && !crate::objects::face_down::hides_instant_or_sorcery(run.state(), table, slot)
     });
     if objects.is_empty() {
         return Ok(Outcome::NOTHING);

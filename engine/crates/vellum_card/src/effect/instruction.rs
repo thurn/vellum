@@ -241,7 +241,7 @@ pub enum Effect {
     Meld(Filter),
     /// Changes a permanent's status to flipped (CR 710.4).
     Flip(Objects),
-    /// "Turn [permanents] face up", with nothing paid ([`super::build::turn_face_up`]).
+    /// "Turn [permanents] face up", or cards in exile, with nothing paid ([`super::build::turn_face_up`]).
     TurnFaceUp(Objects),
     /// "Turn [permanents] face down" ([`super::build::turn_face_down`]).
     TurnFaceDown(Objects),

@@ -644,3 +644,15 @@ pub(super) fn land_types(set: crate::BasicLandTypes, plural: bool) -> String {
         .collect();
     list(&names, "and")
 }
+
+/// The words before what happens when `condition` doesn't hold: "otherwise, ", or the other
+/// result of a coin flip, which Oracle text names: "If you lose the flip, ~ deals 1 damage to you.
+/// If you win the flip, ...".
+pub(super) const fn or_else(condition: crate::effect::Condition) -> &'static str {
+    use crate::effect::Condition;
+    match condition {
+        Condition::WonFlip => "if you lose the flip, ",
+        Condition::Not(Condition::WonFlip) => "if you win the flip, ",
+        _ => "otherwise, ",
+    }
+}

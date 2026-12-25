@@ -3010,5 +3010,11 @@
     "card": "Toxic Deluge",
     "scenario": "Toxic Deluge under K'rrik leaves the life its {B} takes out of X",
     "gap": "XMage asks for the X of \"pay X life\" before it asks whether life pays for {B}, and its test player reads its answers in order. The exporter queues the answers about life before the command that casts the spell, so they come ahead of X."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ral, Monsoon Mage",
+    "scenario": "Ral's -8 lets a sorcery be cast for nothing and leaves the other cards exiled",
+    "gap": "The harness finds no castable spell for a card of the player's own that an effect lets them cast from exile without paying its mana cost, because Forge offers that cast as another spell of the card, which the harness takes only for an opponent's card."
   }
 ]

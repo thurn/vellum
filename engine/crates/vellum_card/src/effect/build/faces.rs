@@ -19,7 +19,9 @@ pub const fn flip(objects: Objects) -> Effect {
 /// an instant or sorcery card is revealed and stays face down ([CR 701.40g]): "If a manifested
 /// permanent that’s represented by an instant or sorcery card would turn face up, its controller
 /// reveals it and leaves it face down. Abilities that trigger whenever a permanent is turned
-/// face up won’t trigger."
+/// face up won’t trigger." A face-down card in exile is turned up whatever card it is, and every
+/// player may look at it from then on, as The Creation of Avacyn's "Turn the exiled card face up."
+/// says.
 ///
 /// [CR 701.40g]: https://yawgatog.com/resources/magic-rules/#R70140g
 pub const fn turn_face_up(objects: Objects) -> Effect {

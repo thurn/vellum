@@ -369,6 +369,15 @@ impl Ctx {
             self.plural = true;
             return format!("put them onto the battlefield{tapped}");
         }
+        // "You may put the exiled card onto the battlefield": the card a search exiled.
+        if onto.objects == Objects::ExiledWithThis
+            && onto.under.is_none()
+            && self.searches_into_exile()
+        {
+            return self.clause(Players::You, ("put", "puts"), |_| {
+                format!("the exiled card onto the battlefield{tapped}")
+            });
+        }
         // "Return this card and target land card from your graveyard to the battlefield": both
         // are cards of one graveyard, said once.
         if let Objects::And(this, other) = onto.objects

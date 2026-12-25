@@ -728,6 +728,13 @@ impl Ctx {
                 with_article(&singular)
             );
         }
+        // Beside the counters a planeswalker enters with for its loyalty.
+        if let Amount::Tally(Players::You, crate::Tally::InstantsAndSorceriesCast, _) = n {
+            return format!(
+                "{this} enters with an additional {singular} on it for each instant and sorcery \
+                 spell you've cast this turn"
+            );
+        }
         if let Amount::ManaSpent(Objects::This) = n {
             return format!(
                 "{this} enters with a number of {singular}s on it equal to the amount of mana \

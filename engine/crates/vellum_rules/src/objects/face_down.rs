@@ -39,7 +39,7 @@ use crate::profile::Payment;
 use crate::replacement::event::{Event, Sink};
 use crate::stack::trigger;
 use crate::state::{
-    AbilityMask, ColorForLife, Count, FaceUpPayment, PayingObjects, Pending, State,
+    AbilityMask, ColorForLife, Count, FaceUpPayment, PayingObjects, Pending, State, Zone,
 };
 use crate::table::GameTable;
 
@@ -719,19 +719,42 @@ fn is_instant_or_sorcery(card: &CardDef) -> bool {
     card.front().is_instant_or_sorcery()
 }
 
+/// Whether the object in `slot` is face down and an instant or sorcery card is what lies there. A
+/// card exiled face down has no types to read, and still can't enter the battlefield (see
+/// CR 400.4a).
+#[inline]
+pub(crate) fn hides_instant_or_sorcery<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    s.object(slot).face().is_face_down() && s.card_def(t, slot).is_some_and(is_instant_or_sorcery)
+}
+
 /// [`vellum_card::Effect::TurnFaceUp`]: "turn [permanents] face up", with nothing paid. A
 /// face-down permanent represented by an instant or sorcery card is only revealed ([CR 701.40g]):
 /// "If a manifested permanent that's represented by an instant or sorcery card would turn face up,
-/// its controller reveals it and leaves it face down." The outcome is the permanents turned up.
+/// its controller reveals it and leaves it face down." A face-down card in exile is turned up
+/// whatever card it is, as The Creation of Avacyn says ([`State::turn_face_up_in_exile`]). The
+/// outcome is the objects turned up.
 ///
 /// [CR 701.40g]: https://yawgatog.com/resources/magic-rules/#R70140g
 pub(crate) fn turn_up_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Stop> {
-    let named = run.permanents(objects).slots();
+    let named = run.scene().objects(objects);
     let by = run.you();
     let mut turned = Bitboard::EMPTY;
+    let exiled = named & run.state().in_zone(Zone::Exile);
+    for &slot in run.in_game_order(exiled)?.iter() {
+        let game = run.game();
+        if game.state.object(slot).face().is_face_down() {
+            game.state.turn_face_up_in_exile(game.sink, by, slot);
+            turned.insert(slot);
+        }
+    }
+    let named = run.permanents(objects).slots();
     for &slot in run.in_game_order(named)?.iter() {
         let (game, _) = run.resolving();
         let (s, t) = (&mut *game.state, game.table);

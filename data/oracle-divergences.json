@@ -1594,5 +1594,12 @@
     "scenario": "a spell goes back as the player who took it leaves the game",
     "cr": "CR 800.4a (https://yawgatog.com/resources/magic-rules/#R8004a): \"When a player leaves the game, all objects (see rule 109) owned by that player leave the game and any effects which give that player control of any objects or players end.\"",
     "reason": "XMage's Invert Polarity sets the controller of the spell once (`Spell.setControllerId`), so no effect ends as that player leaves the game and the spell does not go back to the player who cast it. Forge gives it back."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Creation of Avacyn",
+    "scenario": "The Creation of Avacyn returns a card its countered chapter left face down",
+    "cr": "CR 406.3a (https://yawgatog.com/resources/magic-rules/#R4063a): \"A card exiled face down has no characteristics, but the spell or ability that exiled it may allow it to be played from exile. Unless that card is being cast face down (see rule 708.4), the card is turned face up just before the player announces that they are playing the card (see rule 601.2).\"",
+    "reason": "Forge takes the card that is still face down in exile for a creature card and puts it onto the battlefield. It has no card types while face down, so chapter III puts it into its owner's hand. XMage agrees with Vellum."
   }
 ]

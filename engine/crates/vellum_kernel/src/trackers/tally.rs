@@ -40,6 +40,7 @@ impl Count {
             Tally::CreaturesExiled => Some(Count::CreaturesExiled),
             Tally::CreaturesLeft => Some(Count::CreaturesLeft),
             Tally::SpellsCastFromHand => Some(Count::SpellsCastFromHand),
+            Tally::InstantsAndSorceriesCast => Some(Count::InstantsAndSorceriesCast),
             Tally::NoncombatDamage(color) => Count::noncombat_damage(color),
             Tally::DamageSources => Some(Count::DamageSources),
             Tally::CreaturesAttacked => Some(Count::CreaturesAttacked),
@@ -106,6 +107,7 @@ impl TurnFlag {
             | Tally::ExhaustActivations
             | Tally::CreaturesEntered
             | Tally::SpellsCastFromHand
+            | Tally::InstantsAndSorceriesCast
             | Tally::EnteredMatching(_)
             | Tally::DamageSources
             | Tally::CreaturesAttacked

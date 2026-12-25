@@ -139,6 +139,14 @@ pub enum Tally {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     SpellsCastMatching(&'static Filter),
+    /// The instant and sorcery spells the player cast: Ral, Leyline Prodigy's "for each instant
+    /// and sorcery spell you've cast this turn". Each is counted as it becomes cast
+    /// ([CR 601.2i]): "the spell becomes cast." So one that was countered or is still on the stack
+    /// counts, and a copy of a spell never does ([CR 707.10]): "a copy of a spell isn't cast".
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    InstantsAndSorceriesCast,
     /// The sources the player controlled that dealt damage, each once however often it did: Case
     /// of the Burning Masks's "three or more sources you controlled dealt damage this turn"
     /// ([CR 120.1]): "An object that deals damage is the source of that damage." Each is counted

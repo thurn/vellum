@@ -1,8 +1,9 @@
 //! The cards exiled with a permanent, and mana of each color among them
 //! ([`crate::Term::EACH_EXILED_COLOR`]).
 
-use crate::effect::Players;
+use crate::effect::{Objects, Players};
 use crate::render::Ctx;
+use crate::render::filters::Kind;
 
 impl Ctx {
     /// "The cards exiled with this artifact", or of a permanent that a craft ability of the card
@@ -13,6 +14,25 @@ impl Ctx {
             format!("the exiled cards used to craft {crafted}")
         } else {
             format!("the cards exiled with {}", self.this)
+        }
+    }
+
+    /// "If a card is exiled with Ugin's Labyrinth", or "if it's a creature card" of the one card
+    /// that a search of this object exiles (The Creation of Avacyn).
+    pub(in crate::render) fn one_is_exiled_with_this(
+        &mut self,
+        objects: Objects,
+    ) -> Option<String> {
+        match objects {
+            Objects::ExiledWithThis => Some(format!(
+                "a card is exiled with {}",
+                self.objects(Objects::This)
+            )),
+            Objects::Matching(&Objects::ExiledWithThis, filter) if self.searches_into_exile() => {
+                let card = Kind::Card(None);
+                Some(format!("it's {}", self.noun(filter, card).indefinite(card)))
+            }
+            _ => None,
         }
     }
 

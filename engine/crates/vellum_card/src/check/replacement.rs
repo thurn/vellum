@@ -60,7 +60,7 @@ impl Scope<'_> {
                     | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand))
                     | Amount::Tally(
                         crate::Players::You,
-                        crate::Tally::LandsEntered,
+                        crate::Tally::LandsEntered | crate::Tally::InstantsAndSorceriesCast,
                         crate::Span::ThisTurn,
                     )
                     | Amount::ManaSpent(Objects::This)

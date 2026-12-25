@@ -77,7 +77,9 @@ pub enum Found {
     /// "Exile it face down", as Beseech the Mirror's search does
     /// ([CR 406.3](https://yawgatog.com/resources/magic-rules/#R4063)): "if a player is
     /// instructed to look at a card and then exile it face down, ... that player may continue
-    /// to look at that card until it leaves the exile zone".
+    /// to look at that card until it leaves the exile zone". The card is linked to the ability's
+    /// source, as with [`Found::ExileWithThis`], so a later ability of the same object can name
+    /// "the exiled card" (The Creation of Avacyn).
     ExileFaceDown,
     /// "Put it onto the battlefield tapped with a stun counter on it": the permanent enters
     /// tapped and with these counters, there as it enters ([CR 122.6]): "This refers to
