@@ -8,6 +8,7 @@
 //! attached to it, you may have that creature become a copy of another target creature you control.
 //! Equip {2}
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{REBEL, for_mirrodin};
