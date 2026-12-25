@@ -138,6 +138,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)

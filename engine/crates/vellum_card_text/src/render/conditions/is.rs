@@ -309,6 +309,10 @@ impl Ctx {
         {
             return format!("{what} has {keyword}");
         }
+        // "If that creature has toxic".
+        if filter == Filter::WithToxic && !self.is_plural(objects) {
+            return format!("{what} has toxic");
+        }
         let noun = self.noun(filter, kind);
         let noun = noun
             .adjectives_only()

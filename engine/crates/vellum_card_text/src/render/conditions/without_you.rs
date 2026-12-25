@@ -4,6 +4,10 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 /// The filter without its "you control", when it has one.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
     match filter {
         Filter::Whose(Players::You) => Some(Filter::Any),
@@ -98,6 +102,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::Not(_)

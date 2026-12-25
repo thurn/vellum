@@ -14,6 +14,10 @@ use crate::table::GameTable;
 /// `spell`, before the mana is known: a part that reads the value the mana's source chose
 /// ([`Filter::Chosen`]) may pass, as each source of such mana chose its own. The payment
 /// reads that value of each mana it spends ([`super::Paying::accepts`]).
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, a line per filter"
+)]
 pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled>) -> bool {
     let may = |f: Filter| may_pay_for(f, spell, spelled);
     if !filter.reads_chosen() {
@@ -111,6 +115,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face, spelled: Option<&Spelled
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),
@@ -240,6 +245,7 @@ pub(super) fn spell_has_chosen(
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_)) => rule_change::accepts_spelled(other, spell, spelled, 0),

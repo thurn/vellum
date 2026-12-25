@@ -674,6 +674,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)

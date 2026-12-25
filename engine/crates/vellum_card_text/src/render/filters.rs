@@ -544,6 +544,7 @@ impl Ctx {
             Filter::HasDisguise => noun.suffix("with disguise".to_owned()),
             Filter::HasDisturb => noun.suffix("with disturb".to_owned()),
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
+            Filter::WithToxic => noun.suffix("with toxic".to_owned()),
             Filter::HasAdventure => noun.numbered_suffix(
                 "that has an Adventure".to_owned(),
                 "that have an Adventure".to_owned(),

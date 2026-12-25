@@ -252,6 +252,7 @@ impl Ctx {
             | Amount::Power(_)
             | Amount::Toughness(_)
             | Amount::ManaValue(_)
+            | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)

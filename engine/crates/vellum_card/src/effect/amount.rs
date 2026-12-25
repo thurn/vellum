@@ -392,6 +392,14 @@ pub enum Amount {
     ///
     /// [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
     ColorsOf(Objects),
+    /// "[Object]'s total toxic value" ([CR 702.164b]): "A creature’s total toxic value is the sum
+    /// of all N values of toxic abilities that creature has." Zero without toxic, and of several
+    /// objects it is their total. It is read as the effect applies, of the permanents that an
+    /// instruction before chose or that a filter accepts: Goliath Hatchery's "draw cards equal
+    /// to its total toxic value".
+    ///
+    /// [CR 702.164b]: https://yawgatog.com/resources/magic-rules/#R702164b
+    TotalToxic(Objects),
     /// "The number of creature types of [objects]", as "+1/+1 for each of its creature types"
     /// counts them ([CR 205.3m]): "Creatures and kindreds share their lists of subtypes; these
     /// subtypes are called creature types." An object that is every creature type has all of
@@ -618,6 +626,7 @@ impl Amount {
             | Amount::ManaSpentFromType { objects, .. }
             | Amount::ColorSpent(objects, _)
             | Amount::Devoured(objects)
+            | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
         }
@@ -697,6 +706,7 @@ impl Amount {
             | Amount::ColorSpent(objects, _)
             | Amount::Devoured(objects)
             | Amount::ExcessDamage(objects)
+            | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects) => objects.names_paid(),
         }

@@ -515,6 +515,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::GreatestSharingCreatureType(_)
         | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
+        | Amount::TotalToxic(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
@@ -569,7 +570,7 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
-        Filter::Keywords(_) | Filter::NoAbilities => settled == Settled::Keywords,
+        Filter::Keywords(_) | Filter::NoAbilities | Filter::WithToxic => settled == Settled::Keywords,
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)

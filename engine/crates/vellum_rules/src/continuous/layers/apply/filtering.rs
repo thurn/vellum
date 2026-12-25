@@ -150,7 +150,8 @@ pub(super) fn passes<L: Layout>(
         // The card table admits it only in an effect that begins in layer 7, once layer 6 has
         // given and taken every keyword (see CR 613.1f).
         Filter::Keywords(keywords) => d.keywords.matches(keywords),
-        // Admitted only where a keyword is, for the same reason.
+        // Admitted only where a keyword is, for the same reason, as is the next.
+        Filter::WithToxic => s.row_has_toxic(t, s.battlefield()[i], d),
         Filter::NoAbilities => s.row_has_no_abilities(t, s.battlefield()[i], d),
         Filter::AttachedTo(objects) => shares_host(s, *objects, i, by),
         // The permanent with the ability (or what it is attached to) and the one asked about
@@ -362,9 +363,13 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Modal
         | Filter::CastFromOwnersHand
         | Filter::InZone(_) => Characteristics::NONE,
-        // Layer 6 gives and takes keywords, and takes disguise, disturb and unearth with the
-        // other abilities.
-        Filter::Keywords(_) | Filter::HasDisguise | Filter::HasDisturb | Filter::HasUnearth => {
+        // Layer 6 gives and takes keywords and toxic, and takes disguise, disturb and unearth with
+        // the other abilities.
+        Filter::Keywords(_)
+        | Filter::HasDisguise
+        | Filter::HasDisturb
+        | Filter::HasUnearth
+        | Filter::WithToxic => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }
         // A basic land type gives a mana ability too (see CR 305.6).

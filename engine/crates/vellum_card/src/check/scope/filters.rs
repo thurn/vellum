@@ -256,6 +256,7 @@ impl Scope<'_> {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::HasWarp
             | Filter::WasKicked

@@ -4315,5 +4315,13 @@
       "not",
       "owner"
     ]
+  },
+  "Necrogen Rotpriest": {
+    "reason": "wording",
+    "note": "\"An additional poison counter\" is one poison counter, besides those that toxic gives with the damage.",
+    "missing": [
+      "additional"
+    ],
+    "extra": []
   }
 }

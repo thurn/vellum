@@ -1,5 +1,5 @@
 //! Wording for the most or the fewest any of some players has ([`Amount::Most`],
-//! [`Amount::Fewest`]), and for a condition on the fewest.
+//! [`Amount::Fewest`]), and for a condition on either.
 
 use crate::{Amount, Comparison, Filter, Objects, Players, Zone};
 
@@ -92,9 +92,9 @@ pub(super) fn fewest_has(
     None
 }
 
-/// "An opponent has eight or more cards in their graveyard": the most any of `players` has of
-/// `inner`, held against `n`. `None` for a shape cards don't print, which the caller words
-/// generically.
+/// "An opponent has eight or more cards in their graveyard" or "an opponent has three or more
+/// poison counters": the most any of `players` has of `inner`, held against `n`. `None` for a
+/// shape cards don't print, which the caller words generically.
 pub(super) fn most_has(
     players: Players,
     inner: Amount,
@@ -102,15 +102,20 @@ pub(super) fn most_has(
     n: u8,
 ) -> Option<String> {
     let many = how_many(comparison, n);
-    let (who, their) = match players {
-        Players::EachPlayer => ("a player", "their"),
-        Players::EachOpponent => ("an opponent", "their"),
+    let who = match players {
+        Players::EachPlayer => "a player",
+        Players::EachOpponent => "an opponent",
         _ => return None,
     };
-    if let Amount::Count(objects) = inner
-        && whole_zone(*objects)? == (Players::You, Zone::Graveyard)
-    {
-        return Some(format!("{who} has {many} cards in {their} graveyard"));
+    match inner {
+        Amount::Count(objects) if whole_zone(*objects)? == (Players::You, Zone::Graveyard) => {
+            Some(format!("{who} has {many} cards in their graveyard"))
+        }
+        Amount::PlayerCounters(Players::You, kind)
+            if comparison == Comparison::AtLeast && n > 1 =>
+        {
+            Some(format!("{who} has {many} {} counters", kind.name()))
+        }
+        _ => None,
     }
-    None
 }

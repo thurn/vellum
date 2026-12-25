@@ -315,6 +315,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_)

@@ -93,6 +93,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)

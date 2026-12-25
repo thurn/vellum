@@ -63,13 +63,6 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" least (\w+)\b",
         r"an opponent has at least \1 cards in their graveyard",
     ),
-    # The corrupted condition: one opponent alone has that many poison counters exactly when
-    # the largest count among them does.
-    (
-        r"\bthe greatest the number of your poison counters among each opponent is at"
-        r" least (\w+)\b",
-        r"an opponent has \1 or more poison counters",
-    ),
     # These two come first, so that the rewrites below read the result on both sides.
     # A card that goes back into its owner's library is shuffled there by its owner, or
     # just shuffled into it (Lembas, Dread).

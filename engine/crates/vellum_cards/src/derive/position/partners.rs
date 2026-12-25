@@ -640,6 +640,7 @@ pub(in crate::derive) fn printed(
         Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,
         Filter::InZone(expected) => zone == expected,
         Filter::Keywords(keywords) => face.keywords.contains(keywords),
+        Filter::WithToxic => vellum_kernel::filter::prints_toxic(face),
         Filter::NoAbilities => vellum_kernel::filter::prints_no_abilities(face),
         Filter::HasActivatedAbility => vellum_kernel::filter::prints_activated_ability(face),
         Filter::HasNonManaActivatedAbility => {

@@ -214,6 +214,8 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
 #[derive(Clone, Copy)]
 pub(super) enum Those {
     Sacrificed,
+    /// What a player chose, which has not moved.
+    Chosen,
     /// Anything else, or nothing yet.
     Other,
 }
@@ -230,6 +232,8 @@ impl Those {
             Effect::Sacrifice(_) | Effect::SacrificeChosen { .. }
         ) {
             Those::Sacrificed
+        } else if matches!(effect, Effect::Choose { .. }) {
+            Those::Chosen
         } else {
             Those::Other
         }

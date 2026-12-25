@@ -100,6 +100,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)

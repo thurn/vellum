@@ -81,6 +81,7 @@ impl Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::InZone(_) => {}
             Filter::Whose(players)
@@ -309,6 +310,7 @@ impl Amount {
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)
             | Amount::ManaValue(objects)
+            | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
             | Amount::CreatureTypesOf(objects)
             | Amount::ExcessDamage(objects)
