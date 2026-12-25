@@ -118,11 +118,10 @@ def test_a_parent_target_beside_no_earlier_target_is_rejected() -> None:
     )
 
 
-def test_hunt_the_weak_is_rejected_for_its_second_target() -> None:
+def test_a_second_target_whose_controller_was_dropped_is_rejected() -> None:
+    # This parse of Hunt the Weak lost "you don't control" from the second creature.
     node = spell("hunt the weak")
-    assert kind_of(node, "hunt the weak", triggered=False).startswith(
-        "target:ParentTarget"
-    )
+    assert kind_of(node, "hunt the weak", triggered=False) == "effect:Fight.subject"
 
 
 def test_a_transform_double_faced_card_transforms_itself() -> None:

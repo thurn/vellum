@@ -1,0 +1,1010 @@
+{
+ "savage smash": {
+  "name": "Savage Smash",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Target creature you control gets +2/+2 until end of turn. It fights target creature you don't control. (Each deals damage equal to its power to the other.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Fight",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "Opponent",
+       "properties": []
+      },
+      "subject": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "Target creature you control gets +2/+2 until end of turn. It fights target creature you don't control.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Green",
+   "Red"
+  ],
+  "color_identity": [
+   "Green",
+   "Red"
+  ],
+  "scryfall_oracle_id": "676c0315-1cb3-4d80-b136-16d88fd612cb",
+  "metadata": {
+   "source_printing_ids": [
+    "4b05cacb-1f62-46ca-90a0-202d4adcff2c",
+    "4ca942d7-a3a3-429f-a159-fc2363d9bca6"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "OTP",
+   "RNA"
+  ],
+  "rulings": [
+   {
+    "date": "2019-01-25",
+    "text": "If either target is an illegal target as Savage Smash resolves, neither creature will deal or be dealt damage."
+   },
+   {
+    "date": "2019-01-25",
+    "text": "If the creature you control is an illegal target as Savage Smash tries to resolve, it won’t get +2/+2. If that creature is a legal target but the other creature isn’t, the creature you control still gets +2/+2."
+   },
+   {
+    "date": "2019-01-25",
+    "text": "You can’t cast Savage Smash unless you choose both a creature you control and a creature you don’t control as targets."
+   }
+  ],
+  "rarities": [
+   "common",
+   "uncommon"
+  ]
+ },
+ "homesickness": {
+  "name": "Homesickness",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Target player draws two cards. Tap up to two target creatures. Put a stun counter on each of them. (If a permanent with a stun counter would become untapped, remove one from it instead.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Player"
+     }
+    },
+    "declares_chosen_group": 2147483648,
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "stun",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Fixed",
+       "value": 2
+      }
+     },
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Target player draws two cards. Tap up to two target creatures. Put a stun counter on each of them.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "ee57fba8-e68b-4c52-8de7-9b9873d84506",
+  "metadata": {
+   "source_printing_ids": [
+    "6e4a1f82-b0b1-4608-91f8-130bee731435"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "SOS"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "warstorm surge": {
+  "name": "Warstorm Surge",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever a creature you control enters, it deals damage equal to its power to any target.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "EventSource"
+        }
+       }
+      },
+      "target": {
+       "type": "Any"
+      },
+      "damage_source": "TriggeringSource"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a creature you control enters, it deals damage equal to its power to any target.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "42fb1a1c-ab3d-4cdc-a6ff-a591f7481583",
+  "metadata": {
+   "source_printing_ids": [
+    "1706ca09-1fdb-47d5-b31b-b4637a0ef5da",
+    "213e448e-8d8c-4ba8-aad1-93c4e6900b0d",
+    "596ebc25-b55c-45e7-8aba-97f4ba0c766a",
+    "604a6feb-0586-479c-a7b9-60abe9a13eb1",
+    "646219c6-b59b-4a91-a08e-09a4337e9981",
+    "66aae3b1-da4b-4c0b-8711-03ec32a09148",
+    "92f3d933-0a8a-405d-8742-344468b80b7b",
+    "a7106636-53cd-42ce-acfc-a8d32ddbad84",
+    "afd0838e-5056-4c19-810c-86a87f5c5389",
+    "b16443df-52c6-4c9d-a7ff-89a37e593a0a",
+    "b2a3a642-3471-4d93-9f05-829f29a9cbf3",
+    "dbe1bfe0-0be7-496d-94db-e8028d4d9493",
+    "e547e0fe-b274-4609-a596-d64c9dc46c1c",
+    "e620022c-1bb8-4d94-8a97-2b633cf8b6e0"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "40K",
+   "AFC",
+   "BLC",
+   "C13",
+   "C15",
+   "C19",
+   "CLB",
+   "CM2",
+   "FDC",
+   "M12",
+   "NCC",
+   "PC2",
+   "PCA",
+   "PMEI",
+   "SLD",
+   "TLE"
+  ],
+  "rulings": [
+   {
+    "date": "2011-09-22",
+    "text": "The creature that entered deals damage equal to its current power to the targeted permanent or player. If it's no longer on the battlefield, its last known existence on the battlefield is checked to determine its power."
+   },
+   {
+    "date": "2011-09-22",
+    "text": "Warstorm Surge is the source of the ability, but the creature is the source of the damage. The ability couldn't target a creature with protection from red, for example. It could target a creature with protection from creatures, but all the damage would be prevented. Since damage is dealt by the creature, abilities like lifelink, deathtouch and infect are taken into account, even if the creature has left the battlefield by the time it deals damage."
+   }
+  ],
+  "rarities": [
+   "rare",
+   "mythic"
+  ]
+ },
+ "chandra's ignition": {
+  "name": "Chandra's Ignition",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Target creature you control deals damage equal to its power to each other creature and each opponent.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "TargetOnly",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "declares_chosen_group": 0,
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DamageAll",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Target"
+        }
+       }
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      },
+      "player_filter": {
+       "type": "Opponent"
+      },
+      "damage_source": "Target"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Target creature you control deals damage equal to its power to each other creature and each opponent.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "f61680da-606e-4d16-b0a0-361aa5210901",
+  "metadata": {
+   "source_printing_ids": [
+    "31d0275d-1a1a-421d-a2ae-9a61697a3a74",
+    "43e757f4-cd0c-45f8-8574-cdacc309fe54",
+    "4ec9ffa6-3f61-448a-a5ab-68eeef29ff45",
+    "7d4c90de-49aa-43ed-a18a-f7f96268e5eb",
+    "9243b872-c90f-4d25-9d8c-dbbcc8004a48",
+    "960f45a3-f9cf-41e6-b813-f3dee620a944",
+    "d9f011c7-6d90-4db8-a4b7-65010130762c"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "FDC",
+   "LCC",
+   "M3C",
+   "ORI",
+   "PLST",
+   "PORI",
+   "SLD",
+   "SPG"
+  ],
+  "rulings": [
+   {
+    "date": "2025-02-07",
+    "text": "If the creature becomes an illegal target by the time this spell tries to resolve (perhaps because another player controls it or it's left the battlefield), this spell won't resolve and none of its effects will happen. No damage will be dealt."
+   },
+   {
+    "date": "2025-02-07",
+    "text": "The creature is the source of the damage, not Chandra's Ignition. For example, Chandra's Ignition can have a white creature deal damage to a creature with protection from red."
+   },
+   {
+    "date": "2025-02-07",
+    "text": "Use the power of the target creature as this spell resolves to determine how much damage that creature deals to each other creature and each opponent."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "soul's fire": {
+  "name": "Soul's Fire",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Target creature you control deals damage equal to its power to any target.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "TargetOnly",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "declares_chosen_group": 0,
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Target"
+        }
+       }
+      },
+      "target": {
+       "type": "Any"
+      },
+      "damage_source": "Target"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Target creature you control deals damage equal to its power to any target.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "62d7ed6e-c386-477e-b155-982c3790f842",
+  "metadata": {
+   "source_printing_ids": [
+    "11217e72-9009-40c7-a9eb-98e10b41667b",
+    "239a9f2e-145b-4f31-8128-4d376af1079d",
+    "e59a0305-65f8-45c4-859e-6c73544dfa3e"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ALA",
+   "CMR",
+   "UMA"
+  ],
+  "rulings": [
+   {
+    "date": "2020-11-10",
+    "text": "If either target is an illegal target as Soul's Fire resolves, no damage is dealt."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "backlash": {
+  "name": "Backlash",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Tap target untapped creature. That creature deals damage equal to its power to its controller.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "SetTapState",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Untapped"
+       }
+      ]
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Tap"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Anaphoric"
+        }
+       }
+      },
+      "target": {
+       "type": "ParentTargetController"
+      },
+      "damage_source": "Target"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Tap target untapped creature. That creature deals damage equal to its power to its controller.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Red"
+  ],
+  "scryfall_oracle_id": "3db9bf7b-da4e-428f-aa5d-a0cd1afeb16c",
+  "metadata": {
+   "source_printing_ids": [
+    "a3a1d840-a5b0-449a-a1ba-95f3d9bff008"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "INV",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Being untapped is a targeting restriction. If the target is tapped before this spell resolves, then this spell doesn’t resolve."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "hawkeye's bow": {
+  "name": "Hawkeye's Bow",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Equipped creature gets +1/+0 and has reach.\nWhenever equipped creature becomes tapped, it deals 1 damage to each opponent.\nEquip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Attach",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "selection": {
+      "at_resolution": {}
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 1
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Equip {1}",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Taps",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DamageEachPlayer",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player_filter": {
+       "type": "Opponent"
+      },
+      "damage_source": "TriggeringSource"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever equipped creature becomes tapped, it deals 1 damage to each opponent.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EquippedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 0
+     },
+     {
+      "type": "AddKeyword",
+      "keyword": "Reach"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Equipped creature gets +1/+0 and has reach."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "83798eb8-b14f-4620-bce2-1a6804a24dc7",
+  "metadata": {
+   "source_printing_ids": [
+    "485be72b-d784-4886-bb3a-48cff8f781c6"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MSH"
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}

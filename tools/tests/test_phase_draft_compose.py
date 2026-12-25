@@ -271,9 +271,10 @@ def test_a_target_creature_deals_damage_equal_to_its_power() -> None:
     )
 
 
-def test_a_creature_that_damages_a_player_is_rejected() -> None:
+def test_a_creature_damages_any_target() -> None:
     assert (
-        refused(normalized("soul's_fire")) == "effect:DealDamage.damage_source@player"
+        "damage_from(target(), &Recipients::target(SpecIx::new(1)), "
+        "Amount::Power(target()))" in drafted(normalized("soul's_fire"))
     )
 
 

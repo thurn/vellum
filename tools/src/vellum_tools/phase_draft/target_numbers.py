@@ -35,6 +35,8 @@ FIXED_FIRST: re.Pattern[str] = re.compile(
 )
 # A Phase reference to an object or player of an earlier link of the chain.
 PARENT_REFERENCE: re.Pattern[str] = re.compile(r'"(?:ParentTarget\w*|Tracked\w*)"')
+# A note that a reader of the link numbered its targets itself.
+NUMBERED = "targets.numbered"
 
 
 def named_targets(drafted: Ability, text: object) -> None:
@@ -70,6 +72,8 @@ def later_target(raw: object, expression: str, before: int, build: Build) -> str
     target by its index. Readers write the target an effect adds as the first one
     (`target()`), so it is renumbered to `before`."""
     added = len(build.targets) - before
+    if build.noted.pop(NUMBERED, False) and added == 1:
+        return expression
     link = cast(Json, raw).get("effect") if isinstance(raw, dict) else raw
     if added != 1 or PARENT_REFERENCE.search(json.dumps(link)):
         raise Unsupported(
