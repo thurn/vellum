@@ -2994,10 +2994,8 @@ def test_forge_replays_a_sacrifice_that_made_two_colors_at_once() -> None:
     oracle = "{T}: Add {W}.\n{T}, Sacrifice this land: Add {G}{U}."
     cards = Cards({"Ditch": ditch}, {"Ditch": oracle})
     spell: Json = {"action": "Cast", "player": 0, "card": "Elk", "costs": 0}
-    made: list[Json] = [
-        {"source": "Ditch", "color": color, "amount": 1, "restricted": False}
-        for color in ("Blue", "Green")
-    ]
+    blue: Json = {"source": "Ditch", "color": "Blue", "amount": 1, "restricted": False}
+    made: list[Json] = [blue, {**blue, "color": "Green"}]
     trace: list[Json] = [{"taps": []}, {"taps": ["Ditch"], "mana": made}]
     assert forge.taps(
         spell, [spell, {"action": "Resolve"}], trace, 0, cards, set()
