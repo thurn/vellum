@@ -73,7 +73,6 @@ pub(crate) fn loyalty_again<L: Layout>(
                 .any(|by| by as usize == player.index()))
             || super::says_of_itself(s, t, slot, of_kind))
 }
-}
 
 /// The most creatures that can attack the planeswalker in `slot` each combat, as its own abilities
 /// say ([`PermanentRule::AttackedByAtMost`]), if they do. One that has lost the ability says none.
