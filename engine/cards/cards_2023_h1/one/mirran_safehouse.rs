@@ -28,16 +28,17 @@ pub mod scenarios {
 
     const SAFEHOUSE: &str = Card::MirranSafehouse;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Mirran Safehouse taps for green with a Forest in a graveyard",
-    )
-    .interaction(&[Card::LlanowarElves])
-    .battlefield(P0, &[SAFEHOUSE])
-    .graveyard(P1, &[Card::Forest])
-    .hand(P0, &[Card::LlanowarElves])
-    .actions(&[
-        ME.casts(Card::LlanowarElves),
-        Resolve,
-        ME.controls(Card::LlanowarElves, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Mirran Safehouse taps for green with a Forest in a graveyard")
+                .interaction(&[Card::LlanowarElves])
+                .battlefield(P0, &[SAFEHOUSE])
+                .graveyard(P1, &[Card::Forest])
+                .hand(P0, &[Card::LlanowarElves])
+                .actions(&[
+                    ME.casts(Card::LlanowarElves),
+                    Resolve,
+                    ME.controls(Card::LlanowarElves, 1),
+                ]),
+        ];
 }

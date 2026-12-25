@@ -18,7 +18,10 @@ pub static CARD: CardDef = Printed::MirranBardiche
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
-            modifications: &[Modification::ModifyPt(2, 1), Modification::AddKeywords(Keywords::VIGILANCE)],
+            modifications: &[
+                Modification::ModifyPt(2, 1),
+                Modification::AddKeywords(Keywords::VIGILANCE),
+            ],
         }),
         Ability::equip(mana("{3}{W}")),
     ])

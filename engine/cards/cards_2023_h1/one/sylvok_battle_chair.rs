@@ -18,7 +18,10 @@ pub static CARD: CardDef = Printed::SylvokBattleChair
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
-            modifications: &[Modification::ModifyPt(4, 4), Modification::AddKeywords(Keywords::TRAMPLE)],
+            modifications: &[
+                Modification::ModifyPt(4, 4),
+                Modification::AddKeywords(Keywords::TRAMPLE),
+            ],
         }),
         Ability::equip(mana("{5}{G}{G}")),
     ])
