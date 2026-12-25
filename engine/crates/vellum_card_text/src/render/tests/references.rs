@@ -152,3 +152,16 @@ fn a_mark_past_the_end_of_the_text_is_ignored() {
         render_ability(&ability)
     );
 }
+
+/// What is attached can't be its own host, so "it" there is the object named before the verb.
+#[test]
+fn the_host_of_an_attachment_may_be_it_after_what_is_attached() {
+    static ATTACKS: Trigger = Trigger::ATTACKS;
+    static EQUIPMENT: TargetSpec = TargetSpec::permanent(Filter::Subtype(Subtype::Equipment));
+    static ATTACH: Effect = attach(target(), this());
+    let ability = Ability::triggered(&ATTACKS)
+        .target(&EQUIPMENT)
+        .effect(&ATTACH);
+    let text = render_worded(&ability, Wording::of(0).refers(&[(1, Reference::It)]));
+    assert!(text.ends_with("target Equipment to it."), "{text}");
+}

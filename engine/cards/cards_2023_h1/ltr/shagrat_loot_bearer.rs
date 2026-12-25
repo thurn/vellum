@@ -7,6 +7,7 @@
 //! Orcs X, put X +1/+1 counters on an Army you control. It's also an Orc. If you don't control an
 //! Army, create a 0/0 black Orc Army creature token first.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
