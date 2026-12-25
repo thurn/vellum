@@ -113,6 +113,25 @@ def test_translates_an_optional_target_set_without_a_sub_ability(
 
 
 @pytest.mark.parametrize(
+    ("target_range", "target"),
+    [
+        ({"min": 1, "max": 2}, "TargetSpec::creature().range(1, 2)"),
+        (
+            {"min": 0, "max": 3},
+            "TargetSpec::up_to(3, TargetKind::Permanent, "
+            "Filter::Types(Types::CREATURE))",
+        ),
+    ],
+)
+def test_translates_other_target_ranges(
+    phase: dict[str, card_store.Json], target_range: card_store.Json, target: str
+) -> None:
+    spell = cast(list[card_store.Json], phase["dauntless_onslaught"]["abilities"])[0]
+    spell["multi_target"] = target_range
+    assert f".target(&{target})" in phase_draft.ability(spell).expression()
+
+
+@pytest.mark.parametrize(
     "target_range",
     [
         {"min": False, "max": 2},
