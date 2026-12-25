@@ -306,9 +306,13 @@ impl Ctx {
     /// a creature you control" ([`crate::Effect::PutOntoAttached`]).
     pub(in crate::render) fn put_onto_attached(&mut self, put: &PutOnto, host: &Filter) -> String {
         let text = self.put_onto(put);
-        let host = self
-            .noun(*host, Kind::Permanent)
-            .indefinite(Kind::Permanent);
+        // A host that can only be this permanent is named: "attached to this creature".
+        let host = match *host {
+            Filter::OneOf(&Objects::This) => self.objects(Objects::This),
+            _ => self
+                .noun(*host, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+        };
         format!("{text} attached to {host}")
     }
 

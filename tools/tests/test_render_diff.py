@@ -495,6 +495,10 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
             "Put a flying counter on it. It's a Spirit in addition to its other types.",
             "Put a flying counter on it. It becomes a Spirit in addition to its other types.",
         ),
+        (
+            "Exile target card in a graveyard that was put there from anywhere this turn.",
+            "Exile target card in a graveyard that was put there this turn.",
+        ),
     ],
 )
 def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:
