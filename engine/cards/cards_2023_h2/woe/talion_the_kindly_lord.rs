@@ -22,9 +22,9 @@ pub static CARD: CardDef = Printed::TalionTheKindlyLord
             Players::EachOpponent,
             Filter::ChosenNumberIs(&[Stat::ManaValue, Stat::Power, Stat::Toughness]),
         ))
-        .joined(&[vellum_card::Join::And])
         .effect(&sequence(&[lose_life(that_player(), 2), draw(you(), 1)])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();
 
 #[cfg(feature = "scenarios")]
