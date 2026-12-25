@@ -28,6 +28,15 @@ was not found and fixed in the same session. Newest first.
   form of mana ability from being left out of the options. Guard:
   `a_treasure_creature_can_still_be_sacrificed_at_priority` in
   `engine/crates/vellum_rules_tests/tests/all/own_color_mana.rs`.
+- **A protected player was not asked whether to draw instead.** A player with
+  protection from a creature that Sokrates, Athenian Teacher had given its
+  ability was never asked which prevention applied to its damage (see CR 616.1):
+  the protection was applied first and nobody drew. The choice offers effects by
+  an object to show, protection had none, and an effect without one is applied
+  first. It is now shown by what gives it. No type requires a new prevention
+  effect to have an object to show. Guard:
+  `a_protected_player_chooses_between_protection_and_drawing` in
+  `engine/crates/vellum_rules_tests/tests/all/granted_prevention.rs`.
 
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren
