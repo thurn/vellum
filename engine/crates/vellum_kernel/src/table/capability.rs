@@ -844,6 +844,8 @@ vellum_card::bit_kinds! {
         ReadsBlocks = 215,
         /// An ability has its permanent explore ([`vellum_card::Ability::explores`]).
         ExploresAfterLeaving = 216,
+        /// A face, token or ability can give a Saga read ahead (see CR 702.155a).
+        ReadAhead = 217,
     }
     numbers below Capabilities::BITS;
 }

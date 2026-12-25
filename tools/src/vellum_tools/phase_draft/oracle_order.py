@@ -29,6 +29,7 @@ DECLARED: tuple[str, ...] = tuple("""
     HEXPROOF_FROM_GREEN HEXPROOF_FROM_MONOCOLORED HEXPROOF_FROM_INSTANTS
     HEXPROOF_FROM_ABILITIES HEXPROOF_FROM_MULTICOLORED FLANKING DEFENDER FEAR
     INTIMIDATE SKULK HORSEMANSHIP INFECT WITHER DECAYED CANT_BLOCK
+    READ_AHEAD
     """.split())
 # The pairs the renderer swaps, and only when the set is exactly the pair
 # (`words::keywords`).

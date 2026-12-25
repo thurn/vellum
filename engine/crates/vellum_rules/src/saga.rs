@@ -1,10 +1,12 @@
 //! Saga chapters, lore progression and the final sacrifice.
 //!
-//! Implements: CR 715.2b, CR 715.2c, CR 715.2d, CR 715.3a, CR 715.3c, CR 715.4
+//! Implements: CR 715.2b, CR 715.2c, CR 715.2d, CR 715.3a, CR 715.3b, CR 715.3c, CR 715.4,
+//! CR 702.155
 
 use crate::bitboard::Bitboard;
-use crate::card::{FaceAbility, FaceIx, ObjectAbility, Subtype, Types};
+use crate::card::{FaceAbility, FaceIx, Keywords, ObjectAbility, Prompt, Purpose, Subtype, Types};
 use crate::continuous::layers;
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -12,7 +14,7 @@ use crate::query::Copiable;
 use crate::replacement::event::{CounterAction, Entry, Event, Sink};
 use crate::stack::trigger;
 use crate::state::{
-    AbilityMask, AbilityRef, CounterKind, ObjectRef, PendingTrigger, State, TriggerInfo,
+    AbilityMask, AbilityRef, CounterKind, ObjectRef, PendingTrigger, State, Tracker, TriggerInfo,
     TriggeredAbility,
 };
 use crate::table::{Capability, GameTable};
@@ -70,6 +72,12 @@ fn chapters<'a, L: Layout>(
 /// ([CR 715.2c]): “‘{rN1}, {rN2}—[Effect]’ means the same as ‘{rN1}—[Effect]’ and
 /// ‘{rN2}—[Effect].’”
 ///
+/// A Saga with read ahead crosses more chapters than trigger on the turn it enters
+/// ([CR 702.155a]): “Chapter abilities of this Saga can’t trigger the turn it entered the
+/// battlefield unless it has exactly the number of lore counters on it specified in the chapter
+/// symbol of that ability.”
+///
+/// [CR 702.155a]: https://yawgatog.com/resources/magic-rules/#R702155a
 /// [CR 715.2b]: https://yawgatog.com/resources/magic-rules/#R7152b
 /// [CR 715.2c]: https://yawgatog.com/resources/magic-rules/#R7152c
 #[cold]
@@ -85,6 +93,9 @@ pub(crate) fn match_lore<L: Layout>(
     if before >= after {
         return Ok(());
     }
+    let only_exact = t.can(Capability::ReadAhead)
+        && s.derived(slot).keywords.contains(Keywords::READ_AHEAD)
+        && s.tracked(Tracker::EnteredThisTurn, slot);
     let source = Some(s.object_ref(slot));
     let controller = s.controller(slot);
     let mut matching: L::Queue<Chapter<L>, 64> = Default::default();
@@ -98,6 +109,9 @@ pub(crate) fn match_lore<L: Layout>(
     for &(card, face, ability, (first, last)) in matching.as_slice() {
         // A matching chapter has a last printed number higher than the old lore count.
         for number in u32::from(first).max(before_u32 + 1)..=u32::from(last).min(after_u32) {
+            if only_exact && number != after_u32 {
+                continue;
+            }
             let number = u8::try_from(number).expect("the final chapter is a u8");
             let info = TriggerInfo::new(source, controller, L::Count::from(number));
             let of = AbilityRef {
@@ -122,8 +136,9 @@ pub(crate) fn match_lore<L: Layout>(
     Ok(())
 }
 
-/// Places the lore counters a Saga enters with (see CR 715.3a): one, or as many as the
-/// replacement effects of counters made of it as it entered
+/// Places the lore counters a Saga enters with (see CR 715.3a): one, the number chosen for
+/// read ahead (see CR 715.3b), or as many as the replacement effects of counters made of
+/// either as it entered
 /// (`replacement::entering::counters_entering`).
 #[cold]
 #[inline(never)]
@@ -322,8 +337,8 @@ pub(crate) fn completed<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::S
         .collect()
 }
 
-/// The intrinsic entry replacement of a Saga without read ahead (see [CR 614.12] for
-/// checking the characteristics it would have on the battlefield).
+/// The intrinsic entry replacements of a Saga (see [CR 614.12] for checking the
+/// characteristics it would have on the battlefield).
 ///
 /// Finding those characteristics plays the entry on a copy of the state, which an object
 /// that cannot be a Saga is spared: one whose entering face does not print the subtype, in
@@ -333,25 +348,74 @@ pub(crate) fn completed<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::S
 /// ([CR 715.3a]): "Each Saga without read ahead has the intrinsic ability ‘This Saga enters with
 /// a lore counter on it.’ This ability creates a replacement effect (see rule 614.1c)."
 ///
+/// One with read ahead has the player who will control it, `controller`, choose the number
+/// ([CR 715.3b]): "Each Saga with read ahead has the intrinsic abilities ‘As this Saga enters,
+/// choose a number between one and this Saga’s final chapter number’ and ‘This Saga enters with
+/// the chosen number of lore counters on it.’"
+///
 /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 /// [CR 715.3a]: https://yawgatog.com/resources/magic-rules/#R7153a
+/// [CR 715.3b]: https://yawgatog.com/resources/magic-rules/#R7153b
 #[cold]
 pub(crate) fn entering<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    slot: L::Slot,
+    sink: &mut Sink<L>,
+    (slot, controller): (L::Slot, Seat),
     entry: &mut Entry<L>,
     copied: Option<Copiable<L>>,
 ) -> Result<(), Full> {
     let saga = t.subtypes().has(Subtype::Saga);
     if saga.possible() && (saga.of(t.subtypes().given()) || prints_saga(s, t, slot, entry, copied))
     {
-        let permanent = layers::entering::as_it_would_exist(s, t, slot, *entry, copied)?;
+        let (permanent, last) = layers::entered(s, t, slot, *entry, copied, |copy| {
+            let permanent = *copy.derived(slot);
+            let reads_ahead =
+                t.can(Capability::ReadAhead) && permanent.keywords.contains(Keywords::READ_AHEAD);
+            // “If a Saga somehow has no chapter abilities, its final chapter number is 0.”
+            // (CR 715.2d)
+            let last = reads_ahead.then(|| final_chapter(copy, t, slot).unwrap_or(0));
+            (permanent, last)
+        })?;
         if saga.of(permanent.subtypes) && { permanent.lost } != L::AbilityMask::ALL {
-            entry.saga_lore = L::Count::from(1);
+            entry.saga_lore = match last {
+                Some(last) => starting_chapter(s, sink, slot, controller, last)?,
+                None => L::Count::from(1),
+            };
         }
     }
     Ok(())
+}
+
+/// The number `player` chooses for read ahead as the Saga in `slot` enters, from one to its
+/// final chapter number `last` ([`Purpose::ReadAhead`]). A Saga with one chapter leaves nothing
+/// to choose, and one with none has no number to choose, so it enters with no lore counters.
+#[cold]
+#[inline(never)]
+fn starting_chapter<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    last: u8,
+) -> Result<L::Count, Full> {
+    if last < 2 {
+        return Ok(L::Count::from(last));
+    }
+    let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for number in 1..=last {
+        options.push(Opt::Number(L::Count::from(number)))?;
+    }
+    let prompt = Prompt::new(Purpose::ReadAhead);
+    let d = Decision::options(player, DecisionKind::Mode, options, prompt)
+        .about(Bitboard::single(slot));
+    let Some(Opt::Number(number)) = d
+        .candidates
+        .option(crate::replacement::answer(s, sink, &d)?)
+    else {
+        unreachable!("every option is a chapter number");
+    };
+    Ok(number)
 }
 
 /// Whether the face the object in `slot` enters with, or the one it copies, prints the Saga

@@ -135,9 +135,10 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "door",
         "one-of",
         "choose-number",
+        "read-ahead",
     ):
         # Forge asks learn's one card, whether to forage, which token to create, an entering
-        # permanent's anchor word or form, the door to unlock or lock, or which of two
+        # permanent's anchor word, form or starting chapter, the door to unlock or lock, or which of two
         # instructions to follow, inside the Resolve that resolves the trigger or spell, so
         # nothing is left on its stack after Vellum's mode.
         return None

@@ -3510,30 +3510,32 @@ recordings do not show them.
   into a room that leads to more than one: "Choose a room", each option a room's
   name and text. Soulbond's pairing: "Pair with a creature?", answered by a
   creature or Decline. A gift offered as kicker is, under the caption "Gift".
-  Learn's actions, in the chooser a modal spell's modes use: "Learn" over
-  "Lesson", "Discard, draw" and "Nothing". Prompts that entries of their own
-  describe: "Choose which enters first.", "Choose the bottom card.", "Choose an
-  effect to apply.", "Choose Companion", "Put cards on the bottom.", and "Over
-  or Under?" answered "OVER" or "UNDER". Cards put back from a hand: "Put a card
-  on top.", "Put {most:words} cards on top." A card with miracle, the first its
-  owner drew this turn: "Reveal for miracle?", and the caption over its cast,
-  "Miracle". The caption over a flashback cast: "Flashback". A process its
-  player may repeat: "Repeat?", answered "Repeat" or "Stop". A fateseal: "Top of
-  Library", answered "BOTTOM" or "TOP" as a scry's piles are named. A card that
-  goes on top or bottom with no asker to name: "Top or Bottom?". Looked-at cards
-  sent to a graveyard or the battlefield: "Put {most:words} of them into your
-  graveyard.", "Put {most:words} of them onto the battlefield." One card a
-  filter names, looked at and sent somewhere Arena's recordings do not show:
-  "Put {what} into your hand.", "Put {what} into your hand?", "Exile {what}.",
-  "Put {what} on top of your library.", "Put {what} on the bottom of your
-  library.", "Put {what} on top of your library?", "Put {what} on the bottom of
-  your library?", "Put {what} into your graveyard.", "Put {what} into your
-  graveyard?", "Put {what} onto the battlefield." A look at a graveyard that may
-  return a card, where the filter has no words: "Return a card to your hand?" An
-  optional move of a card: "Exile {card}{from}?", "Put {card} into {whose}
-  hand{from}?", "Put {card} into {whose} graveyard{from}?", "Put {card} onto the
-  battlefield{from}?", "Put {card} on top of {whose} library{from}?", "Put
-  {card} on the bottom of {whose} library{from}?", "Move {card}{from}?". In
+  The chapter a Saga with read ahead starts on, each option a chapter's text in
+  the chooser a modal spell's modes use: "Read Ahead" over "Choose a starting
+  chapter." Learn's actions, in the chooser a modal spell's modes use: "Learn"
+  over "Lesson", "Discard, draw" and "Nothing". Prompts that entries of their
+  own describe: "Choose which enters first.", "Choose the bottom card.", "Choose
+  an effect to apply.", "Choose Companion", "Put cards on the bottom.", and
+  "Over or Under?" answered "OVER" or "UNDER". Cards put back from a hand: "Put
+  a card on top.", "Put {most:words} cards on top." A card with miracle, the
+  first its owner drew this turn: "Reveal for miracle?", and the caption over
+  its cast, "Miracle". The caption over a flashback cast: "Flashback". A process
+  its player may repeat: "Repeat?", answered "Repeat" or "Stop". A fateseal:
+  "Top of Library", answered "BOTTOM" or "TOP" as a scry's piles are named. A
+  card that goes on top or bottom with no asker to name: "Top or Bottom?".
+  Looked-at cards sent to a graveyard or the battlefield: "Put {most:words} of
+  them into your graveyard.", "Put {most:words} of them onto the battlefield."
+  One card a filter names, looked at and sent somewhere Arena's recordings do
+  not show: "Put {what} into your hand.", "Put {what} into your hand?", "Exile
+  {what}.", "Put {what} on top of your library.", "Put {what} on the bottom of
+  your library.", "Put {what} on top of your library?", "Put {what} on the
+  bottom of your library?", "Put {what} into your graveyard.", "Put {what} into
+  your graveyard?", "Put {what} onto the battlefield." A look at a graveyard
+  that may return a card, where the filter has no words: "Return a card to your
+  hand?" An optional move of a card: "Exile {card}{from}?", "Put {card} into
+  {whose} hand{from}?", "Put {card} into {whose} graveyard{from}?", "Put {card}
+  onto the battlefield{from}?", "Put {card} on top of {whose} library{from}?",
+  "Put {card} on the bottom of {whose} library{from}?", "Move {card}{from}?". In
   these, {card} is "that card", or "the top card of your library" for a card in
   a library, {whose} is "your", or "its owner's" for another player's card, and
   {from} then says the same, or names exile or the stack with no owner. A cost

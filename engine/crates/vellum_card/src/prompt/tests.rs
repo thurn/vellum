@@ -185,6 +185,7 @@ const NUMBERED: &[&str] = &[
     "reveal-for-mana",
     "door",
     "one-of",
+    "read-ahead",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

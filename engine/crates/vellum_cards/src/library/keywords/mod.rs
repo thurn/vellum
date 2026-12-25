@@ -39,6 +39,7 @@ pub mod morph;
 pub mod permanent_costs;
 pub mod provoke;
 pub mod rampage;
+pub mod read_ahead;
 pub mod reconfigure;
 pub mod shroud;
 pub mod soulbond;
@@ -91,6 +92,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     permanent_costs::BY_CARD,
     provoke::BY_CARD,
     rampage::BY_CARD,
+    read_ahead::BY_CARD,
     reconfigure::BY_CARD,
     shroud::BY_CARD,
     soulbond::BY_CARD,

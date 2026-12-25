@@ -661,4 +661,9 @@ purposes! {
     /// ([`crate::Effect::OneOf`]), chosen as it resolves (see CR 608.2d). An answer is the
     /// place of the instruction among those written, and only the possible ones are offered.
     OneOf = "one-of" => Mode,
+    /// The chapter a Saga with read ahead starts on, chosen as it enters
+    /// ([CR 702.155b](https://yawgatog.com/resources/magic-rules/#R702155b),
+    /// [CR 715.3b](https://yawgatog.com/resources/magic-rules/#R7153b)). The prompt is about the
+    /// Saga, and an answer is a number from 1 to its final chapter number.
+    ReadAhead = "read-ahead" => Mode,
 }

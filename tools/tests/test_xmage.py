@@ -2647,6 +2647,28 @@ def test_setup_sagas_keep_their_individual_lore_totals() -> None:
     ]
 
 
+def test_a_setup_saga_with_read_ahead_answers_for_its_starting_chapter() -> None:
+    name = "Love Song of Night and Day"
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    export = xmage_java.Export(card=name, scenario="setup", method="setup")
+    faces = xmage_java.Faces.load(card_store.STORE, [name])
+    writer = xmage.Exporter(entry, faces, export)
+    permanent: card_facts.Json = {
+        "card": name,
+        "face": False,
+        "tapped": False,
+        "counters": {"kind": "Lore", "count": 2},
+    }
+    writer.permanent("playerA", permanent, "PrecombatMain", 0)
+    assert export.body[1:] == [
+        'setLoreAtStart(playerA, "vellum_lore_playerA_0", 2);',
+        'setChoice(playerA, "X=1");',
+    ]
+
+
 def test_xmage_cards_skips_set_entries_that_are_commented_out(tmp_path: Path) -> None:
     # XMage's set files list unimplemented cards on commented-out lines. Counting them
     # exported scenarios naming Mind Bend, which XMage then could not find.

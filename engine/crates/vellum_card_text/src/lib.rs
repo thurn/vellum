@@ -9,13 +9,13 @@ pub use render::{
     own_counters_paid, render, render_ability, render_ability_of, render_ability_of_read,
     render_ability_read, render_activation_of, render_anchor, render_any_number, render_beheld,
     render_card_filter, render_card_filter_plural, render_card_filter_with_x, render_cast_choice,
-    render_cast_condition, render_casting_option, render_choosable, render_chosen_modes,
-    render_cost, render_cost_permanents, render_counters, render_counters_among,
-    render_created_tokens, render_divided_recipients, render_face, render_face_read,
-    render_flash_permission, render_form, render_gift, render_granted_ability, render_instruction,
-    render_keyword, render_keywords, render_materials, render_mode, render_optional_card_filter,
-    render_optional_target_subject, render_permanent_of_color, render_tapped_permanents,
-    render_target_subject, trigger_keyword_label,
+    render_cast_condition, render_casting_option, render_chapter, render_choosable,
+    render_chosen_modes, render_cost, render_cost_permanents, render_counters,
+    render_counters_among, render_created_tokens, render_divided_recipients, render_face,
+    render_face_read, render_flash_permission, render_form, render_gift, render_granted_ability,
+    render_instruction, render_keyword, render_keywords, render_materials, render_mode,
+    render_optional_card_filter, render_optional_target_subject, render_permanent_of_color,
+    render_tapped_permanents, render_target_subject, trigger_keyword_label,
 };
 
 // The templates name the vocabulary's modules and types as `crate::`, whichever of them they use.

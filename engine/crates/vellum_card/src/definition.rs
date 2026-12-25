@@ -420,3 +420,20 @@ impl CardDef {
         CardDef { tokens, ..self }
     }
 }
+
+impl Face {
+    /// Whether the controller of a permanent with this face is asked something as it enters
+    /// because of what the face prints: by a replacement of its entering
+    /// ([`crate::Replacement::asks_as_enters`]), or for the chapter it starts on, by read ahead
+    /// ([`crate::Keywords::READ_AHEAD`]). An Aura put onto the battlefield without being cast
+    /// asks too, which this does not say.
+    #[must_use]
+    pub fn asks_as_enters(&self) -> bool {
+        self.keywords.contains(crate::Keywords::READ_AHEAD)
+            || (self.abilities.iter()).any(|ability| {
+                ability
+                    .replacement()
+                    .is_some_and(crate::Replacement::asks_as_enters)
+            })
+    }
+}

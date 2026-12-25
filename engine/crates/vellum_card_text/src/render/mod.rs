@@ -123,7 +123,7 @@ pub use attack_keywords::trigger_keyword_label;
 use card::render_worded;
 pub use card::{
     render, render_ability, render_ability_of, render_ability_of_read, render_ability_read,
-    render_activation_of, render_anchor, render_cast_choice, render_casting_option,
+    render_activation_of, render_anchor, render_cast_choice, render_casting_option, render_chapter,
     render_chosen_modes, render_face, render_face_read, render_granted_ability, render_mode,
 };
 pub use clauses::render_any_number;

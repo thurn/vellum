@@ -2232,5 +2232,16 @@
     "extra": [
       "controller"
     ]
+  },
+  "Love Song of Night and Day": {
+    "reason": "wording",
+    "note": "You draw two cards and target opponent draws two cards, which the renderer says as two instructions and the card says as one; nothing happens between the two draws.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "2"
+    ],
+    "order": "draw 2 -> draw 2, draw 2"
   }
 }

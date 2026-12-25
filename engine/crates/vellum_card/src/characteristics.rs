@@ -365,6 +365,15 @@ bitset! {
         ///
         /// [CR 701.60c]: https://yawgatog.com/resources/magic-rules/#R70160c
         CANT_BLOCK = 47,
+        /// [CR 702.155a](https://yawgatog.com/resources/magic-rules/#R702155a): "“Read ahead”
+        /// means “Chapter abilities of this Saga can’t trigger the turn it entered the
+        /// battlefield unless it has exactly the number of lore counters on it specified in the
+        /// chapter symbol of that ability.”" [CR 702.155b](https://yawgatog.com/resources/magic-rules/#R702155b):
+        /// "Each Saga with read ahead has the intrinsic abilities “As this Saga enters, choose a
+        /// number between one and this Saga’s final chapter number” and “This Saga enters with
+        /// the chosen number of lore counters on it.”" Love Song of Night and Day and The Elder
+        /// Dragon War have it.
+        READ_AHEAD = 52,
     }
 }
 

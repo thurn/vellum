@@ -266,6 +266,7 @@ mod prevented_for_counters;
 mod produced_mana;
 mod proliferate;
 mod pt_counters;
+mod read_ahead;
 mod reconfigure;
 mod reduced_costs;
 mod reducing_costs;

@@ -60,8 +60,9 @@ kinds! {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     Tracker -> Capability {
-        /// The permanent entered the battlefield this turn. The rules never ask; a static
-        /// ability may, in its condition (`vellum_card`'s `Condition::EnteredThisTurn`).
+        /// The permanent entered the battlefield this turn. The rules ask only of a Saga with
+        /// read ahead (see CR 702.155a); a static ability may ask in its condition
+        /// (`vellum_card`'s `Condition::EnteredThisTurn`).
         EnteredThisTurn = "entered this turn" => Capability::EnteredThisTurn,
         /// A loyalty ability of the permanent was activated this turn (see [CR 606.3]): "A player
         /// may activate a loyalty ability of a permanent they control any time they have

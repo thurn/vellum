@@ -111,6 +111,7 @@ impl ChosenKind {
             | Purpose::SearchZone
             | Purpose::Door
             | Purpose::OneOf
+            | Purpose::ReadAhead
             | Purpose::DigAlternate
             | Purpose::Separate
             | Purpose::ChoosePile
