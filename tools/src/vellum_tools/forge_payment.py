@@ -622,7 +622,10 @@ def taps(
             # Multiversal Passage has no mana ability but that of the type chosen for it.
             name in lands
             and not cards.taps_for_one_mana(name)
-            and (land_types_change or all(a["kind"] != "Mana" for a in cards.abilities(name)))
+            and (
+                land_types_change
+                or all(a["kind"] != "Mana" for a in cards.abilities(name))
+            )
             and produced
             and (made_color := produced[0]["color"]) != "Colorless"
             and all(
