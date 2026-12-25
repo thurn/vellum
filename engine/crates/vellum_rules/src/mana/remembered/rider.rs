@@ -3,22 +3,22 @@
 //!
 //! Implements: none. The module above declares the rules of mana that remembers.
 
-use vellum_card::{ManaRestriction, Modification, Rider};
+use vellum_card::{ManaRestriction, Modification, ObjectAbility, Rider};
 use vellum_kernel::Number as _;
 use vellum_kernel::effects::Resolved;
 use vellum_kernel::mana_memory::RestrictionId;
 use vellum_kernel::reference::Spell;
 
 use super::Paying;
-use crate::card::{AbilityIx, Words};
+use crate::card::{AbilityIx, FaceIx, Words};
 use crate::continuous::{lasting, rule_change};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{
-    AbilityRef, Continuous, Duration, LayerChange, PendingTrigger, State, Subject, TriggerInfo,
-    TriggeredAbility,
+    AbilityRef, Continuous, Duration, LayerChange, ObjectRef, PendingTrigger, State, Subject,
+    TriggerInfo, TriggeredAbility,
 };
 use crate::table::GameTable;
 
@@ -94,6 +94,9 @@ pub(super) fn ride<L: Layout>(
         Rider::Triggers { ability, .. } => {
             trigger(s, t, player, (source, spell), restriction, ability)?;
         }
+        Rider::WheneverCast { ability, .. } => {
+            whenever_cast(s, t, player, (source, spell), restriction, ability)?;
+        }
     }
     Ok(())
 }
@@ -139,14 +142,7 @@ fn trigger<L: Layout>(
     restriction: &'static ManaRestriction,
     ability: AbilityIx,
 ) -> Result<(), Full> {
-    let def = t.def(source);
-    let face = def.face_ixs().zip(def.faces).find_map(|(ix, face)| {
-        (face.abilities.iter())
-            .any(|a| a.spend().is_some_and(|r| std::ptr::eq(r, restriction)))
-            .then_some(ix)
-    });
-    let Some(face) = face else {
-        debug_assert!(false, "the card that made the mana has the ability");
+    let Some(face) = face_restricting::<L>(t, source, restriction) else {
         return Ok(());
     };
     let permanent = s
@@ -154,17 +150,130 @@ fn trigger<L: Layout>(
         .iter()
         .copied()
         .find(|&slot| s.controller(slot) == player && s.definition(slot).record(t).0 == source);
-    let pending = PendingTrigger {
-        of: AbilityRef {
-            source: permanent.map(|slot| s.object_ref(slot)),
-            card: source,
-            face,
-            ability: TriggeredAbility::own(ability),
-            controller: player.into(),
-        },
+    let of = AbilityRef {
+        source: permanent.map(|slot| s.object_ref(slot)),
+        card: source,
+        face,
+        ability: TriggeredAbility::own(ability),
+        controller: player.into(),
+    };
+    crate::stack::trigger::queue(s, t, triggered_on(of, player, spell))
+}
+
+/// Has `ability` of a permanent of the card `source`, whose mana ability is restricted by
+/// `restriction`, trigger on `player` casting `spell` with mana of that permanent
+/// ([`Rider::WheneverCast`]). It is one of the permanent's own abilities, so it triggers only if
+/// `player` still controls the permanent and that still has it (see CR 113.7a, which keeps only
+/// an ability that has triggered already), and once for the spell, whatever number of its mana
+/// is spent ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs."
+///
+/// The mana remembers the card that made it and not the object, so with several such permanents,
+/// as when one is a copy of another, each mana spent has the next of them trigger.
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+fn whenever_cast<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    (source, spell): (L::Card, Spell<L>),
+    restriction: &'static ManaRestriction,
+    ability: AbilityIx,
+) -> Result<(), Full> {
+    let Some(face) = face_restricting::<L>(t, source, restriction) else {
+        return Ok(());
+    };
+    let of = |permanent| AbilityRef {
+        source: Some(permanent),
+        card: source,
+        face,
+        ability: TriggeredAbility::own(ability),
+        controller: player.into(),
+    };
+    let object = Some(spell.into());
+    let permanent = (s.battlefield().iter().copied()).find(|&slot| {
+        let waits = of(s.object_ref(slot));
+        s.controller(slot) == player
+            && s.definition(slot).record(t) == (source, face)
+            && s.abilities(t, slot)
+                .any(|(id, _)| id == ObjectAbility::Own(ability))
+            && !(s.triggers().iter()).any(|tr| tr.of == waits && tr.info.object == object)
+    });
+    let Some(slot) = permanent else {
+        return Ok(());
+    };
+    let pending = triggered_on(of(s.object_ref(slot)), player, spell);
+    crate::stack::trigger::queue_again(s, t, pending)
+}
+
+/// Has no ability wait that triggered on `spell` as its cost was paid ([`whenever_cast`]) if the
+/// permanent it is of has left since, as one sacrificed for another part of that cost has. Such an
+/// ability triggers as the spell becomes cast, after all its costs are paid ([CR 601.2i]): "Any
+/// abilities that trigger when a spell is cast or put onto the stack trigger at this time."
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+#[cold]
+#[inline(never)]
+pub(crate) fn becomes_cast<L: Layout>(s: &mut State<L>, t: &GameTable, spell: ObjectRef<L>) {
+    let mut i = 0;
+    while let Some(&waiting) = s.triggers().get(i) {
+        let of = waiting.of;
+        let left = of.source.is_none_or(|source| !s.is_current(source));
+        if left
+            && waiting.info.object == Some(spell)
+            && (mana_asked_about(t, &of)).is_some_and(|ability| of.ability == ability)
+        {
+            s.take_trigger(i);
+        } else {
+            i += 1;
+        }
+    }
+}
+
+/// The ability of the face `of` is on that triggers as a spell is cast with that face's mana.
+fn mana_asked_about<L: Layout>(
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> Option<TriggeredAbility> {
+    let def = t.def(of.card);
+    let (_, face) = def
+        .face_ixs()
+        .zip(def.faces)
+        .find(|&(ix, _)| ix == of.face)?;
+    face.abilities.iter().find_map(|a| match a.spend()?.rider? {
+        Rider::WheneverCast { ability, .. } => Some(TriggeredAbility::own(ability)),
+        Rider::Rule(_) | Rider::Gains { .. } | Rider::Triggers { .. } => None,
+    })
+}
+
+/// The face of the card `source` whose mana ability is restricted by `restriction`.
+fn face_restricting<L: Layout>(
+    t: &GameTable,
+    source: L::Card,
+    restriction: &'static ManaRestriction,
+) -> Option<FaceIx> {
+    let def = t.def(source);
+    let face = def.face_ixs().zip(def.faces).find_map(|(ix, face)| {
+        (face.abilities.iter())
+            .any(|a| a.spend().is_some_and(|r| std::ptr::eq(r, restriction)))
+            .then_some(ix)
+    });
+    debug_assert!(
+        face.is_some(),
+        "the card that made the mana has the ability"
+    );
+    face
+}
+
+/// The ability `of`, triggered as `player` spends mana on `spell`.
+fn triggered_on<L: Layout>(
+    of: AbilityRef<L, TriggeredAbility>,
+    player: Seat,
+    spell: Spell<L>,
+) -> PendingTrigger<L> {
+    PendingTrigger {
+        of,
         info: TriggerInfo::new(Some(spell.into()), player, L::Count::ZERO),
         words: None,
         batch: Default::default(),
-    };
-    crate::stack::trigger::queue(s, t, pending)
+    }
 }

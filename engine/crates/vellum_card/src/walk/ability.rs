@@ -302,7 +302,9 @@ impl ManaRestriction {
                 }
             }
             // The ability is one of the face's own, which is walked with them.
-            Some(Rider::Triggers { spells, .. }) => spells.walk(visit),
+            Some(Rider::Triggers { spells, .. } | Rider::WheneverCast { spells, .. }) => {
+                spells.walk(visit);
+            }
             None => {}
         }
     }

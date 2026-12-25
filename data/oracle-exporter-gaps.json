@@ -3259,5 +3259,11 @@
     "card": "Ashiok, Wicked Manipulator",
     "scenario": "Any amount of life may be paid with as many cards of the library",
     "gap": "Forge's script for Necrodominance pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thousand Moons Smithy",
+    "scenario": "Five artifacts and creatures tapped turn the Smithy into the Barracks",
+    "gap": "Forge pays \"you may tap five untapped artifacts and/or creatures\" as the cost of the triggered ability itself, and its AI decides that without asking the harness, which scripts a tap cost only where Forge asks whether to pay it as an effect resolves. XMage plays the scenario and agrees with Vellum."
   }
 ]

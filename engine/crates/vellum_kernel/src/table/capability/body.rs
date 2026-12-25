@@ -99,12 +99,16 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                 found |= Capability::ReadsDepartedSpell.bit();
             }
             // A spell countered before the trigger it made resolves is still copied, whether
-            // that trigger copies it or carries it to a reflexive ability that does.
+            // that trigger copies it, has a permanent become a copy of it or carries it to a
+            // reflexive ability that does.
             if effect.any(&|instruction| {
                 matches!(
                     instruction,
                     Effect::CopySpell {
                         spells: Objects::TriggeredOn,
+                        ..
+                    } | Effect::BecomeCopy {
+                        of: Objects::TriggeredOn,
                         ..
                     } | Effect::Reflexive {
                         object: Some(Objects::TriggeredOn),
@@ -155,7 +159,9 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
         )
         | match restriction.rider {
             Some(Rider::Gains { modifications, .. }) => keyword_grants(modifications),
-            Some(Rider::Rule(_) | Rider::Triggers { .. }) | None => Capabilities::NONE,
+            Some(Rider::Rule(_) | Rider::Triggers { .. } | Rider::WheneverCast { .. }) | None => {
+                Capabilities::NONE
+            }
         }
 }
 

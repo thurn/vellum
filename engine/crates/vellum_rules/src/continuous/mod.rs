@@ -655,8 +655,10 @@ pub fn change_rule_about<L: Layout>(
 /// it last was on the battlefield (see [CR 608.2h]), as "Exile target creature. Shards you control
 /// become copies of it" does, or a card in exile or in a graveyard: a target, as "target creature
 /// card exiled with it" and "target permanent card in your graveyard" name one, or one just chosen
-/// ([`Objects::Those`]), as "you may choose a creature card from among them" does. With none of
-/// them, nothing happens. The exception at `except` of the resolving ability's face goes after the values it copies
+/// ([`Objects::Those`]), as "you may choose a creature card from among them" does. Or it is the
+/// spell the ability triggered on ([`triggering_spell`]), as "becomes a copy of that spell" says.
+/// With none of them, nothing happens. The exception at `except` of the resolving ability's face
+/// goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
 /// copies.
 ///
@@ -689,6 +691,12 @@ pub(crate) fn become_copy_instruction<L: Layout>(
                 return Ok(Outcome::NOTHING);
             };
             of_object(run.state(), card)
+        } else if matches!(of, Objects::TriggeredOn) {
+            let Some(values) = triggering_spell(run) else {
+                return Ok(Outcome::NOTHING);
+            };
+            // The spell's X is no copiable value of a permanent, whose X is 0 (see CR 107.3m).
+            (values, vellum_kernel::Number::ZERO)
         } else {
             return Ok(Outcome::NOTHING);
         }
@@ -739,4 +747,24 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
     Ok(Outcome::acted_on(run.state(), became))
+}
+
+/// The values a permanent takes that becomes a copy of the spell the resolving ability triggered
+/// on, as "becomes a copy of that spell" says: the spell's copiable values, the blank ones of a
+/// face-down spell among them (see CR 708.2), or those it had as it left the stack, as when it was
+/// countered in response ([CR 608.2h]): "if it's no longer in that zone ... the effect uses the
+/// object's last known information." None if the ability triggered on no spell.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn triggering_spell<L: Layout>(run: &mut Run<'_, '_, L>) -> Option<crate::query::Copiable<L>> {
+    let table = run.game().table;
+    let object = run.resolution().entry.info()?.object?;
+    let s = run.state();
+    let values = match s.spell(object) {
+        Some(spell) => s.copiable(spell.slot()),
+        None => s.departed_spell(object)?.copiable,
+    };
+    Some(crate::zones::tokens::as_copied(table, values))
 }

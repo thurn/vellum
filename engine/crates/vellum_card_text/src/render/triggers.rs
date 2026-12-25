@@ -390,7 +390,7 @@ impl Ctx {
             // Its condition is the instruction's that makes it trigger (`Ctx::reflexive`).
             TriggerEvent::Reflexive => (self.triggering_mana()).map_or_else(
                 || "when you do".to_owned(),
-                |spells| self.mana_spent_on(spells),
+                |rider| self.mana_spent_on(rider),
             ),
             TriggerEvent::Takes(designation) => {
                 let ((base, _), words) = super::conditions::taking(designation);

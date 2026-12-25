@@ -507,7 +507,7 @@ fn of_each<C: vellum_kernel::UnsignedNumber>(count: C, n: u64) -> Result<C, Full
     C::try_from_u64(total).ok_or(Full::here())
 }
 
-/// The values a token copy takes of an object whose copiable values are `what`: not its flipped
+/// The values a copy takes of an object whose copiable values are `what`: not its flipped
 /// status, nor that it is bestowed. Being bestowed is an effect on the permanent and not a
 /// copiable value (see [CR 702.103b]): "it becomes an Aura enchantment and gains enchant
 /// creature. ... These effects last until the spell or the permanent it becomes ceases to be
@@ -518,7 +518,7 @@ fn of_each<C: vellum_kernel::UnsignedNumber>(count: C, n: u64) -> Result<C, Full
     clippy::disallowed_methods,
     reason = "whether the face is a bestowed one is asked of the values copied"
 )]
-fn as_copied<L: Layout>(t: &GameTable, what: Copiable<L>) -> Copiable<L> {
+pub(crate) fn as_copied<L: Layout>(t: &GameTable, what: Copiable<L>) -> Copiable<L> {
     let what = what.with_flipped_status(t, false);
     if what.face(t).is_bestowed() {
         what.turned(t, FaceIx::FRONT)

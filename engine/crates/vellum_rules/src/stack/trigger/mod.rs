@@ -39,6 +39,7 @@ mod graveyard;
 mod limits;
 mod look_back;
 mod mana;
+pub(crate) use mana::queue_again;
 mod other_zones;
 mod permanents;
 mod secondary;

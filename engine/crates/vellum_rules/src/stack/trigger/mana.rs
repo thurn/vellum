@@ -1,4 +1,5 @@
-//! Trigger matching for tapping a permanent for mana ([`crate::card::TriggerEvent::TappedForMana`]).
+//! Trigger matching for tapping a permanent for mana ([`crate::card::TriggerEvent::TappedForMana`]),
+//! and queueing what triggers as a spell is cast with a permanent's mana.
 //!
 //! Implements: none. Matches tapping a permanent for mana against listeners (see CR 106.12).
 
@@ -7,7 +8,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::MatchedEvent;
-use crate::state::{ObjectRef, State};
+use crate::state::{ObjectRef, PendingTrigger, State};
 use crate::table::GameTable;
 
 /// Matches `player` tapping `object` for mana — activating a mana ability of `object` whose cost
@@ -28,4 +29,19 @@ pub(crate) fn tapped_for_mana<L: Layout>(
     player: Seat,
 ) -> Result<(), Full> {
     match_kind(s, t, &MatchedEvent::TappedForMana { object, player })
+}
+
+/// Queues `pending`, an ability of a permanent that triggered as a spell was cast with that
+/// permanent's mana ([`vellum_card::Rider::WheneverCast`]), once and as often again as an effect
+/// has it trigger ([`super::times::additional`]).
+pub(crate) fn queue_again<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    pending: PendingTrigger<L>,
+) -> Result<(), Full> {
+    let again = super::times::additional(s, t, &pending.of, || super::times::Caused::Otherwise);
+    for _ in 0..=again {
+        super::queue(s, t, pending)?;
+    }
+    Ok(())
 }

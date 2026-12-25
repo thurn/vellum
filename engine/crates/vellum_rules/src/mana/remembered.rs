@@ -28,6 +28,7 @@ use vellum_kernel::reference::{Permanent, Spell};
 mod reserved;
 use reserved::Spared;
 mod rider;
+pub(crate) use rider::becomes_cast;
 mod source;
 
 use crate::state::{Derived, StackEntry, StackItem, State, Zone};
