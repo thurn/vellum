@@ -7,15 +7,14 @@ use rusqlite::Connection;
 
 use ignite_core::capacity::ProviderCapacity;
 use ignite_core::config::PoolConfig;
-use ignite_core::fleet::{
-    FleetMachine, FleetView, MAX_CLOUD_SESSIONS, ProviderSample, ProviderSetting,
-};
+use ignite_core::fleet::{FleetMachine, FleetView, ProviderSample, ProviderSetting};
 use ignite_core::plan_usage::{Hold, is_monthly, parse_resets_at};
 use ignite_core::protocol::cloud::CloudProvider;
 use ignite_store::hub::rows::Machine;
 
 use super::components::{self as c, esc};
 use super::data::ReadError;
+use super::fleet_cloud;
 use super::quota::claude_accounts;
 
 pub(super) fn section(
@@ -32,6 +31,10 @@ pub(super) fn section(
         .cloned()
         .collect::<BTreeSet<_>>();
     names.extend(claude_accounts(pool).into_iter().map(str::to_owned));
+    if view.cloud.is_some() {
+        // Their blocks hold the only controls for the cloud policy's session caps.
+        names.extend([CloudProvider::Claude, CloudProvider::Codex].map(|p| p.as_str().to_owned()));
+    }
     for machine in machines {
         let apps: Vec<String> = serde_json::from_str(&machine.cli_apps)
             .map_err(|error| ReadError(error.to_string()))?;
@@ -65,13 +68,13 @@ pub(super) fn section(
             };
             let running = counts.get(name).copied().unwrap_or_default();
             let workers = format!("{running} of {} by share", decimal(total_workers * fraction));
-            let limit = cloud_limit(name, view);
-            let controls = settings_fields(name, setting, &share, workers, limit, editable);
+            let cap = fleet_cloud::session_cap(name, view, editable);
+            let controls = settings_fields(name, setting, &share, workers, cap, editable);
             let holds = hold_rows(name, setting, view, &providers);
             let usage = usage_rows(name, setting, &view.usage);
             let probes = probe_rows(name, &view.machines);
             format!(
-                r#"<div class="c-fleet-provider" data-fleet-provider="{name}"><h3 class="c-subsection-title">{name}</h3>{controls}{holds}{usage}{probes}</div>"#,
+                r#"<div class="c-fleet-provider" data-fleet-provider="{name}"><h3 class="c-fleet-provider-title">{name}</h3>{controls}{holds}{usage}{probes}</div>"#,
                 name = esc(name)
             )
         }))
@@ -121,7 +124,7 @@ fn settings_fields(
     setting: ProviderSetting,
     share_label: &str,
     workers: String,
-    cloud_limit: Option<u32>,
+    cloud_cap: Option<String>,
     editable: bool,
 ) -> String {
     let ProviderSetting {
@@ -201,26 +204,10 @@ fn settings_fields(
         ),
         ("Workers now".to_owned(), workers),
     ];
-    if let Some(limit) = cloud_limit {
-        let value = if editable {
-            format!(
-                r#"<div class="c-edit-form"><input type="number" autocomplete="off" data-fleet-field="cloud_sessions" aria-label="{} cloud session cap" min="0" max="{MAX_CLOUD_SESSIONS}" step="1" required value="{limit}"></div>"#,
-                esc(name)
-            )
-        } else {
-            limit.to_string()
-        };
-        rows.push(("Cloud session cap".to_owned(), value));
+    if let Some(cap) = cloud_cap {
+        rows.insert(1, ("Cloud session cap".to_owned(), cap));
     }
     c::meta(&rows)
-}
-
-/// The cloud session cap of a further Claude account. The Cloud section edits `claude`'s.
-fn cloud_limit(name: &str, view: &FleetView) -> Option<u32> {
-    if name == CloudProvider::Claude.as_str() {
-        return None;
-    }
-    *view.cloud.as_ref()?.accounts.get(name)?
 }
 
 /// A monthly dollar budget in words: "$200 a month", or "None" for zero.

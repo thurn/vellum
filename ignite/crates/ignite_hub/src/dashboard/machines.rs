@@ -394,6 +394,7 @@ pub(crate) fn options(
     }
     body += &change_log(&view.changes);
     snapshot.commit()?;
+    body = format!(r#"<div class="c-fleet-page">{body}</div>"#);
     if let Some(project) = editor_project {
         body = editor(project, settings, &body)?;
     }

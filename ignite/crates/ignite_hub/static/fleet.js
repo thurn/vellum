@@ -23,22 +23,27 @@
         const input = event.target;
         if (!(input instanceof HTMLInputElement) || !input.dataset.fleetField) return;
         const context = editor();
-        const row = input.closest("[data-fleet-machine], [data-fleet-provider], [data-fleet-cloud]");
+        const rowOf = (control) =>
+            control.closest("[data-fleet-machine], [data-fleet-provider], [data-fleet-cloud]");
+        const row = rowOf(input);
         if (!context?.contains(row) || context.classList.contains("c-editing")) return;
         if (!input.reportValidity()) return;
 
         const settings = JSON.parse(context.dataset.settings);
-        // The cloud policy is one object, not an entry in a table of machines or providers.
+        // The cloud policy is one object, not an entry in a table of machines or providers. Its
+        // controls are spread over the page: a provider's block can hold that provider's cap.
         const cloud = row.hasAttribute("data-fleet-cloud");
         const provider = row.hasAttribute("data-fleet-provider");
         const group = provider ? "providers" : "machines";
         const name = provider ? row.dataset.fleetProvider : row.dataset.fleetMachine;
         const field = input.dataset.fleetField;
         const entries = settings[group];
-        const fromControls = () => Object.fromEntries([...row.querySelectorAll("[data-fleet-field]")].map((control) => [
-            control.dataset.fleetField,
-            control.type === "checkbox" ? control.defaultChecked : Number(control.defaultValue),
-        ]));
+        const fromControls = () => Object.fromEntries([...context.querySelectorAll("[data-fleet-field]")]
+            .filter((control) => cloud ? rowOf(control).hasAttribute("data-fleet-cloud") : rowOf(control) === row)
+            .map((control) => [
+                control.dataset.fleetField,
+                control.type === "checkbox" ? control.defaultChecked : Number(control.defaultValue),
+            ]));
         const current = cloud
             ? settings.cloud ?? fromControls()
             : Object.hasOwn(entries, name)

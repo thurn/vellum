@@ -1,8 +1,8 @@
-//! The Cloud section of the Fleet page: whether cloud sessions start and the most open at once
-//! (the fleet's cloud policy), the sessions open now, the latest reason dispatch started none,
-//! and how often cloud work turned out to need a capability the cloud lacks.
+//! The Cloud section of the Fleet page: whether cloud sessions start, the sessions open now, the
+//! latest reason dispatch started none, and how often cloud work turned out to need a capability
+//! the cloud lacks. Each provider's session cap is in its own block ([`session_cap`]).
 
-use ignite_core::fleet::{CloudPolicy, FleetView, MAX_CLOUD_SESSIONS};
+use ignite_core::fleet::{FleetView, MAX_CLOUD_SESSIONS};
 use ignite_core::protocol::cloud::{CloudProvider, CloudStatus, MISROUTE_DAYS, session_url};
 use ignite_core::time::Timestamp;
 
@@ -15,10 +15,10 @@ pub(super) fn section(root: &str, view: &FleetView, editable: bool, now: Timesta
     let Some(status) = &view.cloud else {
         return String::new();
     };
-    let policy = view.settings.cloud();
+    let enabled = view.settings.cloud().enabled;
     let body = format!(
         r#"<div class="c-fleet-cloud" data-fleet-cloud>{}</div>{}{}{}"#,
-        controls(policy, status, editable),
+        controls(enabled, editable),
         sessions(root, status, now),
         waiting_launches(root, status, now),
         c::meta(&[
@@ -32,64 +32,61 @@ pub(super) fn section(root: &str, view: &FleetView, editable: bool, now: Timesta
     c::section("Cloud", &body, None, Some("cloud"), 2)
 }
 
-fn controls(policy: CloudPolicy, status: &CloudStatus, editable: bool) -> String {
-    let CloudPolicy {
-        enabled,
-        max_sessions,
-        codex_sessions,
-    } = policy;
+fn controls(enabled: bool, editable: bool) -> String {
     let state = if enabled { "On" } else { "Off" };
-    let (state, cap, codex) = if editable {
+    let state = if editable {
         let checked = if enabled { " checked" } else { "" };
-        (
-            format!(
-                r#"<label class="c-fleet-switch"><input type="checkbox" role="switch" autocomplete="off" data-fleet-field="enabled" aria-label="Cloud enabled"{checked}>{state}</label>"#
-            ),
-            format!(
-                r#"<div class="c-edit-form"><input type="number" autocomplete="off" data-fleet-field="max_sessions" aria-label="Cloud session cap" min="0" max="{MAX_CLOUD_SESSIONS}" step="1" required value="{max_sessions}"></div>"#
-            ),
-            format!(
-                r#"<div class="c-edit-form"><input type="number" autocomplete="off" data-fleet-field="codex_sessions" aria-label="Codex cloud sessions" min="0" max="{MAX_CLOUD_SESSIONS}" step="1" required value="{codex_sessions}"></div>"#
-            ),
+        format!(
+            r#"<label class="c-fleet-switch"><input type="checkbox" role="switch" autocomplete="off" data-fleet-field="enabled" aria-label="Cloud enabled"{checked}>{state}</label>"#
         )
     } else {
+        state.to_owned()
+    };
+    c::meta(&[("State".to_owned(), state)])
+}
+
+/// The cloud session cap of the provider `name`, with its open sessions, for its block in the
+/// Providers section. `None` for a provider that starts no cloud sessions.
+///
+/// The caps of `claude` and `codex` are fields of the fleet's cloud policy, so their controls
+/// carry `data-fleet-cloud`, which tells `fleet.js` to save them there. A further Claude
+/// account's cap is a field of its provider setting.
+pub(super) fn session_cap(name: &str, view: &FleetView, editable: bool) -> Option<String> {
+    let status = view.cloud.as_ref()?;
+    let policy = view.settings.cloud();
+    let (cap, field, owner, (working, starting)) = if name == CloudProvider::Claude.as_str() {
+        let counts = if status.accounts.is_empty() {
+            status.counts(CloudProvider::Claude)
+        } else {
+            status.account_counts(name)
+        };
         (
-            state.to_owned(),
-            max_sessions.to_string(),
-            codex_sessions.to_string(),
+            policy.max_sessions,
+            "max_sessions",
+            " data-fleet-cloud",
+            counts,
         )
-    };
-    let counted = |provider, limit| {
-        let (working, starting) = status.counts(provider);
-        format!("{working} working, {starting} starting, limit {limit}")
-    };
-    let mut rows = vec![("State".to_owned(), state)];
-    if status.accounts.is_empty() {
-        rows.push(("Session cap".to_owned(), cap));
-        rows.push((
-            "Open now".to_owned(),
-            counted(CloudProvider::Claude, max_sessions),
-        ));
+    } else if name == CloudProvider::Codex.as_str() {
+        let counts = status.counts(CloudProvider::Codex);
+        (
+            policy.codex_sessions,
+            "codex_sessions",
+            " data-fleet-cloud",
+            counts,
+        )
     } else {
-        let first = CloudProvider::Claude.as_str();
-        rows.push((format!("Session cap of {first}"), cap));
-    }
-    rows.extend(status.accounts.iter().map(|(account, cap)| {
-        let (working, starting) = status.account_counts(account);
-        let cap = cap.map_or_else(String::new, |cap| format!(", limit {cap}"));
-        (
-            format!("Open in {}", esc(account)),
-            format!("{working} working, {starting} starting{cap}"),
+        let cap = (*status.accounts.get(name)?)?;
+        (cap, "cloud_sessions", "", status.account_counts(name))
+    };
+    let value = if editable {
+        format!(
+            r#"<div class="c-edit-form"{owner}><input type="number" autocomplete="off" data-fleet-field="{field}" aria-label="{} cloud session cap" min="0" max="{MAX_CLOUD_SESSIONS}" step="1" required value="{cap}"></div>"#,
+            esc(name)
         )
-    }));
-    rows.extend([
-        ("Codex sessions".to_owned(), codex),
-        (
-            "Codex open".to_owned(),
-            counted(CloudProvider::Codex, codex_sessions),
-        ),
-    ]);
-    c::meta(&rows)
+    } else {
+        cap.to_string()
+    };
+    Some(value + &c::muted(&format!("{working} working, {starting} starting")))
 }
 
 fn sessions(root: &str, status: &CloudStatus, now: Timestamp) -> String {

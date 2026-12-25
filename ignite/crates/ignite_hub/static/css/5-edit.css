@@ -615,8 +615,33 @@ details[open] > summary > .c-tool-chevron {
   flex-basis: 100%;
 }
 
+/* The Fleet page nests settings three deep, so its headings step down in size: the section or
+   machine, the provider, then the parts of each, which stay above the field labels. */
+.c-fleet-page .c-section-title {
+  font-size: var(--text-xl);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.c-fleet-page .c-subsection-title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.c-fleet-provider-title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  color: var(--ink);
+}
+
 .c-fleet-provider {
-  padding: var(--space-4) var(--space-3);
+  padding: var(--space-5) var(--space-3);
+}
+
+.c-fleet-page :is(.c-meta, .c-fleet-cloud, .c-fleet-holds) + .c-subsection {
+  margin-top: var(--space-5);
 }
 
 #providers > .c-rows > li + li {
@@ -631,7 +656,8 @@ details[open] > summary > .c-tool-chevron {
   width: 5rem;
 }
 
-.c-fleet-provider .c-row-main {
+.c-fleet-provider .c-row-main,
+#cloud .c-row-main {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
 }

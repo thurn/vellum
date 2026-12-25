@@ -93,9 +93,29 @@ fn rendered(conn: &Connection, private: bool) -> String {
 }
 
 fn cloud_section(page: &str) -> &str {
-    let start = page.find("data-fleet-cloud").expect("a Cloud section");
+    let start = page.find(r#"id="cloud""#).expect("a Cloud section");
     let end = page[start..].find("</section>").unwrap();
     &page[start..start + end]
+}
+
+/// Each provider's cap is under its own heading and nowhere else.
+fn assert_caps_are_under_their_providers(page: &str) {
+    for (name, field, cap, open) in [
+        ("claude", "max_sessions", 2, "1 working, 1 starting"),
+        ("codex", "codex_sessions", 1, "0 working, 0 starting"),
+    ] {
+        let row = provider_row(page, name);
+        let control = format!(
+            r#"data-fleet-cloud><input type="number" autocomplete="off" data-fleet-field="{field}" aria-label="{name} cloud session cap" min="0" max="100" step="1" required value="{cap}""#
+        );
+        assert!(row.contains(&control), "{control} in {row}");
+        assert!(row.contains(open), "{open} in {row}");
+        assert_eq!(
+            page.matches(&format!("data-fleet-field=\"{field}\""))
+                .count(),
+            1
+        );
+    }
 }
 
 #[test]
@@ -138,10 +158,6 @@ fn the_cloud_section_shows_the_policy_sessions_refusal_and_misroutes_and_edits_t
     let cloud = cloud_section(&page);
     for expected in [
         r#"aria-label="Cloud enabled" checked>On"#,
-        r#"data-fleet-field="max_sessions" aria-label="Cloud session cap" min="0" max="100" step="1" required value="2""#,
-        "<dd>1 working, 1 starting, limit 2</dd>",
-        r#"data-fleet-field="codex_sessions" aria-label="Codex cloud sessions" min="0" max="100" step="1" required value="1""#,
-        "<dd>0 working, 0 starting, limit 1</dd>",
         "5 min old, no post yet",
         "Starting",
         r#"href="https://claude.ai/code/session_01AbCdEfGhIjKlMnOpQrStUv""#,
@@ -155,17 +171,16 @@ fn the_cloud_section_shows_the_policy_sessions_refusal_and_misroutes_and_edits_t
     ] {
         assert!(cloud.contains(expected), "{expected} in {cloud}");
     }
+    assert_caps_are_under_their_providers(&page);
 
     let page = rendered(&conn, false);
+    assert!(provider_row(&page, "claude").contains("<dt>Cloud session cap</dt><dd>2"));
     let cloud = cloud_section(&page);
     assert!(!cloud.contains("data-fleet-field"), "{cloud}");
     let (status, page) = browser_request(public.address(), "GET", "/fleet", "");
     assert_eq!(status, 200);
     assert!(!cloud_section(&page).contains("data-fleet-field"));
-    assert!(
-        cloud.contains("<dd>On</dd>") && cloud.contains("<dd>2</dd>"),
-        "{cloud}"
-    );
+    assert!(cloud.contains("<dd>On</dd>"), "{cloud}");
 
     // The page's edit sends the whole settings with the cloud's field changed, as for a
     // provider; the hub stores it and records it in the settings history.
