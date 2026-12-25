@@ -1,0 +1,24 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Spellkeeper Weird {2}{U}
+//! Creature — Weird, 1/4
+//!
+//! {2}, {T}, Sacrifice this creature: Return target instant or sorcery card from your graveyard to
+//! your hand.
+// End of the generated card header.
+// Provisional (unread 27d238a2a4b8, proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::SpellkeeperWeird
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]))
+            .target(&TargetSpec::one(
+                TargetKind::GraveyardCard,
+                Filter::AnyOf(&[
+                    Filter::All(&[Filter::Types(Types::INSTANT), Filter::Whose(&Players::You)]),
+                    Filter::All(&[Filter::Types(Types::SORCERY), Filter::Whose(&Players::You)]),
+                ]),
+            ))
+            .effect(&return_to_hand(target())),
+    ])
+    .card();
