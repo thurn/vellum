@@ -12114,6 +12114,51 @@
       ]
     }
   ],
+  "One Ring to Rule Them All": [
+    {
+      "published_at": "2023-06-16",
+      "hash": "0a689b2a1c34",
+      "scenario": [
+        "each player mills the power of the Ring-bearer the same chapter chose"
+      ]
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "84fcee8ad277",
+      "scenario": [
+        "each player mills the power of the Ring-bearer the same chapter chose"
+      ]
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "7c71249348f8",
+      "scenario": [
+        "Call of the Ring draws for 2 life each time the same creature is chosen"
+      ]
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "cc0fe07a7b55",
+      "scenario": [
+        "no player mills as the Ring tempts a player with no creature"
+      ]
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "9ee0dc8066a2",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "1b3b7b5e1011",
+      "covered": "Effect::RingTempts"
+    },
+    {
+      "published_at": "2023-06-16",
+      "hash": "647a810a9733",
+      "untestable": "No chapter of One Ring to Rule Them All has a target, so the first chapter always resolves and the Ring always tempts."
+    }
+  ],
   "Opalescence": [
     {
       "published_at": "2004-10-04",

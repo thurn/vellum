@@ -6327,6 +6327,11 @@ once-upon-a-time/the-free-first-spell-takes-a-creature-before-a-land-can-be-play
 once-upon-a-time/the-free-first-spell-takes-a-creature-before-a-land-can-be-played-0
 once-upon-a-time/the-free-first-spell-takes-a-creature-before-a-land-can-be-played-ask-2
 once-upon-a-time/the-free-first-spell-takes-a-creature-before-a-land-can-be-played-no-1
+one-ring-to-rule-them-all/chapter-ii-spares-a-legendary-creature-and-one-that-regenerates
+one-ring-to-rule-them-all/chapter-iii-counts-only-the-creature-cards-in-the-opponents-own-graveyard
+one-ring-to-rule-them-all/each-player-mills-the-power-of-the-ring-bearer-the-same-chapter-chose
+one-ring-to-rule-them-all/each-player-mills-the-power-of-the-ring-bearer-the-same-chapter-chose-0
+one-ring-to-rule-them-all/no-player-mills-as-the-ring-tempts-a-player-with-no-creature
 opalescence/an-aura-is-not-made-a-creature
 opalescence/an-enchantment-cast-this-turn-cant-attack
 opalescence/an-enchantment-is-no-creature-without-it

@@ -1,5 +1,7 @@
 //! What asks which creature a player chose as the Ring tempted them ([CR 701.54a]), and the kinds
 //! of counters an ability triggered on ([`vellum_card::Effect::PutOneOfEachTriggeredCounterKind`]).
+//! Also an instruction that reads the Ring-bearer right after the Ring tempted its player in the
+//! same effect.
 //!
 //! [CR 701.54a]: https://yawgatog.com/resources/magic-rules/#R70154a
 
@@ -15,6 +17,8 @@ const FARAMIR: &str = names::FARAMIR_FIELD_COMMANDER;
 const CALL: &str = names::CALL_OF_THE_RING;
 const ARAGORN: &str = names::ARAGORN_COMPANY_LEADER;
 const ESCAPE: &str = names::BIRTHDAY_ESCAPE;
+const ONE_RING: &str = names::ONE_RING_TO_RULE_THEM_ALL;
+const GIANT: &str = names::HILL_GIANT;
 const CREATURE: &str = props::GREEN_CREATURE.card;
 const ISLAND: &str = names::ISLAND;
 const SWAMP: &str = names::SWAMP;
@@ -215,6 +219,47 @@ const TWO_KINDS: &[Scenario] =
             ]),
     ];
 
+/// "The Ring tempts you, then each player mills cards equal to your Ring-bearer's power": the
+/// mill reads the Ring-bearer that the same effect has just chosen.
+const READS_NEW_BEARER: &[Scenario] = &[
+    Scenario::new("each player mills the power of the Ring-bearer the same chapter chose")
+        .interaction(&[GIANT])
+        .battlefield(
+            P0,
+            &[GIANT, names::GRIZZLY_BEARS, SWAMP, SWAMP, SWAMP, SWAMP],
+        )
+        .hand(P0, &[ONE_RING])
+        .library(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(ONE_RING),
+            Resolve,
+            stack(1),
+            Resolve,
+            bears(GIANT),
+            ME.ring_bearer(Some(GIANT)),
+            ME.has(Zone::Graveyard, ISLAND, 3),
+            THEM.has(Zone::Graveyard, ISLAND, 3),
+        ]),
+    Scenario::new("no player mills as the Ring tempts a player with no creature")
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP])
+        .battlefield(P1, &[GIANT])
+        .interaction(&[GIANT])
+        .hand(P0, &[ONE_RING])
+        .library(P0, &[ISLAND, ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(ONE_RING),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.ring_level(1),
+            ME.ring_bearer(None),
+            ME.has(Zone::Graveyard, ISLAND, 0),
+            THEM.has(Zone::Graveyard, ISLAND, 0),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -222,4 +267,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CALL, CHOOSES),
     (ARAGORN, THOSE_KINDS),
     (ARAGORN, TWO_KINDS),
+    (ONE_RING, READS_NEW_BEARER),
 ];

@@ -2817,5 +2817,18 @@
     "extra": [
       "card"
     ]
+  },
+  "One Ring to Rule Them All": {
+    "reason": "wording",
+    "note": "A player has at most one Ring-bearer, so the total power of Ring-bearers you control is your Ring-bearer's power, and losing 1 life for each creature card is losing life equal to their number.",
+    "missing": [
+      "1",
+      "your"
+    ],
+    "extra": [
+      "control",
+      "total"
+    ],
+    "order": "mill, lose 1 -> mill, lose"
   }
 }
