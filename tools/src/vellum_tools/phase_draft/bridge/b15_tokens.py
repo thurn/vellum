@@ -291,11 +291,12 @@ def counted(value: object, build: Build) -> str:
     """The number of tokens: "for each opponent you have", "for each poison counter your
     opponents have" or "for each experience counter you have", or any other amount."""
     for players, kind, expression in COUNTS:
-        qty: Json = (
-            {"type": "PlayerCount", "filter": {"type": "Opponent"}}
-            if kind is None
-            else {"type": "PlayerCounter", "kind": kind, "scope": players}
-        )
+        qty: dict[str, object] = {
+            "type": "PlayerCount",
+            "filter": {"type": "Opponent"},
+        }
+        if kind is not None:
+            qty = {"type": "PlayerCounter", "kind": kind, "scope": players}
         if value == {"type": "Ref", "qty": qty}:
             return expression
     return amount(value, build)
