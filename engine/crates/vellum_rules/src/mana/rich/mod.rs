@@ -482,7 +482,7 @@ fn search_pays<L: Layout>(
             continue;
         }
         let mut outcomes = BTreeSet::new();
-        for act in &extra.activations {
+        for act in extra.activations.iter().filter(|act| !act.fewer) {
             act.each_units_split(&RichSupply::NONE, &RichSupply::NONE, &mut |u, r| {
                 outcomes.insert((u, r));
                 Ok(true)

@@ -35,7 +35,11 @@ pub(super) struct Free<M> {
 }
 
 impl<M: UnsignedNumber> Free<M> {
-    pub(super) fn of<L: Layout<Mana = M>>(sources: &Sources<L>) -> Result<Vec<Self>, Full> {
+    /// The free sources of `sources`, for a payment that has a use for `need` mana at most.
+    pub(super) fn of<L: Layout<Mana = M>>(
+        sources: &Sources<L>,
+        need: u64,
+    ) -> Result<Vec<Self>, Full> {
         let mut free: Vec<Self> = Vec::new();
         let mut made_by: Vec<(FreeOutcome<M>, usize)> = Vec::new();
         for (ei, extra) in sources.extras.iter().enumerate() {
@@ -45,6 +49,9 @@ impl<M: UnsignedNumber> Free<M> {
             made_by.clear();
             extra.each_outcome(|outcome| {
                 let act = &extra.activations[outcome.activation];
+                if super::prune::beyond_need(act, need) {
+                    return;
+                }
                 let key = (outcome.unrestricted, outcome.restricted, act.rider);
                 if !made_by.iter().any(|&(m, _)| m == key) {
                     made_by.push((key, outcome.activation));

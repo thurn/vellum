@@ -25,6 +25,7 @@ use lists::{Lists, gather_extra, gather_lists};
 
 mod capability;
 mod cards;
+mod counted_mana;
 mod counter_durations;
 mod dungeons;
 mod face_facts;
@@ -45,6 +46,7 @@ mod token_choices;
 pub use crate::payable::{ANY_COLOR, is_instant_mana, outlets::*};
 pub use capability::{Capabilities, Capability};
 pub use cards::CardTable;
+pub use counted_mana::{counted_removal, counted_term, least_removed};
 pub use face_facts::FaceFacts;
 pub use layer_faces::LayerFace;
 pub use mana_abilities::{

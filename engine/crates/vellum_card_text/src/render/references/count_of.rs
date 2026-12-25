@@ -45,6 +45,9 @@ impl Ctx {
             // After a payment of {X}, the number is X.
             Amount::ThatMany if self.paid_x => format!("X {plural}"),
             Amount::ThatMany | Amount::Carried => format!("that many {plural}"),
+            Amount::CountersPaid if self.names_number_removed() => {
+                format!("that many {plural}")
+            }
             Amount::Plus(n, Amount::ThatMany) => {
                 format!("that many {plural} plus {}", super::super::words::number(n))
             }

@@ -187,6 +187,169 @@ impl<M: vellum_kernel::UnsignedNumber> Exerted<M> {
     }
 }
 
+/// Whether a plan whose activations are `steps` removes more counters for its mana than it needs
+/// ([`super::RichActivation::spare`]): it leaves unspent, in `left` of the pool or in
+/// `restricted_left`, the mana that one counter fewer would not have made. The plan that removes
+/// one fewer pays too, and is offered in its place.
+pub(super) fn removes_too_many<L: Layout>(
+    sources: &Sources<L>,
+    steps: &[super::Step<L::Mana>],
+    left: &[L::Mana; KINDS],
+    restricted_spend: &[u32; KINDS],
+) -> bool {
+    let activation = |step: &super::Step<L::Mana>| {
+        &sources.extras[usize::from(step.extra)].activations[step.activation]
+    };
+    steps.iter().any(|step| {
+        let spare = activation(step).spare;
+        let over = |k: usize| {
+            let made: u64 = steps.iter().map(|s| s.restricted_made[k].to_u64()).sum();
+            let restricted_left = made.saturating_sub(restricted_spend[k].into());
+            (step.made[k].to_u64() >= spare && left[k].to_u64() >= spare)
+                || (step.restricted_made[k].to_u64() >= spare && restricted_left >= spare)
+        };
+        spare > 0 && (0..KINDS).any(over)
+    })
+}
+
+/// The most mana a payment of `cost` has a use for: the cost, and every price its sources ask.
+pub(super) fn most_needed<L: Layout>(sources: &Sources<L>, cost: u64) -> u64 {
+    sources.extras.iter().fold(cost, |need, extra| {
+        let prices = extra.activations.iter().map(|act| act.price.total(0));
+        need.saturating_add(prices.max().unwrap_or(0).saturating_mul(extra.count.into()))
+    })
+}
+
+/// Whether `act` removes more counters than any payment that has a use for `need` mana needs.
+pub(super) fn beyond_need<M: vellum_kernel::UnsignedNumber>(
+    act: &super::RichActivation<M>,
+    need: u64,
+) -> bool {
+    act.spare > 0 && act.total_mana() - act.spare >= need
+}
+
+/// How many counters the activations of `sequence` remove where their controller says how many.
+pub(super) fn counters_removed<L: Layout>(
+    extras: &[super::Extra<L>],
+    sequence: Option<&super::Sequence<L::Mana>>,
+) -> u64 {
+    sequence.map_or(0, |seq| {
+        (seq.steps.iter())
+            .map(|st| &extras[usize::from(st.extra)].activations[st.activation])
+            .filter(|act| act.removes.is_some())
+            .map(|act| u64::from(act.number))
+            .sum()
+    })
+}
+
+/// Whether the plan of `taps`, `extra_used` and `steps` is wasteful ([`is_wasteful_beside`]).
+///
+/// An activation that removes a number of counters its controller says counts as the mana it
+/// makes for that number, not as the most its source could make: tapping three lands and
+/// removing one counter is no waste where removing four would pay alone. So what such
+/// activations make is in the pool, their prices are part of the cost, and the plan is wasteful
+/// if it could do without one of them or of its other sources.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn is_wasteful_plan<L: Layout>(
+    init_pool: [L::Mana; KINDS],
+    sources: &Sources<L>,
+    taps: &Taps<L>,
+    extra_used: &Taps<L>,
+    rem_used: RememberedSet,
+    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
+    steps: &[super::Step<L::Mana>],
+) -> Result<bool, Full> {
+    let act = |step: &super::Step<L::Mana>| {
+        &sources.extras[usize::from(step.extra)].activations[step.activation]
+    };
+    let removes =
+        |step: &&super::Step<L::Mana>| act(step).removes.is_some() && act(step).number > 0;
+    if !steps.iter().any(|step| removes(&step)) {
+        let exerted = Exerted::of(sources, steps);
+        return is_wasteful_beside(
+            init_pool, sources, taps, extra_used, rem_used, cost, exerted,
+        );
+    }
+    // The payment without the counted activation at `without`, if one is named.
+    let beside = |without: Option<usize>| -> Result<_, Full> {
+        let mut rest: ManaCost<u64, u64> = cost
+            .map_generic(vellum_kernel::UnsignedNumber::to_u64)
+            .try_map_symbols()
+            .expect("wide symbols fit");
+        let mut pool = init_pool;
+        let mut others = extra_used.clone();
+        for (i, step) in steps.iter().enumerate().filter(|(_, step)| removes(step)) {
+            others[usize::from(step.extra)] -= 1;
+            if without == Some(i) {
+                continue;
+            }
+            for (k, &n) in step.restricted_made.iter().enumerate() {
+                for _ in 0..n.to_u64() {
+                    if !pay_unit(&mut rest, k) {
+                        break;
+                    }
+                }
+            }
+            for (have, &made) in pool.iter_mut().zip(&step.made) {
+                *have = have.checked_add(made).ok_or(Full::here())?;
+            }
+        }
+        for (_, step) in
+            (steps.iter().enumerate()).filter(|&(i, ref step)| removes(step) && without != Some(i))
+        {
+            let price = act(step).price;
+            rest.generic = rest.generic.saturating_add(price.generic.into());
+            add_symbols(&mut rest, price);
+        }
+        Ok((pool, others, rest))
+    };
+    for (i, _) in steps.iter().enumerate().filter(|(_, step)| removes(step)) {
+        let (pool, others, rest) = beside(Some(i))?;
+        if pays_with_plan(pool, sources, taps, &others, rem_used, rest)? {
+            return Ok(true);
+        }
+    }
+    let (pool, others, rest) = beside(None)?;
+    is_wasteful(pool, sources, taps, &others, rem_used, rest)
+}
+
+/// Whether `pool` and the sources that a plan taps, `taps` of the classes, `extra_used` of the
+/// extras and `rem_used` of the remembered mana, pay `cost`.
+fn pays_with_plan<L: Layout>(
+    pool: [L::Mana; KINDS],
+    sources: &Sources<L>,
+    taps: &Taps<L>,
+    extra_used: &Taps<L>,
+    rem_used: RememberedSet,
+    cost: ManaCost<u64, u64>,
+) -> Result<bool, Full> {
+    let (unused, unused_extra) = unused(sources, taps, extra_used);
+    let rem_unused = sources.all_remembered() & !rem_used;
+    pays_from_state(pool, sources, &unused, rem_unused, &unused_extra, cost)
+}
+
+/// The members of each class and extra that a plan leaves alone.
+fn unused<L: Layout>(
+    sources: &Sources<L>,
+    plan_taps: &Taps<L>,
+    extra_used: &Taps<L>,
+) -> (Taps<L>, Taps<L>) {
+    let mut base_taps: Taps<L> = Table::filled(0);
+    for (i, c) in sources.classes().iter().enumerate() {
+        if !c.is_twin() {
+            let used_here = plan_taps[i] + c.twin().map_or(0, |tw| plan_taps[usize::from(tw)]);
+            // Remaining untapped sources in this class; saturating at 0 means none left.
+            base_taps[i] = c.count().saturating_sub(used_here);
+        }
+    }
+    let mut base_extra: Taps<L> = Table::filled(0);
+    for (i, e) in sources.extras.iter().enumerate() {
+        // Remaining unused activations in this extra class; saturating at 0 means none left.
+        base_extra[i] = e.count.saturating_sub(extra_used[i]);
+    }
+    (base_taps, base_extra)
+}
+
 /// [`is_wasteful`], where `exerted` is an activation made for what its mana does to the spell, as
 /// "If any of that mana is spent on a creature spell, it gains haste until end of turn" does. The
 /// spell is paid for without it as often as not, so the plan is wasteful only if it could do
@@ -243,19 +406,7 @@ pub(super) fn is_wasteful<L: Layout>(
             return Ok(false);
         }
     }
-    let mut base_taps: Taps<L> = Table::filled(0);
-    for (i, c) in sources.classes().iter().enumerate() {
-        if !c.is_twin() {
-            let used_here = plan_taps[i] + c.twin().map_or(0, |tw| plan_taps[usize::from(tw)]);
-            // Remaining untapped sources in this class; saturating at 0 means none left.
-            base_taps[i] = c.count().saturating_sub(used_here);
-        }
-    }
-    let mut base_extra: Taps<L> = Table::filled(0);
-    for (i, e) in sources.extras.iter().enumerate() {
-        // Remaining unused activations in this extra class; saturating at 0 means none left.
-        base_extra[i] = e.count.saturating_sub(extra_used[i]);
-    }
+    let (base_taps, base_extra) = unused(sources, plan_taps, extra_used);
     let rem_unused = sources.all_remembered() & !rem_used;
     for (i, &n) in extra_used.as_slice().iter().enumerate() {
         if n == 0 {

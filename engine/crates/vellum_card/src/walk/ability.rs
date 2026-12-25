@@ -320,6 +320,7 @@ impl CostPart {
             CostPart::This(CostAction::PutCounters(kind, _)) => visit(Node::PlacedCounter(*kind)),
             CostPart::This(_)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::Life(_)
             | CostPart::LifeX
             | CostPart::PayCounters(..)

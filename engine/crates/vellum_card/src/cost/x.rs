@@ -1,18 +1,20 @@
 //! The X a cost has its player announce, and the parts of the cost that X is paid with.
 
-use super::{Chosen, Cost, CostAction, CostPart, Measure, kinds};
+use super::{Chosen, Cost, CostAction, CostPart, Measure, Removed, kinds};
 use crate::counter::CounterKind;
 
 impl Cost {
     /// Whether an ability with this cost has its controller announce X: an {X} in its mana,
-    /// "Pay X life" ([`CostPart::LifeX`]), "Pay X {E}" ([`CostPart::PayCountersX`]), or a part
-    /// paid with objects that X counts or adds up ([`Cost::exactly_x`]). An X that a chosen object settles is the ability's to say
+    /// "Pay X life" ([`CostPart::LifeX`]), "Pay X {E}" ([`CostPart::PayCountersX`]), a number of
+    /// counters of its permanent ([`Cost::removes_x`]), or a part paid with objects that X counts
+    /// or adds up ([`Cost::exactly_x`]). An X that a chosen object settles is the ability's to say
     /// ([`crate::Ability::x_from_cost`]).
     #[inline]
     pub fn announces_x(&self) -> bool {
         self.mana.x > 0
             || self.pays_x_life()
             || self.pays_x_counters().is_some()
+            || self.removes_x().is_some()
             || self.exactly_x().is_some()
     }
 
@@ -37,6 +39,49 @@ impl Cost {
         while i < self.parts.len() {
             if let CostPart::PayCountersX(kind) = self.parts[i] {
                 return Some(kind);
+            }
+            i += 1;
+        }
+        None
+    }
+
+    /// The kind of the counters on the permanent the cost is on that a part removes as many of
+    /// as the ability's controller announces: "Remove X storage counters from this land",
+    /// "Remove any number of charge counters from this artifact" ([`Removed`]) and a loyalty
+    /// ability's "−X" ([`CostPart::LoyaltyX`]).
+    #[inline]
+    pub const fn removes_x(&self) -> Option<CounterKind> {
+        match self.removes_counted() {
+            Some((kind, Removed::X | Removed::AnyNumber)) => Some(kind),
+            Some((_, Removed::Exactly(_) | Removed::All)) | None => None,
+        }
+    }
+
+    /// The kind of the counters on the permanent the cost is on that a part removes a number of
+    /// that the card does not print, and what it says of the number: X, any number or all of
+    /// them. The stack entry keeps the number as its X.
+    #[inline]
+    pub const fn removes_counted(&self) -> Option<(CounterKind, Removed)> {
+        if self.kinds & (kinds::THIS | kinds::LOYALTY) == 0 {
+            return None;
+        }
+        self.counted_removal()
+    }
+
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "no other part removes a number of counters that the card does not print"
+    )]
+    const fn counted_removal(&self) -> Option<(CounterKind, Removed)> {
+        let mut i = 0;
+        while i < self.parts.len() {
+            match self.parts[i] {
+                CostPart::This(CostAction::RemoveCounters(
+                    Some(kind),
+                    removed @ (Removed::X | Removed::AnyNumber | Removed::All),
+                )) => return Some((kind, removed)),
+                CostPart::LoyaltyX => return Some((CounterKind::Loyalty, Removed::X)),
+                _ => {}
             }
             i += 1;
         }
@@ -70,6 +115,7 @@ impl Cost {
             CostPart::This(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
             | CostPart::LifeX

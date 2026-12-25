@@ -232,6 +232,9 @@ def effect(node: Json) -> None:
 
 
 def ability(node: Json) -> None:
+    # The bridge module is imported when a translation runs, as it imports this package.
+    from .bridge.b15_counter_cost import is_loyalty_x
+
     body = node.get("effect")
     if not isinstance(body, dict):
         return
@@ -243,7 +246,7 @@ def ability(node: Json) -> None:
     # prevent effects that let the player activate it at instant speed.
     if (
         node.get("kind") == "Activated"
-        and tag(cost) == "Loyalty"
+        and (tag(cost) == "Loyalty" or is_loyalty_x(cost))
         and node.get("activation_restrictions") == [{"type": "AsSorcery"}]
     ):
         del node["activation_restrictions"]

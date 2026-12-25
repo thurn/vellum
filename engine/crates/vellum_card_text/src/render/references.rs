@@ -539,6 +539,9 @@ impl Ctx {
                 .clone()
                 .unwrap_or_else(|| "that many".to_owned()),
             Amount::Carried => "that amount".to_owned(),
+            Amount::CountersPaid if let Some((kind, _)) = self.counters_removed() => {
+                format!("the number of {} counters removed this way", kind.name())
+            }
             Amount::CountersPaid => "the amount of {E} paid this way".to_owned(),
             Amount::KeptOnTop => "the number of cards you put on top of your library".to_owned(),
             Amount::TimesResolvedThisTurn => {

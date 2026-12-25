@@ -20,7 +20,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::answer;
 use crate::replacement::event::{self, Sink};
 use crate::state::{Pending, State};
-use crate::table::{Capability, GameTable, RevealMana, reveal_mana};
+use crate::table::{Capability, GameTable, RevealMana, counted_removal, reveal_mana};
 use vellum_kernel::reference::Permanent;
 
 /// The cards in the hand of `player` that `ability` of their permanent in `slot` may reveal.
@@ -206,7 +206,8 @@ fn pick<L: Layout>(
 }
 
 /// Whether the priority action `option`, or the payment of the raised price `s` waits for,
-/// activates an ability that asks which cards to reveal ([`activate`]).
+/// activates an ability that asks as it runs: which cards to reveal ([`activate`]), or how many
+/// counters to remove ([`super::counted::ask`]).
 pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>>) -> bool {
     let ((&Pending::ManaPrice { slot, ability, .. }, _)
     | (_, Some(Opt::Activate { slot, ability }))) = (s.pending(), option)
@@ -214,5 +215,5 @@ pub(crate) fn asks<L: Layout>(s: &State<L>, t: &GameTable, option: Option<Opt<L>
         return false;
     };
     s.abilities(t, slot)
-        .any(|(id, a)| id == ability && reveal_mana(a).is_some())
+        .any(|(id, a)| id == ability && (reveal_mana(a).is_some() || counted_removal(a).is_some()))
 }

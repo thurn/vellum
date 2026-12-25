@@ -2424,6 +2424,15 @@
       "covered": "CastingOption::Bargain"
     }
   ],
+  "Black Mana Battery": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "52907305b585",
+      "scenario": [
+        "A mana battery with no counters taps for one mana"
+      ]
+    }
+  ],
   "Blackblade Reforged": [
     {
       "published_at": "2018-04-27",
@@ -4363,6 +4372,13 @@
       "scenario": [
         "sacrificing a land fetches a land onto the battlefield"
       ]
+    }
+  ],
+  "Cruel Sadist": [
+    {
+      "published_at": "2014-07-18",
+      "hash": "42250c904d3d",
+      "covered": "CostPart::remove_x"
     }
   ],
   "Crush of Tentacles": [
@@ -14679,6 +14695,27 @@
       "published_at": "2021-06-18",
       "hash": "12049a8e23ba",
       "covered": "Ability::evoke"
+    }
+  ],
+  "Sorin, Vengeful Bloodlord": [
+    {
+      "published_at": "2019-05-03",
+      "hash": "c0ec5e7d6f6f",
+      "scenario": [
+        "Sorin's damage gains life after he leaves the battlefield"
+      ]
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "95ffc3a6607d",
+      "scenario": [
+        "A creature card with {X} in its mana cost has mana value 0 in a graveyard"
+      ]
+    },
+    {
+      "published_at": "2019-05-03",
+      "hash": "15984e205dda",
+      "covered": "Keywords::LIFELINK"
     }
   ],
   "Soul Transfer": [

@@ -15,11 +15,13 @@ use crate::derive::position::{Place, TURN};
 use crate::{names, props};
 
 mod contrasts;
+mod counted;
 mod last_contrasts;
 mod late_contrasts;
 mod targeted;
 mod whole;
 
+pub(in crate::derive) use counted::counted_counter_openings;
 pub(in crate::derive) use last_contrasts::last_activation_cost_openings;
 pub(in crate::derive) use whole::whole_cost_openings;
 

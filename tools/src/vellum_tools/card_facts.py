@@ -26,6 +26,7 @@ from .mana_symbols import (
     sacrifice_tap_text,
     priced_ability_text,
     priced_made_text,
+    counted_removal_made,
     removes_counter,
     split_color_tap,
     tap_text,
@@ -270,6 +271,17 @@ class Cards:
                     abilities = [*abilities, *granted]
         return priced_made_text(abilities, paragraphs, made)
 
+    def counted_removal_made(
+        self, source: str, made: list[Json]
+    ) -> tuple[str, int] | None:
+        """The text of the ability of `source` that made `made` for a number of counters, and
+        that number (`mana_symbols.counted_removal_made`)."""
+        if source in self.modal_back:
+            return None
+        return counted_removal_made(
+            self.abilities(source), self.paragraphs(source), made
+        )
+
     def written_on(self, card: str, how: str) -> str:
         """The card whose Oracle text has the ability a scenario activates of `card` as
         `{how: index}`: `card` itself for its own, or the one card that grants abilities for a
@@ -400,7 +412,16 @@ class Cards:
         """Whether a mana ability of `source` costs removing a counter from it, which XMage is
         told to activate by its text, with the color the trace records."""
         return any(
-            a["kind"] == "Mana" and removes_counter(cast(Json, a.get("cost", {})))
+            a["kind"] == "Mana"
+            and (
+                removes_counter(cast(Json, a.get("cost", {})))
+                or any(
+                    part.get("counted")
+                    for part in cast(
+                        list[Json], cast(Json, a.get("cost", {})).get("parts", [])
+                    )
+                )
+            )
             for a in self.abilities(source)
         )
 

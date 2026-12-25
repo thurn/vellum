@@ -438,6 +438,10 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if crate::table::reveal_mana(a).is_some() {
         found |= Capability::ManaReplacementOrder.bit() | Capability::HandMana.bit();
     }
+    // How many counters to remove is asked as the activation runs too.
+    if crate::table::counted_removal(a).is_some() {
+        found |= Capability::ManaReplacementOrder.bit();
+    }
     if crate::table::mana_life(a) != 0
         || crate::table::mana_energy(a) != 0
         || crate::table::is_unlimited(a)

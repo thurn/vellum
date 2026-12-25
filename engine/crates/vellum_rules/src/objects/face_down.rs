@@ -676,6 +676,7 @@ fn other_parts_payable<L: Layout>(
         CostPart::Chosen(action, chosen) => parts::payable(s, t, player, slot, action, &chosen),
         CostPart::This(_)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
@@ -731,6 +732,7 @@ fn pay_other_parts<L: Layout>(
             }
             CostPart::This(_)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)

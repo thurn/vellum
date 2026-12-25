@@ -142,6 +142,7 @@ impl Generator<'_> {
         for opening in recipe::whole_cost_openings(self.def)
             .into_iter()
             .chain(recipe::last_mana_openings(self.cards, self.def))
+            .chain(recipe::counted_counter_openings(self.def))
         {
             self.play_recipe(&opening);
         }

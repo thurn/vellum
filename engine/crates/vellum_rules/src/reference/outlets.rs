@@ -24,7 +24,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::Paying;
 use crate::state::{State, Zone};
-use crate::table::{Capability, GameTable, is_hand_mana, removed_counter};
+use crate::table::{Capability, GameTable, counted_removal, is_hand_mana, removed_counter};
 
 use super::sequences::{
     Activation, ReferenceChanges, activation_on, changed_activation, intrinsic_activations,
@@ -453,6 +453,10 @@ fn permanent<L: Layout>(
             }
             outlets.push(outlet_cost(a, words, &changes)?);
             continue;
+        }
+        // It counts no cost that removes as many counters as its controller says.
+        if counted_removal(a).is_some() {
+            return None;
         }
         let mut removes = Vec::new();
         if let Some((kind, each)) = removed_counter(a) {

@@ -10,6 +10,7 @@ pub(super) fn blight_chosen() -> Chosen {
         CostPart::Chosen(_, chosen) => chosen,
         CostPart::This(_)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
         | CostPart::LifeX
@@ -49,6 +50,7 @@ pub(in crate::render) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
         | CostPart::LifeX

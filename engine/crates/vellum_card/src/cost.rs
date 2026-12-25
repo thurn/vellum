@@ -15,7 +15,7 @@ mod granted;
 mod measure;
 mod parts;
 mod x;
-pub use action::CostAction;
+pub use action::{CostAction, Removed};
 pub use casting::{
     BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
     CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, GrantedKeyword,
@@ -214,6 +214,15 @@ pub enum CostPart {
     /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
     /// [CR 701.4b]: https://yawgatog.com/resources/magic-rules/#R7014b
     Behold(&'static Filter),
+    /// "−X", a loyalty ability's cost of X loyalty counters ([CR 107.7]): "Each activated
+    /// ability of a planeswalker has a loyalty symbol in its cost." Its controller announces X
+    /// (CR 107.3a), at most the loyalty counters there ([CR 118.3]): "A player can't pay a cost
+    /// without having the necessary resources to pay it fully." Chandra, Flamecaller and Sorin,
+    /// Vengeful Bloodlord.
+    ///
+    /// [CR 107.7]: https://yawgatog.com/resources/magic-rules/#R1077
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    LoyaltyX,
 }
 
 /// The objects a cost part is paid with, which the player paying chooses as they pay
@@ -280,7 +289,7 @@ impl Cost {
                 CostPart::This(CostAction::Sacrifice) => kinds::SACRIFICE,
                 CostPart::This(CostAction::Discard) => kinds::DISCARD,
                 CostPart::This(_) => kinds::THIS,
-                CostPart::Loyalty(_) => kinds::LOYALTY,
+                CostPart::Loyalty(_) | CostPart::LoyaltyX => kinds::LOYALTY,
                 CostPart::Chosen(..) | CostPart::Materials(_) | CostPart::Choose(_) => {
                     kinds::CHOSEN
                 }
@@ -331,6 +340,11 @@ impl Cost {
     /// A loyalty ability's cost.
     pub const fn loyalty(n: i8) -> Cost {
         Cost::of_parts(&LOYALTY[n.to_ne_bytes()[0] as usize])
+    }
+
+    /// The loyalty ability's cost "−X" ([`CostPart::LoyaltyX`]).
+    pub const fn loyalty_x() -> Cost {
+        Cost::of_parts(&[CostPart::LoyaltyX])
     }
 
     /// Crew N's cost (CR 702.122a).
@@ -505,6 +519,7 @@ impl Cost {
                 CostPart::OneOf(costs) => Self::some_moves_chosen(costs),
                 CostPart::This(_)
                 | CostPart::Loyalty(_)
+                | CostPart::LoyaltyX
                 | CostPart::Life(_)
                 | CostPart::PayCounters(..)
                 | CostPart::PayCountersFor(..)
@@ -569,7 +584,8 @@ impl Cost {
         self.kinds & kinds::HAND != 0
     }
 
-    /// The loyalty counters it puts on or removes, if it is a loyalty ability's (CR 606.4).
+    /// The loyalty counters it puts on or removes, if it is a loyalty ability's (CR 606.4) that
+    /// says a number. None for "−X" ([`CostPart::LoyaltyX`]).
     #[inline]
     pub fn loyalty_change(&self) -> Option<i8> {
         if !self.is_loyalty() {
@@ -577,7 +593,8 @@ impl Cost {
         }
         self.parts.iter().find_map(|part| match part {
             CostPart::Loyalty(n) => Some(*n),
-            CostPart::This(_)
+            CostPart::LoyaltyX
+            | CostPart::This(_)
             | CostPart::Chosen(..)
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
@@ -599,7 +616,8 @@ impl Cost {
     }
 
     /// The kind and number of the counters it removes from the object it is on, if it
-    /// removes any. No kind is counters of any kinds.
+    /// removes a number the card prints. No kind is counters of any kinds. A cost of X, any number
+    /// or all of them is [`Cost::removes_counted`].
     #[inline]
     pub fn removes(&self) -> Option<(Option<CounterKind>, u8)> {
         if self.kinds & kinds::THIS == 0 {
@@ -607,10 +625,13 @@ impl Cost {
         }
         self.parts.iter().find_map(|part| match part {
             CostPart::This(CostAction::RemoveCounter(kind)) => Some((*kind, 1)),
-            CostPart::This(CostAction::RemoveCounters(kind, n)) => Some((*kind, *n)),
+            CostPart::This(CostAction::RemoveCounters(kind, Removed::Exactly(n))) => {
+                Some((*kind, *n))
+            }
             CostPart::This(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
             | CostPart::LifeX
@@ -642,6 +663,7 @@ impl Cost {
             CostPart::Choose(_) => Some(Measure::Count(1)),
             CostPart::This(_)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
             | CostPart::LifeX

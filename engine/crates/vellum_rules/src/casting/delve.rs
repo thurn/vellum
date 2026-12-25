@@ -278,6 +278,7 @@ pub(super) fn delve_most<L: Layout>(
             CostPart::This(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
             | CostPart::LifeX

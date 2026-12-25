@@ -74,6 +74,10 @@ def cost(value: object, build: Build) -> str:
         if len(parts) != 1 or found is None:
             raise Unsupported("cost: a loyalty cost with other parts", "cost.Loyalty")
         return f"Cost::loyalty({found.group(1)})"
+    if "CostPart::LoyaltyX" in parts:
+        if len(parts) != 1:
+            raise Unsupported("cost: a loyalty cost with other parts", "cost.Loyalty")
+        return "Cost::loyalty_x()"
     return f"Cost::of_parts(&[{', '.join(parts)}])"
 
 

@@ -19,6 +19,16 @@ def refuse(present: dict[str, bool]) -> None:
             )
 
 
+def kind_of(produced: Node) -> object:
+    kind = produced.take("type")
+    if kind not in PRODUCED:
+        raise Unsupported(
+            f"mana produced.type: unsupported value {kind!r}",
+            node_kind("mana_produced", kind),
+        )
+    return kind
+
+
 def mana_ability(
     body: Node, build: Build, payment: str, child: object, restricted: object
 ) -> str:
@@ -26,17 +36,17 @@ def mana_ability(
     `child` is the instruction after it, and `restricted` its `activation_restrictions`.
     """
     body.expect("type", "Mana")
-    produced = Node(body.take("produced"), "mana produced")
-    kind = produced.take("type")
-    if kind not in PRODUCED:
-        raise Unsupported(
-            f"mana produced.type: unsupported value {kind!r}",
-            node_kind("mana_produced", kind),
-        )
-    mana = PRODUCED.reader(kind)(produced, build, payment)
-    produced.finish()
     # Imported here because every bridge module is imported with the `bridge` package.
     from .bridge.b13_manarider import with_rider, with_spending_limit
+    from .bridge.b15_counter_cost import with_additional
+
+    produced = Node(body.take("produced"), "mana produced")
+    additional = with_additional(produced.fields, child, build)
+    if additional is not None:
+        mana, child = f"Ability::mana_of({payment}, {additional})", None
+    else:
+        mana = PRODUCED.reader(kind_of(produced))(produced, build, payment)
+        produced.finish()
 
     mana = with_rider(mana, child, build)
     mana = with_spending_limit(mana, body, build)

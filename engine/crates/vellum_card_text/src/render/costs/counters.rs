@@ -2,10 +2,10 @@
 //! amount of {E} equal to its mana value" (see CR 107.14).
 
 use crate::CounterKind;
-use crate::cost::{Cost, CostPart};
+use crate::cost::{Cost, CostPart, Removed};
 use crate::effect::Amount;
 use crate::render::Ctx;
-use crate::render::words::{counted, list, mana_text};
+use crate::render::words::{counted, list, mana_text, number};
 
 /// Counter symbols for a payment, or the amount and kind for an unnamed symbol. A payment of no
 /// energy is "0 {E}", since no symbol would say what is paid.
@@ -70,6 +70,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::PayCountersX(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
@@ -86,7 +87,37 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
     list(&paid, "and")
 }
 
+/// How many counters a cost removes, before their name: "two", "X", "any number of", "all".
+pub(super) fn removed_words(removed: Removed) -> String {
+    match removed {
+        Removed::Exactly(n) => number(n),
+        Removed::X => "X".to_owned(),
+        Removed::AnyNumber => "any number of".to_owned(),
+        Removed::All => "all".to_owned(),
+    }
+}
+
 impl Ctx {
+    /// What the cost of the ability being written removes, where the card leaves the number of
+    /// counters open and the effect may count them ([`Amount::CountersPaid`]).
+    pub(in crate::render) fn counters_removed(&self) -> Option<(CounterKind, Removed)> {
+        self.ability?.cost().removes_counted()
+    }
+
+    /// "For each storage counter removed this way", what [`Amount::CountersPaid`] counts in an
+    /// ability whose cost removes counters.
+    pub(in crate::render) fn for_each_removed(&self) -> Option<String> {
+        let (kind, _) = self.counters_removed()?;
+        Some(format!("for each {} counter removed this way", kind.name()))
+    }
+
+    /// Whether [`Amount::CountersPaid`] is "that many" or "that much": of any number of
+    /// counters, which the cost calls a number. Of all of them it is "the number of pain counters
+    /// removed this way".
+    pub(in crate::render) fn names_number_removed(&self) -> bool {
+        (self.counters_removed()).is_some_and(|(_, removed)| removed == Removed::AnyNumber)
+    }
+
     /// "An amount of {E} equal to that card's mana value" ([`CostPart::PayCountersFor`]), as the
     /// object of "pay".
     pub(in crate::render) fn counters_for(&mut self, kind: CounterKind, amount: Amount) -> String {

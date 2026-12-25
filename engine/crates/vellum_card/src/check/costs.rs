@@ -319,6 +319,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::This(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
+            | CostPart::LoyaltyX
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
             | CostPart::LifeX
@@ -379,6 +380,7 @@ pub(super) const fn x_from_cost(ability: &crate::Ability) -> Checked {
             && no_mana(cost)
             && !cost.pays_x_life()
             && cost.pays_x_counters().is_none()
+            && cost.removes_counted().is_none()
     } else {
         settled == 0
     };
@@ -572,6 +574,7 @@ impl Scope<'_> {
             || self.ability.cost().mana.x > 0
             || self.ability.cost().pays_x_life()
             || self.ability.cost().pays_x_counters().is_some()
+            || self.ability.cost().removes_x().is_some()
             || crate::Cost::of_parts(self.face.additional_cost).pays_x_life()
             || self.ability.takes_x_from_cost()
     }

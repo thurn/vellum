@@ -55,6 +55,10 @@ pub enum Amount {
     /// ([CR 107.14]): "To pay {E}, a player removes one energy counter from themselves." Wheel
     /// of Potential draws that many and Suppression Ray chooses up to that many.
     ///
+    /// In an activated ability whose cost removes any number or all of the counters of a kind
+    /// ([`crate::cost::Removed`]), how many it removed: "for each storage counter removed this
+    /// way", "that much". Fountain of Cho and Essence Bottle.
+    ///
     /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
     CountersPaid,
     /// "For each card you put on top of your library" after a surveil: how many cards the last

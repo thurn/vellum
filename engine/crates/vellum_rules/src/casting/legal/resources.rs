@@ -35,6 +35,7 @@ pub(super) fn ability_payable<L: Layout>(
         CostPart::Behold(quality) => parts::behold_payable(s, t, player, slot, quality, words),
         CostPart::This(_)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
         | CostPart::LifeX
@@ -82,6 +83,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::Choose(_)

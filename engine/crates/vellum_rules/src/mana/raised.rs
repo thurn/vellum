@@ -15,7 +15,8 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, is_energy_price, is_life_price, is_outlet_mana, removed_counter,
+    Capability, GameTable, counted_removal, is_energy_price, is_life_price, is_outlet_mana,
+    removed_counter,
 };
 
 use super::limits::used_up;
@@ -44,6 +45,7 @@ pub(super) fn can_activate<L: Layout>(
         || (a.cost().does(CostAction::Tap) && !can_tap(s, player, slot, d))
         || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
         || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) < n.into())
+        || !super::counted::source_pays(s, player, slot, a)
         || !super::toll::can_pay(s, t, player, a)
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         || used_up(s, t, slot, ability, a)
@@ -158,7 +160,8 @@ pub(super) fn is_toll_mana_now<L: Layout>(
 /// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost removes
 /// counters from its source ([`removed_counter`]) that `player` can activate now: the source
 /// has as many of the kind (see CR 118.3), can be tapped if the cost says {T}, and the ability's mana is
-/// unrestricted.
+/// unrestricted. Or one that removes as many as its controller says, with no mana in its cost
+/// ([`counted_removal`]), whose mana may be restricted.
 pub(super) fn is_counter_mana_now<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -167,9 +170,11 @@ pub(super) fn is_counter_mana_now<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) >= n.into())
+    let counted = counted_removal(a).is_some() && a.cost().mana.is_zero();
+    (counted || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) >= n.into()))
+        && super::counted::source_pays(s, player, slot, a)
         && a.timing() != Timing::AsInstant
-        && a.spend().is_none()
+        && (counted || a.spend().is_none())
         && !is_raised(s, t, player, slot, a)
         && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
         && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))

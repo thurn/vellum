@@ -183,19 +183,29 @@ pub(in crate::mana) fn manual_pay_extra<
     let payment = |act: &super::RichActivation<L::Mana>| {
         payment_after_activation(act, pool, &sources, &extra_used, remaining)
     };
-    // The player picks the cards an activation reveals, at least as many as leave the rest payable.
-    let mut reveals = 0;
-    if of_ability.clone().any(|a| a.reveals > 0) {
+    // The player picks the cards an activation reveals, or says how many counters it removes, at
+    // least as many as leave the rest payable.
+    let mut number = 0;
+    if of_ability.clone().any(|a| a.number > 0) {
         let mut least = None;
         for act in of_ability.clone() {
-            if least.is_none_or(|n| act.reveals < n) && payment(act)?.0 {
-                least = Some(act.reveals);
+            if least.is_none_or(|n| act.number < n) && payment(act)?.0 {
+                least = Some(act.number);
             }
         }
         let least = least.unwrap_or(1);
-        reveals = super::super::reveal::reveal_picked(s, t, sink, player, slot, ability, least)?;
+        let removal = (s.abilities(t, slot))
+            .find(|&(id, _)| id == ability)
+            .and_then(|(_, a)| crate::table::counted_removal(a));
+        number = if let Some(kind) = removal {
+            // The planner counts no more than a byte holds, and `least` is among its numbers.
+            let n = super::super::counted::ask(s, sink, player, slot, kind, least.into())?;
+            u8::try_from(vellum_kernel::UnsignedNumber::to_u64(n)).map_err(|_| Full::here())?
+        } else {
+            super::super::reveal::reveal_picked(s, t, sink, player, slot, ability, least)?
+        };
     }
-    let mut activations = of_ability.filter(|a| a.reveals == reveals);
+    let mut activations = of_ability.filter(|a| a.number == number);
     let first = activations.next().expect("an offered extra mana ability");
     let (act, (price_spend, made, restricted_made)) = if let Some((base, _)) = first.replacement {
         let mut choices = Vec::new();
@@ -239,7 +249,7 @@ pub(in crate::mana) fn manual_pay_extra<
         chosen
     };
     // The cards are revealed already.
-    let act = &super::RichActivation { reveals: 0, ..*act };
+    let act = &super::RichActivation { number: 0, ..*act };
     sink.together();
     let activated = activate_extra_step(
         s,

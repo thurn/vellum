@@ -45,6 +45,7 @@ pub(in crate::casting) fn substitute(
         },
         CostPart::This(_)
         | CostPart::Loyalty(_)
+        | CostPart::LoyaltyX
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
         | CostPart::LifeX

@@ -3580,5 +3580,17 @@
     "card": "Dreadmaw's Ire",
     "scenario": "generated 1: target an attacker on your turn from hand",
     "gap": "XMage asks for the target of the combat damage trigger that the spell grants, and the exporter emits no target for this granted ability's choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Molten Slagheap",
+    "scenario": "A storage land taps for the {1} of its own ability in one payment",
+    "gap": "XMage finds the spell unpayable, because it does not count mana that a land makes by paying the price of its second mana ability with its first. The script would have to activate both abilities before the cast."
+  },
+  {
+    "oracle": "forge",
+    "card": "Molten Slagheap",
+    "scenario": "A storage land taps for the {1} of its own ability in one payment",
+    "gap": "Forge's payment does not activate a mana ability whose cost removes X counters, so it finds the spell unpayable. The script would have to activate both abilities of the land before the cast."
   }
 ]

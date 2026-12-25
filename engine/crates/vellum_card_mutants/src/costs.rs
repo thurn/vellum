@@ -1,6 +1,6 @@
 //! Neighbours of the mana and nonmana parts of a cost.
 
-use vellum_card::{Cost, CostAction, CostPart, ManaCost, Measure, Objects, Zone};
+use vellum_card::{Cost, CostAction, CostPart, ManaCost, Measure, Objects, Removed, Zone};
 
 use super::{Kind, Neighbours, leak, leak_slice, noted, operands, targets};
 
@@ -169,6 +169,28 @@ fn own_counters(part: CostPart) -> Neighbours<CostPart> {
     }
 }
 
+/// A cost that removes X, any number or all of the counters of a kind: one of them alone, and all
+/// of them for the first two. "Any number" says what X does, which only the effect's words tell
+/// apart. "−X" as one loyalty counter, and as none. A number that the card prints has none.
+fn counted_removal(part: CostPart) -> Neighbours<CostPart> {
+    if let CostPart::This(CostAction::RemoveCounters(Some(kind), removed)) = part
+        && !matches!(removed, Removed::Exactly(_))
+    {
+        let mut out = vec![("1 counter".to_owned(), CostPart::remove(kind))];
+        if removed != Removed::All {
+            out.push(("all counters".to_owned(), CostPart::remove_all(kind)));
+        }
+        out
+    } else if part == CostPart::LoyaltyX {
+        [0, -1]
+            .map(|n| (n.to_string(), CostPart::Loyalty(n)))
+            .into()
+    } else {
+        Vec::new()
+    }
+}
+
+#[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
 fn changes(part: CostPart) -> Neighbours<CostPart> {
     let number = |n, build: fn(u8) -> CostPart| {
         unsigned(n)
@@ -194,6 +216,9 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         }
         CostPart::Granter(CostAction::Tap | CostAction::Sacrifice) => {
             vec![("exile".to_owned(), CostPart::exile_granter())]
+        }
+        CostPart::LoyaltyX | CostPart::This(CostAction::RemoveCounters(Some(_), _)) => {
+            counted_removal(part)
         }
         CostPart::This(_)
         | CostPart::ItsManaCost

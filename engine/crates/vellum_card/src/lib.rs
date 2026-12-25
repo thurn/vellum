@@ -77,7 +77,7 @@ pub use continuous::{AddedToken, SourceBound};
 pub use cost::{
     CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,
     CostKeyword, CostPart, ESCAPE_EXILES, GrantedKeyword, GraveyardGrant, KeyedGrant, KeyedGrants,
-    Measure, OptionKind, OptionTrigger, ReducedBy, ReducingKeyword, RewritingKeyword,
+    Measure, OptionKind, OptionTrigger, ReducedBy, ReducingKeyword, Removed, RewritingKeyword,
 };
 pub use counter::CounterKind;
 pub use decision::DecisionKind;

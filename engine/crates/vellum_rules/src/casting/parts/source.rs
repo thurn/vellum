@@ -16,6 +16,7 @@ use crate::replacement::event::{self, Event, Reason, Sink};
 use crate::state::{StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::counters;
+use vellum_card::Removed;
 
 use super::super::steps::top;
 
@@ -171,11 +172,23 @@ pub(super) fn pay_with_source<L: Layout>(
         // All of them in one removal, so "when the last is removed" triggers once. Counters of
         // any kind come here only where the source has one kind ([`super::pay`] asks
         // otherwise).
-        CostAction::RemoveCounters(kind, n) => {
+        CostAction::RemoveCounters(kind, removed) => {
             let Some(kind) = kind.or_else(|| counters::any::only_kind(s, source.slot, None)) else {
                 return Ok(());
             };
-            counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, n.into())
+            let n = match removed {
+                Removed::Exactly(n) => n.into(),
+                // Announced as the ability was activated, and no more than the counters there
+                // ([`crate::casting::x_options`]).
+                Removed::X | Removed::AnyNumber => top(s).x,
+                // The effect reads how many there were, which the entry keeps as its X.
+                Removed::All => {
+                    let all = s.counters_of(source.slot, kind);
+                    s.announce_x(all);
+                    all
+                }
+            };
+            counters::remove_from_object(&mut Game::new(s, t, sink), source, kind, n)
         }
         // A card in hand was already revealed at announcement (see CR 602.2a) and
         // "remains revealed from the time the spell or ability is announced until the

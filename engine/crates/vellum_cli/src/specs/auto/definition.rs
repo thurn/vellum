@@ -110,6 +110,9 @@ pub(super) fn cost_label(a: &vellum_engine::card::Ability, k: u8) -> String {
             l => format!("\u{2212}{}", l.unsigned_abs()),
         };
     }
+    if a.cost().is_loyalty() {
+        return "\u{2212}X".to_owned();
+    }
     let mana = a.cost().mana;
     let mut out = String::new();
     if mana.generic > 0 {
@@ -182,7 +185,15 @@ pub(super) fn permanent(
     }
     match face.abilities.iter().find_map(|a| a.cost().removes()) {
         Some((kind, n)) => p.counters(kind.unwrap_or(CounterKind::PlusOne), n.max(2)),
-        None => p,
+        None => match face
+            .abilities
+            .iter()
+            .find_map(|a| a.cost().removes_counted())
+        {
+            // A planeswalker has its printed loyalty.
+            Some((kind, _)) if kind != CounterKind::Loyalty => p.counters(kind, 3),
+            _ => p,
+        },
     }
 }
 
@@ -260,7 +271,7 @@ pub(super) fn stops(
     // the others can stop a player outside their own main phase.
     if abilities
         .iter()
-        .any(|(_, a)| a.timing() == Timing::Instant && a.cost().loyalty_change().is_none())
+        .any(|(_, a)| a.timing() == Timing::Instant && !a.cost().is_loyalty())
     {
         let main = table("stops-main", 5, P0, TurnStep::PostcombatMain);
         out.push(probe(

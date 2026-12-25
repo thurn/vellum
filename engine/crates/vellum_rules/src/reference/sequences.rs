@@ -19,7 +19,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{RuleKind, State, Zone};
-use crate::table::{GameTable, removed_counter};
+use crate::table::{GameTable, counted_removal, removed_counter};
 
 use super::{UNITS, controls, reference_pays, spendable};
 use crate::mana::Paying;
@@ -282,6 +282,12 @@ fn activations<L: Layout>(
             let taps_source = cost.does(CostAction::Tap);
             let limited = s.activation_limit(t, ability, a) != crate::card::Limit::None;
             let sacrifices_source = a.consumes_permanent();
+            // One that removes as many as its controller says, without {T}, is a permanent of its
+            // own too, activated for all its counters at once.
+            if counted_removal(a).is_some() && !taps_source {
+                permanents.push(vec![activation_on(s, t, slot, a, &changes, words)?]);
+                continue;
+            }
             // A cost that removes counters can be paid only while the source has that many (see
             // CR 118.3), and without {T} as often as it has them, within a limit: each activation is a permanent of its
             // own here, used at most once.
@@ -313,7 +319,9 @@ fn activations<L: Layout>(
                     gone.push((source, slot));
                 }
                 for term in a.product() {
-                    if !matches!(term.amount, vellum_card::Amount::Fixed(_)) {
+                    if !matches!(term.amount, vellum_card::Amount::Fixed(_))
+                        && counted_removal(a).is_none()
+                    {
                         counted.push((source, slot, ability, term.amount));
                     }
                 }
@@ -438,6 +446,7 @@ fn counting<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
             && s.abilities(t, slot).any(|(_, a)| {
                 a.kind() == AbilityKind::Mana
                     && !a.cost().mana.is_zero()
+                    && counted_removal(a).is_none()
                     && (a.product().iter())
                         .any(|term| !matches!(term.amount, vellum_card::Amount::Fixed(_)))
             })

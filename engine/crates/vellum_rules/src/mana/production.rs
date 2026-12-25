@@ -13,7 +13,7 @@ use crate::state::{
     AbilityRef, CounterKind, ManaProduction, ManaType, ObjectRef, Pending, PendingTrigger, State,
     TriggeredAbility, Zone,
 };
-use crate::table::{Capability, GameTable};
+use crate::table::{Capability, GameTable, counted_removal, counted_term};
 use vellum_card::Kinds;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::mana_memory::RememberedMana;
@@ -55,6 +55,13 @@ pub(super) fn activate_product<L: Layout>(
     } else {
         MatchingChanges::default()
     };
+    // How many counters to remove, where the cost leaves that to the player, is asked before
+    // anything is paid (see CR 107.3a).
+    let counted = match counted_removal(printed) {
+        Some(kind) => Some((kind, super::counted::ask(s, sink, player, slot, kind, 0)?)),
+        None => None,
+    };
+    let removed = counted.map(|(_, n)| n.to_u64());
     if tapped {
         event::set_tapped(s, t, sink, permanent, true)?;
     } else if printed.cost().untaps() {
@@ -65,6 +72,10 @@ pub(super) fn activate_product<L: Layout>(
         crate::combat::attack_choices::mark_exerted(s, slot, player)?;
     }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
+    if let Some((kind, n)) = counted {
+        let game = &mut crate::game::Game::new(s, t, sink);
+        crate::zones::counters::remove_from_object(game, source, kind, n)?;
+    }
     pay_cost_toll(s, t, sink, player, Toll::of(printed))?;
     let words = s.ability_words(t, slot, ability);
     // Read before a sacrifice moves the source. Replacing or multiplying the ability's mana
@@ -106,7 +117,7 @@ pub(super) fn activate_product<L: Layout>(
         *dst = L::Mana::try_from_u64(n).ok_or(Full::here())?;
     }
     let product = if changes.can_replace() {
-        let total = product_amount(s, t, source, player, terms, words, linked_colors)?;
+        let total = product_amount(s, t, source, player, terms, words, linked_colors, removed)?;
         changes.choose(s, sink, player, total)?
     } else {
         changes::Product {
@@ -172,6 +183,7 @@ pub(super) fn activate_product<L: Layout>(
             restricted,
             marks,
         },
+        removed,
     )
 }
 
@@ -262,6 +274,23 @@ pub(super) fn pay_cost_toll<L: Layout>(
     )
 }
 
+/// How much mana a term of `amount` makes, for an ability whose cost removed `removed` counters
+/// where its controller said how many.
+fn term_amount<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (source, player): (ObjectRef<L>, Seat),
+    amount: Amount,
+    words: vellum_card::Words,
+    removed: Option<u64>,
+) -> Result<L::Mana, Full> {
+    match removed {
+        Some(n) => L::Mana::try_from_u64(counted_term(amount, n)).ok_or(Full::here()),
+        None => crate::interpret::mana_product_amount(s, t, source, player, amount, words),
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn product_amount<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -270,6 +299,7 @@ fn product_amount<L: Layout>(
     terms: &[vellum_card::Term],
     words: vellum_card::Words,
     linked_colors: u8,
+    removed: Option<u64>,
 ) -> Result<u64, Full> {
     let mut total = 0u64;
     for term in terms {
@@ -286,14 +316,16 @@ fn product_amount<L: Layout>(
                 .map_or(0, |c| 1 << c.index()),
         };
         if kinds != 0 {
-            let amount =
-                crate::interpret::mana_product_amount(s, t, source, player, term.amount, words)?;
+            let amount = term_amount(s, t, (source, player), term.amount, words, removed)?;
             total = total.saturating_add(amount.to_u64());
         }
     }
     Ok(total)
 }
 
+/// Adds the rest of `production`. `removed` is how many counters the ability's cost removed, where
+/// its controller said how many: no term after one that asks for its kinds reads it
+/// ([`counted_removal`]).
 fn continue_product<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -301,6 +333,7 @@ fn continue_product<L: Layout>(
     source: ObjectRef<L>,
     player: Seat,
     mut production: ManaProduction<L>,
+    removed: Option<u64>,
 ) -> Result<(), Full> {
     let words = production.words;
     while let Some((term, later)) = production.terms.split_first() {
@@ -308,7 +341,7 @@ fn continue_product<L: Layout>(
         let amount = if let Amount::Fixed(n) = term.amount {
             L::Mana::from(n)
         } else {
-            crate::interpret::mana_product_amount(s, t, source, player, term.amount, words)?
+            term_amount(s, t, (source, player), term.amount, words, removed)?
         };
         if amount.is_zero() {
             continue;
@@ -525,7 +558,7 @@ pub(crate) fn choose_mana_type<L: Layout>(
     if !choice.remaining.is_zero() {
         s.ask(Pending::ManaType(choice));
     } else if let Some(production) = choice.production {
-        return continue_product(s, t, sink, choice.source, choice.player, production);
+        return continue_product(s, t, sink, choice.source, choice.player, production, None);
     }
     Ok(())
 }

@@ -544,6 +544,9 @@ impl Ctx {
             let text = self.term(term);
             // Fixed symbols run together, as "{W}{U}" does.
             match parts.last_mut() {
+                Some(last) if term.amount == Amount::CountersPaid => {
+                    *last = format!("{last}, then add an additional {text}");
+                }
                 Some(last)
                     if last.ends_with('}') && text.starts_with('{') && !text.contains(' ') =>
                 {
@@ -598,6 +601,9 @@ impl Ctx {
         ) {
             kinds.reverse();
         }
+        if let Some(said) = self.counted_removal_term(term, &kinds) {
+            return said;
+        }
         match (term.amount, kinds.as_slice()) {
             (Amount::Fixed(n), [kind]) => symbol(*kind).repeat(usize::from(n)),
             (Amount::Fixed(n), _) if term.uniform => mana_set(crate::ManaSet {
@@ -609,7 +615,7 @@ impl Ctx {
                 if let Some(phrase) = combination::phrase(n, &kinds) {
                     return phrase;
                 }
-                let each: Vec<String> = choices(&kinds, usize::from(n))
+                let each: Vec<String> = combination::every(&kinds, usize::from(n))
                     .iter()
                     .map(|choice| choice.iter().map(|&k| symbol(k)).collect::<String>())
                     .collect();
@@ -722,22 +728,6 @@ impl Ctx {
             format!("up to {many} {}", c.counted_objects(permanents))
         })]
     }
-}
-
-/// Every way to choose `n` of `kinds` with repeats, each in the order of `kinds` and the
-/// choices in that order too: {W}{W}, {W}{U}, {U}{U}.
-fn choices(kinds: &[ManaColor], n: usize) -> Vec<Vec<ManaColor>> {
-    if n == 0 {
-        return vec![Vec::new()];
-    }
-    let mut out = Vec::new();
-    for (i, &kind) in kinds.iter().enumerate() {
-        for mut rest in choices(&kinds[i..], n - 1) {
-            rest.insert(0, kind);
-            out.push(rest);
-        }
-    }
-    out
 }
 
 /// The one condition of a product whose terms' amounts are each fixed or one of two fixed
