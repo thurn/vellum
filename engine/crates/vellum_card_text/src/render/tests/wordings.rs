@@ -94,3 +94,36 @@ fn an_ability_that_removes_its_source_says_when() {
         "When you cast a spell, sacrifice this permanent."
     );
 }
+
+/// Undercity Upheaval and Lukka, Bound to Ruin divide a total counted as the division is announced,
+/// and say so. A triggered ability, like Ureni's, does not.
+#[test]
+fn a_counted_total_is_read_as_the_division_is_announced() {
+    static COUNTERS: Effect = Effect::AddCounters {
+        objects: Objects::Target(SpecIx::new(0)),
+        kind: crate::CounterKind::PlusOne,
+        count: Amount::Divided {
+            spec: SpecIx::new(0),
+            total: crate::DividedTotal::Of(&CREATURES),
+        },
+    };
+    static TARGETS: TargetSpec = TargetSpec::creature().range(0, u8::MAX);
+    let said = "istribute X +1/+1 counters among any number of target creatures, where X is the \
+                number of creatures you control";
+    for (ability, text) in [
+        (Ability::spell(), format!("D{said} as you cast this spell.")),
+        (
+            Ability::activated(crate::Cost::TAP),
+            format!("{{T}}: D{said} as you activate this ability."),
+        ),
+        (
+            Ability::triggered(&Trigger::ENTERS),
+            format!("When this permanent enters, d{said}."),
+        ),
+    ] {
+        assert_eq!(
+            render_ability(&ability.target(&TARGETS).effect(&COUNTERS)),
+            text
+        );
+    }
+}

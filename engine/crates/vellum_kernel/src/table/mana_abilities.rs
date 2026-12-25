@@ -339,13 +339,16 @@ pub fn is_granted_with_life_price(a: &Ability) -> bool {
 /// Whether the mana solver reads `a`, a {T} mana ability whose mana is restricted, from the
 /// abilities a permanent has when a continuous effect grants it: "Artifacts you control have
 /// "{T}: Add {U}. Spend this mana only to cast a spell from anywhere other than your hand.""
-/// It makes a fixed product, or one mana of any of the permanent's own colors
-/// ([`makes_own_color`]), and does nothing more. A restriction to what the source chose
+/// It makes a fixed product, one mana of any of the permanent's own colors
+/// ([`makes_own_color`]) or several mana whose kinds are chosen apart ([`makes_fixed_terms`]), and
+/// does nothing more. A restriction to what the source chose
 /// ([`vellum_card::Filter::Chosen`]) is refused, since it would be read of the permanent the
 /// ability is granted to, which chose nothing.
 pub fn is_restricted_grant(a: &Ability) -> bool {
     is_tap_for_mana(a)
-        && (a.produces() != vellum_card::ManaSet::NONE || makes_own_color(a))
+        && (a.produces() != vellum_card::ManaSet::NONE
+            || makes_own_color(a)
+            || makes_fixed_terms(a))
         && a.after_mana().is_empty()
         && a.spend()
             .is_some_and(|restriction| !restriction.cast.reads_chosen())
@@ -363,6 +366,19 @@ fn makes_own_color(a: &Ability) -> bool {
             ..
         }]
     )
+}
+
+/// Whether everything a mana ability makes is a fixed amount of kinds that the ability itself
+/// names, as "Add five mana in any combination of colors." says: nothing of it is read of the
+/// permanent that has the ability.
+fn makes_fixed_terms(a: &Ability) -> bool {
+    !a.product().is_empty()
+        && a.product().iter().all(|term| {
+            matches!(
+                (term.kinds, term.amount),
+                (vellum_card::Kinds::Fixed(_), vellum_card::Amount::Fixed(_))
+            )
+        })
 }
 
 /// Whether the mana solver reads `a`, a mana ability that taps and sacrifices its source

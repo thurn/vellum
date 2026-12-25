@@ -2135,16 +2135,6 @@
       "among"
     ]
   },
-  "Lukka, Bound to Ruin": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"as you activate this ability\". The amount is read as the targets are chosen and the division is announced, which is as the ability is activated.",
-    "missing": [
-      "ability",
-      "activate"
-    ],
-    "extra": [],
-    "order": "deal, activate -> deal"
-  },
   "Nahiri, the Unforgiving": {
     "reason": "wording",
     "note": "A planeswalker's loyalty is the number of loyalty counters on it, which the renderer says in full.",

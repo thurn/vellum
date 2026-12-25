@@ -28,6 +28,18 @@ impl Ctx {
         self.divided_recipients_spec(spec, total, true)
     }
 
+    /// Notes that the ability calls the total it divides X, and that X is `amount` as the division
+    /// is announced: "where X is the number of creature cards in your graveyard as you cast this
+    /// spell".
+    pub(in crate::render) fn announce_x(&mut self, amount: crate::Amount) {
+        let when = match self.ability.map(|ability| ability.kind()) {
+            Some(crate::AbilityKind::Spell) => " as you cast this spell",
+            Some(crate::AbilityKind::Activated) => " as you activate this ability",
+            _ => "",
+        };
+        self.x_is = Some(format!("{}{when}", self.amount(amount)));
+    }
+
     /// "Distribute two +1/+1 counters among one or two target creatures".
     pub(in crate::render) fn distribute_counters(
         &mut self,
@@ -39,7 +51,10 @@ impl Ctx {
         let amount = match total {
             DividedTotal::Fixed(n) => crate::Amount::Fixed(n),
             DividedTotal::X => crate::Amount::X,
-            DividedTotal::Of(amount) => *amount,
+            DividedTotal::Of(amount) => {
+                self.announce_x(*amount);
+                crate::Amount::X
+            }
         };
         let counters = self.count_of(
             amount,

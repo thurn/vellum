@@ -83,9 +83,11 @@ fn total_of<L: Layout>(
         DividedTotal::Fixed(n) => L::Count::from(n),
         DividedTotal::X => entry.x,
         DividedTotal::Of(amount) => {
+            // A spell reads it as itself: "where X is the number of creature cards in your
+            // graveyard as you cast this spell".
             let source = entry
-                .source()
-                .expect("an ability that reads an amount has a source");
+                .object()
+                .expect("a spell or an ability that reads an amount has a source");
             let value =
                 interpret::amount_for(state, table, source.slot, entry.controller(), *amount)?;
             L::Count::try_from_u64(value.into()).ok_or(Full::here())?

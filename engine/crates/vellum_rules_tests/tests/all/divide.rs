@@ -1,14 +1,14 @@
 //! Divided damage and distributed counters with a fixed or X total (CR 601.2c, CR 601.2d).
 
 use vellum_card::effect::build::{
-    deal_x_divided, distribute_among, distribute_counters, draw, exile, lose_life, permanents,
-    sequence, target, you,
+    deal_x_divided, distribute_among, distribute_counters, draw, exile, graveyard_of, lose_life,
+    permanents, sequence, target, you,
 };
 use vellum_card::filter::stat::power_at_least;
 use vellum_card::{
-    Ability, Amount, CardDef, Colors, CounterKind, Duration, Effect, Face, Filter, ManaCost, Modal,
-    Mode, ModeCount, Modification, Objects, Protection, Purpose, SpecIx, TargetKind, TargetSpec,
-    Types,
+    Ability, Amount, CardDef, Colors, CounterKind, DividedTotal, Duration, Effect, Face, Filter,
+    ManaCost, Modal, Mode, ModeCount, Modification, Objects, Protection, Purpose, SpecIx,
+    TargetKind, TargetSpec, Types,
 };
 
 use super::LAND;
@@ -70,6 +70,28 @@ const FOUR_COUNTERS_FACE: Face = Face {
     ..Face::EMPTY
 };
 static FOUR_COUNTERS: CardDef = card("Test Four Counters", &FOUR_COUNTERS_FACE);
+
+/// "Distribute X +1/+1 counters among any number of target creatures, where X is the number of
+/// creature cards in your graveyard as you cast this spell."
+const COUNTED_FACE: Face = Face {
+    types: Types::SORCERY,
+    has_mana_cost: true,
+    abilities: &[Ability::spell()
+        .target(&TargetSpec::creature().range(0, u8::MAX))
+        .effect(&Effect::AddCounters {
+            objects: target(),
+            kind: CounterKind::PlusOne,
+            count: Amount::Divided {
+                spec: SpecIx::new(0),
+                total: DividedTotal::Of(&Amount::Count(&Objects::Matching(
+                    &graveyard_of(&you()),
+                    Filter::Types(Types::CREATURE),
+                ))),
+            },
+        })],
+    ..Face::EMPTY
+};
+static COUNTED: CardDef = card("Test Counted Counters", &COUNTED_FACE);
 
 const AMONG_UNTARGETED_FACE: Face = Face {
     types: Types::SORCERY,
@@ -292,6 +314,63 @@ fn distribute_four_counters_asks_distribute_counters_and_applies_split() {
 
     assert_eq!(g.s.counters_of(a, CounterKind::PlusOne), 3);
     assert_eq!(g.s.counters_of(b, CounterKind::PlusOne), 1);
+}
+
+fn counted_game() -> Game {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR_A, &BEAR_B, &COUNTED]);
+    let deck: &Decklist = &[
+        (40, LAND.name),
+        (8, BEAR_A.name),
+        (4, BEAR_B.name),
+        (4, COUNTED.name),
+    ];
+    Game::with(&CARDS, deck, Profile::EXACT)
+}
+
+/// A spell counts the total it divides as it is cast: the creature cards in its caster's graveyard
+/// alone, however many there are as it resolves (see CR 601.2d).
+#[test]
+fn a_spell_divides_an_amount_counted_as_it_is_cast() {
+    for grows in [false, true] {
+        let mut g = counted_game();
+        let a = g.give(g.me, BEAR_A.name, Zone::Battlefield);
+        let b = g.give(g.me, BEAR_B.name, Zone::Battlefield);
+        let buried = [(); 3].map(|()| g.give(g.me, BEAR_A.name, Zone::Graveyard));
+        g.give(g.me, LAND.name, Zone::Graveyard);
+        g.give(g.them, BEAR_A.name, Zone::Graveyard);
+        let spell = g.give(g.me, COUNTED.name, Zone::Hand);
+
+        g.pick(cast(spell));
+        g.pick(Opt::Number(2));
+        g.pick_object(a);
+        let d = g.decide();
+        assert_eq!(d.prompt.purpose, Purpose::DistributeCounters);
+        assert_eq!(d.len(), 2, "three counters, at least one for each target");
+        g.pick(Opt::Number(2));
+
+        if grows {
+            g.give(g.me, BEAR_A.name, Zone::Graveyard);
+        } else {
+            g.s.board().place(buried[0], Zone::Exile).unwrap();
+            g.s.board().place(buried[1], Zone::Exile).unwrap();
+        }
+        g.pass_both();
+        assert_eq!(g.s.counters_of(a, CounterKind::PlusOne), 2);
+        assert_eq!(g.s.counters_of(b, CounterKind::PlusOne), 1);
+    }
+}
+
+/// With no creature card in the graveyard there is nothing to divide, so it can have no target.
+#[test]
+fn a_spell_that_counts_nothing_to_divide_has_no_target() {
+    let mut g = counted_game();
+    let a = g.give(g.me, BEAR_A.name, Zone::Battlefield);
+    let spell = g.give(g.me, COUNTED.name, Zone::Hand);
+    g.pick(cast(spell));
+    assert!(g.s.stack()[0].targets.is_empty());
+    g.pass_both();
+    assert_eq!(g.s.object(spell).zone(), Zone::Graveyard);
+    assert_eq!(g.s.counters_of(a, CounterKind::PlusOne), 0);
 }
 
 /// Counters distributed on resolution: a creature given none is not chosen, no creature is

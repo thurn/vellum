@@ -37,6 +37,15 @@ was not found and fixed in the same session. Newest first.
   `SHUFFLES_A_DEPARTED_ARTIFACT` in
   `engine/crates/vellum_cards/src/library/departed_values.rs`, where Cosi's
   Trickster watches for the shuffle.
+- **Casting a spell that divides a counted number of counters stopped the
+  game.** "Distribute X +1/+1 counters among any number of target creatures you
+  control, where X is the number of creature cards in your graveyard" (Undercity
+  Upheaval) panicked as its targets were counted. `total_of` in
+  `engine/crates/vellum_rules/src/casting/divide.rs` read the amount for
+  `StackEntry::source`, which is an ability's source and never a spell's card.
+  It now reads `StackEntry::object`, which is either. Guard:
+  `a_spell_divides_an_amount_counted_as_it_is_cast` in
+  `engine/crates/vellum_rules_tests/tests/all/divide.rs`.
 
 - What Must Be Done returned Grist, the Hunger Tide with two +1/+1 counters, and
   also a God whose controller's devotion was too low for it to be a creature.
