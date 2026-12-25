@@ -21,7 +21,7 @@ use rusqlite::Connection;
 use super::clearing::HOLD_SECONDS;
 use super::filing::{Filed, UPKEEP};
 use super::justiciar;
-use crate::routes::dispatch::{is_stall_priority, stall_shed_candidates};
+use crate::routes::dispatch::{ShedRight, stall_shed_candidates, stall_shed_right};
 
 const IDLE_SECONDS: f64 = 10.0 * 60.0;
 const DISK_SECONDS: f64 = 15.0 * 60.0;
@@ -296,11 +296,11 @@ fn shed_ordered(conn: &Connection, waiting: &TicketId, now: Timestamp) -> Result
     Ok(false)
 }
 
-/// When a stall-priority ticket has waited [`STALL_SHED_SECONDS`] with no free build slot on
-/// `machine`, orders `machine` to shed the newest claimed build ticket that cannot land under
-/// the current freeze or hold and records the shed on the waiting ticket. The active release
-/// train's repair waits only [`TRAIN_SHED_SECONDS`], takes back no P0 ticket, and asks one
-/// machine at a time.
+/// When a ticket with a [`stall_shed_right`] has waited [`STALL_SHED_SECONDS`] with no free
+/// build slot on `machine`, orders `machine` to shed the newest claimed build ticket that cannot
+/// land under the current freeze or hold and that the right reaches, and records the shed on
+/// the waiting ticket. The active release train's repair waits only [`TRAIN_SHED_SECONDS`],
+/// takes back no P0 ticket, and asks one machine at a time.
 fn shed_for_stall(
     conn: &mut Connection,
     machine: &rows::Machine,
@@ -318,12 +318,12 @@ fn shed_for_stall(
         return Ok(());
     };
     // The last machine snapshot may predate a verifier's latest results.
-    if waiting.status != Status::Open
-        || !is_stall_priority(conn, &waiting, now)?
-        || super::incidents::parked(conn, &waiting, now)?
-    {
+    if waiting.status != Status::Open || super::incidents::parked(conn, &waiting, now)? {
         return Ok(());
     }
+    let Some(right) = stall_shed_right(conn, &waiting, now)? else {
+        return Ok(());
+    };
     let nightly_audit = waiting.metadata.contains_key("nightly_audit");
     if nightly_audit && !ignite_store::hub::audits::nightly::is_urgent(conn, &waiting.id, now)? {
         return Ok(());
@@ -345,7 +345,8 @@ fn shed_for_stall(
     if train && shed_ordered(conn, waiting_id, now)? {
         return Ok(());
     }
-    let Some(candidates) = stall_shed_candidates(conn, &machine.id, train, now)? else {
+    let keep_p0 = train || right == ShedRight::BelowP0;
+    let Some(candidates) = stall_shed_candidates(conn, &machine.id, keep_p0, now)? else {
         return Ok(());
     };
     let victim = &candidates.victims[0];

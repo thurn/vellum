@@ -9472,7 +9472,9 @@ releasing or closing it. It never takes back a P0 ticket, one that holds
 `master` back, or one that a person's session holds. The order names the tickets
 the machine may choose from, because a landing can start before the order
 arrives. If the repair still waits 3 minutes after an order, upkeep orders
-again. Other tickets that hold `master` back wait 15 minutes before a shed. On
+again. Other tickets that hold `master` back wait 15 minutes before a shed, and
+like a repair they take back no P0 ticket. A justiciar, an incident and the
+ticket of the emergency in force also wait 15 minutes, and may take one back. On
 December 23, 2026, the repair of release train 34 waited 18.7 minutes of its
 30-minute repair window, because build tickets held every slot open to tickets
 on all three machines and upkeep waited 15 minutes to free one. The slot freed
@@ -10470,8 +10472,16 @@ itself. `ignite pool shed [--machine <name>] [--to <n>]`, for the operator,
 incident commanders and justiciars, sheds at once: on this machine, or on the
 named one at its next heartbeat. Shedding takes back the newest claims first and
 keeps tickets that are landing or hold master back. Upkeep also orders a shed
-when a ticket that holds `master` back finds no build slot (see
-[Light and heavy tickets](#light-and-heavy-tickets)). The daemon stops the work,
+when a ticket that holds `master` back, or a nightly audit that is running out
+of time, finds no build slot (see
+[Light and heavy tickets](#light-and-heavy-tickets)). That shed takes back no P0
+ticket, unless the waiting ticket is a justiciar, an incident or the ticket of
+the emergency in force, and never one that holds `master` back. A P0 ticket
+that only ranks first in the epic with the highest weight may use the slot kept
+while `master` is held back, but upkeep sheds nothing for it: it waits for a
+slot to free. On December 24, 2026, a ticket that coordinated other tickets
+took back both landing fixes being worked, both P0, after it had waited 16
+minutes for a slot. The daemon stops the work,
 saves the tree on the remote, and releases the ticket with a comment that says
 who shed it and why. For a CLI worker, the daemon ends its turn and frees its
 slot. A desktop session can keep working in any other tree it holds. The worker

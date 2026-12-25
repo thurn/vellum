@@ -59,7 +59,7 @@ mod usage;
 
 #[path = "dispatch_queue.rs"]
 mod queue;
-pub(crate) use queue::held::is_stall_priority;
+pub(crate) use queue::held::{ShedRight, stall_shed_right};
 pub(crate) use queue::shed::stall_shed_candidates;
 #[path = "dispatch_slices.rs"]
 mod slices;

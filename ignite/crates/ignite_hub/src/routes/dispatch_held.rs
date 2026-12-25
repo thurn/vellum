@@ -360,24 +360,41 @@ pub fn master_is_held(conn: &Connection, now: Timestamp) -> Result<bool> {
     Ok(!master_held_ids(conn, now)?.is_empty())
 }
 
-/// Whether `ticket` may use a reserved stall build slot or have upkeep shed a build
-/// ticket for it when it waits too long:
-/// a regression, tip blocker, justiciar, incident, freeze ticket, or (while `master` is held
-/// back) a P0 ticket of the active top-weight epic.
-pub fn is_stall_priority(conn: &Connection, ticket: &Ticket, now: Timestamp) -> Result<bool> {
+/// Which build tickets upkeep may take back for a ticket that waits for a build slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShedRight {
+    /// P0 work too: a justiciar, an incident or the ticket of the emergency in force.
+    AnyPriority,
+    /// Only work below P0: a ticket that holds `master` back or a nightly audit.
+    BelowP0,
+}
+
+/// What upkeep may take back for `ticket` when it waits too long for a build slot, or `None`
+/// when it takes back nothing, however high the ticket ranks in its epic.
+pub fn stall_shed_right(
+    conn: &Connection,
+    ticket: &Ticket,
+    now: Timestamp,
+) -> Result<Option<ShedRight>> {
     if ticket
         .labels
         .iter()
         .any(|l| l == JUSTICIAR || l == INCIDENT_LABEL)
-        || ticket.metadata.contains_key("nightly_audit")
-        || holds_master_id(conn, ticket.id.as_str())?
+        || emergency::in_force(conn, now)?.is_some_and(|e| e.ticket == ticket.id)
     {
-        return Ok(true);
+        return Ok(Some(ShedRight::AnyPriority));
     }
-    if emergency::in_force(conn, now)?.is_some_and(|e| e.ticket == ticket.id) {
-        return Ok(true);
-    }
-    Ok(master_is_held(conn, now)? && is_top_epic_p0(conn, ticket)?)
+    let below_p0 = ticket.metadata.contains_key("nightly_audit")
+        || holds_master_id(conn, ticket.id.as_str())?;
+    Ok(below_p0.then_some(ShedRight::BelowP0))
+}
+
+/// Whether `ticket` may use a reserved stall build slot, and is itself spared by a shed: every
+/// ticket with a [`stall_shed_right`], and (while `master` is held back) a P0 ticket of the
+/// active top-weight epic.
+pub fn is_stall_priority(conn: &Connection, ticket: &Ticket, now: Timestamp) -> Result<bool> {
+    Ok(stall_shed_right(conn, ticket, now)?.is_some()
+        || (master_is_held(conn, now)? && is_top_epic_p0(conn, ticket)?))
 }
 
 /// Open, unreserved nightly audit tickets that still need a worker.

@@ -173,12 +173,62 @@ fn a_regression_waiting_fifteen_minutes_sheds_newest_unlandable_build_and_report
     assert_eq!(tickets::comments(&conn, reg_id.as_str()).unwrap().len(), 1);
 }
 
-#[test]
-fn a_top_epic_p0_waiting_fifteen_minutes_over_the_limit_triggers_a_shed() {
-    let mut conn = hub::open_in_memory().unwrap();
-    let mut upkeep = Upkeep::new(None).unwrap();
-    machine(&conn, "m-jarvis", Os::Macos);
+/// A ticket of the given priority and labels, at the top level or under `parent`.
+fn create_ranked(
+    conn: &mut Connection,
+    title: &str,
+    priority: u8,
+    labels: &[&str],
+    parent: Option<&str>,
+) -> TicketId {
+    create_ticket(
+        conn,
+        TicketFields {
+            title: Some(title.to_owned()),
+            priority: Some(priority),
+            labels: Some(labels.iter().map(|&label| label.to_owned()).collect()),
+            body: Some(format!("Edit `app/src/{}.rs`", title.replace(' ', "_"))),
+            ..TicketFields::default()
+        },
+        parent,
+    )
+}
 
+/// Records `waiting` as held at the build-ticket limit for fifteen minutes and returns the
+/// tickets the resulting shed order may take back, if upkeep gave one.
+fn shed_after_fifteen_minutes(conn: &mut Connection, waiting: &TicketId) -> Option<Vec<TicketId>> {
+    let snapshot = MachineSnapshot {
+        next_ticket: Some(waiting.clone()),
+        start_block: Some(StartBlock::Pacing),
+        start_reason: Some(format!(
+            "{waiting} {BUILD_LIMIT_WAIT} on m-jarvis: 2 build tickets held, limit 1"
+        )),
+        idle_workers: 1,
+        ready_tickets: 1,
+        ..healthy()
+    };
+    record(conn, "m-jarvis", 0..=15, snapshot);
+    Upkeep::new(None).unwrap().pass(conn, at(15)).unwrap();
+    shed::take(conn, "m-jarvis").unwrap().map(|order| order.only)
+}
+
+/// A failing regression, so that `master` is held back.
+fn regression(conn: &mut Connection) -> TicketId {
+    let id = create_ranked(conn, "Fix regression", 0, &["regression"], None);
+    conn.execute(
+        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state)
+         VALUES ('unit:one', ?1, 'bbbb', 'aaaa', 'open')",
+        [id.as_str()],
+    )
+    .unwrap();
+    id
+}
+
+#[test]
+fn a_top_epic_p0_waits_for_a_slot_while_master_is_held_back() {
+    let mut conn = hub::open_in_memory().unwrap();
+    machine(&conn, "m-jarvis", Os::Macos);
+    regression(&mut conn);
     let epic = create_ticket(
         &mut conn,
         TicketFields {
@@ -189,62 +239,62 @@ fn a_top_epic_p0_waiting_fifteen_minutes_over_the_limit_triggers_a_shed() {
         },
         None,
     );
-    let top_p0 = create_ticket(
-        &mut conn,
-        TicketFields {
-            title: Some("Top epic P0".to_owned()),
-            priority: Some(0),
-            body: Some("Edit `app/src/p0.rs`".to_owned()),
-            ..TicketFields::default()
-        },
-        Some(epic.as_str()),
-    );
-    let incident = create_ticket(
-        &mut conn,
-        TicketFields {
-            title: Some("Active incident".to_owned()),
-            labels: Some(vec!["incident".to_owned()]),
-            body: Some("Edit `app/src/inc.rs`".to_owned()),
-            ..TicketFields::default()
-        },
-        None,
-    );
-    let ordinary = create_ticket(
-        &mut conn,
-        TicketFields {
-            title: Some("Ordinary build".to_owned()),
-            body: Some("Edit `app/src/ord.rs`".to_owned()),
-            ..TicketFields::default()
-        },
-        None,
-    );
-    claim_on(&conn, &incident, "m-jarvis", "cli-1", 1);
-    claim_on(&conn, &ordinary, "m-jarvis", "cli-2", 2);
+    let top_p0 = create_ranked(&mut conn, "Top epic P0", 0, &[], Some(epic.as_str()));
+    let ordinary = create_ranked(&mut conn, "Ordinary", 2, &[], None);
+    claim_on(&conn, &ordinary, "m-jarvis", "cli-1", 1);
 
-    let waiting = MachineSnapshot {
-        next_ticket: Some(top_p0.clone()),
-        start_block: Some(StartBlock::Pacing),
-        start_reason: Some(format!(
-            "{top_p0} {BUILD_LIMIT_WAIT} on m-jarvis: 2 build tickets held, limit 1"
-        )),
-        idle_workers: 1,
-        ready_tickets: 1,
-        ..healthy()
-    };
-    record(&conn, "m-jarvis", 0..=15, waiting);
-    upkeep.pass(&mut conn, at(15)).unwrap();
-
-    let order = shed::take(&conn, "m-jarvis")
-        .unwrap()
-        .expect("top-epic P0 should trigger a shed after 15 minutes while master is held back");
-    assert_eq!(order.to, Some(1));
-    let comments = tickets::comments(&conn, top_p0.as_str()).unwrap();
-    assert_eq!(comments.len(), 1, "{comments:?}");
+    assert_eq!(shed_after_fifteen_minutes(&mut conn, &top_p0), None);
     assert!(
-        comments[0].text.contains(ordinary.as_str()),
-        "{}",
-        comments[0].text
+        tickets::comments(&conn, top_p0.as_str())
+            .unwrap()
+            .is_empty()
     );
+}
+
+#[test]
+fn a_regression_takes_back_no_p0_ticket() {
+    let mut conn = hub::open_in_memory().unwrap();
+    machine(&conn, "m-jarvis", Os::Macos);
+    let waiting = regression(&mut conn);
+    let ordinary = create_ranked(&mut conn, "Ordinary", 2, &[], None);
+    let urgent = create_ranked(&mut conn, "Newer P0", 0, &[], None);
+    claim_on(&conn, &ordinary, "m-jarvis", "cli-1", 1);
+    claim_on(&conn, &urgent, "m-jarvis", "cli-2", 2);
+
+    assert_eq!(
+        shed_after_fifteen_minutes(&mut conn, &waiting),
+        Some(vec![ordinary])
+    );
+}
+
+#[test]
+fn a_regression_orders_nothing_when_only_p0_tickets_are_held() {
+    let mut conn = hub::open_in_memory().unwrap();
+    machine(&conn, "m-jarvis", Os::Macos);
+    let waiting = regression(&mut conn);
+    let urgent = create_ranked(&mut conn, "Held P0", 0, &[], None);
+    claim_on(&conn, &urgent, "m-jarvis", "cli-1", 1);
+
+    assert_eq!(shed_after_fifteen_minutes(&mut conn, &waiting), None);
+}
+
+#[test]
+fn a_justiciar_and_an_incident_take_back_a_p0_ticket_but_never_a_master_blocker() {
+    for label in ["justiciar", "incident"] {
+        let mut conn = hub::open_in_memory().unwrap();
+        machine(&conn, "m-jarvis", Os::Macos);
+        let urgent = create_ranked(&mut conn, "Held P0", 0, &[], None);
+        let blocker = regression(&mut conn);
+        claim_on(&conn, &urgent, "m-jarvis", "cli-1", 1);
+        claim_on(&conn, &blocker, "m-jarvis", "cli-2", 2);
+        let waiting = create_ranked(&mut conn, "Waiting", 0, &[label], None);
+
+        assert_eq!(
+            shed_after_fifteen_minutes(&mut conn, &waiting),
+            Some(vec![urgent]),
+            "{label}"
+        );
+    }
 }
 
 #[test]
