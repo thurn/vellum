@@ -236,6 +236,7 @@ mod off_battlefield_static;
 mod omen;
 mod once_each_turn;
 mod opening_hand;
+mod opponent_counts;
 mod optional_draws;
 mod other_than;
 mod outlet_payment;
