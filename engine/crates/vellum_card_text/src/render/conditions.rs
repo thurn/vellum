@@ -161,6 +161,7 @@ impl Ctx {
             Condition::AttackingBattle(objects) => {
                 self.designated(objects, "attacking a battle", true)
             }
+            Condition::AttackingAlone(objects) => self.designated(objects, "attacking alone", true),
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, true),
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, true)
@@ -237,6 +238,9 @@ impl Ctx {
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, true),
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], true)
+            }
+            Condition::AttackedWithTotalPower(players, least) => {
+                self.attacked_with_total_power(players, least, true)
             }
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }
@@ -440,6 +444,9 @@ impl Ctx {
             Condition::AttackingBattle(objects) => {
                 self.designated(objects, "attacking a battle", false)
             }
+            Condition::AttackingAlone(objects) => {
+                self.designated(objects, "attacking alone", false)
+            }
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, false),
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, false)
@@ -499,6 +506,9 @@ impl Ctx {
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, false),
             Condition::AttackedWithThisCombat(_, filter) => {
                 self.attacked_this_combat(&[*filter], false)
+            }
+            Condition::AttackedWithTotalPower(players, least) => {
+                self.attacked_with_total_power(players, least, false)
             }
             Condition::DealtCombatDamageBy { .. }
             | Condition::DealtCombatDamageWith { .. }

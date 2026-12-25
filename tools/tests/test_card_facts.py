@@ -674,6 +674,20 @@ def test_a_pick_of_up_to_one_card_asks_no_yes_or_no(
     assert xmage_classes.takes_up_to_one("Gadget") is one
 
 
+@pytest.mark.parametrize(
+    ("asks", "one"),
+    [("", True), ("player.chooseUse(...)", False)],
+)
+def test_a_sacrifice_of_up_to_one_permanent_asks_no_yes_or_no(
+    monkeypatch: pytest.MonkeyPatch, asks: str, one: bool
+) -> None:
+    source = f"""{asks} new TargetPermanent(
+        0, 1, StaticFilters.FILTER_CONTROLLED_ANOTHER_CREATURE, true);
+        permanent.sacrifice(source, game)"""
+    monkeypatch.setattr(xmage_classes, "uses", lambda _card, name: name in source)
+    assert xmage_classes.sacrifices_up_to_one("Gadget") is one
+
+
 def test_a_tapped_source_is_named_as_xmage_spells_it() -> None:
     command = Cards.tap_source("1", "playerA", "Barad-dûr", "{T}: Add {B}")
 

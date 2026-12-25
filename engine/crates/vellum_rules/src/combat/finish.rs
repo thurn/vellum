@@ -9,6 +9,7 @@ use vellum_card::Span;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
+use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Sink};
@@ -148,6 +149,12 @@ pub(super) fn announce_attack<L: Layout>(
         if t.tally_place(count, Span::ThisTurn).is_some() {
             note_attacked(s, t, attackers, count)?;
         }
+    }
+    // Read with the effects on attacking creatures up to date, and only of those declared: one put
+    // onto the battlefield attacking never "attacked" (see CR 508.4).
+    if (t.tally_place(Count::AttackedPowerThisCombat, Span::ThisTurn)).is_some() {
+        layers::refresh(s, t, sink)?;
+        s.note_attacked_power(t, s.turn().active(), attackers)?;
     }
     if t.can(Capability::AttackedBattle) {
         note_attacks_on_battles(s, attackers)?;

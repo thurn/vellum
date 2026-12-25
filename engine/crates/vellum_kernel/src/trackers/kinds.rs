@@ -280,6 +280,11 @@ kinds! {
         /// `Condition::AttackedWithThisCombat`: the end of combat clears it
         /// ([`State::forget_combat_attackers`]).
         AttackerKindsThisCombat = "kinds of attacker declared this combat, one bit each" => None,
+        /// The total power of the attackers the player declared this combat, as each was when it
+        /// became an attacking creature, from 0 to 255: `vellum_card`'s
+        /// `Condition::AttackedWithTotalPower` compares it with a byte. The end of combat clears
+        /// it ([`State::forget_combat_attackers`]).
+        AttackedPowerThisCombat = "total power of the attackers declared this combat" => None,
         /// The spells the player cast this turn from their own hand, each counted as it becomes
         /// cast (see [CR 601.2i]): "the spell becomes cast." Canyon Crab's "if you haven't cast a
         /// spell from your hand this turn" reads it.

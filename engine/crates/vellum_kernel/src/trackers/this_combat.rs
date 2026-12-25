@@ -1,11 +1,14 @@
-//! The kinds of attacker each player declared in the current combat phase, which the end of that
-//! phase forgets where the counts beside them last the turn.
+//! What each player declared as attackers in the current combat phase, their kinds and their
+//! total power, which the end of that phase forgets where the counts beside them last the turn.
+//! Also which creature is attacking alone.
 //!
 //! Implements: none. Stores the combat's activity that card abilities query.
 
 use vellum_card::{Filter, Span};
 
 use super::Count;
+use crate::bitboard::Bitboard;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _, Table as _};
 use crate::state::State;
@@ -30,17 +33,72 @@ impl<L: Layout> State<L> {
         )
     }
 
-    /// Forgets the kinds of attacker declared this combat, and which creatures they were, as the
-    /// combat phase ends. In a game whose cards do not ask it costs two loads of the table.
+    /// Notes the total power of `attackers`, the creatures `player` declared, once the layers have
+    /// their power as attacking creatures (see [CR 508.1k]). A creature with negative power takes
+    /// it from the total (see [CR 107.1b]), and a total past the range a card can ask about is
+    /// noted as the end of that range. Nothing, in a game no card of which asks.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the count has no place in this layout ([`State::count_by`]).
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
+    #[cold]
+    #[inline(never)]
+    pub fn note_attacked_power(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        attackers: Bitboard<L::Slot>,
+    ) -> Result<(), Full> {
+        // The order is nothing: each attacker adds to a sum.
+        let total = attackers.fold(0_i64, |total, slot| {
+            let each = i64::try_from(self.multiplicity(slot)).unwrap_or(i64::MAX);
+            total.saturating_add(self.power(t, slot).to_i64().saturating_mul(each))
+        });
+        let total = total.clamp(0, i64::from(u8::MAX));
+        let total = L::Count::try_from_i64(total).ok_or(Full::here())?;
+        self.count_by(t, Count::AttackedPowerThisCombat, player, total)
+    }
+
+    /// Whether `player` declared attackers this combat with total power `least` or greater
+    /// ([`State::note_attacked_power`]).
+    pub fn attacked_with_total_power(&self, t: &GameTable, player: Seat, least: u8) -> bool {
+        self.counted(t, Count::AttackedPowerThisCombat, Span::ThisTurn, player)
+            .to_i64()
+            >= i64::from(least)
+    }
+
+    /// Whether the creature in `slot` is attacking alone now (see [CR 506.5]): "A creature is
+    /// attacking alone if it's attacking but no other creatures are." A stack of tokens is
+    /// several creatures.
+    ///
+    /// [CR 506.5]: https://yawgatog.com/resources/magic-rules/#R5065
+    pub fn is_attacking_alone(&self, slot: L::Slot) -> bool {
+        self.object(slot).is_attacking()
+            && self.multiplicity(slot) == 1
+            && !(self.battlefield().iter())
+                .any(|&other| other != slot && self.object(other).is_attacking())
+    }
+
+    /// Forgets the kinds of attacker declared this combat, their total power, and which creatures
+    /// they were, as the combat phase ends. In a game whose cards do not ask it costs three loads
+    /// of the table.
     #[inline]
     pub fn forget_combat_attackers(&mut self, t: &GameTable) {
         if t.can(Capability::AttackedThisCombat) {
             self.forget_attacked_this_combat();
         }
-        if let Some(place) = t.tally_place(Count::AttackerKindsThisCombat, Span::ThisTurn) {
-            for row in self.trackers.counts.as_mut_slice() {
-                if let Some(kinds) = row.as_mut().get_mut(usize::from(place)) {
-                    *kinds = L::Count::ZERO;
+        for count in [
+            Count::AttackerKindsThisCombat,
+            Count::AttackedPowerThisCombat,
+        ] {
+            if let Some(place) = t.tally_place(count, Span::ThisTurn) {
+                for row in self.trackers.counts.as_mut_slice() {
+                    if let Some(noted) = row.as_mut().get_mut(usize::from(place)) {
+                        *noted = L::Count::ZERO;
+                    }
                 }
             }
         }

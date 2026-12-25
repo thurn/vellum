@@ -395,6 +395,16 @@ def queue_answer(
         # in turn order, a yes for the top as Vellum's prompt is.
         exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
         return
+    if (
+        kind == "YesNo"
+        and purpose == "sacrifice"
+        and xmage_classes.sacrifices_up_to_one(resolving)
+    ):
+        # A yes is told by the pick that follows. XMage asks nothing with nothing to pick.
+        if what == "No":
+            skip = "TestPlayer.CHOICE_SKIP"
+            exporter.emit(f"setOptionalChoice({who}, {exporter.at(p)}, {skip});")
+        return
     if kind == "YesNo" and (
         (
             # Whether to sacrifice is asked as a sacrifice; whether to pay, as a payment.
