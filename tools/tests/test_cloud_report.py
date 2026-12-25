@@ -217,6 +217,33 @@ def test_the_whole_transcript_goes_once_after_land(
     assert puts[0][3] == FIXTURE.read_bytes()
 
 
+def test_a_session_that_goes_on_after_a_landing_sends_its_whole_transcript(
+    session: Session, hub: FakeHub
+) -> None:
+    session.call("Stop")
+    later = {
+        "type": "assistant",
+        "timestamp": "2026-12-01T11:00:00.000Z",
+        "requestId": "req_4",
+        "message": {
+            "id": "msg_4",
+            "model": "claude-sonnet-5-5",
+            "content": [{"type": "text", "text": "The landing was refused."}],
+            "usage": {"input_tokens": 1, "output_tokens": 2},
+        },
+    }
+    with session.transcript.open("a") as out:
+        out.write(json.dumps(later) + "\n")
+    session.call("PostToolUse")
+    assert len([r for r in hub.requests if r[0] == "PUT"]) == 1
+    session.call("Stop")
+    session.call("Stop")
+    puts = [r for r in hub.requests if r[0] == "PUT"]
+    assert len(puts) == 2, "a turn with no new request sends nothing"
+    stored, _ = cloud_report.usage_of(puts[1][3].decode().splitlines())
+    assert [r["request"] for r in stored] == ["req_1", "req_2", "req_3", "req_4"]
+
+
 def test_no_transcript_before_the_ticket_ends(session: Session, hub: FakeHub) -> None:
     kept = FIXTURE.read_text().splitlines(keepends=True)[:4]
     session.transcript.write_text("".join(kept))

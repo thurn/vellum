@@ -356,3 +356,28 @@ def test_cloud_transcripts_are_read_as_hosts_named_for_their_session(
     assert [tuple(r) for r in rows] == [("cloud-sess-1", "sess-1", 3, 7)]
     # A missing directory (a hub that has had no cloud session) reads nothing.
     assert claude.CloudTranscripts(tmp_path / "none").files() == []
+
+
+def test_a_replaced_cloud_transcript_counts_each_request_once(tmp_path: Path) -> None:
+    """A cloud session sends its transcript again when it goes on after a landing, and the hub
+    puts the longer one in the place of the first."""
+    cloud: Path = tmp_path / "hub" / "cloud-transcripts"
+    path: Path = cloud / "sess-1.jsonl"
+    db: sqlite3.Connection = open_db(tmp_path)
+
+    def send(count: int) -> list[tuple[str, int]]:
+        whole = Transcript(path)
+        for n in range(1, count + 1):
+            whole.request(f"2026-11-15T10:0{n}:00.000Z", f"m{n}", usage=(n, 0, 0, 7))
+        path.unlink(missing_ok=True)
+        whole.save()
+        ingest.ingest(db, [claude.CloudTranscripts(cloud)], HOST)
+        rows = db.execute("SELECT message, input_tokens FROM requests ORDER BY message")
+        return [(str(r[0]), int(r[1])) for r in rows]
+
+    assert send(2) == [("m1", 1), ("m2", 2)]
+    assert send(4) == [("m1", 1), ("m2", 2), ("m3", 3), ("m4", 4)]
+    # Read again from the start, as when the first bytes of the file differ.
+    with db:
+        db.execute("UPDATE sources SET fingerprint = '1:0'")
+    assert send(4) == [("m1", 1), ("m2", 2), ("m3", 3), ("m4", 4)]

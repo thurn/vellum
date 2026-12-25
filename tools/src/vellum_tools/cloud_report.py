@@ -12,8 +12,11 @@ token:
 - new digest lines, in the shape `ignite_core::cli::digest::claude` produces, to
   `POST /cloud/v1/digest`;
 - the token use of each model request not posted before, to `POST /cloud/v1/usage`;
-- on the `Stop` after the session ran `ignite land`, `ignite release` or `ignite close`, the
-  whole transcript, once, to `PUT /cloud/v1/transcript`.
+- on the first `Stop` after the session ran `ignite land`, `ignite release` or `ignite close`,
+  and on each later `Stop` that follows new model requests, the whole transcript, to
+  `PUT /cloud/v1/transcript`. The hub keeps the longest one it was sent. A session often works on
+  after such a command: a landing runs in the background or is refused, or the command only
+  mentioned `ignite land`, such as in a ticket comment.
 
 The report token, the hub's cloud listener and the hub's name for the session are in
 `/run/ignite-cloud/session.json`, which `ignite start --cloud-code` writes as
@@ -171,7 +174,7 @@ def load_state(path: Path) -> dict[str, object]:
         "entries": 0,
         "calls": {},
         "usage": [],
-        "transcript": False,
+        "transcript_requests": 0,
         "setup_diagnostic": False,
     }
     try:
@@ -372,8 +375,8 @@ def usage_of(lines: list[str]) -> tuple[list[dict[str, object]], str | None]:
 
 
 def session_ended(lines: list[str]) -> bool:
-    """Whether the session ran `ignite land`, `ignite release` or `ignite close` and got a
-    result that was not an error."""
+    """Whether a Bash command that names `ignite land`, `ignite release` or `ignite close` got a
+    result that was not an error. It can be true long before the ticket ends."""
     ending: set[str] = set()
     for line in lines:
         event = parse(line)
@@ -591,7 +594,8 @@ def report(
         state["usage"] = sorted(posted | {str(request["request"]) for request in ready})
         save()
 
-    if ending and not state["transcript"] and session_ended(lines):
+    sent = int(state["transcript_requests"])  # type: ignore[call-overload]
+    if ending and len(requests) > sent and session_ended(lines):
         with transcript.open("rb") as body:
             status = send(
                 settings_,
@@ -601,9 +605,9 @@ def report(
                 body.read(),
                 "application/x-ndjson",
             )
-        # 409 means the hub has the transcript already.
+        # 409 means the hub has a transcript at least as long already.
         if status in (200, 409):
-            state["transcript"] = True
+            state["transcript_requests"] = len(requests)
             save()
 
 
