@@ -73,7 +73,7 @@ pub enum TicketCommand {
         title: String,
         #[command(flatten)]
         fields: TicketFieldArgs,
-        /// Comma-separated labels. Use `machine:<name>` and `provider:<name>` to pin work.
+        /// Comma-separated labels. Use `machine:<name>` for work that needs one machine.
         #[arg(long, value_delimiter = ',')]
         labels: Vec<String>,
         /// Comma-separated tickets the new one depends on. The hub also adds a dependency on each

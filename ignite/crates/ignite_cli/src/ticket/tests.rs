@@ -118,7 +118,7 @@ fn create_and_update_reject_the_owner_flag_with_pin_guidance() {
         let error = crate::args::Cli::try_parse_from(args).unwrap_err();
         assert_eq!(error.kind(), clap::error::ErrorKind::UnknownArgument);
         let hint = crate::rejected::owner_replacement(&error).unwrap();
-        assert!(hint.contains("machine:<name>") && hint.contains("provider:<name>"));
+        assert!(hint.contains("machine:<name>"));
 
         let help = crate::args::Cli::try_parse_from(args[..3].iter().copied().chain(["--help"]))
             .unwrap_err();

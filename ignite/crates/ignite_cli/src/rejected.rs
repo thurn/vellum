@@ -47,7 +47,7 @@ pub(crate) fn owner_replacement(error: &clap::Error) -> Option<&'static str> {
             if error.kind() == ErrorKind::UnknownArgument
                 && arg.split('=').next() == Some("--owner") =>
         {
-            Some("Use machine:<name> and provider:<name> labels to pin a ticket.")
+            Some("Use a machine:<name> label for work that needs one machine.")
         }
         _ => None,
     }
