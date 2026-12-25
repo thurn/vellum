@@ -1973,5 +1973,16 @@
       "other"
     ],
     "extra": []
+  },
+  "Asinine Antics": {
+    "reason": "wording",
+    "note": "The card says \"for each creature your opponents control\" and \"that creature\"; the renderer says the same set as \"each of creatures an opponent controls\" and calls the one being done \"the card\".",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": [
+      "card",
+      "opponent"
+    ]
   }
 }

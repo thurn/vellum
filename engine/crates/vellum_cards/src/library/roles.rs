@@ -1,13 +1,19 @@
 //! Role tokens ([CR 303.7](https://yawgatog.com/resources/magic-rules/#R3037)).
 
-use vellum_engine::Zone;
 use vellum_engine::card::FaceIx;
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, stack};
+use vellum_engine::{TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, P2, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, stack};
 
 use crate::{names, props};
 
 const RAGE: &str = names::MONSTROUS_RAGE;
+const ANTICS: &str = names::ASININE_ANTICS;
+const CURSED: &str = "Cursed";
+const BEARS: &str = names::GRIZZLY_BEARS;
+const GIANT: &str = names::HILL_GIANT;
+const STALKER: &str = names::INVISIBLE_STALKER;
+const ISLAND: &str = names::ISLAND;
 const MONSTER: &str = "Monster";
 const VANILLA: &str = props::VANILLA.card;
 const KNIGHT: &str = names::BESOTTED_KNIGHT;
@@ -129,10 +135,88 @@ pub const ROYAL_ROLES: &[Scenario] = &[
     ]),
 ];
 
+/// "You may cast this spell as though it had flash if you pay {2} more to cast it"
+/// ([CR 601.3c](https://yawgatog.com/resources/magic-rules/#R6013c)), and "for each creature your
+/// opponents control": nothing is targeted, so a creature with hexproof gets a Role too
+/// ([CR 702.11b](https://yawgatog.com/resources/magic-rules/#R70211b)).
+pub const ON_EACH_CREATURE: &[Scenario] = &[
+    Scenario::new("Asinine Antics costs {4} in the main phase and curses each creature of theirs")
+        .hand(P0, &[ANTICS])
+        .battlefield(
+            P0,
+            &[VANILLA, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
+        )
+        .battlefield(P1, &[GIANT, BEARS])
+        .actions(&[
+            ME.casts(ANTICS),
+            ME.tapped(ISLAND, 4),
+            Resolve,
+            ME.controls(CURSED, 2),
+            THEM.pt(GIANT, 1, 1),
+            THEM.pt(BEARS, 1, 1),
+            ME.pt(VANILLA, 2, 1),
+        ]),
+    // Three players: "your opponents" is both of the others.
+    Scenario::new("Asinine Antics curses the creatures of every opponent")
+        .seats(3)
+        .hand(P0, &[ANTICS])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[GIANT])
+        .battlefield(P2, &[BEARS])
+        .actions(&[
+            ME.casts(ANTICS),
+            Resolve,
+            ME.controls(CURSED, 2),
+            Player(P1).pt(GIANT, 1, 1),
+            Player(P2).pt(BEARS, 1, 1),
+        ]),
+    Scenario::new("Asinine Antics costs {2} more on the other player's turn")
+        .at(2, P1, TurnStep::BeginningOfCombat)
+        .hand(P0, &[ANTICS])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+        // The other player can still act, so the turn doesn't move on before the end is compared.
+        .hand(P1, &[BOLT])
+        .battlefield(P1, &[STALKER, names::MOUNTAIN])
+        .interaction(&[BOLT, STALKER])
+        .actions(&[
+            THEM.passes(),
+            Action::Cast {
+                player: P0,
+                card: ANTICS,
+                face: FaceIx::FRONT,
+                costs: vellum_card::Castings::only(0),
+            },
+            Resolve,
+            ME.tapped(ISLAND, 6),
+            THEM.pt(STALKER, 1, 1),
+        ]),
+    Scenario::new("Asinine Antics replaces its caster's Role and leaves another player's")
+        .hand(P0, &[RAGE, ANTICS])
+        .battlefield(P0, &[names::MOUNTAIN, ISLAND, ISLAND, ISLAND, ISLAND])
+        .hand(P1, &[RAGE])
+        .battlefield(P1, &[BEARS, names::MOUNTAIN])
+        .interaction(&[RAGE])
+        .actions(&[
+            ME.casts(RAGE),
+            THEM.casts(RAGE),
+            Resolve,
+            ME.controls(MONSTER, 1),
+            THEM.controls(MONSTER, 1),
+            ME.casts(ANTICS),
+            Resolve,
+            ME.controls(MONSTER, 0),
+            THEM.controls(MONSTER, 1),
+            ME.controls(CURSED, 1),
+            // Base 1/1, +2/+0 from each Rage and +1/+1 from the other player's Monster Role.
+            THEM.pt(BEARS, 6, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MONSTROUS_RAGE, SCENARIOS),
     (names::MONSTROUS_RAGE, DOUBLED),
     (KNIGHT, ROYAL_ROLES),
+    (ANTICS, ON_EACH_CREATURE),
 ];

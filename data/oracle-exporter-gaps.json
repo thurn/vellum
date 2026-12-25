@@ -3289,5 +3289,23 @@
     "card": "The Irencrag",
     "scenario": "The Irencrag becomes Everflame and equips the legendary creature",
     "gap": "XMage renames the permanent Everflame, Heroes' Legacy, and the script activates its equip by the card's name, The Irencrag, which XMage then does not find. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Asinine Antics",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage creates the Cursed Roles of several creatures in another order than Vellum, and the exporter matches tokens of one name by their order, so it compares each Role with another creature's."
+  },
+  {
+    "oracle": "forge",
+    "card": "Asinine Antics",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge creates the Cursed Roles of several creatures in another order than Vellum, and the exporter matches tokens of one name by their order, so it compares each Role with another creature's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Asinine Antics",
+    "scenario": "Asinine Antics curses the creatures of every opponent",
+    "gap": "XMage creates the Cursed Roles of several creatures in another order than Vellum, and the exporter matches tokens of one name by their order, so it compares each Role with another creature's."
   }
 ]
