@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   keeps its {X} count. Guard:
   `a_manifested_creature_with_x_turns_face_up_with_the_mana` in
   `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+
 - **A second delayed ability made by one effect lost the objects it should
   carry.** Apple of Eden, Isu Relic exiles a hand and makes two delayed
   abilities about those cards, one on playing them and one that returns the rest
