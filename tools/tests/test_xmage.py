@@ -4690,3 +4690,27 @@ def test_a_counted_mana_tap_is_not_replayed_by_an_opponents_grant() -> None:
     assert payment.pay("playerA", "1, at", False, [cradle], mana, None) == [
         f'tapSource(1, at, playerA, "{cradle}", "{{T}}: Add {{G}}");'
     ]
+
+
+def test_declining_a_siege_cast_is_unsupported() -> None:
+    # XMage makes the whole defeated trigger optional, so declining the cast there also
+    # skips the exile that CR 310.11b makes mandatory.
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": []}, {"battlefield": []}],
+        },
+        "actions": [],
+        "cards": {},
+    }
+    export = xmage_java.Export(card="Invasion", scenario="siege", method="siege")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    writer.cards.oracle["Invasion"] = (
+        "(As a Siege enters, choose an opponent to protect it.)"
+    )
+    with pytest.raises(card_facts.Unsupported, match="declining the exile"):
+        xmage_guards.refuse_declined_siege_cast(writer, "Invasion")
+    # Other offers to cast are declined as XMage asks them.
+    xmage_guards.refuse_declined_siege_cast(writer, "Lantern")

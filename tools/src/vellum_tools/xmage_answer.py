@@ -277,6 +277,8 @@ def queue_answer(
     if kind == "ChooseUpTo" and what == "Cast":
         # XMage asks separately whether to cast and which card to cast before the find.
         raise Unsupported("casting while searching a library")
+    if kind == "CastOffer" and what == "Pass":
+        xmage_guards.refuse_declined_siege_cast(exporter, source)
     if kind == "CastOffer" and plays_offer(exporter.cards, source):
         # XMage's hideaway play (`HideawayPlayEffect`) asks which exiled card to play and then
         # plays it for nothing, asking nothing more: a land as a land play.

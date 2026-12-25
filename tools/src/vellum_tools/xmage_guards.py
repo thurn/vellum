@@ -88,6 +88,18 @@ def refuse_setup_player_choice(exporter: Exporter, permanent: Json) -> None:
         )
 
 
+def refuse_declined_siege_cast(exporter: Exporter, source: str | None) -> None:
+    """Refuses a player who declines to cast a defeated Siege. Under CR 310.11b the Siege
+    is exiled and only the cast is optional, but XMage makes the whole trigger optional
+    (`SiegeDefeatedTriggeredAbility`). Declining there skips the exile too, and the Siege
+    goes to its owner's graveyard."""
+    if source and "As a Siege enters" in exporter.cards.oracle.get(source, ""):
+        raise Unsupported(
+            f"declining to cast the defeated {source}, which XMage can only say by "
+            "declining the exile too"
+        )
+
+
 def refuse_setup_discard_replacement(
     exporter: Exporter, permanent: Json, hand: Sequence[str]
 ) -> None:

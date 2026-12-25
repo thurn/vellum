@@ -7,6 +7,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
+from .xmage_guards import refuse_declined_siege_cast
 from .xmage_java import STEPS, java_string
 from .xmage_take import (
     chooses_creature,
@@ -126,6 +127,8 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         # XMage may ask whether to put a card from hand onto the battlefield or
         # cast a card or copy before checking whether any card is eligible.
         # Leave the decline optional so it does not consume a later choice.
+        if kind == "CastOffer":
+            refuse_declined_siege_cast(exporter, top)
         who = exporter.player(answer["player"])
         turn = exporter.turn(cast(int, answer["turn"]))
         step = STEPS[cast(str, answer["step"])]
