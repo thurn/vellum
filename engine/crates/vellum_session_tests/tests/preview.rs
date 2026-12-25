@@ -6,11 +6,12 @@ use vellum_cards::{CARDS, names};
 use vellum_engine::card::Purpose;
 use vellum_engine::card::{Castings, ObjectAbility};
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, GameTable, Observation, Opt, Replay, Scratch, Slot,
-    SlotId as _, State, Step, TurnStep, apply, next,
+    Candidates, Choice, Decision, DecisionKind, GameTable, Large, Layout, Observation, Opt,
+    PlayerSet, Profile, Replay, Scratch, Slot, SlotId as _, State, Step, TurnStep, apply, next,
 };
 use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_session::preview::add_previews;
+use vellum_session::auto_pay::plain_plan;
+use vellum_session::preview::{add_previews, tapped};
 use vellum_session::protocol::{DecisionId, Moment, player_view};
 use vellum_session::protocol::{ObjectId, Payment, TargetRef};
 use vellum_session::{SessionId, Status, StopsSetting};
@@ -22,11 +23,20 @@ fn choice(i: usize) -> Choice {
 
 /// What the player deciding `d` in `s` is shown for each of its candidates, in candidate order:
 /// the ways it is paid, the attackers it may block and the targets it may pick first.
-fn previewed(
-    s: &State,
+fn previewed(s: &State, t: &GameTable, d: &Decision) -> Vec<Preview> {
+    counted(s, t, &mut Scratch::new(), d)
+}
+
+/// What one candidate leads to: its payments, the attackers it may block and its first targets.
+type Preview = (Vec<Payment>, Vec<ObjectId>, Vec<TargetRef>);
+
+/// [`previewed`], with the engine's work for the payments counted in `x`.
+fn counted<L: Layout>(
+    s: &State<L>,
     t: &GameTable,
-    d: &Decision,
-) -> Vec<(Vec<Payment>, Vec<ObjectId>, Vec<TargetRef>)> {
+    x: &mut Scratch<L>,
+    d: &Decision<L>,
+) -> Vec<Preview> {
     let id = DecisionId {
         session: SessionId(1),
         seq: 1,
@@ -38,7 +48,7 @@ fn previewed(
         StopsSetting::SMART,
         &[],
     );
-    add_previews(&mut view, s, t, d);
+    add_previews(&mut view, s, t, x, d);
     let Status::Deciding { decision } = view.status else {
         panic!("the decision is open");
     };
@@ -507,4 +517,110 @@ fn a_cast_with_dozens_of_plans_previews_its_default_alone() {
         .map(|p| p.1)
         .collect();
     assert_eq!(plans, (0..6).map(Some).collect::<Vec<_>>());
+}
+
+/// Two lands of each kind of mana to float, a Swamp and two Mountains to leave untapped, and
+/// Illusionary Mask with its {X} ability.
+const FLOATING: &[Permanent] = &[
+    Permanent::new(names::PLAINS),
+    Permanent::new(names::PLAINS),
+    Permanent::new(names::ISLAND),
+    Permanent::new(names::ISLAND),
+    Permanent::new(names::SWAMP),
+    Permanent::new(names::SWAMP),
+    Permanent::new(names::MOUNTAIN),
+    Permanent::new(names::MOUNTAIN),
+    Permanent::new(names::FOREST),
+    Permanent::new(names::FOREST),
+    Permanent::new(names::WASTES),
+    Permanent::new(names::WASTES),
+    Permanent::new(names::SWAMP),
+    Permanent::new(names::MOUNTAIN),
+    Permanent::new(names::MOUNTAIN),
+    Permanent::new(names::ILLUSIONARY_MASK),
+];
+
+/// A player who had floated most of their lands' mana and announced X for Illusionary Mask
+/// waited minutes: Auto Pay and then the preview paid each of hundreds of plans, and searched
+/// all the plans again several times for each. The work is counted in searches, not in time.
+#[test]
+fn hundreds_of_plans_are_paid_from_one_search() {
+    let scenario = Scenario::new("floating")
+        .hand(P0, &[names::GRIZZLY_BEARS])
+        .permanents(P0, FLOATING);
+    let (t, small) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let mut s: State<Large> = small.widen();
+    s.set_profile(Profile {
+        taps_mana: PlayerSet::only(P0),
+        ..s.profile()
+    });
+    let mut x = Scratch::new();
+    let mut pick = |s: &mut State<Large>, wanted: &dyn Fn(Opt<Large>) -> bool| {
+        let Step::Decide(d) = next(s, &t, &mut x, &mut Replay) else {
+            panic!("a decision");
+        };
+        let c = (0..d.len())
+            .map(choice)
+            .find(|&c| d.candidates.option(c).is_some_and(wanted))
+            .unwrap_or_else(|| panic!("{d:?}"));
+        apply(s, &t, &mut x, &mut Replay, c);
+    };
+    let lands: Vec<_> = (s.battlefield().iter().copied())
+        .filter(|&slot| s.definition_name(&t, slot) != names::ILLUSIONARY_MASK)
+        .collect();
+    for name in [
+        names::PLAINS,
+        names::ISLAND,
+        names::SWAMP,
+        names::MOUNTAIN,
+        names::FOREST,
+        names::WASTES,
+    ] {
+        let named = lands.iter().filter(|&&l| s.definition_name(&t, l) == name);
+        for &land in named.take(2).collect::<Vec<_>>() {
+            pick(
+                &mut s,
+                &|o| matches!(o, Opt::Mana { slot, .. } if slot == land),
+            );
+        }
+    }
+    pick(&mut s, &|o| matches!(o, Opt::Activate { .. }));
+
+    let open = |s: &mut State<Large>| match next(s, &t, &mut Scratch::new(), &mut Replay) {
+        Step::Decide(d) => d,
+        Step::Over(outcome) => panic!("{outcome:?}"),
+    };
+    let d = open(&mut s);
+    assert_eq!((d.kind, d.len()), (DecisionKind::X, 16));
+    let mut x = Scratch::new();
+    let previews = counted(&s, &t, &mut x, &d);
+    assert!(previews.iter().all(|p| p.0.len() == 1), "a payment per X");
+    // Each X asks for its plans, lists them and pays with the first.
+    assert!(x.counts.solver_runs <= 4 * 16, "{:?}", x.counts);
+
+    apply(&mut s, &t, &mut Scratch::new(), &mut Replay, choice(8));
+    let d = open(&mut s);
+    assert_eq!(d.kind, DecisionKind::PaymentPlan);
+    assert!(d.len() > 50, "only {} plans", d.len());
+    let mut x = Scratch::new();
+    let previews = counted(&s, &t, &mut x, &d);
+    assert_eq!(x.counts.solver_runs, 1, "one search for every plan");
+    let mut x = Scratch::new();
+    let auto = plain_plan(&s, &t, &mut x, &d).expect("a plan that only taps");
+    assert_eq!(x.counts.solver_runs, 1, "one search for every plan");
+
+    let auto = (0..d.len()).find(|&i| choice(i) == auto).unwrap();
+
+    // Each plan is paid as `apply` pays it.
+    let mut least = u64::MAX;
+    for i in (0..d.len()).step_by(7).chain([auto]) {
+        let mut paid = s.clone();
+        apply(&mut paid, &t, &mut Scratch::new(), &mut Replay, choice(i));
+        assert_eq!(previews[i].0[0].taps, tapped(&s, &paid, &t), "plan {i}");
+        let left = paid.player(P0).mana().amounts().iter().sum();
+        least = least.min(left);
+        if i == auto {
+            assert_eq!(left, least, "Auto Pay spends the most floating mana");
+        }
+    }
 }

@@ -9,13 +9,14 @@ use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::StackEntry;
 use vellum_engine::table::Capability;
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, GameTable, Large, Layout, Opt, Relayout, Replay,
-    Scratch, Seat, State, Step, TurnStep, apply, observe, view,
+    Candidates, Choice, Decision, DecisionKind, Large, Layout, Opt, Relayout, Scratch, Seat, State,
+    Step, TurnStep, observe, view,
 };
 use vellum_search::{AgentDecision, Budget, GameAgent};
 
 use crate::SessionError;
 use crate::ai;
+use crate::auto_pay::plain_plan;
 use crate::checkpoint::Checkpoint;
 use crate::protocol::PlayerView;
 use crate::replay::Entry;
@@ -289,7 +290,10 @@ impl Game {
             DecisionKind::PaymentPlan
                 if stops.auto_tap && !replaying && d.prompt.purpose == Purpose::Mana =>
             {
-                on_board!(&self.board, b => plain_plan(&b.state, &self.table, &d.relayout()))
+                on_board!(&self.board, b => {
+                    let mut scratch = Scratch::new();
+                    plain_plan(&b.state, &self.table, &mut scratch, &d.relayout())
+                })
             }
             DecisionKind::ManaPayment if stops.auto_tap && !replaying => {
                 on_board!(&self.board, b => {
@@ -563,60 +567,4 @@ pub(super) fn without_floating<L: Layout>(mut d: Decision<L>) -> Decision<L> {
         });
     }
     d
-}
-
-/// The plan the session takes for its player in `d`, a choice among payment plans open in
-/// `s`, if it takes one. It is the engine's first plan that leaves every permanent on the
-/// battlefield and the player's life unchanged: it costs only taps, and the plans it is chosen
-/// over can differ from it only in which sources they tap, in the mana they leave floating,
-/// which empties at the end of the step ([CR 500.5]: "As a step or phase ends ... any unspent
-/// mana left in a player's mana pool empties."), or in a cost on top. With an Island and a
-/// land that taps for {U} or is sacrificed for {U}{U}, {U}{U} is paid by tapping both rather
-/// than sacrificing the second land.
-/// Where no plan is that plain but none sacrifices anything, as when a painland's colored
-/// mana is needed, it is the first plan. Where every plan that keeps the permanents costs
-/// life and another sacrifices a source, such as a Treasure, the choice is the player's.
-///
-/// Mana the player floated before the cast, as {C} from a land they tapped by hand, is spent
-/// first, as Arena's Auto Pay spends it: of the plain plans, the one that leaves the least
-/// mana in the pool, the first of those on a tie. With {C} floating and five Islands, {1}{U}
-/// taps one Island, not two. With mana floating and no plain plan, or with mana whose
-/// spending is remembered (its restrictions or riders), the choice is the player's.
-///
-/// [CR 500.5]: https://yawgatog.com/resources/magic-rules/#R5005
-fn plain_plan<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Option<Choice> {
-    let player = s.player(d.player);
-    if !player.remembered_mana().is_empty() {
-        return None;
-    }
-    let pool = |s: &State<L>| -> u32 {
-        (s.player(d.player).mana().amounts_u8().iter())
-            .map(|&n| u32::from(n))
-            .sum()
-    };
-    let floated = pool(s) != 0;
-    let life = player.life();
-    let mut scratch = Scratch::new();
-    let mut sacrifices = false;
-    let mut least: Option<(u32, Choice)> = None;
-    for i in 0..d.len() {
-        let choice = Choice::at(i);
-        let mut copy = crate::prompt::forced(s);
-        apply(&mut copy, t, &mut scratch, &mut Replay, choice);
-        if !(s.battlefield().iter()).all(|&slot| copy.is_current(s.object_ref(slot))) {
-            sacrifices = true;
-        } else if copy.player(d.player).life() == life {
-            if !floated {
-                return Some(choice);
-            }
-            let left = pool(&copy);
-            if least.is_none_or(|(fewest, _)| left < fewest) {
-                least = Some((left, choice));
-            }
-        }
-    }
-    if floated {
-        return least.map(|(_, choice)| choice);
-    }
-    (!sacrifices).then_some(Choice(0))
 }

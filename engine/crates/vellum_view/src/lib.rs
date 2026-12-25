@@ -1,12 +1,13 @@
 //! What a game shows the player: the `PlayerView` a seat's observation becomes
 //! ([`protocol`]), the prompts that ask for its decisions ([`prompt`]), the animation script
-//! of an update ([`script`]), the previews of a choice's outcome ([`preview`]) and the card
-//! records those views link ([`card_records`]).
+//! of an update ([`script`]), the previews of a choice's outcome ([`preview`]), the payment
+//! Auto Pay takes ([`auto_pay`]) and the card records those views link ([`card_records`]).
 //!
 //! These modules are most of the session's source and depend only on the engine, so they are a
 //! crate of their own: an edit to the session's threads, saves or replays no longer compiles
 //! them again.
 
+pub mod auto_pay;
 pub mod card_records;
 pub mod preview;
 pub mod prompt;

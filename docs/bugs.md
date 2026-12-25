@@ -7810,3 +7810,17 @@ was not found and fixed in the same session. Newest first.
   and `a_convoke_spell_counts_restricted_mana_as_an_effect_changes_it` in
   `engine/crates/vellum_rules_tests/tests/all/restricted_product.rs`, and the
   reference check that random games run.
+
+- A game stopped answering for minutes when a player with about twenty mana
+  floating announced X for Illusionary Mask. The cost then had hundreds of
+  payment plans, which differ in the floating mana they spend. To choose the plan
+  that Auto Pay takes, and again to show what each plan taps, the session paid
+  every plan on a copy of the game, and each of those payments searched for all
+  the plans again, twice. `apply_each` in
+  `engine/crates/vellum_rules/src/engine/each.rs` now pays all the plans of a
+  cast from one search. Comparing the plans within a search is also cheaper
+  (`drop_floating_for_nothing` in
+  `engine/crates/vellum_rules/src/mana/solver/floating.rs`). Guard:
+  `hundreds_of_plans_are_paid_from_one_search` in
+  `engine/crates/vellum_session_tests/tests/preview.rs`, which counts the
+  searches.

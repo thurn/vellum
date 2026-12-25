@@ -27,7 +27,7 @@ mod session;
 mod sessions;
 mod writer;
 
-pub use vellum_view::{card_records, preview, prompt, protocol, script};
+pub use vellum_view::{auto_pay, card_records, preview, prompt, protocol, script};
 
 pub use game::{
     Answer, Game, OpenDecision, Rewind, RewindTo, UNDO_POINTS, with_stops, with_stops_for,

@@ -27,6 +27,7 @@ use crate::{
     stack::trigger, turn,
 };
 
+mod each;
 pub(crate) mod library_top;
 mod mana_action;
 mod paused;
@@ -34,6 +35,7 @@ mod questions;
 
 pub use crate::decision::interchangeable;
 pub(crate) use crate::decision::{collapse, collapse_in_order};
+pub use each::apply_each;
 pub use paused::{observe, paused_events, view};
 pub use questions::decision;
 pub use questions::refusal;

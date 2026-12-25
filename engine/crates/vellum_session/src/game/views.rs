@@ -1,7 +1,9 @@
 //! Drawing the views of the game that the human and the agent's seat are shown.
 
 use vellum_engine::event::{Event, Recipient, Tagged};
-use vellum_engine::{Large, Outcome, Relayout, Seat, SlotId as _, Zone, observe, paused_events};
+use vellum_engine::{
+    Large, Outcome, Relayout, Scratch, Seat, SlotId as _, Zone, observe, paused_events,
+};
 
 use crate::preview;
 use crate::protocol::{
@@ -274,7 +276,7 @@ impl Game {
             let mut heard = heard(&self.table, obs, &events, &self.said, names);
             heard.revealed.extend(self.revealed.iter().cloned());
             if let Some(d) = asked {
-                preview::add_previews(&mut view, &b.state, &self.table, d);
+                preview::add_previews(&mut view, &b.state, &self.table, &mut Scratch::new(), d);
             }
             if let Status::Deciding { decision } = &mut view.status {
                 decision.cancellable = cancellable;

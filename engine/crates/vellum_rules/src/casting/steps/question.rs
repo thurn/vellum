@@ -3,24 +3,22 @@
 //!
 //! Implements: none. Asks and applies the choices of the steps its parent module implements.
 
-use super::super::costs::{spent_by_entry, total_cost};
+use super::super::costs::total_cost;
 use super::super::divide;
-use super::super::mana_payment;
+use super::super::mana_payment::{self, OpenPlans};
 use super::super::parts;
 use super::super::phyrexian;
 use super::super::replicate;
-use super::super::spent;
 use super::super::targets::{target_candidates, target_options};
 use super::{
-    advance, after_mana, announcing, begin_announcing, pay_total, settle_optional_payment,
-    splice_or_announce, target_spec, top,
+    advance, announcing, begin_announcing, pay_total, settle_optional_payment, splice_or_announce,
+    target_spec, top,
 };
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue, UnsignedNumber as _, index};
-use crate::mana;
 use crate::replacement::event::Sink;
 use crate::state::{CastKind, CastStep, Casting, State, Target};
 use crate::table::GameTable;
@@ -261,23 +259,7 @@ pub(crate) fn perform<L: Layout>(
             let Some(Opt::Plan(i)) = option else {
                 unreachable!("a payment plan");
             };
-            let entry = top(s);
-            let mut matched = total_cost(s, t, entry, &c)?;
-            let paying = super::super::owed::paying(s, t, &c);
-            let exclude = spent_by_entry(s, t, entry);
-            let plans = mana_payment::plans(s, t, sink, &c, &mut matched, false)?;
-            let spent = mana::pay(
-                s,
-                t,
-                sink,
-                c.player,
-                matched,
-                exclude,
-                plans.get(i.into()).expect("an offered plan"),
-                paying,
-            )?;
-            spent::record(s, t, sink, &c, spent)?;
-            return after_mana(s, t, sink, c);
+            return OpenPlans::find(s, t, sink, &c)?.pay(s, t, sink, c, i.into());
         }
         CastStep::Objects(_) => return parts::perform(s, t, sink, c, option, object),
         CastStep::Outlet {

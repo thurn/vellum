@@ -37,6 +37,7 @@ mod legal;
 pub(crate) use legal::spare_moved;
 mod life_for_mana;
 mod mana_payment;
+pub(crate) use mana_payment::OpenPlans;
 pub(crate) mod modal;
 mod omen;
 mod option_triggers;
