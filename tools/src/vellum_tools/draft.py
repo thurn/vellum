@@ -375,8 +375,7 @@ def compose(
     part = compose_face(record, 0, entry, fallback, source_note, audit)
     name = set_groups.camel(faces[0].name)
     above, code = (
-        part.expression
-        and b14_forms.card_of(layout, part.expression, name, part.build)
+        part.expression and b14_forms.card_of(layout, part.expression, name, part.build)
     ) or b13_keywords.card_of(part.expression, name, part.build)
     above = preamble(part.build, f"{above}\n{code}") + above
     code = code and code + creating(part.build)
