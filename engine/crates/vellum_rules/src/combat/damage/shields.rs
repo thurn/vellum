@@ -34,7 +34,8 @@ use super::parts;
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
 /// All damage to the permanents of a filter is prevented by one shield on the controller
 /// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. "By creatures"
-/// ([`Prevention::AllFromSources`]) chooses no source: each shield reads the filter as damage
+/// ([`Prevention::AllFromSources`]) and "that black and/or red sources would deal"
+/// ([`Prevention::AllFromAnySource`]) choose no source: each shield reads the filter as damage
 /// would be dealt. The outcome is the
 /// permanents shielded. With `then`, that ability waits for the shield to prevent damage
 /// ([`wait_for_prevention`]), or the shield keeps it and carries it out ([`ShieldFilter::Then`]).
@@ -50,7 +51,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     side: PreventSide,
     combat_only: bool,
 ) -> Result<Outcome<L>, Stop> {
-    let from_all = prevention == Prevention::AllFromSources;
+    let from_all = prevention.covers_each_source();
     let chosen = match from {
         None => None,
         Some(_) if from_all => None,
@@ -68,7 +69,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
         }
     };
     let limit = match prevention {
-        Prevention::All | Prevention::AllFromSources => ShieldLimit::All,
+        Prevention::All | Prevention::AllFromSources | Prevention::AllFromAnySource => {
+            ShieldLimit::All
+        }
         Prevention::NextTime | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) => ShieldLimit::Next(n),
     };

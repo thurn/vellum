@@ -769,6 +769,22 @@ pub enum Prevention {
     /// All damage this turn from the sources that `from` accepts as each would deal damage. `from`
     /// chooses no source here ([`crate::effect::build::prevent_all_damage_by`]).
     AllFromSources,
+    /// As [`Prevention::AllFromSources`], but `from` is read of any source of damage, a spell on
+    /// the stack included, and not of permanents alone
+    /// ([`crate::effect::build::prevent_all_damage_from`]).
+    AllFromAnySource,
+}
+
+impl Prevention {
+    /// Whether the shield covers every source that `from` accepts as it would deal damage, so
+    /// that no player chooses a source as the shield begins.
+    #[must_use]
+    pub const fn covers_each_source(self) -> bool {
+        matches!(
+            self,
+            Prevention::AllFromSources | Prevention::AllFromAnySource
+        )
+    }
 }
 
 /// Which side of a damage event the shielded player or permanent must be on.

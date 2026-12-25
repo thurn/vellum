@@ -8,8 +8,8 @@ use crate::continuous::ChosenKind;
 use crate::counter::CounterKind;
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{
-    add_counters, choose, draw, for_each_color, prevent_all_damage_by, prevent_damage,
-    prevent_next_damage_then, put_onto_battlefield, sequence, target, those, you,
+    add_counters, choose, draw, for_each_color, prevent_all_damage_by, prevent_all_damage_from,
+    prevent_damage, prevent_next_damage_then, put_onto_battlefield, sequence, target, those, you,
 };
 use crate::effect::{
     Amount, Effect, Objects, Players, PreventSide, Prevention, PutOnto, Recipients,
@@ -208,7 +208,12 @@ fn a_shield_from_all_sources_names_them_and_covers_you_and_your_permanents() {
         PreventSide::To,
         false,
     ))];
+    const FROM_SPELLS_TOO: &[Ability] = &[Ability::spell().effect(&prevent_all_damage_from(
+        &Filter::Any,
+        Recipients::Permanents(YOURS),
+    ))];
     assert_eq!(checked(COVERS), Ok(()));
+    assert_eq!(checked(FROM_SPELLS_TOO), Ok(()));
     assert!(matches!(checked(ANY_SOURCE), Err(Malformed::NotYet(_))));
     assert!(matches!(checked(EACH_PLAYER), Err(Malformed::NotYet(_))));
 }

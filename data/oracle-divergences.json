@@ -2126,5 +2126,12 @@
     "scenario": "Dredging Claw attaches to a creature entering from your graveyard",
     "cr": "CR 701.3a (https://yawgatog.com/resources/magic-rules/#R7013a): \"To attach an Aura, Equipment, or Fortification to an object or player means to take it from where it currently is and put it onto that object or player.\"",
     "reason": "XMage's DredgingClawTriggeredAbility.checkTrigger never sets a FixedTarget pointer on its AttachEffect, so choosing yes attaches Dredging Claw to nothing and Wetland Sambar stays 2/1 instead of 3/1. Forge attaches it as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surge of Salvation",
+    "scenario": "Surge of Salvation reads a source that has left as it last existed",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Walking Ballista was red on the battlefield, by Crimson Wisps, and died to pay for its ability. XMage's SurgeOfSalvationEffect.applies reads game.getObject, which is the colorless card in the graveyard, so it deals the damage and Wetland Sambar dies. Forge and Vellum read the red creature as it last existed and prevent it."
   }
 ]

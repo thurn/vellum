@@ -14,8 +14,8 @@ use crate::trigger::TriggerEvent;
 /// A `then` names a reflexive ability of `face` and belongs to a shield on you that the next
 /// damage uses up ([`Malformed::PreventionRider`]): the waiting ability is found by its card
 /// and its controller, the player with the shield. Or it names a [`Replacement::IF_PREVENTED`]
-/// and belongs to a shield on a target creature, about the combat damage it deals to players. A [`Prevention::AllFromSources`] is about
-/// damage to you and the permanents of a filter. The body of an [`Effect::ForEachColor`] is
+/// and belongs to a shield on a target creature, about the combat damage it deals to players. A [`Prevention::AllFromSources`]
+/// or [`Prevention::AllFromAnySource`] is about damage to you and the permanents of a filter. The body of an [`Effect::ForEachColor`] is
 /// a choice and the counters put on what was chosen ([`Malformed::ForEachColor`]).
 #[allow(
     clippy::wildcard_enum_match_arm,
@@ -26,7 +26,7 @@ pub(super) const fn rider(face: &Face, effect: &Effect) -> Checked {
         // Each shield is on you, whom its filters read as "you", and outlasts the resolution.
         Effect::PreventDamage {
             to,
-            prevention: Prevention::AllFromSources,
+            prevention: Prevention::AllFromSources | Prevention::AllFromAnySource,
             from,
             side,
             then,
@@ -56,7 +56,7 @@ pub(super) const fn rider(face: &Face, effect: &Effect) -> Checked {
                     }
                 }
                 _ => Err(Malformed::NotYet(
-                    "`Prevention::AllFromSources` without a `from`, or for anything but damage to you and the permanents of a filter",
+                    "`Prevention::AllFromSources` or `Prevention::AllFromAnySource` without a `from`, or for anything but damage to you and the permanents of a filter",
                 )),
             }
         }

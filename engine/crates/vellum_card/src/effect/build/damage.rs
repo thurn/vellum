@@ -215,6 +215,22 @@ pub const fn prevent_all_damage_by(permanents: Objects, sources: &'static Filter
     }
 }
 
+/// "Prevent all damage that [sources] would deal to [recipients] this turn"
+/// ([`Prevention::AllFromAnySource`]), as Surge of Salvation says of black and red sources. As in
+/// [`prevent_all_damage_by`], nothing is chosen and `sources` is read each time a source would deal
+/// damage, but any source counts, such as a red instant, and not permanents alone (see CR 609.7).
+/// A permanent that has left is read as it last existed on the battlefield.
+pub const fn prevent_all_damage_from(sources: &'static Filter, to: Recipients) -> Effect {
+    Effect::PreventDamage {
+        to,
+        prevention: Prevention::AllFromAnySource,
+        from: Some(sources),
+        side: PreventSide::To,
+        combat_only: false,
+        then: None,
+    }
+}
+
 /// [`Effect::GainLife`]: "[player] gains [amount] life" ([CR 119.3]): "If an effect causes a
 /// player to gain life or lose life, that player's life total is adjusted accordingly."
 ///

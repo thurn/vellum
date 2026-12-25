@@ -251,6 +251,27 @@ impl Ctx {
         format!("prevent all {damage} that would be dealt to {to} this turn{by}")
     }
 
+    /// "Prevent all damage that red sources would deal to creatures you control this turn"
+    /// ([`Prevention::AllFromAnySource`]).
+    fn prevention_from_sources(
+        &mut self,
+        to: Recipients,
+        subject: String,
+        from: Option<&'static Filter>,
+        damage: &str,
+    ) -> String {
+        let to = if let Recipients::Permanents(Objects::All { filter, .. }) = to {
+            self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
+        } else {
+            subject
+        };
+        let sources = from.map_or_else(
+            || "sources".to_owned(),
+            |from| self.noun(*from, Kind::Source).plural(Kind::Source),
+        );
+        format!("prevent all {damage} that {sources} would deal to {to} this turn")
+    }
+
     /// The clause of an [`crate::Effect::PreventDamage`].
     pub(super) fn prevention(
         &mut self,
@@ -277,6 +298,9 @@ impl Ctx {
         };
         if prevention == Prevention::AllFromSources {
             return self.prevention_by_all(to, subject, from, damage);
+        }
+        if prevention == Prevention::AllFromAnySource {
+            return self.prevention_from_sources(to, subject, from, damage);
         }
         let dealt = match side {
             PreventSide::To => "dealt to",
@@ -310,7 +334,7 @@ impl Ctx {
             (_, None) => format!("would be {dealt} {subject}"),
         };
         match prevention {
-            Prevention::All | Prevention::AllFromSources => {
+            Prevention::All | Prevention::AllFromSources | Prevention::AllFromAnySource => {
                 format!("prevent all {damage} that {event} this turn")
             }
             Prevention::Next(n) => format!("prevent the next {n} {damage} that {event} this turn"),

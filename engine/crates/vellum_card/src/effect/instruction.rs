@@ -403,7 +403,7 @@ pub enum Effect {
     /// "Prevention effects use 'prevent' to indicate what damage will not be dealt."
     /// `side` and `combat_only` select the damage that counts toward `prevention`. With `from`,
     /// the controller chooses an eligible source ([CR 609.7a](https://yawgatog.com/resources/magic-rules/#R6097a)):
-    /// chosen "when the effect is created", but [`Prevention::AllFromSources`] chooses none.
+    /// chosen "when the effect is created", unless [`Prevention::covers_each_source`].
     /// `then`: [`super::build::prevent_next_damage_then`] or
     /// [`super::build::prevent_next_combat_damage_to_players`].
     PreventDamage {
