@@ -59,7 +59,14 @@ pub mod scenarios {
             .at(3, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
-                &[Card::Plains, Card::Plains, Card::Plains, Card::Plains, Prop::Vanilla, Prop::Vanilla],
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Prop::Vanilla,
+                    Prop::Vanilla,
+                ],
             )
             .battlefield(P1, &[Prop::Vanilla])
             .hand(P0, &[Card::NoWitnesses])
@@ -75,7 +82,13 @@ pub mod scenarios {
             .at(3, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
-                &[Card::Plains, Card::Plains, Card::Plains, Card::Plains, Prop::Vanilla],
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Prop::Vanilla,
+                ],
             )
             .battlefield(P1, &[Prop::Vanilla])
             .hand(P0, &[Card::NoWitnesses])
