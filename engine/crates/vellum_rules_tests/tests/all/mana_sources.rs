@@ -552,8 +552,9 @@ fn colorless_mana_pays_generic_before_spare_colored_mana() {
         (1, THREE_WHITE.name),
     ];
     let mut g = Game::with(&CARDS, deck, Profile::EXACT);
-    g.give(g.me, TWO_COLORLESS.name, Zone::Battlefield);
+    // The white source comes first, which is the order spare mana was once spent in.
     g.give(g.me, THREE_WHITE.name, Zone::Battlefield);
+    g.give(g.me, TWO_COLORLESS.name, Zone::Battlefield);
     let spell = g.give(g.me, FOUR.name, Zone::Hand);
     g.pick(cast(spell));
     while g.current().kind != DecisionKind::Priority {
