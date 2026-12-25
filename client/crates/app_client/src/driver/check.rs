@@ -511,7 +511,13 @@ impl Page {
     }
 
     /// Reports each of a phone's battlefield rows that hides cards it has room for.
+    /// Skipped while a script plays: `table.row_window`, `table.rows().collapsed`, and
+    /// `table_view` still describe the previous view at rest while `frame` may already
+    /// show cards at their next poses during a non-moving step such as `set`.
     fn check_hidden(&self, context: &Context, faults: &mut Vec<Fault>) {
+        if !self.client.settled() {
+            return;
+        }
         let shown = (self.client.table(), self.client.table_view());
         let frame = self.client.last_frame();
         faults.extend(game_probe::agent::hidden_with_room(frame, shown, context));
