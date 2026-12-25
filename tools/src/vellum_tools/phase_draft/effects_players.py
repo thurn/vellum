@@ -86,7 +86,8 @@ def player_amount(kind: str, fallback: Reader) -> Reader:
 
 def recipients(subject: Target, build: Build) -> str:
     """The `Recipients` of damage to what `subject` names, adding its target."""
-    if subject.kind == "Any":
+    # "Target player or planeswalker" is one target that is either, as "any target" is.
+    if subject.kind in ("Any", "PermanentOrPlayer"):
         index = build.add_target(subject.spec)
         build.uses.add("use vellum_card::SpecIx;")
         return f"Recipients::target(SpecIx::new({index}))"
