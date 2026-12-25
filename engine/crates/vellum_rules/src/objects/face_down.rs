@@ -164,9 +164,11 @@ fn pays_megamorph<L: Layout>(
     let front = def.front();
     // The cost paid has its X announced, which the permanent remembers.
     let x = s.x_of(permanent.slot()).to_u64();
+    // The costs are equal where they ask for the same payment, with or without an {X}.
+    let paid = cost.mana.with_x(0);
     let megamorph = front.casting.iter().any(|option| {
         matches!(option, CastingOption::Megamorph(printed)
-            if with_x(*printed, x) == cost)
+            if printed.mana.with_x(x) == paid && printed.parts() == cost.parts())
     });
     Ok(megamorph && keeps_face_up_abilities(s, t, permanent, front)?)
 }
@@ -294,9 +296,13 @@ pub(crate) fn begin_turning_face_up<L: Layout>(
     }
 }
 
-/// `cost` with `x` as the value of its X.
+/// `cost` with `x` as the value of its X, which is added to its generic mana. The cost keeps its
+/// count of {X} symbols, because it still contains {X} when X is 0, and mana that may be spent
+/// only on such costs has to see it. The mana to pay is `mana.with_x(0)`.
 fn with_x(mut cost: Cost, x: u64) -> Cost {
+    let symbols = cost.mana.x;
     cost.mana = cost.mana.with_x(x);
+    cost.mana.x = symbols;
     cost
 }
 

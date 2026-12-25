@@ -275,17 +275,9 @@ fn a_source_that_left_still_has_its_owners_library_shuffled() {
         slot: eddy,
         ability: crate::facade::card::ObjectAbility::own(0),
     });
-    let target = (0..g.current().len() as u16)
-        .map(Choice)
-        .find(|&c| g.current().candidates.option(c) == Some(Opt::Object(colossus)));
-    if let Some(target) = target {
-        g.choose(target);
-    }
+    g.pick_object(colossus);
     g.pick(cast(fodder));
-    let dies = (0..g.current().len() as u16)
-        .map(Choice)
-        .find(|&c| g.current().candidates.option(c) == Some(Opt::Object(eddy)));
-    g.choose(dies.expect("the creature can be destroyed"));
+    g.pick_object(eddy);
     g.pass_both();
     g.pass_both();
     assert_eq!(g.s.object(colossus).zone(), Zone::Library);

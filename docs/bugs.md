@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A face-down permanent offered to turn face up at X = 0 could not be paid for
+  with mana kept for costs that contain {X}.** The engine panicked with "a cost
+  offered is payable". The offer saw the {X} in the cost, but `with_x` in
+  `engine/crates/vellum_rules/src/objects/face_down.rs` added X to the generic
+  mana and dropped the {X} before the payment began. The announced cost now
+  keeps its {X} count. Guard:
+  `a_manifested_creature_with_x_turns_face_up_with_the_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/reveal_mana.rs`.
+
 - **A permanent's plain mana ability could not be tapped at priority beside one
   with a condition.** Fanatic of Rhonas has "{T}: Add {G}." and "{T}: Add
   {G}{G}{G}{G}. Activate only if you control a creature with power 4 or
@@ -7390,6 +7399,7 @@ was not found and fixed in the same session. Newest first.
   `Effect::AddCountersToBoth` now puts both counters on at once, and two on a
   permanent that both objects name. Guard: the scenarios of
   `engine/cards/cards_2024_h1/mkm/sumala_sentry.rs`.
+
 - A spell with convoke or delve could be cast without the color it needs while
   its caster could spend mana of any type on it. With Vizier of the Menagerie,
   five green creatures cast Venerated Loxodon, which costs {4}{W}, and with
