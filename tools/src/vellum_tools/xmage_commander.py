@@ -192,4 +192,3 @@ def choose_type_at_setup(exporter: Exporter, who: str, permanent: Json) -> None:
     ):
         queue_looked_at_opponent(exporter, who, card)
         exporter.emit(f'setChoice({who}, "Land");')
-
