@@ -86,5 +86,8 @@ def test_a_filter_that_disagrees_with_the_words_is_refused() -> None:
     )
 
 
-def test_a_quality_without_vocabulary_is_named() -> None:
-    assert rejection("thalia's geistcaller") == "trigger:SpellCast@graveyard wording"
+def test_a_zone_that_disagrees_with_the_words_is_refused() -> None:
+    origin = {"type": "Equals", "data": "NoSuchKind"}
+    assert rejection("thalia's geistcaller", spell_cast_origin=origin) == (
+        "trigger:SpellCast@zone a spell is cast from"
+    )
