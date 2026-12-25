@@ -3835,5 +3835,18 @@
       "end",
       "until"
     ]
+  },
+  "Jace, the Perfected Mind": {
+    "reason": "wording",
+    "note": "The condition compares the largest graveyard of any player with 20, which is the same as some graveyard having twenty or more cards, and -X mills three times X cards as printed; the +1 only states its duration after the effect.",
+    "missing": [
+      "twenty"
+    ],
+    "extra": [
+      "20",
+      "among",
+      "greatest"
+    ],
+    "order": "mill 3, draw 3, draw, mill 3 -> mill 3, draw 3, draw, mill"
   }
 }
