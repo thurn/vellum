@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::with_article;
 use crate::cost::CostAction;
-use crate::effect::{Amount, Comparison, Condition, Effect, ExileMatch, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::{CardDef, CastingKind, CounterKind, LibraryPosition, TargetSpec, Zone};
 
@@ -22,31 +22,7 @@ impl Ctx {
     /// "Discover X, where X is that spell's mana value" ([`crate::discover`]).
     fn discover(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
-            Effect::ExileUntil {
-                player: Players::You,
-                matching:
-                    ExileMatch::Card {
-                        below: Some(Amount::Plus(1, x)),
-                        ..
-                    },
-                when_found:
-                    Effect::ForEachObject {
-                        effect:
-                            Effect::Sequence(
-                                [
-                                    Effect::MayCast {
-                                        free_below: Some(_),
-                                        ..
-                                    },
-                                    Effect::If {
-                                        then: Effect::ReturnToHand(Objects::Each),
-                                        ..
-                                    },
-                                ],
-                            ),
-                        ..
-                    },
-            },
+            exile,
             Effect::PutIntoLibrary {
                 position: LibraryPosition::BottomRandom,
                 ..
@@ -55,10 +31,11 @@ impl Ctx {
         else {
             return None;
         };
-        Some(vec![if let Amount::Fixed(n) = **x {
+        let x = exile.discovers()?;
+        Some(vec![if let Amount::Fixed(n) = *x {
             format!("discover {n}")
         } else {
-            format!("discover X, where X is {}", self.amount(**x))
+            format!("discover X, where X is {}", self.amount(*x))
         }])
     }
 

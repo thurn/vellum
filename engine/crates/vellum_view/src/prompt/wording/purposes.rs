@@ -250,6 +250,15 @@ impl Holes<'_> {
                 decline: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // The card a player discovers goes to their hand when they do not cast it, and the
+            // button says so (`92KeSu_ByBg` 23:32.5).
+            Purpose::CastOffer if self.does == Does::Discover => Said {
+                title: Msg::prompt_cast_offer_title(),
+                subtitle: Msg::prompt_discover_offer_subtitle(),
+                confirm: Msg::prompt_cast_offer_confirm(),
+                decline: Msg::prompt_discover_offer_decline(),
+                ..Said::default()
+            },
             // A defeated Siege's offer to cast its back face. Composed: no recording shows a
             // battle defeated, so this is the Siege's sentence (CR 310.12b) asked as Arena asks
             // "Cast the exiled card without paying its mana cost?" under "Select Card to Cast",

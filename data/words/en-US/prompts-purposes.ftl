@@ -248,6 +248,13 @@ prompt-cast-offer-question = { $question }
 # xYJSoAit4X8 9:37.5).
 prompt-cast-offer-transformed = Cast it transformed without paying its mana cost?
 
+# Arena: 92KeSu_ByBg 23:32.5 ("(Hidden Volcano) Cast that card without paying its mana cost?",
+# under "Select Card to Cast", with "Hand"): the offer to cast the card a player discovers, which
+# goes to their hand when they do not cast it.
+prompt-discover-offer =
+    .subtitle = Cast that card without paying its mana cost?
+    .decline = Hand
+
 # Arena: SN9QFe2kM4Y 28:26.0, jD7VqaT8VC8 41:50.0 ("Select Card to Cast" over "Play the exiled
 # card without paying its mana cost?", with Decline): the offer to play the card hideaway
 # exiled.

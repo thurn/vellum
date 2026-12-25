@@ -24,6 +24,7 @@ use vellum_session::prompt::{Lies, PlaceName, PromptView, shape_name};
 use vellum_session::protocol::{CardHandling, DecisionView, Moment, Side, player_view};
 use vellum_session::{DecisionId, SessionId, Status, StopsSetting};
 
+mod discover;
 mod m6;
 mod optional;
 mod scenarios;

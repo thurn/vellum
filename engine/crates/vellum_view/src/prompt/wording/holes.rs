@@ -39,6 +39,8 @@ pub enum Does {
     /// The optional effect copies the spell that the ability triggered on.
     CopyThatSpell,
     PlayCard,
+    /// The ability discovers, so the card it offers goes to the hand when it is not cast.
+    Discover,
     /// A Siege's intrinsic ability, which offers to cast the card transformed.
     Siege,
     /// The choice of the permanent sacrificed for the spell's emerge cost.
