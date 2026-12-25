@@ -77,7 +77,12 @@ fn workspace(manifest: &str, changed: &[&str]) -> World {
     world.ctx.config.gate.zero_extra_builds = true;
     // Every check the gate may build for is chosen, so what is left out is left out by scope.
     world.ctx.config.gate.threshold = 0.0;
-    for path in ["rust/Cargo.lock", "rust/Cargo.toml", "rust/crates", "tools/lint.py"] {
+    for path in [
+        "rust/Cargo.lock",
+        "rust/Cargo.toml",
+        "rust/crates",
+        "tools/lint.py",
+    ] {
         world
             .git
             .set_object(path, Oid::new("a".repeat(40)).unwrap());
@@ -478,16 +483,23 @@ fn lint_workspace(changed: &[&str], regressions: &[(&str, &str)]) -> World {
         world.hub.set_open_regressions(
             regressions
                 .iter()
-                .map(|&(check, ticket)| ignite_core::protocol::hub::OpenRegression {
-                    check: CheckName::new(check).unwrap(),
-                    ticket: ticket.parse().unwrap(),
-                    off: false,
-                    retiring: false,
-                })
+                .map(
+                    |&(check, ticket)| ignite_core::protocol::hub::OpenRegression {
+                        check: CheckName::new(check).unwrap(),
+                        ticket: ticket.parse().unwrap(),
+                        off: false,
+                        retiring: false,
+                    },
+                )
                 .collect(),
         );
     }
-    for path in ["rust/Cargo.lock", "rust/Cargo.toml", "rust/crates", "tools/lint.py"] {
+    for path in [
+        "rust/Cargo.lock",
+        "rust/Cargo.toml",
+        "rust/crates",
+        "tools/lint.py",
+    ] {
         world
             .git
             .set_object(path, Oid::new("a".repeat(40)).unwrap());
@@ -500,11 +512,7 @@ fn lint_workspace(changed: &[&str], regressions: &[(&str, &str)]) -> World {
     }
     let listing: String = PACKAGES
         .iter()
-        .map(|p| {
-            format!(
-                r#"{{"check":"lint:{p}","inputs":["crate:{p}"],"package":"{p}"}}"#
-            )
-        })
+        .map(|p| format!(r#"{{"check":"lint:{p}","inputs":["crate:{p}"],"package":"{p}"}}"#))
         .collect::<Vec<_>>()
         .join("\n");
     *world.launcher.listing.lock().unwrap() = listing;
