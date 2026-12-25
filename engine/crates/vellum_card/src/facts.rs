@@ -133,6 +133,9 @@ impl Effect {
                 kind: CounterKind::PlusOne,
                 ..
             } => is_target(objects),
+            Effect::AddCounterKinds { objects, kinds } => {
+                is_target(objects) && kinds.iter().any(|&(kind, _)| kind == CounterKind::PlusOne)
+            }
             Effect::Modify {
                 objects,
                 modifications,

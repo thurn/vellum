@@ -23,6 +23,10 @@ fn acts_on_this_first(effect: &Effect) -> bool {
                 objects: Objects::This,
                 ..
             }
+            | Effect::AddCounterKinds {
+                objects: Objects::This,
+                ..
+            }
             | Effect::Modify {
                 objects: Objects::This,
                 ..
@@ -191,6 +195,9 @@ impl Ctx {
             matches!(
                 effect,
                 Effect::AddCounters {
+                    objects: Objects::This,
+                    ..
+                } | Effect::AddCounterKinds {
                     objects: Objects::This,
                     ..
                 } | Effect::Modify {

@@ -211,6 +211,15 @@ impl Effect {
                     ToneAcc::None
                 }
             }
+            Effect::AddCounterKinds { objects, kinds } => {
+                let mut acc = ToneAcc::None;
+                if is_target_obj(objects, target) {
+                    for &(kind, _) in kinds {
+                        acc = acc.merge(counter_tone(kind, false));
+                    }
+                }
+                acc
+            }
             // The counters are of any kind; those a permanent is given are usually good.
             Effect::MoveOneOfEachMissingCounter { to, .. }
             | Effect::MoveSomeCounters { to, .. }

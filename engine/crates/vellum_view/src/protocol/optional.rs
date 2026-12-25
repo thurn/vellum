@@ -55,6 +55,10 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
             objects: Objects::This,
             count: Amount::Fixed(_),
             ..
+        }
+        | Effect::AddCounterKinds {
+            objects: Objects::This,
+            ..
         } => Some(Does::PutCountersOnIt),
         ref effect if copies_one_spell(effect) && triggers_on_a_spell(ability) => {
             Some(Does::CopyThatSpell)

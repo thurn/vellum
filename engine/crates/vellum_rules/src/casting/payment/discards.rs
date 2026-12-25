@@ -135,6 +135,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::MoveSomeCounters { .. }
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersToBoth { .. }
+        | Effect::AddCounterKinds { .. }
         | Effect::PutOneOfEachTriggeredCounterKind(_)
         | Effect::AddCountersUpTo { .. }
         | Effect::EntersWithAdditional { .. }

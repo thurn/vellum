@@ -529,6 +529,23 @@ pub(crate) fn put_all_of<L: Layout>(
     put_held(run, held.as_slice(), to)
 }
 
+/// [`Effect::AddCounterKinds`](vellum_card::Effect::AddCounterKinds): "Put a +1/+1 counter and a
+/// trample counter on [to]", put by an effect and at once, as [`put_all_of`] puts its counters.
+#[cold]
+#[inline(never)]
+pub(crate) fn put_kinds<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+    kinds: &[(CounterKind, u8)],
+) -> Result<Outcome<L>, Full> {
+    let mut held: L::Queue<Option<(CounterKind, L::Count)>, { CounterKind::ALL.len() }> =
+        Default::default();
+    for &(kind, count) in kinds {
+        held.push(Some((kind, L::Count::from(count))))?;
+    }
+    put_held(run, held.as_slice(), to)
+}
+
 /// [`Effect::PutOneOfEachTriggeredCounterKind`](vellum_card::Effect::PutOneOfEachTriggeredCounterKind):
 /// "put one of each of those kinds of counters on [to]", the kinds that the event which made the
 /// ability trigger put, as the ability carries them ([`State::carry_counter_kind`]). They are put

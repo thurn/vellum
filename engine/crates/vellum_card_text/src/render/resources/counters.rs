@@ -188,6 +188,34 @@ impl Ctx {
         vec![self.clause(Players::You, ("put", "puts"), |_| rest.clone())]
     }
 
+    /// "Put a +1/+1 counter and a trample counter on target creature". Two sets of objects
+    /// named at once are each said with the counters: "on that creature and ... on Arwen".
+    pub(in crate::render) fn counter_kinds(
+        &mut self,
+        objects: Objects,
+        kinds: &[(CounterKind, u8)],
+    ) -> Vec<String> {
+        let each: Vec<String> = kinds
+            .iter()
+            .map(|&(kind, count)| {
+                if count == 1 {
+                    format!("{} counter", with_article(kind.name()))
+                } else {
+                    format!("{} {} counters", number(count), kind.name())
+                }
+            })
+            .collect();
+        let counters = crate::render::words::list(&each, "and");
+        let rest = if let Objects::And(one, other) = objects {
+            let first = self.each_of(*one);
+            let second = self.each_of(*other);
+            format!("{counters} on {first} and {counters} on {second}")
+        } else {
+            format!("{counters} on {}", self.each_of(objects))
+        };
+        vec![self.clause(Players::You, ("put", "puts"), |_| rest.clone())]
+    }
+
     /// "That creature enters with an additional +1/+1 counter on it for each Wolf you control."
     pub(in crate::render) fn enters_with_additional(
         &mut self,

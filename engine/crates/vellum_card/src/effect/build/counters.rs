@@ -39,6 +39,15 @@ pub const fn add_counters_to_both(
     }
 }
 
+/// [`Effect::AddCounterKinds`]: "put [a +1/+1 counter and a trample counter] on [objects]", as one
+/// instruction, so the kinds are put at the same time and an ability that triggers on "one or more
+/// counters" being put triggers once for each permanent
+/// ([CR 603.2c](https://yawgatog.com/resources/magic-rules/#R6032c)): "An ability triggers only
+/// once each time its trigger event occurs." `kinds` names two or more kinds, each with its number.
+pub const fn add_counter_kinds(objects: Objects, kinds: &'static [(CounterKind, u8)]) -> Effect {
+    Effect::AddCounterKinds { objects, kinds }
+}
+
 /// [`Effect::AddCountersUpTo`]: "put up to [most] [kind] counters on [objects]". The player
 /// names a number from none to `most` for each permanent as the instruction is carried out
 /// ([CR 608.2d]): "If an effect of a spell or ability offers any choices other than choices

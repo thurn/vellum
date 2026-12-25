@@ -35,8 +35,10 @@ pub static CARD: CardDef = Printed::GuideOfSouls
                 Filter::Attacking,
             ])))
             .effect(&sequence(&[
-                add_counters(target(), CounterKind::PlusOne, 2),
-                add_counters(target(), CounterKind::Flying, 1),
+                add_counter_kinds(
+                    target(),
+                    &[(CounterKind::PlusOne, 2), (CounterKind::Flying, 1)],
+                ),
                 modify(
                     target(),
                     &[Modification::AddSubtype(Subtype::Angel)],

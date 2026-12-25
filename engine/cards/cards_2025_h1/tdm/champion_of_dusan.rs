@@ -19,9 +19,9 @@ pub static CARD: CardDef = Printed::ChampionOfDusan
     .as_a_sorcery()
     .in_graveyard()
     .target(&TargetSpec::creature())
-    .effect(&sequence(&[
-        add_counters(target(), CounterKind::PlusOne, 1),
-        add_counters(target(), CounterKind::Trample, 1),
-    ]))])
+    .effect(&sequence(&[add_counter_kinds(
+        target(),
+        &[(CounterKind::PlusOne, 1), (CounterKind::Trample, 1)],
+    )]))])
     .flavor_words(&[FlavorWord::new(0, "Renew")])
     .card();

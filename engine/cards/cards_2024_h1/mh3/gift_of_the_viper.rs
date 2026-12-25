@@ -12,9 +12,14 @@ pub static CARD: CardDef = Printed::GiftOfTheViper
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
-            add_counters(target(), CounterKind::PlusOne, 1),
-            add_counters(target(), CounterKind::Reach, 1),
-            add_counters(target(), CounterKind::Deathtouch, 1),
+            add_counter_kinds(
+                target(),
+                &[
+                    (CounterKind::PlusOne, 1),
+                    (CounterKind::Reach, 1),
+                    (CounterKind::Deathtouch, 1),
+                ],
+            ),
             Effect::Untap(target()),
         ]))])
     .wordings(&[Wording::of(0).joined(&[Join::Stop])])
