@@ -42,6 +42,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Mill { player, .. }
         | Effect::Scry { player, .. }
         | Effect::Surveil { player, .. }
+        | Effect::Discover { player, .. }
         | Effect::GainLife { player, .. }
         | Effect::LoseLife { player, .. }
         | Effect::CreateTokens { player, .. }

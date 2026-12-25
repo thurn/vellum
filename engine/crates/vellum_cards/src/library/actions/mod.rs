@@ -5,6 +5,7 @@ pub mod blight;
 pub mod bolster;
 pub mod connive;
 pub mod counter;
+pub mod discover;
 pub mod earthbend;
 pub mod endure;
 pub mod explore;

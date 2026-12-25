@@ -95,7 +95,9 @@ pub const fn destroy_without_regeneration(objects: Objects) -> Effect {
     }
 }
 
-/// [`Effect::Exile`]: "exile [objects]".
+/// [`Effect::Exile`]: "exile [objects]"
+/// ([CR 701.13a](https://yawgatog.com/resources/magic-rules/#R70113a)): "To exile an object, move
+/// it to the exile zone from wherever it is."
 pub const fn exile(objects: Objects) -> Effect {
     Effect::Exile(objects)
 }
@@ -105,23 +107,35 @@ pub const fn airbend(objects: Objects) -> Effect {
     Effect::Airbend(objects)
 }
 
-/// [`Effect::ExileUntilThisLeaves`]: "exile [objects] until this leaves the battlefield".
+/// [`Effect::ExileUntilThisLeaves`]: "exile [objects] until this leaves the battlefield"
+/// ([CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)): "Some one-shot effects cause an
+/// object to change zones 'until' a specified event occurs. A second one-shot effect is created
+/// immediately after the specified event. This second one-shot effect returns the object to its
+/// previous zone."
 pub const fn exile_until_this_leaves(objects: Objects) -> Effect {
     Effect::ExileUntilThisLeaves(objects)
 }
 
-/// [`Effect::ExileLinked`]: "exile [cards]", to be found among "the cards exiled with this".
+/// [`Effect::ExileLinked`]: "exile [cards]", to be found among "the cards exiled with this"
+/// ([`Objects::ExiledWithThis`]). The object has another ability that refers to them, and the two
+/// are linked ([CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
+/// refers only to cards in the exile zone that were put there as a result of an instruction to
+/// exile them in the first ability."
 pub const fn exile_linked(cards: Objects) -> Effect {
     Effect::ExileLinked(cards)
 }
 
-/// [`Effect::Sacrifice`]: "sacrifice [permanents]".
+/// [`Effect::Sacrifice`]: "sacrifice [permanents]". Each one's controller does
+/// ([CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a)): "To sacrifice a permanent,
+/// its controller moves it from the battlefield directly to its owner's graveyard."
 pub const fn sacrifice(objects: Objects) -> Effect {
     Effect::Sacrifice(objects)
 }
 
 /// [`Effect::SacrificeChosen`]: "[player] sacrifices [count] [permanents the filter accepts] of
-/// their choice".
+/// their choice". Each chooses that many they control that the filter accepts, or all when they
+/// control no more, in turn order, and then all are sacrificed at once (CR 101.4, CR 701.21a).
+/// Barter in Blood's "Each player sacrifices two creatures of their choice", and annihilator's.
 pub const fn sacrifice_chosen(player: Players, filter: Filter, count: u8) -> Effect {
     Effect::SacrificeChosen {
         player,

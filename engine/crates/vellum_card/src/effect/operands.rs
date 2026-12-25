@@ -603,6 +603,7 @@ impl Effect {
                 amount: free_below.as_ref(),
                 ..Operands::of_players(player).objects(card)
             },
+            Effect::Discover { player, value, .. } => Operands::of_players(player).amount(value),
             Effect::RevealUntil { player, filter, .. } => {
                 Operands::of_players(player).filter(Some(filter))
             }

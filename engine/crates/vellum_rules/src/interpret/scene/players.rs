@@ -10,7 +10,7 @@ use super::Scene;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, TargetRow as _};
 use crate::state::{Zone, ZoneKey};
 
 impl<L: Layout> Scene<'_, L> {
@@ -38,6 +38,42 @@ impl<L: Layout> Scene<'_, L> {
         };
         let mut who = self.players(Players::OwnerOf(objects));
         if let Some(owner) = gone.and_then(|slot| self.s.object(slot).owner()) {
+            who.insert(owner);
+        }
+        who
+    }
+
+    /// The owners of `objects` (see CR 108.3): "The owner of a card in the game is the player who
+    /// started the game with it in their deck." A slot keeps its owner through every move. A card in
+    /// a shared library or graveyard has none, and "its owner" there is the player who performs the
+    /// instruction.
+    fn owners(&self, objects: Objects) -> PlayerSet {
+        let owner = |s| self.s.object(s).owner().unwrap_or_else(|| self.taker());
+        let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
+            who.insert(owner(s));
+            who
+        });
+        if let Objects::Target(spec) = objects {
+            for (place, target) in self.targets(spec) {
+                let Some(object) = target.as_object() else {
+                    continue;
+                };
+                // One the effect has moved is owned by who owned it before, though a
+                // shared library or graveyard it went to left it no owner.
+                let before = (self.registers.noted.contains(place) && !self.s.is_current(object))
+                    .then(|| self.registers.known.as_slice()[place.index()].owner)
+                    .flatten();
+                who.insert(before.unwrap_or_else(|| owner(object.slot)));
+            }
+        }
+        // "Its owner" of a spell countered or a land gone since is still that player: a card's
+        // owner is the same wherever it went (see CR 108.3).
+        if objects == Objects::TriggeredOn
+            && who.is_empty()
+            && let Some(gone) = self.subject.info.object
+            && !self.s.object(gone.slot).is_token()
+            && let Some(owner) = self.s.object(gone.slot).owner()
+        {
             who.insert(owner);
         }
         who
@@ -134,33 +170,7 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 who
             }
-            // See CR 108.3: "The owner of a card in the game is the player who started the game
-            // with it in their deck." A slot keeps its owner through every move. A card in a
-            // shared library or graveyard has none, and "its owner" there is the player who
-            // performs the instruction.
-            Players::OwnerOf(objects) => {
-                let owner = |s| self.s.object(s).owner().unwrap_or_else(|| self.taker());
-                let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
-                    who.insert(owner(s));
-                    who
-                });
-                if let Objects::Target(spec) = objects {
-                    for object in self.targets(spec).filter_map(|(_, t)| t.as_object()) {
-                        who.insert(owner(object.slot));
-                    }
-                }
-                // "Its owner" of a spell countered or a land gone since is still that player: a
-                // card's owner is the same wherever it went (see CR 108.3).
-                if objects == Objects::TriggeredOn
-                    && who.is_empty()
-                    && let Some(gone) = self.subject.info.object
-                    && !self.s.object(gone.slot).is_token()
-                    && let Some(owner) = self.s.object(gone.slot).owner()
-                {
-                    who.insert(owner);
-                }
-                who
-            }
+            Players::OwnerOf(objects) => self.owners(objects),
             // See CR 102.1: everyone in the game, but them.
             Players::EachOther(players) => {
                 let mut who = self.s.players();

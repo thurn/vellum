@@ -22,7 +22,7 @@ use crate::prelude::*;
 
 /// X is the mana value of the spell whose casting triggered the ability.
 const X: Amount = Amount::ManaValue(Objects::TriggeredOn);
-const DISCOVER: Effect = discover!(X);
+const DISCOVER: Effect = discover(X);
 
 const BORE_COUNTERS: Amount = Amount::Counters(Objects::This, CounterKind::Bore);
 

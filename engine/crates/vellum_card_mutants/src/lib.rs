@@ -441,6 +441,15 @@ fn rewrite(
         Effect::ForEachObject { objects, effect } => {
             inner(effect).map(|effect| Effect::ForEachObject { objects, effect })
         }
+        Effect::Discover {
+            player,
+            value,
+            then: Some(then),
+        } => inner(then).map(|then| Effect::Discover {
+            player,
+            value,
+            then: Some(then),
+        }),
         Effect::Repeat { player, body, stop } => {
             inner(body).map(|body| Effect::Repeat { player, body, stop })
         }

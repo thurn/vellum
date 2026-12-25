@@ -319,6 +319,10 @@ impl Scope<'_> {
             | Effect::RevealUntil {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..
+            }
+            | Effect::Discover {
+                player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
+                ..
             } => Err(Malformed::ExilePlayer),
             Effect::ExileUntil {
                 matching: crate::ExileMatch::SharesTypeWithTriggeringSpell,
@@ -536,6 +540,7 @@ impl Scope<'_> {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
+            | Effect::Discover { .. }
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::Subgame

@@ -1,6 +1,6 @@
 //! Neighbours of library and outside-the-game search instructions.
 
-use vellum_card::{ByType, Effect, ExileMatch, Filter, Found, PutTo, Types};
+use vellum_card::{Amount, ByType, Effect, ExileMatch, Filter, Found, PutTo, Types};
 
 use super::super::super::Kind;
 use super::super::super::operands::{amounts, amounts_matching, recipients};
@@ -182,6 +182,11 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             filter,
             then,
         } => reveal_until(player, filter, then, add),
+        Effect::Discover {
+            player,
+            value,
+            then,
+        } => discover(player, value, then, add),
         _ => unreachable!("only search instructions"),
     }
 }
@@ -291,6 +296,30 @@ fn exile_until(
                 add(Kind::Amount, name, with(filter, Some(changed)));
             }
         }
+    }
+}
+
+/// Another player discovers, for another value, or nothing follows of the discovered card.
+fn discover(
+    player: vellum_card::Players,
+    value: Amount,
+    then: Option<&'static Effect>,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let with = |player, value, then| Effect::Discover {
+        player,
+        value,
+        then,
+    };
+    for (name, player) in recipients(player) {
+        add(Kind::EffectPlayers, name, with(player, value, then));
+    }
+    for (name, value) in amounts_matching(value, &|v| accepted(with(player, v, then))) {
+        add(Kind::Amount, name, with(player, value, then));
+    }
+    if then.is_some() {
+        let name = "nothing of the discovered card".to_owned();
+        add(Kind::SequenceStep, name, with(player, value, None));
     }
 }
 

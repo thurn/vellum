@@ -364,6 +364,10 @@ impl Effect {
                     None => acc,
                 }
             }
+            Effect::Discover { then, .. } => match then {
+                Some(then) => then.tone_acc(target, kind),
+                None => ToneAcc::None,
+            },
             Effect::Attach { .. }
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }

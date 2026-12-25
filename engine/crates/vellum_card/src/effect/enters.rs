@@ -198,6 +198,7 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
+            | Effect::Discover { .. }
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::FlipCoin(_)

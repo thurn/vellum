@@ -71,6 +71,8 @@ pub(crate) fn pick<L: Layout>(
     d: &Decision<L>,
     c: Choice,
 ) -> Option<Pick> {
+    let asked = crate::run::answer::dealt_anew(t, s);
+    let s = asked.as_deref().unwrap_or(s);
     // A door option names its Room, so this comes before the picks of an object by name.
     if d.prompt.purpose == Purpose::Door
         && let Some(Opt::Unlock { slot, door } | Opt::Lock { slot, door }) = d.candidates.option(c)

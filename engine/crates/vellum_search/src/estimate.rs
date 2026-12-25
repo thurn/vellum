@@ -277,6 +277,10 @@ impl Effects {
                 player: Players::You,
                 terms: vellum_engine::card::CastTerms { free: true, .. },
                 ..
+            }
+            | Effect::Discover {
+                player: Players::You,
+                ..
             } => e.free_casts = 1,
             _ => {}
         }

@@ -73,6 +73,10 @@ impl Effect {
                         None => false,
                     }
             }
+            Effect::Discover { then, .. } => match then {
+                Some(then) => then.takes(target, how),
+                None => false,
+            },
             Effect::Attach { .. }
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }

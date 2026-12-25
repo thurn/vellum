@@ -96,6 +96,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Scry { .. }
         | Effect::Surveil { .. }
         | Effect::Explore(_)
+        | Effect::Discover { .. }
         | Effect::Keyword(_)
         | Effect::ManifestDread(_)
         | Effect::Manifest(_)

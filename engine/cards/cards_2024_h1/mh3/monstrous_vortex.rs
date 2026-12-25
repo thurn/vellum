@@ -13,7 +13,7 @@ use crate::prelude::*;
 
 /// X is the mana value of the spell whose casting triggered the ability.
 const X: Amount = Amount::ManaValue(Objects::TriggeredOn);
-const DISCOVER: Effect = discover!(X);
+const DISCOVER: Effect = discover(X);
 
 pub static CARD: CardDef = Printed::MonstrousVortex
     .abilities(&[Ability::triggered(&Trigger::casts(

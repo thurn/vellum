@@ -24,6 +24,7 @@ pub(in super::super) fn instruction_players(
             | Effect::Fateseal { player, .. }
             | Effect::ExileUntil { player, .. }
             | Effect::RevealUntil { player, .. }
+            | Effect::Discover { player, .. }
             | Effect::CreateCopies { player, .. }
             | Effect::PermitCast { player, .. }
             | Effect::MayCast { player, .. }
@@ -54,7 +55,10 @@ pub(in super::super) fn instruction_players(
     };
     if matches!(
         effect,
-        Effect::MayCast { .. } | Effect::ExileUntil { .. } | Effect::RevealUntil { .. }
+        Effect::MayCast { .. }
+            | Effect::ExileUntil { .. }
+            | Effect::RevealUntil { .. }
+            | Effect::Discover { .. }
     ) {
         for (name, wrapped) in single_in(who, build) {
             add(Kind::EffectPlayers, name, wrapped);

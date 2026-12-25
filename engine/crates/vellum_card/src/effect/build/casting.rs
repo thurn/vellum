@@ -63,6 +63,47 @@ pub const fn permit_cast(
     }
 }
 
+/// [`Effect::Discover`] by the controller: "discover [value]" ([CR 701.57a]): "“Discover N” means
+/// “Exile cards from the top of your library until you exile a nonland card with mana value N or
+/// less. You may cast that card without paying its mana cost if the resulting spell’s mana value
+/// is less than or equal to N. If you don’t cast it, put that card into your hand. Put the
+/// remaining exiled cards on the bottom of your library in a random order.”" Monstrous Vortex.
+///
+/// `value` is read once, before any card is exiled.
+///
+/// [CR 701.57a]: https://yawgatog.com/resources/magic-rules/#R70157a
+pub const fn discover(value: Amount) -> Effect {
+    discover_by(Players::You, value)
+}
+
+/// [`Effect::Discover`] by another player: "that player discovers [value]". They exile the cards of
+/// their own library and choose whether to cast the discovered card. Zoyowa's Justice.
+pub const fn discover_by(player: Players, value: Amount) -> Effect {
+    Effect::Discover {
+        player,
+        value,
+        then: None,
+    }
+}
+
+/// [`discover`], and then an instruction about the discovered card ([CR 701.57c]): "If the final
+/// card exiled during the process described in rule 701.57a has mana value N or less, it is the
+/// “discovered card,” regardless of whether it was cast or put into a player’s hand."
+///
+/// `then` runs once the whole process is complete, and only if a card was discovered. It reads
+/// that card's mana value, as it was in exile, as [`Amount::ThatMany`]. Hit the Mother Lode's "If
+/// the discovered card's mana value is less than 10, create a number of tapped Treasure tokens
+/// equal to the difference" is [`Amount::Difference`] of 10 and that.
+///
+/// [CR 701.57c]: https://yawgatog.com/resources/magic-rules/#R70157c
+pub const fn discover_then(value: Amount, then: &'static Effect) -> Effect {
+    Effect::Discover {
+        player: Players::You,
+        value,
+        then: Some(then),
+    }
+}
+
 /// [`Effect::MayCast`] for nothing: "[player] may cast [card] without paying its mana cost".
 ///
 /// "[Player] may cast [card]" on `terms`, such as "without paying its mana cost"

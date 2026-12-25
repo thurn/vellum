@@ -1888,5 +1888,12 @@
     "scenario": "mana kept for turning face up casts no spell",
     "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent. This doesn’t affect the mana’s type.\"",
     "reason": "XMage's playable check counts Overgrown Zealot's mana without its spending restriction, so it lists Grizzly Bears as castable for the two mana kept for turning permanents face up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hit the Mother Lode",
+    "scenario": "Hit the Mother Lode makes no Treasures without a discovered card",
+    "cr": "CR 701.57c (https://yawgatog.com/resources/magic-rules/#R70157c): \"If the final card exiled during the process described in rule 701.57a has mana value N or less, it is the “discovered card,” regardless of whether it was cast or put into a player’s hand.\"",
+    "reason": "The library holds only lands, so no card is the discovered card and none has a mana value less than 10. XMage takes the mana value as 0 and creates ten Treasure tokens. Forge creates none."
   }
 ]

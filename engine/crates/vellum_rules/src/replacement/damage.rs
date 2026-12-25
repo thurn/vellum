@@ -523,6 +523,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachColor(effect) => find(effect),
         Effect::Repeat { body, stop, .. } => find(body).or_else(|| stop.action().and_then(find)),
+        Effect::Discover { then, .. } => then.and_then(find),
         Effect::Choose { .. }
         | Effect::ChooseCards { .. }
         | Effect::KeepByPowerSacrificeRest { .. }

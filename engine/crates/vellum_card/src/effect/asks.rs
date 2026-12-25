@@ -59,6 +59,7 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
+            | Effect::Discover { .. }
             // Over or under is chosen as it resolves.
             | Effect::Mutate(_)
             | Effect::UntapUpTo { .. }
@@ -383,6 +384,7 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
+            | Effect::Discover { .. }
             | Effect::Keyword(_)
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
