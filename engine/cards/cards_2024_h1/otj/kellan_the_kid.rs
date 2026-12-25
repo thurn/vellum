@@ -61,25 +61,26 @@ pub mod scenarios {
 
     const KELLAN: &str = Card::KellanTheKid;
     const GIANT: &str = Card::BonecrusherGiant;
-    const THINK: &str = Card::ThinkTwice;
+    const ANALYSIS: &str = Card::DeepAnalysis;
 
-    /// Think Twice cast for its flashback is a spell of mana value 3 from outside the hand. Of
+    /// Deep Analysis cast for its flashback is a spell of mana value 4 from outside the hand. Of
     /// Bonecrusher Giant's two faces only the creature is a permanent spell, so the offer is to
     /// decline or to cast that: Stomp, an instant, is not in it.
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "a permanent card's instant face is not offered as a permanent spell",
     )
-    .interaction(&[GIANT, THINK])
-    .battlefield(P0, &[KELLAN, Card::Island, Card::Island, Card::Island])
+    .interaction(&[GIANT, ANALYSIS])
+    .battlefield(P0, &[KELLAN, Card::Island, Card::Island])
     .hand(P0, &[GIANT])
-    .graveyard(P0, &[THINK])
+    .graveyard(P0, &[ANALYSIS])
     .actions(&[
         Action::Cast {
             player: P0,
-            card: THINK,
+            card: ANALYSIS,
             face: FaceIx::FRONT,
             costs: Castings::only(0),
         },
+        ME.targets_player(ME),
         Resolve,
         ME.deciding(DecisionKind::CastOffer, 2),
         ME.chooses(DecisionKind::CastOffer, GIANT),
