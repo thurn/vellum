@@ -621,9 +621,13 @@ fn deal_keeping<L: Layout>(
     let mut shielded = Bitboard::<L::Slot>::EMPTY;
     let shields = t.can(Capability::CounterReplacements);
     let mut prevented = Prevented::while_replacing(s);
+    let mut parts = damage::excess_this_turn::asks(t).then(Vec::new);
     sink.together();
     let mut note = |source: ObjectRef<L>, to, amount: L::Count, lifelink| {
         tally.add(source, to, amount)?;
+        if let Some(parts) = &mut parts {
+            parts.push((source, to, amount));
+        }
         if let Some(controller) = lifelink {
             tally.lifelink(source, controller, amount)?;
         }
@@ -667,6 +671,9 @@ fn deal_keeping<L: Layout>(
     let dealt = dealt.and_then(|()| tally.gain(&mut Game::new(s, t, sink)));
     sink.apart();
     dealt?;
+    if let Some(parts) = parts {
+        damage::excess_this_turn::note_combat(s, t, &parts)?;
+    }
     if let Some(prevented) = prevented {
         prevented.put(&mut Game::new(s, t, sink))?;
     }

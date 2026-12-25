@@ -377,6 +377,10 @@ kinds! {
         /// player's turn ends, not as each turn does. Marchesa, Resolute Monarch's "if you haven't
         /// been dealt combat damage since your last turn" reads it.
         CombatDamageSinceOwnTurn = "combat damage dealt to them since their last turn" => None,
+        /// Whether a creature or planeswalker the player controlled was dealt excess damage this
+        /// turn (see CR 120.10): `vellum_card`'s `Condition::DealtExcessDamage` reads it. It is 1
+        /// from the first such damage on.
+        ExcessDamaged = "a creature or planeswalker of theirs was dealt excess damage this turn" => None,
     }
 }
 

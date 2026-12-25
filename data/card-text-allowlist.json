@@ -3826,5 +3826,14 @@
     "diff": [
       "Angelic Intervention: target creature or planeswalker you control gains protection from colorless or from the color of your choice until end of turn . if [-it's-] {+that creature or planeswalker is+} a creature , put a +1/+1 counter on it ."
     ]
+  },
+  "Jaya, Fiery Negotiator": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" are the same duration for playing that card.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
   }
 }

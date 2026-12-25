@@ -227,6 +227,13 @@ crate::bit_kinds! {
         ///
         /// [CR 701.24e]: https://yawgatog.com/resources/magic-rules/#R70124e
         ShuffleLibrary,
+        /// A creature enlists another ([CR 702.154c]): "A creature “enlists” another creature when
+        /// you pay the cost of the creature’s enlist ability by tapping the other creature." The
+        /// trigger records the creature tapped. Guardian of New Benalia's "whenever this creature
+        /// enlists a creature".
+        ///
+        /// [CR 702.154c]: https://yawgatog.com/resources/magic-rules/#R702154c
+        Enlists,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -264,7 +271,8 @@ impl Act {
             | Act::ExploresNoCard
             | Act::Discovers
             | Act::Proliferates
-            | Act::ShuffleLibrary => None,
+            | Act::ShuffleLibrary
+            | Act::Enlists => None,
         }
     }
 
@@ -306,11 +314,12 @@ impl Acts {
         .or(Acts::of(Act::Firebends))
         .or(Acts::of(Act::Waterbends));
     /// The acts a permanent performs or has done to it: crewing, saddling, becoming crewed or
-    /// saddled, exploring.
+    /// saddled, enlisting, exploring.
     pub const OBJECTS: Acts = Acts::of(Act::Crews)
         .or(Acts::of(Act::Saddles))
         .or(Acts::of(Act::BecomesCrewed))
         .or(Acts::of(Act::BecomesSaddled))
+        .or(Acts::of(Act::Enlists))
         .or(Acts::EXPLORES);
     /// Exploring, whatever was revealed. A permanent that explores once performs one of them.
     pub const EXPLORES: Acts = Acts::of(Act::ExploresLand)
@@ -475,6 +484,12 @@ impl Trigger {
             TriggerEvent::Acts(Acts::of(Act::Saddles).or(Acts::of(Act::Crews))),
             subject,
         )
+    }
+
+    /// "Whenever [subject] enlists a creature" ([`Act::Enlists`]): the creature tapped is
+    /// [`crate::Objects::TriggeredOn`]. Guardian of New Benalia's.
+    pub const fn enlists(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::Acts(Acts::of(Act::Enlists)), subject)
     }
 
     /// "Whenever [subject] explores" ([`Acts::EXPLORES`]), with no card to reveal too: Merfolk

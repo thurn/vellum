@@ -2,7 +2,7 @@
 
 use super::Ctx;
 use super::filters::{Kind, zone_name};
-use super::words::{be, how_many, list, starting};
+use super::words::{be, how_many, list, number, starting};
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -240,6 +240,11 @@ impl Ctx {
             Condition::SacrificedThisTurn(players, filter) => {
                 self.sacrificed_this_turn(players, *filter, true)
             }
+            Condition::DealtExcessDamage(players) => self.dealt_excess_this_turn(players, true),
+            Condition::ActivatedAtLeastThisTurn(n) => format!(
+                "this ability has been activated {} or more times this turn",
+                number(n)
+            ),
             Condition::ShareCardType(objects) => self.share_card_type(objects, true),
             Condition::FirstCastThisTurn {
                 filters,
@@ -492,6 +497,11 @@ impl Ctx {
             Condition::SacrificedThisTurn(players, filter) => {
                 self.sacrificed_this_turn(players, *filter, false)
             }
+            Condition::DealtExcessDamage(players) => self.dealt_excess_this_turn(players, false),
+            Condition::ActivatedAtLeastThisTurn(n) => format!(
+                "this ability has been activated fewer than {} times this turn",
+                number(n)
+            ),
             Condition::ShareCardType(objects) => self.share_card_type(objects, false),
             Condition::FirstCastThisTurn {
                 filters,

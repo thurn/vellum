@@ -58,8 +58,8 @@ pub(crate) mod zone_batch;
 pub(crate) use limits::{action_not_taken, took_action_once};
 
 pub(crate) use acts::{
-    ability_activated, act_resolved, expended, final_saga_chapter_resolved, permanent_acted,
-    player_acted, player_acted_amount, player_acted_on, tapped_for_mount,
+    ability_activated, act_resolved, enlisted, expended, final_saga_chapter_resolved,
+    permanent_acted, player_acted, player_acted_amount, player_acted_on, tapped_for_mount,
 };
 pub(crate) use batches::{dealt_excess, discard_batch};
 pub(crate) use control::match_control_changes;

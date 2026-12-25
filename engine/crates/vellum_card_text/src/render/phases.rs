@@ -22,7 +22,9 @@ impl Ctx {
         )
     }
 
-    /// The delayed triggered ability an [`Effect::Delay`] makes, from its face.
+    /// The delayed triggered ability an [`Effect::Delay`] makes, from its face. One about a target
+    /// chosen for it alone says so first: "Choose target creature an opponent controls. Whenever you
+    /// attack this turn, ...".
     pub(super) fn delay(
         &mut self,
         ability: AbilityIx,
@@ -38,10 +40,9 @@ impl Ctx {
         // The spell chooses the object now. The delayed trigger can have separate
         // targets that are chosen only when the event happens.
         let target = if let Some(Objects::Target(spec)) = object
-            && delayed
-                .trigger()
-                .is_some_and(|t| matches!(t.subject, crate::Subject::Carried(_)))
-        {
+            && delayed.trigger().is_some_and(|t| {
+                matches!(t.subject, crate::Subject::Carried(_)) || attacks_later(t)
+            }) {
             self.target(spec)
         } else {
             None
@@ -637,4 +638,10 @@ mod tests {
              control, it gets -1/-0 until end of turn."
         );
     }
+}
+
+/// Whether `trigger` is "whenever you attack this turn", a delayed trigger with a duration, which
+/// carries what the effect that made it names and not the attackers.
+pub(super) fn attacks_later(trigger: &crate::Trigger) -> bool {
+    trigger.until.is_some() && matches!(trigger.event, TriggerEvent::PlayerAttacks(_))
 }

@@ -216,6 +216,20 @@ fn player_condition_parts(
         Condition::FaceDownPlay(who) => {
             player_condition(who, Condition::FaceDownPlay, rebuild, valid)
         }
+        Condition::DealtExcessDamage(who) => {
+            player_condition(who, Condition::DealtExcessDamage, rebuild, valid)
+        }
+        // One time fewer, or one more.
+        Condition::ActivatedAtLeastThisTurn(n) => [n.checked_sub(1), n.checked_add(1)]
+            .into_iter()
+            .flatten()
+            .map(|n| {
+                (
+                    format!("{n} or more"),
+                    Condition::ActivatedAtLeastThisTurn(n),
+                )
+            })
+            .collect(),
         Condition::BeenAttackedThisStep(who) => {
             player_condition(who, Condition::BeenAttackedThisStep, rebuild, valid)
         }

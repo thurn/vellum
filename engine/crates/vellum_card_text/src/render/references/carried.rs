@@ -28,6 +28,14 @@ impl Ctx {
             Some(true) if self.carried_the_tokens => "the tokens",
             Some(false) => "it",
             Some(true) => "them",
+            // "Choose target creature. Whenever you attack this turn, ... that creature."
+            None if self
+                .trigger
+                .is_some_and(super::super::phases::attacks_later)
+                && matches!(self.carried_object(), Some(Objects::Target(_))) =>
+            {
+                "that creature"
+            }
             None if self.carries_attackers() => "those creatures",
             None if self.carries_dealers() => "those creatures",
             None if self.carried_exiled => "the exiled cards",

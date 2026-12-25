@@ -400,7 +400,7 @@ pub enum Memo<L: Layout = Small> {
     /// only in a game with a card that asks ([`crate::Capability::RemembersEntryZone`]).
     EnteredFrom(Zone),
     /// This ability of the permanent, one that triggers only once or twice each turn, triggered
-    /// once this turn: one memo for each time. The ability is named by the card it is printed on
+    /// once this turn, or one that counts its activations was activated: one memo for each time. The ability is named by the card it is printed on
     /// and its number there ([`vellum_card::FaceAbility::number`]), which tells apart abilities
     /// that two cards grant and does not change as other grants come and go. An entry of the
     /// store has no room for a count beside the two.

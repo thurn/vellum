@@ -145,14 +145,16 @@ struct Together<L: Layout> {
     /// leaves one loyalty counter ([`vellum_card::Rewrite::LeaveOneLoyalty`]) has that counter for the
     /// next source to remove again, so the parts add up to less than the whole excess.
     lethal: Option<u64>,
-    /// Whether a source with deathtouch dealt some of it.
+    /// Whether it is a creature and a source with deathtouch dealt some of it.
     deathtouch: bool,
 }
 
 impl<L: Layout> Shared<L> {
-    /// Nothing in a game with no such ability.
+    /// Nothing in a game with no such ability, and no card that asks whether a permanent was dealt
+    /// excess damage this turn.
     pub(crate) fn new(t: &GameTable) -> Option<Self> {
-        let heard = t.listens_anywhere().hears(EventKind::ExcessDamage);
+        let heard =
+            t.listens_anywhere().hears(EventKind::ExcessDamage) || super::excess_this_turn::asks(t);
         heard.then(|| Self {
             lethal: None,
             dealt: Vec::new(),
@@ -196,7 +198,9 @@ impl<L: Layout> Shared<L> {
             None => marked_past(s, t, permanent).min(amount),
         };
         let (keywords, _) = super::source_abilities(s, t, source);
-        let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
+        let deathtouch = keywords.contains(Keywords::DEATHTOUCH)
+            && (s.permanent(permanent))
+                .is_some_and(|dealt| s.types(t, dealt.slot()).contains(Types::CREATURE));
         if let Some(dealt) = (self.dealt.iter_mut()).find(|dealt| dealt.permanent == permanent) {
             dealt.total = dealt.total.saturating_add(amount);
             dealt.past = dealt.past.saturating_add(past);
@@ -230,6 +234,7 @@ impl<L: Layout> Shared<L> {
             }
             let past = L::Count::try_from_u64(past).ok_or(Full::here())?;
             layers::rederive(s, t)?;
+            super::excess_this_turn::note_shared(s, t, dealt.permanent)?;
             crate::stack::trigger::dealt_excess(s, t, dealt.permanent, past)?;
         }
         Ok(())

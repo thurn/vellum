@@ -524,6 +524,7 @@ impl Scope<'_> {
     pub(super) const fn condition(self, condition: &Condition) -> Checked {
         match condition {
             Condition::AbilityNotUsedThisTurn
+            | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -535,6 +536,7 @@ impl Scope<'_> {
                 Err(Malformed::CastCondition)
             }
             Condition::AbilityNotUsedThisTurn
+            | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -550,6 +552,7 @@ impl Scope<'_> {
             | Condition::SpentMana(_)
             | Condition::ItIs(_)
             | Condition::AbilityNotUsedThisTurn
+            | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -565,6 +568,7 @@ impl Scope<'_> {
             | Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
             | Condition::FaceDownPlay(players)
+            | Condition::DealtExcessDamage(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)

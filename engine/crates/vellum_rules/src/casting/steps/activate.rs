@@ -53,6 +53,12 @@ pub(crate) fn begin_activate<L: Layout>(
             rule_change::exhaust_begun(s, t, player)?;
         }
     }
+    if t.can(Capability::CountsResolutions)
+        && let Some(most) = a.counts_activations()
+        && s.permanent_at(slot).is_some()
+    {
+        s.note_activation(slot, card, index.number(), most)?;
+    }
     if a.is_loyalty()
         && let Some(permanent) = s.permanent_at(slot)
     {

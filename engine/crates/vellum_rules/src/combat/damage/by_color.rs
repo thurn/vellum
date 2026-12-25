@@ -12,7 +12,19 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Count, ObjectRef, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
+
+/// Whose damage of which colors `source` is about to deal ([`dealer`]), if it is noncombat damage
+/// in a game with a card that asks.
+#[inline]
+pub(super) fn before<L: Layout>(
+    game: &Game<'_, L>,
+    source: ObjectRef<L>,
+    combat: bool,
+) -> Option<(Seat, Colors)> {
+    (!combat && game.table.can(Capability::NoncombatDamageByColor))
+        .then(|| dealer(game.state, game.table, source))
+}
 
 /// The controller of a source of damage and its colors, as it is or as it last existed (see
 /// CR 608.2h). The source is the object that deals the damage ([CR 120.1]): "An object that deals
@@ -21,11 +33,7 @@ use crate::table::GameTable;
 /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
 #[cold]
 #[inline(never)]
-pub(super) fn dealer<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    source: ObjectRef<L>,
-) -> (Seat, Colors) {
+fn dealer<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> (Seat, Colors) {
     let known = (!s.is_current(source))
         .then(|| s.last_known(source))
         .flatten();

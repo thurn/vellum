@@ -174,6 +174,8 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::DealtCombatDamageWith { .. }
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::DealtExcessDamage(_)
+        | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }

@@ -40,7 +40,7 @@ use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{self, Sink};
+use crate::replacement::event::{self, EventKind, Sink};
 use crate::stack::trigger;
 use crate::state::{
     AbilityRef, ObjectMarks, Pending, PendingTrigger, State, TriggerInfo, TriggeredAbility,
@@ -303,7 +303,8 @@ fn enlist_answer_in_group<L: Layout>(
 
 /// Pays `attacker`'s `seen`-th enlist cost by tapping `enlisted` and enqueuing the reflexive
 /// trigger carrying `enlisted` ([CR 702.154a]): "When you do, this creature gets +X/+0 until
-/// end of turn, where X is the tapped creature’s power."
+/// end of turn, where X is the tapped creature’s power." Then abilities trigger on the creature
+/// having enlisted another ([`trigger::enlisted`]).
 ///
 /// [CR 702.154a]: https://yawgatog.com/resources/magic-rules/#R702154a
 fn enlist<L: Layout>(
@@ -356,7 +357,11 @@ fn enlist<L: Layout>(
         words: None,
         batch: Default::default(),
     };
-    trigger::enqueue(s, t, pending)
+    trigger::enqueue(s, t, pending)?;
+    if t.listens_anywhere().hears(EventKind::Acted) {
+        trigger::enlisted(s, t, player, source, enlisted_ref)?;
+    }
+    Ok(())
 }
 
 /// Whether `slot` can be tapped to pay an enlist cost for `player` ([CR 702.154a] and

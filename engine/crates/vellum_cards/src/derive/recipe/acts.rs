@@ -140,7 +140,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::ExploresNoCard
         | Act::Discovers
         | Act::Proliferates
-        | Act::ShuffleLibrary => None,
+        | Act::ShuffleLibrary
+        | Act::Enlists => None,
     }
 }
 

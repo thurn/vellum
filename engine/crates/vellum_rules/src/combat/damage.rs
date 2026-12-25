@@ -28,6 +28,7 @@ mod as_counters;
 mod by_color;
 mod dealer;
 pub(crate) mod excess;
+pub(crate) mod excess_this_turn;
 mod gathered;
 mod in_combat;
 mod one_gain;
@@ -248,12 +249,9 @@ fn apply<L: Layout, const GAIN: bool>(
     let (keywords, lifelink) = source_abilities(game.state, game.table, source);
     let as_counters = deals_counters(keywords);
     // Read before the damage too: whose damage of which colors this is, in a game that counts it.
-    let by_color = if !combat && game.table.can(Capability::NoncombatDamageByColor) {
-        Some(by_color::dealer(game.state, game.table, source))
-    } else {
-        None
-    };
+    let by_color = by_color::before(game, source, combat);
     let excess = excess::before(game, source, to, combat);
+    let watched = excess_this_turn::Watched::before(game, source, to, combat);
     // Whose source of damage this is, read before the damage as well.
     let source_of = (game.table.can(Capability::RecordsDamageSources))
         .then(|| as_counters::source_controller(game.state, source));
@@ -311,6 +309,7 @@ fn apply<L: Layout, const GAIN: bool>(
             e
         }
     };
+    excess_this_turn::Watched::dealt(watched, game, amount)?;
     if let Some(dealer) = by_color {
         by_color::note(game, dealer, amount)?;
     }

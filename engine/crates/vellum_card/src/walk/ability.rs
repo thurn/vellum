@@ -27,6 +27,18 @@ impl Ability {
         counts
     }
 
+    /// The most times that an instruction of the ability asks whether it was activated this turn
+    /// ([`crate::Condition::ActivatedAtLeastThisTurn`]), or none if no instruction asks.
+    pub fn counts_activations(&self) -> Option<u8> {
+        let mut most = None;
+        self.walk(&mut |node| {
+            if let Node::Condition(&crate::Condition::ActivatedAtLeastThisTurn(n)) = node {
+                most = most.max(Some(n));
+            }
+        });
+        most
+    }
+
     /// The place of `filter` among the ability's filters, if the ability has it and it says
     /// more than "a card" ([`Filter::Any`]).
     pub fn filter_index(&self, filter: Filter) -> Option<FilterIx> {

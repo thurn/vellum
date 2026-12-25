@@ -212,6 +212,29 @@ impl<L: Layout> State<L> {
         self.remember(slot, Memo::AbilityTriggered { card, ability })
     }
 
+    /// Records that the permanent began to activate an ability that asks whether it was activated
+    /// `most` times or more this turn ([`vellum_card::Condition::ActivatedAtLeastThisTurn`]), which
+    /// [`State::triggered_this_turn`] then counts: no ability both triggers and is activated. Past
+    /// `most` it writes nothing, since the answer no longer changes.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_activation(
+        &mut self,
+        slot: L::Slot,
+        card: L::Card,
+        ability: u8,
+        most: u8,
+    ) -> Result<(), Full> {
+        if self.triggered_this_turn(slot, card, ability) >= u64::from(most) {
+            return Ok(());
+        }
+        self.note_triggered(slot, card, ability)
+    }
+
     /// Whether this ability of the permanent, one that can be activated only once, as an
     /// exhaust or power-up ability, has been activated since the object came to be
     /// ([`Memo::AbilityUsedOnce`]).
