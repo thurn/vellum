@@ -16,35 +16,97 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
+use super::subject::MatchSubject;
+use super::zone_batch::names_the_batch;
 use super::{fire_through, fires, match_kind, visit_kind};
 use crate::bitboard::Bitboard;
 use crate::card::{Trigger, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::MatchedEvent;
-use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility};
+use crate::replacement::event::{EventKind, MatchedEvent};
+use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, TriggeredAbility};
 use crate::table::GameTable;
 use vellum_kernel::stacks::TriggerBatch as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-/// Matches `player` discarding `count` cards as one batch against the batched discard
-/// triggers of the game. Callers test first that a card of the game listens for batched
-/// discards (`EventKind::DiscardBatch`) and that `count > 0`, so a game without one pays
-/// that test alone.
+/// Matches `player` discarding `cards` as one batch against the batched discard triggers of the
+/// game, each card where the discard put it. Callers test first that a card of the game listens
+/// for batched discards (`EventKind::DiscardBatch`), so a game without one pays that test alone.
 #[cold]
 #[inline(never)]
 pub(crate) fn discard_batch<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,
-    count: u32,
+    cards: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    if count == 0 {
+    if cards.is_empty() {
         return Ok(());
     }
-    let count = L::Count::try_from_u64(u64::from(count)).ok_or(Full::here())?;
-    match_kind(s, t, &MatchedEvent::DiscardBatch { player, count })
+    match_kind(s, t, &MatchedEvent::DiscardBatch { player, cards })
+}
+
+/// [`discard_batch`] of `card`, which `player` discarded by itself. One test in a game with no card
+/// that listens for batched discards.
+#[inline]
+pub(crate) fn discard_batch_of_one<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    card: L::Slot,
+) -> Result<(), Full> {
+    if t.listens_anywhere().hears(EventKind::DiscardBatch) {
+        discard_batch(s, t, player, Bitboard::single(card))?;
+    }
+    Ok(())
+}
+
+/// The cards of `discarded`, which a player discarded together, that `subject` accepts: "one or
+/// more nonland cards". Each is read where the discard put it, as a card discarded by itself is.
+pub(super) fn discards_of<L: Layout>(
+    subject: &MatchSubject<L>,
+    discarded: Bitboard<L::Slot>,
+    words: &Words,
+) -> Bitboard<L::Slot> {
+    discarded.filter(|card| subject.matches(subject.state.object_ref(card), || *words))
+}
+
+/// Has `pending`, an ability that triggered as `e` discarded cards together, carry those its
+/// trigger is about if its effect names them: "you may exile one of them from your graveyard"
+/// ([`vellum_card::Objects::TriggeredOn`]). One that has left where the discard put it is not
+/// found (see [CR 400.7]).
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+#[cold]
+#[inline(never)]
+pub(super) fn carry_discarded<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+) -> Result<(), Full> {
+    let &MatchedEvent::DiscardBatch { cards, .. } = e else {
+        return Ok(());
+    };
+    let of = &pending.of;
+    if !names_the_batch(super::ability(t, of)) {
+        return Ok(());
+    }
+    let source = of.source.map(|source| source.slot);
+    let words = words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
+    let subject = MatchSubject {
+        state: s,
+        table: t,
+        subject: &trigger.subject,
+        source,
+        controller: of.controller.seat(),
+    };
+    let named = discards_of(&subject, cards, &words);
+    pending.info = s.carry(pending.info, named)?;
+    Ok(())
 }
 
 /// Matches `object`, which just became tapped, against the abilities that trigger when "one or

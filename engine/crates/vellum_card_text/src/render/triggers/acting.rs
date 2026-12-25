@@ -39,6 +39,41 @@ impl Ctx {
         format!("whenever {player_taps} {what}")
     }
 
+    /// "Whenever you discard a card", "whenever an opponent discards a land card" and "whenever you
+    /// discard one or more nonland cards" ([`TriggerEvent::Discards`]), after the player and verb.
+    pub(super) fn discards_text(&mut self, trigger: &Trigger, discard: &str) -> String {
+        let card = if trigger.batched {
+            // "Whenever you discard one or more nonland cards".
+            let kind = Kind::Card(None);
+            let cards = match trigger.subject {
+                Subject::A(filter) if filter != crate::filter::Filter::Any => {
+                    self.noun(filter, kind).plural(kind)
+                }
+                _ => "cards".to_owned(),
+            };
+            format!("one or more {cards}")
+        } else {
+            match trigger.subject {
+                Subject::Another(filter) => {
+                    let kind = Kind::Card(None);
+                    format!("another {}", self.noun(filter, kind).singular(kind))
+                }
+                // "Whenever an opponent discards a land card".
+                Subject::A(filter) if filter != crate::filter::Filter::Any => {
+                    let kind = Kind::Card(None);
+                    self.noun(filter, kind).indefinite(kind)
+                }
+                Subject::This
+                | Subject::AttachedTo
+                | Subject::Carried(_)
+                | Subject::AttackingYouOrYourPlaneswalkers
+                | Subject::ThisOr(_)
+                | Subject::A(_) => "a card".to_owned(),
+            }
+        };
+        format!("whenever {discard} {card}")
+    }
+
     /// A trigger whose subject is the object the event happens to or the object that acts.
     pub(in crate::render) fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
         let duration = if matches!(
@@ -47,6 +82,7 @@ impl Ctx {
                 | TriggerEvent::Dies
                 | TriggerEvent::Leaves
                 | TriggerEvent::Enters
+                | TriggerEvent::Blocks { .. }
         ) && trigger.until == Some(Duration::EndOfTurn)
         {
             " this turn"

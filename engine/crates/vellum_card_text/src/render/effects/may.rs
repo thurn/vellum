@@ -62,6 +62,12 @@ impl Ctx {
                     format!("{counters} from {}", self.this),
                 )
             }
+            // "You may pay {1} and discard a card".
+            [part @ CostPart::Chosen(CostAction::Discard, _)] if !cost.mana.is_zero() => {
+                let mana = super::super::words::mana_text(cost.mana);
+                let discard = self.cost_part(*part).unwrap_or_default();
+                (("pay", "pays"), format!("{mana} and {discard}"))
+            }
             [CostPart::PayCountersFor(kind, amount)] => {
                 (("pay", "pays"), self.counters_for(*kind, **amount))
             }

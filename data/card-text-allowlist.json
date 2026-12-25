@@ -4167,5 +4167,26 @@
       "controlled",
       "player"
     ]
+  },
+  "Mila, Crafty Companion // Lukka, Wayward Bonder": {
+    "reason": "wording",
+    "note": "The card just discarded is the only card that \"it\" can name, so asking whether it is a creature card asks whether a creature card was discarded this way.",
+    "missing": [
+      "discarded",
+      "was"
+    ],
+    "extra": []
+  },
+  "Conspiracy Theorist": {
+    "reason": "wording",
+    "note": "The card is chosen from among the nonland cards discarded together that are still in the graveyard, which are \"one of them from your graveyard\".",
+    "missing": [
+      "1",
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "among"
+    ]
   }
 }

@@ -153,6 +153,8 @@ pub(super) fn fires<L: Layout>(
                 | EntersTrigger::EntersOrTransforms => subject
                     .matches(object, words)
                     .then(|| info(Some(object), you, entered_amount(s, t, of, object))),
+                // Matched as the ability is put on the stack (`super::caused`).
+                EntersTrigger::AbilityTriggers => None,
                 EntersTrigger::EntersTransformed => {
                     (super::entered::transformed(s, t, object.slot)
                         && subject.matches(object, words))
@@ -417,11 +419,21 @@ pub(super) fn fires<L: Layout>(
                 .filter(|&discarder| whose(discarder) && subject.matches(object, words))
                 .map(|discarder| info(Some(object), discarder, L::Count::ZERO))
         }
-        MatchedEvent::DiscardBatch { player, count } => {
+        // The amount is how many of the cards the trigger is about.
+        MatchedEvent::DiscardBatch { player, cards } => {
             let ClassifiedTrigger::DiscardBatch = classified else {
                 return Ok(None);
             };
-            whose(player).then(|| info(None, player, count))
+            if !whose(player) {
+                return Ok(None);
+            }
+            let discarded = super::batches::discards_of(&subject, cards, &words());
+            if discarded.is_empty() {
+                None
+            } else {
+                let count = L::Count::try_from_i64(discarded.count().into()).ok_or(Full::here())?;
+                Some(info(None, player, count))
+            }
         }
         MatchedEvent::PutIntoGraveyard { object, from, .. } => {
             let ClassifiedTrigger::PutIntoGraveyard { from: wanted } = classified else {

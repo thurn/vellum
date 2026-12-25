@@ -4919,5 +4919,47 @@
     "card": "Quirion Beastcaller",
     "scenario": "generated 19: cast a matching spell on the battlefield",
     "gap": "Quirion dies in combat with no +1/+1 counter, so its dies trigger has nothing to distribute. XMage asks for no target then, and the script's skipped target is left unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Conspiracy Theorist",
+    "scenario": "One of two nonland cards discarded together is exiled and cast",
+    "gap": "XMage asks \"Exile a card?\" before it asks which card, and the exporter sends only the card chosen, so XMage answers no and exiles nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Conspiracy Theorist",
+    "scenario": "Of a land and a nonland card discarded together only the nonland is offered",
+    "gap": "XMage asks \"Exile a card?\" before it asks which card, and the exporter sends only the card chosen, so XMage answers no and exiles nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Conspiracy Theorist",
+    "scenario": "Two cards discarded in the cleanup step are one discard",
+    "gap": "XMage asks \"Exile a card?\" before it asks which card, and the exporter sends only the card chosen, so XMage answers no and exiles nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Conspiracy Theorist",
+    "scenario": "generated 35: attack a player with less life",
+    "gap": "The exporter sends a choice to skip that XMage does not ask for when the attack ability's payment is declined."
+  },
+  {
+    "oracle": "forge",
+    "card": "Conspiracy Theorist",
+    "scenario": "One of two nonland cards discarded together is exiled and cast",
+    "gap": "Forge offers the discarded cards in one optional choice, and the harness has the yes and the card as two answers, so the game goes on without the card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Conspiracy Theorist",
+    "scenario": "Two cards discarded in the cleanup step are one discard",
+    "gap": "Forge offers the discarded cards in one optional choice, and the harness has the yes and the card as two answers, so the game goes on without the card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mila, Crafty Companion",
+    "scenario": "Lukka draws two for a creature card discarded and returns it with haste",
+    "gap": "XMage asks for the card to discard with Lukka's +1 in one optional choice, and the exporter also sends a yes before it."
   }
 ]

@@ -73,7 +73,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 /// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
 /// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging, or
 /// tapping or sacrificing N permanents, each with no mana, exiling N cards from the payer's
-/// graveyard, alone or with mana, or a choice between discarding a card and paying mana
+/// graveyard, alone or with mana, discarding N cards with mana, or a choice between discarding a card and paying mana
 /// ([`Cost::discard_or_mana`]) or between a sacrifice and paying mana
 /// ([`Cost::sacrifice_or_mana`]).
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
@@ -120,6 +120,18 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
                 },
             ),
         ] if cost.mana.x == 0 => Ok(()),
+        // A discard alone is `may(player, discard(..))`.
+        [
+            CostPart::Chosen(
+                CostAction::Discard,
+                Chosen {
+                    zone: Zone::Hand,
+                    other: false,
+                    measure: Measure::Count(1..),
+                    ..
+                },
+            ),
+        ] if cost.mana.x == 0 && !no_mana => Ok(()),
         _ => Err(Malformed::MayPayCost),
     }
 }

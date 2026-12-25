@@ -583,7 +583,6 @@ pub(crate) fn pay_with_all<L: Layout>(
         (CostAction::Discard, Zone::Hand) => {
             // See CR 701.9a: "To discard a card, move it from its owner's hand to
             // that player's graveyard."
-            let count = objects.count();
             crate::zones::move_all_by(
                 &mut game,
                 player,
@@ -591,11 +590,10 @@ pub(crate) fn pay_with_all<L: Layout>(
                 Zone::Graveyard,
                 Reason::Discard,
             )?;
-            if count > 0
-                && t.listens_anywhere()
-                    .hears(crate::replacement::event::EventKind::DiscardBatch)
+            if t.listens_anywhere()
+                .hears(crate::replacement::event::EventKind::DiscardBatch)
             {
-                crate::stack::trigger::discard_batch(game.state, t, player, count)?;
+                crate::stack::trigger::discard_batch(game.state, t, player, objects)?;
             }
             Ok(())
         }

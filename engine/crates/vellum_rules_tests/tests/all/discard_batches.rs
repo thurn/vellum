@@ -6,7 +6,7 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{
     Ability, Amount, CastTerms, CastingOption, Cost, CostPart, CounterKind, Duration, Effect, Face,
-    Filter, ManaCost, Players, Trigger, Types,
+    Filter, ManaCost, Objects, Players, Subject, Trigger, TriggerEvent, Types,
 };
 
 use super::LAND;
@@ -36,6 +36,35 @@ static MAKO: CardDef = vellum_card::definition::card(
             },
         ),
     ])],
+);
+
+/// "Whenever you discard one or more nonland cards, put that many +1/+1
+/// counters on this creature and return them to your hand."
+static NONLANDS: CardDef = vellum_card::definition::card(
+    "Test Nonlands",
+    &[Face {
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }
+    .cost(ManaCost::NONE)
+    .types(Types::CREATURE)
+    .abilities(&[Ability::triggered(
+        &Trigger::of(
+            TriggerEvent::Discards,
+            Subject::A(Filter::Not(&Filter::Types(Types::LAND))),
+        )
+        .whose(Players::You)
+        .batched(),
+    )
+    .effect(&sequence(&[
+        Effect::AddCounters {
+            objects: this(),
+            kind: CounterKind::PlusOne,
+            count: Amount::Carried,
+        },
+        Effect::ReturnToHand(Objects::TriggeredOn),
+    ]))])],
 );
 
 /// "Whenever you discard a card, you gain 1 life." (per-card discard trigger)
@@ -152,6 +181,7 @@ static CARDS: CardTable = CardTable::new(&[
     &MADNESS_CARD,
     &IMPULSE,
     &INTI_LIKE,
+    &NONLANDS,
 ]);
 
 const DECK: &Decklist = &[
@@ -164,6 +194,7 @@ const DECK: &Decklist = &[
     (4, DISCARD_COST.name),
     (4, MADNESS_CARD.name),
     (4, IMPULSE.name),
+    (4, NONLANDS.name),
 ];
 
 fn clear_hand(g: &mut Game, player: crate::facade::ids::Seat) {
@@ -490,4 +521,44 @@ fn until_your_next_end_step_expires_at_end_step_and_persists_if_created_in_end_s
         g.s.turn().number(),
         g.s.turn().step(),
     );
+}
+
+/// "One or more nonland cards" counts and names the nonland cards alone, wherever the discard put
+/// them: one with madness was discarded into exile.
+#[test]
+fn a_filtered_batch_counts_and_names_only_the_cards_it_is_about() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let watcher = g.give(g.me, NONLANDS.name, Zone::Battlefield);
+    let me = g.me;
+    clear_hand(&mut g, me);
+    let bear = g.give(me, BEAR.name, Zone::Hand);
+    let mad = g.give(me, MADNESS_CARD.name, Zone::Hand);
+    let land = g.give(me, LAND.name, Zone::Hand);
+    let spell = g.give(me, DISCARD_HAND.name, Zone::Hand);
+    g.pick(cast(spell));
+    while g.s.counters_of(watcher, CounterKind::PlusOne) == 0 {
+        g.decide();
+        g.choose(Choice(0));
+    }
+    assert_eq!(g.s.counters_of(watcher, CounterKind::PlusOne), 2);
+    assert_eq!(g.s.object(bear).zone(), Zone::Hand);
+    assert_eq!(g.s.object(land).zone(), Zone::Graveyard);
+    // Its own madness ability may have moved it from exile first.
+    assert_ne!(g.s.object(mad).zone(), Zone::Library);
+}
+
+/// A batch of lands alone is no discard of a nonland card.
+#[test]
+fn a_filtered_batch_ignores_cards_it_is_not_about() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, NONLANDS.name, Zone::Battlefield);
+    let me = g.me;
+    clear_hand(&mut g, me);
+    g.give(me, LAND.name, Zone::Hand);
+    g.give(me, LAND.name, Zone::Hand);
+    let spell = g.give(me, DISCARD_HAND.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.choose(Choice(0));
+    g.choose(Choice(0));
+    assert_eq!(g.s.stack().len(), 0);
 }

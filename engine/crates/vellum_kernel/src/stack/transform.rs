@@ -15,17 +15,18 @@ use crate::table::GameTable;
 /// triggered on its own cast. The seat occupies the low bits: one in [`crate::Small`], whose
 /// two seats make the value the byte it has always been, and three in [`crate::Large`], for
 /// six seats. The seven bits above the seat hold zero when neither record is present,
-/// `TRANSFORMED_CODE` when a permanent's ability saw its source transform, or the packed
+/// `TRANSFORMED_CODE` when a permanent's ability saw its source transform, `ENTERING_CODE` for an
+/// ability that waits after a permanent entering made it trigger, or the packed
 /// casting kinds plus one for a cast trigger (whose source is a spell on the stack and never
 /// transforms). Without either record, the value is the seat discriminant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct AbilityController<L: Layout = Small>(L::Index);
 
 // The code of every first byte of casting kinds a cast trigger can store stays below the
-// code of a transformed source.
+// codes of the two other records.
 const _: () = assert!(
     (CastingKinds::MOST_PACKED_WITHOUT_REPLICATE as usize) + 1
-        < AbilityController::<Small>::TRANSFORMED_CODE
+        < AbilityController::<Small>::ENTERING_CODE
 );
 
 impl<L: Layout> AbilityController<L> {
@@ -33,6 +34,7 @@ impl<L: Layout> AbilityController<L> {
     const SEAT_BITS: u32 = L::Slot::PLAYERS.next_power_of_two().trailing_zeros();
     const SEAT_MASK: usize = (1 << Self::SEAT_BITS) - 1;
     const TRANSFORMED_CODE: usize = 0x7f;
+    const ENTERING_CODE: usize = 0x7e;
 
     #[inline]
     fn bits(self) -> usize {
@@ -63,18 +65,38 @@ impl<L: Layout> AbilityController<L> {
     pub fn with_cast_costs(self, paid: CastingKinds) -> Self {
         debug_assert!(!self.source_has_transformed());
         let code = usize::from(paid.without_replicate().packed()) + 1;
-        assert!(code < Self::TRANSFORMED_CODE);
+        assert!(code < Self::ENTERING_CODE);
         self.with_code(code)
     }
 
     /// The costs of the cast that created this trigger, still available if the spell leaves.
     pub fn cast_costs(self) -> Option<CastingKinds> {
         let code = self.code();
-        if code == 0 || code == Self::TRANSFORMED_CODE {
+        if code == 0 || code >= Self::ENTERING_CODE {
             None
         } else {
             u8::try_from(code - 1).ok().map(CastingKinds::from_packed)
         }
+    }
+
+    /// Remembers that a permanent entering the battlefield made this ability trigger, until
+    /// [`AbilityController::take_entering`] reads it as the ability is put on the stack. Written
+    /// only in a game with [`crate::Capability::AbilityTriggers`], and never for a delayed
+    /// ability, which may hold that its source has transformed.
+    pub fn note_entering(&mut self) {
+        debug_assert_eq!(self.code(), 0, "an ability with another record");
+        *self = self.with_code(Self::ENTERING_CODE);
+    }
+
+    /// Whether a permanent entering made this ability trigger, which it then forgets
+    /// ([`AbilityController::note_entering`]).
+    #[must_use]
+    pub fn take_entering(&mut self) -> bool {
+        let entering = self.code() == Self::ENTERING_CODE;
+        if entering {
+            *self = self.with_code(0);
+        }
+        entering
     }
 
     fn mark_transformed(&mut self) {

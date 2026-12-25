@@ -459,6 +459,16 @@ impl Scope<'_> {
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) if self.granted_attack() => {
                 Err(Malformed::TriggeredOn)
             }
+            // "Whenever you discard one or more cards, ... one of them": every card discarded. A
+            // group of cards leaves no room for a player, so only your own discards name them.
+            Objects::TriggeredOn
+                if matches!(self.ability.trigger(), Some(trigger)
+                    if trigger.batched
+                        && matches!(trigger.event, crate::TriggerEvent::Discards)
+                        && matches!(trigger.whose, crate::Players::You)) =>
+            {
+                Ok(())
+            }
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => match self.ability.trigger() {
                 Some(trigger)
                     if trigger.batched

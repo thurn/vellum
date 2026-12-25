@@ -92,7 +92,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::BecomesPlotted
         | Event::EntersTransformed
         // Phasing in is no entry (see CR 702.26d).
-        | Event::PhasesIn => Event::Enters,
+        | Event::PhasesIn
+        // The entry itself, whether or not any ability triggers on it.
+        | Event::AbilityTriggers {
+            cause: vellum_card::Cause::Entering,
+        } => Event::Enters,
         // Entering too, or only transforming.
         Event::EntersOrTransformsInto => Event::Transforms,
         // Any permanent's transforming, or its entering with the back face up.

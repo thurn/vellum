@@ -25,6 +25,7 @@ mod attack;
 mod batches;
 mod blocked;
 mod cast_number;
+mod caused;
 mod control;
 mod counters;
 mod craft;
@@ -61,7 +62,7 @@ pub(crate) use acts::{
     ability_activated, act_resolved, enlisted, expended, final_saga_chapter_resolved,
     permanent_acted, player_acted, player_acted_amount, player_acted_on, tapped_for_mount,
 };
-pub(crate) use batches::{dealt_excess, discard_batch};
+pub(crate) use batches::{dealt_excess, discard_batch, discard_batch_of_one};
 pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use craft::craft_materials;
@@ -539,7 +540,11 @@ fn holds_carrying<L: Layout>(
         ) {
             attack::carry_dealers(s, t, trigger, pending, e, words)?;
         } else if trigger.batched {
-            counters::carry_kind(s, a, pending, e)?;
+            if trigger.event == TriggerEvent::Discards {
+                batches::carry_discarded(s, t, trigger, pending, e, words)?;
+            } else {
+                counters::carry_kind(s, a, pending, e)?;
+            }
         }
     }
     Ok(holds)
@@ -585,6 +590,7 @@ pub(super) fn fire_granted<L: Layout>(
         && !times::entering_is_silent(s, t, trigger, &of, e)
     {
         info.object = granter.or(info.object);
+        times::note_entering(t, &mut of, trigger, e);
         let mut pending = PendingTrigger {
             of,
             info,

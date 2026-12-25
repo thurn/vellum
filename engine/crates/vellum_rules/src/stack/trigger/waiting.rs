@@ -263,6 +263,8 @@ pub fn put_on_stack<L: Layout>(
     } else {
         s.take_trigger(idx)
     };
+    let mut tr = tr;
+    let entering = t.can(Capability::AbilityTriggers) && tr.of.controller.take_entering();
     s.put_on_stack_with_words(
         sink,
         StackEntry {
@@ -276,7 +278,7 @@ pub fn put_on_stack<L: Layout>(
         tr.words,
     )?;
     if t.can(Capability::AbilityTriggers) {
-        super::attack::ability_triggered(s, t, &tr)?;
+        super::caused::ability_triggered(s, t, &tr, entering)?;
     }
     crate::casting::target_trigger(s, t, sink)
 }

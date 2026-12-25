@@ -666,7 +666,7 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         _ => return Vec::new(),
     };
     // "One or more creatures attack you" is no count either: any player's attack, instead.
-    if declared == Declared::ANY.at_you() {
+    if declared == Declared::ANY.at_you() || declared.is_at_your_planeswalkers() {
         return vec![(
             "trigger attackers declared",
             Kind::TriggerEvent,

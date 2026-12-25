@@ -197,6 +197,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Tokens
         | ClassifiedTrigger::Cast(_)
         | ClassifiedTrigger::Discard
+        // The cards discarded together, and the player who discarded them.
+        | ClassifiedTrigger::DiscardBatch
         | ClassifiedTrigger::CombatDamageBatch { .. }
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy
@@ -259,8 +261,6 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::CountersGotten(_)
         // The criminal.
         | ClassifiedTrigger::Crime
-        // The player who discarded one or more cards.
-        | ClassifiedTrigger::DiscardBatch
         // The player the Ring tempted.
         | ClassifiedTrigger::RingTempted
         | ClassifiedTrigger::RingBearerChosen
@@ -269,7 +269,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::RolledNatural(_)
         // The controller of the Saga whose final chapter ability resolved.
         | ClassifiedTrigger::FinalSagaChapter => (About::Nothing, true),
-        ClassifiedTrigger::State(_) => (About::Nothing, false),
+        // An ability triggered as a permanent entered, and nothing says which permanent.
+        ClassifiedTrigger::Enters(EntersTrigger::AbilityTriggers)
+        | ClassifiedTrigger::State(_) => (About::Nothing, false),
         // The permanent dealt damage, any player's; the player dealt damage; the source that
         // dealt damage to the player, or to the player or a permanent of theirs. A trigger on each
         // source that damages a permanent is about that permanent.
