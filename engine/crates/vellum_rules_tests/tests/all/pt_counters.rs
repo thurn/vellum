@@ -1,7 +1,6 @@
 //! +X/+Y and -X/-Y counters of every size change power and toughness ([CR 122.1a]): "A +X/+Y
 //! counter on a creature or on a creature card in a zone other than the battlefield, where X
-//! and Y are numbers, adds X to that object's power and Y to that object's toughness. A -X/-Y
-//! counter subtracts from power and toughness similarly." Armor Thrull's +1/+2 counter and
+//! and Y are numbers, adds X to that object's power and Y to that object's toughness." Armor Thrull's +1/+2 counter and
 //! Shield Sphere's -0/-1 counter are such.
 //!
 //! [CR 122.1a]: https://yawgatog.com/resources/magic-rules/#R1221a

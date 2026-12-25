@@ -588,7 +588,7 @@ pub(super) fn counters<L: Layout>(s: &mut Rederive<'_, L>) -> Result<(), Full> {
     other_counters(s)
 }
 
-/// The same for the counters of other sizes, such as +1/+2 ([CR 122.1a]): "A +X/+Y counter on
+/// The same for the counters of other sizes, such as +1/+2 (see [CR 122.1a]): "A +X/+Y counter on
 /// a creature ... adds X to that object's power and Y to that object's toughness."
 ///
 /// [CR 122.1a]: https://yawgatog.com/resources/magic-rules/#R1221a
