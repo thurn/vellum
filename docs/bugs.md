@@ -110,9 +110,11 @@ was not found and fixed in the same session. Newest first.
   `a_permanent_that_a_cost_sacrifices_is_tapped_for_its_mana_first` and
   `a_permanent_that_a_cost_sacrifices_is_not_sacrificed_for_its_mana` in
   `engine/crates/vellum_rules_tests/tests/all/own_costs.rs`.
-- **A land that is a type chosen as it entered erased the types that other
-  cards add to lands.** Multiversal Passage says "This land is the chosen type."
-  With Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
+
+- **A land that is a type chosen as it entered erased the types that other cards
+  add to lands.** Multiversal Passage says "This land is the chosen type." With
+  Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
+
 - **A land that is a type chosen as it entered erased the types that other cards
   add to lands.** Multiversal Passage says "This land is the chosen type." With
   Urborg, Tomb of Yawgmoth or Yavimaya, Cradle of Growth already on the
@@ -7582,6 +7584,7 @@ was not found and fixed in the same session. Newest first.
   instruction. What an effect remembers of a target it moved now includes the
   owner. The scenario "The owner of a creature shuffled into a shared library
   discovers" guards it.
+
 - "Those" after an instruction that dealt damage named every permanent the
   instruction was aimed at, even one whose damage was all prevented, and never
   one that a replacement effect dealt the damage to instead. "If a permanent
@@ -7591,6 +7594,7 @@ was not found and fixed in the same session. Newest first.
   player. Both now read the recipient that was dealt the damage. Guard: the
   scenarios `EXILED_IF_DAMAGED` in
   `engine/crates/vellum_cards/src/library/damage/taken.rs`.
+
 - With only Vedalken Engineer to tap, a player was offered an artifact spell
   that costs mana of two colors, such as {W}{U}, and could not pay for it. The
   Engineer's "Add two mana of any one color. Spend this mana only to ..." makes
