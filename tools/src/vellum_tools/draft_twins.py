@@ -8,6 +8,7 @@ instead: every half is drafted, or the whole sentence is rejected.
 
 from __future__ import annotations
 
+import re
 from typing import cast
 
 from . import card_store, clause_text, phase_draft
@@ -44,6 +45,25 @@ def shared_sentences(
     return found
 
 
+def repeated(
+    entry: Json, entries: list[object], drafted: list[phase_draft.Ability]
+) -> bool:
+    """Whether `entry` only says again what a half already drafted says: Phase lists "can't
+    have or gain deathtouch" both as a modification's wording and as a mode of its own.
+    """
+    mode = entry.get("mode")
+    if not isinstance(mode, dict) or set(cast(Json, mode)) != {"CantHaveKeyword"}:
+        return False
+    fields = cast(Json, cast(Json, mode)["CantHaveKeyword"])
+    keyword = re.sub(r"(?<!^)(?=[A-Z])", "_", str(fields.get("keyword"))).upper()
+    said = re.compile(rf"CantHaveKeywords\([^)]*Keywords::{keyword}\b")
+    return any(
+        cast(Json, other).get("affected") == entry.get("affected")
+        for other in entries
+        if other is not entry
+    ) and any(said.search(half.builder) for half in drafted)
+
+
 def attempt(reading: Reading, entries: list[object]) -> None:
     """Adds one candidate that holds every half of the sentence `entries` share, the later
     ones in the paragraph of the first."""
@@ -51,6 +71,8 @@ def attempt(reading: Reading, entries: list[object]) -> None:
     def convert() -> list[phase_draft.Ability]:
         drafted: list[phase_draft.Ability] = []
         for raw in entries:
+            if repeated(cast(Json, raw), entries, drafted):
+                continue
             half = phase_draft.statics.static(raw, reading.build)
             if drafted and not half.builder.endswith(SAME_PARAGRAPH):
                 half = Ability(half.expression() + SAME_PARAGRAPH)
