@@ -146,6 +146,15 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    - *Group* the missing clauses by the engine module they change, each with the
      cards that need them. A group has up to six clauses when the epic is one set,
      and up to ten when several sets are filed together. State the size in the epic.
+     Whatever the number of clauses, split a group that would change 120 files or more
+     under `engine/crates/`. In the first eight sets, engine tickets that
+     changed 15 to 59 files took a median of 0.8 hours to land (43 tickets), those with
+     60 to 119 took 1.2 (45 tickets), and the five with more took 9.5, because each file is another
+     chance of a conflict. New variants of shared enums make a group wide: one of
+     `Filter` changes about 40 files, of `Effect` 28 and of `CostPart` 23. The widest
+     group of Aetherdrift had only five clauses, but added a variant to each of these
+     and to `Governed`. For an estimate, count the files that name a similar variant
+     (`git grep -lw 'Filter::OwnedByController' -- engine/crates | wc -l`) and add them up.
      A phrase that only the renderer words differently is no clause. If its words
      differ too (`tools/src/vellum_tools/card_words.py`), it goes to the
      Wordings ticket (section 3), with its cards.
@@ -455,12 +464,13 @@ Children of the Playable epic, directly under it, in the order they can start:
   group gets them when each clause extends vocabulary that exists in the exact form
   its design section gives. A clause that changes `engine/crates/vellum_kernel/`,
   runs in the rollout hot path or is a mechanic of its own makes its group
-  `tier:high`, so put such clauses together in as few groups as you can.
+  `tier:high`, so put such clauses together in as few groups as the size limits
+  (step 5 of the study) allow.
 - **Clause groups that change the kernel start first.** Give them priority 1, and give
   the other clause groups, the Wordings and the card tickets priority 2. Within an epic
   the pool takes the higher priority first, then the ticket with the longest chain behind
   it, then the oldest, so file the largest kernel group before the others, and the card
-  tickets last. In each of the first seven sets the last clause or mechanic ticket to land
+  tickets last. In each of the first eight sets the last clause or mechanic ticket to land
   changed the kernel, and no Wordings ticket was ever last. Foundations got few
   sessions, and with everything at priority 1 its two Wordings tickets took two of the first
   three, while the kernel group that landed last waited 6.3 hours. None of them waits for

@@ -116,6 +116,13 @@ code as a source for a definition.
 - An emblem whose ability makes a token lists it itself: end the emblem's `card(...)`
   with `.creating(&[&TOKEN])`, as `kaito_cunning_infiltrator.rs` does.
   `just set check` does not notice when it is missing.
+- `create_tokens`, `gain_life` and `lose_life` take a plain number. For an amount that
+  is counted, write `create_tokens_arriving(player, &TOKEN, AMOUNT, Arrival::NONE)`,
+  `Effect::GainLife { player, amount }` and `Effect::LoseLife { player, amount }`, as
+  `haunt_the_network.rs` does.
+- `drain_each_opponent(n)` gains the total life that the opponents lost. For "each
+  opponent loses 1 life and you gain 1 life", write `lose_life(each_opponent(), 1)` and
+  `gain_life(you(), 1)`: the two differ with several opponents.
 - Cite the Comprehensive Rules only for a card-specific ruling. Quote the
   pinned text and use a reference such as `[CR 118.12a]`, with
   `[CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a` at the
