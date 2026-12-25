@@ -227,6 +227,10 @@ impl CloudLauncher {
             }
         };
         self.update(|state| {
+            // The pending launch is what a restarted daemon resumes from here on.
+            state
+                .reservations
+                .retain(|held| held.reservation.ticket != *ticket);
             state.pending.push(PendingCodex {
                 ticket: ticket.clone(),
                 thread: thread.clone(),

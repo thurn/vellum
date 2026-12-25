@@ -207,7 +207,7 @@ impl Daemon {
         // The server has run again, or ended, every handle the previous daemon left running, so
         // a command left for a handle that no longer runs has nobody to collect it.
         crate::adopt::sweep_orphans(machinery.adopting.clone(), server.handles().clone());
-        let _ = parts.update.drain.set(server.clone());
+        let _ = (parts.update.drain).set(cli::restart_drain(parts.cli.as_deref(), server.clone()));
         server.register_late(Box::new(drill::RestartVerb {
             update: parts.update.clone(),
             server: Arc::downgrade(&server),

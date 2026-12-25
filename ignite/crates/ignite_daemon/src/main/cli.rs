@@ -13,12 +13,13 @@ use crate::clid::health::{Health, HealthEffects, Quota};
 use crate::clid::start::TurnLauncher;
 use crate::clid::{self, CliDaemon, CliSetup, SupervisedTurns};
 use crate::cloud_launch::{
-    self, CloudLauncher, CodexCloud, LauncherParts, ProgramCli, ProgramCodex,
+    self, CloudLauncher, CodexCloud, LaunchDrain, LauncherParts, ProgramCli, ProgramCodex,
 };
 use crate::dispatchd::HeadlessDispatch;
 use crate::doctor::{Host as _, NativeHost};
 use crate::pool::Pool;
 use crate::server::Context;
+use crate::server::Drain;
 
 /// How long the `ignite-cli` loop may go without finishing a round before `ignite doctor` calls
 /// it stuck. A round reads each running turn's log and may release a ticket through the hub.
@@ -54,6 +55,15 @@ pub struct CliMode {
     ctx: Context,
     /// The cloud launcher, on the machine `[pool.cloud] launcher` names.
     cloud: Option<Arc<CloudLauncher>>,
+}
+
+/// What a restart into a new build waits for: the server's verbs and, on the machine that
+/// launches cloud sessions, the launch in progress.
+pub fn restart_drain(cli: Option<&CliMode>, server: Arc<dyn Drain>) -> Arc<dyn Drain> {
+    match cli.and_then(|cli| cli.cloud.clone()) {
+        Some(launcher) => Arc::new(LaunchDrain { launcher, server }),
+        None => server,
+    }
 }
 
 /// Builds the CLI pool when `ignite.toml` gives any app a CLI program, starts the turns a

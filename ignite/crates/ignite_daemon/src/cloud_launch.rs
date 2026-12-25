@@ -50,8 +50,8 @@
 //!
 //! The sessions being followed are kept in `cloud-launches.json` in the Ignite home, so a
 //! restarted daemon goes on following them. A session is followed from just before its
-//! registration, which claims its ticket. A launch the daemon did not see reach that point is
-//! not resumed: its reservation lapses at the hub after ten minutes, and its code with it.
+//! registration, which claims its ticket. An unfinished launch is kept there as a reservation,
+//! which a restarted daemon resumes or gives back (`cloud_launch_reservations.rs`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -89,6 +89,11 @@ mod codex_turn_tests;
 mod messages;
 #[path = "cloud_launch_program.rs"]
 mod program;
+#[cfg(test)]
+#[path = "cloud_launch_reservation_tests.rs"]
+mod reservation_tests;
+#[path = "cloud_launch_reservations.rs"]
+mod reservations;
 #[path = "cloud_launch_room.rs"]
 mod room;
 #[cfg(test)]
@@ -107,6 +112,7 @@ mod tests;
 use codex::completed_before_claim_reason;
 pub use codex::{CodexCloud, CodexStatus, CodexTurn, PendingCodex, SubmitError};
 pub use program::{ProgramCli, ProgramCodex};
+pub use reservations::LaunchDrain;
 pub use stages::LaunchTimes;
 
 /// The name the launcher's loop registers under.
@@ -218,6 +224,9 @@ struct State {
     /// How many Claude sessions ran when a launch last had to wait for a container.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     full: Option<room::Full>,
+    /// Reservations whose launch is not finished.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    reservations: Vec<reservations::Held>,
 }
 
 /// The launcher of the machine it runs on.
@@ -234,6 +243,7 @@ pub struct CloudLauncher {
     on_plan_limit: Option<Box<PlanLimitHook>>,
     state_file: PathBuf,
     state: Mutex<State>,
+    gate: reservations::Gate,
 }
 
 /// What [`CloudLauncher::new`] is built from, besides the configuration.
@@ -297,6 +307,7 @@ impl CloudLauncher {
             on_plan_limit: parts.on_plan_limit,
             state_file,
             state: Mutex::new(state),
+            gate: reservations::Gate::default(),
         })
     }
 
@@ -318,8 +329,14 @@ impl CloudLauncher {
     /// Returns the hub's reason when it gave no ticket, or `None` when a launch failed (the next
     /// round tries again). Returns the error that stopped the round.
     pub fn round(&self) -> Result<Option<String>> {
+        self.settle_reservations();
         self.follow()?;
         for _ in 0..MAX_CLOUD_SESSIONS {
+            let Some(_pass) = self.gate.enter() else {
+                return Ok(Some(
+                    "no launch starts while the daemon restarts".to_owned(),
+                ));
+            };
             let ask = self.ask();
             if ask
                 .room
@@ -429,6 +446,7 @@ impl CloudLauncher {
         };
         match self.hub.release(&release) {
             Ok(result) => {
+                self.drop_reservation(ticket);
                 if result.released {
                     eprintln!("ignite: {ticket} given back from the cloud: {reason}");
                 }
@@ -511,6 +529,7 @@ impl CloudLauncher {
     fn launch(&self, reservation: &Reservation) {
         let ticket = &reservation.ticket;
         let mut times = LaunchTimes::new(self.now());
+        self.hold_reservation(reservation, &times);
         match CloudProvider::named(reservation.provider.as_deref()) {
             Some(CloudProvider::Claude) => {}
             Some(CloudProvider::Codex) => return self.launch_codex(reservation),
@@ -556,6 +575,7 @@ impl CloudLauncher {
             }
         };
         times.routine(self.now());
+        self.name_session(ticket, &session, &routine, &times);
         self.update(|state| state.failures.remove(&routine.id));
         self.prompt(&launch, &session, &routine, times);
     }
@@ -596,8 +616,9 @@ impl CloudLauncher {
             started_at: self.now(),
         };
         match self.hub.register(&register) {
-            Ok(registered) if registered.accepted => {}
+            Ok(registered) if registered.accepted => self.drop_reservation(ticket),
             Ok(_) => {
+                self.drop_reservation(ticket);
                 forget();
                 return eprintln!(
                     "ignite: {session} is not sent {ticket}: its reservation ended first"
