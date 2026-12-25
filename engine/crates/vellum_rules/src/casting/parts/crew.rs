@@ -38,13 +38,17 @@ pub(super) fn pay_with_power<L: Layout>(
 /// Whether a player who has tapped enough power may tap more creatures for the same crew or saddle
 /// cost. The rules always allow it (see [CR 702.122a]): "Tap any number of other untapped
 /// creatures you control with total power N or greater". It changes something only where a card
-/// asks which creatures crewed or saddled a permanent, or how many, so the player is asked only in
+/// asks which creatures crewed or saddled a permanent, how many or of what kind, so the player is asked only in
 /// a game with such a card.
 ///
 /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
 #[inline]
 pub fn may_tap_more(t: &GameTable) -> bool {
-    t.can_either(Capability::ReadsCrewedBy, Capability::ReadsMountedBy)
+    t.can_any([
+        Capability::ReadsCrewedBy,
+        Capability::ReadsCrewerKinds,
+        Capability::ReadsMountedBy,
+    ])
 }
 
 /// Applies an answer to a crew or saddle cost: the creature `picked` is tapped for it, and with

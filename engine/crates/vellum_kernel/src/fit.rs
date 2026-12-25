@@ -395,6 +395,7 @@ impl<L: Layout> State<L> {
             row.copiable.fits::<M>()?;
             fits_derived::<L, M>(&row.derived)?;
             row.counters.fits::<M>()?;
+            fits_number::<M::Count>("the kinds of crewer", row.crewer_kinds.to_i64())?;
         }
         for row in stack_damage.iter() {
             for &share in row.shares.as_slice() {

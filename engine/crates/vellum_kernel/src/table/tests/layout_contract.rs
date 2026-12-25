@@ -48,7 +48,7 @@ fn layout_contract() {
     assert_eq!(size_of::<TriggerInfo<Small>>(), 6);
     // Firebending's flag lives in a restriction bit of the existing entry.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 5);
-    assert_eq!(size_of::<State<Small>>(), 21_192);
+    assert_eq!(size_of::<State<Small>>(), 21_224);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -211,6 +211,7 @@ fn numbers() {
         ),
         (Memo::TurnedFaceDown, 67),
         (Memo::SpellTakenFrom(Seat::P0), 70),
+        (Memo::CrewedByKinds(1), 71),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -135,6 +135,26 @@ impl Trigger {
         .whose(whose)
     }
 
+    /// "Until end of turn, whenever you play a land or cast a spell this way": the player plays
+    /// one of the cards in exile that this delayed ability carries ([`crate::Effect::Delay`] with
+    /// the cards an instruction before exiled). The object it triggers on is the land or the
+    /// spell the card became ([CR 400.7h], [CR 400.7i]): "If an effect allows a land card to be
+    /// played, other parts of that effect can find the new object that land card becomes after it
+    /// moves to the battlefield as a result of being played this way." It triggers once for each
+    /// card. Apple of Eden, Isu Relic.
+    ///
+    /// [CR 400.7h]: https://yawgatog.com/resources/magic-rules/#R4007h
+    /// [CR 400.7i]: https://yawgatog.com/resources/magic-rules/#R4007i
+    pub const PLAYS_THIS_WAY: Trigger = Trigger::of(
+        TriggerEvent::PlaysFrom {
+            from: ZoneSet::of(Zone::Exile),
+            lands: true,
+        },
+        Subject::Carried(Filter::Any),
+    )
+    .whose(Players::You)
+    .until(Duration::EndOfTurn);
+
     /// "Whenever [whose] cast a spell" that `spell` accepts, "from anywhere other than your
     /// hand" ([`TriggerEvent::PlaysFrom`]): Spider-Verse.
     pub const fn casts_outside_hand(whose: Players, spell: Filter) -> Trigger {

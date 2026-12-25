@@ -162,6 +162,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::CreatureDiedThisTurn(_)
+        | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)

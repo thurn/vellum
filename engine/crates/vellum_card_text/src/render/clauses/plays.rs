@@ -17,6 +17,11 @@ impl Ctx {
         play: &str,
         cast: &str,
     ) -> String {
+        // "Until end of turn, whenever you play a land or cast a spell this way": a card that the
+        // effect before let the player play.
+        if matches!(trigger.subject, crate::Subject::Carried(_)) {
+            return format!("until end of turn, whenever {play} a land or cast a spell this way");
+        }
         let whenever_cast = self.cast_trigger_text(trigger, cast, None);
         let from = if zones == ZoneSet::OUTSIDE_HAND {
             let whose = if trigger.whose == Players::You {

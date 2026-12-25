@@ -22,7 +22,9 @@ impl<L: Layout> Memo<L> {
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
-            Memo::FirstCast(_, kinds) | Memo::FirstEntry(_, kinds) => !kinds.is_zero(),
+            Memo::FirstCast(_, kinds)
+            | Memo::FirstEntry(_, kinds)
+            | Memo::CrewedByKinds(kinds) => !kinds.is_zero(),
             Memo::Paid(paid) => !paid.is_empty(),
             Memo::Marks(marks) => !marks.is_empty(),
             Memo::Modes(picks) => !picks.is_empty(),
@@ -212,6 +214,7 @@ impl<L: Layout> Memo<L> {
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
+            Memo::CrewedByKinds(kinds) => Memo::CrewedByKinds(number(kinds)),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
             Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {

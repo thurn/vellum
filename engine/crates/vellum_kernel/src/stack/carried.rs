@@ -589,6 +589,28 @@ impl<L: Layout> State<L> {
             })
     }
 
+    /// Whether `object` is what one of the objects the ability with `info` carries became in its
+    /// next zone move, as a card in exile becomes the spell or the land it is played as (see
+    /// [CR 400.7i], and see [CR 400.7h]): "other parts of that effect can find the new object that
+    /// card becomes after it moves to the stack as a result of being cast this way." The move
+    /// gave it the next incarnation ([`State::moved_ref`]).
+    ///
+    /// [CR 400.7h]: https://yawgatog.com/resources/magic-rules/#R4007h
+    /// [CR 400.7i]: https://yawgatog.com/resources/magic-rules/#R4007i
+    #[cold]
+    #[inline(never)]
+    pub fn carries_as_moved(&self, info: TriggerInfo<L>, object: ObjectRef<L>) -> bool {
+        let became = |carried: ObjectRef<L>| {
+            carried.slot == object.slot && carried.incarnation.wrapping_add(1) == object.incarnation
+        };
+        if info.carries_group() {
+            (self.carried_objects.iter())
+                .any(|row| row.group == info.subject && row.object().is_some_and(became))
+        } else {
+            info.object.is_some_and(became)
+        }
+    }
+
     /// Discards groups whose abilities are gone. Called at priority, after resolution, so
     /// the groups of popped entries are kept while those entries are still resolving, and as an
     /// ability that carries its attackers fails its intervening "if" while nothing resolves.

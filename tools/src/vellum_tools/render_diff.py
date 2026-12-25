@@ -103,7 +103,8 @@ def context_of(
         names.add(name)
         if ", " in name:
             names.add(name.split(", ")[0])
-        elif legendary and (short := re.match(r"(\S+) (?:the|of) ", name)):
+        # "Riku of Many Paths", and a given name before a hyphenated one, "Altaïr Ibn-La'Ahad".
+        elif legendary and (short := re.match(r"(\S+) (?:the |of |\w+-)", name)):
             names.add(short[1])
     return Context(tuple(sorted(names, key=len, reverse=True)), spell)
 

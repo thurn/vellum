@@ -8,14 +8,15 @@
 //! [CR 603.7c]: https://yawgatog.com/resources/magic-rules/#R6037c
 
 use vellum_card::effect::build::{
-    carried_object, carried_objects_you_control, create_copy, create_copy_except, delay_with,
-    exile, modify, return_to_battlefield, sacrifice, sequence, target, those, you,
+    cards_in, carried_object, carried_objects_you_control, create_copy, create_copy_except,
+    delay_with, draw, exile, modify, permit_cast, return_to_battlefield, return_to_hand, sacrifice,
+    sequence, target, target_player, those, you,
 };
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CopyChange, CopyException, Cost, Duration, ExceptIx, Keywords, Modification, Replacement,
-    Rewrite,
+    CastTerms, CopyChange, CopyException, Cost, Duration, ExceptIx, Keywords, Modification,
+    Objects, Replacement, Rewrite,
 };
 
 use super::LAND;
@@ -30,7 +31,7 @@ use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::{self, Reason};
 use crate::facade::resolution::Resolution;
-use crate::facade::state::{Target, TurnStep, Zone};
+use crate::facade::state::{Target, TurnStep, Zone, ZoneKey};
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Profile, zones};
 
 /// "When this creature enters, exile another target permanent. Return that card to the
@@ -268,4 +269,118 @@ fn one_delayed_trigger_sacrifices_both_tokens_created_by_replacement() {
     assert!(g.s.delayed().is_empty());
     assert!(tokens.iter().all(|&slot| g.s.permanent_at(slot).is_none()));
     assert!(g.s.permanent_at(original).is_some());
+}
+
+/// Apple of Eden's shape: "{0}: Exile all cards from target opponent's hand. You may play those
+/// cards this turn. Until end of turn, whenever you play a land or cast a spell this way, its owner
+/// draws a card. At the beginning of the next end step, return the exiled cards to their owner's
+/// hand."
+static RELIC: CardDef = CardDef {
+    name: "Test Relic",
+    shape: Shape::Single,
+    tokens: &[],
+    faces: &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[
+            Ability::activated(Cost::NONE)
+                .target(&TargetSpec::opponent())
+                .effect(&sequence(&[
+                    exile(cards_in(Zone::Hand, &target_player(), Filter::Any)),
+                    permit_cast(
+                        you(),
+                        those(),
+                        Duration::EndOfTurn,
+                        CastTerms::PLAIN.played(),
+                    ),
+                    delay_with(1, those()),
+                    delay_with(2, those()),
+                ])),
+            Ability::triggered(&Trigger::PLAYS_THIS_WAY)
+                .effect(&draw(Players::OwnerOf(Objects::TriggeredOn), 1)),
+            Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
+                .effect(&return_to_hand(carried_object())),
+        ])],
+};
+
+/// A game in which the relic has exiled `hand` lands from the opponent's hand, and those cards.
+fn relic(hand: usize) -> (Game, Vec<Slot>) {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &RELIC]);
+    let mut g = Game::with(
+        &CARDS,
+        &[(39, "Test Land"), (1, RELIC.name)],
+        Profile::EXACT,
+    );
+    for slot in
+        g.s.zone(ZoneKey::Of(g.them, Zone::Hand))
+            .sorted(|slot| slot)
+    {
+        g.s.move_object(
+            &mut event::Sink::off(),
+            slot,
+            Zone::Library,
+            crate::facade::zone::Place::Top,
+        )
+        .unwrap();
+    }
+    let lands: Vec<Slot> = (0..hand)
+        .map(|_| g.give(g.them, "Test Land", Zone::Hand))
+        .collect();
+    let source = g.give(g.me, RELIC.name, Zone::Battlefield);
+    g.pick(Opt::Activate {
+        slot: source,
+        ability: vellum_card::ObjectAbility::Own(vellum_card::AbilityIx::new(0)),
+    });
+    g.pass_both();
+    assert!(
+        lands
+            .iter()
+            .all(|&slot| g.s.object(slot).zone() == Zone::Exile)
+    );
+    (g, lands)
+}
+
+fn hand_size(g: &Game) -> u32 {
+    g.s.zone(ZoneKey::Of(g.them, Zone::Hand)).count()
+}
+
+/// The land's owner draws, whether the ability carries one card or several, and even if the land
+/// has left before the ability resolves: a card's owner is the same wherever it went.
+#[test]
+fn a_land_played_this_way_draws_its_owner_a_card() {
+    for (hand, leaves) in [(1, false), (3, false), (3, true)] {
+        let (mut g, lands) = relic(hand);
+        g.pick(Opt::PlayLand(lands[0]));
+        assert_eq!(g.s.stack().len(), 1, "{hand} cards exiled");
+        assert_eq!(hand_size(&g), 0);
+        if leaves {
+            event::move_one(
+                &mut g.s,
+                &g.t,
+                &mut g.x.events,
+                lands[0],
+                Zone::Graveyard,
+                Reason::Effect,
+            )
+            .unwrap();
+        }
+        g.pass_both();
+        assert_eq!(hand_size(&g), 1);
+        assert_eq!(g.s.delayed().len(), 2);
+        to_next_turn(&mut g);
+        assert!(g.s.delayed().is_empty());
+        // The other cards were still in exile, so they returned.
+        let returned = |&slot: &Slot| g.s.object(slot).zone() == Zone::Hand;
+        assert!(lands[1..].iter().all(returned));
+    }
+}
+
+/// A land that the effect did not exile triggers nothing.
+#[test]
+fn a_land_played_from_hand_is_not_played_this_way() {
+    let (mut g, _) = relic(2);
+    let own = g.give(g.me, "Test Land", Zone::Hand);
+    g.pick(Opt::PlayLand(own));
+    assert!(g.s.stack().is_empty());
+    assert_eq!(hand_size(&g), 0);
 }

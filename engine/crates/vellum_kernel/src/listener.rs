@@ -287,6 +287,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "Whenever you play a land or cast a spell this way": the delayed-trigger store compares
+        // the land or the spell with the cards the ability carries.
+        (About::Filtered, Subject::Carried(_))
+            if trigger.delayed && trigger.until.is_some() && kind == EventKind::Played =>
+        {
+            Ok(())
+        }
         // A delayed ability matched against each attacker of a declaration in turn, in the
         // delayed-trigger store (`vellum_rules`' `delayed_triggers`).
         (
@@ -467,6 +474,8 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         {
             Ok(None)
         }
+        // "Whenever you play a land or cast a spell this way", of the cards the ability carries.
+        EventKind::Played if !once && matches!(trigger.subject, Subject::Carried(_)) => Ok(None),
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
         EventKind::Enters
@@ -580,11 +589,20 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
                 } else if trigger.delayed && matches!(trigger.event, TriggerEvent::Acts(_)) {
                     // The rules raise acts only in a game with a card that listens for them.
                     delayed_events |= Listens::event(EventKind::Acted);
+                } else if trigger.delayed && kind_is_played(trigger) {
+                    // A cast and a land's entry are matched as a play only in a game with a
+                    // subscriber.
+                    delayed_events |= Listens::event(EventKind::Played);
                 }
             }
         }
     }
     Ok((listeners, delayed_events))
+}
+
+/// Whether `trigger` is on a card being played, as a land or as a spell.
+const fn kind_is_played(trigger: &Trigger) -> bool {
+    matches!(trigger.event, TriggerEvent::PlaysFrom { lands: true, .. })
 }
 
 /// The grants of `face` that a copy exception of it gives ([`CopyChange::Has`]): read as part of

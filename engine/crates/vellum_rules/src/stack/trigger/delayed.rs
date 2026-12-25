@@ -79,7 +79,7 @@ pub(super) fn match_delayed<L: Layout>(
             i += 1;
             continue;
         };
-        if classified.kind() != e.kind() || of_another(&d, trigger, e) {
+        if classified.kind() != e.kind() || of_another(s, &d, trigger, e) {
             i += 1;
             continue;
         }
@@ -92,7 +92,11 @@ pub(super) fn match_delayed<L: Layout>(
         let once = trigger.until.is_none();
         // The number a trigger "with the chosen name" carries is the name, which `named` reads,
         // and the player one about "that player" carries is the one it watches.
-        let carried = !trigger.chosen_name && !about_a_player && d.info != TriggerInfo::default();
+        // One about a card played this way is about the land or the spell it became.
+        let carried = !trigger.chosen_name
+            && !about_a_player
+            && !matches!(e, MatchedEvent::Played { .. })
+            && d.info != TriggerInfo::default();
         let mut of = d.of;
         let mut fired = false;
         if let (
@@ -189,11 +193,32 @@ pub(super) fn match_delayed<L: Layout>(
     Ok(())
 }
 
-/// Whether `e` is a control change of another permanent than the one `d` carries: "When you lose
-/// control of that Equipment this turn" is about that Equipment alone.
-fn of_another<L: Layout>(d: &DelayedTrigger<L>, trigger: &Trigger, e: &MatchedEvent<L>) -> bool {
-    matches!(*e, MatchedEvent::ControlChanged { object, .. }
-        if matches!(trigger.subject, Subject::Carried(_)) && d.info.object != Some(object))
+/// Whether `e` is a control change of another permanent than the one `d` carries, or a card
+/// played that is none of those it carries: "When you lose control of that Equipment this turn"
+/// is about that Equipment alone, and "whenever you play a land or cast a spell this way" about
+/// the cards the effect let its controller play. Each of those is a new object once it is played
+/// (see [CR 400.7i], and see [CR 400.7h]): "If an effect allows a nonland card to be cast, other parts
+/// of that effect can find the new object that card becomes after it moves to the stack as a
+/// result of being cast this way."
+///
+/// [CR 400.7h]: https://yawgatog.com/resources/magic-rules/#R4007h
+/// [CR 400.7i]: https://yawgatog.com/resources/magic-rules/#R4007i
+fn of_another<L: Layout>(
+    s: &State<L>,
+    d: &DelayedTrigger<L>,
+    trigger: &Trigger,
+    e: &MatchedEvent<L>,
+) -> bool {
+    if !matches!(trigger.subject, Subject::Carried(_)) {
+        return false;
+    }
+    if let MatchedEvent::ControlChanged { object, .. } = *e {
+        return d.info.object != Some(object);
+    }
+    if let MatchedEvent::Played { object, .. } = *e {
+        return !s.carries_as_moved(d.info, object);
+    }
+    false
 }
 
 /// Whether a granted ability ([`vellum_card::Effect::GrantTrigger`]) is about the player it
@@ -227,10 +252,18 @@ fn watching<L: Layout>(
             ..*trigger
         });
     }
-    let (Subject::Carried(_), &MatchedEvent::Damage { source, .. }) = (trigger.subject, e) else {
+    if !matches!(trigger.subject, Subject::Carried(_)) {
+        return Some(*trigger);
+    }
+    let watched = if let MatchedEvent::Damage { source, .. } = *e {
+        carried.object == Some(source)
+    } else if let MatchedEvent::Played { .. } = *e {
+        // [`of_another`] has compared the card with those the ability carries.
+        true
+    } else {
         return Some(*trigger);
     };
-    (carried.object == Some(source)).then_some(Trigger {
+    watched.then_some(Trigger {
         subject: Subject::A(Filter::Any),
         ..*trigger
     })

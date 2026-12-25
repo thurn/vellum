@@ -211,6 +211,11 @@ pub(super) fn spend_any_mana(clauses: &mut Vec<String>, several: bool) {
         );
         return;
     }
+    // "You may play those cards this turn, and mana of any type can be spent to cast them."
+    if several && clauses[0].ends_with(" play those cards this turn") {
+        clauses[0].push_str(", and mana of any type can be spent to cast them");
+        return;
+    }
     let spells = if several {
         "spells this way"
     } else {

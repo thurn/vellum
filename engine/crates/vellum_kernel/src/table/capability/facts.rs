@@ -400,6 +400,9 @@ fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     if matches!(condition, Condition::PutCounterThisTurn(..)) {
         return Capability::LorePutBy.bit();
     }
+    if matches!(condition, Condition::CrewedThisTurnBy(_)) {
+        return Capability::ReadsCrewerKinds.bit();
+    }
     if matches!(condition, Condition::CastSpellOfColor(..)) {
         Capability::SpellColorsCast.bit()
     } else if matches!(
@@ -555,7 +558,8 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]), of the sources that dealt a player combat
 /// damage ([`Condition::DealtCombatDamageBy`], [`Condition::DealtCombatDamageWith`]), of the permanents that entered
 /// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
-/// ([`Condition::SacrificedThisTurn`]), and of the objects put into graveyards
+/// ([`Condition::SacrificedThisTurn`]), of the creatures that crewed a Vehicle
+/// ([`Condition::CrewedThisTurnBy`]), and of the objects put into graveyards
 /// ([`Tally::PutIntoGraveyard`]), each once, in the order the cards name them. No game is played
 /// with more of the last than there are places for ([`crate::trackers::BURIED_FILTER_PLACES`]). What each
 /// face asks as its spell becomes cast ([`Condition::AsCast`]) is found with them.
@@ -597,6 +601,9 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             }
             Node::Condition(&Condition::CreatureDiedThisTurn(filter)) => {
                 add(&mut found.death, filter);
+            }
+            Node::Condition(&Condition::CrewedThisTurnBy(filter)) => {
+                add(&mut found.crewer, filter);
             }
             Node::Amount(&Amount::Tally(_, Tally::PutIntoGraveyard { filter, from }, _))
                 if !found.buried.contains(&(filter, from)) =>

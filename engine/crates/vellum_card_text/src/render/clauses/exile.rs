@@ -3,8 +3,8 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
-use super::super::words::{list, zone_name};
-use crate::effect::{Effect, ExileMatch, LibraryPosition, Objects, Players};
+use super::super::words::{list, with_article, zone_name};
+use crate::effect::{Amount, Effect, ExileMatch, LibraryPosition, Objects, Players};
 
 /// One card a run of exiles takes ([`Ctx::exile_run`]).
 enum Exiled {
@@ -42,6 +42,29 @@ impl Ctx {
             ) => Some(self.delay(*ability, Some(Objects::Those), Some(true))),
             _ => None,
         }
+    }
+
+    /// "Exile up to one target Assassin creature card from your graveyard with a memory counter
+    /// on it": the counter goes on the card as it is exiled.
+    pub(super) fn exiled_with_counter(&mut self, exile: &Effect, add: &Effect) -> Option<String> {
+        let (
+            Effect::Exile(Objects::Target(spec)),
+            &Effect::AddCounters {
+                objects: Objects::Those,
+                kind,
+                count: Amount::Fixed(1),
+            },
+        ) = (exile, add)
+        else {
+            return None;
+        };
+        let target = self.targets.get(spec.index())?;
+        if target.kind != crate::TargetKind::GraveyardCard || self.target_is_plural(*spec) {
+            return None;
+        }
+        let exiled = self.effect(exile).pop()?;
+        let counter = with_article(&format!("{} counter", kind.name()));
+        Some(format!("{exiled} with {counter} on it"))
     }
 
     fn copy_each_exiled(&mut self, exiled: crate::SpecIx, copies: &Effect) -> Vec<String> {

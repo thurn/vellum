@@ -125,6 +125,9 @@ pub struct Tallies {
     /// The filters of the creatures the cards of the game ask whether one died this turn
     /// ([`Tallies::death_filters`]).
     death_filters: Vec<&'static Filter>,
+    /// The filters of the creatures the cards of the game ask whether one crewed them this turn
+    /// ([`Tallies::crewer_filters`]).
+    crewer_filters: Vec<&'static Filter>,
     /// Whether some card asks what left the battlefield or went to a graveyard this turn
     /// ([`Tallies::notes_departures`]).
     departures: bool,
@@ -157,6 +160,8 @@ pub(crate) struct HistoryFilters {
     pub(crate) sacrifice: Vec<&'static Filter>,
     /// The kinds of creature that died.
     pub(crate) death: Vec<&'static Filter>,
+    /// The kinds of creature that crewed the Vehicle that asks.
+    pub(crate) crewer: Vec<&'static Filter>,
     /// What tallies of the objects put into graveyards count, at most [`BURIED_FILTER_PLACES`].
     pub(crate) buried: Vec<Buried>,
     /// Whether some card asks whether another permanent entered.
@@ -197,6 +202,7 @@ impl Tallies {
         entry_filters: Vec::new(),
         sacrifice_filters: Vec::new(),
         death_filters: Vec::new(),
+        crewer_filters: Vec::new(),
         departures: false,
         ranks_entries: false,
         first_casts: false,
@@ -229,6 +235,7 @@ impl Tallies {
         tallies.entry_filters = history.entry;
         tallies.sacrifice_filters = history.sacrifice;
         tallies.death_filters = history.death;
+        tallies.crewer_filters = history.crewer;
         tallies.ranks_entries = history.ranks_entries;
         tallies.first_casts = history.first_casts;
         tallies.ranks_casts = history.ranks_casts;
@@ -463,6 +470,14 @@ impl Tallies {
     #[inline]
     pub fn death_filters(&self) -> &[&'static Filter] {
         &self.death_filters
+    }
+
+    /// The filters of the creatures the cards of the game ask whether one crewed them this turn
+    /// (`vellum_card`'s `Condition::CrewedThisTurnBy`), each once. A filter's position is its
+    /// bit in [`crate::Memo::CrewedByKinds`].
+    #[inline]
+    pub fn crewer_filters(&self) -> &[&'static Filter] {
+        &self.crewer_filters
     }
 
     /// Whether a card of the game asks whether another permanent entered, so that each

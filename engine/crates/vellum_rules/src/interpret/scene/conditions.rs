@@ -452,6 +452,17 @@ impl<L: Layout> Scene<'_, L> {
                 (self.s.with_departed_actors(everyone, named).in_seat_order())
                     .any(|p| self.s.died_kind(self.t, filter, p))
             }
+            // Noted as each creature was tapped (`vellum_kernel`'s `Memo::CrewedByKinds`), and
+            // asked of a Vehicle that has left as it last existed (see CR 608.2h).
+            Condition::CrewedThisTurnBy(filter) => {
+                let kinds = match self.source() {
+                    Some(vehicle) => self.s.crewer_kinds(vehicle.slot),
+                    None => (self.subject.of.source)
+                        .and_then(|vehicle| self.s.last_known(vehicle))
+                        .map_or(L::Count::ZERO, |row| row.crewer_kinds),
+                };
+                State::<L>::crewed_by_kind(self.t, filter, kinds)
+            }
             Condition::ShareCardType(objects) => self.share_card_type(objects),
             Condition::FirstCastThisTurn {
                 filters,

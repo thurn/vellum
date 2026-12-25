@@ -548,6 +548,11 @@ impl Scope<'_> {
             Condition::CreatureDiedThisTurn(filter) => {
                 self.history(&crate::Players::EachPlayer, filter)
             }
+            // Asked of the ability's source, and noted with no source for the filter to name.
+            Condition::CrewedThisTurnBy(filter) => both(
+                self.objects(&Objects::This),
+                self.history(&crate::Players::You, filter),
+            ),
             Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
             Condition::AsCast(condition) => self.as_cast(condition),
             Condition::Paid(kind) => self.paid(*kind),

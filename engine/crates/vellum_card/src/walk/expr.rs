@@ -334,7 +334,9 @@ impl Condition {
                 players.walk(visit);
                 filter.walk(visit);
             }
-            Condition::CreatureDiedThisTurn(filter) => filter.walk(visit),
+            Condition::CreatureDiedThisTurn(filter) | Condition::CrewedThisTurnBy(filter) => {
+                filter.walk(visit);
+            }
             Condition::FirstCastThisTurn { filters, .. } => {
                 for filter in *filters {
                     filter.walk(visit);

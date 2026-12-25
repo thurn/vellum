@@ -335,6 +335,10 @@ fn match_also<L: Layout>(
         && let Some(played) = e.as_played()
     {
         match_kind(s, t, &played)?;
+        // "Until end of turn, whenever you play a land or cast a spell this way."
+        if !s.delayed().is_empty() {
+            match_delayed_event(s, t, &played)?;
+        }
     }
     // An Aura or Equipment that enters attached becomes attached as it enters.
     if heard.hears(EventKind::BecomesAttached)

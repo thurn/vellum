@@ -118,6 +118,27 @@ impl Ctx {
         format!("{} {verb} this combat", list(&creatures, "and"))
     }
 
+    /// What some creature, or another source, did this turn: dealt a player combat damage, or
+    /// crewed this Vehicle ("an Assassin crewed it this turn").
+    pub(super) fn done_by_a_creature(&mut self, condition: Condition, positive: bool) -> String {
+        if let Condition::DealtCombatDamageBy { players, sources } = condition {
+            return self.dealt_combat_damage_by(players, *sources, positive);
+        }
+        if let Condition::DealtCombatDamageWith { players, sources } = condition {
+            return self.dealt_combat_damage_with(players, *sources, positive);
+        }
+        let Condition::CrewedThisTurnBy(filter) = condition else {
+            unreachable!("the caller passes these three conditions alone")
+        };
+        let noun = self.noun(*filter, Kind::Permanent);
+        let who = if positive {
+            noun.indefinite(Kind::Permanent)
+        } else {
+            format!("no {}", noun.singular(Kind::Permanent))
+        };
+        format!("{who} crewed it this turn")
+    }
+
     /// "[An opponent|No opponent] was dealt combat damage by a [filter] this turn"
     /// ([`crate::Condition::DealtCombatDamageBy`]).
     pub(super) fn dealt_combat_damage_by(

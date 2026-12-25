@@ -248,6 +248,21 @@ impl<L: Layout> State<L> {
         Ok(())
     }
 
+    /// The kinds of crewer a card of the game asks about ([`super::Tallies::crewer_filters`])
+    /// that the creature in `slot` is, as `player` taps it to pay for a crew ability.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if a kind's number is past the bits of [`Layout::Count`].
+    pub fn crewer_kinds_of(
+        &self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<L::Count, Full> {
+        self.kinds_accepting(t, t.tallies().crewer_filters(), player, slot)
+    }
+
     /// The bits of the filters of `filters` that accept the object in `slot`, for `player`.
     #[cold]
     #[inline(never)]
@@ -435,6 +450,12 @@ impl<L: Layout> State<L> {
             matches!(memo, Memo::FirstCast(caster, kinds)
                 if caster == player && kinds.to_i64() & bit != 0)
         })
+    }
+
+    /// Whether `kinds`, what a Vehicle remembers of its crewers ([`Memo::CrewedByKinds`]), says
+    /// that `filter` accepted one of them.
+    pub fn crewed_by_kind(t: &GameTable, filter: &Filter, kinds: L::Count) -> bool {
+        kinds.to_i64() & bit_of(t.tallies().crewer_filters(), filter) != 0
     }
 
     /// Whether `player`'s `count`, a set of one bit for each of `filters`, has `filter`'s.

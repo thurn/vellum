@@ -72,6 +72,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::CreatureDiedThisTurn(_)
+        | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)

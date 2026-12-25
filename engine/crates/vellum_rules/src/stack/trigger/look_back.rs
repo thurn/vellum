@@ -54,6 +54,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::RemembersCast,
         Capability::RemembersCastZone,
         Capability::ReadsCrewedBy,
+        Capability::ReadsCrewerKinds,
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
         Capability::ReadsDepartedHost,
@@ -110,6 +111,7 @@ pub(crate) fn match_look_back<L: Layout>(
             Capability::RemembersCast,
             Capability::RemembersCastZone,
             Capability::ReadsCrewedBy,
+            Capability::ReadsCrewerKinds,
             Capability::ReadsDamagedPlayers,
             Capability::AttackedThisCombat,
             Capability::ReadsTappedSource,
@@ -522,7 +524,8 @@ fn keep_sharing_targets<L: Layout>(
 /// suspected, crewed this turn
 /// or cast, attacked this combat, or dealt combat damage to a player this turn, and is the source of an ability waiting
 /// or on the stack, which asks that of it once it has left, or how many creatures crewed it
-/// ([`vellum_card::Amount::CrewersThisTurn`]), or whom it damaged
+/// ([`vellum_card::Amount::CrewersThisTurn`]) and of what kinds
+/// ([`vellum_card::Condition::CrewedThisTurnBy`]), or whom it damaged
 /// ([`vellum_card::Players::DealtCombatDamageByThisThisTurn`]):
 /// "When this creature enters, if you cast it, ..." still does what it says if the creature is
 /// destroyed in response (see CR 608.2h). Caustic
@@ -544,6 +547,7 @@ fn keep_marked_sources<L: Layout>(
         if !s.was_cast(slot)
             && s.cast_from(slot).is_none()
             && s.crewers(slot) == 0
+            && s.crewer_kinds(slot) == L::Count::ZERO
             && s.combat_damaged(slot).is_empty()
             && !(tapped && s.object(slot).is_tapped())
             && !s.marks(slot).intersects(

@@ -46,7 +46,7 @@ impl Ctx {
             KeywordEffect::ExileFaceDown(objects)
             | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. } => {
-                vec![self.exile_face_down(objects)]
+                vec![self.exile_face_down(effect, objects)]
             }
             KeywordEffect::CloakShuffled(_) | KeywordEffect::ReturnFaceDown(_) => {
                 vec![self.put_face_down(effect)]
@@ -168,7 +168,22 @@ impl Ctx {
 
     /// "Exile the top card of your library face down", and of another player's library "target
     /// opponent exiles the top X cards of their library face down".
-    fn exile_face_down(&mut self, objects: Objects) -> String {
+    fn exile_face_down(&mut self, effect: &KeywordEffect, objects: Objects) -> String {
+        // "Look at target opponent's hand and exile those cards face down."
+        if let KeywordEffect::ExileFaceDownSeenBy {
+            cards:
+                Objects::InZoneOf {
+                    zone: crate::Zone::Hand,
+                    players,
+                    filter: crate::Filter::Any,
+                },
+            ..
+        } = effect
+        {
+            self.plural = true;
+            let hand = self.possessive(**players);
+            return format!("look at {hand} hand and exile those cards face down");
+        }
         let Objects::LibraryTop { players, .. } = objects else {
             return self.acts(("exile", "exiles"), objects, " face down");
         };
