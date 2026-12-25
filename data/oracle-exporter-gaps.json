@@ -4103,5 +4103,11 @@
     "card": "Jacob Frye",
     "scenario": "the copy of a card with freerunning may be cast for its mana cost",
     "gap": "The exporter answers yes to a question about the cast, which XMage does not ask in that form when it offers the copy: it stops with 'Choice key [Yes] not found in []'. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tekuthal, Inquiry Dominus",
+    "scenario": "Tekuthal gets an indestructible counter for three counters of another creature",
+    "gap": "Forge asks its player which permanents the three counters come from while the cost is paid. The scenario records no such choice, because Vellum takes the counters by itself where only one permanent has any, so the harness leaves the ability unpaid."
   }
 ]

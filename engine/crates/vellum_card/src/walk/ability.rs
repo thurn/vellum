@@ -147,6 +147,7 @@ impl Ability {
                 | Replaced::Mill(players)
                 | Replaced::GainLife(players)
                 | Replaced::LoseLife(players)
+                | Replaced::Proliferate(players)
                 | Replaced::CoinFlips { players, .. },
             ) => {
                 players.walk(visit);

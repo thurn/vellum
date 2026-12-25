@@ -595,7 +595,10 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             Effect::DealDamageFrom { from, to, amount } => {
                 let lost = self.sum_life_lost();
-                let dealt = fight::deal_from(self, from, to, amount)?;
+                let game = self.game();
+                counters::at_once::begin(game.table, game.sink);
+                let dealt = fight::deal_from(self, from, to, amount);
+                let dealt = counters::at_once::finish(self.game(), dealt)?;
                 self.match_life_lost(lost)?;
                 dealt
             }

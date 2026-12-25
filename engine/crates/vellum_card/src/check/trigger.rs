@@ -65,8 +65,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             Ok(())
         };
     }
-    // It is about several of the permanents a filter describes, and never one of them.
-    if let TriggerEvent::CountersPutOnAny(_) = trigger.event {
+    // It is about several of the permanents a filter describes, and never one of them, or about
+    // any permanent or player.
+    if let TriggerEvent::CountersPutOnAny(_) | TriggerEvent::CountersPutAnywhere = trigger.event {
         return if trigger.batched
             && !trigger.delayed
             && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))

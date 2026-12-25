@@ -26,7 +26,9 @@ pub use crate::knowledge::LookedAt;
 pub use kinds::{EventKind, Impact, Listens, Reason, ReplacementKind, Replaces};
 pub use loss::LossCause;
 pub use matched::MatchedEvent;
-pub use sink::{EnteringCopy, ExiledBy, LinkedCopy, OwnEntry, SavedScopes, Sink, Work};
+pub use sink::{
+    CountersAtOnce, EnteringCopy, ExiledBy, LinkedCopy, OwnEntry, SavedScopes, Sink, Work,
+};
 
 /// The keyword action that puts counters on a permanent, when a view shows that action with an
 /// effect of its own.

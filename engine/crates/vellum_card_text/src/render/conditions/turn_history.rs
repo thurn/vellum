@@ -222,6 +222,11 @@ impl Ctx {
                 "were",
             ),
         };
+        // "A permanent with an oil counter on it was put into a graveyard this turn": a permanent
+        // is on the battlefield, so the text need not say where it came from.
+        if players == Players::EachPlayer && were == "was" && from == Some(Zone::Battlefield) {
+            return format!("{what} was put into a graveyard {when}");
+        }
         let into = self.graveyards_of(players);
         format!(
             "{what} {were} put into {into} from {} {when}",

@@ -205,6 +205,7 @@ impl Scope<'_> {
                         event:
                             TriggerEvent::Discards
                             | TriggerEvent::CountersPut(_)
+                            | TriggerEvent::CountersPutAnywhere
                             | TriggerEvent::UntapsInUntapStep
                             | TriggerEvent::DiesTotalingPower,
                         batched: true,
@@ -303,6 +304,14 @@ impl Scope<'_> {
             Amount::Tally(_, crate::Tally::NoncombatDamage(crate::ManaColor::Colorless), _) => {
                 Err(Malformed::Tally)
             }
+            // Damage removes these from a planeswalker or a battle, which no count sees.
+            Amount::Tally(
+                _,
+                crate::Tally::CountersRemoved(
+                    crate::CounterKind::Loyalty | crate::CounterKind::Defense,
+                ),
+                _,
+            ) => Err(Malformed::Tally),
             // Each permanent is judged as it enters, each spell as it becomes cast, and each card
             // as it is put into a graveyard, when nothing resolves and no permanent reads the
             // filter.

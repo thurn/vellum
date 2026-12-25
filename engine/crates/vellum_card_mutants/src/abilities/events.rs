@@ -207,7 +207,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             from: other_exile_zone(from),
         },
         // One kind of counter, or any.
-        Event::CountersPut(Some(_)) => Event::CountersPut(None),
+        // Of counters put anywhere: only those put on a permanent.
+        Event::CountersPut(Some(_)) | Event::CountersPutAnywhere => Event::CountersPut(None),
         Event::CountersPut(None) => Event::CountersPut(Some(vellum_card::CounterKind::PlusOne)),
         // Once for each permanent given counters, and not once for all of them.
         Event::CountersPutOnAny(kind) => Event::CountersPut(kind),

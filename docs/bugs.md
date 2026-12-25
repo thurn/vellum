@@ -136,6 +136,16 @@ was not found and fixed in the same session. Newest first.
   change your permanents counted Cultivate. Guard:
   `a_split_that_sends_cards_to_the_battlefield_says_so` in that file. The list
   is a `matches!`, so a new destination can still be left out.
+- **Two sources with wither at once triggered "one or more counters" twice.**
+  Two creatures with wither or infect that dealt damage to one creature at the
+  same time made "whenever one or more counters are put on" it trigger for each
+  of them. Each source's damage put its counters as an event of its own. Damage
+  dealt at one time now keeps its counters until all of it is dealt (`begin` and
+  `finish` in `engine/crates/vellum_rules/src/zones/counters/at_once.rs`), and
+  poison counters go the same way. Guard:
+  `the_wither_of_two_sources_at_once_triggers_once` and
+  `the_poison_of_two_sources_at_once_triggers_once` in
+  `engine/crates/vellum_rules_tests/tests/all/counters_anywhere.rs`.
 
 - **A spell's costs and restricted mana ignored the types it had on the stack.**
   A creature spell cast by The Tomb of Aclazotz is a Vampire, but Voldaren

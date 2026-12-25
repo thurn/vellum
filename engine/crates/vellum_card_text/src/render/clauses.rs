@@ -174,6 +174,10 @@ impl Ctx {
     /// text puts them in one sentence.
     #[allow(clippy::too_many_lines)] // One chain of joins, then one loop over them.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
+        // "Proliferate twice": the instruction, given twice.
+        if let [Effect::Proliferate, Effect::Proliferate] = effects {
+            return vec!["proliferate twice".to_owned()];
+        }
         if let Some(clauses) = self
             .whole_shape(effects)
             .or_else(|| self.optional_cost(effects))

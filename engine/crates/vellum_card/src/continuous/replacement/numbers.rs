@@ -164,6 +164,20 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would proliferate, they proliferate [N times] instead" (Tekuthal, Inquiry
+    /// Dominus). Each of the times is a proliferation of its own, with its own choices, and an
+    /// ability that triggers on proliferating triggers for each. Two such effects multiply
+    /// ([CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly; it gets only one
+    /// opportunity to affect an event or any modified events that may replace that event."
+    ///
+    /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+    pub const fn multiplies_proliferating(players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Proliferate(players),
+            rewrite: Rewrite::Multiply(n),
+        }
+    }
+
     /// "[Objects] enter untapped", from a permanent already on the battlefield (The Wandering
     /// Minstrel's "Lands you control enter untapped.", Archelos, Lagoon Mystic). An object that
     /// would enter tapped, by its own ability or by the effect that puts it onto the

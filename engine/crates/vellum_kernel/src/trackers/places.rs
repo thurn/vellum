@@ -26,6 +26,7 @@ use crate::memos::Met;
 use crate::rule_changes::{RuleId, Rules};
 use crate::state::State;
 use crate::table::{Capability, GameTable};
+use vellum_card::CounterKind;
 #[cfg(doc)]
 use vellum_card::{Tally, trigger::CastNumber};
 
@@ -48,19 +49,25 @@ pub const ENTERED_FILTER_PLACES: usize = 8;
 /// into graveyards by ([`Tally::PutIntoGraveyard`]), each with a place for its count.
 pub const BURIED_FILTER_PLACES: usize = 8;
 
+/// How many kinds of counter the cards of a game may count the removals of
+/// ([`Tally::CountersRemoved`]), each with a place for its count.
+pub const REMOVED_KIND_PLACES: usize = 4;
+
 /// What a [`Tally::PutIntoGraveyard`] counts: the objects the filter accepts, from the zone given or
 /// from anywhere.
 pub type Buried = (&'static Filter, Option<Zone>);
 
 /// How many places [`crate::Large`] keeps for each player: [`TALLY_PLACES`], and a place for the
 /// matching spells of each rule change and of each trigger's filter that counts them, for the
-/// matching permanents of each filter that counts those that entered, and for the matching objects
-/// of each filter that counts those put into graveyards.
+/// matching permanents of each filter that counts those that entered, for the matching objects
+/// of each filter that counts those put into graveyards, and for each kind of counter whose
+/// removals are counted.
 pub const LARGE_PLACES: usize = TALLY_PLACES
     + MATCHING_PLACES
     + CAST_FILTER_PLACES
     + ENTERED_FILTER_PLACES
-    + BURIED_FILTER_PLACES;
+    + BURIED_FILTER_PLACES
+    + REMOVED_KIND_PLACES;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -105,6 +112,9 @@ pub struct Tallies {
     /// Each filter and zone whose matching objects a card counts as they are put into a graveyard
     /// ([`Tally::PutIntoGraveyard`]), with the place of their count.
     buried: Vec<(Buried, u8)>,
+    /// Each kind of counter whose removals from permanents a card counts
+    /// ([`Tally::CountersRemoved`]), with the place of their count.
+    removed: Vec<(CounterKind, u8)>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -173,6 +183,8 @@ pub(crate) struct HistoryFilters {
     pub(crate) met: Vec<Met>,
     /// What tallies of the objects put into graveyards count, at most [`BURIED_FILTER_PLACES`].
     pub(crate) buried: Vec<Buried>,
+    /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
+    pub(crate) removed: Vec<CounterKind>,
     /// Whether some card asks whether another permanent entered.
     pub(crate) ranks_entries: bool,
     /// Whether some card asks whether a spell was the first of a kind.
@@ -205,6 +217,7 @@ impl Tallies {
         counted_casts: Vec::new(),
         entered_matching: Vec::new(),
         buried: Vec::new(),
+        removed: Vec::new(),
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -291,6 +304,12 @@ impl Tallies {
             tallies.buried.push((counted, free));
             tallies.departures = true;
         }
+        for kind in history.removed {
+            let free = tallies
+                .free()
+                .expect("a place for each kind of counter whose removals are counted");
+            tallies.removed.push((kind, free));
+        }
         tallies
     }
 
@@ -309,12 +328,14 @@ impl Tallies {
     }
 
     /// Whether `place` counts the spells some rule change's or trigger's filter accepts, or the
-    /// permanents or the objects put into graveyards that a tally's filter does.
+    /// permanents or the objects put into graveyards that a tally's filter does, or the counters
+    /// removed that a tally's kind does.
     pub fn counts_matching(&self, place: usize) -> bool {
         (self.matching.iter().map(|&(_, at)| at))
             .chain(self.counted_casts.iter().map(|&(_, at)| at))
             .chain(self.entered_matching.iter().map(|&(_, at)| at))
             .chain(self.buried.iter().map(|&(_, at)| at))
+            .chain(self.removed.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
     }
 
@@ -450,6 +471,13 @@ impl Tallies {
     #[inline]
     pub fn buried(&self) -> &[(Buried, u8)] {
         &self.buried
+    }
+
+    /// Each kind of counter whose removals from permanents a card counts
+    /// ([`Tally::CountersRemoved`]), with the place of their count ([`State::count_at`]).
+    #[inline]
+    pub fn removed(&self) -> &[(CounterKind, u8)] {
+        &self.removed
     }
 
     /// The filters of the spells the cards of the game ask whether a player cast this turn
@@ -629,7 +657,8 @@ impl<L: Layout> State<L> {
 
     /// Adds `by` to `player`'s count at `place`, that of the permanents a filter accepts which
     /// entered the battlefield this turn ([`Tallies::entered_matching`]) or of the objects one
-    /// accepts which were put into a graveyard ([`Tallies::buried`]). [`Full`] as
+    /// accepts which were put into a graveyard ([`Tallies::buried`]) or of the counters removed
+    /// from permanents ([`Tallies::removed`]). [`Full`] as
     /// [`State::count_by`] is.
     pub fn count_at(
         &mut self,
@@ -667,6 +696,18 @@ impl<L: Layout> State<L> {
     ) -> L::Count {
         (t.tallies().buried.iter())
             .find(|((counted, zone), _)| *counted == filter && *zone == from)
+            .and_then(|&(_, place)| {
+                let row = self.trackers.counts[player.index()].as_ref();
+                row.get(usize::from(place)).copied()
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// How many counters of `kind` were removed this turn from permanents `player` controlled as
+    /// they were ([`State::count_at`]).
+    pub fn counters_removed(&self, t: &GameTable, kind: CounterKind, player: Seat) -> L::Count {
+        (t.tallies().removed.iter())
+            .find(|(counted, _)| *counted == kind)
             .and_then(|&(_, place)| {
                 let row = self.trackers.counts[player.index()].as_ref();
                 row.get(usize::from(place)).copied()

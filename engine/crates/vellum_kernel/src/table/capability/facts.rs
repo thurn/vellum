@@ -498,8 +498,10 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
 /// ([`Condition::SacrificedThisTurn`]), of the creatures that crewed a Vehicle
 /// ([`Condition::CrewedThisTurnBy`]), and of the objects put into graveyards
-/// ([`Tally::PutIntoGraveyard`]), each once, in the order the cards name them. No game is played
-/// with more of the last than there are places for ([`crate::trackers::BURIED_FILTER_PLACES`]). What each
+/// ([`Tally::PutIntoGraveyard`]), and the kinds of counter removed from permanents
+/// ([`Tally::CountersRemoved`]), each once, in the order the cards name them. No game is played
+/// with more of the last two than there are places for ([`crate::trackers::BURIED_FILTER_PLACES`],
+/// [`crate::trackers::REMOVED_KIND_PLACES`]). What each
 /// face asks as its spell becomes cast ([`Condition::AsCast`]) is found with them.
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
     fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
@@ -549,6 +551,11 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             {
                 found.buried.push((filter, from));
             }
+            Node::Amount(&Amount::Tally(_, Tally::CountersRemoved(kind), _))
+                if !found.removed.contains(&kind) =>
+            {
+                found.removed.push(kind);
+            }
             Node::Condition(&Condition::FirstCastThisTurn {
                 filters,
                 besides_this,
@@ -569,7 +576,9 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         for condition in keyword_conditions(def) {
             condition.walk(&mut visit);
         }
-        if found.buried.len() > crate::trackers::BURIED_FILTER_PLACES {
+        if found.buried.len() > crate::trackers::BURIED_FILTER_PLACES
+            || found.removed.len() > crate::trackers::REMOVED_KIND_PLACES
+        {
             return Err(TableError::Rule {
                 card: def.name,
                 unchecked: Unchecked::Rules,

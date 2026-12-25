@@ -305,6 +305,10 @@ impl Ctx {
                 let paid = has_done(you, span, "paid or lost", "paid or lost");
                 format!("{who}{paid} {many} {{E}} {when}")
             }
+            Tally::CountersRemoved(kind) => format!(
+                "{many} {} counters were removed from permanents {who} controlled {when}",
+                kind.name()
+            ),
             Tally::CreaturesAttacked if who == "a player" => {
                 format!("{many} creatures attacked {when}")
             }
@@ -442,6 +446,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             let paid = has_done(you, span, "paid or lost", "paid or lost");
             format!("{who}{paid} {{E}} {when}")
         }
+        Tally::CountersRemoved(kind) => format!(
+            "{} was removed from a permanent {who} controlled {when}",
+            with_article(&format!("{} counter", kind.name()))
+        ),
         Tally::CreaturesAttacked if who == "a player" => format!("a creature attacked {when}"),
         Tally::CreaturesAttacked => format!("a creature {who} controlled attacked {when}"),
         // `Ctx::put_into_exile` words it by its players.
@@ -581,6 +589,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::DamageSources
         | Tally::CreaturesAttacked
         | Tally::PutIntoGraveyard { .. }
+        | Tally::CountersRemoved(_)
         | Tally::SpellsCastMatching(_) => return None,
     })
 }

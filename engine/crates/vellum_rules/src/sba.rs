@@ -194,6 +194,7 @@ fn annihilate_counters<L: Layout>(
             let Some(object) = s.current(crate::state::ObjectRef::from(permanent)) else {
                 break;
             };
+            crate::zones::counters::note_removed(s, t, slot, kind, pairs)?;
             let layered = s.layers_read_counters(t, slot, kind);
             let e = s.remove_counters(object, kind, pairs, layered);
             event::settle(s, t, sink, e)?;

@@ -164,6 +164,9 @@ fn player_acts(acts: Acts, third: bool) -> String {
     if acts.has(Act::Discovers) {
         verbs.push(if third { "discovers" } else { "discover" });
     }
+    if acts.has(Act::Proliferates) {
+        verbs.push(if third { "proliferates" } else { "proliferate" });
+    }
     // In the order Avatar Aang names them.
     for (act, you, they) in [
         (Act::Waterbends, "waterbend", "waterbends"),

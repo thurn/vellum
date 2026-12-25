@@ -214,6 +214,13 @@ pub enum MatchedEvent<L: Layout> {
         count: L::Count,
         by: Option<Seat>,
     },
+    /// The player `by` put `count` counters, of whatever kinds, on `player` at one time: only
+    /// from the rules, in a game with an ability that listens for counters put.
+    CountersPutOnPlayer {
+        player: Seat,
+        count: L::Count,
+        by: Seat,
+    },
     /// `player` cycled `card`, paying `x` for X ([`Event::Cycled`]).
     Cycled {
         player: Seat,
@@ -359,7 +366,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::LifeLost { .. } => EventKind::LifeLost,
             Self::LifeLostExactly { .. } => EventKind::LifeLostExactly,
             Self::PlayerLost { .. } => EventKind::PlayerLost,
-            Self::CountersPut { .. } => EventKind::CountersPut,
+            Self::CountersPut { .. } | Self::CountersPutOnPlayer { .. } => EventKind::CountersPut,
             Self::CountersGotten { .. } => EventKind::PlayerCounters,
             Self::Cycled { .. } => EventKind::Cycled,
             Self::Crime { .. } => EventKind::Crime,

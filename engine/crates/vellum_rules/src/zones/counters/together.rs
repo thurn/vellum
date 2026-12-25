@@ -54,15 +54,10 @@ impl<L: Layout> Together<L> {
         amount: L::Count,
         action: CounterAction,
     ) -> Result<(), Full> {
-        let Some(e) = super::place(game, object, kind, amount, self.by, action)? else {
-            return Ok(());
-        };
-        if game.state.is_derived_stale() {
-            layers::refresh_stale(game.state, game.table, game.sink)?;
-            crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
+        let placed = put_apart(game, object, kind, amount, self.by, action)?;
+        if placed.is_some() {
+            self.placed.push(placed)?;
         }
-        self.matched(game.state, game.table, &e)?;
-        game.sink.push(e);
         Ok(())
     }
 
@@ -74,15 +69,9 @@ impl<L: Layout> Together<L> {
         t: &GameTable,
         e: &Event<L>,
     ) -> Result<(), Full> {
-        if let &Event::CountersAdded {
-            object,
-            kind,
-            amount,
-            by,
-            ..
-        } = e
-        {
-            self.placed.push(Some((object, kind, amount, by)))?;
+        let placed = placement(e);
+        if placed.is_some() {
+            self.placed.push(placed)?;
         }
         trigger::match_apart(s, t, e)
     }
@@ -96,6 +85,52 @@ impl<L: Layout> Together<L> {
         }
         Ok(())
     }
+}
+
+/// The placement `e` is, if it is one of counters put on a permanent.
+fn placement<L: Layout>(e: &Event<L>) -> Option<Placement<L>> {
+    let &Event::CountersAdded {
+        object,
+        kind,
+        amount,
+        by,
+        ..
+    } = e
+    else {
+        return None;
+    };
+    Some((object, kind, amount, by))
+}
+
+/// Puts `amount` counters of `kind` on `object`, as [`super::add`] does, matches the placement
+/// against every listener but the "one or more" ones, and returns it for the caller to match those
+/// against once all the counters put at the same time are.
+pub(super) fn put_apart<L: Layout>(
+    game: &mut Game<'_, L>,
+    object: Permanent<L>,
+    kind: CounterKind,
+    amount: L::Count,
+    by: super::Putter,
+    action: CounterAction,
+) -> Result<Option<Placement<L>>, Full> {
+    let Some(e) = super::place(game, object, kind, amount, by, action)? else {
+        return Ok(None);
+    };
+    refresh(game)?;
+    trigger::match_apart(game.state, game.table, &e)?;
+    let placed = placement(&e);
+    game.sink.push(e);
+    Ok(placed)
+}
+
+/// Applies the continuous effects again if the counters just put made their results stale, so
+/// that the abilities that trigger on them are those there are now.
+pub(super) fn refresh<L: Layout>(game: &mut Game<'_, L>) -> Result<(), Full> {
+    if game.state.is_derived_stale() {
+        layers::refresh_stale(game.state, game.table, game.sink)?;
+        crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
+    }
+    Ok(())
 }
 
 /// [`super::add_instruction`] with its counters put together.

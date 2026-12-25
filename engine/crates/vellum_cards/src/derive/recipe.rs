@@ -423,6 +423,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Room(_)
         | TriggerEvent::CountersPut(_)
         | TriggerEvent::CountersPutOnAny(_)
+        | TriggerEvent::CountersPutAnywhere
         | TriggerEvent::Cycles
         | TriggerEvent::Taps
         | TriggerEvent::TappedForMana

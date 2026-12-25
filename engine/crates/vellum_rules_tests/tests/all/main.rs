@@ -97,6 +97,7 @@ mod counter_mana;
 mod counter_protection;
 mod counter_removed;
 mod counter_replacements;
+mod counters_anywhere;
 mod counters_for_mana;
 mod counters_put;
 mod craft;

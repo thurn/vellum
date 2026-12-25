@@ -204,6 +204,16 @@ pub enum Tally {
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     CountersPutOnYourPermanents(Option<CounterKind>),
+    /// The counters of this kind removed from permanents the player controlled as they were
+    /// removed, by a cost, an effect or a rule: Churning Reservoir's "an oil counter was removed
+    /// from a permanent you controlled this turn". A permanent that leaves the battlefield takes
+    /// its counters with it and none is removed ([CR 122.2]): "Counters on an object are not
+    /// retained if that object moves from one zone to another. The counters are not “removed”;
+    /// they simply cease to exist." Never of loyalty or defense counters, which damage removes
+    /// too. Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 122.2]: https://yawgatog.com/resources/magic-rules/#R1222
+    CountersRemoved(CounterKind),
 }
 
 /// When a [`Tally`] is counted over.
@@ -285,6 +295,7 @@ impl Tally {
                             | Tally::SpellsCastMatching(_)
                             | Tally::PutIntoGraveyard { .. }
                             | Tally::CountersPutOnYourPermanents(_)
+                            | Tally::CountersRemoved(_)
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

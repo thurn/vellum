@@ -33,11 +33,7 @@ impl Ctx {
             }
             (Replaced::GainLife(players), Rewrite::Multiply(n)) => {
                 let (who, they) = self.who_would(players);
-                let times = if n == 2 {
-                    "twice".to_owned()
-                } else {
-                    format!("{} times", number(n))
-                };
+                let times = times(n);
                 format!("if {who} would gain life, {they} gain {times} that much life instead")
             }
             (Replaced::GainLife(players), Rewrite::Plus(n)) => {
@@ -46,12 +42,14 @@ impl Ctx {
             }
             (Replaced::LoseLife(players), Rewrite::Multiply(n)) => {
                 let (who, they) = self.who_would(players);
-                let times = if n == 2 {
-                    "twice".to_owned()
-                } else {
-                    format!("{} times", number(n))
-                };
+                let times = times(n);
                 format!("if {who} would lose life, {they} lose {times} that much life instead")
+            }
+            (Replaced::Proliferate(players), Rewrite::Multiply(n)) => {
+                let (who, they) = self.who_would(players);
+                let they = if they == "you" { "" } else { "they " };
+                let times = times(n);
+                format!("if {who} would proliferate, {they}proliferate {times} instead")
             }
             (Replaced::Tokens { players, .. }, Rewrite::PlusToken(token)) => {
                 let under = if players == Players::You {
@@ -80,11 +78,7 @@ impl Ctx {
                 };
                 let kind = Kind::Permanent;
                 let creature = self.noun(Filter::Types(types), kind).singular(kind);
-                let times = if n == 2 {
-                    "twice".to_owned()
-                } else {
-                    format!("{} times", number(n))
-                };
+                let times = times(n);
                 format!(
                     "if one or more {creature} tokens would be created under {under} control, {times} that \
                      many of those tokens are created instead"
@@ -160,6 +154,15 @@ impl Ctx {
             "they"
         };
         (self.would_draw(players), they)
+    }
+}
+
+/// "Twice", "three times".
+fn times(n: u8) -> String {
+    if n == 2 {
+        "twice".to_owned()
+    } else {
+        format!("{} times", number(n))
     }
 }
 

@@ -97,6 +97,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::Explore(_) => [Act::ExploresLand, Act::ExploresNonland]
             .map(|act| Recipe::Act(P0, act))
             .to_vec(),
+        Replaced::Proliferate(whose) => players(whose)
+            .iter()
+            .map(|&player| Recipe::Act(player, Act::Proliferates))
+            .collect(),
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],
     }

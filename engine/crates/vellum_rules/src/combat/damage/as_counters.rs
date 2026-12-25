@@ -64,7 +64,7 @@ pub(super) fn damage_counters<L: Layout>(
                 return Ok(());
             };
             let by = Putter::other(by);
-            counters::add(game, permanent, CounterKind::MinusOne, count, by)
+            counters::at_once::on_permanent(game, permanent, CounterKind::MinusOne, count, by)
         }
     }
 }

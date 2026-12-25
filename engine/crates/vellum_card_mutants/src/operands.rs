@@ -170,6 +170,7 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
         Replaced::Mill(who) => changed(who, Replaced::Mill),
         Replaced::GainLife(who) => changed(who, Replaced::GainLife),
         Replaced::LoseLife(who) => changed(who, Replaced::LoseLife),
+        Replaced::Proliferate(who) => changed(who, Replaced::Proliferate),
         Replaced::CoinFlips {
             players: who,
             first_each_turn,

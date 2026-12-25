@@ -2,10 +2,10 @@
 //! permanent", or the bare noun after "Enchant".
 
 use super::super::Ctx;
-use super::super::words::number;
+use super::super::words::{number, types as type_names};
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
 use crate::PerPlayer;
-use crate::effect::{Amount, Quality};
+use crate::effect::{Amount, Players, Quality};
 
 impl Ctx {
     /// What one instance of the word "target" says, such as "target creature", "up to one
@@ -157,6 +157,14 @@ impl Ctx {
             || spec.kind == TargetKind::PermanentOrPlayer && spec.filter.excludes_attached_host()
         {
             return Some("any other target".to_owned());
+        }
+        // "Target opponent, creature an opponent controls, or planeswalker an opponent controls".
+        if spec.kind == TargetKind::PermanentOrOpponent
+            && spec.count == 1
+            && !spec.optional
+            && let Some(text) = opponent_or_theirs(spec.filter)
+        {
+            return Some(text);
         }
         // "Up to two other targets": any targets, so no noun for the filter, which would
         // leave out players (CR 115.4).
@@ -404,6 +412,18 @@ fn how_many(spec: TargetSpec) -> String {
         (false, 1) => String::new(),
         (false, n) => format!("{} ", crate::render::words::number(n)),
     }
+}
+
+/// "Target opponent, creature an opponent controls, or planeswalker an opponent controls": an
+/// opponent or a permanent of one of two or more types that an opponent controls.
+fn opponent_or_theirs(filter: Filter) -> Option<String> {
+    let Filter::All(&[Filter::Types(types), Filter::Whose(&Players::EachOpponent)]) = filter else {
+        return None;
+    };
+    let mut choices = vec!["opponent".to_owned()];
+    let kinds = type_names(types).into_iter();
+    choices.extend(kinds.map(|kind| format!("{kind} an opponent controls")));
+    (choices.len() > 2).then(|| format!("target {}", list(&choices, "or")))
 }
 
 /// What `kind` names after the noun of its filter: "or ability" of "target spell or ability",
