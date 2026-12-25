@@ -1,14 +1,12 @@
+//! What the engine says about an object's characteristics and about why an action can't be taken,
+//! asked of real cards.
+
 use vellum_card::{AbilityIx, Keywords, Layer, ObjectAbility};
 use vellum_cards::{CARDS, names};
-use vellum_kernel::format::Format;
-use vellum_kernel::profile::Profile;
-use vellum_kernel::state::{TurnStep, Zone};
-use vellum_kernel::{GameTable, Seat, Slot, State};
-use vellum_rules::casting::{Action, Failure, why};
-use vellum_rules::continuous::layers::inspect::{
-    AppliedLayer, Characteristic, Source, object_layers,
+use vellum_engine::inspect::{
+    Action, AppliedLayer, Characteristic, Failure, Source, object_layers, why,
 };
-use vellum_rules::rederive;
+use vellum_engine::{Format, GameTable, Profile, Seat, Slot, State, TurnStep, Zone, rederive};
 
 fn game() -> (State, GameTable) {
     let deck = &[

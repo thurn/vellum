@@ -3,14 +3,12 @@
 
 use vellum_card::{ChosenKind, Purpose};
 use vellum_cards::{CARDS, names};
-use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::decision::{Choice, Decision, DecisionKind, Opt, Replay};
-use vellum_kernel::format::Format;
-use vellum_kernel::layout::Small;
-use vellum_kernel::profile::Profile;
-use vellum_kernel::state::{TurnStep, Zone};
-use vellum_kernel::{GameTable, Observation, Seat, Slot, State};
-use vellum_rules::{Scratch, apply, decision, next, observe, rederive, view};
+use vellum_engine::chosen::ChosenValue;
+use vellum_engine::small::{apply, next};
+use vellum_engine::{
+    Choice, Decision, DecisionKind, Format, GameTable, Observation, Opt, Profile, Replay, Scratch,
+    Seat, Slot, Small, State, TurnStep, Zone, compute_decision, observe, rederive, view,
+};
 
 fn setup(
     p0_card: &'static str,
@@ -46,7 +44,7 @@ fn setup(
 }
 
 fn current(s: &State, t: &GameTable, x: &mut Scratch) -> Decision {
-    decision(s, t, &mut x.events).unwrap()
+    compute_decision(s, t, &mut x.events).unwrap()
 }
 
 fn pick(s: &mut State, t: &GameTable, x: &mut Scratch, mut pred: impl FnMut(Opt) -> bool) {

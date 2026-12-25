@@ -7653,7 +7653,7 @@ was not found and fixed in the same session. Newest first.
   known to every seated player before entry replacement effects run. Guards:
   `show_and_tell_reveals_griselbrand_before_pithing_needle_names_a_card` and
   `show_and_tell_reveals_nonactive_players_card_before_active_player_names_a_card`
-  in `engine/crates/vellum_rules/tests/all/entering_visibility.rs`, plus
+  in `engine/crates/vellum_cards/tests/entering_visibility.rs`, plus
   `"Show and Tell reveals Griselbrand before Pithing Needle names a card"` in
   `engine/cards/cards_1998/usg/show_and_tell.rs`.
 

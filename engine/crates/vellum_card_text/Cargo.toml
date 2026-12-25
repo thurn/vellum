@@ -6,6 +6,11 @@ edition.workspace = true
 license.workspace = true
 publish = false
 
+# `vellum_card_text_unit_tests` builds `src/lib.rs` as its `text_unit` test target at opt-level 0.
+[lib]
+test = false
+bench = false
+
 [lints]
 workspace = true
 

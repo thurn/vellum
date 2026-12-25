@@ -8066,6 +8066,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_card_text_unit_tests"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_workspace_hack",
+]
+
+[[package]]
+name = "vellum_card_unit_tests"
+version = "0.1.0"
+dependencies = [
+ "vellum_card_build",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_cards"
 version = "0.1.0"
 dependencies = [
@@ -8638,7 +8654,6 @@ name = "vellum_rules"
 version = "0.1.0"
 dependencies = [
  "vellum_card",
- "vellum_cards",
  "vellum_kernel",
  "vellum_workspace_hack",
 ]
@@ -8653,6 +8668,15 @@ dependencies = [
  "vellum_kernel",
  "vellum_rules",
  "vellum_test_files",
+ "vellum_workspace_hack",
+]
+
+[[package]]
+name = "vellum_rules_unit_tests"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_kernel",
  "vellum_workspace_hack",
 ]
 

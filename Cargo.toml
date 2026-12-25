@@ -460,8 +460,13 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.vellum_card_shared]
 debug = "line-tables-only"
+# Without line tables, as `vellum_rules` and `vellum_engine` below: 31 CPU-seconds instead of 35
+# without an incremental cache (a cloud container, 2026-12-25), and 26 instead of 31 for
+# `vellum_kernel`. A panic still names its file and line. Not at opt-level 0, which takes 10: the
+# compiler shares generic functions between crates, so `vellum_cards` then called the unoptimized
+# copies compiled here, and `vellum_scenario sources` took 23.4 CPU-seconds instead of 17.4.
 [profile.test.package.vellum_card_text]
-debug = "line-tables-only"
+debug = 0
 codegen-units = 16
 # Compiled whole, in one codegen unit: 77 CPU-seconds instead of 97, with the same time for
 # `vellum_scenario sources`, on a cloud container without an incremental cache. At opt-level 0 it
@@ -489,7 +494,7 @@ debug = 0
 opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
-debug = "line-tables-only"
+debug = 0
 codegen-units = 16
 # The unit and query test targets compile at opt-level 0 while `vellum_kernel` keeps opt-level 1.
 [profile.test.package.vellum_kernel_tests]
@@ -647,6 +652,17 @@ debug = 0
 # On arm64 macOS this cut incremental rebuilds from 144.7 to 2.58 CPU-seconds and left
 # execution at about 18 CPU-seconds. Keep line tables for backtraces from test failures.
 [profile.test.package.vellum_rules_tests]
+opt-level = 0
+debug = "line-tables-only"
+# The unit tests of `vellum_card`, `vellum_card_text` and `vellum_rules`, for the same reason: 6,
+# 13 and 20 CPU-seconds without an incremental cache instead of 15, 46 and 41.
+[profile.test.package.vellum_card_unit_tests]
+opt-level = 0
+debug = "line-tables-only"
+[profile.test.package.vellum_card_text_unit_tests]
+opt-level = 0
+debug = "line-tables-only"
+[profile.test.package.vellum_rules_unit_tests]
 opt-level = 0
 debug = "line-tables-only"
 # The engine facade compiles both layouts of the generic rules. Match the
