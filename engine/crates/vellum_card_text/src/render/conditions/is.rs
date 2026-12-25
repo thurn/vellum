@@ -13,6 +13,29 @@ use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
+    /// "If a Rat is attacking": a count of at least one attacking permanent of a creature type.
+    pub(super) fn one_is_attacking(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (
+            Amount::Count(&Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(&[kind @ Filter::SubtypeWord(_), Filter::Attacking]),
+            }),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ) = (left, comparison, right)
+        else {
+            return None;
+        };
+        let noun = self.noun(kind, Kind::Permanent);
+        let one = with_article(&noun.singular(Kind::Permanent));
+        Some(format!("{one} is attacking"))
+    }
+
     /// "The Aetherspark is attached to a creature": what an Equipment asks of its host, which its
     /// text says of itself. `None` for any other condition.
     fn equipment_on_a_creature(&self, objects: Objects, filter: Filter) -> Option<String> {

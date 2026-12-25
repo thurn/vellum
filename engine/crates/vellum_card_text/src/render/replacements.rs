@@ -335,6 +335,16 @@ impl Ctx {
                 }
                 return clauses;
             }
+            // "This creature enters tapped unless it's your turn."
+            if rewrite == Rewrite::EntersTapped
+                && condition
+                    == crate::Condition::Not(&crate::Condition::TurnOf(crate::Players::You))
+            {
+                if let Some(first) = clauses.first_mut() {
+                    first.push_str(" unless it's your turn");
+                }
+                return clauses;
+            }
             // "As long as a permanent left the battlefield under your control this turn, if a source
             // you control would deal noncombat damage": revolt's condition stands before the "if".
             if matches!(replaces, Replaced::Damage(_))

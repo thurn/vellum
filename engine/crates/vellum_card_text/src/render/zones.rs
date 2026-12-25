@@ -420,26 +420,7 @@ impl Ctx {
                 let place = format!("{} from the top or on the bottom", ordinal(n));
                 vec![self.owner_puts(objects, plural, &place)]
             }
-            LibraryPosition::TopOrBottom => {
-                // "Choose up to one target creature spell. Its owner puts it on their choice
-                // of the top or bottom of their library": the target is said first.
-                let mut clauses = Vec::new();
-                let what = self.objects(objects);
-                let (whose, it) = if matches!(what.as_str(), "it" | "them") {
-                    (if plural { "their owners" } else { "its owner" }, what)
-                } else if matches!(objects, Objects::Target(_)) {
-                    clauses.push(format!("choose {what}"));
-                    ("its owner", "it".to_owned())
-                } else {
-                    (if plural { "their owners" } else { "its owner" }, what)
-                };
-                let puts = if plural { "put" } else { "puts" };
-                clauses.push(format!(
-                    "{whose} {puts} {it} on their choice of the top or bottom of their library"
-                ));
-                self.plural = plural;
-                clauses
-            }
+            LibraryPosition::TopOrBottom => self.owner_chooses_the_end(objects, plural),
         }
     }
 

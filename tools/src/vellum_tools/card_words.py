@@ -51,6 +51,29 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
+    # In a free-for-all every other player is an opponent, so choosing "another player" who
+    # then gains control of something is "an opponent gains control". The "you" that the
+    # next sentence names again after "that player" goes with it.
+    (
+        r"\bchoose another player ?\. that player gains control of ([^.]+?) ?\. you draw\b",
+        r"an opponent gains control of \1 . draw",
+    ),
+    # "Exile the top two cards of target opponent's library" is also said of that opponent:
+    # "target opponent exiles the top two cards of their library".
+    (
+        r"\bexile the top (\w+) cards of target opponent's library\b",
+        r"target opponent exiles the top \1 cards of their library",
+    ),
+    # A permanent that enters tapped on other players' turns says so either way.
+    (r"\benters tapped if it's not your turn\b", "enters tapped unless it's your turn"),
+    # A card exiled alone is "the exiled card" or "that card", and "this turn" is "until end
+    # of turn" of a permission to cast it.
+    (
+        r"\byou may cast the exiled card this turn\b",
+        "you may cast that card until end of turn",
+    ),
+    # The next combat phase is the next combat.
+    (r"\bnext combat phase this turn\b", "next combat this turn"),
     # One permanent of a kind is enough: "if you control one or more Eggs" is "if you control
     # an Egg".
     (r"\bif you control one or more (\w+?)s\b", r"if you control a \1"),

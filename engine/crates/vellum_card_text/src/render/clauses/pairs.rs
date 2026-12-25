@@ -3,7 +3,8 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::number;
-use crate::effect::{Amount, Effect, Objects, PickLimit, Players};
+use crate::effect::{Amount, Arrival, Condition, Effect, Objects, PickLimit, Players};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
@@ -15,6 +16,7 @@ impl Ctx {
         next: &Effect,
     ) -> Option<String> {
         self.hidden_put(effect, next)
+            .or_else(|| self.return_one_onto_battlefield(effect, next))
             .or_else(|| self.put_up_to_from_hand_or_graveyard(effect, next))
             .or_else(|| self.explored_twice(previous, effect, next))
             .or_else(|| self.chosen_cards_returned(previous, effect, next))
@@ -160,4 +162,74 @@ pub(in crate::render) fn draws_kept_on_top(effects: &[Effect]) -> bool {
             ..
         ]
     )
+}
+
+impl Ctx {
+    /// "Create a 1/1 white Human creature token and a Food token": two tokens that you make
+    /// one after the other.
+    pub(super) fn two_tokens(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [effect, next] = effects else {
+            return None;
+        };
+        let one_of_yours = |effect: &Effect| {
+            matches!(
+                effect,
+                Effect::CreateTokens {
+                    player: Players::You,
+                    count: Amount::Fixed(1),
+                    arrival: Arrival::NONE,
+                    ..
+                }
+            )
+        };
+        if !one_of_yours(effect) || !one_of_yours(next) {
+            return None;
+        }
+        let [first] = <[String; 1]>::try_from(self.effect(effect)).ok()?;
+        let [second] = <[String; 1]>::try_from(self.effect(next)).ok()?;
+        let second = second.strip_prefix("create ")?;
+        Some(vec![format!("{first} and {second}")])
+    }
+
+    /// "Return up to two target creature cards from your graveyard to your hand. If this spell
+    /// was bargained, you may put one of those cards with mana value 4 or less onto the
+    /// battlefield instead of putting it into your hand": one of the targets may be put onto
+    /// the battlefield first, and the rest of them that are still in the graveyard return.
+    fn return_one_onto_battlefield(&mut self, effect: &Effect, next: &Effect) -> Option<String> {
+        let Effect::If {
+            condition: condition @ Condition::Paid(_),
+            then:
+                &Effect::Sequence(
+                    &[
+                        Effect::Choose {
+                            player: Players::You,
+                            among: Objects::Matching(&targets, filter),
+                            optional: true,
+                            ..
+                        },
+                        Effect::PutOntoBattlefield(_),
+                    ],
+                ),
+            otherwise: None,
+        } = *effect
+        else {
+            return None;
+        };
+        let Effect::ReturnToHand(Objects::Matching(&rest, Filter::InZone(Zone::Graveyard))) = *next
+        else {
+            return None;
+        };
+        if rest != targets {
+            return None;
+        }
+        let [returned] =
+            <[String; 1]>::try_from(self.effect(&Effect::ReturnToHand(targets))).ok()?;
+        let condition = self.condition(condition);
+        let kind = Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        Some(format!(
+            "{returned}. if {condition}, you may put one of those {cards} onto the battlefield \
+             instead of putting it into your hand"
+        ))
+    }
 }

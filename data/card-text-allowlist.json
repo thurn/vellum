@@ -213,16 +213,6 @@
       "planeswalker"
     ]
   },
-  "Lo and Li, Twin Tutors": {
-    "reason": "wording",
-    "note": "The renderer uses a singular verb for the pair’s name and splits the lifelink grant into two sentences. The second filter checks for Lesson spells you control on the stack, which the renderer calls Lesson cards in your stack.",
-    "missing": [
-      "spell"
-    ],
-    "extra": [
-      "stack"
-    ]
-  },
   "Loot, Exuberant Explorer": {
     "reason": "wording",
     "note": "A card put from the library onto the battlefield is seen by every player, so leaving out \"reveal\" changes nothing.",
@@ -1759,13 +1749,6 @@
       "imskir"
     ],
     "extra": []
-  },
-  "Wurmcoil Larva": {
-    "reason": "wording",
-    "note": "The card creates both Wurm tokens with one \"create\"; the renderer says \"create\" for each. Both are created by the same ability as it resolves.",
-    "missing": [],
-    "extra": [],
-    "order": "create -> create, create"
   },
   "Breathe Your Last": {
     "reason": "wording",

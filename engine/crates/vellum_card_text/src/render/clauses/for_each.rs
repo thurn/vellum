@@ -1,0 +1,76 @@
+//! "For each of those creatures, ...": one instruction carried out for each of some objects.
+
+use super::super::filters::Kind;
+use super::super::{Ctx, EachObject};
+use super::prefix;
+use crate::TargetKind;
+use crate::effect::{Effect, Objects, Players};
+
+impl Ctx {
+    /// "For each of those cards, [effect]", where the effect names the card it is being done
+    /// for as "the card" ([`Objects::Each`]). An effect unless you pay a cost is said as the
+    /// choice it is, the cost first and then the effect, which CR 118.12a says means the same.
+    pub(in crate::render) fn for_each_object(
+        &mut self,
+        objects: Objects,
+        effect: &Effect,
+    ) -> Vec<String> {
+        // One card exiled by the instruction before is named as such, with no "for each".
+        if objects == Objects::Those && self.exiled_one {
+            let saved = self.each.replace(EachObject {
+                yours: self.those_yours,
+                reference: super::super::EXILED_CARD,
+            });
+            let clauses = self.effect(effect);
+            self.each = saved;
+            return clauses;
+        }
+        // Targets already named are "those creatures", and one of them is "it": "for each of
+        // those creatures, create a Monster Role token attached to it".
+        let (each, reference) = if let Some(named) = self.named_targets(objects) {
+            (named, "it")
+        } else if let Objects::All { zone, filter } = objects {
+            (self.every_object(zone, filter, false), "it")
+        } else if objects == Objects::Those {
+            ("of those cards".to_owned(), "the card")
+        } else {
+            (format!("of {}", self.objects(objects)), "the card")
+        };
+        let saved = self.each.replace(EachObject {
+            yours: objects == Objects::Those && self.those_yours,
+            reference,
+        });
+        let mut clauses = if let Effect::Unless {
+            effect,
+            player: Players::You,
+            cost,
+        } = *effect
+        {
+            let pay = self.unless(Players::You, "you", cost);
+            let pay = pay.strip_prefix("you ").unwrap_or(&pay).to_owned();
+            let mut clauses = self.effect(effect);
+            prefix(&mut clauses, &format!("{pay} or "));
+            clauses
+        } else if let Some(clause) = Self::owner_may_play(objects, effect) {
+            vec![clause]
+        } else {
+            self.effect(effect)
+        };
+        self.each = saved;
+        prefix(&mut clauses, &format!("for each {each}, "));
+        clauses
+    }
+
+    /// "Of those creatures", of targets on the battlefield that an earlier instruction named.
+    fn named_targets(&mut self, objects: Objects) -> Option<String> {
+        let Objects::Target(n) = objects else {
+            return None;
+        };
+        let spec = *self.targets.get(n.index())?;
+        if spec.kind != TargetKind::Permanent || self.objects(objects) != "them" {
+            return None;
+        }
+        let noun = self.noun(spec.filter, Kind::Permanent);
+        Some(format!("of those {}", noun.plural(Kind::Permanent)))
+    }
+}

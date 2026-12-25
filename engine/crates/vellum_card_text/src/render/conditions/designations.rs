@@ -5,7 +5,7 @@
 use super::super::words::with_article;
 use super::{Ctx, be};
 use crate::PlayerDesignation;
-use crate::effect::Objects;
+use crate::effect::{Condition, Objects};
 
 impl Ctx {
     /// "This creature is monstrous", "it's renowned", or with `is` false, "isn't monstrous":
@@ -61,6 +61,28 @@ impl Ctx {
         } else {
             format!("it's not true that {text}")
         }
+    }
+}
+
+impl Ctx {
+    /// "A permanent you controlled or a token was destroyed this way", of a destroyed
+    /// target.
+    pub(super) fn controlled_or_token_destroyed(
+        &mut self,
+        conditions: &[Condition],
+    ) -> Option<String> {
+        let [
+            Condition::AnyWasControlledBy(Objects::Those, players),
+            Condition::Token(Objects::Those),
+        ] = *conditions
+        else {
+            return None;
+        };
+        self.destroyed_target.as_ref()?;
+        let who = self.player(*players);
+        Some(format!(
+            "a permanent {who} controlled or a token was destroyed this way"
+        ))
     }
 }
 

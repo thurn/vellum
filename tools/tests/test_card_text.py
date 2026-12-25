@@ -480,6 +480,25 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "If you exiled a land card this way, draw a card.",
             "If at least one land card was exiled this way, draw a card.",
         ),
+        (
+            "exile the top two cards of target opponent's library face down .",
+            "target opponent exiles the top two cards of their library face down .",
+        ),
+        (
+            "~ enters tapped if it's not your turn .",
+            "~ enters tapped unless it's your turn .",
+        ),
+        (
+            "choose another player . that player gains control of target treasure you "
+            "control . you draw a card .",
+            "an opponent gains control of target treasure you control . draw a card .",
+        ),
+        (
+            "you may cast the exiled card this turn . at the beginning of the next combat "
+            "phase this turn , draw a card .",
+            "you may cast that card until end of turn . at the beginning of the next "
+            "combat this turn , draw a card .",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

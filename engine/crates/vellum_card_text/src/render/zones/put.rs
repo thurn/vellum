@@ -41,6 +41,53 @@ impl Ctx {
         format!("{owner} {what} {puts} {it} into their {library} {place}")
     }
 
+    /// "The owner of target creature puts it on their choice of the top or bottom of their
+    /// library", or "choose up to one target creature spell. Its owner puts it ..." of a
+    /// target that may be left out, or one an earlier instruction named.
+    pub(super) fn owner_chooses_the_end(&mut self, objects: Objects, plural: bool) -> Vec<String> {
+        let mut clauses = Vec::new();
+        let what = self.objects(objects);
+        let named = matches!(what.as_str(), "it" | "them");
+        let spec = match objects {
+            Objects::Target(n) if !named => self.targets.get(n.index()),
+            _ => None,
+        };
+        let (puts, them) = if plural {
+            ("put", "them")
+        } else {
+            ("puts", "it")
+        };
+        let (whose, it) = match spec {
+            Some(spec) if !spec.optional => {
+                let owner = if plural {
+                    "the owners of"
+                } else {
+                    "the owner of"
+                };
+                (format!("{owner} {what}"), them.to_owned())
+            }
+            Some(_) => {
+                clauses.push(format!("choose {what}"));
+                ("its owner".to_owned(), "it".to_owned())
+            }
+            None => {
+                let owner = if plural { "their owners" } else { "its owner" };
+                (owner.to_owned(), what)
+            }
+        };
+        let library = if plural && spec.is_some_and(|spec| !spec.optional) {
+            "libraries"
+        } else {
+            "library"
+        };
+        clauses.push(format!(
+            "{whose} {puts} {it} on their choice of the top or bottom of their {library}"
+        ));
+        self.plural = plural;
+        self.other_subject |= spec.is_some_and(|spec| !spec.optional);
+        clauses
+    }
+
     /// The pick of a [`crate::Taken::Choose`] that no older wording covers: "put up to two
     /// creature cards with mana value 3 or less from among them onto the battlefield", "you
     /// may put a land card from among them onto the battlefield tapped", "exile any number of

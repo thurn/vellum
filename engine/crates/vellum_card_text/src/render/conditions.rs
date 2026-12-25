@@ -2,8 +2,8 @@
 
 use super::Ctx;
 use super::filters::{Kind, zone_name};
-use super::words::{be, how_many, list, starting, with_article};
-use crate::effect::{Amount, Comparison, Condition, Objects, Players, Quality};
+use super::words::{be, how_many, list, starting};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{TurnPhase, TurnPoint};
@@ -20,6 +20,7 @@ pub(in crate::render) mod controls;
 mod counters;
 mod designations;
 mod fewest;
+mod fixed;
 mod has;
 mod is;
 mod kind;
@@ -72,7 +73,9 @@ impl Ctx {
                     super::words::mana_text(cost)
                 )
             }
-            Condition::Compare(left, comparison, right) => self.compare(left, comparison, right),
+            Condition::Compare(left, comparison, right) => self
+                .one_is_attacking(left, comparison, right)
+                .unwrap_or_else(|| self.compare(left, comparison, right)),
             Condition::Is(objects, Filter::AttackedThisTurn) => {
                 format!("{} attacked this turn", self.objects(objects))
             }
@@ -244,6 +247,9 @@ impl Ctx {
             Condition::Not(inner) => self.negated(*inner),
             Condition::All(conditions) => self.all_conditions(conditions),
             Condition::Any(conditions) => {
+                if let Some(said) = self.controlled_or_token_destroyed(conditions) {
+                    return said;
+                }
                 let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
                 // "Activate only if [this] or if you've sacrificed a Food this turn."
                 if let [_, Condition::SacrificedThisTurn(..)] = conditions
@@ -598,254 +604,5 @@ impl Ctx {
             Comparison::Prime => unreachable!("worded above"),
         };
         format!("{left} is {relation} {right}")
-    }
-
-    /// Common phrasings when comparing an amount against a fixed number.
-    #[allow(clippy::too_many_lines)]
-    fn compare_fixed(&mut self, left: Amount, comparison: Comparison, n: u8) -> Option<String> {
-        let many = how_many(comparison, n);
-        match left {
-            // "The number of other Caves you control plus ... is three or greater".
-            Amount::Sum(..) if comparison == Comparison::AtLeast => {
-                let sum = self.amount(left);
-                Some(format!("{sum} is {} or greater", super::words::number(n)))
-            }
-            // "If seven or more {E} was paid this way".
-            Amount::CountersPaid => Some(format!("{many} {{E}} was paid this way")),
-            // "Max speed" is speed 4 ([CR 702.179e]).
-            //
-            // [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e
-            Amount::Speed(players) if comparison == Comparison::AtLeast && n == 4 => {
-                let who = self.player(players);
-                let have = if players == Players::You {
-                    "have"
-                } else {
-                    "has"
-                };
-                Some(format!("{who} {have} max speed"))
-            }
-            Amount::Counters(objects, kind) => {
-                Some(self.counter_condition(objects, kind, comparison, n))
-            }
-            Amount::AllCounters(objects) => {
-                Some(self.any_counter_condition(*objects, comparison, n))
-            }
-            // "If X is 6 or more", "while its power is 4 or greater".
-            Amount::X if comparison == Comparison::AtLeast => Some(format!("X is {n} or more")),
-            // Of several creatures, what they have together.
-            Amount::Power(objects) | Amount::Toughness(objects)
-                if comparison == Comparison::AtLeast && matches!(objects, Objects::All { .. }) =>
-            {
-                Some(self.total_at_least(left, objects, n))
-            }
-            // "If its power is exactly 20".
-            Amount::Power(_) | Amount::Toughness(_) if comparison == Comparison::Equal => {
-                Some(format!("{} is exactly {n}", self.amount(left)))
-            }
-            Amount::Power(_) | Amount::Toughness(_) if comparison == Comparison::AtLeast => {
-                Some(format!("{} is {n} or greater", self.amount(left)))
-            }
-            // "If Hellkite Hatchling devoured a creature" (see CR 702.82b).
-            Amount::Devoured(objects) if n == 1 && comparison == Comparison::AtLeast => {
-                Some(format!("{} devoured a creature", self.objects(objects)))
-            }
-            Amount::Count(objects)
-                if n == 1
-                    && comparison == Comparison::AtLeast
-                    && let Some(said) = self.one_is_exiled_with_this(*objects) =>
-            {
-                Some(said)
-            }
-            // "If two or more of those creatures are attacking you and/or planeswalkers you
-            // control": of the attackers a declaration's trigger carries.
-            Amount::Count(Objects::Matching(
-                Objects::Carried,
-                Filter::AttackingYouOrYourPlaneswalkers,
-            )) if self.carries_attackers() => {
-                let are = if n == 1 { "is" } else { "are" };
-                Some(format!(
-                    "{many} of those creatures {are} attacking you and/or planeswalkers you control"
-                ))
-            }
-            Amount::Count(objects) => {
-                if let Some((players, zone)) = whole_zone(*objects)
-                    && n <= 1
-                    && how_many(comparison, n) == "no"
-                {
-                    if players == Players::You && zone == Zone::Hand {
-                        return Some("you have no cards in hand".to_owned());
-                    }
-                    let owner = self.possessive(players);
-                    return Some(format!("{owner} {} has no cards in it", zone_name(zone)));
-                }
-                if n == 1
-                    && comparison == Comparison::AtLeast
-                    && let Some(phrase) = self.controls_one(*objects)
-                {
-                    return Some(phrase);
-                }
-                if !matches!(
-                    objects,
-                    Objects::InZoneOf {
-                        zone: Zone::Graveyard,
-                        ..
-                    }
-                ) && let Some((verb, noun)) = self.holding(left)
-                {
-                    return Some(format!("you {verb} {many} {noun}"));
-                }
-                // "There's a Lesson card in your graveyard".
-                if n == 1
-                    && comparison == Comparison::AtLeast
-                    && matches!(
-                        objects,
-                        Objects::InZoneOf {
-                            zone: Zone::Graveyard,
-                            ..
-                        }
-                    )
-                {
-                    let thing = with_article(&self.one_of_counted(*objects));
-                    return Some(format!("there's {thing}"));
-                }
-                if let Objects::InZoneOf {
-                    zone: Zone::Hand,
-                    players: Players::ThatPlayer,
-                    filter: Filter::Any,
-                } = *objects
-                {
-                    let cards = if n == 1 && comparison == Comparison::Equal {
-                        "card"
-                    } else {
-                        "cards"
-                    };
-                    return Some(format!("that player has {many} {cards} in hand"));
-                }
-                let things = self.tallied(*objects);
-                Some(format!("there are {many} {things}"))
-            }
-            // "There are five colors among permanents you control": five is every color
-            // (CR 105.1), so "at least five" goes unsaid.
-            Amount::Distinct(Quality::Color, objects)
-                if n == 5 && comparison == Comparison::AtLeast =>
-            {
-                let among = self.counted_objects(*objects);
-                Some(format!("there are five colors among {among}"))
-            }
-            // "There are three or more different kinds of counters among creatures you control".
-            Amount::Distinct(Quality::CounterKind, objects) => {
-                let among = self.counted_objects(*objects);
-                Some(format!(
-                    "there are {many} different kinds of counters among {among}"
-                ))
-            }
-            // "There are four or more card types among cards exiled with this creature".
-            Amount::Distinct(crate::effect::Quality::CardType, &Objects::ExiledWithThis) => {
-                Some(format!(
-                    "there are {many} card types among cards exiled with {}",
-                    self.objects(Objects::This)
-                ))
-            }
-            // Coven: "you control three or more creatures with different powers", and Field of
-            // the Dead's "seven or more lands with different names".
-            Amount::Distinct(
-                quality @ (crate::Quality::CardType | crate::Quality::PermanentType),
-                objects,
-            ) => {
-                let among = self.counted_objects(*objects);
-                let types = quality.singular();
-                Some(format!("there are {many} {types}s among {among}"))
-            }
-            Amount::Distinct(quality, objects) => {
-                let different = super::references::with_different(quality)?;
-                let (verb, noun) = self.holding(Amount::Count(objects))?;
-                Some(format!(
-                    "you {verb} {many} {noun} with different {different}"
-                ))
-            }
-            // A life total is printed in figures: "5 or less life".
-            Amount::Life(Players::You) if comparison == Comparison::AtMost && n > 0 => {
-                Some(format!("you have {n} or less life"))
-            }
-            Amount::Life(Players::You) => Some(format!("you have {many} life")),
-            // "As long as you have six or more unspent mana".
-            Amount::UnspentMana(Players::You) => Some(format!("you have {many} unspent mana")),
-            // "If the creature the opponent controls is dealt excess damage this way", after
-            // which "that much" is that damage.
-            Amount::ExcessDamage(objects) if n == 1 && comparison == Comparison::AtLeast => {
-                Some(self.dealt_excess_damage(objects))
-            }
-            Amount::Fewest(players, inner) => fewest::fewest_has(players, *inner, comparison, n),
-            // "If no mana was spent to cast it", as Lavinia, Azorius Renegade says, and "if
-            // at least four mana was spent to cast it", as Sahagin says.
-            Amount::ManaSpent(objects)
-                if comparison == Comparison::AtLeast
-                    || (n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost)) =>
-            {
-                let subject = if matches!(objects, Objects::This | Objects::TriggeredOn) {
-                    "it".to_owned()
-                } else {
-                    self.condition_subject(objects)
-                };
-                let much = match comparison {
-                    Comparison::AtLeast => format!("at least {}", super::words::number(n)),
-                    Comparison::AtMost
-                    | Comparison::Equal
-                    | Comparison::MoreThan
-                    | Comparison::LessThan
-                    | Comparison::Prime => "no".to_owned(),
-                };
-                Some(format!("{much} mana was spent to cast {subject}"))
-            }
-            Amount::Fixed(_)
-            | Amount::X
-            | Amount::ThatMany
-            | Amount::KeptOnTop
-            | Amount::Carried
-            | Amount::ThoseOf(_)
-            | Amount::Times(..)
-            | Amount::DividedBy { .. }
-            | Amount::Half { .. }
-            | Amount::Plus(..)
-            | Amount::Difference(..)
-            | Amount::Sum(..)
-            | Amount::Greatest(..)
-            | Amount::Party(_)
-            | Amount::Power(_)
-            | Amount::Toughness(_)
-            | Amount::Devoured(_)
-            | Amount::Blockers { .. }
-            | Amount::Divided { .. }
-            | Amount::PlayersAttacked
-            | Amount::UnspentMana(_)
-            | Amount::ExcessDamage(_)
-            | Amount::GreatestSharingCreatureType(_)
-            | Amount::ManaValue(_)
-            | Amount::ColorsOf(_)
-            | Amount::CreatureTypesOf(_)
-            | Amount::AtMost(..)
-            | Amount::BasePower(_)
-            | Amount::OfEach(_)
-            | Amount::ManaSpent(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::Life(_)
-            | Amount::PlayerCounters(..)
-            | Amount::Most(..)
-            | Amount::PlayersWho(..)
-            | Amount::Devotion { .. }
-            | Amount::If { .. }
-            | Amount::Speed(_)
-            | Amount::StartingLife(_)
-            | Amount::Tally(..)
-            | Amount::TimesResolvedThisTurn
-            | Amount::SpellsCastBefore
-            | Amount::YourInstantsAndSorceriesCastBefore
-            | Amount::ModesChosen
-            | Amount::TimesReplicated
-            | Amount::TimesKicked
-            | Amount::CrewersThisTurn
-            | Amount::ColorsSpent
-            | Amount::ManaSpentOnEntrants => None,
-        }
     }
 }

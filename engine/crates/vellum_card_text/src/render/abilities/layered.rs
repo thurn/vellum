@@ -64,6 +64,14 @@ impl Ctx {
             let card = Kind::Card(Some(zone));
             let each = self.noun(filter, card).every(card, false);
             (format!("each {each}"), false)
+        } else if let Objects::Everywhere(filter) = layer.affected
+            && crate::render::filters::zone_of(filter) == Some(Zone::Stack)
+        {
+            // "Instant and sorcery spells you control have lifelink".
+            (
+                self.noun(filter, Kind::Spell).every(Kind::Spell, true),
+                true,
+            )
         } else {
             let who = self.modified_objects(layer.affected);
             // "Other creatures" are said together.

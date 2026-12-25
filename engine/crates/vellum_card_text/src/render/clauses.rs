@@ -26,6 +26,7 @@ mod conditionals;
 mod delayed_tokens;
 mod exchange;
 mod exile;
+mod for_each;
 mod instead;
 mod looks;
 mod moved;
@@ -152,52 +153,6 @@ impl Ctx {
         if players == Players::Unable && subject_of(effect) == Some(Players::You) {
             prefix(&mut clauses, "you ");
         }
-        prefix(&mut clauses, &format!("for each {each}, "));
-        clauses
-    }
-
-    /// "For each of those cards, [effect]", where the effect names the card it is being done
-    /// for as "the card" ([`Objects::Each`]). An effect unless you pay a cost is said as the
-    /// choice it is, the cost first and then the effect, which CR 118.12a says means the same.
-    pub(super) fn for_each_object(&mut self, objects: Objects, effect: &Effect) -> Vec<String> {
-        // One card exiled by the instruction before is named as such, with no "for each".
-        if objects == Objects::Those && self.exiled_one {
-            let saved = self.each.replace(super::EachObject {
-                yours: self.those_yours,
-                reference: super::EXILED_CARD,
-            });
-            let clauses = self.effect(effect);
-            self.each = saved;
-            return clauses;
-        }
-        let (each, reference) = if let Objects::All { zone, filter } = objects {
-            (self.every_object(zone, filter, false), "it")
-        } else if objects == Objects::Those {
-            ("of those cards".to_owned(), "the card")
-        } else {
-            (format!("of {}", self.objects(objects)), "the card")
-        };
-        let saved = self.each.replace(super::EachObject {
-            yours: objects == Objects::Those && self.those_yours,
-            reference,
-        });
-        let mut clauses = if let Effect::Unless {
-            effect,
-            player: Players::You,
-            cost,
-        } = *effect
-        {
-            let pay = self.unless(Players::You, "you", cost);
-            let pay = pay.strip_prefix("you ").unwrap_or(&pay).to_owned();
-            let mut clauses = self.effect(effect);
-            prefix(&mut clauses, &format!("{pay} or "));
-            clauses
-        } else if let Some(clause) = Self::owner_may_play(objects, effect) {
-            vec![clause]
-        } else {
-            self.effect(effect)
-        };
-        self.each = saved;
         prefix(&mut clauses, &format!("for each {each}, "));
         clauses
     }
@@ -400,6 +355,7 @@ impl Ctx {
             .or_else(|| self.any_number_from_milled(effects))
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))
             .or_else(|| self.said_together(effects))
+            .or_else(|| self.two_tokens(effects))
         {
             return clauses;
         }
