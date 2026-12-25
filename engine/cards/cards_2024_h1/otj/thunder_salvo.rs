@@ -67,9 +67,6 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(SALVO),
                 ME.casts(Card::Twincast),
-                ME.targets(SALVO),
-                Resolve,
-                ME.answers(DecisionKind::Target, Pick::Pass),
                 Resolve,
                 THEM.controls(WURM, 0),
             ]),
