@@ -524,7 +524,11 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
             shutil.rmtree(GATE_TARGET)
     folders: dict[str, bool] = {}
     for build in declared_builds(root):
-        if build.dir == "client" and folders.get("client/target") is False:
+        if (
+            build.dir == "client"
+            and build.product != "client-headless"
+            and folders.get("client/target") is False
+        ):
             continue
         started = time.monotonic()
         print(f"cloud-pack: {build.product}: {shlex.join(build.command)}", flush=True)
@@ -547,7 +551,8 @@ def run_builds(root: Path, cargo_home: Path) -> tuple[str, ...]:
             continue
         for folder in PACKED:
             if any(o == folder or o.startswith(folder + "/") for o in build.outputs):
-                folders[folder] = True
+                if folders.get(folder) is not False:
+                    folders[folder] = True
         elapsed = time.monotonic() - started
         print(f"cloud-pack: {build.product} built in {elapsed:.0f} s", flush=True)
     build_gate(root, cargo_home)

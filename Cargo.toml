@@ -672,6 +672,7 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.app_client]
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.client_workspace_hack]
 debug = "line-tables-only"
 
@@ -682,7 +683,9 @@ debug = "line-tables-only"
 # 19.4 and 20.4 user CPU-seconds before and 23.2, 17.2 and 15.2 after, so playback cost did not
 # change. Developer and release builds keep line tables for backtraces.
 [profile.test.package.vellum_inspect]
+opt-level = 1
 debug = 0
+codegen-units = 16
 
 # Upper-layer application, asset, telemetry, updater, desktop, and recorder crates are not linked
 # by the `client` inspector binary (`client-interface`), and their tests are I/O- or harness-bound
@@ -766,6 +769,7 @@ debug = "line-tables-only"
 [profile.test.package.kit_base]
 opt-level = 2
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.kit_text]
 opt-level = 2
 debug = "line-tables-only"
@@ -775,6 +779,7 @@ debug = "line-tables-only"
 [profile.test.package.kit_ui]
 opt-level = 2
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.kit_space]
 opt-level = 2
 debug = "line-tables-only"
@@ -787,21 +792,34 @@ debug = "line-tables-only"
 [profile.test.package.kit_probe]
 opt-level = 2
 debug = "line-tables-only"
+codegen-units = 16
+# Protocol-dependent client crates rebuilt on engine/protocol edits. The hot frame layout and
+# hit-test loops live in `kit_frame`, `kit_scene`, `app_client`, and `vellum_inspect`, so the
+# JSON reader, story/probe builders, screens, HUD, and art crates compile at opt-level 0, while
+# `game_table` and `game_play` compile at opt-level 1 with 16 codegen units. Every crate in
+# `app_client`'s build-script closure keeps `debug = "line-tables-only"` so host and test units
+# stay shared.
+[profile.test.package.game_json]
+opt-level = 0
+debug = "line-tables-only"
 [profile.test.package.game_art]
-opt-level = 2
+opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.game_table]
-opt-level = 2
+opt-level = 1
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.game_play]
-opt-level = 2
+opt-level = 1
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.game_hud]
-opt-level = 2
+opt-level = 1
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.game_probe]
-opt-level = 2
+opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.app_screens]
-opt-level = 2
+opt-level = 0
 debug = "line-tables-only"

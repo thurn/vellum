@@ -530,6 +530,60 @@ def test_a_failed_client_build_can_be_omitted_from_the_uploaded_pack(
         assert "client/target" not in tar_command
 
 
+def test_a_failed_client_build_still_builds_client_headless(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "vellum"
+    (root / "target").mkdir(parents=True)
+    (root / "engine/target").mkdir(parents=True)
+    (root / "client/target").mkdir(parents=True)
+    built: list[str] = []
+
+    def build_product(step: str, *args: object) -> None:
+        built.append(step)
+        if step == "client":
+            raise cloud_pack.Failed("client exited with status 2", ["error[E0609]"])
+
+    monkeypatch.setattr(cloud_pack, "CLEAN_SIZE", tmp_path / "clean-bytes")
+    monkeypatch.setattr(cloud_pack, "GATE_TARGET", tmp_path / cloud_pack.GATE_PACKED)
+    monkeypatch.setattr(
+        cloud_pack,
+        "declared_builds",
+        lambda _root: [
+            cloud_builds.Build(
+                "client",
+                "client",
+                ["cargo", "build"],
+                ("target", "client/target/debug"),
+            ),
+            cloud_builds.Build(
+                "client-headless",
+                "client",
+                ["cargo", "build"],
+                ("target", "client/target/debug"),
+            ),
+            cloud_builds.Build(
+                "client-tests",
+                "client",
+                ["cargo", "test"],
+                ("target", "client/target/debug"),
+            ),
+            cloud_builds.Build(
+                "rust-tests",
+                "engine",
+                ["cargo", "test"],
+                ("target", "engine/target/debug"),
+            ),
+        ],
+    )
+    monkeypatch.setattr(cloud_pack, "build_retrying_link", build_product)
+    monkeypatch.setattr(cloud_pack, "build_gate", lambda *args: None)
+
+    folders = cloud_pack.run_builds(root, tmp_path / "cargo-home")
+    assert built == ["client", "client-headless", "rust-tests"]
+    assert folders == ("target", "engine/target")
+
+
 @pytest.fixture(autouse=True)
 def no_upload_retries(monkeypatch: pytest.MonkeyPatch) -> None:
     """Tests that count uploads see one run per call unless they ask for retries."""
