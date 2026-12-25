@@ -40,6 +40,7 @@ mod legends;
 mod locks;
 mod makers;
 mod named;
+mod permanent_rules;
 mod player;
 mod player_targets;
 mod sacrifice;
@@ -63,6 +64,9 @@ pub use hexproof::ward_never_triggers;
 pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
 pub(crate) use makers::{makers, permissions, unused_library_maker, unused_this_turn};
+pub(crate) use permanent_rules::{
+    attackers_allowed, cant_get_counters, loyalty_again, too_new_to_tap,
+};
 use player::player_rules_of;
 pub use player::{
     cant_gain_life, keeps_unspent_mana, maximum_hand, protected_from_everything,
@@ -280,6 +284,9 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
+        | Governed::EnteringCausesNoTriggersOf { .. }
+        | Governed::OfPermanents { .. }
+        | Governed::GetCounters(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }

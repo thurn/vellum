@@ -56,6 +56,10 @@ pub(crate) fn begin_activate<L: Layout>(
     if a.is_loyalty()
         && let Some(permanent) = s.permanent_at(slot)
     {
+        // Only an effect that allows two this turn lets a second one be activated.
+        if s.tracked(Tracker::LoyaltyActivated, slot) {
+            s.mark(slot, ObjectMarks::LOYALTY_AGAIN)?;
+        }
         s.track(t, Tracker::LoyaltyActivated, permanent);
     }
     if t.can(Capability::ReadsActivated) && !a.is_special_action() && s.permanent_at(slot).is_some()

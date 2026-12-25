@@ -48,6 +48,7 @@ impl RuleKind {
                 | RuleKind::CantBeAttackedWithPlaneswalkers
                 | RuleKind::EquipAsInstant
                 | RuleKind::FirstEquipIsFree
+                | RuleKind::CantGetCounters
         )
     }
 
@@ -115,6 +116,7 @@ impl RuleKind {
                 | RuleKind::BlockCost
                 | RuleKind::AttacksOthers
                 | RuleKind::CantBeAttacked
+                | RuleKind::AttackersLimited
         )
     }
 
@@ -150,7 +152,10 @@ impl RuleKind {
                 | RuleKind::CantBlock
                 | RuleKind::StaysTapped
                 | RuleKind::CantActivateOn
-        ) || (self.is_combat() && !self.of_players() && !matches!(self, RuleKind::CantBeAttacked))
+                | RuleKind::ActivatesLoyaltyTwice
+        ) || (self.is_combat()
+            && !self.of_players()
+            && !matches!(self, RuleKind::CantBeAttacked | RuleKind::AttackersLimited))
     }
 
     /// Whether a change of this kind reads the permanent that makes it: a value it chose as it

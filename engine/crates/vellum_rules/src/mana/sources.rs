@@ -34,7 +34,6 @@ pub(super) use untap::{can_untap, has_untap_ability};
 use crate::bitboard::Bitboard;
 #[cfg(doc)]
 use crate::card::ManaColor;
-use crate::card::{Keywords, Types};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, Table};
@@ -312,6 +311,7 @@ const RESTRICTED_RANK: u8 = CONSUMED_RANK + 1;
 #[inline(always)]
 pub(super) fn can_tap<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     slot: L::Slot,
     d: &Derived<L>,
@@ -319,9 +319,7 @@ pub(super) fn can_tap<L: Layout>(
     let o = s.object(slot);
     d.controller == player
         && !o.is_tapped()
-        && !(d.types.intersects(Types::CREATURE)
-            && o.is_summoning_sick()
-            && !d.keywords.contains(Keywords::HASTE))
+        && !crate::continuous::rule_change::too_new_to_tap(s, t, slot, d)
 }
 
 /// The permanents `player` controls, in battlefield order: read from their derived

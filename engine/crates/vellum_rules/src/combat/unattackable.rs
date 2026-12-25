@@ -1,4 +1,6 @@
-//! The planeswalkers that can't be attacked, as "The Aetherspark can't be attacked" says.
+//! The planeswalkers that can't be attacked, as "The Aetherspark can't be attacked" says, or that no
+//! more creatures can, as "No more than one creature can attack The Eternal Wanderer each combat."
+//! says once one does.
 //!
 //! Such an ability restricts the declaration of attackers alone. A creature that an effect puts
 //! onto the battlefield attacking may still attack the planeswalker (see [CR 508.4c]): "A creature
@@ -14,17 +16,18 @@ use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::state::{RuleKind, State};
+use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
 
 /// What a creature declared as an attacker can attack: [`super::attack_targets`] less the
-/// planeswalkers that can't be attacked. One test while no card of the game says so.
+/// planeswalkers that can't be attacked by another creature. Two tests while no card of the game
+/// says so.
 pub(crate) fn declared_targets<L: Layout>(
     s: &State<L>,
     t: &GameTable,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut list = super::attack_targets(s)?;
-    if !t.rules_of(RuleKind::CantBeAttacked).is_empty() {
+    if !t.rules_of(RuleKind::CantBeAttacked).is_empty() || limits_possible(t) {
         list.retain(
             |opt| !matches!(*opt, Opt::Defender(Some(slot)) if cant_be_attacked(s, t, slot)),
         );
@@ -32,9 +35,45 @@ pub(crate) fn declared_targets<L: Layout>(
     Ok(list)
 }
 
-/// Whether an ability of the planeswalker in `slot` says that it can't be attacked now. One that
-/// has lost the ability can be, and so can one whose ability's condition is false.
+/// Whether an ability of the planeswalker in `slot` says that it can't be attacked now, or that no
+/// creature can attack it beyond those that do ([`room`]). One that has lost the ability can be, and
+/// so can one whose ability's condition is false.
 pub fn cant_be_attacked<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::CantBeAttacked);
-    !of_kind.is_empty() && rule_change::says_of_itself(s, t, slot, of_kind)
+    (!of_kind.is_empty() && rule_change::says_of_itself(s, t, slot, of_kind))
+        || room(s, t, slot) == Some(0)
+}
+
+/// Whether a card of the game limits how many creatures can attack a planeswalker.
+#[inline]
+pub(super) fn limits_possible(t: &GameTable) -> bool {
+    !t.rules_of(RuleKind::AttackersLimited).is_empty()
+}
+
+/// How many more creatures can be declared attacking the planeswalker in `slot`, if an ability of
+/// its own limits them ([`vellum_card::PermanentRule::AttackedByAtMost`]). A creature whose target
+/// is still to be chosen attacks the defending player until then, so it is not counted.
+#[inline]
+pub(crate) fn room<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u64> {
+    let most = rule_change::attackers_allowed(s, t, slot)?;
+    let attacking = super::attack_cost::attacking(s)
+        .filter(|a| s.object(a).attack_target() == Some(AttackTarget::Planeswalker(slot)));
+    Some(u64::from(most).saturating_sub(s.count_objects(attacking)))
+}
+
+/// Removes from `targets` each planeswalker with no room for all the tokens of the stack
+/// `attacker`, which attack one thing together.
+#[cold]
+#[inline(never)]
+pub(super) fn keep_room<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    targets: &mut L::Queue<Opt<L>, OPTIONS>,
+) {
+    let many = s.multiplicity(attacker);
+    targets.retain(|opt| {
+        !matches!(*opt, Opt::Defender(Some(slot))
+            if room(s, t, slot).is_some_and(|room| room < many))
+    });
 }

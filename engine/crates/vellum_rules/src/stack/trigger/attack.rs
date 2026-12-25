@@ -256,14 +256,7 @@ fn carry_attackers<L: Layout>(
         return Ok(());
     };
     let of = &pending.of;
-    let mut named = false;
-    super::ability(t, of).walk(&mut |node| {
-        named |= matches!(
-            node,
-            Node::Objects(Objects::Carried | Objects::CarriedYouControl)
-        );
-    });
-    if !named {
+    if !names_carried(super::ability(t, of)) {
         return Ok(());
     }
     let source = of.source.map(|source| source.slot);
@@ -279,6 +272,55 @@ fn carry_attackers<L: Layout>(
     let counted = attacking_you(s, declared, you, attackers)
         .filter(|slot| subject.matches_attacker(s.object_ref(slot), words));
     pending.info = s.carry(pending.info, counted)?;
+    Ok(())
+}
+
+/// Whether the effect of `ability` names the objects its trigger left it.
+fn names_carried(ability: &vellum_card::Ability) -> bool {
+    let mut named = false;
+    ability.walk(&mut |node| {
+        named |= matches!(
+            node,
+            Node::Objects(Objects::Carried | Objects::CarriedYouControl)
+        );
+    });
+    named
+}
+
+/// Has `pending`, a "whenever one or more creatures you control deal combat damage to a player"
+/// ability that triggered on `e`, carry the creatures its trigger counted if its effect names them:
+/// "you may return one of them to its owner's hand" ([`Objects::Carried`]). One that has left the
+/// battlefield is not found (see CR 400.7).
+#[cold]
+#[inline(never)]
+pub(super) fn carry_dealers<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+) -> Result<(), Full> {
+    let &MatchedEvent::CombatDamageBatch { sources, .. } = e else {
+        return Ok(());
+    };
+    let of = &pending.of;
+    if !names_carried(super::ability(t, of)) {
+        return Ok(());
+    }
+    let source = of.source.map(|source| source.slot);
+    let words = words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
+    let subject = MatchSubject {
+        state: s,
+        table: t,
+        subject: &trigger.subject,
+        source,
+        controller: of.controller.seat(),
+    };
+    let dealers = sources.filter(|slot| {
+        s.permanent_at(slot).is_some() && subject.matches_source(s.object_ref(slot), || words)
+    });
+    pending.info = s.carry(pending.info, dealers)?;
     Ok(())
 }
 

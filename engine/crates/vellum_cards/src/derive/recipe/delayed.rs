@@ -1,6 +1,6 @@
 //! The step at which a delayed triggered ability an opening created can next trigger.
 
-use vellum_card::{CardDef, Players, TriggerEvent};
+use vellum_card::{CardDef, Objects, Players, TriggerEvent};
 use vellum_engine::{TurnStep, filter::is_for};
 use vellum_scenario::Live;
 
@@ -39,6 +39,10 @@ pub(in crate::derive) fn next_delayed_step(live: &Live, def: &CardDef) -> Option
             let matches_player = |player| {
                 if trigger.whose == Players::ThatPlayer {
                     player == pending.info.player()
+                } else if trigger.whose == Players::OwnerOf(Objects::Carried) {
+                    // "That player" is the owner of the card it carries.
+                    let carried = pending.info.object;
+                    carried.and_then(|card| state.object(card.slot).owner()) == Some(player)
                 } else {
                     is_for(&trigger.whose, player, of.controller.seat())
                 }

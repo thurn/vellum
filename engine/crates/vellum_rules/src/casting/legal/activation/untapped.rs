@@ -4,7 +4,7 @@
 //! Implements: none. Reads the cost for the checks of CR 602.5.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, CostAction, CostPart, Keywords, ObjectAbility, Types};
+use crate::card::{Ability, CostAction, CostPart, ObjectAbility};
 use crate::casting::steps::granter;
 use crate::continuous::rule_change;
 use crate::ids::Seat;
@@ -74,10 +74,7 @@ pub(super) fn spent_with_granter<L: Layout>(
 /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
 #[cold]
 #[inline(never)]
-pub(super) fn can_untap<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
+pub(super) fn can_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let o = s.object(slot);
-    o.is_tapped()
-        && !(s.derived(slot).types.intersects(Types::CREATURE)
-            && o.is_summoning_sick()
-            && !s.derived(slot).keywords.contains(Keywords::HASTE))
+    o.is_tapped() && !crate::continuous::rule_change::too_new_to_tap(s, t, slot, s.derived(slot))
 }

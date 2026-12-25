@@ -153,6 +153,8 @@ pub(super) enum Change {
     /// Takes N from the count, which stops at zero: compleated's loyalty counters
     /// ([`Rewrite::Compleated`]).
     Minus(u8),
+    /// Makes the count one ([`Rewrite::OneThenChangeRule`]).
+    One,
     /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
     /// [`Rewrite::PlusTokenTo`]).
     PlusToken(AddedToken),
@@ -167,6 +169,7 @@ impl Change {
             }
             Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
             Change::Minus(m) => Ok(n.saturating_sub(m.into())),
+            Change::One => Ok(N::ONE),
             Change::PlusToken(_) => Ok(n),
         }
     }
@@ -176,6 +179,7 @@ impl Change {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
+            Rewrite::OneThenChangeRule => Some(Change::One),
             Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
                 Some(Change::PlusToken(token))
             }
@@ -331,8 +335,8 @@ fn replaced<L: Layout>(
                     *first = c.change.apply(*first)?;
                 }
             }
-            // No effect creates fewer tokens.
-            Change::Minus(_) => {}
+            // No effect creates fewer tokens, or one in place of several.
+            Change::Minus(_) | Change::One => {}
         }
     }
     Ok(())
@@ -395,7 +399,7 @@ fn candidates<L: Layout>(
 /// the order
 /// changes the final count, so `chooser` (the player who would control the tokens, or who
 /// controls the permanent the counters are put on) chooses among one representative of each
-/// distinct rewrite, by the permanent with the ability or the card whose resolved ability started
+/// distinct rewrite, and so where one counter replaces them all beside any other change, by the permanent with the ability or the card whose resolved ability started
 /// the effect. An effect whose card is in no public zone has nothing to be shown as. When that
 /// leaves one effect to show, nothing is asked and the addition applies first, which gives the
 /// larger number.
@@ -414,7 +418,8 @@ pub(super) fn choose<L: Layout>(
             Change::Plus(_) | Change::Minus(_) | Change::PlusToken(_)
         )
     });
-    if !has_mul || !has_plus {
+    let ones = found().filter(|c| c.change == Change::One).count();
+    if (!has_mul || !has_plus) && (ones == 0 || ones == found().count()) {
         return Ok(found().next());
     }
     let mut reps = <L::Queue<Option<(L::Slot, CandidateIn<L>)>, MOST>>::default();

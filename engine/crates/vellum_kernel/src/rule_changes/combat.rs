@@ -195,6 +195,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
+        | Governed::EnteringCausesNoTriggersOf { .. }
+        | Governed::OfPermanents { .. }
+        | Governed::GetCounters(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }

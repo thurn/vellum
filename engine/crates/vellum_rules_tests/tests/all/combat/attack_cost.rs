@@ -458,17 +458,32 @@ fn next_rng(rng: &mut u64) -> u64 {
 /// paid for.
 #[test]
 fn no_attacker_is_offered_whose_cost_cannot_be_paid_on_200_seeded_boards() {
+    check_seeded_boards(&[]);
+}
+
+/// The same with one or two planeswalkers that no more than one creature each can attack, so that
+/// only so many creatures attack for free.
+#[test]
+fn a_planeswalker_with_room_for_one_attacker_matches_the_reference_on_200_seeded_boards() {
+    check_seeded_boards(&["Recluse", "Recluse"]);
+}
+
+/// Checks 200 boards, with up to each of `more` among the defending player's permanents.
+fn check_seeded_boards(more: &[&'static str]) {
     const CREATURES: [&str; 5] = ["Plain", "Dork", "Watcher", "Reckless", "Shy"];
     let mut declared = 0;
     for seed in 0..200u64 {
         let mut rng = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(1);
         // Half the boards may also have a cost that names planeswalkers.
         let gates = seed % 2 == 1;
-        let mut g = if gates {
-            game_of(&[DECK, &[(2, "Gate")]].concat(), seed)
-        } else {
-            game(seed)
-        };
+        let mut deck = DECK.to_vec();
+        if gates {
+            deck.push((2, "Gate"));
+        }
+        if !more.is_empty() {
+            deck.push((2, "Recluse"));
+        }
+        let mut g = game_of(&deck, seed);
         let (active, defender) = (g.attacker, g.defender());
         let mut counts = [0usize; CREATURES.len()];
         for _ in 0..=next_rng(&mut rng) % 4 {
@@ -491,6 +506,12 @@ fn no_attacker_is_offered_whose_cost_cannot_be_paid_on_200_seeded_boards() {
         if gates {
             for _ in 0..next_rng(&mut rng) % 3 {
                 g.put(defender, "Gate");
+            }
+        }
+        for (i, &name) in more.iter().enumerate() {
+            // The first is always there, so that every board asks about its room.
+            if i == 0 || next_rng(&mut rng).is_multiple_of(2) {
+                g.put(defender, name);
             }
         }
         // A board with one pick asks nothing: Done for a lone creature that can't attack alone
@@ -548,12 +569,28 @@ fn no_attacker_is_offered_whose_cost_cannot_be_paid_on_200_seeded_boards() {
             ) && g.s.turn().step() == TurnStep::DeclareAttackers,
             "seed {seed}: the declaration finished"
         );
+        assert_room(&g, seed);
         assert_paid_for(&g, active, seed);
     }
     assert!(
         declared >= 100,
         "only {declared} boards asked for a declaration"
     );
+}
+
+/// No Recluse is attacked by more than one creature.
+fn assert_room(g: &Game, seed: u64) {
+    for &walker in g.s.battlefield() {
+        let attackers = (g.s.battlefield().iter())
+            .filter(|&&slot| {
+                g.s.object(slot).attack_target() == Some(AttackTarget::Planeswalker(walker))
+            })
+            .count();
+        assert!(
+            attackers < 2 || g.s.definition_name(&g.t, walker) != "Recluse",
+            "seed {seed}: {attackers} creatures attack one that only one can"
+        );
+    }
 }
 
 /// Every creature attacking at a cost was paid for: {2} a Toll for each that attacks the player,
@@ -587,6 +624,59 @@ fn assert_paid_for(g: &Game, active: crate::facade::ids::Seat, seed: u64) {
         owed,
         "seed {seed}: the mana tapped is the cost"
     );
+}
+
+/// With no mana for the cost to attack the player, one creature attacks the planeswalker that only
+/// one can, for free. A creature that must attack takes that place before one that need not, and
+/// two creatures that can't attack alone can't attack at all.
+#[test]
+fn the_one_free_place_to_attack_goes_to_the_creature_that_must_attack() {
+    let deck: &Decklist = &[
+        (1, "Reckless"),
+        (1, "Plain"),
+        (2, "Shy"),
+        (1, "Toll"),
+        (1, "Recluse"),
+        (8, "Isle"),
+    ];
+    let board = |creatures: &[&'static str]| {
+        let mut g = game_of(deck, 5);
+        let slots: Vec<_> = creatures
+            .iter()
+            .map(|name| g.put(g.attacker, name))
+            .collect();
+        for name in ["Toll", "Recluse"] {
+            g.put(g.defender(), name);
+        }
+        (g, slots)
+    };
+
+    // Passes priority until combat is over. The declaration has one legal answer, so nothing is asked.
+    let past_combat = |g: &mut Game| {
+        loop {
+            let d = g.decide();
+            assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+            if g.s.turn().step() > TurnStep::DeclareAttackers {
+                break;
+            }
+            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
+        }
+    };
+
+    let (mut g, slots) = board(&["Plain", "Reckless"]);
+    past_combat(&mut g);
+    assert!(!tapped(&g, slots[0]) && tapped(&g, slots[1]));
+    assert_eq!(g.life(g.defender()), 20);
+
+    let (mut g, slots) = board(&["Shy", "Shy"]);
+    past_combat(&mut g);
+    assert!(slots.iter().all(|&slot| !tapped(&g, slot)));
+
+    // Either of two creatures that need not attack may.
+    let (mut g, slots) = board(&["Plain", "Shy"]);
+    let d = to_attackers(&mut g);
+    assert_eq!(options(&d), [Opt::Done, Opt::attack(slots[0])]);
+    verify_all_paths(&g.s, &g.t);
 }
 
 /// The cards of a cost to attack in blue mana, and of a rule that lets life pay for it.

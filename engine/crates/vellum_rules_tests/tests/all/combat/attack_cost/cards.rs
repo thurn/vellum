@@ -5,7 +5,7 @@ use crate::facade::card::{
     Ability, CardDef, Cost, CostPart, Face, Keywords, ManaColor, ManaCost, ManaSet, Objects,
     Players, RuleChange, Types,
 };
-use vellum_card::{Filter, Governed, When};
+use vellum_card::{Filter, Governed, PermanentRule, When};
 
 static ATTACK_COST: RuleChange = RuleChange {
     players: Players::You,
@@ -197,6 +197,29 @@ static WALKER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "No more than one creature can attack [this] each combat."
+static ONE_ATTACKER: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::OfPermanents {
+        permanents: Objects::This,
+        rule: PermanentRule::AttackedByAtMost(1),
+    },
+    when: When::AsUsual,
+};
+
+static RECLUSE: CardDef = CardDef {
+    name: "Recluse",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::PLANESWALKER,
+        loyalty: Some(3),
+        abilities: &[Ability::rule_change(&ONE_ATTACKER)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 // "Sacrifice an artifact: Add {C}{C}.", an outlet: a mana ability whose cost is another
 // permanent the player chooses.
 card!(
@@ -214,5 +237,5 @@ card!(BAUBLE, "Bauble", Types::ARTIFACT, None, Keywords::NONE, &[]);
 
 pub(super) static CARDS: CardTable = CardTable::new(&[
     &TOLL, &ISLE, &PEAK, &PLAIN, &DORK, &WATCHER, &RECKLESS, &SHY, &WALKER, &FORGE, &BAUBLE,
-    &BANDER, &DRIVEN, &MOAT, &PACT, &GATE,
+    &BANDER, &DRIVEN, &MOAT, &PACT, &GATE, &RECLUSE,
 ]);

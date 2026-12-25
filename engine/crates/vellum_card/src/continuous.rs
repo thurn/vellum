@@ -28,7 +28,8 @@ pub use rule_change::payment_keyword;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, CrewPower,
     DETAINED, EquipRule, ExiledCasts, GOADED, Governed, GraveyardCasts, Group, HandSize,
-    NEXT_SPELL_HAS, Named, RuleChange, SpellCost, TriggerCause, TriggerSources, When,
+    NEXT_SPELL_HAS, Named, PermanentRule, RuleChange, SpellCost, TriggerCause, TriggerSources,
+    When,
 };
 
 mod replacement;

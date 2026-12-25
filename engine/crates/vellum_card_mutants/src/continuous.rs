@@ -31,8 +31,8 @@ use keyed::{
 use modifications::modifications_of;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
 use small::{
-    activate_abilities, lands_from_the_other_zone, player_rule_neighbours, skipped_steps,
-    triggers_again, you_control, zone_governed,
+    activate_abilities, lands_from_the_other_zone, permanent_rules, player_rule_neighbours,
+    skipped_steps, triggers_again, you_control, zone_governed,
 };
 use spells::{
     ability_cost_neighbours, ability_costs_by_neighbours, alternative_cost_neighbours,
@@ -53,7 +53,9 @@ pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, A
             out.push((field, kind, name, Ability::replacing(leak(replacement))));
         }
     }
-    if let Some(rule) = ability.rule() {
+    if ability.kind() == vellum_card::AbilityKind::Static
+        && let Some(rule) = ability.rule()
+    {
         for (kind, name, rule) in rules_in(rule, true) {
             out.push(("rule", kind, name, Ability::rule_change(leak(rule))));
         }
@@ -396,6 +398,7 @@ pub(super) fn replacements(
         Rewrite::ScryFirst(n) => numbers(n, Rewrite::ScryFirst),
         Rewrite::Multiply(n) => numbers(n, Rewrite::Multiply),
         Rewrite::Plus(n) => numbers(n, Rewrite::Plus),
+        Rewrite::OneThenChangeRule => numbers(1, Rewrite::Plus),
         Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => {
             out.extend(amount_rewrites(replacement, *amount));
         }
@@ -697,12 +700,14 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         // Which of the two rules an equip ability is under, and when, has no other meaning.
         // Another object than the one that says it is a rule no card has.
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
-        // own neighbours change what it goads. Umbra armor: the rules read it only of the Aura
-        // itself, and its condition has its own neighbours.
+        // own neighbours change what it goads. Counters a player can't get: a mutant of the
+        // replacement that starts it changes what they get. Umbra armor: the rules read it only
+        // of the Aura itself, and its condition has its own neighbours.
         G::Equip(_)
         | G::SpendAnyTypeToActivate(_)
         | G::Goaded
         | G::UmbraArmor(_)
+        | G::GetCounters(_)
         | G::BeAttackedWithPlaneswalkers => Vec::new(),
         G::PreventDamage { combat_only } => vec![(
             format!("combat damage only {}", !combat_only),
@@ -779,6 +784,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .into_iter()
             .map(|(name, f)| (name, G::EnteringCausesNoTriggers(f)))
             .collect(),
+        G::EnteringCausesNoTriggersOf { .. } | G::OfPermanents { .. } => permanent_rules(what),
         G::SpendAnyTypeToCast(filter) => filters(filter)
             .into_iter()
             .map(|(name, f)| (name, G::SpendAnyTypeToCast(f)))

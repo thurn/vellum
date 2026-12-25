@@ -193,6 +193,7 @@ pub(crate) fn match_batched_entering<L: Layout>(
         };
         let matching = arrived.clone().filter(|&(slot, _)| {
             !super::times::is_silent(s, t, slot)
+                && !super::times::is_silent_to(s, t, slot, of.source)
                 && subject.matches(s.object_ref(slot), || {
                     words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                 })

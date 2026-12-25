@@ -84,7 +84,13 @@ impl ObjectMarks {
     /// An activated ability of the permanent was activated this turn
     /// ([`vellum_card::Filter::ActivatedThisTurn`]). Written only in a game with
     /// [`crate::Capability::ReadsActivated`], and cleared as the next turn begins.
-    pub const ACTIVATED_THIS_TURN: ObjectMarks = ObjectMarks::of(1 << 14);
+    pub const ACTIVATED_THIS_TURN: ObjectMarks = ObjectMarks::of(1 << 15);
+
+    /// A second loyalty ability of the permanent was activated this turn, as an effect allows
+    /// ([`vellum_card::PermanentRule::ActivateLoyaltyTwice`]). Written only in a game with such an
+    /// effect, and cleared as the next turn begins. It shares the bit of [`ObjectMarks::SUSPEND`],
+    /// which only a card in exile has.
+    pub const LOYALTY_AGAIN: ObjectMarks = ObjectMarks::of(1 << 11);
 
     /// The statuses the layers read: renowned, saddled, suspected, harnessed and having dealt
     /// damage.
@@ -250,6 +256,16 @@ impl<L: Layout> State<L> {
     pub(crate) fn forget_activated(&mut self) {
         for slot in self.marked(ObjectMarks::ACTIVATED_THIS_TURN).iter() {
             self.unmark(slot, ObjectMarks::ACTIVATED_THIS_TURN);
+        }
+    }
+
+    /// Forgets which permanents had a second loyalty ability activated this turn
+    /// ([`ObjectMarks::LOYALTY_AGAIN`]), as the next turn begins.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn forget_loyalty_again(&mut self) {
+        for slot in self.marked(ObjectMarks::LOYALTY_AGAIN).iter() {
+            self.unmark(slot, ObjectMarks::LOYALTY_AGAIN);
         }
     }
 

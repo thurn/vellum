@@ -21,7 +21,8 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::SecretChoice)
             }
         }
-        ChoiceEffect::ChooseForEachPlayer { prompt, .. } => {
+        ChoiceEffect::ChooseForEachPlayer { prompt, .. }
+        | ChoiceEffect::ChooseOneForEachPlayer { prompt, .. } => {
             if matches!(prompt.purpose.shape(), Shape::Pick) && prompt.most == 1 {
                 Ok(())
             } else {

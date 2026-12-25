@@ -77,7 +77,7 @@ fn has_tap_product<L: Layout>(
     slot: L::Slot,
     d: &crate::state::Derived<L>,
 ) -> bool {
-    if !can_tap(s, player, slot, d) {
+    if !can_tap(s, t, player, slot, d) {
         return false;
     }
     let individual = needs_ability_options(s, t, slot);
@@ -151,7 +151,7 @@ fn is_mana_priced_now<L: Layout>(
     funds: &std::cell::OnceCell<Option<Funds<L>>>,
 ) -> bool {
     if !is_mana_priced(a)
-        || !super::counted::source_pays(s, player, slot, a)
+        || !super::counted::source_pays(s, t, player, slot, a)
         || !crate::game::life::can_pay(s, t, player, mana_life(a))
         || !allowed(s, t, slot, a, player, || *words)
     {
@@ -173,7 +173,7 @@ fn has_mana_priced<L: Layout>(
     d: &crate::state::Derived<L>,
     funds: &std::cell::OnceCell<Option<Funds<L>>>,
 ) -> bool {
-    let tap = can_tap(s, player, slot, d);
+    let tap = can_tap(s, t, player, slot, d);
     let untap = !tap && super::sources::can_untap(s, t, player, slot, d);
     s.abilities(t, slot).any(|(ability, a)| {
         if t.can(Capability::ActivationTax) && is_raised(s, t, player, slot, a) {
@@ -314,7 +314,8 @@ fn can_activate_listed<L: Layout>(
     if (!is_instant && has_price(a)) || is_raised(s, t, player, slot, a) {
         return can_activate(s, t, player, slot, (ability, a), funds);
     }
-    let can_pay_tap = !a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot));
+    let can_pay_tap =
+        !a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot));
     can_pay_tap
         && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         && !super::limits::used_up(s, t, slot, ability, a)
@@ -563,7 +564,7 @@ fn tapped_sacrifice<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> Option<ObjectAbility> {
-    if !can_tap(s, player, slot, s.derived(slot)) {
+    if !can_tap(s, t, player, slot, s.derived(slot)) {
         return None;
     }
     s.abilities(t, slot).find_map(|(ability, a)| {
@@ -603,7 +604,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         // A Treasure that also taps for restricted mana is sacrificed by an option of its own, below.
         let named = plain.filter(|&(.., consumed)| !consumed || !kept_restricted(slot));
         let kinds = if individual {
-            (if can_tap(s, player, slot, d)
+            (if can_tap(s, t, player, slot, d)
                 && !is_raised(s, t, player, slot, &vellum_card::INTRINSIC_MANA[0])
             {
                 s.intrinsic_mana(t, slot)
@@ -636,7 +637,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         if t.can(Capability::ActivationTax) {
             super::raised::options(s, t, player, slot, &funds, out)?;
         }
-        if rich && can_tap(s, player, slot, d) {
+        if rich && can_tap(s, t, player, slot, d) {
             for (ability, a) in s.abilities(t, slot) {
                 if a.kind() != AbilityKind::Mana {
                     continue;

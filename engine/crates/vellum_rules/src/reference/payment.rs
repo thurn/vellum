@@ -3,7 +3,7 @@
 //! Implements: none. Checks payability independently of the optimized solver.
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityKind, CostAction, CostPart, Keywords, ManaCost, Types};
+use crate::card::{AbilityKind, CostAction, CostPart, ManaCost};
 use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -100,10 +100,8 @@ fn reference_units<L: Layout>(
         if crate::continuous::rule_change::cant_be_sacrificed(s, t, slot) {
             return None;
         }
-        let can_tap = !(o.is_tapped()
-            || (d.types.intersects(Types::CREATURE)
-                && o.is_summoning_sick()
-                && !d.keywords.contains(Keywords::HASTE)));
+        let can_tap =
+            !(o.is_tapped() || crate::continuous::rule_change::too_new_to_tap(s, t, slot, d));
         // The intrinsic mana abilities of its basic land types make one mana each (see CR 305.6).
         let mut kinds = if can_tap {
             s.intrinsic_mana(t, slot)

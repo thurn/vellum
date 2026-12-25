@@ -605,7 +605,7 @@ pub(super) fn standalone_kinds<L: Layout>(
     slot: L::Slot,
     d: &crate::state::Derived<L>,
 ) -> u8 {
-    if !super::sources::can_tap(s, player, slot, d) {
+    if !super::sources::can_tap(s, t, player, slot, d) {
         return 0;
     }
     let mut kinds = s.intrinsic_mana(t, slot);

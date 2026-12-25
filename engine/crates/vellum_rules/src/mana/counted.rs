@@ -16,6 +16,7 @@ use crate::layout::Layout;
 use crate::replacement::answer;
 use crate::replacement::event::Sink;
 use crate::state::State;
+use crate::table::GameTable;
 use crate::table::{counted_removal, least_removed};
 
 use super::changes::MatchingChanges;
@@ -37,13 +38,14 @@ pub(super) fn numbers<L: Layout>(
 /// other ability.
 pub(super) fn source_pays<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     slot: L::Slot,
     a: &Ability,
 ) -> bool {
     counted_removal(a).is_none_or(|kind| {
         s.counters_of(slot, kind).to_u64() >= least_removed(a).into()
-            && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
+            && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot)))
     })
 }
 

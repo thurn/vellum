@@ -5,8 +5,8 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    Ability, AbilityKind, CostAction, CostPart, FaceAbility, Keywords, Limit, ObjectAbility,
-    TargetSpec, Timing, Types,
+    Ability, AbilityKind, CostAction, CostPart, FaceAbility, Limit, ObjectAbility, TargetSpec,
+    Timing, Types,
 };
 use crate::continuous::rule_change::{self, CastProbe};
 use crate::decision::{Candidates, OPTIONS, Opt};
@@ -86,7 +86,11 @@ pub(super) fn activatable<L: Layout, const TARGETS: bool>(
         && activation_failure::<L, TARGETS, true>(s, t, now, slot, ability, a).is_none()
 }
 
-pub(super) fn tap_failure<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Failure> {
+pub(super) fn tap_failure<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<Failure> {
     let o = s.object(slot);
     // CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost". CR
     // 602.5a: "A creature's activated ability with the tap symbol ... in its activation
@@ -95,10 +99,7 @@ pub(super) fn tap_failure<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Fail
     if o.is_tapped() {
         return Some(Failure::Tapped);
     }
-    if s.derived(slot).types.intersects(Types::CREATURE)
-        && o.is_summoning_sick()
-        && !s.derived(slot).keywords.contains(Keywords::HASTE)
-    {
+    if rule_change::too_new_to_tap(s, t, slot, s.derived(slot)) {
         return Some(Failure::SummoningSickness);
     }
     None
@@ -148,11 +149,11 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     // {0} may be paid rather than the whole cost (see CR 118.9).
     let pays_nothing = rule_change::first_equip_is_free(s, t, player, a);
     if a.cost().does(CostAction::Tap)
-        && let Some(reason) = tap_failure(s, slot)
+        && let Some(reason) = tap_failure(s, t, slot)
     {
         return Some(reason);
     }
-    if a.cost().untaps() && !can_untap(s, slot) {
+    if a.cost().untaps() && !can_untap(s, t, slot) {
         return Some(Failure::Cost);
     }
     if (rule_change::cant_be_sacrificed(s, t, slot) && a.cost().does(CostAction::Sacrifice))
@@ -206,7 +207,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         if !sorcery_timing(s, player) && !rule_change::loyalty_as_instant(s, t, slot) {
             return Some(Failure::Timing);
         }
-        if s.tracked(Tracker::LoyaltyActivated, slot) {
+        if s.tracked(Tracker::LoyaltyActivated, slot) && !rule_change::loyalty_again(s, t, slot) {
             return Some(Failure::Limit);
         }
         true

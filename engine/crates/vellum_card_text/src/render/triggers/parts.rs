@@ -6,7 +6,7 @@ use super::super::words::{ordinal, step_name};
 use super::Ctx;
 use crate::continuous::Draws;
 use crate::continuous::Duration;
-use crate::effect::{Amount, Comparison, Condition, Players, Span, Tally};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::ids::{TurnStep, Zone, ZoneSet};
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
@@ -552,6 +552,9 @@ impl Ctx {
         match (trigger.whose, trigger.delayed) {
             (Players::You, true) => format!("your next {step}"),
             (Players::EachPlayer, true) => format!("the next {step}"),
+            // "Return that card ... under its owner's control at the beginning of that player's
+            // next end step."
+            (Players::OwnerOf(Objects::Carried), true) => format!("that player's next {step}"),
             (other, true) => format!("{} next {step}", self.possessive(other)),
             (Players::You, false) => format!("your {step}"),
             (Players::EachOpponent, false) => format!("each opponent's {step}"),

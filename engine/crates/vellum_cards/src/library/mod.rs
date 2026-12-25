@@ -160,7 +160,8 @@ pub mod owners_emblems_and_relics;
 pub mod paid;
 pub mod paid_instead;
 pub mod pawprints;
-pub mod permanent_statics;
+pub mod permanent_rules;
+mod permanent_statics;
 mod phasing_in;
 pub mod piles;
 pub mod pilots;
@@ -361,6 +362,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     graveyard_mana::BY_CARD,
     gift_targets::BY_CARD,
     cant_be_attacked::BY_CARD,
+    permanent_rules::BY_CARD,
     given_embalm::BY_CARD,
     given_unearth::BY_CARD,
     given_rules::BY_CARD,

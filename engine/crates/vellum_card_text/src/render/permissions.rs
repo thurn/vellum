@@ -298,6 +298,13 @@ impl Ctx {
         if let Some(clause) = lock.or_else(|| self.costs_this_turn(rule, duration)) {
             return vec![clause];
         }
+        // Each says "this turn" itself, or is part of the replacement that starts it.
+        if matches!(
+            rule.what,
+            Governed::OfPermanents { .. } | Governed::GetCounters(_)
+        ) {
+            return vec![self.rule_change(rule)];
+        }
         // "Its activated abilities can't be activated for as long as it remains tapped."
         if matches!(rule.what, Governed::ActivateAbilitiesOf(_)) {
             let suffix = duration_suffix(duration, &self.this);

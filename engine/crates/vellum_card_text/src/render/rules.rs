@@ -231,6 +231,10 @@ impl Ctx {
                 return self.triggers_again(sources, cause, spells, another);
             }
             Governed::EnteringCausesNoTriggers(filter) => return self.entering_is_silent(filter),
+            Governed::EnteringCausesNoTriggersOf { .. } | Governed::OfPermanents { .. } => {
+                return self.permanent_rule(rule.what, &who);
+            }
+            Governed::GetCounters(kind) => format!("get additional {} counters", kind.name()),
             // "You may cast cards exiled with Azula and you may cast them as though they had
             // flash." The mana that may be spent is its own sentence ([`Self::static_clauses`]).
             Governed::CastExiledWithThis { flash, lands, .. } => {
@@ -712,6 +716,9 @@ impl Ctx {
             | Governed::UntapDuringUntapStepOf { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
+            | Governed::EnteringCausesNoTriggersOf { .. }
+            | Governed::OfPermanents { .. }
+            | Governed::GetCounters(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
@@ -774,18 +781,6 @@ impl Ctx {
             (self.objects(objects), pronoun)
         };
         format!("{subject} can attack{when} as though {pronoun} didn't have defender")
-    }
-
-    /// "All permanents you control phase out" ([CR 702.26b]): the permanents are the subject.
-    ///
-    /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
-    pub(super) fn phase_out(&mut self, objects: Objects) -> String {
-        let phase = if self.is_plural(objects) {
-            "phase"
-        } else {
-            "phases"
-        };
-        format!("{} {phase} out", self.objects(objects))
     }
 
     /// Renders a skipped untap ([`Effect::SkipNextUntap`](crate::Effect::SkipNextUntap)):

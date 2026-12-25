@@ -93,6 +93,7 @@ impl Scope<'_> {
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
+                | Rewrite::OneThenChangeRule
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
                 | Rewrite::WinFlips

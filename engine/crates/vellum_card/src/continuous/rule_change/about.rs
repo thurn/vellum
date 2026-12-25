@@ -142,6 +142,10 @@ impl Governed {
             | Governed::BecomeSuspected(objects)
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)
+            | Governed::OfPermanents {
+                permanents: objects,
+                ..
+            }
             | Governed::TriggerWard(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
@@ -183,6 +187,8 @@ impl Governed {
             | Governed::CastOnceFromGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)
+            | Governed::EnteringCausesNoTriggersOf { .. }
+            | Governed::GetCounters(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::UntapAtMost { .. }

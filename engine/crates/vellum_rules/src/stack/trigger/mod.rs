@@ -513,6 +513,8 @@ fn holds_carrying<L: Layout>(
     if holds {
         if let TriggerEvent::BecomesAttached { .. } = trigger.event {
             permanents::carry_attachment(s, pending, e)?;
+        } else if trigger.event == TriggerEvent::CombatDamageBatch {
+            attack::carry_dealers(s, t, trigger, pending, e, words)?;
         } else if trigger.batched {
             counters::carry_kind(s, a, pending, e)?;
         }
@@ -557,7 +559,7 @@ pub(super) fn fire_granted<L: Layout>(
         return batches::fire_each_token(s, t, trigger, of, (controller, tokens), words, granter);
     }
     if let Some(mut info) = fires(s, t, trigger, &mut of, e, words)?
-        && !times::entering_is_silent(s, t, trigger, e)
+        && !times::entering_is_silent(s, t, trigger, &of, e)
     {
         info.object = granter.or(info.object);
         let mut pending = PendingTrigger {

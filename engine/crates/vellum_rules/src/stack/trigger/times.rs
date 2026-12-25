@@ -285,10 +285,12 @@ pub(super) fn entering_is_silent<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     trigger: &Trigger,
+    of: &AbilityRef<L, TriggeredAbility>,
     e: &MatchedEvent<L>,
 ) -> bool {
     matches!(*e, MatchedEvent::Enters { object, .. }
-        if is_silent(s, t, object.slot) && trigger.event != TriggerEvent::PlaysLand)
+        if trigger.event != TriggerEvent::PlaysLand
+            && (is_silent(s, t, object.slot) || is_silent_to(s, t, object.slot, of.source)))
 }
 
 /// Whether some permanent says that the permanent in `slot`, which has just entered, causes no
@@ -312,6 +314,42 @@ fn said_to_be_silent<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> b
             unreachable!("a rule change of the kind that silences entries");
         };
         filter.matches(s, t, slot, you, &s.words_of(maker))
+    })
+}
+
+/// Whether some permanent says that the permanent in `slot`, which has just entered, causes no
+/// ability of the permanent `source` to trigger ([`Governed::EnteringCausesNoTriggersOf`]). Each is
+/// read as it is now, as [`is_silent`] reads them. An ability of anything but a permanent on the
+/// battlefield, such as an emblem or a waiting delayed ability, still triggers. One test in a game
+/// with no such card.
+#[inline]
+pub(super) fn is_silent_to<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    source: Option<ObjectRef<L>>,
+) -> bool {
+    !t.rules_of(RuleKind::EnteringCausesNoTriggersOf).is_empty()
+        && source.is_some_and(|source| said_to_be_silent_to(s, t, slot, source))
+}
+
+#[cold]
+#[inline(never)]
+fn said_to_be_silent_to<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    source: ObjectRef<L>,
+) -> bool {
+    if !s.is_current(source) || s.object(source.slot).zone() != Zone::Battlefield {
+        return false;
+    }
+    makers(s, t, RuleKind::EnteringCausesNoTriggersOf).any(|(maker, id, you)| {
+        let Governed::EnteringCausesNoTriggersOf { entering, sources } = t.rule(id).what else {
+            unreachable!("a rule change of the kind that silences entries for some permanents");
+        };
+        let words = s.words_of(maker);
+        entering.matches(s, t, slot, you, &words) && sources.matches(s, t, source.slot, you, &words)
     })
 }
 

@@ -33,7 +33,12 @@ pub(super) fn instruction<L: Layout>(
             players,
             among,
             prompt,
-        } => for_each_player(run, players, among, prompt),
+        } => for_each_player(run, players, among, prompt, false),
+        ChoiceEffect::ChooseOneForEachPlayer {
+            players,
+            among,
+            prompt,
+        } => for_each_player(run, players, among, prompt, true),
         ChoiceEffect::CreateOneOf { tokens } => create_one_of(run, tokens),
         ChoiceEffect::NoteUnnotedCreatureType => note_type(run),
     }
@@ -96,7 +101,8 @@ fn note_type<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
 /// controller makes every choice (see [CR 608.2d]): "the player announces these while applying
 /// the effect." One question for each player who controls such a permanent, in turn order from
 /// the active player. The outcome is every permanent chosen, for the next instruction to act on
-/// at once.
+/// at once. With `must`, "for each player, choose a creature that player controls", none may be
+/// left out.
 ///
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 fn for_each_player<L: Layout>(
@@ -104,6 +110,7 @@ fn for_each_player<L: Layout>(
     players: Players,
     among: Filter,
     prompt: Prompt,
+    must: bool,
 ) -> Result<Outcome<L>, Stop> {
     let you = run.you();
     let permanents = run.state().permanents().slots();
@@ -116,7 +123,11 @@ fn for_each_player<L: Layout>(
         }
         let (game, resolution) = run.resolving();
         let picked = resolution.described_by(among, |resolution| {
-            choices::pick_or_end(game, resolution, you, theirs, prompt)
+            if must {
+                choices::pick(game, resolution, you, theirs, prompt).map(Some)
+            } else {
+                choices::pick_or_end(game, resolution, you, theirs, prompt)
+            }
         })?;
         if let Some(slot) = picked {
             chosen.insert(slot);

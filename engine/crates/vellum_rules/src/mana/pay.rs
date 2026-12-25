@@ -644,7 +644,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     };
     let alternatives = t.can(Capability::SacrificeAlternative);
     let can_tap =
-        !alternatives || super::sources::can_tap(s, s.controller(slot), slot, s.derived(slot));
+        !alternatives || super::sources::can_tap(s, t, s.controller(slot), slot, s.derived(slot));
     let intrinsic = || {
         can_tap
             && amount.is_none_or(|n| n == 1)

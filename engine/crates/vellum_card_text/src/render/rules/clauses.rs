@@ -70,6 +70,18 @@ pub(super) fn zone_list(zones: crate::ZoneSet, conjunction: &str) -> String {
 }
 
 impl Ctx {
+    /// "All permanents you control phase out" ([CR 702.26b]): the permanents are the subject.
+    ///
+    /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
+    pub(in crate::render) fn phase_out(&mut self, objects: Objects) -> String {
+        let phase = if self.is_plural(objects) {
+            "phase"
+        } else {
+            "phases"
+        };
+        format!("{} {phase} out", self.objects(objects))
+    }
+
     /// "Creatures you control can't attack", "creatures without flying can't block this turn": a
     /// rule about a set names it without "all".
     pub(in crate::render) fn banned_creatures(&mut self, creatures: Objects) -> String {

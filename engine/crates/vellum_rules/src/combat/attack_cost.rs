@@ -34,6 +34,7 @@ use vellum_card::{Hybrid, ManaCost};
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
+use super::unattackable::{limits_possible, room};
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Keywords, Types};
 use crate::casting::color_for_life::{self, special};
@@ -263,9 +264,10 @@ fn defending<L: Layout>(s: &State<L>) -> Option<Seat> {
 }
 
 /// Whether what a creature attacks may differ in cost: with several defending players, or in a
-/// game with a cost that names planeswalkers too, which some other cost may not.
+/// game with a cost that names planeswalkers too, which some other cost may not, or with a
+/// planeswalker that few creatures can attack, so that only those attack for free.
 fn several_costs<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    s.defending_players().count() > 1 || planeswalkers_may_cost(t)
+    s.defending_players().count() > 1 || planeswalkers_may_cost(t) || limits_possible(t)
 }
 
 /// Whether `player` controls a planeswalker that can be attacked, which creatures may attack
@@ -403,6 +405,8 @@ pub(super) fn keep_targets_payable_for<L: Layout>(
         let target = target_of(s, opt);
         if pays_attacking(s, t, &funds, attackers, chosen, target)?
             && (!needs_company || pays_for_company(s, t, &funds, chosen, target)?)
+            && !(limits_possible(t)
+                && super::requirements::leaves_a_requirement(s, t, chosen, target)?)
         {
             kept.push(opt)?;
         }
@@ -428,7 +432,15 @@ fn pays_for_company<L: Layout>(
         let mut both = alone;
         both.insert(other);
         for &opt in super::attackable::targets(s, t, other)?.as_slice() {
-            let more = times(attack_cost_of(s, t, target_of(s, opt))?, 1)?;
+            let place = target_of(s, opt);
+            // The creature in `chosen` may take the last room at a planeswalker.
+            if let AttackTarget::Planeswalker(walker) = place
+                && place == target
+                && room(s, t, walker).is_some_and(|room| room < 2)
+            {
+                continue;
+            }
+            let more = times(attack_cost_of(s, t, place)?, 1)?;
             let total = plus(owed, more)?;
             if pays_total(s, t, funds, total, tapping(s, both))? {
                 return Ok(true);

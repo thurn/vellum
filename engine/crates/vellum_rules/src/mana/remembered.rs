@@ -567,7 +567,7 @@ fn restricted_ability<L: Layout>(
     d: &Derived<L>,
     wanted: &dyn Fn(ObjectAbility, &vellum_card::Ability) -> bool,
 ) -> Option<(ObjectAbility, &'static vellum_card::Ability)> {
-    if !may_have_restricted(s, t, slot) || !can_tap(s, player, slot, d) {
+    if !may_have_restricted(s, t, slot) || !can_tap(s, t, player, slot, d) {
         return None;
     }
     // Its own abilities, which `State::abilities` gives only while it has them.

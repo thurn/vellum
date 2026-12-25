@@ -164,9 +164,7 @@ pub(crate) fn parts_payable<L: Layout>(
         CostPart::This(CostAction::Tap) => s.permanent_at(itself).is_some_and(|_| {
             let o = s.object(itself);
             let d = s.derived(itself);
-            let sick = d.types.intersects(crate::card::Types::CREATURE)
-                && o.is_summoning_sick()
-                && !d.keywords.contains(crate::card::Keywords::HASTE);
+            let sick = crate::continuous::rule_change::too_new_to_tap(s, t, itself, d);
             !o.is_tapped() && !sick
         }),
         CostPart::This(CostAction::RemoveCounter(kind)) => {

@@ -141,6 +141,7 @@ fn rule_of_its_own(ability: &Ability) -> bool {
                     kind,
                     RuleKind::CantBeSacrificed
                         | RuleKind::CantBeAttacked
+                        | RuleKind::AttackersLimited
                         | RuleKind::CantBecomeSuspected
                         | RuleKind::UmbraArmor
                 ) || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)

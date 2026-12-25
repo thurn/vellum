@@ -2,7 +2,6 @@
 //!
 //! Implements: none. Reads the untap symbol's restrictions (see CR 107.6) for the mana solver.
 
-use crate::card::{Keywords, Types};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Derived, State};
@@ -39,9 +38,7 @@ pub(in crate::mana) fn can_untap<L: Layout>(
     d.controller == player
         && o.is_tapped()
         && has_untap_ability(s, t, slot)
-        && !(d.types.intersects(Types::CREATURE)
-            && o.is_summoning_sick()
-            && !d.keywords.contains(Keywords::HASTE))
+        && !crate::continuous::rule_change::too_new_to_tap(s, t, slot, d)
 }
 
 /// Whether the permanent in `slot` may have a mana ability with {Q}: its face has one

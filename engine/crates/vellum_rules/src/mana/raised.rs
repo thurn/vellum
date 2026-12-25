@@ -57,10 +57,10 @@ pub(super) fn can_activate<L: Layout>(
     if a.kind() != AbilityKind::Mana
         || !(is_raised(s, t, player, slot, a) || (has_price(a) && is_outlet_mana(a)))
         || (a.cost().mana.x != 0 && !announces_x(a))
-        || (a.cost().does(CostAction::Tap) && !can_tap(s, player, slot, d))
+        || (a.cost().does(CostAction::Tap) && !can_tap(s, t, player, slot, d))
         || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
         || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) < n.into())
-        || !super::counted::source_pays(s, player, slot, a)
+        || !super::counted::source_pays(s, t, player, slot, a)
         || !super::toll::can_pay(s, t, player, a)
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         || used_up(s, t, slot, ability, a)
@@ -167,7 +167,7 @@ pub(super) fn is_toll_mana_now<L: Layout>(
         && a.timing() != Timing::AsInstant
         && a.spend().is_none()
         && !is_raised(s, t, player, slot, a)
-        && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
+        && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot)))
         && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         && !used_up(s, t, slot, ability, a)
 }
@@ -187,11 +187,11 @@ pub(super) fn is_counter_mana_now<L: Layout>(
 ) -> bool {
     let counted = counted_removal(a).is_some() && a.cost().mana.is_zero();
     (counted || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) >= n.into()))
-        && super::counted::source_pays(s, player, slot, a)
+        && super::counted::source_pays(s, t, player, slot, a)
         && a.timing() != Timing::AsInstant
         && (counted || a.spend().is_none())
         && !is_raised(s, t, player, slot, a)
-        && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
+        && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot)))
         && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         && !used_up(s, t, slot, ability, a)
 }

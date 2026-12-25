@@ -548,7 +548,10 @@ impl Effect {
             } => Operands::of_players(player).objects(among).amount(count),
             Effect::KeepByPowerSacrificeRest { players, among, .. }
             | Effect::KeepByTypeSacrificeRest { players, among, .. }
-            | Effect::Choice(crate::ChoiceEffect::ChooseForEachPlayer { players, among, .. }) => {
+            | Effect::Choice(
+                crate::ChoiceEffect::ChooseForEachPlayer { players, among, .. }
+                | crate::ChoiceEffect::ChooseOneForEachPlayer { players, among, .. },
+            ) => {
                 Operands::of_players(players).filter(Some(among))
             }
             Effect::SacrificeChosen {

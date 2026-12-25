@@ -149,7 +149,8 @@ const fn batches(trigger: &crate::Trigger) -> bool {
 
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
-/// you attack", the Aura or Equipment that became attached, every permanent of "whenever one
+/// you attack", the creatures of "whenever one or more ... deal combat damage", the Aura or
+/// Equipment that became attached, every permanent of "whenever one
 /// or more ... enter", or every card of "whenever one or more ... are put into exile".
 pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
     let Some(trigger) = ability.trigger() else {
@@ -158,7 +159,9 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
     if trigger.delayed
         || matches!(
             trigger.event,
-            TriggerEvent::PlayerAttacks(_) | TriggerEvent::BecomesAttached { .. }
+            TriggerEvent::PlayerAttacks(_)
+                | TriggerEvent::BecomesAttached { .. }
+                | TriggerEvent::CombatDamageBatch
         )
         || ((trigger.is_batched_entry() || trigger.is_batched_exile())
             && matches!(objects, Objects::Carried))

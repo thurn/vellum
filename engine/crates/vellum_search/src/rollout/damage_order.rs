@@ -71,6 +71,7 @@ impl<L: Layout> Policy<'_, L> {
                     rewrite @ (Rewrite::Multiply(_)
                     | Rewrite::PlusAmount(_)
                     | Rewrite::Plus(_)
+                    | Rewrite::OneThenChangeRule
                     | Rewrite::AtLeast(_)
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndBothDrawHalf),

@@ -2056,5 +2056,12 @@
     "scenario": "generated 19: cast from hand with filter partners",
     "cr": "CR 700.2 (https://yawgatog.com/resources/magic-rules/#R7002): \"A spell or ability is modal if it has two or more options in a bulleted list preceded by instructions for a player to choose a number of those options, such as 'Choose one --.' Each of those options is a mode. Modal cards printed prior to the Khans of Tarkir (tm) set didn't use bulleted lists for the modes; these cards have received errata in the Oracle card reference so the modes do appear in a bulleted list.\"",
     "reason": "Forge's script lists the Treasure mode before the Food mode, so a scripted choice of the second printed mode creates a Treasure."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Melira, the Living Cure",
+    "scenario": "Two creatures with infect give one poison counter",
+    "cr": "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an event is replaced, it never happens. A modified event occurs instead, which may in turn trigger abilities. Note that the modified event may contain instructions that can't be carried out, in which case the impossible instruction is simply ignored.\"",
+    "reason": "XMage's Melira starts the effect that stops additional poison counters while the first counter is still being given, and that effect then stops the same counter, so the player gets none. The replaced event still gives one: the card says \"instead you get one poison counter\"."
   }
 ]

@@ -99,12 +99,37 @@ static TWICE: CardDef = vellum_card::definition::card(
         ..Face::EMPTY
     }],
 );
-static CARDS: CardTable = CardTable::new(&[&LAND, &ENERGY_DEVICE, &ONE_MORE, &TWICE]);
+/// "If you would get one or more {E}, instead you get one {E} and you can't get additional {E} this
+/// turn."
+static JUST_ONE: CardDef = vellum_card::definition::card(
+    "Test Just One",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::replacing(&Replacement::counters_got(
+            Players::You,
+            ENERGY,
+            Rewrite::OneThenChangeRule,
+        ))
+        .effect(&vellum_card::effect::build::change_rule(
+            &NO_MORE_ENERGY,
+            vellum_card::Duration::EndOfTurn,
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static NO_MORE_ENERGY: vellum_card::RuleChange = vellum_card::RuleChange {
+    players: Players::You,
+    what: vellum_card::Governed::GetCounters(ENERGY),
+    when: vellum_card::When::Never,
+};
+static CARDS: CardTable = CardTable::new(&[&LAND, &ENERGY_DEVICE, &ONE_MORE, &TWICE, &JUST_ONE]);
 const DECK: &Decklist = &[
     (40, "Test Land"),
     (4, "Test Energy Device"),
     (2, "Test One More"),
     (2, "Test Twice"),
+    (2, "Test Just One"),
 ];
 
 fn game() -> (Game, Slot) {
@@ -147,6 +172,45 @@ fn gains_of_one_two_and_three_are_spent_to_fire_a_reflexive_trigger() {
             game.pass_both();
             assert_eq!(game.s.player(game.me).life(), 21);
         }
+    }
+}
+
+/// The first gain of a turn is one counter, whatever it would be, and no other gain happens that
+/// turn, even with a second such permanent.
+#[test]
+fn one_counter_is_gotten_and_no_more_that_turn() {
+    let (mut game, device) = game();
+    game.give(game.me, JUST_ONE.name, Zone::Battlefield);
+    activate(&mut game, device, 2);
+    assert_eq!(game.s.player_counters_of(game.me, ENERGY), 1);
+    activate(&mut game, device, 2);
+    assert_eq!(game.s.player_counters_of(game.me, ENERGY), 1);
+    game.give(game.me, JUST_ONE.name, Zone::Battlefield);
+    activate(&mut game, device, 0);
+    assert_eq!(game.s.player_counters_of(game.me, ENERGY), 1);
+    // The other player is not kept from anything.
+    assert!(game.s.rules_for(game.them).is_empty());
+}
+
+/// The player who gets the counters chooses which replacement applies first (see CR 616.1): one and
+/// then twice that many, or twice as many and then one.
+#[test]
+fn one_counter_and_twice_that_many_are_ordered_by_the_player() {
+    for (first, expected) in [("Test Just One", 2), ("Test Twice", 1)] {
+        let (mut game, device) = game();
+        let one = game.give(game.me, JUST_ONE.name, Zone::Battlefield);
+        let twice = game.give(game.me, TWICE.name, Zone::Battlefield);
+        game.pick(Opt::Activate {
+            slot: device,
+            ability: ObjectAbility::own(2),
+        });
+        game.pass_both();
+        assert_eq!(game.current().prompt.purpose, Purpose::Replace);
+        let slot = if first == TWICE.name { twice } else { one };
+        game.pick(Opt::Object(slot));
+        assert_eq!(game.s.player_counters_of(game.me, ENERGY), expected);
+        activate(&mut game, device, 2);
+        assert_eq!(game.s.player_counters_of(game.me, ENERGY), expected);
     }
 }
 
