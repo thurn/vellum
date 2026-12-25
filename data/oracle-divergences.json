@@ -2126,5 +2126,12 @@
     "scenario": "Dredging Claw attaches to a creature entering from your graveyard",
     "cr": "CR 701.3a (https://yawgatog.com/resources/magic-rules/#R7013a): \"To attach an Aura, Equipment, or Fortification to an object or player means to take it from where it currently is and put it onto that object or player.\"",
     "reason": "XMage's DredgingClawTriggeredAbility.checkTrigger never sets a FixedTarget pointer on its AttachEffect, so choosing yes attaches Dredging Claw to nothing and Wetland Sambar stays 2/1 instead of 3/1. Forge attaches it as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "White Sun's Twilight",
+    "scenario": "generated 15: cast from hand with regeneration shields",
+    "cr": "CR 701.8a (https://yawgatog.com/resources/magic-rules/#R7018a): \"To destroy a permanent, move it from the battlefield to its owner's graveyard.\"",
+    "reason": "XMage leaves the opponent's two unshielded creatures on the battlefield when X is 5 and three other permanents have regeneration shields, though the spell destroys all other creatures. Forge agrees with Vellum."
   }
 ]
