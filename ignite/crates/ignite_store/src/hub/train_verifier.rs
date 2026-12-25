@@ -232,12 +232,8 @@ pub(super) fn try_settle(
         }
         Phase::Promoting
     };
-    if train::unfinished(tx, record.pin.train)?.is_some()
-        || (phase == Phase::Promoting
-            && (record.owes()
-                || train::propagation::next(tx, record)?.is_some()
-                || train::restoration::plan(tx, record.pin.train)?.pending_staging))
-    {
+    let holds = train::holds::Holds::read(tx, record)?;
+    if holds.push.is_some() || (phase == Phase::Promoting && holds.promotion()) {
         return Ok(false);
     }
     if phase == Phase::Promoting {

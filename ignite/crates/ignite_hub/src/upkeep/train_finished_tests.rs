@@ -5,10 +5,12 @@ use rusqlite::{Connection, TransactionBehavior, params};
 
 use ignite_core::config::{Candidate, Os};
 use ignite_core::fakes::FakeClock;
-use ignite_core::ids::Commit;
+use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, TicketType};
 use ignite_core::tipround::shared::Policy;
-use ignite_core::tipround::shared::train::{LandingGroup, Settings, VERSION};
+use ignite_core::tipround::shared::train::{
+    BranchDisposition, Disposition, LandingGroup, Settings, VERSION,
+};
 use ignite_core::traits::Clock;
 use ignite_store::hub::{self, candidate_round, tickets, train};
 
@@ -152,6 +154,13 @@ fn a_train_that_passed_everything_it_listed_but_does_not_ship_files_one_ticket()
         ticket.body
     );
     assert!(ticket.body.contains("phase is still `verifying`"));
+    assert!(
+        ticket
+            .body
+            .contains("so something the hub does not report is holding it."),
+        "{}",
+        ticket.body
+    );
 
     clock.advance(600.0);
     let again = file(&mut conn, clock.now()).unwrap().unwrap();
@@ -217,4 +226,49 @@ fn a_listing_that_grows_restarts_the_wait() {
     assert!(file(&mut conn, clock.now()).unwrap().is_none());
     clock.advance(1.0);
     assert!(file(&mut conn, clock.now()).unwrap().is_some());
+}
+
+/// Release train 35 on 2026-12-24: every check passed, and the train waited for a repair to be
+/// copied to `staging`. The ticket said that nothing the hub reported was holding it.
+#[test]
+fn a_train_waiting_for_a_staging_copy_names_the_repair_and_its_owner() {
+    let clock = start();
+    let mut conn = verifying_train(&clock);
+    evidence(&conn, &["a"], &["a"], &[], true);
+    let record = train::status(&conn).unwrap().active.unwrap();
+    let repair = sha("cccc");
+    let owner: TicketId = apply(
+        &mut conn,
+        vec![create("repair", TicketType::Task, None, &[])],
+        clock.now(),
+    )[0]
+    .parse()
+    .unwrap();
+    let copy = Disposition {
+        pin: record.pin.clone(),
+        source: repair.clone(),
+        train: BranchDisposition::Applied(repair.clone()),
+        staging: BranchDisposition::Pending,
+        owner: owner.clone(),
+        evidence: Vec::new(),
+        verified_replacement: None,
+    };
+    conn.execute(
+        "INSERT INTO train_dispositions(train, source, excluded, disposition_json)
+         VALUES (?1, ?2, 0, ?3)",
+        params![
+            i64::try_from(record.pin.train.0).unwrap(),
+            repair.as_str(),
+            serde_json::to_string(&copy).unwrap()
+        ],
+    )
+    .unwrap();
+
+    assert!(file(&mut conn, clock.now()).unwrap().is_none());
+    clock.advance(FINISHED_SECONDS);
+    let filed = file(&mut conn, clock.now()).unwrap().unwrap();
+    let body = tickets::load(&conn, &filed.ticket).unwrap().unwrap().body;
+    let line = format!("The copy of repair {repair} (owner {owner}) to `staging`");
+    assert!(body.contains(&line), "{body}");
+    assert!(!body.contains("does not report"), "{body}");
 }

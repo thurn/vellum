@@ -25,6 +25,7 @@ mod deferred;
 pub mod gate;
 pub mod generations;
 pub(super) mod history;
+pub mod holds;
 mod journal;
 pub mod nomination;
 pub(crate) mod owed;

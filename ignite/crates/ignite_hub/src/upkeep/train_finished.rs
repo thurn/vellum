@@ -19,7 +19,8 @@
 //! to run, and it should seal and promote within minutes. Upkeep records when it first saw that
 //! state. When the state has held for [`FINISHED_SECONDS`] with the same obligation counts, it
 //! files one P0 justiciar ticket for the generation, saying what the hub knows: the phase, each
-//! platform's counts, whether each listing is complete and the hub's blocked reason. A listing
+//! platform's counts, whether each listing is complete, the hub's blocked reason and, for a
+//! verifying train, what the hub waits for before it promotes ([`Holds`]). A listing
 //! that grows restarts the wait, because a verifier that is still listing families is working.
 //! The ticket clears once the train completes or moves to a new generation.
 
@@ -31,6 +32,7 @@ use serde::{Deserialize, Serialize};
 use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Ticket, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{Phase, Record, TrainId};
+use ignite_store::hub::train::holds::Holds;
 use ignite_store::hub::{candidate_round, train};
 use ignite_store::{Result, StoreError};
 
@@ -104,7 +106,12 @@ pub(super) fn file(conn: &mut Connection, now: Timestamp) -> Result<Option<Filed
     if waited < FINISHED_SECONDS {
         return Ok(None);
     }
-    let filing = alert(&record, &counts, at, waited);
+    let waits = if record.phase == Phase::Verifying {
+        waiting_for(&Holds::read(conn, &record)?)
+    } else {
+        Vec::new()
+    };
+    let filing = alert(&record, &counts, &waits, at, waited);
     filing::file_if(conn, UPKEEP, &filing, now, |tx| {
         Ok(finished(tx)?.is_some_and(|(live, _)| live.pin == record.pin))
     })
@@ -192,7 +199,40 @@ fn subject(train: u64, generation: u64) -> String {
     format!("{train}.{generation}")
 }
 
-fn alert(record: &Record, counts: &[Counts], at: Timestamp, waited: f64) -> Filing {
+/// One line for each thing the hub waits for before it promotes a verifying train.
+fn waiting_for(holds: &Holds) -> Vec<String> {
+    let mut lines = Vec::new();
+    if let Some(copy) = &holds.copy {
+        lines.push(format!(
+            "The copy of repair {} (owner {}) to `staging`, which is still pending.",
+            copy.source, copy.owner
+        ));
+    }
+    for owed in &holds.adaptations {
+        lines.push(format!(
+            "Adaptation {} of train {}'s repair {}, which an earlier train still owes.",
+            owed.ticket, owed.train.0, owed.source
+        ));
+    }
+    if holds.revert {
+        lines.push("A revert on `staging`, which is still pending.".into());
+    }
+    if let Some(push) = &holds.push {
+        lines.push(format!(
+            "An unfinished push of {} ({:?}), begun at {}.",
+            push.intent.target, push.intent.operation, push.intended_at
+        ));
+    }
+    lines
+}
+
+fn alert(
+    record: &Record,
+    counts: &[Counts],
+    waits: &[String],
+    at: Timestamp,
+    waited: f64,
+) -> Filing {
     let id = record.pin.train.0;
     let generation = record.pin.generation;
     let phase = serde_json::to_value(record.phase)
@@ -202,10 +242,18 @@ fn alert(record: &Record, counts: &[Counts], at: Timestamp, waited: f64) -> Fili
     let mut body = format!(
         "Release train {id} generation {generation} (head {}) has passed every check its \
          verifiers listed, with no failure, since {at}, {:.0} minutes ago. It has not shipped: \
-         its phase is still `{phase}`. A finished train seals and promotes within minutes, so \
-         something the hub does not report is holding it.\n\nEvidence for this generation:\n",
+         its phase is still `{phase}`. A finished train seals and promotes within minutes, \
+         {}\n\nEvidence for this generation:\n",
         record.pin.head,
         waited / 60.0,
+        if waits.is_empty() {
+            "so something the hub does not report is holding it.".to_owned()
+        } else {
+            format!(
+                "but the hub does not promote it while it waits for:\n- {}",
+                waits.join("\n- ")
+            )
+        },
     );
     for platform in counts {
         let _ = writeln!(
@@ -234,6 +282,9 @@ fn alert(record: &Record, counts: &[Counts], at: Timestamp, waited: f64) -> Fili
          never be listed.\n\
          - A complete listing in `verifying`: the hub has not moved the train to `promoting`. \
          Compare the evidence's policy hash and roster with the published policy.\n\
+         - A pending `staging` copy: the train stays in `verifying` until the repair reaches \
+         `staging` or becomes an adaptation. Run `ignite train show` and read the log of the \
+         machine that holds the `staging` lease.\n\
          - `promoting` with complete evidence: the promote step refuses the seal. Read the tip \
          loop errors of the machine that holds the promote lease.\n\
          Record what held the train and fix its cause. This ticket closes by itself once the \
