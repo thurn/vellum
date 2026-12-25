@@ -115,23 +115,20 @@ impl Ctx {
         }
     }
 
-    /// The same rule as an effect starts it, which says "this turn" where a static ability says
-    /// "each turn".
-    pub(in super::super) fn loyalty_twice_this_turn(
-        &mut self,
-        rule: &RuleChange,
-    ) -> Option<String> {
+    /// A rule change as an effect starts it: as a static ability says it, except that a second
+    /// loyalty activation is for "this turn" rather than "each turn".
+    pub(in super::super) fn started_change(&mut self, rule: &RuleChange) -> String {
         let Governed::OfPermanents {
             permanents,
             rule: PermanentRule::ActivateLoyaltyTwice,
         } = rule.what
         else {
-            return None;
+            return self.rule_change(rule);
         };
         let who = self.player(rule.players);
-        Some(format!(
+        format!(
             "{who} may activate loyalty abilities of {} twice this turn rather than only once",
             self.objects(permanents)
-        ))
+        )
     }
 }
