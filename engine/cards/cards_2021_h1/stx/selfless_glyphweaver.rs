@@ -48,7 +48,6 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Deadly Vanity destroys every creature but the one chosen")
-            .interaction(&[WEAVER])
             .hand(P0, &[WEAVER])
             .battlefield(
                 P0,
@@ -73,7 +72,6 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, BEAR, 1),
             ]),
         Scenario::new("Selfless Glyphweaver exiles itself to make your creatures indestructible")
-            .interaction(&[WEAVER])
             .hand(P0, &[Card::DoomBlade])
             .battlefield(P0, &[WEAVER, BEAR, Card::Swamp, Card::Swamp])
             .actions(&[
