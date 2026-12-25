@@ -76,7 +76,7 @@ impl<L: Layout> Copiable<L> {
                         .with(t.subtypes(), subtype)
                 }
                 // "Except it has changeling": "“Changeling” means “This object is every
-                // creature type.”" ([CR 702.73a]) The ability is part of the copiable
+                // creature type.”" (see [CR 702.73a]) The ability is part of the copiable
                 // values ([CR 707.9a]), so it defines the copy's creature types.
                 //
                 // [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
