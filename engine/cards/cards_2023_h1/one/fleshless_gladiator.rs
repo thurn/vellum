@@ -5,6 +5,7 @@
 //! Corrupted — {2}{B}: Return this card from your graveyard to the battlefield tapped. You lose 1
 //! life. Activate only if an opponent has three or more poison counters.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;

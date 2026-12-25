@@ -6,6 +6,7 @@
 //! Corrupted — {W}, {T}: Tap target creature. Activate only if an opponent has three or more poison
 //! counters.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

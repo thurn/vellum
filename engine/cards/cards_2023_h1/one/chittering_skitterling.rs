@@ -5,6 +5,7 @@
 //! Corrupted — Sacrifice an artifact or creature: Draw a card. Activate only if an opponent has
 //! three or more poison counters and only once each turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
