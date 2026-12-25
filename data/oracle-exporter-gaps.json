@@ -5585,5 +5585,11 @@
     "card": "Ballroom Brawlers",
     "scenario": "generated 35: attack with a legal trigger target on the battlefield",
     "gap": "With no second target chosen, Forge has nothing left on the stack after the choice of keyword, so the script's next resolve finds an empty stack ('Resolve with an empty stack at step 8')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rigo, Streetwise Mentor",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge taps four lands to pay {G/W}{W}{W/U} and leaves one mana floating, where three pay for it. The harness lets Forge choose the lands it taps for hybrid mana, so the script cannot make it tap three."
   }
 ]

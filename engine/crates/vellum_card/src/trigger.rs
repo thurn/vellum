@@ -324,6 +324,9 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
     Reflexive,
+    /// "When an exiled card enters under [whose] control this way", a delayed trigger that no
+    /// object listens for ([`Trigger::returned_by_this`]). The object is the permanent.
+    ReturnedByThis,
     /// "Whenever [subject] blocks" when `what` is `None`: once for each creature declared as a
     /// blocker, even if it blocks several attackers (see CR 509.3a). The object is the blocker.
     /// With a filter, "blocks a [filter] creature": once for each attacking creature the filter

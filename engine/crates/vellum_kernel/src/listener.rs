@@ -134,8 +134,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         Err(EventlessTrigger::Miracle) => return Err(Unmatched::Zone),
         // A reflexive ability waits for no event: the instruction that names it makes it
         // trigger (see CR 603.12), so no object listens for it.
-        Err(EventlessTrigger::Reflexive) if trigger.delayed => return Ok(None),
-        Err(EventlessTrigger::Reflexive) => return Err(Unmatched::Delayed),
+        // Nor does one that waits for what was exiled until a permanent leaves the battlefield:
+        // the return makes it trigger (see CR 610.3).
+        Err(EventlessTrigger::Reflexive | EventlessTrigger::ReturnedByThis) => {
+            return if trigger.delayed {
+                Ok(None)
+            } else {
+                Err(Unmatched::Delayed)
+            };
+        }
         // A room ability waits for no event: venturing moves the venture marker into its room
         // and makes it trigger (see CR 309.4c), so no object listens for it.
         Err(EventlessTrigger::Room) => return Ok(None),

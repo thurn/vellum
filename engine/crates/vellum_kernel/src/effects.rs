@@ -742,12 +742,13 @@ impl<L: Layout> State<L> {
     /// The rule changes resolved effects make for the object `object` alone, one AND while
     /// no effect changes a rule. Its own static abilities' are its copiable values'
     /// ([`crate::Copiable::rules`]), which a face-down permanent has none of
-    /// (see [CR 708.2](https://yawgatog.com/resources/magic-rules/#R7082)).
+    /// (see [CR 708.2](https://yawgatog.com/resources/magic-rules/#R7082)). One that waits for a
+    /// combat phase to begin makes none yet ([`Duration::ControllersNextCombat`]).
     #[inline]
     pub fn effect_rules_on(&self, object: ObjectRef<L>) -> Rules {
         let affected = Affects::object(object);
         (self.effects.of(Kinds::RULE).iter())
-            .filter(|e| e.affected == affected)
+            .filter(|e| e.affected == affected && e.duration != Duration::ControllersNextCombat)
             .fold(Rules::NONE, |rules, e| {
                 if let Payload::Rule(rule) | Payload::RuleBy(rule, _) | Payload::RuleWith(rule, _) =
                     e.payload

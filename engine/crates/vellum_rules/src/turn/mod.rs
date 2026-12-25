@@ -253,6 +253,10 @@ pub(crate) fn step_actions<L: Layout>(
         TurnStep::PrecombatMain if t.can(Capability::Saga) => {
             crate::saga::advance(s, t, sink, active)?;
         }
+        // "That creature attacks during its controller's next combat phase if able."
+        TurnStep::BeginningOfCombat if t.can(Capability::BoundDurations) => {
+            s.begin_awaited_combat();
+        }
         TurnStep::DeclareAttackers => combat::begin_attackers(s, t),
         TurnStep::DeclareBlockers => combat::begin_blockers(s, t)?,
         TurnStep::FirstStrikeDamage | TurnStep::CombatDamage => {

@@ -48,6 +48,14 @@ impl Ctx {
                 };
                 format!("a card except the first one {they} draw in each of {their} draw steps")
             }
+            Draws::FirstInDrawStep => {
+                let their = if players == Players::You {
+                    "your"
+                } else {
+                    "their"
+                };
+                format!("{their} first card during each of {their} draw steps")
+            }
             Draws::Nth(n) => {
                 let their = if players == Players::You {
                     "your"

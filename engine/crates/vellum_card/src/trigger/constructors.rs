@@ -322,6 +322,35 @@ impl Trigger {
         }
     }
 
+    /// Only the first card the player draws in each of their own draw steps: "Whenever you draw
+    /// your first card during each of your draw steps". This modifier applies to a trigger built
+    /// with [`Trigger::draws`].
+    #[must_use]
+    pub const fn first_in_draw_step(self) -> Trigger {
+        assert!(matches!(self.event, TriggerEvent::Draws(_)));
+        Trigger {
+            event: TriggerEvent::Draws(Draws::FirstInDrawStep),
+            ..self
+        }
+    }
+
+    /// "When an exiled card enters under [whose] control this way"
+    /// ([`TriggerEvent::ReturnedByThis`]), a delayed trigger. The ability is made by
+    /// [`crate::effect::build::delay_with`] of [`crate::Objects::Those`], the cards that the
+    /// [`crate::Effect::ExileUntilThisLeaves`] before it exiled.
+    ///
+    /// One of those cards returns to the battlefield as the source leaves it ([CR 610.3]), under
+    /// the control of one of these players. Only that return makes the ability trigger. With no
+    /// duration it triggers once, on the card its controller chooses if several enter together
+    /// (see CR 603.7b). Lagrella, the Magpie.
+    ///
+    /// [CR 610.3]: https://yawgatog.com/resources/magic-rules/#R6103
+    pub const fn returned_by_this(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::ReturnedByThis, Subject::A(Filter::Any))
+            .whose(whose)
+            .next()
+    }
+
     /// "Whenever [whose] draw [their] `n`th card each turn": once a turn, as the `n`th card
     /// is drawn.
     pub const fn draws_nth(whose: Players, n: u8) -> Trigger {

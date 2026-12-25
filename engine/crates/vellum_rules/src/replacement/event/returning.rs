@@ -7,6 +7,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement;
+use crate::stack::delayed_triggers::returned;
 use crate::state::{ObjectMarks, State, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -85,6 +86,12 @@ fn return_exiled<L: Layout>(
 ) -> Result<(), Full> {
     // Read before the first of them moves, which ends its marks.
     let to_hand = returning & s.marked(ObjectMarks::RETURNS_TO_HAND);
+    // "When an exiled card enters under your control this way" is about the cards as they are now.
+    let waiting = if s.delayed().is_empty() {
+        Vec::new()
+    } else {
+        returned::waiting_for(s, t, returning & !to_hand)
+    };
     for (objects, zone) in [
         (returning & !to_hand, Zone::Battlefield),
         (to_hand, Zone::Hand),
@@ -98,5 +105,5 @@ fn return_exiled<L: Layout>(
         sink.apart();
         result?;
     }
-    Ok(())
+    returned::fire(s, t, &waiting)
 }

@@ -290,6 +290,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
             format!("until you lose control of the spell or the permanent it becomes, {clause}")
         }
         Some(Duration::WhileAttached) => format!("until it becomes unattached, {clause}"),
+        Some(Duration::ControllersNextCombat) => {
+            format!("{clause} during its controller's next combat phase")
+        }
         Some(Duration::EndOfCombat) => format!("until end of combat, {clause}"),
         Some(Duration::UntilAnotherExiledWithThis) => {
             format!("until you exile another card with this permanent, {clause}")

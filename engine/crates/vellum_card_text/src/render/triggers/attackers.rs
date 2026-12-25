@@ -20,7 +20,9 @@ impl Ctx {
         } else {
             format!("{who} attack")
         };
-        let attack = if declared.per_player() {
+        let attack = if declared.per_planeswalker() {
+            format!("{attack} a player or planeswalker")
+        } else if declared.per_player() {
             format!("{attack} a player")
         } else {
             attack

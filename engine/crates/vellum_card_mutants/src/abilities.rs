@@ -638,6 +638,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::WhileControlled
         | Duration::WhileAttached
         | Duration::EndOfCombat
+        | Duration::ControllersNextCombat
         | Duration::UntilAnotherExiledWithThis
         | Duration::UntilThisCardCastFromExile
         | Duration::WhileAffectedHas(_)

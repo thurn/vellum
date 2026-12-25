@@ -47,6 +47,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     {
         return Err(Malformed::CycledThis);
     }
+    if let Err(malformed) = returned_by_this(trigger) {
+        return Err(malformed);
+    }
     if matches!(trigger.event, TriggerEvent::Expends(0)) {
         return Err(Malformed::Expends);
     }
@@ -145,6 +148,22 @@ const fn named_by_the_event(trigger: &crate::Trigger) -> Checked {
         ));
     }
     Ok(())
+}
+
+/// "When an exiled card enters under your control this way" is written only as
+/// [`crate::Trigger::returned_by_this`]: the return makes it trigger, and reads its player alone
+/// (see CR 603.7b).
+const fn returned_by_this(trigger: &crate::Trigger) -> Checked {
+    if !matches!(trigger.event, TriggerEvent::ReturnedByThis) {
+        return Ok(());
+    }
+    let restricted =
+        trigger.until.is_some() || trigger.batched || trigger.next_turn || trigger.this_turn;
+    if trigger.delayed && !restricted && matches!(trigger.subject, Subject::A(Filter::Any)) {
+        Ok(())
+    } else {
+        Err(Malformed::ReturnedByThis)
+    }
 }
 
 /// Whether a trigger that says "one or more" listens for an event several objects share, about
@@ -515,6 +534,7 @@ pub(super) const fn granted(
                         Duration::WhileAttached
                             | Duration::WhileSource(_)
                             | Duration::EndOfCombat
+                            | Duration::ControllersNextCombat
                             | Duration::UntilAnotherExiledWithThis
                             | Duration::UntilThisCardCastFromExile
                             | Duration::UntilNextEndStep

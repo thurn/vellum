@@ -3,7 +3,7 @@
 //! alone" or "and at least two other creatures attack", and "whenever [subject] and at least
 //! one other creature [filter] attack".
 //!
-//! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
+//! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 508.3e, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
 
 use crate::card::{Ability, Comparison, Filter, Players, Subject, Trigger, TriggerEvent, Words};
 use vellum_card::{Declared, Node, Objects, Stat, StatValue};
@@ -373,6 +373,62 @@ pub(super) fn fire_each<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Matches a declaration of attackers against a trigger that counts them separately for each
+/// player attacked ([`Declared::per_player`]), and for each planeswalker attacked if it says so
+/// ([`Declared::per_planeswalker`]) ([CR 508.3e]): "triggers if one or more creatures the first
+/// player controls are declared as attackers attacking the second player." The players come in seat
+/// order and the planeswalkers in battlefield order, so the triggers wait in the same order every
+/// run.
+///
+/// [CR 508.3e]: https://yawgatog.com/resources/magic-rules/#R5083e
+#[cold]
+#[inline(never)]
+pub(super) fn fire_each_defender<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (trigger, declared): (&Trigger, Declared),
+    of: AbilityRef<L, TriggeredAbility>,
+    (player, attackers): (Seat, Bitboard<L::Slot>),
+    words: Option<Words>,
+) -> Result<(), Full> {
+    for defender in s.players().in_seat_order() {
+        let group = attackers
+            .filter(|slot| s.object(slot).attack_target() == Some(AttackTarget::Player(defender)));
+        fire_group(s, t, trigger, of, (player, group), words)?;
+    }
+    if !declared.per_planeswalker() {
+        return Ok(());
+    }
+    for index in 0..s.battlefield().len() {
+        let walker = s.battlefield()[index];
+        let group = attackers.filter(|slot| {
+            matches!(s.object(slot).attack_target(),
+                Some(AttackTarget::Planeswalker(attacked)) if attacked == walker)
+        });
+        fire_group(s, t, trigger, of, (player, group), words)?;
+    }
+    Ok(())
+}
+
+/// Matches `group`, the attackers of one player or planeswalker, if there are any.
+fn fire_group<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    of: AbilityRef<L, TriggeredAbility>,
+    (player, group): (Seat, Bitboard<L::Slot>),
+    words: Option<Words>,
+) -> Result<(), Full> {
+    if group.is_empty() {
+        return Ok(());
+    }
+    let attack = MatchedEvent::Attack {
+        player,
+        attackers: group,
+    };
+    super::fire_through(s, t, trigger, of, &attack, words)
 }
 
 /// Whether `attacker` is attacking a battle, whoever controls or protects it (see CR 508.3a).

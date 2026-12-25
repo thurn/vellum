@@ -327,6 +327,12 @@ impl Malformed {
             Malformed::UntilCastFromExile => {
                 "`Duration::UntilThisCardCastFromExile` (\"until this card is cast from exile\") works only with an `Effect::Modify` that changes no controller and multiplies no power"
             }
+            Malformed::ControllersNextCombat => {
+                "`Duration::ControllersNextCombat` (\"during its controller's next combat phase\") works only with an `Effect::ChangeRule` of `Governed::MustAttack` about a target or `Objects::Those`"
+            }
+            Malformed::ReturnedByThis => {
+                "`TriggerEvent::ReturnedByThis` (\"when an exiled card enters under your control this way\") is written only as `Trigger::returned_by_this`, in the ability that `delay_with(..., those())` makes"
+            }
             Malformed::WhileAttachedToIt => {
                 "`Duration::WhileAttachedToIt` (\"for as long as that Aura is attached to it\") works only with `Effect::BecomeCopy` and an `Effect::Modify` that only changes control, and names `Objects::This` or `Objects::Carried`"
             }

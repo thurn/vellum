@@ -1,7 +1,7 @@
 //! Triggered abilities: matching events and state, and putting waiting triggers on the
 //! stack in APNAP order (architecture §8.3).
 //!
-//! Implements: CR 107.3m, CR 508.3e, CR 603.2, CR 603.3, CR 603.4, CR 603.6a, CR 603.8, CR 603.10
+//! Implements: CR 107.3m, CR 603.2, CR 603.3, CR 603.4, CR 603.6a, CR 603.8, CR 603.10
 
 use vellum_kernel::memos::ObjectMarks;
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
@@ -76,8 +76,8 @@ pub(crate) use permanents::{attached, untapped_together};
 pub(crate) use secondary::{life_lost, life_lost_in_all};
 pub(crate) use state::match_states;
 pub(super) use step::begins;
-pub(crate) use times::queue_room;
 use times::times;
+pub(crate) use times::{entry_is_silent, queue_room};
 pub(crate) use trains::trained;
 pub use waiting::next_to_stack;
 pub use waiting::put_on_stack;
@@ -405,29 +405,14 @@ pub(super) fn match_kind<L: Layout>(
             && declared.per_player()
             && let &MatchedEvent::Attack { player, attackers } = e
         {
-            // CR 508.3e: "triggers if one or more creatures the first player controls
-            // are declared as attackers attacking the second player." Count the matching
-            // creatures separately for each player.
-            for defender in s.players().in_seat_order() {
-                let group = attackers.filter(|slot| {
-                    s.object(slot).attack_target()
-                        == Some(crate::state::AttackTarget::Player(defender))
-                });
-                if group != Bitboard::EMPTY {
-                    fire_through(
-                        s,
-                        t,
-                        trigger,
-                        of,
-                        &MatchedEvent::Attack {
-                            player,
-                            attackers: group,
-                        },
-                        words,
-                    )?;
-                }
-            }
-            return Ok(());
+            return attack::fire_each_defender(
+                s,
+                t,
+                (trigger, declared),
+                of,
+                (player, attackers),
+                words,
+            );
         }
         fire_through(s, t, trigger, of, e, words)
     })

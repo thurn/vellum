@@ -69,7 +69,7 @@ pub(super) fn replacement_capabilities(
     }
     if matches!(
         replacement.replaces,
-        Replaced::Draw(_, Draws::ExceptFirstInDrawStep)
+        Replaced::Draw(_, Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep)
     ) {
         found |= Capability::DrewInDrawStep.bit();
     }

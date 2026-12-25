@@ -36,6 +36,15 @@ pub enum Duration {
     ///
     /// [CR 500.5a]: https://yawgatog.com/resources/magic-rules/#R5005a
     EndOfCombat,
+    /// "During its controller's next combat phase", of the permanent the effect is on
+    /// ([CR 611.2a]): it applies in the next combat phase to begin on a turn of whoever controls
+    /// that permanent as the phase begins, and ends with that phase, whether or not the permanent
+    /// could attack in it. A combat phase that has begun already is not the next one. Only an
+    /// [`crate::Effect::ChangeRule`] with [`crate::Governed::MustAttack`] of what an instruction
+    /// names takes it. Sizzling Soloist.
+    ///
+    /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
+    ControllersNextCombat,
     /// "For as long as [this permanent] ...": it lasts while the source of the resolving
     /// ability, which must be a permanent, stays on the battlefield as the same object and
     /// meets what [`SourceBound`] asks ([CR 611.2b]): "If the 'for as long as' duration never

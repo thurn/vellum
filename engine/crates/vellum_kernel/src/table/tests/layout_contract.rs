@@ -512,6 +512,7 @@ fn durations() {
         (Duration::WhileTapped, 12),
         (Duration::WhileSuspected, 13),
         (Duration::UntilCastFromExile, 14),
+        (Duration::ControllersNextCombat, 15),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

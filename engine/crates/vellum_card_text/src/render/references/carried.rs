@@ -37,6 +37,9 @@ impl Ctx {
         if let Some(attached) = self.attached_noun() {
             return attached.to_owned();
         }
+        if (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::ReturnedByThis) {
+            return "it".to_owned();
+        }
         if self.carried_cast_spell {
             return "that spell".to_owned();
         }
