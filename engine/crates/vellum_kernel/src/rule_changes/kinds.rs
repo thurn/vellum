@@ -38,6 +38,7 @@ impl RuleKind {
                 | RuleKind::BlockCost
                 | RuleKind::AttacksOthers
                 | RuleKind::MaximumHandSize
+                | RuleKind::UnlockCost
                 | RuleKind::ExtraLandPlays
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
@@ -162,6 +163,7 @@ impl RuleKind {
                 | RuleKind::CantActivateMana
                 | RuleKind::CantCastNamed
                 | RuleKind::AbilityCost
+                | RuleKind::UnlockCost
         )
     }
 }

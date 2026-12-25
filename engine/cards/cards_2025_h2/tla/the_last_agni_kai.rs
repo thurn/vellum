@@ -30,6 +30,7 @@ pub static CARD: CardDef = Printed::TheLastAgniKai
                     player: Players::You,
                     kind: ManaColor::Red,
                     amount: EXCESS,
+                    spent_only: None,
                 },
             ),
             Effect::ChangeRule {

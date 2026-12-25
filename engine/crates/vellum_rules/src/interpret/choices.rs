@@ -139,6 +139,21 @@ pub(crate) fn number_among<L: Layout>(
     Ok(vellum_kernel::UnsignedNumber::to_u8_saturating(number))
 }
 
+/// Asks `player` which of `doors`, each an [`Opt::Unlock`] or an [`Opt::Lock`], an effect is to
+/// unlock or lock ([`Purpose::Door`]). The question is about the Rooms, `about`.
+pub(crate) fn door<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    doors: Vec<Opt<L>>,
+    prompt: Prompt,
+    about: Bitboard<L::Slot>,
+) -> Result<Opt<L>, Stop> {
+    debug_assert_eq!(prompt.purpose.shape(), Shape::Mode);
+    let kind = DecisionKind::Mode;
+    option(game, resolution, player, kind, doors, prompt, about)
+}
+
 /// Asks `player` for one of `numbers`, the values a [`Shape::Number`] prompt offers, as how
 /// many counters to pay for [`Purpose::PayAnyCounters`]. It is asked as the decision a
 /// Phyrexian cost's number is ([`DecisionKind::Mode`] with [`Opt::Number`] options), or for

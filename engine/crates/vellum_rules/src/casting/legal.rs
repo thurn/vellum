@@ -494,7 +494,6 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
     // comparing them: whether one may depends only on its card, which interchangeable cards
     // share, so the cards kept are the same.
     let special = !SEARCH && t.can_either(Capability::Morph, Capability::Split);
-    // Only a game with a rule that lets spells be cast free looks for that way.
     let free_rule = t.can(Capability::AlternativeCostRule);
     // What [`in_time`] reads that no card changes is read once. At sorcery timing it refuses only
     // lands, and otherwise most cards are neither instants nor have flash.
@@ -786,6 +785,7 @@ pub fn phyrexian_least_life<L: Layout>(
         | Opt::Player(_)
         | Opt::Ability(_)
         | Opt::Object(_)
+        | Opt::Lock { .. }
         | Opt::Companion
         | Opt::ConvokeHybrid { .. }
         | Opt::FreeMulligan => 0,

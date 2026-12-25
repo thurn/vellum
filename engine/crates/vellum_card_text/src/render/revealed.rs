@@ -2,7 +2,9 @@
 //! mana value, as Caustic Bronco says. A sequence with no such choice is `revealed_then`'s.
 
 use super::Ctx;
-use crate::effect::{Amount, Effect, Objects, Players};
+use super::filters::Kind;
+use crate::effect::{Amount, Effect, LibraryPosition, Objects, Players};
+use crate::filter::Filter;
 
 impl Ctx {
     /// The clauses of a sequence in which several players each reveal the top card of their
@@ -41,6 +43,36 @@ impl Ctx {
             format!("they each lose life equal to the mana value of {card}"),
             "then they each put the card they revealed into their hand".to_owned(),
         ])
+    }
+
+    /// "Reveal the top seven cards of your library. Put all enchantment cards from among them
+    /// into your hand and the rest on the bottom of your library in a random order."
+    pub(super) fn revealed_and_sorted(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            reveal @ Effect::Reveal(Objects::LibraryTop {
+                players: Players::You,
+                ..
+            }),
+            Effect::ReturnToHand(Objects::Matching(Objects::RevealedBy(Players::You), kept)),
+            Effect::PutIntoLibrary {
+                objects: Objects::Matching(Objects::RevealedBy(Players::You), Filter::Not(&rest)),
+                position: LibraryPosition::BottomRandom,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if kept != rest {
+            return None;
+        }
+        let mut clauses = self.effect(&reveal);
+        let kind = Kind::Card(None);
+        let cards = self.noun(kept, kind).plural(kind);
+        clauses.push(format!(
+            "put all {cards} from among them into your hand and the rest on the bottom of your \
+             library in a random order"
+        ));
+        Some(clauses)
     }
 
     /// The clauses of a sequence that reveals the top card of your library, puts it into your

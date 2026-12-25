@@ -504,7 +504,8 @@ pub(crate) fn put_instruction<L: Layout>(
         LibraryPosition::Top | LibraryPosition::FromTop(0 | 1) => Place::Top,
         LibraryPosition::Bottom => Place::Bottom,
         LibraryPosition::BottomRandom => {
-            let cards = run.elsewhere_than(objects, Zone::Library);
+            // Cards revealed from the library are in it still, and go under the rest of it.
+            let cards = run.scene().objects(objects);
             if !cards.is_empty() {
                 run.remember(cards)?;
                 let taker = run.taker();

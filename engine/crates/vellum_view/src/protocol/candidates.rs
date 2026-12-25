@@ -33,7 +33,7 @@ mod triggers;
 mod worded;
 pub(super) use activate::activate;
 pub use division::division_targets;
-pub(crate) use doors::door_label;
+pub(crate) use doors::choice_label;
 pub use form::form_label;
 pub(super) use triggers::trigger;
 use worded::{offered_way, worded_option};
@@ -55,7 +55,7 @@ pub fn candidate_labels<L: Layout>(
             .map(|o| {
                 catalog_label(t, obs, d, o)
                     .map(Msg::Literal)
-                    .or_else(|| door_label(t, obs, d, o))
+                    .or_else(|| choice_label(t, obs, d, o))
                     .unwrap_or_else(|| candidate(t, obs, o).label)
             })
             .collect(),
@@ -294,13 +294,8 @@ pub(super) fn candidate<L: Layout>(
             Msg::prompt_candidate_turn_face_up(named(slot)),
             Candidate::TurnFaceUp { slot: id(slot) },
         ),
-        Opt::Unlock { slot, door } => (
-            Msg::prompt_candidate_unlock(),
-            Candidate::Unlock {
-                slot: id(slot),
-                door: door.into(),
-            },
-        ),
+        Opt::Unlock { slot, door } => doors::unlock(id(slot), door.into()),
+        Opt::Lock { slot, door } => doors::lock(id(slot), door.into(), named(slot)),
         Opt::Companion => companion(t, obs),
         Opt::PlotTop(slot) => (
             Msg::prompt_candidate_plot(named(slot)),

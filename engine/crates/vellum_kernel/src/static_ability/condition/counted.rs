@@ -66,6 +66,9 @@ pub(super) enum Counted {
     /// The total number of counters of `kind` among the permanents the filter accepts, read
     /// for the controller of the permanent with the ability ([`Amount::Counters`]).
     CountersOn(Filter, CounterKind),
+    /// The number of unlocked doors among the permanents the filter accepts, read for the
+    /// controller of the permanent with the ability ([`Amount::UnlockedDoors`]).
+    UnlockedDoors(Filter),
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
@@ -134,6 +137,10 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             },
             kind,
         ) if read_by_the_layers(*filter) => Some(Counted::CountersOn(*filter, *kind)),
+        Amount::UnlockedDoors(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) if read_by_the_layers(*filter) => Some(Counted::UnlockedDoors(*filter)),
         Amount::Devotion {
             players: Players::You,
             colors,
@@ -162,6 +169,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
+        | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)

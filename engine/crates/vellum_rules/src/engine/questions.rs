@@ -433,6 +433,7 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             | Opt::TurnFaceUp(_)
             | Opt::Unlock { .. }
             | Opt::PlotTop(_)
+            | Opt::Lock { .. }
             | Opt::Companion => false,
         }),
         Candidates::Objects(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => false,

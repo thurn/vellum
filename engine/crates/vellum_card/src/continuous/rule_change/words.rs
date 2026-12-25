@@ -216,6 +216,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }
+        | Governed::UnlockCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::CollectEvidenceInstead { .. }
@@ -515,6 +516,13 @@ impl RuleChange {
                 "paying less to activate the abilities of {} by a count",
                 cost.sources.words()
             ),
+            (Governed::UnlockCosts(SpellCost::More(n)), _) => {
+                format!("paying {n} more to unlock doors")
+            }
+            (Governed::UnlockCosts(SpellCost::Less(n)), _) => {
+                format!("paying {n} less to unlock doors")
+            }
+            (Governed::UnlockCosts(_), _) => "paying another amount to unlock doors".to_owned(),
             (
                 Governed::AlternativeCost {
                     spells: filter,

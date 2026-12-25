@@ -1,6 +1,6 @@
 //! Neighbouring values of instructions that turn a card or permanent to another face.
 
-use vellum_card::{Effect, Objects};
+use vellum_card::{DoorChange, Effect, Objects};
 
 use super::super::super::operands::{counters, objects_of, single_in};
 use super::Kind;
@@ -23,6 +23,21 @@ pub(super) fn turned(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)
         let exile = Effect::Exile(Objects::This);
         add(Kind::EffectObjects, "exile only this".into(), exile);
     }
+}
+
+/// Doors of other Rooms, or a door that can only be unlocked where it could be locked too, and the
+/// reverse.
+pub(super) fn doors(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::Doors { rooms, how } = *effect else {
+        return;
+    };
+    let (name, other) = match how {
+        DoorChange::Unlock => ("lock or unlock", DoorChange::LockOrUnlock),
+        DoorChange::LockOrUnlock => ("unlock only", DoorChange::Unlock),
+    };
+    let changed = Effect::Doors { rooms, how: other };
+    add(Kind::Keyword, name.to_owned(), changed);
+    objects_of(rooms, |rooms| Effect::Doors { rooms, how }, add);
 }
 
 /// Returns other cards, or the same ones tapped or untapped, under their owners' control or the

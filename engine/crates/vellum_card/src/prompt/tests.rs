@@ -183,6 +183,8 @@ const NUMBERED: &[&str] = &[
     "choose-revealed-pile",
     "form",
     "reveal-for-mana",
+    "door",
+    "one-of",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

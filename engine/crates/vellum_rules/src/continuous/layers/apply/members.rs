@@ -362,6 +362,11 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         self.s.hand_size(self.by.you)
     }
 
+    fn unlocked_doors(&self, filter: Filter) -> usize {
+        let doors = self.s.unlocked_doors(self.t, self.select(filter));
+        usize::try_from(doors).unwrap_or(usize::MAX)
+    }
+
     fn you(&self) -> Seat {
         self.by.you
     }

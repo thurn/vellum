@@ -161,6 +161,16 @@ pub(super) fn effect_neighbours(
                 Rc::new(Effect::ForEachColor),
             );
         }
+        Effect::OneOf(effects) => {
+            for (i, choice) in effects.iter().enumerate() {
+                let rebuild = Rc::new(move |changed: &'static Effect| {
+                    let mut choices = effects.to_vec();
+                    choices[i] = *changed;
+                    Effect::OneOf(leak_slice(choices))
+                });
+                child(choice, format!("{at}, choice {i}"), rebuild);
+            }
+        }
         Effect::ExileUntil {
             player,
             matching,
@@ -345,7 +355,7 @@ fn own_nodes(effect: &'static Effect) -> Vec<String> {
 /// The instructions [`effect_neighbours`] descends into from `effect`.
 fn children(effect: &'static Effect) -> Vec<&'static Effect> {
     match *effect {
-        Effect::Sequence(effects) => effects.iter().collect(),
+        Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().collect(),
         Effect::If {
             then, otherwise, ..
         } => std::iter::once(then).chain(otherwise).collect(),

@@ -332,6 +332,13 @@ impl Effect {
                 }
                 acc
             }
+            Effect::OneOf(effects) => {
+                let mut acc = ToneAcc::None;
+                for effect in effects {
+                    acc = acc.merge(effect.tone_acc(target, kind));
+                }
+                acc
+            }
             Effect::If {
                 then, otherwise, ..
             } => {
@@ -416,6 +423,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PermitCast { .. }
@@ -616,6 +624,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         None => matches!(players, Players::Enchanted),
     };
     let restricting = matches!(rule.when, When::Never);
+    let harmful = ToneAcc::One(TargetTone::Harmful);
     match rule.what {
         Governed::Block(objects)
         | Governed::Attack {
@@ -627,12 +636,12 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::ActivateAbilitiesOf(objects)
             if restricting && matches_obj(objects) =>
         {
-            ToneAcc::One(TargetTone::Harmful)
+            harmful
         }
         Governed::ActivateAbilities {
             sources: crate::continuous::AbilitySources::AttachedTo,
             ..
-        } if restricting && target.is_none() => ToneAcc::One(TargetTone::Harmful),
+        } if restricting && target.is_none() => harmful,
         Governed::BeBlocked(objects) if restricting && matches_obj(objects) => {
             ToneAcc::One(TargetTone::Beneficial)
         }
@@ -641,9 +650,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         {
             ToneAcc::One(TargetTone::Beneficial)
         }
-        Governed::TakeStep(_) if restricting && matches_player(rule.players) => {
-            ToneAcc::One(TargetTone::Harmful)
-        }
+        Governed::TakeStep(_) if restricting && matches_player(rule.players) => harmful,
         Governed::Block(_)
         | Governed::Attack { .. }
         | Governed::AttackOrBlock(_)
@@ -678,6 +685,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }
+        | Governed::UnlockCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::CollectEvidenceInstead { .. }

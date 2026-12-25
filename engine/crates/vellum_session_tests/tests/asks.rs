@@ -666,6 +666,8 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::Form
                 | Purpose::Fabricate
                 | Purpose::Endure
+                | Purpose::Door
+                | Purpose::OneOf
                 | Purpose::Anchor => Some(Shape::Mode),
                 // A spell's additional costs are buttons under a line over the table, and only
                 // the costs of an ability are listed in the chooser.

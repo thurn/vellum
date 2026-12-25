@@ -29,6 +29,7 @@ pub mod rule_change;
 pub(crate) mod spell_cost;
 pub(crate) mod text;
 pub(crate) mod turns;
+pub(crate) mod unlock_cost;
 
 pub(crate) use by_choice::by_choice_instruction;
 pub(crate) use control::exchange_instruction;

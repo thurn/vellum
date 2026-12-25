@@ -251,6 +251,9 @@ pub enum RuleKind {
     BeBlocked,
     /// What activating some sources' abilities costs changes ([`vellum_card::AbilityCost`]).
     AbilityCost,
+    /// What unlocking a door costs some players changes (see CR 116.2m)
+    /// ([`vellum_card::Governed::UnlockCosts`]).
+    UnlockCost,
     /// The creatures this is about can be blocked only by the creatures a filter accepts or
     /// refuses, only by enough or few enough creatures, or by no creature with greater power
     /// (see [CR 509.1b]): "The defending player checks each creature they control to see

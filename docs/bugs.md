@@ -621,6 +621,16 @@ was not found and fixed in the same session. Newest first.
   tokens. Guard: `up_to_three_are_chosen_from_one_stack_of_tokens` in
   `engine/crates/vellum_rules_tests/tests/all/stacks.rs`.
 
+- **A spell that restricted mana of one color could pay for was not offered.** A
+  land with "Add two mana of any one color. Spend this mana only to cast ..."
+  could pay {2} for its spell, but the spell was not among the options. The
+  quick count of what mana is available left such a source out, so that it would
+  not pay {G}{U}, and relied on a search that runs only in games with other
+  kinds of mana ability. The count now asks the payment's own scan
+  (`pays_in_one_color`). Guard: the test
+  `restricted_mana_of_any_one_color_offers_the_spells_it_pays_for`, which reads
+  the options offered and not the payment check alone.
+
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from
   red in response dealt no damage and still exiled its Equipment. The check on
@@ -683,6 +693,27 @@ was not found and fixed in the same session. Newest first.
   sets it for such a grant too. Guard: "a mana creature that is a Treasure makes
   mana with either ability" in
   `engine/crates/vellum_cards/src/library/exiled_and_returned.rs`.
+
+- "Put the rest on the bottom of your library in a random order" left revealed
+  cards on top. Marina Vendrell reveals seven cards, and those that were no
+  enchantments stayed where they were, because the instruction moved only cards
+  outside the library, as Endurance and Possibility Storm need.
+  `zones::library::put_instruction` now moves every card named. Guard: Marina
+  Vendrell's scenario in `library/doors.rs`, which checks the top card after.
+
+- A search for a card that "doesn't have the same name as" others accepted every
+  card. Central Elevator could find a second copy of a Room whose doors were
+  unlocked, because the search's filter was tested without a place to look those
+  names up, where the name test is always false and its negation true. The names
+  are now looked up once, before the cards are tested
+  (`actions/search/described.rs`). Guard: the scenario "Central Elevator finds
+  no card that shares a name with an unlocked door".
+
+- A source that makes two restricted mana of any one color, such as Overgrown
+  Zealot, was counted as able to pay {G}{U}, because each of the two was counted
+  as mana of any color. `mana::pool::usable` now leaves such a source to the
+  search that plans whole payments, which picks one color for both. Guard:
+  `two_restricted_mana_of_any_one_color_are_never_two_colors`.
 
 - A permanent card that was a copy of another card, and each card under a merged
   or melded permanent, was counted wrongly by descend: "you descended this turn"

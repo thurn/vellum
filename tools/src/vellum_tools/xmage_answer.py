@@ -32,6 +32,7 @@ from . import (
     xmage_modes,
     xmage_devour,
     xmage_piles,
+    xmage_rooms,
 )
 from .xmage_choices import choose_player, color_choice, named_choice
 from .xmage_optional import (
@@ -63,7 +64,6 @@ from .xmage_java import (
     CHOICE_KINDS,
     YES_NO_KINDS,
     creature_type,
-    dungeon_choice,
     java_string,
     return_cost_choice,
     trigger_order_choice,
@@ -218,10 +218,7 @@ def queue_answer(
         # The trigger of a card discarded for the spell's cost, which Vellum resolved without
         # giving a player priority.
         exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
-    if purpose in ("dungeon", "room") and what == "Named":
-        exporter.emit(
-            dungeon_choice(who, cast(str, pick["name"]), room=purpose == "room")
-        )
+    if xmage_rooms.answered(exporter, who, pick, p, purpose):
         return
     if xmage_behold.answered(exporter, who, pick, p, purpose):
         return

@@ -2,6 +2,8 @@
 //!
 //! Implements: CR 701.23
 
+mod described;
+
 use vellum_card::{Act, Amount, CastTerms, Found, Players, PutTo, prompt};
 
 use crate::actions::{reveal, shuffle};
@@ -22,6 +24,7 @@ use crate::state::{Zone, ZoneKey};
 use crate::table::Capability;
 use crate::zones;
 use crate::zones::library;
+use described::Described;
 
 mod found;
 mod placed;
@@ -62,7 +65,7 @@ pub fn search_library<L: Layout>(
         (player, owner),
         filter,
         n,
-        Some(x),
+        &Described::by_x(x),
         Purpose::Search,
     )
 }
@@ -73,7 +76,7 @@ fn library_picks<L: Layout>(
     (player, owner): (Seat, Seat),
     filter: Filter,
     n: u32,
-    x: Option<u32>,
+    described: &Described<L>,
     purpose: Purpose,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let min = if filter == Filter::Any { n } else { 0 };
@@ -83,14 +86,14 @@ fn library_picks<L: Layout>(
         if purpose != Purpose::Search
             || (game.table.can(Capability::CastWhileSearching) && player == owner && n != 0)
         {
-            return search_one_at_a_time(game, resolution, player, filter, min, n, prompt, x);
+            return search_one_at_a_time(
+                game, resolution, player, filter, min, n, prompt, described,
+            );
         }
         let library = game.state.zone(ZoneKey::Of(owner, Zone::Library));
         zones::look_at(game, player, library);
         let words = resolution.words(game);
-        let found = x.map_or(Bitboard::EMPTY, |x| {
-            filter.select_x(game.state, game.table, library, player, &words, x)
-        });
+        let found = described.among(game, filter, library, player, &words);
         let limit = n.min(found.count());
         choices::pick_up_to(
             game,
@@ -150,15 +153,13 @@ fn search_one_at_a_time<L: Layout>(
     min: u32,
     n: u32,
     prompt: Prompt,
-    x: Option<u32>,
+    described: &Described<L>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     loop {
         let library = game.state.zone(ZoneKey::Of(player, Zone::Library));
         zones::look_at(game, player, library);
         let words = resolution.words(game);
-        let found = x.map_or(Bitboard::EMPTY, |x| {
-            filter.select_x(game.state, game.table, library, player, &words, x)
-        });
+        let found = described.among(game, filter, library, player, &words);
         let must_find = min > 0 && !found.is_empty();
         let pick = if game.table.can(Capability::CastWhileSearching) {
             choices::search_pick(game, resolution, player, found, library, must_find, prompt)?
@@ -206,7 +207,7 @@ fn search_one_at_a_time<L: Layout>(
                         found,
                         player,
                         &words,
-                        x.unwrap_or(0),
+                        described.x.unwrap_or(0),
                     )
                 })
                 .collect();
@@ -331,6 +332,7 @@ pub(crate) fn instruction<L: Layout>(
     let x = compared_with(run, filter)?;
     let mut all = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
+        let described = Described::of(run, player, filter, x);
         let (game, resolution) = run.resolving();
         let cards = library_picks(
             game,
@@ -338,7 +340,7 @@ pub(crate) fn instruction<L: Layout>(
             (player, player),
             filter,
             count,
-            x,
+            &described,
             purpose(found),
         )?;
         match found {

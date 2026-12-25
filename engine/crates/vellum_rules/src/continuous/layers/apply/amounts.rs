@@ -153,6 +153,19 @@ pub(super) fn defined<L: Layout>(
                 filter,
             })),
         ) => greatest_mana_value(s, t, filter, matches!(objects, Objects::Other(_)), by)?,
+        // "The number of unlocked doors among Rooms you control", of the permanents as layers
+        // 2 to 6 left them. Unlocking or locking a door marks the results stale
+        // (`State::change_door`).
+        Amount::UnlockedDoors(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) => {
+            let rooms = (0..s.battlefield().len())
+                .filter(|&i| passes(s, t, filter, i, by))
+                .map(|i| s.battlefield()[i])
+                .collect();
+            usize::try_from(s.unlocked_doors(t, rooms)).map_err(|_| Full::here())?
+        }
         // "The number of cards you own in exile", of the controller as layer 2 left the
         // permanent.
         Amount::Count(objects) if static_ability::exiled_you_own(objects) => {
@@ -230,6 +243,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
+        | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)

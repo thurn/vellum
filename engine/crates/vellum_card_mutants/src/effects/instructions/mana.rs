@@ -2,8 +2,9 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AlsoPays, Amount, BasicLandTypes, Behavior, ColorChooser, Colors, Effect, Face,
-    ManaColor, ManaRestriction, ManaSet, OneColorTerms, Players, Rider, RuleChange, Term, ZoneSet,
+    Ability, ActionSet, AlsoPays, Amount, BasicLandTypes, Behavior, ColorChooser, Colors, Effect,
+    Face, ManaColor, ManaRestriction, ManaSet, OneColorTerms, Players, Rider, RuleChange, Term,
+    ZoneSet,
 };
 use vellum_kernel::table::is_simple;
 
@@ -21,6 +22,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             player,
             kind,
             amount,
+            spent_only,
         } => player_count(
             player,
             amount,
@@ -28,6 +30,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 player,
                 kind,
                 amount,
+                spent_only,
             },
             add,
         ),
@@ -299,19 +302,7 @@ fn restrictions(
             }
         }
     }
-    for (also, costs) in [
-        (AlsoPays::EquipAbilities, "equip abilities"),
-        (AlsoPays::UnlockCosts, "unlocking doors"),
-        (AlsoPays::CostsWithX, "costs with X"),
-    ] {
-        if restriction.also == also {
-            let next = leak(ManaRestriction {
-                also: AlsoPays::Nothing,
-                ..*restriction
-            });
-            out.push((format!("not for {costs}"), next));
-        }
-    }
+    other_uses(restriction, &mut out);
     if let Some(filter) = restriction.also.ability_sources() {
         let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
         let with_sources = |f| {
@@ -367,6 +358,46 @@ fn restrictions(
         }
     }
     out
+}
+
+/// Neighbours of what some mana may be spent on beside spells: without equip abilities or
+/// costs with {X}, without special actions, and for each special action alone.
+fn other_uses(
+    restriction: &'static ManaRestriction,
+    out: &mut Neighbours<&'static ManaRestriction>,
+) {
+    let without = |also| {
+        leak(ManaRestriction {
+            also,
+            ..*restriction
+        })
+    };
+    for (also, costs) in [
+        (AlsoPays::EquipAbilities, "equip abilities"),
+        (AlsoPays::CostsWithX, "costs with X"),
+    ] {
+        if restriction.also == also {
+            out.push((format!("not for {costs}"), without(AlsoPays::Nothing)));
+        }
+    }
+    if let AlsoPays::SpecialActions(actions) = restriction.also {
+        out.push((
+            "not for special actions".to_owned(),
+            without(AlsoPays::Nothing),
+        ));
+        // Each one action alone, where the mana pays for both or for the other.
+        for (action, name) in [
+            (ActionSet::UNLOCK_DOOR, "unlocking doors"),
+            (ActionSet::TURN_FACE_UP, "turning face up"),
+        ] {
+            if actions != action {
+                out.push((
+                    format!("for {name} alone"),
+                    without(AlsoPays::SpecialActions(action)),
+                ));
+            }
+        }
+    }
 }
 
 /// Neighbours of each term's amount in an [`Ability::mana_of`] product.

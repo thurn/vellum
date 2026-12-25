@@ -420,6 +420,16 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
+        // Each Room counted once, against each of its unlocked doors.
+        Amount::UnlockedDoors(which) => {
+            let mut out = vec![("count, not doors".to_owned(), Amount::Count(which))];
+            out.extend(
+                counted_objects(*which)
+                    .into_iter()
+                    .map(|(name, which)| (name, Amount::UnlockedDoors(leak(which)))),
+            );
+            out
+        }
         Amount::UnspentMana(who) => chooser(who)
             .into_iter()
             .map(|(name, who)| (name, Amount::UnspentMana(who)))

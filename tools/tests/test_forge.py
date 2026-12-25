@@ -2955,6 +2955,8 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
         ("form", False),
         ("may-pay-either", False),
         ("create-token-kind", False),
+        ("door", False),
+        ("one-of", False),
     ],
 )
 def test_a_choice_asked_inside_a_resolution_adds_no_resolve(

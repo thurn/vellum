@@ -133,6 +133,7 @@ pub(crate) fn declare<L: Layout>(
         | Opt::TurnFaceUp(_)
         | Opt::Unlock { .. }
         | Opt::PlotTop(_)
+        | Opt::Lock { .. }
         | Opt::Companion => {
             unreachable!("KeepOrMulligan offers only Keep, Mulligan or FreeMulligan")
         }

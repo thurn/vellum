@@ -28,7 +28,7 @@ impl Effect {
             | Effect::CounterInto {
                 spells: objects, ..
             } => matches!(how, Takes::Counter) && is_target(objects, target),
-            Effect::Sequence(effects) => {
+            Effect::Sequence(effects) | Effect::OneOf(effects) => {
                 let mut i = 0;
                 while i < effects.len() {
                     if effects[i].takes(target, how) {
@@ -175,6 +175,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::GainGraveyardCast { .. }

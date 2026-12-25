@@ -382,6 +382,11 @@ impl Hasher {
                 self.u8(16);
                 self.str(name);
             }
+            Pick::Door { card, door } => {
+                self.u8(17);
+                self.str(card);
+                self.str(door);
+            }
         }
     }
 }

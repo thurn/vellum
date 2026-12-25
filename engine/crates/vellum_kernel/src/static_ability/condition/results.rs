@@ -115,6 +115,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             | Amount::Fewest(..)
             | Amount::UnspentMana(_)
             | Amount::Devotion { .. }
+            | Amount::UnlockedDoors(_)
     ) && matches!(
         counted(amount),
         Some(
@@ -133,6 +134,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Devotion(_)
                 | Counted::CounterKinds(_)
                 | Counted::CountersOn(..)
+                | Counted::UnlockedDoors(_)
         )
     )
 }

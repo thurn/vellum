@@ -334,6 +334,7 @@ impl Ctx {
             .or_else(|| self.play_from_library_top(effects))
             .or_else(|| self.revealed_by_each(effects))
             .or_else(|| self.revealed_to_hand(effects))
+            .or_else(|| self.revealed_and_sorted(effects))
             .or_else(|| self.may_instead_after_clash(effects))
             .or_else(|| self.revealed_then(effects))
             .or_else(|| self.look_and_take(effects))

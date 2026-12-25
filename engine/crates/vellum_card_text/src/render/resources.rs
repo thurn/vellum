@@ -4,11 +4,12 @@
 mod amount_if;
 mod combination;
 mod counters;
+mod discards;
 mod exiled;
 mod halves;
 mod tokens;
 
-use halves::{half_of_their_hand, half_of_theirs};
+use halves::half_of_theirs;
 
 use super::Ctx;
 use super::filters::Kind;
@@ -16,7 +17,6 @@ use super::words::{list, mana_set, number, symbol};
 use crate::characteristics::Types;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
-use crate::ids::Zone;
 use crate::mana::{ManaColor, Term};
 
 /// Whether the filter asks for the greatest of its controller's permanents.
@@ -106,96 +106,6 @@ impl Ctx {
         })]
     }
 
-    /// "Discard two cards", or "discard your hand".
-    pub(super) fn discard(&mut self, player: Players, count: Amount) -> Vec<String> {
-        let hand = crate::effect::build::hand_of(&Players::You);
-        let whole_hand =
-            player == Players::You && matches!(count, Amount::Count(cards) if *cards == hand);
-        let clause = if whole_hand {
-            self.clause(player, ("discard", "discards"), |_| "your hand".to_owned())
-        } else if matches!(
-            count,
-            Amount::Count(&Objects::InZoneOf {
-                zone: Zone::Hand,
-                players,
-                filter: Filter::Any,
-            }) if *players == player
-        ) {
-            self.clause(player, ("discard", "discards"), |_| "their hand".to_owned())
-        } else if let Some(direction) = half_of_their_hand(player, count) {
-            let whose = if player == Players::You {
-                "your"
-            } else {
-                "their"
-            };
-            self.clause(player, ("discard", "discards"), |_| {
-                format!("half the cards in {whose} hand, rounded {direction}")
-            })
-        } else {
-            self.cards(player, ("discard", "discards"), count)
-        };
-        // A whole hand is several cards, whatever was drawn or discarded before.
-        self.discarded = Some(self.plural || whole_hand);
-        self.those_named = None;
-        vec![clause]
-    }
-
-    /// "You may discard up to two cards".
-    pub(super) fn discard_up_to(&mut self, player: Players, count: Amount) -> Vec<String> {
-        self.may = true;
-        let clause = self.clause(player, ("discard", "discards"), |c| {
-            if count == Amount::Fixed(u8::MAX) {
-                "any number of cards".to_owned()
-            } else if count == Amount::Fixed(1) {
-                "up to one card".to_owned()
-            } else {
-                format!("up to {}", c.count_of(count, "card", "cards"))
-            }
-        });
-        self.plural = count != Amount::Fixed(1);
-        self.discarded = Some(self.plural);
-        self.those_named = None;
-        vec![clause]
-    }
-
-    /// "Target player discards X cards at random".
-    pub(super) fn discard_at_random(&mut self, player: Players, count: Amount) -> Vec<String> {
-        let clause = self.cards(player, ("discard", "discards"), count);
-        self.discarded = Some(self.plural);
-        self.those_named = None;
-        vec![format!("{clause} at random")]
-    }
-
-    /// "That player discards that card" when the choice named the hand's owner.
-    pub(super) fn discard_named(&mut self, cards: Objects, player: Option<Players>) -> String {
-        if player.is_none()
-            && let Some(players) = Self::whole_hands(cards)
-        {
-            let clause = self.clause(players, ("discard", "discards"), |_| {
-                "their hand".to_owned()
-            });
-            self.plural = true;
-            self.discarded = Some(true);
-            self.those_named = None;
-            return clause;
-        }
-        let plural = self.is_plural(cards);
-        let object = match (cards, self.those_named, plural) {
-            (Objects::Those, None, false) => "that card".to_owned(),
-            (Objects::Those, None, true) => "those cards".to_owned(),
-            _ => self.objects(cards),
-        };
-        let clause = match player {
-            Some(player) => self.clause(player, ("discard", "discards"), |_| object),
-            None if plural => format!("the owners of {object} discard them"),
-            None => format!("the owner of {object} discards it"),
-        };
-        self.plural = plural;
-        self.discarded = Some(plural);
-        self.those_named = None;
-        clause
-    }
-
     /// The objects affected individually, as in "to each creature" and
     /// "on each creature you control".
     pub(super) fn each_of(&mut self, objects: Objects) -> String {
@@ -268,6 +178,7 @@ impl Ctx {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -334,6 +245,7 @@ impl Ctx {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -451,6 +363,7 @@ impl Ctx {
                         | Amount::UnspentMana(_)
                         | Amount::ExcessDamage(_)
                         | Amount::GreatestSharingCreatureType(_)
+                        | Amount::UnlockedDoors(_)
                         | Amount::ManaValue(_)
                         | Amount::ColorsOf(_)
                         | Amount::CreatureTypesOf(_)
@@ -689,6 +602,7 @@ impl Ctx {
                 | Amount::UnspentMana(_)
                 | Amount::ExcessDamage(_)
                 | Amount::GreatestSharingCreatureType(_)
+                | Amount::UnlockedDoors(_)
                 | Amount::ManaValue(_)
                 | Amount::ColorsOf(_)
                 | Amount::CreatureTypesOf(_)
@@ -781,6 +695,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)

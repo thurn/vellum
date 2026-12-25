@@ -32,6 +32,7 @@ mod mentions;
 mod player_totals;
 mod refusals;
 mod results;
+mod unlocked_doors;
 
 pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
@@ -69,7 +70,8 @@ pub enum Unapplied {
     SetPower,
     /// A power or base power and toughness is an amount the layers do not read as they
     /// apply: anything but a number, a count of permanents by their characteristics and
-    /// controllers, the colors, basic land types or names among such permanents or the counters of a kind on them, the
+    /// controllers, the colors, basic land types or names among such permanents, the unlocked
+    /// doors among them or the counters of a kind on them, the
     /// cards or the card types in all graveyards, the controller's graveyard or those of the
     /// controller's opponents, the cards in the hands a [`HandScope`] names, the cards the
     /// controller owns in exile, the counters
@@ -407,6 +409,10 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
                 filter,
             },
         )
+        | Amount::UnlockedDoors(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })
         | Amount::Counters(
             Objects::All {
                 zone: Zone::Battlefield,
@@ -496,6 +502,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
+        | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)

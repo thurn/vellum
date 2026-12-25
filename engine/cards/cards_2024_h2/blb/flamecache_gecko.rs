@@ -5,7 +5,7 @@
 //! When this creature enters, if an opponent lost life this turn, add {B}{R}.
 //! {1}{R}, Discard a card: Draw a card.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,11 +16,13 @@ pub static CARD: CardDef = Printed::FlamecacheGecko
                 player: you(),
                 kind: ManaColor::Black,
                 amount: Amount::Fixed(1),
+                spent_only: None,
             },
             Effect::AddManaOfKind {
                 player: you(),
                 kind: ManaColor::Red,
                 amount: Amount::Fixed(1),
+                spent_only: None,
             },
         ]))
         .only_if(&Condition::LostLifeThisTurn(Players::EachOpponent)),

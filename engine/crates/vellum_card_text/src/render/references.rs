@@ -22,7 +22,7 @@ mod quantity;
 mod triggered;
 mod zones;
 
-pub(super) use aggregate::with_different;
+pub(super) use aggregate::{are_rooms, with_different};
 
 impl Ctx {
     /// What mana was spent to cast: the object that says so is "it", as Bat Colony's "spent to
@@ -638,6 +638,10 @@ impl Ctx {
             Amount::Half { of, round_up } => self.half(*of, round_up),
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
+            Amount::UnlockedDoors(objects) => format!(
+                "the number of unlocked doors among {}",
+                self.counted_objects(*objects)
+            ),
             Amount::GreatestSharingCreatureType(objects) => {
                 self.greatest_sharing_creature_type(*objects)
             }

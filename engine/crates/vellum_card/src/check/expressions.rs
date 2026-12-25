@@ -258,7 +258,8 @@ impl Scope<'_> {
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
             | Amount::GreatestSharingCreatureType(objects)
-            | Amount::AllCounters(objects) => self.objects(objects),
+            | Amount::AllCounters(objects)
+            | Amount::UnlockedDoors(objects) => self.objects(objects),
             Amount::DividedBy { by: 0, .. } => Err(Malformed::ZeroDivisor),
             Amount::DividedBy { of: amount, .. }
             | Amount::Times(_, amount)

@@ -11,7 +11,8 @@ use vellum_engine::{
 
 use super::{Runner, answer};
 use crate::{
-    CoinFlip, Combatant, CountersPut, DieRoll, GivesUp, ManaMade, ManaTapPayment, Position,
+    CoinFlip, Combatant, CountersPut, DieRoll, DoorOffer, GivesUp, ManaMade, ManaTapPayment, Offer,
+    Position,
 };
 
 #[derive(Default)]
@@ -262,6 +263,7 @@ impl<L: Layout> Runner<L> {
                 .filter(|p| p.purpose == Purpose::Modes)
                 .map(|p| u8::try_from(p.count).unwrap_or(u8::MAX)),
             mode_costs,
+            offer: self.offer(step),
             mode_pawprints,
             modes_gone,
             // A resolving single-color effect of several mana has no distribution counter.
@@ -285,6 +287,31 @@ impl<L: Layout> Runner<L> {
             tap_payments: events.tap_payments,
             counters: events.counters,
         }
+    }
+
+    /// What the open door question or "[do this] or [do that]" offers, if it is one.
+    fn offer(&self, step: &Step<L>) -> Option<Offer> {
+        let Step::Decide(d) = step else { return None };
+        if !matches!(d.prompt.purpose, Purpose::Door | Purpose::OneOf) {
+            return None;
+        }
+        let count = u16::try_from(d.len()).unwrap_or(u16::MAX);
+        let doors = (0..count)
+            .filter_map(|c| {
+                let (slot, door, lock) = match d.candidates.option(Choice(c))? {
+                    Opt::Unlock { slot, door } => (slot, door, false),
+                    Opt::Lock { slot, door } => (slot, door, true),
+                    _ => return None,
+                };
+                let half = self.s.copiable(slot).turned(&self.t, door.face());
+                Some(DoorOffer {
+                    card: self.name(slot),
+                    door: half.name(&self.t),
+                    lock,
+                })
+            })
+            .collect();
+        Some(Offer { count, doors })
     }
 
     fn creature_counts(&self, step: &Step<L>) -> Vec<u8> {

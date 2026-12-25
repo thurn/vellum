@@ -21,9 +21,7 @@ pub enum Effect {
         then: &'static Effect,
         otherwise: Option<&'static Effect>,
     },
-    /// "[Player] may [effect]": the player chooses as the instruction is reached
-    /// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of a spell
-    /// or ability offers any choices ..., the player announces these while applying the effect."
+    /// "[Player] may [effect]": the player chooses as the instruction is reached (see CR 608.2d).
     May {
         player: Players,
         effect: &'static Effect,
@@ -65,6 +63,8 @@ pub enum Effect {
     /// "For each color, put a +1/+1 counter on a Dragon you control of that color"
     /// ([`super::build::for_each_color`]).
     ForEachColor(&'static Effect),
+    /// "[Do this] or [do that]", chosen as it resolves ([`super::build::one_of`]).
+    OneOf(&'static [Effect]),
     /// "[Body]. [Player] may repeat this process any number of times", or "If [condition],
     /// [do something and] repeat this process": `body` once, then again while [`Stop`] allows.
     Repeat {
@@ -245,6 +245,11 @@ pub enum Effect {
     TurnFaceUp(Objects),
     /// "Turn [permanents] face down" ([`super::build::turn_face_down`]).
     TurnFaceDown(Objects),
+    /// "Unlock a locked door of [Room]", with nothing paid ([`super::build::unlock_a_door`]).
+    Doors {
+        rooms: Objects,
+        how: super::DoorChange,
+    },
     /// Shows cards to every player without moving them (CR 701.20a).
     Reveal(Objects),
     /// "[Player] reveals cards from the top of their library until they reveal a [filter] card",
@@ -261,10 +266,7 @@ pub enum Effect {
         position: LibraryPosition,
     },
     /// "[Player] puts [count] cards from their hand on top of their library in any order",
-    /// of their choice, or their whole hand if it has fewer (CR 609.3)
-    /// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "If an effect puts two
-    /// or more cards in a specific position in a library at the same time, the owner of
-    /// those cards may arrange them in any order."
+    /// of their choice, or their whole hand if it has fewer (see CR 609.3, CR 401.4).
     PutBack { player: Players, count: Amount },
     /// The player chooses any number of hand cards and their order on the library bottom (see
     /// [CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)). The outcome is the cards.
@@ -542,24 +544,22 @@ pub enum Effect {
     PutOneOfEachTriggeredCounterKind(Objects),
     /// Put +1/+1 counters on a source that isn't monstrous and make it monstrous (CR 701.37a).
     Monstrosity(Amount),
-    /// "[Player] adds [mana]" ([CR 106.3](https://yawgatog.com/resources/magic-rules/#R1063)): "A
-    /// spell or ability that produces mana instructs a player to add that mana." Where the set has
-    /// several kinds, the player chooses one of them.
+    /// "[Player] adds [mana]" (see CR 106.3). Where the set has several kinds, the player
+    /// chooses one of them.
     AddMana { player: Players, mana: ManaSet },
     /// "[Player] adds [amount] mana of [kind]", by a spell or an ability that is no mana
     /// ability, as "add an amount of {C} equal to that spell's mana value"
-    /// ([CR 106.4](https://yawgatog.com/resources/magic-rules/#R1064)): "When an effect
-    /// instructs a player to add mana, that mana goes into a player's mana pool." The kind
-    /// is the one it names: no one chooses.
+    /// (see CR 106.4). No one chooses the kind. `spent_only` is what the mana may be spent on,
+    /// if it is restricted (see CR 106.6).
     AddManaOfKind {
         player: Players,
         kind: ManaColor,
         amount: Amount,
+        spent_only: Option<&'static crate::ManaRestriction>,
     },
     /// "[Player] adds [the mana ability's product]": the effect of a mana ability whose product is
     /// more than one fixed amount of one kind or one color ([`crate::Ability::mana_of`]), as "Add
-    /// {B} for each Swamp you control." (see CR 106.3). The terms are the ability's
-    /// ([`crate::Ability::product`]).
+    /// {B} for each Swamp you control." (see CR 106.3). [`crate::Ability::product`] has the terms.
     AddProduct { player: Players },
     /// "[Objects] gain your choice of [keyword] or [keyword] [duration]": [`super::ByChoice`].
     ModifyByChoice(super::ByChoice),

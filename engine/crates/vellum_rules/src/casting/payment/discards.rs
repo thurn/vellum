@@ -31,6 +31,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
+        | Effect::OneOf(_)
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }
@@ -71,6 +72,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Flip(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)
+        | Effect::Doors { .. }
         | Effect::Reveal(_)
         | Effect::PutIntoLibrary { .. }
         | Effect::PutBack { .. }

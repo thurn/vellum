@@ -506,7 +506,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
     let find = |effect| prevention_filter(effect, read);
     match *effect {
         Effect::PreventDamage { ref to, from, .. } => read(to, from),
-        Effect::Sequence(effects) => effects.iter().find_map(find),
+        Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().find_map(find),
         Effect::RollDie(vellum_card::Roll { results, .. }) => {
             results.iter().flat_map(|row| row.effect).find_map(find)
         }
@@ -562,6 +562,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::Flip(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)
+        | Effect::Doors { .. }
         | Effect::Reveal(_)
         | Effect::PutIntoLibrary { .. }
         | Effect::PutBack { .. }

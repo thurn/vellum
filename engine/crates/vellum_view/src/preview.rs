@@ -164,7 +164,8 @@ fn payments<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<
                     | Opt::Activate { .. }
                     | Opt::TurnFaceUp(_)
                     | Opt::PlotTop(_)
-                    | Opt::Unlock { .. },
+                    | Opt::Unlock { .. }
+                    | Opt::Lock { .. },
                 ) => Payment::default(),
                 (DecisionKind::X, Opt::Number(n)) => Payment {
                     x: Some(vellum_engine::UnsignedNumber::to_u64(n)),

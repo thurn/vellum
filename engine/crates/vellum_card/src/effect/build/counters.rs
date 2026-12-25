@@ -243,6 +243,23 @@ pub const fn add_mana_of_kind(player: Players, kind: ManaColor, amount: Amount) 
         player,
         kind,
         amount,
+        spent_only: None,
+    }
+}
+
+/// [`Effect::AddManaOfKind`] with a restriction: "[player] adds [amount] mana of [kind]. Spend
+/// this mana only to [what `spent_only` names]", as Smoky Lounge says (see CR 106.6).
+pub const fn add_restricted_mana_of_kind(
+    player: Players,
+    kind: ManaColor,
+    amount: Amount,
+    spent_only: &'static crate::ManaRestriction,
+) -> Effect {
+    Effect::AddManaOfKind {
+        player,
+        kind,
+        amount,
+        spent_only: Some(spent_only),
     }
 }
 

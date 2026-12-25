@@ -647,4 +647,12 @@ purposes! {
     /// card revealed this way." asks. One pick at a time, each card picked leaving the list, the
     /// end offered first. [`Prompt::count`] is how much mana each card adds.
     RevealForMana = "reveal-for-mana" => Pick,
+    /// Which door an effect unlocks or locks ([`crate::Effect::Doors`]), chosen as it resolves
+    /// (see CR 709.5f, CR 709.5g). One option for each door and what is done to it, about the
+    /// Rooms they are doors of.
+    Door = "door" => Mode,
+    /// Which of the instructions of "[do this] or [do that]" to follow
+    /// ([`crate::Effect::OneOf`]), chosen as it resolves (see CR 608.2d). An answer is the
+    /// place of the instruction among those written, and only the possible ones are offered.
+    OneOf = "one-of" => Mode,
 }

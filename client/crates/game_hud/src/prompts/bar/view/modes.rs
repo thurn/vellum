@@ -211,6 +211,8 @@ fn lights_legal(purpose: Purpose) -> bool {
             | Purpose::Anchor
             | Purpose::Form
             | Purpose::CreateTokenKind
+            | Purpose::Door
+            | Purpose::OneOf
     )
 }
 

@@ -94,6 +94,8 @@ impl ChosenKind {
             | Purpose::CommandZone
             | Purpose::Learn
             | Purpose::SearchZone
+            | Purpose::Door
+            | Purpose::OneOf
             | Purpose::DigAlternate
             | Purpose::Separate
             | Purpose::ChoosePile

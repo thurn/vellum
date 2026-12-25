@@ -203,6 +203,13 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, turning)
         }
+        // Nor about doors where there is none to unlock or lock.
+        Effect::Doors { rooms, how } => {
+            if crate::objects::room::doors(run, rooms, how)?.is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, run.permanents(rooms).slots())
+        }
         Effect::Reveal(cards) => {
             let cards = run.scene().objects(cards);
             if cards.is_empty() {
@@ -316,6 +323,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
+        | Effect::OneOf(_)
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }

@@ -397,6 +397,7 @@ pub(crate) fn attack<L: Layout>(
         | Opt::TurnFaceUp(_)
         | Opt::Unlock { .. }
         | Opt::PlotTop(_)
+        | Opt::Lock { .. }
         | Opt::Companion => finish_attack(s, t, sink),
     }
 }
@@ -717,6 +718,7 @@ pub fn choose_blocker<L: Layout>(
         | Opt::TurnFaceUp(_)
         | Opt::Unlock { .. }
         | Opt::PlotTop(_)
+        | Opt::Lock { .. }
         | Opt::Companion => finish_blocks(s, t, sink),
     }
 }

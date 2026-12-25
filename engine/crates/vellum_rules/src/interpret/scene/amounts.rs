@@ -305,6 +305,10 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Half { of, round_up } => round_half(self.value(*of)?, round_up),
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
+            Amount::UnlockedDoors(objects) => {
+                let doors = self.s.unlocked_doors(self.t, self.objects(*objects));
+                i64::try_from(doors).unwrap_or(i64::MAX)
+            }
             Amount::Party(players) => (self.players(players).in_seat_order())
                 .map(|player| i64::from(party::party_size(self.s, self.t, player)))
                 .sum(),

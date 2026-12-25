@@ -44,6 +44,9 @@ impl Effect {
             })
             // What the card is attached to is chosen as it is put there.
             | Effect::PutOntoAttached { .. }
+            // Which of the instructions, and which door, is chosen as it resolves.
+            | Effect::OneOf(_)
+            | Effect::Doors { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
             | Effect::EachMayPay { .. }
@@ -319,6 +322,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseFor(_)
@@ -355,6 +359,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }

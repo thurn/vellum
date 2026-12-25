@@ -310,7 +310,7 @@ const fn offers_choice(effect: &Effect) -> bool {
         return true;
     }
     match effect.branches() {
-        Branches::Sequence(effects) => {
+        Branches::Sequence(effects) | Branches::OneOf(effects) => {
             let mut i = 0;
             while i < effects.len() {
                 if offers_choice(&effects[i]) {

@@ -385,6 +385,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::UnlockedDoors(_)
             | Amount::Fewest(..) => false,
         }
     }
@@ -462,6 +463,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
+        | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
@@ -523,6 +525,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
+        | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
@@ -587,6 +590,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::UnspentMana(_)
         | Amount::ExcessDamage(_)
         | Amount::GreatestSharingCreatureType(_)
+        | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)

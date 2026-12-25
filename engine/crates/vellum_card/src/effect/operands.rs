@@ -237,6 +237,7 @@ impl Effect {
             | Effect::AdditionalPhases { .. }
             | Effect::CumulativeUpkeep
             | Effect::ForEachColor(_)
+            | Effect::OneOf(_)
             | Effect::OnStack(crate::StackEffect::Ward)
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
@@ -350,6 +351,7 @@ impl Effect {
             | Effect::Flip(objects)
             | Effect::TurnFaceUp(objects)
             | Effect::TurnFaceDown(objects)
+            | Effect::Doors { rooms: objects, .. }
             | Effect::Reveal(objects)
             | Effect::GainGraveyardCast { objects, .. }
             | Effect::GrantCardAbility(crate::effect::CardGrant { cards: objects, .. })
@@ -767,7 +769,7 @@ impl Effect {
             return true;
         }
         match self.branches() {
-            Branches::Sequence(effects) => {
+            Branches::Sequence(effects) | Branches::OneOf(effects) => {
                 let mut i = 0;
                 while i < effects.len() {
                     if effects[i].names_paid() {

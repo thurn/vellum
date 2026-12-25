@@ -741,6 +741,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             faces::turned(effect, &mut add);
             objects_of(o, Effect::Flip, &mut add);
         }
+        Effect::Doors { .. } => faces::doors(effect, &mut add),
+        // Without the choice, its first instruction alone.
+        Effect::OneOf(effects) => add(Kind::Keyword, "no choice".to_owned(), effects[0]),
         Effect::TurnFaceUp(_) | Effect::TurnFaceDown(_) | Effect::Meld(_) => {
             faces::turned(effect, &mut add);
         }

@@ -128,6 +128,7 @@ static BIG_MANA_RITUAL: CardDef = card(
             player: Players::You,
             kind: ManaColor::Green,
             amount: COUNTER_MANA_AMOUNT,
+            spent_only: None,
         })])],
 );
 

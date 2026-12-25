@@ -216,6 +216,11 @@ prompt-candidate-plot = Plot { $card }
 # Composed: unlocking the one door of a Room that can be unlocked, on the choice a click on the
 # Room opens. Where both can be, each button is the name of its half.
 prompt-candidate-unlock = Unlock
+# Composed: a door an effect unlocks or locks (Keys to the House). `$door` is the name of the
+# half, as "Unlock Meat Locker".
+prompt-candidate-unlock-door = Unlock { $door }
+# Composed: the same choice, for a door it locks, as "Lock Meat Locker".
+prompt-candidate-lock-door = Lock { $door }
 # Composed: from "Pay {1} to put into hand" on Arena's companion button (_IBqPx0gcag 5:05).
 # `$card` is the companion's name, or `prompt-candidate-companion-unnamed`.
 prompt-candidate-companion = Put { $card } into your hand

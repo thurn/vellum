@@ -4,7 +4,7 @@
 
 use vellum_card::{
     AbilitySources, Assigns, CostPart, Filter, Governed, GraveyardGrant, Named, Objects, Players,
-    RuleChange, TriggerCause, TriggerSources, When,
+    RuleChange, SpellCost, TriggerCause, TriggerSources, When,
 };
 use vellum_card::{TurnStep, Zone};
 
@@ -411,6 +411,9 @@ impl RuleKind {
             (Governed::AbilityCosts(cost) | Governed::AbilityCostsBy { cost, .. }, when) => {
                 of_ability_cost(cost, when).and_then(for_players)
             }
+            (Governed::UnlockCosts(SpellCost::Less(_) | SpellCost::More(_)), When::AsUsual) => {
+                for_players(RuleKind::UnlockCost)
+            }
             (Governed::CastNamed(Named::Chosen), When::Never) => {
                 for_players(RuleKind::CantCastNamed)
             }
@@ -572,6 +575,7 @@ impl RuleKind {
                 | Governed::PreventDamage { .. }
                 | Governed::TakeStep(_)
                 | Governed::MaximumHandSize(_)
+                | Governed::UnlockCosts(_)
                 | Governed::ExtraLandPlays(_)
                 | Governed::PayLifeFromLibrary
                 | Governed::PlayLandsFrom(_)

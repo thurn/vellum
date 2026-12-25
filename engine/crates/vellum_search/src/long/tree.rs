@@ -638,6 +638,7 @@ pub(crate) fn names_slot<L: Layout>(opt: Opt<L>) -> Option<L::Slot> {
         | Opt::TurnFaceUp(slot)
         | Opt::PlotTop(slot)
         | Opt::Unlock { slot, .. }
+        | Opt::Lock { slot, .. }
         | Opt::Cast { slot, .. }
         | Opt::Activate { slot, .. }
         | Opt::Mana { slot, .. }
@@ -658,6 +659,7 @@ pub(super) fn with_slot<L: Layout>(opt: Opt<L>, to: L::Slot) -> Opt<L> {
         Opt::TurnFaceUp(_) => Opt::TurnFaceUp(to),
         Opt::PlotTop(_) => Opt::PlotTop(to),
         Opt::Unlock { door, .. } => Opt::Unlock { slot: to, door },
+        Opt::Lock { door, .. } => Opt::Lock { slot: to, door },
         Opt::Cast { face, costs, .. } => Opt::Cast {
             slot: to,
             face,

@@ -195,6 +195,8 @@ pub enum Governed {
         cost: super::AbilityCost,
         less: &'static Amount,
     },
+    /// What the players pay to unlock doors, by a fixed change ([`RuleChange::unlock_costs`]).
+    UnlockCosts(SpellCost),
     /// Casting the spells a filter accepts from `from`, or from any zone where it is `None`,
     /// for `cost` rather than their mana costs: "You may pay {W}{U}{B}{R}{G} rather than pay the
     /// mana cost for spells you cast." says (Leyline of Mutation), or with `cost` `None`, "You
@@ -749,26 +751,7 @@ pub enum Governed {
     /// effect with [`When::Never`] for "you". Sandswirl Wanderglyph.
     BeAttackedWithPlaneswalkers,
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
-    /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
-    /// additional times. In this case, rather than simply determining that such an ability has
-    /// triggered, determine how many times it should trigger, then that ability triggers that
-    /// many times." `sources` says whose abilities, read for the controller of the permanent
-    /// that says it ([`TriggerSources`]), and `cause` which triggers: any, or those a permanent
-    /// entering the battlefield, a creature dying or a creature attacking caused
-    /// ([`TriggerCause`]). Each static
-    /// ability that says it adds one, so two make an ability trigger three times. A delayed
-    /// triggered ability is not one its source has, so it is left alone. Made with
-    /// [`When::AsUsual`] for "you", as Katara, the Fearless, Starfield Vocalist, Traveling
-    /// Chocobo and Cloud, Midgar Mercenary say it. An Equipment may give it to the creature it is
-    /// attached to, as The Masamune does. With `spells`, the filter of
-    /// [`TriggerSources::Permanents`] is read of spells you control too, and with `another`,
-    /// the abilities of the permanent that says it are left out: Echoes of Eternity's "a
-    /// colorless spell you control or another colorless permanent you control"
-    /// ([CR 112.1]): "A spell is a card on the stack." A copy of a spell is one too, so storm,
-    /// cascade and "when you cast this spell" count.
-    ///
-    /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
-    /// [CR 112.1]: https://yawgatog.com/resources/magic-rules/#R1121
+    /// additional time.", which [`TriggerSources`] describes. Made with [`When::AsUsual`].
     TriggersAgain {
         sources: TriggerSources,
         cause: TriggerCause,

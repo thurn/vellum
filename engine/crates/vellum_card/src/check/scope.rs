@@ -251,6 +251,21 @@ impl Scope<'_> {
         Ok(moved)
     }
 
+    /// The instructions of a choice of one, each read after what was moved before the choice.
+    /// The answer is what any one of them may have moved.
+    const fn one_of(self, effects: &[Effect]) -> Result<Moved, Malformed> {
+        let mut moved = self.moved;
+        let mut i = 0;
+        while i < effects.len() {
+            match self.effect(&effects[i]) {
+                Ok(one) => moved = moved.or(one),
+                Err(malformed) => return Err(malformed),
+            }
+            i += 1;
+        }
+        Ok(moved)
+    }
+
     /// An instruction: itself, and then the instructions it holds. What it may have moved
     /// by its end, with what was moved before it.
     pub(super) const fn effect(self, effect: &Effect) -> Result<Moved, Malformed> {
@@ -259,6 +274,7 @@ impl Scope<'_> {
         }
         match effect.branches() {
             Branches::Sequence(effects) => self.effects(effects),
+            Branches::OneOf(effects) => self.one_of(effects),
             Branches::If {
                 condition,
                 then,

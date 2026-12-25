@@ -554,11 +554,12 @@ impl<L: Layout> Funds<L> {
         }
         let mut either = Vec::new();
         let units = self.restricted_units(s, t, exclude, paying, restricted, Some(&mut either));
-        if either.is_empty() {
+        let pays = if either.is_empty() {
             units.pays(cost)
         } else {
             units.pays_with_either(&either, cost)
-        }
+        };
+        pays || usable::pays_in_one_color(s, t, self.player, cost, exclude, paying, restricted)
     }
 
     /// The units of [`Funds::pays_restricted_with`]: the pool and the sources but `exclude`,

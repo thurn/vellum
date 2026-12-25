@@ -165,6 +165,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.registers.outcome
             }
             Effect::ForEachColor(body) => crate::interpret::each_color::instruction(self, body)?,
+            Effect::OneOf(effects) => {
+                crate::interpret::one_of::instruction(self, effects)?;
+                self.registers.outcome
+            }
             Effect::Repeat { player, body, stop } => {
                 repeat::instruction(self, player, body, stop)?;
                 self.registers.outcome
@@ -289,6 +293,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 crate::objects::face_down::turn_up_instruction(self, objects)?
             }
             Effect::TurnFaceDown(objects) => crate::objects::turn_down::instruction(self, objects)?,
+            Effect::Doors { rooms, how } => crate::objects::room::instruction(self, rooms, how)?,
             Effect::ReturnTransformed {
                 cards,
                 tapped,
@@ -501,7 +506,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 player,
                 kind,
                 amount,
-            } => mana::add_of_kind_instruction(self, player, kind, amount)?,
+                spent_only,
+            } => mana::add_of_kind_instruction(self, player, kind, amount, spent_only)?,
             Effect::AddManaOfOneColor {
                 player,
                 amount,

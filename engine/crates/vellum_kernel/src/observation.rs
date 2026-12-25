@@ -58,10 +58,16 @@ impl<'a, L: Layout> Observation<'a, L> {
     /// The ability of the stack entry resolving for a choice that was asked on a scratch
     /// copy. The preview has removed the entry, but it is still on the committed stack.
     pub fn resolving_ability(&self, t: &GameTable) -> Option<&'static Ability> {
+        self.resolving_entry()?.ability_in(t)
+    }
+
+    /// The stack entry of [`Self::resolving_ability`]. What is on the stack is public (see
+    /// CR 405.1).
+    pub fn resolving_entry(&self) -> Option<&'a StackEntry<L>> {
         if std::ptr::eq(self.state, self.root) {
             return None;
         }
-        self.root.stack().last()?.ability_in(t)
+        self.root.stack().last()
     }
 
     /// The controller of the spell or ability whose resolution is paused at a question, which

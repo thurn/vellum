@@ -34,7 +34,7 @@ use small::{
 };
 use spells::{
     ability_cost_neighbours, ability_costs_by_neighbours, alternative_cost_neighbours,
-    spell_cap_neighbours, spell_cost_neighbours, untap_limit_neighbours,
+    spell_cap_neighbours, spell_cost_neighbours, unlock_cost_neighbours, untap_limit_neighbours,
 };
 
 pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, Ability)> {
@@ -699,6 +699,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         } => exiled::owned(spells, enters_with),
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
         G::AbilityCostsBy { cost, less } => ability_costs_by_neighbours(cost, less),
+        G::UnlockCosts(change) => unlock_cost_neighbours(change),
         G::AlternativeCost {
             spells,
             from,

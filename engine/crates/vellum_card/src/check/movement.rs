@@ -64,6 +64,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
+        | Effect::OneOf(_)
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }
@@ -76,6 +77,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Flip(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)
+        | Effect::Doors { .. }
         | Effect::Reveal(_)
         | Effect::RevealUntil { .. }
         | Effect::LookAt { .. }

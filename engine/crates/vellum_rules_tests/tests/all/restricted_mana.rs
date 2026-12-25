@@ -91,6 +91,13 @@ static SOURCES: CardDef = vellum_card::card(
     .spent_only(&ELDRAZI_SOURCES)])],
 );
 
+/// "{T}: Add two mana of any one color. Spend this mana only to cast colorless Eldrazi spells or
+/// activate abilities of colorless Eldrazi."
+static ONE_COLOR: CardDef = vellum_card::card(
+    "Test One Color",
+    &[LAND.abilities(&[Ability::tap_for_mana(ManaSet::any_color(2)).spent_only(&ELDRAZI_ONLY)])],
+);
+
 /// A green Eldrazi with devoid, so colorless. "{2}: You gain 1 life." on the battlefield, and
 /// the same from the graveyard.
 static SPAWNER: CardDef = vellum_card::card(
@@ -225,6 +232,45 @@ fn two_restricted_mana_pay_two_of_a_matching_spell_and_none_of_another() {
     assert!(g.s.object(pair).is_tapped());
     assert!(g.s.player(g.me).remembered_mana().is_empty());
     assert_eq!(g.s.player(g.me).mana().amounts(), [0; 6]);
+}
+
+/// Apart from [`CARDS`], whose payments need no search for one color.
+static ONE_COLOR_CARDS: CardTable = CardTable::new(&[&ONE_COLOR, &SPAWNER, &DEVOID_PAIR]);
+
+/// Two restricted mana of any one color are two of the same color: they pay {G}{G} and {1}{U}, and
+/// not {G}{U}.
+#[test]
+fn two_restricted_mana_of_any_one_color_are_never_two_colors() {
+    let deck: &Decklist = &[(10, "Test One Color"), (10, "Test Devoid Eldrazi")];
+    let mut g = Game::with(&ONE_COLOR_CARDS, deck, Profile::EXACT);
+    g.give(g.me, ONE_COLOR.name, Zone::Battlefield);
+    let eldrazi = g.give(g.me, SPAWNER.name, Zone::Hand);
+    for (cost, paid) in [("{G}{G}", true), ("{1}{U}", true), ("{G}{U}", false)] {
+        let cost = vellum_card::mana(cost);
+        assert_eq!(pays_casting(&mut g, cost, eldrazi), Ok(paid), "{cost:?}");
+    }
+}
+
+/// The spells offered agree: two restricted mana of any one color alone cast a {2} Eldrazi, and a
+/// {U}{R} one only with the other color from a second source.
+#[test]
+fn restricted_mana_of_any_one_color_offers_the_spells_it_pays_for() {
+    let deck: &Decklist = &[
+        (8, ONE_COLOR.name),
+        (6, SPAWNER.name),
+        (6, DEVOID_PAIR.name),
+    ];
+    let mut g = Game::with(&ONE_COLOR_CARDS, deck, Profile::EXACT);
+    let eldrazi = g.give(g.me, SPAWNER.name, Zone::Hand);
+    let pair = g.give(g.me, DEVOID_PAIR.name, Zone::Hand);
+    assert!(!g.offers_cast(eldrazi) && !g.offers_cast(pair));
+    g.give(g.me, ONE_COLOR.name, Zone::Battlefield);
+    assert!(g.offers_cast(eldrazi) && !g.offers_cast(pair));
+    g.give(g.me, ONE_COLOR.name, Zone::Battlefield);
+    assert!(g.offers_cast(pair));
+    g.pick(cast(pair));
+    finish_payment(&mut g);
+    assert_eq!(g.s.object(pair).zone(), Zone::Stack);
 }
 
 /// Even when a priced ability enables the sequence search, both abilities of the Temple

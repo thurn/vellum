@@ -11,7 +11,7 @@ mod spend;
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{number, plural};
-use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, When};
+use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, SpellCost, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
@@ -375,6 +375,22 @@ impl Ctx {
             Governed::AbilityCostsBy { cost, less } => {
                 return self.ability_cost_change(cost, Some(*less), &who);
             }
+            // "Unlock costs you pay cost {1} less."
+            Governed::UnlockCosts(change) => {
+                let pay = if rule.players == Players::You {
+                    "pay"
+                } else {
+                    "pays"
+                };
+                let change = if let SpellCost::Less(n) = change {
+                    format!("{{{n}}} less")
+                } else if let SpellCost::More(n) = change {
+                    format!("{{{n}}} more")
+                } else {
+                    unreachable!("the check accepts a fixed change")
+                };
+                return format!("Unlock costs {who} {pay} cost {change}");
+            }
             Governed::MaximumHandSize(size) => {
                 let whose = self.possessive(rule.players);
                 let change = match size {
@@ -661,6 +677,7 @@ impl Ctx {
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AbilityCostsBy { .. }
+            | Governed::UnlockCosts(_)
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
             | Governed::CollectEvidenceInstead { .. }

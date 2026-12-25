@@ -346,7 +346,7 @@ fn action_card(action: &Action) -> Option<&'static str> {
                 Assertion::CastAvailable { card, .. } | Assertion::ActivationAvailable { card, .. },
         }
         | Action::Answer {
-            pick: Pick::Cast { card, .. } | Pick::Trigger { card, .. },
+            pick: Pick::Cast { card, .. } | Pick::Trigger { card, .. } | Pick::Door { card, .. },
             ..
         } => Some(card),
         _ => None,
@@ -626,6 +626,13 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
         Effect::ForEachColor(body) => {
             out.push(instruction("ForEachColor", shape));
             walk(body, shape, out);
+        }
+        // "[Do this] or [do that]", then each instruction it chooses among.
+        Effect::OneOf(effects) => {
+            out.push(instruction("OneOf", shape));
+            for effect in effects {
+                walk(effect, shape, out);
+            }
         }
         Effect::Unless {
             effect,

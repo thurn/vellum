@@ -84,6 +84,7 @@ impl Ctx {
             Effect::ForEachPlayer { .. } => self.each_player(effect),
             Effect::ForEachObject { objects, effect } => self.for_each_object(objects, effect),
             Effect::ForEachColor(body) => self.for_each_color(body),
+            Effect::OneOf(effects) => self.either_instruction(effects),
             Effect::Repeat { player, body, stop } => self.repeat(player, body, stop),
             Effect::Choose {
                 player,
@@ -199,6 +200,7 @@ impl Ctx {
             Effect::TurnFaceDown(objects) => {
                 vec![self.acts(("turn", "turns"), objects, " face down")]
             }
+            Effect::Doors { rooms, how } => self.doors(rooms, how),
             Effect::Explore(objects) => {
                 let verb = if self.is_plural(objects) {
                     "explore"
@@ -625,7 +627,8 @@ impl Ctx {
                 player,
                 kind,
                 amount,
-            } => self.add_mana_of_kind(player, kind, amount),
+                spent_only,
+            } => self.add_restricted_mana(player, kind, amount, spent_only),
             Effect::AddManaKept {
                 player,
                 color,

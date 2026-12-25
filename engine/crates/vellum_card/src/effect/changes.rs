@@ -106,7 +106,7 @@ impl Effect {
             return Some(found);
         }
         match self.branches() {
-            Branches::Sequence(effects) => {
+            Branches::Sequence(effects) | Branches::OneOf(effects) => {
                 for effect in effects {
                     if let Some(found) = effect.find_mana_change(visit) {
                         return Some(found);

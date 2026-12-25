@@ -93,6 +93,17 @@ const fn after(effect: &Effect, stale: bool) -> Result<bool, Malformed> {
     }
     let held = match effect.branches() {
         Branches::Sequence(effects) => return each(effects, stale),
+        // Only one of them is followed, so each is read after what came before the choice.
+        Branches::OneOf(effects) => {
+            let mut i = 0;
+            while i < effects.len() {
+                if let Err(malformed) = after(&effects[i], stale) {
+                    return Err(malformed);
+                }
+                i += 1;
+            }
+            Ok(true)
+        }
         Branches::If {
             condition,
             then,

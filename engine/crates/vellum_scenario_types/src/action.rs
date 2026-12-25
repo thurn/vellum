@@ -202,4 +202,11 @@ pub enum Pick {
     Named {
         name: &'static str,
     },
+    /// The answer to the question of which door to lock or unlock: the half named `door` of
+    /// the Room `card`. Which of the two happens to that door follows from whether it is
+    /// locked.
+    Door {
+        card: &'static str,
+        door: &'static str,
+    },
 }

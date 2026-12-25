@@ -40,6 +40,8 @@ impl crate::Effect {
     pub const fn restricted_mana(&self) -> Option<&'static ManaRestriction> {
         if let crate::Effect::AddManaOfOneColor { terms, .. } = self {
             terms.spent_only
+        } else if let crate::Effect::AddManaOfKind { spent_only, .. } = self {
+            *spent_only
         } else {
             None
         }

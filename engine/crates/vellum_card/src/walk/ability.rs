@@ -572,7 +572,9 @@ impl crate::RuleChange {
             | Governed::PayLifeFromLibrary
             | Governed::PlayLandsFrom(_)
             | Governed::PlayFromZone { .. }
-            | Governed::PlotFromLibraryTop => {}
+            | Governed::PlotFromLibraryTop
+            // The check accepts only fixed amounts, which hold nothing to visit.
+            | Governed::UnlockCosts(_) => {}
         }
     }
 }

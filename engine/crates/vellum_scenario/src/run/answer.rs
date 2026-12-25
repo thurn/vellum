@@ -121,6 +121,13 @@ fn player_pick<L: Layout>(d: &Decision<L>, player: Seat) -> Option<Choice> {
         .or_else(|| option_index(d, |o| o == Opt::Player(player)))
 }
 
+/// Whether `option` unlocks or locks the door `door` of a Room `card`.
+fn is_door<L: Layout>(t: &GameTable, s: &State<L>, option: Opt<L>, card: &str, door: &str) -> bool {
+    matches!(option, Opt::Unlock { slot, door: half } | Opt::Lock { slot, door: half }
+        if s.name(t, slot) == card
+            && s.copiable(slot).turned(t, half.face()).name(t) == door)
+}
+
 /// The option of `d` that `pick` names.
 pub(super) fn pick_in<L: Layout>(
     t: &GameTable,
@@ -180,6 +187,7 @@ pub(super) fn pick_in<L: Layout>(
                 |o| matches!(o, Opt::AttackAll(slot) if s.name(t, slot) == card),
             );
         }
+        Pick::Door { card, door } => return option_index(d, |o| is_door(t, s, o, card, door)),
         Pick::Cast { card, face, costs } => {
             return option_index(d, |o| {
                 matches!(o, Opt::Cast { slot, face: f, costs: m }

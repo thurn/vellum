@@ -1,0 +1,58 @@
+//! Which cards of a library the filter of a search describes.
+//!
+//! Implements: none. Evaluates the filter of a search (see CR 701.23a).
+
+use vellum_card::Words;
+
+use crate::bitboard::Bitboard;
+use crate::filter::{Evaluate, Filter};
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::interpret::Run;
+use crate::layout::Layout;
+use crate::state::{Zone, ZoneKey};
+
+/// What a search's filter is read against beside the cards themselves.
+pub(super) struct Described<L: Layout> {
+    /// The value of X, if the filter's comparisons have one. Nothing is found without it.
+    pub(super) x: Option<u32>,
+    /// For a filter that compares names with other objects ([`Filter::compares_names`]), which
+    /// only the resolution can read: the cards it accepted as the search began.
+    named: Option<Bitboard<L::Slot>>,
+}
+
+impl<L: Layout> Described<L> {
+    /// A filter that reads X alone.
+    pub(super) fn by_x(x: u32) -> Self {
+        Described {
+            x: Some(x),
+            named: None,
+        }
+    }
+
+    /// A filter that an instruction of the resolution searches `player`'s library with.
+    pub(super) fn of(run: &Run<'_, '_, L>, player: Seat, filter: Filter, x: Option<u32>) -> Self {
+        let named = filter.compares_names().then(|| {
+            let library = run.state().zone(ZoneKey::Of(player, Zone::Library));
+            run.scene().passing(library, filter)
+        });
+        Described { x, named }
+    }
+
+    /// The cards of `library` that the filter accepts, for `player`, who searches it.
+    pub(super) fn among(
+        &self,
+        game: &Game<'_, L>,
+        filter: Filter,
+        library: Bitboard<L::Slot>,
+        player: Seat,
+        words: &Words,
+    ) -> Bitboard<L::Slot> {
+        if let Some(named) = self.named {
+            return named & library;
+        }
+        self.x.map_or(Bitboard::EMPTY, |x| {
+            filter.select_x(game.state, game.table, library, player, words, x)
+        })
+    }
+}

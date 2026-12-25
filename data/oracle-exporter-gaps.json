@@ -3699,5 +3699,17 @@
     "card": "Hylda of the Icy Crown",
     "scenario": "Two creatures tapped at once give Hylda two payments and two choices",
     "gap": "As the ability that Hylda's \"When you do\" made resolves, the exporter takes it for the ability that offers the payment, because the stack snapshot names the card and not the ability, and it queues a \"No\" for a payment XMage never asks for there. XMage then declines the second trigger's payment with it. Without that line XMage plays the scenario and agrees with Vellum. Forge plays it as it is."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ghostly Keybearer",
+    "scenario": "the controller chooses which of two locked doors to unlock",
+    "gap": "The exporter names the target by its card, Grand Entryway // Elegant Rotunda, but XMage's test player picks a target by the name the permanent has, and a Room has only the names of its unlocked doors (CR 709.5), so it never finds the Room with both doors locked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Keys to the House",
+    "scenario": "a locked door is unlocked by the same words",
+    "gap": "The exporter names the target by its card, Grand Entryway // Elegant Rotunda, but XMage's test player picks a target by the name the permanent has, and a Room has only the names of its unlocked doors (CR 709.5), so it never finds the Room with one door locked."
   }
 ]

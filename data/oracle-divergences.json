@@ -1846,5 +1846,47 @@
     "scenario": "Celeborn the Wise counts only cards actually looked at in a 1-card library",
     "cr": "CR 701.22a (https://yawgatog.com/resources/magic-rules/#R70122a): \"To 'scry N' means to look at the top N cards of your library, then put any number of them on the bottom of your library in any order and the rest on top of your library in any order.\"",
     "reason": "XMage passes the instructed scry count (2) instead of the number of cards actually looked at (1) when scrying 2 with a 1-card library, giving Celeborn the Wise +2/+2 instead of +1/+1. Forge agrees with Vellum and the card's ruling."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Central Elevator // Promising Stairs",
+    "scenario": "Central Elevator finds a card that shares only a locked door's name",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s left half” and “As long as this permanent doesn’t have the ‘right half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s right half.”\"",
+    "reason": "XMage's RoomCharacteristicsEffect takes the name, mana cost and abilities of a locked half from a Room on the battlefield but never its color, so Grand Entryway // Elegant Rotunda is white there with both doors locked, although it has no mana cost. An object has the colors of its mana cost (CR 202.2)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ghostly Dancers",
+    "scenario": "with neither instruction possible the ability does nothing",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s left half” and “As long as this permanent doesn’t have the ‘right half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s right half.”\"",
+    "reason": "XMage's RoomCharacteristicsEffect takes the name, mana cost and abilities of a locked half from a Room on the battlefield but never its color, so Grand Entryway // Elegant Rotunda is white there with both doors locked, although it has no mana cost. An object has the colors of its mana cost (CR 202.2)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Smoky Lounge // Misty Salon",
+    "scenario": "Misty Salon's Spirit counts Misty Salon's own door",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s left half” and “As long as this permanent doesn’t have the ‘right half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s right half.”\"",
+    "reason": "XMage's RoomCharacteristicsEffect takes the name, mana cost and abilities of a locked half from a Room on the battlefield but never its color, so Smoky Lounge // Misty Salon is still red there with only the blue door, Misty Salon, unlocked. An object has the colors of its mana cost (CR 202.2)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Smoky Lounge // Misty Salon",
+    "scenario": "Misty Salon's Spirit counts each unlocked door you control and no other",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s left half” and “As long as this permanent doesn’t have the ‘right half unlocked’ designation, it doesn’t have the name, mana cost, or rules text of this object’s right half.”\"",
+    "reason": "XMage's RoomCharacteristicsEffect takes the name, mana cost and abilities of a locked half from a Room on the battlefield but never its color, so Smoky Lounge // Misty Salon is still red there with only the blue door, Misty Salon, unlocked. An object has the colors of its mana cost (CR 202.2)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Central Elevator // Promising Stairs",
+    "scenario": "Central Elevator finds no card that shares a name with an unlocked door",
+    "cr": "CR 201.2a (https://yawgatog.com/resources/magic-rules/#R2012a): \"Two or more objects have the same name if they have at least one name in common, even if one or more of those objects have additional names.\"",
+    "reason": "Forge asks whether the Room on the battlefield has the whole name of the card in the library, such as \"Grand Entryway // Elegant Rotunda\", and not whether they share one of its two names. With only one door unlocked they never match, so Forge finds a card that shares the name of that door. Each split card has two names (CR 709.4a)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Overgrown Zealot",
+    "scenario": "mana kept for turning face up casts no spell",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent. This doesn’t affect the mana’s type.\"",
+    "reason": "XMage's playable check counts Overgrown Zealot's mana without its spending restriction, so it lists Grizzly Bears as castable for the two mana kept for turning permanents face up."
   }
 ]

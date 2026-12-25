@@ -150,6 +150,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -190,6 +191,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }
@@ -616,7 +618,8 @@ fn amount_reads(amount: &Amount) -> Quantities {
     if let Amount::Count(objects)
     | Amount::Greatest(_, objects)
     | Amount::Distinct(_, objects)
-    | Amount::GreatestSharingCreatureType(objects) = amount
+    | Amount::GreatestSharingCreatureType(objects)
+    | Amount::UnlockedDoors(objects) = amount
     {
         return objects_read(objects);
     }

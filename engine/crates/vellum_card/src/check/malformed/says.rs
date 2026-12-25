@@ -27,6 +27,7 @@ impl Malformed {
             Malformed::PreventionRider => {
                 "the `then` of an `Effect::PreventDamage` names by index an ability of the face written with `Trigger::REFLEXIVE`, and the shield prevents the next damage to you: build it with `prevent_next_damage_then`"
             }
+            Malformed::OneOf => "`one_of` takes two or more instructions, once in an ability",
             Malformed::ForEachColor => {
                 "`for_each_color` takes `&sequence(&[choose(.., permanents, Prompt::new(Purpose::ChooseOfColor).most(1)), add_counters(those(), kind, n)])`"
             }

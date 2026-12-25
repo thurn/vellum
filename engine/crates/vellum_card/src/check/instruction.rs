@@ -475,6 +475,7 @@ impl Scope<'_> {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -512,6 +513,7 @@ impl Scope<'_> {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }

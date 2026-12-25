@@ -153,6 +153,21 @@ impl Ctx {
                 let among = self.counted_objects(*objects);
                 Some(format!("there are five colors among {among}"))
             }
+            // "There are two or more unlocked doors among Rooms you control".
+            Amount::UnlockedDoors(objects) => {
+                let among = self.counted_objects(*objects);
+                Some(format!("there are {many} unlocked doors among {among}"))
+            }
+            // "There are eight or more different names among unlocked doors of Rooms you
+            // control": a Room has the names of its unlocked doors alone.
+            Amount::Distinct(Quality::Name, objects)
+                if super::super::references::are_rooms(*objects) =>
+            {
+                let rooms = self.counted_objects(*objects);
+                Some(format!(
+                    "there are {many} different names among unlocked doors of {rooms}"
+                ))
+            }
             // "There are three or more different kinds of counters among creatures you control".
             Amount::Distinct(Quality::CounterKind, objects) => {
                 let among = self.counted_objects(*objects);

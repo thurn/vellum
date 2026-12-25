@@ -132,10 +132,13 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "anchor",
         "form",
         "create-token-kind",
+        "door",
+        "one-of",
     ):
-        # Forge asks learn's one card, whether to forage, which token to create, or an entering
-        # permanent's anchor word or form, inside the Resolve that resolves the trigger or spell, so nothing is left on its stack
-        # after Vellum's mode.
+        # Forge asks learn's one card, whether to forage, which token to create, an entering
+        # permanent's anchor word or form, the door to unlock or lock, or which of two
+        # instructions to follow, inside the Resolve that resolves the trigger or spell, so
+        # nothing is left on its stack after Vellum's mode.
         return None
     if before.get("purpose") in ("choose-pile", "choose-revealed-pile", "search-zone"):
         # A pile and the zones to search are chosen as an ability resolves, inside the Resolve that

@@ -4,9 +4,9 @@
 use vellum_card::definition::{Door, doors, halves};
 use vellum_card::effect::build::gain_life;
 use vellum_card::{
-    Ability, AlsoPays, CardDef, Cost, Effect, Face, Filter, Governed, LayerSpec, ManaColor,
-    ManaCost, ManaRestriction, ManaSet, Modification, ObjectAbility, Objects, Players, RuleChange,
-    Subtype, Subtypes, Types, When, Words, ZoneSet,
+    Ability, ActionSet, AlsoPays, CardDef, Cost, Effect, Face, Filter, Governed, LayerSpec,
+    ManaColor, ManaCost, ManaRestriction, ManaSet, Modification, ObjectAbility, Objects, Players,
+    RuleChange, Subtype, Subtypes, Types, When, Words, ZoneSet,
 };
 use vellum_kernel::filter::Evaluate as _;
 
@@ -72,7 +72,7 @@ static SILENCE: CardDef = vellum_card::card(
 static FOR_DOORS: ManaRestriction = ManaRestriction {
     cast: Filter::AnyOf(&[]),
     from: ZoneSet::ALL,
-    also: AlsoPays::UnlockCosts,
+    also: AlsoPays::SpecialActions(ActionSet::UNLOCK_DOOR),
     rider: None,
 };
 static FOR_SPELLS: ManaRestriction = ManaRestriction {

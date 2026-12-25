@@ -21,7 +21,7 @@ use super::asker::{any_number_what, decision_does};
 use super::candidates::{additional_cost_label, asks_additional_cost};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
-    Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, door_label, name,
+    Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, choice_label, name,
     shown, side, stack_item,
 };
 use super::{ObjectId, optional};
@@ -68,7 +68,7 @@ fn decision_candidates<L: Layout>(
                         view.label = label;
                     } else if let Some(label) = catalog_label(t, obs, d, o) {
                         view.label = Msg::literal(label);
-                    } else if let Some(label) = door_label(t, obs, d, o) {
+                    } else if let Some(label) = choice_label(t, obs, d, o) {
                         view.label = label;
                     }
                     view

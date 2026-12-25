@@ -8,7 +8,7 @@ use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
 use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
-use crate::{AbilityIx, AlsoPays, Behavior, ManaRestriction, Rider};
+use crate::{AbilityIx, ActionSet, AlsoPays, Behavior, ManaRestriction, Rider};
 
 impl Ctx {
     /// "Spend this mana only to cast a creature spell of the chosen type, and that spell
@@ -190,10 +190,8 @@ impl Ctx {
                 "Spend this mana only to cast {spell} or activate an equip ability{rider}."
             );
         }
-        if restriction.also == AlsoPays::UnlockCosts {
-            // "Spend this mana only to cast Room spells and unlock doors."
-            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
-            return format!("Spend this mana only to cast {spells} and unlock doors{rider}.");
+        if let AlsoPays::SpecialActions(actions) = restriction.also {
+            return self.spent_on_actions(restriction.cast, actions, &spell, rider);
         }
         // "Spend this mana only to cast a spell from anywhere other than your hand."
         if restriction.from == ZoneSet::OUTSIDE_HAND {
@@ -228,6 +226,45 @@ impl Ctx {
             return format!("Spend this mana only to cast {spells}.");
         }
         format!("Spend this mana only to cast {spell}{rider}.")
+    }
+
+    /// The words for mana that pays for special actions: "Spend this mana only to cast Room
+    /// spells and unlock doors.", "Spend this mana only to cast an enchantment spell, unlock a
+    /// door, or turn a permanent face up." and, where `cast` accepts no spell, "Spend this mana
+    /// only to turn permanents face up."
+    fn spent_on_actions(
+        &mut self,
+        cast: Filter,
+        actions: ActionSet,
+        spell: &str,
+        rider: &str,
+    ) -> String {
+        let unlock = actions.contains(ActionSet::UNLOCK_DOOR);
+        let turn = actions.contains(ActionSet::TURN_FACE_UP);
+        let spells = !matches!(cast, Filter::AnyOf([]));
+        // With one action, Oracle text speaks of the spells and of what it acts on in the
+        // plural; in a list of three, of one each.
+        if spells && unlock && turn {
+            return format!(
+                "Spend this mana only to cast {spell}, unlock a door, or turn a permanent face \
+                 up{rider}."
+            );
+        }
+        let mut uses = Vec::new();
+        if spells {
+            let spells = self.noun(cast, Kind::Spell).plural(Kind::Spell);
+            uses.push(format!("cast {spells}"));
+        }
+        if unlock {
+            uses.push("unlock doors".to_owned());
+        }
+        if turn {
+            uses.push("turn permanents face up".to_owned());
+        }
+        format!(
+            "Spend this mana only to {}{rider}.",
+            super::super::words::list(&uses, "and")
+        )
     }
 }
 

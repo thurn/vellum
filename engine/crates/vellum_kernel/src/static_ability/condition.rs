@@ -112,9 +112,10 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
             matches!(
                 n,
                 Counted::Permanents(f)
-                | Counted::Others(f)
-                | Counted::CounterKinds(f)
-                | Counted::CountersOn(f, _)
+                    | Counted::Others(f)
+                    | Counted::CounterKinds(f)
+                    | Counted::UnlockedDoors(f)
+                    | Counted::CountersOn(f, _)
                     if mentions(*f)
             )
         }),
@@ -560,6 +561,7 @@ fn read_amount<L: Layout>(
         Some(Counted::Tally(players, tally)) => results.tally(players, tally),
         Some(Counted::CounterKinds(filter)) => wide(results.counter_kinds(filter)),
         Some(Counted::CountersOn(filter, kind)) => wide(results.counters_on(filter, kind)),
+        Some(Counted::UnlockedDoors(filter)) => wide(results.unlocked_doors(filter)),
         None => unreachable!("the card table refuses a static ability that compares this"),
     }
 }

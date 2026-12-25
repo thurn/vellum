@@ -70,6 +70,7 @@ impl Ctx {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)

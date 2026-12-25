@@ -32,6 +32,7 @@ import forge.game.card.CardCopyService;
 import forge.game.card.CardLists;
 import forge.game.card.CardPlayOption;
 import forge.game.card.CardPredicates;
+import forge.game.card.CardState;
 import forge.game.card.CounterEnumType;
 import forge.game.card.CounterType;
 import forge.game.combat.Combat;
@@ -4106,6 +4107,22 @@ public final class VellumForgeHarness {
                 return List.of(spells.stream().filter(spell -> chosen.equals(spell.getDescription())).findFirst()
                         .orElseThrow(() -> new StepFailed("token " + chosen + " among " + spells)));
             }
+            // "[Do this] or [do that]" (Vellum's purpose "one-of"), the effect by its place as
+            // printed. Where only one can be done Vellum asks nothing.
+            if (sa.getApi() == ApiType.GenericChoice) {
+                JsonObject branch = run.takeFollowingFor(player, "one-of");
+                if (branch != null) {
+                    SpellAbility chosen = sa.getAdditionalAbilityList("Choices").get(branch.get("n").getAsInt());
+                    if (!spells.contains(chosen)) {
+                        throw new StepFailed("effect " + branch + " among " + spells);
+                    }
+                    return List.of(chosen);
+                }
+                if (spells.size() == 1 && sa.getAdditionalAbilityList("Choices").stream()
+                        .anyMatch(choice -> choice.getApi() == ApiType.UnlockDoor)) {
+                    return List.copyOf(spells);
+                }
+            }
             // "As this enchantment enters, choose Sultai or Abzan": an ability named by each word.
             JsonObject anchor = sa.hasParam("SetChosenMode") ? run.takeFollowingFor(player, "anchor") : null;
             if (anchor != null) {
@@ -4724,6 +4741,21 @@ public final class VellumForgeHarness {
                     .orElseThrow(() -> new StepFailed("dungeon " + name + " among " + faces));
         }
 
+        /**
+         * The door a resolving effect unlocks or locks (`UnlockDoorEffect`), by the name of its
+         * half: Vellum's answer of purpose "door". Forge asks even with one door to choose.
+         */
+        @Override
+        public CardState chooseSingleCardState(SpellAbility sa, List<CardState> states, String title, Map<String, Object> params) {
+            JsonObject pick = run.takeFollowingFor(player, "door");
+            if (pick == null) {
+                return states.size() == 1 ? states.get(0) : super.chooseSingleCardState(sa, states, title, params);
+            }
+            String door = pick.get("door").getAsString();
+            return states.stream().filter(state -> door.equals(state.getName())).findFirst()
+                    .orElseThrow(() -> new StepFailed("door " + door + " among " + states));
+        }
+
         @Override
         public SpellAbility chooseSingleSpellForEffect(List<SpellAbility> options, SpellAbility sa, String title, Map<String, Object> params) {
             // "Choose artifact or enchantment" is a choice of two effects, each described by the
@@ -4988,6 +5020,19 @@ public final class VellumForgeHarness {
                             return option;
                         }
                     }
+                }
+            }
+            // The Room of the door to unlock, chosen as the effect resolves: Vellum's answer of
+            // purpose "door" names it, and stays for the choice of the door that follows.
+            if (sa != null && sa.getApi() == ApiType.UnlockDoor && options.size() > 1) {
+                JsonObject door = run.peekFor(player, "door");
+                if (door != null) {
+                    for (T option : options) {
+                        if (option instanceof Card card && Run.named(card, door.get("card").getAsString())) {
+                            return option;
+                        }
+                    }
+                    throw new StepFailed("Room " + door + " among " + options);
                 }
             }
             // Forge also asks which player separates the cards, with one player to choose from.

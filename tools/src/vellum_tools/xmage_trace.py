@@ -113,6 +113,7 @@ class Position:
     behold_hand: list[str] = field(default_factory=list)
     # At the untap step's "keep-tapped" question, how many permanents it is about.
     keep_tapped: int | None = None
+    offer: Json | None = None  # A door or one-of question: `count`, `doors`.
     surveil_look: list[str] = field(default_factory=list)
     automatic_takes: list[AutomaticTake] = field(default_factory=list)
     # At a choice of blockers: each creature's `card`, `trample` and `lethal` damage.
@@ -287,6 +288,7 @@ class Position:
             enter_as_copy=cast(bool, t.get("enter_as_copy", False)),
             morphed=cast(list[str], t.get("morphed", [])),
             counter_kinds=cast(list[list[object]], t.get("counter_kinds", [])),
+            offer=cast("Json | None", t.get("offer")),
         )
 
 

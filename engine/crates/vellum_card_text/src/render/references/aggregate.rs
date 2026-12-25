@@ -3,8 +3,10 @@
 use super::super::Ctx;
 use super::super::conditions::kind_of;
 use super::super::filters::Kind;
+use crate::characteristics::Subtype;
 use crate::effect::{Objects, Players, Quality};
 use crate::filter::{Filter, Stat};
+use crate::ids::Zone;
 
 impl Ctx {
     /// "The greatest power among creatures you control" ([`crate::Amount::Greatest`]).
@@ -56,7 +58,7 @@ impl Ctx {
     pub(super) fn distinct(&mut self, quality: Quality, objects: Objects) -> String {
         // "The number of differently named lands you control": names are counted as an
         // adjective of the objects, not as a quality among them.
-        if quality == Quality::Name {
+        if quality == Quality::Name && !are_rooms(objects) {
             let objects = self.counted_objects(objects);
             return format!("the number of differently named {objects}");
         }
@@ -65,6 +67,13 @@ impl Ctx {
             let objects = self.counted_objects(objects);
             return format!(
                 "the number of different color pairs among {objects} that are exactly two colors"
+            );
+        }
+        // A Room has the names of its unlocked doors alone, and Oracle text says so.
+        if quality == Quality::Name {
+            return format!(
+                "the number of different names among unlocked doors of {}",
+                self.counted_objects(objects)
             );
         }
         let quality = match quality {
@@ -85,6 +94,20 @@ impl Ctx {
             self.counted_objects(objects)
         )
     }
+}
+
+/// Whether `objects` are the permanents a filter of Rooms accepts, such as the Rooms you
+/// control.
+pub(in crate::render) fn are_rooms(objects: Objects) -> bool {
+    let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = objects
+    else {
+        return false;
+    };
+    let room = |part: &Filter| *part == Filter::Subtype(Subtype::Room);
+    room(&filter) || (filter.conjunction()).is_some_and(|parts| parts.iter().any(room))
 }
 
 /// What "[objects] with different [quality]" says inside a count, as coven's "three or more

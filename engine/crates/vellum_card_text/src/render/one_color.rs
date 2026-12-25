@@ -4,6 +4,7 @@
 use super::Ctx;
 use super::words::number;
 use crate::effect::{Amount, ColorChooser, OneColorTerms, Players};
+use crate::mana::{ManaColor, ManaRestriction};
 
 impl Ctx {
     /// "Add four mana of any one color. Spend this mana only to activate abilities." or
@@ -39,11 +40,32 @@ impl Ctx {
         if let Some(until) = terms.kept {
             clauses.push(super::abilities::firebending::kept_until(until));
         }
-        if let Some(restriction) = terms.spent_only {
-            let sentence = self.spend_only(restriction, &clauses.join(". "));
-            let clause = sentence.strip_suffix('.').unwrap_or(&sentence);
-            clauses.push(super::words::uncapitalized(clause));
+        if let Some(only) = terms.spent_only {
+            let before = clauses.join(". ");
+            clauses.push(self.spend_only_clause(only, &before));
         }
         clauses
+    }
+
+    /// "Add {R}{R}. Spend this mana only to cast Room spells and unlock doors."
+    pub(super) fn add_restricted_mana(
+        &mut self,
+        player: Players,
+        kind: ManaColor,
+        amount: Amount,
+        spent_only: Option<&'static ManaRestriction>,
+    ) -> Vec<String> {
+        let mut clauses = self.add_mana_of_kind(player, kind, amount);
+        if let Some(only) = spent_only {
+            let before = clauses.join(". ");
+            clauses.push(self.spend_only_clause(only, &before));
+        }
+        clauses
+    }
+
+    /// What the mana may be spent on, as a clause after `before`, which adds it.
+    fn spend_only_clause(&mut self, restriction: &'static ManaRestriction, before: &str) -> String {
+        let sentence = self.spend_only(restriction, before);
+        super::words::uncapitalized(sentence.strip_suffix('.').unwrap_or(&sentence))
     }
 }

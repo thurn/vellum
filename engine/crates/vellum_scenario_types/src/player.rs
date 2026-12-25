@@ -150,6 +150,12 @@ impl Player {
         }
     }
 
+    /// Locks or unlocks the half named `door` of the Room `card`, where a resolving ability
+    /// asks which door ([`Pick::Door`]).
+    pub const fn picks_door(self, card: &'static str, door: &'static str) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Door { card, door })
+    }
+
     /// Pays {3} to put their revealed companion into their hand ([`Action::Companion`]).
     pub const fn takes_companion(self) -> Action {
         Action::Companion { player: self.0 }

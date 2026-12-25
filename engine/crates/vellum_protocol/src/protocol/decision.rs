@@ -533,6 +533,7 @@ pub enum Candidate {
         slot: ObjectId,
     },
     /// Pay the mana cost of the locked half `door` of the Room in `slot` to unlock it.
+    /// With [`Purpose::Door`](vellum_card::Purpose::Door) an effect unlocks it, for nothing.
     Unlock {
         slot: ObjectId,
         door: DoorSide,
@@ -540,6 +541,11 @@ pub enum Candidate {
     /// Plot the card in `slot`, on top of the player's library, for its mana cost.
     PlotTop {
         slot: ObjectId,
+    },
+    /// Lock the unlocked half `door` of the Room in `slot`, as an effect does.
+    Lock {
+        slot: ObjectId,
+        door: DoorSide,
     },
     /// Pay {3} to put the player's revealed companion from outside the game into their hand.
     Companion,

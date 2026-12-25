@@ -157,6 +157,19 @@ pub const fn for_each_color(body: &'static Effect) -> Effect {
     Effect::ForEachColor(body)
 }
 
+/// [`Effect::OneOf`]: "[do this] or [do that]", as Ghostly Dancers says. It is no modal
+/// ability, whose mode is chosen as it is put on the stack: the controller chooses as the
+/// instruction is reached ([CR 608.2d]): "If an effect of a spell or ability offers any choices
+/// other than choices already made as part of casting the spell, activating the ability, or
+/// otherwise putting the spell or ability on the stack, the player announces these while
+/// applying the effect. The player can’t choose an option that’s illegal or impossible". Only
+/// the possible ones are offered, and with one of them there is no question.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub const fn one_of(effects: &'static [Effect]) -> Effect {
+    Effect::OneOf(effects)
+}
+
 /// [`Effect::Choose`]: "[player] chooses one of [among]", for what `prompt` says.
 pub const fn choose(player: Players, among: Objects, prompt: Prompt) -> Effect {
     Effect::Choose {

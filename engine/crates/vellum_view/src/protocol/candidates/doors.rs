@@ -1,26 +1,77 @@
-//! The label of unlocking a door of a Room.
+//! The labels of the choices about the doors of a Room, and of the choice of one of several
+//! instructions as an effect resolves.
 
+use vellum_engine::card::{Door, Purpose};
 use vellum_engine::{Decision, GameTable, Layout, Observation, Opt};
-use vellum_messages::Msg;
+use vellum_messages::{Arg, Msg};
+use vellum_protocol::protocol::DoorSide;
 
 use super::super::face_name;
-use super::card_label;
+use super::super::{Candidate, ObjectId};
+use super::{card_arg, card_label};
 
-/// What unlocking a door is called where the player can unlock either door of the Room: the name
-/// of the half. Unlocking the only one is "Unlock".
-pub(crate) fn door_label<L: Layout>(
+/// Unlocking the one door of a Room that can be unlocked.
+pub(super) fn unlock(slot: ObjectId, door: DoorSide) -> (Msg, Candidate) {
+    let label = Msg::prompt_candidate_unlock();
+    (label, Candidate::Unlock { slot, door })
+}
+
+/// Locking a door of the Room called `room`.
+pub(super) fn lock(slot: ObjectId, door: DoorSide, room: Arg) -> (Msg, Candidate) {
+    let label = Msg::prompt_candidate_lock_door(room);
+    (label, Candidate::Lock { slot, door })
+}
+
+/// What an option is called that only the whole decision `d` can name: a door of a Room, or
+/// one of the instructions of "[do this] or [do that]".
+pub(crate) fn choice_label<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     d: &Decision<L>,
     o: Opt<L>,
 ) -> Option<Msg> {
-    let Opt::Unlock { slot, door } = o else {
-        return None;
-    };
+    match o {
+        Opt::Unlock { slot, door } => {
+            let half = face_name(t, obs, slot, door.face());
+            if d.prompt.purpose == Purpose::Door {
+                return Some(Msg::prompt_candidate_unlock_door(card_arg(half)));
+            }
+            special_action(d, slot, door).then(|| card_label(half))
+        }
+        Opt::Lock { slot, door } => {
+            let half = face_name(t, obs, slot, door.face());
+            Some(Msg::prompt_candidate_lock_door(card_arg(half)))
+        }
+        Opt::Number(place) if d.prompt.purpose == Purpose::OneOf => instruction(
+            t,
+            obs,
+            vellum_engine::UnsignedNumber::to_u8_saturating(place),
+        )
+        .map(Msg::literal),
+        _ => None,
+    }
+}
+
+/// Whether the special action is called by the name of the half: where the player can unlock
+/// either door of the Room. Unlocking the only one is "Unlock".
+fn special_action<L: Layout>(d: &Decision<L>, slot: L::Slot, door: Door) -> bool {
     let other = Opt::Unlock {
         slot,
         door: door.other(),
     };
-    let either = d.candidates.options().any(|option| option == other);
-    either.then(|| card_label(face_name(t, obs, slot, door.face())))
+    d.candidates.options().any(|option| option == other)
+}
+
+/// The instruction at `place` of the [`vellum_card::Effect::OneOf`] that the resolving spell or ability asks
+/// about, as its card says it.
+fn instruction<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> Option<String> {
+    let entry = obs.resolving_entry()?;
+    let ability = entry.ability_in(t)?;
+    Some(vellum_card_text::render_instruction(
+        t.def(entry.card()),
+        entry.face(),
+        ability,
+        ability.one_of()?.get(usize::from(place))?,
+        &obs.shown().entry_words(entry),
+    ))
 }

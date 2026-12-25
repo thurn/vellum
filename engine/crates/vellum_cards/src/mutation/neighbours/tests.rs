@@ -73,6 +73,7 @@ fn fixed_mana_can_go_to_the_other_player() {
                 player: Players::EachOpponent,
                 kind: vellum_card::ManaColor::Black,
                 amount: Amount::Fixed(3),
+                spent_only: None,
             }
         )
     });

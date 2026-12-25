@@ -148,7 +148,7 @@ fn has_per_object_mutation(effect: &Effect) -> bool {
     if matches!(effect, Effect::Attach { .. } | Effect::ChooseAtRandom(_)) {
         return true;
     }
-    if let Effect::Sequence(steps) = effect {
+    if let Effect::Sequence(steps) | Effect::OneOf(steps) = effect {
         return steps.iter().any(has_per_object_mutation);
     }
     if let Effect::If {

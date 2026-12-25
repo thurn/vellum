@@ -91,11 +91,11 @@ pub use effect::CastSubstitute;
 pub use effect::{
     Amount, Arrival, Attacking, CastFace, CastTerms, ChoiceEffect, ColorChooser, Comparison,
     Condition, ControlSpan, CopyChange, CopyException, CounteredTokens, Defenders, Departure,
-    DieResult, DividedTotal, Drawers, Effect, ExileMatch, FaceDownWay, Found, GraveyardKeyword,
-    KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, Manifest, Objects, OneColorTerms,
-    PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality, Recipients,
-    Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange,
-    TimeOfDay, TurnPoint,
+    DieResult, DividedTotal, DoorChange, Drawers, Effect, ExileMatch, FaceDownWay, Found,
+    GraveyardKeyword, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, Manifest, Objects,
+    OneColorTerms, PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality,
+    Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally,
+    TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{ByType, Choose, PutTo, Revealed};
 pub use facts::Quantities;
@@ -104,8 +104,8 @@ pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
 pub use mana::Rider;
 pub use mana::{
-    AlsoPays, Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction, ManaSet,
-    Monocolored, Term, mana,
+    ActionSet, AlsoPays, Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction,
+    ManaSet, Monocolored, Term, mana,
 };
 pub use phrases::{Army, not_creature_below_devotion, your_commander_in_command_zone};
 pub use player_designation::PlayerDesignation;
@@ -161,7 +161,7 @@ pub mod prelude {
         you_gained_life_at_least, your_commander_in_command_zone,
     };
     pub use crate::{
-        AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources,
+        AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, ActionSet,
         ActivationReduction, Acts, Added, AlsoPays, Amount, Army, Arrival, Assigns, Attacking,
         BasicLandTypes, BlockedBy, ByType, CardDef, CastFace, CastNumber, CastTerms, CastingKind,
         CastingOption, Castings, Cause, ChoiceEffect, Choose, Chosen, ChosenKind, Colors,

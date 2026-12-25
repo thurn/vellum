@@ -1,5 +1,6 @@
 //! Late rule openings for player rules (`CANT_WIN_GAME`, `CANT_LOSE_GAME`, `SHROUD`, `HEXPROOF`),
 //! extra land plays, cast restrictions, counterspell immunity, activated ability cost reductions,
+//! unlock cost changes,
 //! and untargeted/non-self unblockable grants. Appended at the end of [`super::rule_openings`] so
 //! earlier scenario numbers stay unchanged.
 
@@ -46,6 +47,7 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     Governed::AbilityCosts(cost) | Governed::AbilityCostsBy { cost, .. } => {
                         ability_cost_openings(def, place, cost.only, out);
                     }
+                    Governed::UnlockCosts(_) => unlock_cost_openings(def, place, out),
                     _ => {}
                 }
             }
@@ -259,6 +261,28 @@ fn uncounterable_openings(
                 format!("counter P0's nonmatching spell {card}"),
             ));
         }
+    }
+}
+
+/// Exercise `Governed::UnlockCosts`: each player unlocks the {2}{U} door of a Room whose other
+/// door is unlocked, with a land more than the printed cost, so that how much was paid shows.
+fn unlock_cost_openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
+    let room = names::CENTRAL_ELEVATOR_PROMISING_STAIRS;
+    for player in [P0, P1] {
+        let mut opening = Opening::new(def, place, format!("unlock a door as {player}"));
+        opening.own_turn(player);
+        opening.permanent(player, room);
+        opening.admit(def, room);
+        for _ in 0..4 {
+            opening.permanent(player, names::ISLAND);
+        }
+        opening.stimuli.push(Stimulus::Try(Action::Unlock {
+            player,
+            card: room,
+            door: names::PROMISING_STAIRS,
+        }));
+        opening.stimuli.push(Stimulus::Hold);
+        out.push(opening);
     }
 }
 

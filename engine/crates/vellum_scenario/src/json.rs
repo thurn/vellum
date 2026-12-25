@@ -378,6 +378,10 @@ enum PickDef {
     Named {
         name: &'static str,
     },
+    Door {
+        card: &'static str,
+        door: &'static str,
+    },
 }
 
 /// Colors as the names of each, white first ([`Colors::NAMES`]).

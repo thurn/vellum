@@ -349,6 +349,22 @@ pub(super) fn ability_costs_by_neighbours(
     out
 }
 
+/// The neighbours of a change to what unlocking a door costs: one higher and one lower, and
+/// an increase for a reduction or a reduction for an increase.
+pub(super) fn unlock_cost_neighbours(change: SpellCost) -> Neighbours<Governed> {
+    let (n, of, other): (u8, fn(u8) -> SpellCost, SpellCost) = match change {
+        SpellCost::Less(n) => (n, SpellCost::Less, SpellCost::More(n)),
+        SpellCost::More(n) => (n, SpellCost::More, SpellCost::Less(n)),
+        // The card table refuses any other.
+        _ => return Vec::new(),
+    };
+    costs::unsigned(n)
+        .map(|n| (n.to_string(), of(n)))
+        .chain([("the other way".to_owned(), other)])
+        .map(|(name, change)| (name, Governed::UnlockCosts(change)))
+        .collect()
+}
+
 /// The same change of an amount, by `amount`.
 fn by_another(change: SpellCost, amount: &'static vellum_card::Amount) -> SpellCost {
     if let SpellCost::MoreBy(_) = change {

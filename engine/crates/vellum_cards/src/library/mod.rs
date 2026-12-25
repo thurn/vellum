@@ -68,6 +68,9 @@ pub mod departed_values;
 pub mod designations;
 pub mod devotion;
 pub mod do_once;
+pub mod door_costs;
+pub mod door_counts;
+pub mod doors;
 pub mod dungeons;
 pub mod duskmourn_clauses;
 pub mod either_payment;
@@ -397,6 +400,9 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     rooms::BY_CARD,
     lasting_counters::BY_CARD,
     lasting_replacements::BY_CARD,
+    doors::BY_CARD,
+    door_counts::BY_CARD,
+    door_costs::BY_CARD,
     behold_and_anchors::BY_CARD,
     second_halves::BY_CARD,
     rulings::BY_CARD,

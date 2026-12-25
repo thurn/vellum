@@ -1,8 +1,9 @@
 //! What "not [filter]" says: "nonland", "untapped", "you don't control".
 
 use super::{Ctx, Kind, Noun, alternatives, combat};
+use crate::effect::Objects;
 use crate::filter::Filter;
-use crate::render::words::{colors, keywords, list, supertypes, types};
+use crate::render::words::{colors, keywords, list, supertypes, types, with_article};
 
 impl Ctx {
     /// Adds what "not [filter]" says: "nonland", "untapped", "you don't control".
@@ -96,6 +97,11 @@ impl Ctx {
                 "that doesn't have the same name as {}",
                 self.another_named(*other)
             )),
+            // "A Room card that doesn't have the same name as a Room you control".
+            Filter::SameNameAs(objects @ Objects::All { .. }) => {
+                let one = with_article(&self.one_of_counted(*objects));
+                noun.suffix(format!("that doesn't have the same name as {one}"));
+            }
             // "A permanent other than that creature or this Equipment".
             Filter::OneOf(objects) => {
                 let was = std::mem::replace(&mut self.excluding, true);

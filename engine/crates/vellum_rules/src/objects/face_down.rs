@@ -12,6 +12,7 @@
 //!
 //! Implements: CR 107.3d, CR 116.2b, CR 701.40b, CR 701.40c, CR 702.37b, CR 702.37e, CR 712.12a
 
+use vellum_card::ActionSet;
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::{Number as _, UnsignedNumber};
 
@@ -207,6 +208,12 @@ pub(crate) fn face_up_options<L: Layout>(
     Ok(())
 }
 
+/// What paying to turn a face-down permanent face up is a payment for, which mana kept for
+/// that action may pay (see CR 106.6).
+pub(crate) fn turning_up<L: Layout>(t: &GameTable) -> mana::Paying<L> {
+    mana::Paying::taking(t, ActionSet::TURN_FACE_UP)
+}
+
 fn available_costs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -241,7 +248,7 @@ fn mana_payable<L: Layout>(
         cost.mana.with_x(0),
         beside.into(),
         |mana, life| {
-            let paying = mana::Paying::NOTHING
+            let paying = turning_up(t)
                 .owing(beside.saturating_add(life))
                 .with_x(cost.mana.x > 0);
             mana::payable_without_outlets(s, t, player, mana, Bitboard::EMPTY, paying)
@@ -398,7 +405,7 @@ pub(crate) fn pay_rest<L: Layout>(
     if remaining.is_zero() {
         return pay_other_parts(s, t, sink, permanent, cost, 0);
     }
-    let paying = mana::Paying::NOTHING.with_x(cost.mana.x > 0);
+    let paying = turning_up(t).with_x(cost.mana.x > 0);
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let mut as_paid = remaining;
@@ -471,7 +478,7 @@ pub(crate) fn decision<L: Layout>(
             });
         }
     };
-    let paying = mana::Paying::NOTHING.with_x(cost.mana.x > 0);
+    let paying = turning_up(t).with_x(cost.mana.x > 0);
     special_action_payment(s, t, sink, player, remaining, paying)
 }
 
@@ -580,7 +587,7 @@ pub(crate) fn perform<L: Layout>(
             return pay_other_parts(s, t, sink, permanent, cost, paying.part + 1);
         }
     };
-    let paying = mana::Paying::NOTHING.with_x(cost.mana.x > 0);
+    let paying = turning_up(t).with_x(cost.mana.x > 0);
     let remaining = pay_mana(s, t, sink, player, remaining, option, paying)?;
     if remaining.is_zero() {
         pay_other_parts(s, t, sink, permanent, cost, 0)

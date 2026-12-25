@@ -12,7 +12,7 @@
 //!
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
-use vellum_card::{AlsoPays, ManaRestriction, ObjectAbility, ZoneSet};
+use vellum_card::{ActionSet, AlsoPays, ManaRestriction, ObjectAbility, ZoneSet};
 
 use crate::card::{Castings, Face, FaceIx, Keywords, ManaColor, Words};
 use crate::continuous::ability_cost::is_raised;
@@ -57,8 +57,8 @@ pub struct Paying<L: Layout = Small> {
     /// The spell on the stack, which a rider changes: none while the rules check whether a
     /// card could be cast at all.
     object: Option<Spell<L>>,
-    /// For the unlock cost of a door, the restrictions that let their mana pay it
-    /// ([`AlsoPays::UnlockCosts`]). For an activated ability of a permanent, the restrictions whose
+    /// For the cost of a special action, the restrictions that let their mana pay it
+    /// ([`AlsoPays::SpecialActions`]). For an activated ability of a permanent, the restrictions whose
     /// [`ManaRestriction::abilities`] accept that permanent, a bit per restriction by the
     /// game's number: read as the payment starts, while the permanent is on the battlefield.
     /// The game numbers such restrictions first ([`GameTable::restriction`]).
@@ -128,16 +128,19 @@ impl<L: Layout> Paying<L> {
         abilities_of(s, t, slot, equip)
     }
 
-    /// A payment of the unlock cost of a door (see CR 116.2m): in a game whose cards make no
-    /// restricted mana, one for nothing.
+    /// A payment of the cost of a special action, such as a door's unlock cost or a cost to
+    /// turn a permanent face up (see CR 116.2): in a game whose cards make no restricted mana,
+    /// one for nothing.
     #[inline]
-    pub(crate) fn unlocking(t: &GameTable) -> Paying<L> {
+    pub(crate) fn taking(t: &GameTable, action: ActionSet) -> Paying<L> {
         if !t.can(Capability::RemembersMana) {
             return Paying::NOTHING;
         }
         let accepts = (t.restrictions().iter().enumerate())
             .take_while(|(_, restriction)| restriction.also.pays_abilities())
-            .filter(|(_, restriction)| restriction.also == AlsoPays::UnlockCosts);
+            .filter(|(_, restriction)| {
+                matches!(restriction.also, AlsoPays::SpecialActions(set) if set.contains(action))
+            });
         Paying {
             abilities: accepts.fold(0, |bits, (i, _)| bits | 1 << i),
             ..Paying::NOTHING

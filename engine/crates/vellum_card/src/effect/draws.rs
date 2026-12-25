@@ -138,9 +138,11 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::FlipCoin(_)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::OneOf(_)
             | Effect::ForEachPlayer { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::GrantCardAbility(_)

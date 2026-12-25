@@ -62,6 +62,7 @@ impl Effect {
                 | Effect::ForEachPlayer { .. }
                 | Effect::ForEachObject { .. }
                 | Effect::ForEachColor(_)
+                | Effect::OneOf(_)
                 | Effect::Repeat { .. }
                 | Effect::Choose { .. }
                 | Effect::ChooseCards { .. }
@@ -100,6 +101,7 @@ impl Effect {
                 | Effect::Flip(_)
                 | Effect::TurnFaceUp(_)
                 | Effect::TurnFaceDown(_)
+                | Effect::Doors { .. }
                 | Effect::Reveal(_)
                 | Effect::RevealUntil { .. }
                 | Effect::PutIntoLibrary { .. }
@@ -267,6 +269,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -306,6 +309,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }
@@ -440,7 +444,7 @@ impl Effect {
             crate::Amount::Counters(from, CounterKind::PlusOne).walk(visit);
         }
         match self.branches() {
-            Branches::Sequence(effects) => {
+            Branches::Sequence(effects) | Branches::OneOf(effects) => {
                 for effect in effects {
                     effect.walk(visit);
                 }

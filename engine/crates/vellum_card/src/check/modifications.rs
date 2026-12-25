@@ -121,7 +121,7 @@ impl Scope<'_> {
         if let Governed::MaximumHandSize(size) = rule.what {
             return self.hand_size(size, rule.when);
         }
-        if self.limits_nothing(rule.what) {
+        if self.limits_nothing(rule.what) || unlock_cost_of_a_spell(rule.what) {
             return Err(Malformed::Rules);
         }
         if let Governed::SpellCap { spells, limit } = rule.what {
@@ -744,4 +744,11 @@ const fn pays_counters_alone(rule: &RuleChange) -> bool {
         i += 1;
     }
     cost.is_some()
+}
+
+/// Whether `what` changes unlock costs by an amount read of a spell, which such a cost has none
+/// of.
+const fn unlock_cost_of_a_spell(what: Governed) -> bool {
+    matches!(what, Governed::UnlockCosts(change)
+        if !matches!(change, SpellCost::Less(_) | SpellCost::More(_)))
 }

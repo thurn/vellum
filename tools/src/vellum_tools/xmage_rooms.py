@@ -1,10 +1,69 @@
-"""The setup commands for a Room that starts on the battlefield in an XMage test."""
+"""XMage's vocabulary for Rooms, of the battlefield and of dungeons: the setup commands of a
+Room that starts on the battlefield, and the answers to the questions about rooms and doors.
+"""
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, UNLOCKED_DOORS, Unsupported, setup_face
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
+    from .xmage_trace import Position
+
+
+def answered(
+    exporter: Exporter, who: str, pick: Json, position: Position, purpose: object
+) -> bool:
+    """Queue the answer to a prompt for `purpose`, if it is one of these."""
+    from .xmage_java import dungeon_choice, java_string  # It imports this module.
+
+    what = pick["pick"]
+    if purpose in ("dungeon", "room") and what == "Named":
+        exporter.emit(
+            dungeon_choice(who, cast(str, pick["name"]), room=purpose == "room")
+        )
+        return True
+    if purpose == "door" and what == "Door":
+        card = cast(str, pick["card"])
+        change, side = door_change(exporter, card, cast(str, pick["door"]), position)
+        exporter.emit(
+            f'setDoorChoice({who}, "{change}", "{side}", {java_string(card)});'
+        )
+        return True
+    if purpose == "one-of" and what == "Number":
+        # XMage asks a choice between two effects with `chooseUse`, yes for the first.
+        n = cast(int, pick["n"])
+        offer = position.offer
+        if offer is None or offer["count"] != 2 or n > 1:
+            raise Unsupported("a choice among more than two effects")
+        exporter.emit(f"setBranchChoice({who}, {n});")
+        return True
+    return False
+
+
+def door_change(
+    exporter: Exporter, card: str, door: str, position: Position
+) -> tuple[str, str]:
+    """Whether the pick of `door` of the Room `card` locks or unlocks it, and on which side."""
+    offered = (
+        [] if position.offer is None else cast(list[Json], position.offer["doors"])
+    )
+    change = next(
+        (
+            "lock" if option["lock"] else "unlock"
+            for option in offered
+            if option["card"] == card and option["door"] == door
+        ),
+        None,
+    )
+    if change is None:
+        raise Unsupported(
+            f"a door {door} of {card} that Vellum's question does not offer"
+        )
+    left = cast(str, exporter.cards.faces[card][0]["name"])
+    return change, "left" if door == left else "right"
 
 
 def room_card(who: str, name: str, permanent: Json, step: str) -> list[str]:

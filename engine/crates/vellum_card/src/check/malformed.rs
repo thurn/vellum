@@ -312,8 +312,7 @@ pub enum Malformed {
     /// chosen value is one the permanent with a static ability remembers, and only color
     /// (add/set), creature type (add), and basic land type (add/set) are supported.
     ChosenColor,
-    /// An [`Ability::room`] that leads to a room its face does not have, or on a face that is
-    /// no dungeon.
+    /// An [`Ability::room`] that leads to a room its face lacks, or whose face is no dungeon.
     Room,
     /// A [`crate::Rewrite::EntersWithCounters`] of an amount other than a number, X, a
     /// count of the cards exiled with the permanent (those exiled to pay its spell's cost), or
@@ -371,6 +370,8 @@ pub enum Malformed {
     /// An [`Effect::ForEachColor`] of anything but an [`Effect::Choose`] with
     /// [`crate::Purpose::ChooseOfColor`] among permanents and the counters put on it.
     ForEachColor,
+    /// An [`Effect::OneOf`] of fewer than two instructions, or two of them in one ability.
+    OneOf,
     /// An [`crate::Effect::CreateSizedTokens`] whose token has no [`Ability::sized_by_x`] on its
     /// one face: the size would make no token X/X.
     SizedToken,

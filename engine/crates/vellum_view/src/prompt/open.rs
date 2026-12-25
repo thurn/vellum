@@ -188,6 +188,8 @@ fn show_answers<L: Layout>(
         | Purpose::Dungeon
         | Purpose::Learn
         | Purpose::SearchZone
+        | Purpose::Door
+        | Purpose::OneOf
         | Purpose::CostChoice
         | Purpose::Form
         | Purpose::RemoveCounterKind
@@ -426,7 +428,8 @@ fn show_modes<L: Layout>(
 /// A venture into a room that leads to more than one is chosen in the chooser a modal spell's
 /// modes use, one option for each room the venture marker may move to, each its name and text.
 /// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, tokens to
-/// create, the forms a permanent may become and anchor words, each with the abilities it gives.
+/// create, the forms a permanent may become and anchor words, each with the abilities it gives,
+/// the doors an effect may unlock or lock, and the instructions of "[do this] or [do that]".
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
@@ -437,7 +440,18 @@ fn show_choices<L: Layout>(
     let options: Vec<ModeOption> = (0..d.len())
         .filter_map(|i| {
             let index = u16::try_from(i).ok()?;
-            let Some(Opt::Number(room)) = d.candidates.option(Choice(index)) else {
+            let option = d.candidates.option(Choice(index))?;
+            if let Some(label) = crate::protocol::choice_label(t, obs, d, option) {
+                return Some(ModeOption {
+                    label,
+                    candidate: Some(index),
+                    additional_cost: None,
+                    name: None,
+                    pawprints: None,
+                    token_printing: None,
+                });
+            }
+            let Opt::Number(room) = option else {
                 return None;
             };
             let number = vellum_engine::UnsignedNumber::to_u8_saturating(room);

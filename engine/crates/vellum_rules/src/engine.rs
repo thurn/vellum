@@ -556,7 +556,8 @@ fn perform_priority<L: Layout>(
         | Opt::Plan(_)
         | Opt::Player(_)
         | Opt::Ability(_)
-        | Opt::Object(_) => pass(s, t, x, a),
+        | Opt::Object(_)
+        | Opt::Lock { .. } => pass(s, t, x, a),
     }
 }
 
@@ -625,7 +626,8 @@ fn take_action<L: Layout>(
         | Opt::Plan(_)
         | Opt::Player(_)
         | Opt::Ability(_)
-        | Opt::Object(_) => unreachable!("an action of the player's own"),
+        | Opt::Object(_)
+        | Opt::Lock { .. } => unreachable!("an action of the player's own"),
     }
 }
 
@@ -713,6 +715,7 @@ fn perform_unpaused<L: Layout>(
             | Opt::TurnFaceUp(_)
             | Opt::Unlock { .. }
             | Opt::PlotTop(_)
+            | Opt::Lock { .. }
             | Opt::Companion => unreachable!("a trigger-order decision offers only triggers"),
         },
         DecisionKind::Attacker | DecisionKind::AttackTarget => combat::attack(s, t, sink, option()),

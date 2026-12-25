@@ -263,6 +263,13 @@ impl<L: Layout> State<L> {
                 .permanents_passing(t, filter, you, words)
                 .map(|permanent| self.counters_on_each(permanent, kind))
                 .fold(0, usize::saturating_add),
+            Amount::UnlockedDoors(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }) => {
+                let rooms = self.permanents_passing(t, filter, you, words).collect();
+                usize::try_from(self.unlocked_doors(t, rooms)).unwrap_or(usize::MAX)
+            }
             // Off the battlefield, every permanent is another one.
             Amount::Greatest(
                 Stat::ManaValue,
@@ -341,6 +348,7 @@ impl<L: Layout> State<L> {
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)

@@ -190,7 +190,8 @@ impl Ctx {
             | Amount::Distinct(..)
             | Amount::ExcessDamage(_)
             | Amount::UnspentMana(_)
-            | Amount::GreatestSharingCreatureType(_)) => {
+            | Amount::GreatestSharingCreatureType(_)
+            | Amount::UnlockedDoors(_)) => {
                 format!("X {plural}, where X is {}", self.amount(other))
             }
             // "Draw cards equal to the difference".

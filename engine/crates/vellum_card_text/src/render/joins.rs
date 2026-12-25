@@ -104,6 +104,7 @@ impl Ctx {
                 player: Players::You,
                 kind,
                 amount: Amount::Fixed(n),
+                spent_only: None,
             } = effect
             else {
                 return None;

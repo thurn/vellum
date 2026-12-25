@@ -147,13 +147,26 @@ impl<L: Layout> Scene<'_, L> {
             Quality::CounterKind => {
                 i64::try_from(party::kinds_of_counters(self.s, slots)).unwrap_or(i64::MAX)
             }
-            // A face-down permanent has no name (see CR 708.2a), so it adds none.
+            // Each name of each object, so a Room with both doors unlocked adds two (see CR
+            // 709.5) and one with both locked none. A name an effect sets is the only one the
+            // object has (see CR 612.8). A face-down permanent has no name (see CR 708.2a).
             Quality::Name => {
-                let named = slots.filter(|slot| !self.s.permanent_name(self.t, slot).is_empty());
-                let n = party::different_values::<L, _>(named, |slot| {
-                    self.s.permanent_name(self.t, slot)
-                });
-                i64::try_from(n).unwrap_or(i64::MAX)
+                let mut names: Vec<&str> = slots
+                    .sorted(|slot| slot)
+                    .into_iter()
+                    .flat_map(|slot| {
+                        let set = self.s.name_set(self.t, slot);
+                        set.map_or_else(
+                            || self.s.copiable(slot).names(self.t),
+                            |name| [Some(name), None],
+                        )
+                    })
+                    .flatten()
+                    .filter(|name| !name.is_empty())
+                    .collect();
+                names.sort_unstable();
+                names.dedup();
+                i64::try_from(names.len()).unwrap_or(i64::MAX)
             }
         }
     }

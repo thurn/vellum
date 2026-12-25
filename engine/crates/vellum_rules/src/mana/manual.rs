@@ -90,6 +90,7 @@ impl<L: Layout> ManualOption<L> {
             | Opt::TurnFaceUp(_)
             | Opt::Unlock { .. }
             | Opt::PlotTop(_)
+            | Opt::Lock { .. }
             | Opt::Companion => None,
         }
     }

@@ -51,6 +51,7 @@ mod malformed;
 mod modes;
 mod modifications;
 mod movement;
+mod one_of;
 mod players_who;
 mod prevention;
 mod replacement;
@@ -98,7 +99,7 @@ impl CardDef {
                 _ => Malformed::ExpectedFusedFace,
             });
         }
-        if let Err(malformed) = doors::card(self) {
+        if let Err(malformed) = both(doors::card(self), one_of::card(self)) {
             return Err(malformed);
         }
         let mut i = 0;

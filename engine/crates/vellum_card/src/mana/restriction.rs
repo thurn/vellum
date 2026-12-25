@@ -132,9 +132,11 @@ pub enum AlsoPays {
     /// The equip abilities of any permanent (see CR 702.6a), as Freya Crescent's "Spend this
     /// mana only to cast an Equipment spell or activate an equip ability." says.
     EquipAbilities,
-    /// The unlock costs of the doors of Rooms (see CR 116.2m), as Smoky Lounge's "Spend this mana
-    /// only to cast Room spells and unlock doors." says.
-    UnlockCosts,
+    /// The costs of some special actions (see CR 116.2): unlocking a door of a Room, turning a
+    /// face-down permanent face up, or either. Smoky Lounge's "Spend this mana only to cast
+    /// Room spells and unlock doors." and Overgrown Zealot's "Spend this mana only to turn
+    /// permanents face up.", whose `cast` accepts no spell.
+    SpecialActions(ActionSet),
     /// Any cost with an {X} symbol in it: "Spend this mana only on costs that contain {X}."
     /// (Rosheen, Roaring Prophet). That is the cost of a spell whose mana cost, additional cost
     /// or alternative cost being paid has {X}, of an activated ability whose cost has it, and a
@@ -146,6 +148,29 @@ pub enum AlsoPays {
     CostsWithX,
 }
 
+/// Special actions that cost mana (see CR 116.2), a bit for each: those that
+/// [`AlsoPays::SpecialActions`] lets some restricted mana pay for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ActionSet(u8);
+
+impl ActionSet {
+    /// Paying the unlock cost of a door (see CR 116.2m).
+    pub const UNLOCK_DOOR: ActionSet = ActionSet(1);
+    /// Paying to turn a face-down permanent face up (see CR 116.2b).
+    pub const TURN_FACE_UP: ActionSet = ActionSet(1 << 1);
+
+    /// The actions of either set.
+    #[must_use]
+    pub const fn union(self, other: ActionSet) -> ActionSet {
+        ActionSet(self.0 | other.0)
+    }
+
+    /// Whether every action of `other` is one of these.
+    pub const fn contains(self, other: ActionSet) -> bool {
+        self.0 & other.0 == other.0
+    }
+}
+
 impl AlsoPays {
     /// The filter on the sources whose activated abilities the mana pays for, for a restriction
     /// that names them.
@@ -155,19 +180,19 @@ impl AlsoPays {
             AlsoPays::Nothing
             | AlsoPays::Everything
             | AlsoPays::EquipAbilities
-            | AlsoPays::UnlockCosts
+            | AlsoPays::SpecialActions(_)
             | AlsoPays::CostsWithX => None,
         }
     }
 
-    /// Whether the mana pays for some activated abilities or for unlocking a door, which the
-    /// game says of each such payment.
+    /// Whether the mana pays for some activated abilities or for some special actions, which
+    /// the game says of each such payment.
     pub const fn pays_abilities(self) -> bool {
         match self {
             AlsoPays::AbilitiesOf(_)
             | AlsoPays::AbilitiesOfSources(_)
             | AlsoPays::EquipAbilities
-            | AlsoPays::UnlockCosts => true,
+            | AlsoPays::SpecialActions(_) => true,
             AlsoPays::Nothing | AlsoPays::Everything | AlsoPays::CostsWithX => false,
         }
     }

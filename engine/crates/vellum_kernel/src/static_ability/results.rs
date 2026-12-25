@@ -82,6 +82,10 @@ pub trait LayerResults {
     /// for the controller of the permanent with the ability ([`vellum_card::Amount::Counters`]).
     fn counters_on(&self, filter: Filter, kind: vellum_card::CounterKind) -> usize;
 
+    /// The number of unlocked doors among the permanents that pass `filter`, as
+    /// [`LayerResults::count`] reads them ([`vellum_card::Amount::UnlockedDoors`]).
+    fn unlocked_doors(&self, filter: Filter) -> usize;
+
     /// The devotion to `colors` of the controller of the permanent with the ability (see
     /// CR 700.5): the mana symbols of those colors in the mana costs of the permanents they
     /// control after layer 2, read from those costs after copy effects, layer 1 (see
@@ -154,6 +158,10 @@ impl LayerResults for NoResults {
 
     fn counters_on(&self, _: Filter, _: vellum_card::CounterKind) -> usize {
         unreachable!("counters are read as the layer applies")
+    }
+
+    fn unlocked_doors(&self, _: Filter) -> usize {
+        unreachable!("doors are counted as the layer applies")
     }
 
     fn devotion(&self, _: vellum_card::Colors) -> u32 {

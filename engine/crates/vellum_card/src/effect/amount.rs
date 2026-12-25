@@ -145,6 +145,13 @@ pub enum Amount {
     ///
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     AllCounters(&'static Objects),
+    /// "The number of unlocked doors among [permanents]": a door is a half of a Room
+    /// ([CR 709.5j]), "A door is a half of that permanent.", so a Room with both doors unlocked
+    /// counts two and anything that is no Room counts none. Rampaging Soulrager and Misty Salon
+    /// read it of the Rooms you control.
+    ///
+    /// [CR 709.5j]: https://yawgatog.com/resources/magic-rules/#R7095j
+    UnlockedDoors(&'static Objects),
     /// "Your life total", "their life total" ([CR 119.1]): "Each player begins the game with a
     /// starting life total of 20." Of several players, their total.
     ///
@@ -500,7 +507,8 @@ impl Amount {
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
-            | Amount::AllCounters(objects) => objects.needs_a_resolution(),
+            | Amount::AllCounters(objects)
+            | Amount::UnlockedDoors(objects) => objects.needs_a_resolution(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
@@ -572,7 +580,8 @@ impl Amount {
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
             | Amount::Distinct(_, objects)
-            | Amount::AllCounters(objects) => objects.names_paid(),
+            | Amount::AllCounters(objects)
+            | Amount::UnlockedDoors(objects) => objects.names_paid(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

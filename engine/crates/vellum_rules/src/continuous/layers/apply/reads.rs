@@ -79,6 +79,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             Amount::Count(
                 &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
             )
+            | Amount::UnlockedDoors(&Objects::All { filter, .. })
             | Amount::Counters(Objects::All { filter, .. }, _)
             | Amount::Greatest(
                 Stat::ManaValue,
@@ -126,6 +127,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::UnspentMana(_)
             | Amount::ExcessDamage(_)
             | Amount::GreatestSharingCreatureType(_)
+            | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)

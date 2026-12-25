@@ -477,6 +477,10 @@ impl<L: Layout> Relayout for Opt<L> {
                 slot: slot(s),
                 door,
             },
+            Opt::Lock { slot: s, door } => Opt::Lock {
+                slot: slot(s),
+                door,
+            },
             Opt::Companion => Opt::Companion,
             Opt::PlotTop(s) => Opt::PlotTop(slot(s)),
         }

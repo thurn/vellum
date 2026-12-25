@@ -102,6 +102,7 @@ impl Governed {
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AbilityCostsBy { .. }
+            | Governed::UnlockCosts(_)
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
             | Governed::CollectEvidenceInstead { .. }

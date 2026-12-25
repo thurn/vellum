@@ -1,7 +1,7 @@
 //! Builders for effects that turn or reveal cards.
 
 use crate::counter::CounterKind;
-use crate::effect::{Condition, Effect, Objects, Players, Revealed};
+use crate::effect::{Condition, DoorChange, Effect, Objects, Players, Revealed};
 use crate::filter::Filter;
 
 /// [`Effect::Transform`]: turn a transforming permanent to its other face.
@@ -39,6 +39,31 @@ pub const fn turn_face_up(objects: Objects) -> Effect {
 /// [CR 712.13]: https://yawgatog.com/resources/magic-rules/#R71213
 pub const fn turn_face_down(objects: Objects) -> Effect {
     Effect::TurnFaceDown(objects)
+}
+
+/// [`Effect::Doors`]: "unlock a locked door of [Room]", as Ghostly Keybearer says. The
+/// controller of the ability chooses one locked door in all among the doors of `rooms`, as it
+/// resolves, and pays nothing. Abilities that trigger on the door or on a full unlock trigger
+/// as they do when a player pays ([CR 709.5h]): "These abilities trigger when that permanent is
+/// given the appropriate unlocked designation". With no locked door there is no question and
+/// nothing happens (see CR 609.3).
+///
+/// [CR 709.5h]: https://yawgatog.com/resources/magic-rules/#R7095h
+pub const fn unlock_a_door(rooms: Objects) -> Effect {
+    Effect::Doors {
+        rooms,
+        how: DoorChange::Unlock,
+    }
+}
+
+/// [`Effect::Doors`]: "lock or unlock a door of [Room]", as Keys to the House says: an unlocked
+/// door is locked and a locked one is unlocked, whichever the controller of the ability
+/// chooses. Locking a door triggers nothing.
+pub const fn lock_or_unlock_a_door(rooms: Objects) -> Effect {
+    Effect::Doors {
+        rooms,
+        how: DoorChange::LockOrUnlock,
+    }
 }
 
 /// [`Effect::Reveal`]: show cards to every player.

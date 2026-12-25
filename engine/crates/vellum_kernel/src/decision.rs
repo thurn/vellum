@@ -536,6 +536,8 @@ pub enum Opt<L: Layout = Small> {
     AttackPlayer(Seat),
     /// Pay the mana cost of the locked door `door` of the Room in `slot` to unlock it, a special
     /// action (see CR 116.2m).
+    /// With [`Purpose::Door`](vellum_card::Purpose::Door), the door an effect unlocks, with
+    /// nothing paid (see CR 709.5f).
     Unlock {
         slot: L::Slot,
         door: Door,
@@ -544,6 +546,11 @@ pub enum Opt<L: Layout = Small> {
     /// action that an effect lets them take there (see CR 702.170f). A plot ability the card has
     /// itself is offered as [`Opt::Activate`].
     PlotTop(L::Slot),
+    /// Lock the unlocked door `door` of the Room in `slot`, as an effect does (see CR 709.5g).
+    Lock {
+        slot: L::Slot,
+        door: Door,
+    },
 }
 
 const _: () = assert!(size_of::<Opt<Small>>() == 4);
@@ -582,7 +589,8 @@ impl<L: Layout> Opt<L> {
             | Opt::Object(slot)
             | Opt::TurnFaceUp(slot)
             | Opt::PlotTop(slot)
-            | Opt::Unlock { slot, .. } => Some(slot),
+            | Opt::Unlock { slot, .. }
+            | Opt::Lock { slot, .. } => Some(slot),
             Opt::Defender(slot) => slot,
             Opt::Trigger(i) => s
                 .triggers()

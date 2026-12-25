@@ -71,6 +71,15 @@ pub(crate) fn pick<L: Layout>(
     d: &Decision<L>,
     c: Choice,
 ) -> Option<Pick> {
+    // A door option names its Room, so this comes before the picks of an object by name.
+    if d.prompt.purpose == Purpose::Door
+        && let Some(Opt::Unlock { slot, door } | Opt::Lock { slot, door }) = d.candidates.option(c)
+    {
+        return Some(Pick::Door {
+            card: s.name(t, slot),
+            door: s.copiable(slot).turned(t, door.face()).name(t),
+        });
+    }
     if let Some(Opt::Cast { slot, face, costs }) = d.candidates.option(c) {
         return Some(Pick::Cast {
             card: s.name(t, slot),

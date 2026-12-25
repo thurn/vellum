@@ -1,0 +1,73 @@
+"""What the oracle exporters queue for a door to lock or unlock, and for a "[this] or [that]"."""
+
+from types import SimpleNamespace
+from typing import Any, cast
+
+import pytest
+
+from vellum_tools import card_facts, forge, xmage_rooms
+
+ROOM = "Grand Entryway // Elegant Rotunda"
+
+
+def queued(purpose: str, pick: card_facts.Json, offer: card_facts.Json) -> list[str]:
+    """The lines the XMage exporter queues for `pick` where Vellum made `offer`."""
+    lines: list[str] = []
+    faces = [{"name": "Grand Entryway"}, {"name": "Elegant Rotunda"}]
+    exporter: Any = SimpleNamespace(
+        cards=SimpleNamespace(faces={ROOM: faces}), emit=lines.append
+    )
+    position: Any = SimpleNamespace(offer=offer)
+    assert xmage_rooms.answered(exporter, "playerA", pick, position, purpose)
+    return lines
+
+
+@pytest.mark.parametrize(
+    ("door", "lock", "change"),
+    [
+        ("Grand Entryway", False, '"unlock", "left"'),
+        ("Elegant Rotunda", True, '"lock", "right"'),
+    ],
+)
+def test_a_door_is_queued_with_its_change_and_side(
+    door: str, lock: bool, change: str
+) -> None:
+    offer: card_facts.Json = {
+        "count": 1,
+        "doors": [{"card": ROOM, "door": door, "lock": lock}],
+    }
+    pick: card_facts.Json = {"pick": "Door", "card": ROOM, "door": door}
+    assert queued("door", pick, offer) == [
+        f'setDoorChoice(playerA, {change}, "{ROOM}");'
+    ]
+
+
+def test_the_branch_of_a_choice_between_two_effects_is_queued() -> None:
+    pick: card_facts.Json = {"pick": "Number", "n": 1}
+    assert queued("one-of", pick, {"count": 2}) == ["setBranchChoice(playerA, 1);"]
+
+
+def test_a_choice_among_three_effects_is_not_exported() -> None:
+    with pytest.raises(card_facts.Unsupported):
+        queued("one-of", {"pick": "Number", "n": 0}, {"count": 3})
+
+
+def test_forge_is_given_the_door_and_the_branch_as_vellum_picked_them() -> None:
+    for purpose, pick in (
+        ("door", {"pick": "Door", "card": ROOM, "door": "Elegant Rotunda"}),
+        ("one-of", {"pick": "Number", "n": 0}),
+    ):
+        action: card_facts.Json = {
+            "action": "Answer",
+            "player": 0,
+            "kind": "Mode",
+            "pick": pick,
+        }
+        step = forge.step(action, cast(card_facts.Cards, None), purpose)
+        assert step == {
+            "op": "answer",
+            "player": 0,
+            "kind": "Mode",
+            "purpose": purpose,
+            "pick": pick,
+        }

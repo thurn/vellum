@@ -111,6 +111,7 @@ import mage.player.ai.PossibleTargetsSelector;
 import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetCard;
+import mage.target.TargetPermanent;
 import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
 import mage.target.common.TargetSpellOrPermanent;
 import mage.util.CardUtil;
@@ -156,12 +157,26 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String OPTIONAL = "vellum:optional:";
     private static final String MANA_COLOR = "vellum:manaColor:";
     private static final String DUNGEON_ROOM = "vellum:dungeonRoom:";
+    private static final String DOOR = "vellum:door:";
+    private static final String BRANCH = "vellum:branch:";
+    private static final Pattern DOOR_QUESTION = Pattern.compile("(Unlock|Lock) the (left|right) door or .*");
+    private static final String RETURN_OR_UNLOCK = "Return an enchantment card from your graveyard to your hand or unlock";
     private static final String TAP = "vellum:tap:";
     private static final String TAP_CHANGED_MANA = "vellum:tapChangedMana:";
     private static final String NORMAL_COST = "Cast with no";
 
     protected void setDungeonRoomChoice(TestPlayer player, String room) {
         setChoice(player, DUNGEON_ROOM + room);
+    }
+
+    /** A door to "lock" or "unlock" (`change`), on the "left" or "right" of the Room `room`. */
+    protected void setDoorChoice(TestPlayer player, String change, String side, String room) {
+        setChoice(player, DOOR + change + "\t" + side + "\t" + room);
+    }
+
+    /** Which of two effects to do, the first numbered 0. */
+    protected void setBranchChoice(TestPlayer player, int branch) {
+        setChoice(player, BRANCH + branch);
     }
 
     protected void setManaColorChoice(TestPlayer player, int color) {
@@ -433,6 +448,18 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
          */
         @Override
         public boolean choose(Outcome outcome, Target target, Ability source, Game game, Map<String, Serializable> options) {
+            if (source != null && source.getEffects().stream()
+                    .anyMatch(e -> e.getClass().getSimpleName().equals("GhostlyDancersEffect"))) {
+                if (target instanceof TargetPermanent) {
+                    return chooseRoomToUnlock(target, source, game);
+                }
+                // The card to return: with one enchantment card Vellum asks nothing.
+                Set<UUID> cards = target.possibleTargets(getId(), source, game);
+                if (cards.size() == 1) {
+                    target.add(cards.iterator().next(), game);
+                    return true;
+                }
+            }
             if (getChoices().isEmpty() && target.getMinNumberOfTargets() > 0) {
                 Set<UUID> possible = target.possibleTargets(getId(), source, game);
                 if (!possible.isEmpty()
@@ -825,6 +852,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         room.equals(trueText) || room.equals(falseText));
                 return room.equals(trueText);
             }
+            if (message != null && DOOR_QUESTION.matcher(message).matches()) {
+                return chooseDoor(message, trueText, falseText);
+            }
+            if (message != null && message.startsWith(RETURN_OR_UNLOCK)) {
+                return chooseReturn(game);
+            }
             if (INFINITE_LOOP.equals(message)) {
                 return true;
             }
@@ -869,6 +902,77 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return withOptional(
                     yesOrNo,
                     () -> super.chooseUse(outcome, message, secondMessage, trueText, falseText, source, game));
+        }
+
+        private boolean queuedStartsWith(String prefix) {
+            return !getChoices().isEmpty() && getChoices().get(0).startsWith(prefix);
+        }
+
+        /**
+         * XMage's question of a left or a right door, yes for the left one, whether it locks or
+         * unlocks: "Left" and "Right", or each with the change ("Lock left", "Unlock right").
+         * Vellum asks wherever XMage does, since each of these leaves two changes to choose from.
+         */
+        private boolean chooseDoor(String message, String trueText, String falseText) {
+            Assert.assertTrue("no door scripted for: " + message, queuedStartsWith(DOOR));
+            String[] door = getChoices().remove(0).substring(DOOR.length()).split("\t", 3);
+            String side = door[1];
+            String change = door[0] + " " + side;
+            if (trueText.equalsIgnoreCase(side) || trueText.equalsIgnoreCase(change)) {
+                return true;
+            }
+            Assert.assertTrue(change + " among " + trueText + " and " + falseText,
+                    falseText.equalsIgnoreCase(side) || falseText.equalsIgnoreCase(change));
+            return false;
+        }
+
+        /**
+         * XMage asks "return an enchantment" (yes) or "unlock a room" even where only one can be
+         * done, and Vellum asks only where both can.
+         */
+        private boolean chooseReturn(Game game) {
+            boolean returns = getGraveyard().count(mage.filter.StaticFilters.FILTER_CARD_ENCHANTMENT, game) > 0;
+            boolean unlocks = game.getBattlefield().getAllActivePermanents(getId()).stream()
+                    .anyMatch(p -> p.hasSubtype(mage.constants.SubType.ROOM, game) && lockedDoors(p) > 0);
+            if (returns && unlocks) {
+                Assert.assertTrue("no effect scripted to return a card or unlock a door", queuedStartsWith(BRANCH));
+                return getChoices().remove(0).substring(BRANCH.length()).equals("0");
+            }
+            return returns;
+        }
+
+        private int lockedDoors(Permanent room) {
+            return (room.isLeftDoorUnlocked() ? 0 : 1) + (room.isRightDoorUnlocked() ? 0 : 1);
+        }
+
+        /**
+         * The Room whose door XMage unlocks, chosen but not targeted, among all its controller's
+         * Rooms. With one locked door in all Vellum asks nothing, and that is its Room. Otherwise
+         * the queued door names it, and stays queued where XMage then asks which door.
+         */
+        private boolean chooseRoomToUnlock(Target target, Ability source, Game game) {
+            List<Permanent> locked = target.possibleTargets(getId(), source, game).stream()
+                    .map(game::getPermanent)
+                    .filter(p -> p != null && lockedDoors(p) > 0)
+                    .collect(Collectors.toList());
+            if (locked.isEmpty()) {
+                return false;
+            }
+            Permanent room = locked.get(0);
+            if (locked.size() > 1 || lockedDoors(room) > 1) {
+                Assert.assertTrue("no door scripted to unlock", queuedStartsWith(DOOR));
+                String[] door = getChoices().get(0).substring(DOOR.length()).split("\t", 3);
+                room = locked.stream()
+                        .filter(p -> named(p, door[2])
+                                && !(door[1].equals("left") ? p.isLeftDoorUnlocked() : p.isRightDoorUnlocked()))
+                        .findFirst()
+                        .orElseThrow(() -> new AssertionError("no locked " + door[1] + " door of " + door[2]));
+                if (lockedDoors(room) == 1) {
+                    getChoices().remove(0);
+                }
+            }
+            target.add(room.getId(), game);
+            return true;
         }
 
         /** A choice XMage settled silently can still precede the scripted X in the queue. */

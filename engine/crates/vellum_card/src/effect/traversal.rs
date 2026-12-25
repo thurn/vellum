@@ -7,6 +7,8 @@ use crate::cost::Cost;
 /// The instructions an effect can run, with the condition or cost that controls them.
 pub(crate) enum Branches<'a> {
     Sequence(&'static [Effect]),
+    /// The branches of an [`Effect::OneOf`], of which it runs the one its player chooses.
+    OneOf(&'static [Effect]),
     If {
         condition: &'a Condition,
         then: &'static Effect,
@@ -41,6 +43,7 @@ impl Effect {
     pub(crate) const fn branches(&self) -> Branches<'_> {
         match self {
             Effect::Sequence(effects) => Branches::Sequence(effects),
+            Effect::OneOf(effects) => Branches::OneOf(effects),
             Effect::If {
                 condition,
                 then,
@@ -107,6 +110,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }
@@ -219,7 +223,7 @@ impl Effect {
     /// Whether any branch can suspend resolution to play a subgame.
     pub(crate) const fn starts_subgame(&self) -> bool {
         match self.branches() {
-            Branches::Sequence(effects) => {
+            Branches::Sequence(effects) | Branches::OneOf(effects) => {
                 let mut index = 0;
                 while index < effects.len() {
                     if effects[index].starts_subgame() {
@@ -284,6 +288,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -322,6 +327,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }
@@ -453,7 +459,7 @@ impl Effect {
             return true;
         }
         match self.branches() {
-            Branches::Sequence(effects) => {
+            Branches::Sequence(effects) | Branches::OneOf(effects) => {
                 effects.iter().any(|effect| effect.any_instruction(test))
             }
             Branches::If {
@@ -530,7 +536,7 @@ impl Effect {
     /// The ability caches it in [`crate::Ability::rule`].
     pub const fn starts(&self) -> Option<&'static RuleChange> {
         match self.branches() {
-            Branches::Sequence(effects) => {
+            Branches::Sequence(effects) | Branches::OneOf(effects) => {
                 let mut i = 0;
                 while i < effects.len() {
                     if let Some(rule) = effects[i].starts() {
@@ -590,6 +596,7 @@ impl Effect {
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
+            | Effect::OneOf(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -629,6 +636,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
             | Effect::TurnFaceDown(_)
+            | Effect::Doors { .. }
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }

@@ -15,7 +15,7 @@ pub use devotion::devotion_symbols;
 pub use hybrid::Hybrid;
 pub use monocolored::Monocolored;
 pub use payment::{HybridCounts, SymbolCount};
-pub use restriction::{AlsoPays, ManaRestriction, Rider};
+pub use restriction::{ActionSet, AlsoPays, ManaRestriction, Rider};
 
 use crate::characteristics::Colors;
 use crate::effect::{Amount, Quality};

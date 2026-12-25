@@ -122,6 +122,10 @@ pub struct Position {
     /// been and are not offered.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub modes_gone: Vec<u8>,
+    /// At a choice an oracle asks in its own words, what is offered: the doors of a door
+    /// question, or the branches of a "[do this] or [do that]".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offer: Option<Offer>,
     /// The number of mana colors still to choose for the resolving instruction.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mana_choices_remaining: Option<u8>,
@@ -255,6 +259,33 @@ pub struct DamageChoice {
 pub struct DamageSplit {
     pub source: &'static str,
     pub shares: Vec<(&'static str, u64)>,
+}
+
+/// What a resolving ability's choice offers ([CR 608.2d]): "If an effect of a spell or
+/// ability offers any choices other than choices already made as part of casting the spell,
+/// activating the ability, or otherwise putting the spell or ability on the stack, the player
+/// announces these while applying the effect."
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Offer {
+    /// How many answers are offered.
+    pub count: u16,
+    /// The doors offered, at a door question.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub doors: Vec<DoorOffer>,
+}
+
+/// One door a door question offers: a Room has a left and a right half, and an effect locks an
+/// unlocked one or unlocks a locked one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct DoorOffer {
+    /// The Room by name.
+    pub card: &'static str,
+    /// The half by name.
+    pub door: &'static str,
+    /// Whether this option locks the door rather than unlocks it.
+    pub lock: bool,
 }
 
 /// One mana that a permanent or a spell made ([CR 106.4]): "When an effect instructs a player

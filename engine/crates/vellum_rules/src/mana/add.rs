@@ -3,7 +3,8 @@
 //! Implements: CR 106.3
 
 use vellum_card::{
-    Amount, ChosenKind, ColorChooser, Colors, Duration, OneColorTerms, Players, Prompt,
+    Amount, ChosenKind, ColorChooser, Colors, Duration, ManaRestriction, OneColorTerms, Players,
+    Prompt,
 };
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::mana_memory::marks::maker;
@@ -144,19 +145,24 @@ pub(crate) fn add_product_instruction<L: Layout>(
 
 /// [`Effect::AddManaOfKind`](vellum_card::Effect::AddManaOfKind): "[Player] adds [amount]
 /// mana of [kind]" (CR 106.4), by a spell or an ability that is no mana ability, of the one
-/// kind it names. The outcome is the mana added.
+/// kind it names. Mana with a restriction on what it may be spent on is kept with it
+/// ([`add_restricted`]). The outcome is the mana added.
 pub(crate) fn add_of_kind_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     kind: ManaColor,
     amount: Amount,
+    spent_only: Option<&'static ManaRestriction>,
 ) -> Result<Outcome<L>, Full> {
     let source = run.resolution().entry.object();
     let count = run.scene().amount(amount)?;
     let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
     let mut added = L::Count::ZERO;
     for player in run.in_turn_order(players) {
-        add(run.game(), player, source, kind, amount)?;
+        match spent_only {
+            Some(only) => add_restricted(run, player, kind, count, only)?,
+            None => add(run.game(), player, source, kind, amount)?,
+        }
         added = added.checked_add(count).ok_or(Full::here())?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
@@ -304,13 +310,6 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
     let mut picks = L::Queue::<(Seat, usize), 32>::default();
     let mut added = L::Count::ZERO;
     let mut yours = None;
-    let marks = match (source, terms.spent_only) {
-        (Some(source), Some(_)) => {
-            let game = run.game();
-            super::marks_of(game.state, game.table, source)
-        }
-        _ => 0,
-    };
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let chooser = match terms.chooser {
@@ -356,23 +355,38 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
             add(run.game(), player, source, color, amount)?;
             continue;
         };
-        // One entry for each mana (see CR 106.6), whose source is the card of the spell or
-        // ability, wherever that is by now.
-        let card = run.resolution().entry.card();
-        let game = run.game();
-        let mana = RememberedMana {
-            color,
-            restriction: game.table.restriction_id(restriction).expect("numbered"),
-            chosen_type: RememberedMana::<L>::NO_TYPE,
-            marks,
-            source: card,
-            maker: source.and_then(|source| maker(marks, source)),
-        };
-        let units = count.to_u64();
-        for _ in 0..units {
-            let event = game.state.add_remembered_mana(player, source, mana)?;
-            game.sink.note(event);
-        }
+        add_restricted(run, player, color, count, restriction)?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
+}
+
+/// Adds `count` mana of `color` that may be spent only as `restriction` says, one entry for each
+/// mana (see CR 106.6, [`crate::mana::remembered`]). Its source is the card of the resolving
+/// spell or ability, wherever that is by now.
+#[cold]
+#[inline(never)]
+fn add_restricted<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    color: ManaColor,
+    count: L::Count,
+    restriction: &'static ManaRestriction,
+) -> Result<(), Full> {
+    let source = run.resolution().entry.object();
+    let card = run.resolution().entry.card();
+    let game = run.game();
+    let marks = source.map_or(0, |source| super::marks_of(game.state, game.table, source));
+    let mana = RememberedMana {
+        color,
+        restriction: game.table.restriction_id(restriction).expect("numbered"),
+        chosen_type: RememberedMana::<L>::NO_TYPE,
+        marks,
+        source: card,
+        maker: source.and_then(|source| maker(marks, source)),
+    };
+    for _ in 0..count.to_u64() {
+        let event = game.state.add_remembered_mana(player, source, mana)?;
+        game.sink.note(event);
+    }
+    Ok(())
 }

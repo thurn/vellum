@@ -195,7 +195,7 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
         AlsoPays::AbilitiesOf(_)
         | AlsoPays::AbilitiesOfSources(_)
         | AlsoPays::EquipAbilities
-        | AlsoPays::UnlockCosts => 0,
+        | AlsoPays::SpecialActions(_) => 0,
         AlsoPays::Nothing | AlsoPays::CostsWithX => 1,
         AlsoPays::Everything => 2,
     });

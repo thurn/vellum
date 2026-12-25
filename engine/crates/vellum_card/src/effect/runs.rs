@@ -15,7 +15,9 @@ impl Effect {
             return true;
         }
         match self.branches() {
-            Branches::Sequence(effects) => effects.iter().any(|effect| effect.runs(is)),
+            Branches::Sequence(effects) | Branches::OneOf(effects) => {
+                effects.iter().any(|effect| effect.runs(is))
+            }
             Branches::If {
                 then, otherwise, ..
             } => then.runs(is) || otherwise.is_some_and(|effect| effect.runs(is)),
@@ -76,7 +78,9 @@ impl Effect {
             return terms.only_if;
         }
         match self.branches() {
-            Branches::Sequence(effects) => effects.iter().find_map(Effect::permit_condition),
+            Branches::Sequence(effects) | Branches::OneOf(effects) => {
+                effects.iter().find_map(Effect::permit_condition)
+            }
             Branches::If {
                 then, otherwise, ..
             } => (then.permit_condition()).or_else(|| otherwise.and_then(Effect::permit_condition)),
@@ -95,6 +99,28 @@ impl Effect {
 }
 
 impl Ability {
+    /// The instructions its controller chooses one of as it resolves ([`Effect::OneOf`]), if
+    /// it has such a choice. The definition check allows an ability one.
+    pub fn one_of(&self) -> Option<&'static [Effect]> {
+        let found = std::cell::Cell::new(None);
+        let is_choice = |effect: &Effect| {
+            if let Effect::OneOf(effects) = *effect {
+                found.set(Some(effects));
+            }
+            found.get().is_some()
+        };
+        if let Behavior::Data(effect) = self.body() {
+            effect.runs(&is_choice);
+        }
+        if let Some(modal) = self.modes() {
+            let effects = (modal.shared.into_iter()).chain(modal.modes.iter().map(|m| m.effect));
+            effects.for_each(|effect| {
+                effect.runs(&is_choice);
+            });
+        }
+        found.get()
+    }
+
     /// Whether the ability's effect can tell a permanent to connive
     /// ([`KeywordEffect::Connive`]), as Ledger Shredder's and Raffine's Informant's do.
     pub fn connives(&self) -> bool {

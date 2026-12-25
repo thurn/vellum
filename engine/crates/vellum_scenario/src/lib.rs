@@ -38,8 +38,8 @@ mod tests;
 pub use json::{Json, entry_json, to_json};
 #[cfg(not(test))]
 pub use report::{
-    AutomaticTake, CoinFlip, Combatant, CountersPut, DamageChoice, DamageSplit, DieRoll, Failure,
-    Forced, GivesUp, ManaMade, ManaTapPayment, Position, StackItem,
+    AutomaticTake, CoinFlip, Combatant, CountersPut, DamageChoice, DamageSplit, DieRoll, DoorOffer,
+    Failure, Forced, GivesUp, ManaMade, ManaTapPayment, Offer, Position, StackItem,
 };
 #[cfg(not(test))]
 pub use run::{

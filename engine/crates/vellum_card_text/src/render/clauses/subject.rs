@@ -90,6 +90,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
         | Effect::Choice(_)
+        | Effect::OneOf(_)
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseFor(_)
         | Effect::Counter(_)
@@ -121,6 +122,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Flip(_)
         | Effect::TurnFaceUp(_)
         | Effect::TurnFaceDown(_)
+        | Effect::Doors { .. }
         | Effect::Reveal(_)
         | Effect::PutIntoLibrary { .. }
         | Effect::Explore(_)

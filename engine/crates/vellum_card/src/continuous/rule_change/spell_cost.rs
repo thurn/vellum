@@ -106,6 +106,22 @@ impl RuleChange {
         }
     }
 
+    /// "Unlock costs you pay cost {1} less.": a change to what `players` pay to unlock the doors
+    /// of Rooms ([`Governed::UnlockCosts`]), made by a static ability. An unlock cost is paid to
+    /// take a special action ([CR 116.2m]): "A player who controls a permanent that has one or
+    /// more locked halves (see rule 709.5) may pay the mana cost of a locked half of that
+    /// permanent to give that permanent the appropriate unlocked designation." Only
+    /// [`SpellCost::Less`] and [`SpellCost::More`] say it.
+    ///
+    /// [CR 116.2m]: https://yawgatog.com/resources/magic-rules/#R1162m
+    pub const fn unlock_costs(players: Players, change: SpellCost) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::UnlockCosts(change),
+            when: When::AsUsual,
+        }
+    }
+
     /// "The first [spell] [players] cast each turn costs ...", or the nth: a change to what
     /// casting only the `nth` spell that `spells` accepts costs ([`Governed::SpellCosts`]).
     pub const fn nth_spell_costs(

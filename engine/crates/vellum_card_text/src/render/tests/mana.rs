@@ -315,3 +315,58 @@ fn one_color_mana_renders_fixed_and_variable_amounts() {
         "Add X mana of any one color."
     );
 }
+
+/// Creeping Peeper's, Overgrown Zealot's and Smoky Lounge's mana kept for special actions.
+#[test]
+fn mana_for_special_actions_renders_as_its_oracle_text() {
+    use crate::prelude::{
+        ActionSet, AlsoPays, Filter, ManaRestriction, ManaSet, Subtype, Types, ZoneSet,
+    };
+    static PEEPER: ManaRestriction = ManaRestriction {
+        cast: Filter::Types(Types::ENCHANTMENT),
+        from: ZoneSet::ALL,
+        also: AlsoPays::SpecialActions(ActionSet::UNLOCK_DOOR.union(ActionSet::TURN_FACE_UP)),
+        rider: None,
+    };
+    static ZEALOT: ManaRestriction = ManaRestriction {
+        cast: Filter::AnyOf(&[]),
+        also: AlsoPays::SpecialActions(ActionSet::TURN_FACE_UP),
+        ..PEEPER
+    };
+    static LOUNGE: ManaRestriction = ManaRestriction {
+        cast: Filter::Subtype(Subtype::Room),
+        also: AlsoPays::SpecialActions(ActionSet::UNLOCK_DOOR),
+        ..PEEPER
+    };
+    let renders = |amount, restriction, spent| {
+        let ability = Ability::tap_for_mana(ManaSet::any_color(amount)).spent_only(restriction);
+        let text = render_ability(&ability);
+        assert!(text.ends_with(spent), "{text}");
+    };
+    renders(
+        1,
+        &PEEPER,
+        "Spend this mana only to cast an enchantment spell, unlock a door, or turn a permanent \
+         face up.",
+    );
+    renders(
+        2,
+        &ZEALOT,
+        "Spend this mana only to turn permanents face up.",
+    );
+    renders(
+        2,
+        &LOUNGE,
+        "Spend this mana only to cast Room spells and unlock doors.",
+    );
+}
+
+#[test]
+fn a_change_to_unlock_costs_renders_as_its_oracle_text() {
+    use crate::prelude::{Players, RuleChange, SpellCost};
+    static LESS: RuleChange = RuleChange::unlock_costs(Players::You, SpellCost::Less(1));
+    assert_eq!(
+        render_ability(&Ability::rule_change(&LESS)),
+        "Unlock costs you pay cost {1} less."
+    );
+}

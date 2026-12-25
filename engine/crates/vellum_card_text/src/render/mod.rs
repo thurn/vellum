@@ -59,6 +59,7 @@ pub use costs::{
 mod designations;
 mod devotion;
 mod dice;
+mod doors;
 mod each_color;
 mod each_player;
 mod effects;
@@ -126,6 +127,7 @@ pub use card::{
 };
 pub use clauses::render_any_number;
 pub use copies::render_form;
+pub use doors::render_instruction;
 pub use each_color::render_permanent_of_color;
 pub use filters::{
     render_card_filter, render_card_filter_plural, render_card_filter_with_x,

@@ -547,6 +547,11 @@ pub enum Act {
         card: Obj,
         door: DoorSide,
     },
+    /// Lock a door of a Room, as an effect does.
+    Lock {
+        card: Obj,
+        door: DoorSide,
+    },
     /// Put the revealed companion into its owner's hand.
     Companion,
     /// Plot the top card of the library for its mana cost.
@@ -582,7 +587,8 @@ impl Act {
             | Act::Object { object: card }
             | Act::TurnFaceUp { card }
             | Act::PlotTop { card }
-            | Act::Unlock { card, .. } => Some(card),
+            | Act::Unlock { card, .. }
+            | Act::Lock { card, .. } => Some(card),
             Act::Trigger { source: card, .. }
             | Act::Defender { planeswalker: card }
             | Act::Ability { source: card, .. } => card.as_ref(),
@@ -605,7 +611,8 @@ impl Act {
             | Act::Object { object: card }
             | Act::TurnFaceUp { card }
             | Act::PlotTop { card }
-            | Act::Unlock { card, .. } => Some(card),
+            | Act::Unlock { card, .. }
+            | Act::Lock { card, .. } => Some(card),
             Act::Trigger { source: card, .. }
             | Act::Defender { planeswalker: card }
             | Act::Ability { source: card, .. } => card.as_mut(),
@@ -756,6 +763,10 @@ impl Act {
             Opt::Object(slot) => Act::Object { object: obj(slot) },
             Opt::TurnFaceUp(slot) => Act::TurnFaceUp { card: obj(slot) },
             Opt::Unlock { slot, door } => Act::Unlock {
+                card: obj(slot),
+                door: door.into(),
+            },
+            Opt::Lock { slot, door } => Act::Lock {
                 card: obj(slot),
                 door: door.into(),
             },

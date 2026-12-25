@@ -252,6 +252,13 @@ pub fn lines(def: &'static CardDef, sites: &[Site], no_neighbour: &[(&str, &str)
     }
     let mut walked: BTreeMap<&str, usize> = BTreeMap::new();
     for made in std::iter::once(def).chain(def.tokens.iter().copied()) {
+        // Those of a Room with both doors unlocked or neither have the nodes of its halves again,
+        // and no mutants ([`own_mutants`]).
+        let faces = made.faces.iter().filter(|face| !face.is_doors());
+        let made = CardDef {
+            faces: leak_slice(faces.copied().collect()),
+            ..*made
+        };
         made.walk(&mut |node| {
             let kind = match node {
                 Node::Filter(_) => "Filter",
@@ -425,6 +432,12 @@ fn rewrite(
             effect,
         }),
         Effect::ForEachColor(body) => inner(body).map(Effect::ForEachColor),
+        Effect::OneOf(effects) => effects.iter().enumerate().find_map(|(i, effect)| {
+            let changed = inner(effect)?;
+            let mut effects = effects.to_vec();
+            effects[i] = *changed;
+            Some(Effect::OneOf(leak_slice(effects)))
+        }),
         Effect::ForEachObject { objects, effect } => {
             inner(effect).map(|effect| Effect::ForEachObject { objects, effect })
         }
