@@ -60,7 +60,10 @@ pub mod scenarios {
                     Prop::Vanilla,
                 ],
             )
-            .library(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
+            .library(
+                P0,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
             .actions(&[
                 ME.attacks_with(Card::KyloxVisionaryInventor),
                 ME.done_attacking(),
