@@ -56,8 +56,8 @@ impl CounterKind {
     pub const fn pt_change(self) -> Option<(i8, i8)> {
         const fn signed(sign: u8, digit: u8) -> Option<i8> {
             match sign {
-                b'+' if digit.is_ascii_digit() => Some((digit - b'0') as i8),
-                b'-' if digit.is_ascii_digit() => Some(-((digit - b'0') as i8)),
+                b'+' if digit.is_ascii_digit() => Some((digit - b'0').cast_signed()),
+                b'-' if digit.is_ascii_digit() => Some(-((digit - b'0').cast_signed())),
                 _ => None,
             }
         }
