@@ -1526,15 +1526,16 @@ Rules for trees:
 - A product that lists its `programs` is copied when its build ends, and a
   command that needs it runs the copy and holds no output directory
   (`build/programs.rs`). So `rust-tests` builds while a check runs the programs
-  of `engine-bins`, which are in the same directory. The copies are beside the
-  tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the command finds
-  them through `IGNITE_PROGRAMS`, a list of directories separated as in `PATH`.
-  They are clones where the file system has them, hard links on other Linux file
-  systems and plain copies elsewhere. A copy that no command holds is deleted
-  once a newer one exists. A tree's size and its cleanups include the copies,
-  and blocks shared with the outputs count once. A product with no copy yet is
-  read from its directory as above. A command that uses copies still shares the
-  tree's lock, so a shell's Cargo command waits for it.
+  of `engine-bins`, which are in the same directory, and `client-tests` builds
+  while a check runs those of `client-headless` or `client`. The copies are
+  beside the tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the
+  command finds them through `IGNITE_PROGRAMS`, a list of directories separated
+  as in `PATH`. They are clones where the file system has them, hard links on
+  other Linux file systems and plain copies elsewhere. A copy that no command
+  holds is deleted once a newer one exists. A tree's size and its cleanups
+  include the copies, and blocks shared with the outputs count once. A product
+  with no copy yet is read from its directory as above. A command that uses
+  copies still shares the tree's lock, so a shell's Cargo command waits for it.
 - In a tip round, a listing whose own products are ready first waits for the
   builds that the round's other families have asked for of the directories it
   reads (`checks/builds_first.rs`). A landing's listings do not wait.

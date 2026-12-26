@@ -73,6 +73,16 @@ inputs = [
 outputs = ["target", "client/target/debug"]
 # The families that need these programs run them from here. `target` holds only compiled crates.
 used_outputs = ["client/target/debug"]
+# Checks run these from a snapshot beside the tree (`DEBUG` in the client adapter), so that
+# `client-tests` and the other products of this directory build while a check runs. One run of
+# `client-interface` or `client-completion` takes up to 17 minutes. No program looks for a file
+# beside itself. Any adapter that needs this product must find its programs that way, because a
+# build may replace the ones in `client/target/debug` while the adapter runs.
+programs = [
+  "client/target/debug/client",
+  "client/target/debug/gate",
+  "client/target/debug/record",
+]
 
 # Autoplay also needs the native app. Neither product generates recordings. The
 # recorder locks the source hash when a replay or a corpus check requests a pack.
@@ -116,6 +126,9 @@ inputs = [
 outputs = ["target", "client/target/debug"]
 # The families that need these programs run them from here. `target` holds only compiled crates.
 used_outputs = ["client/target/debug"]
+# Checks run these from a snapshot, as they do the programs of `client-headless`. Completion
+# checks run `record` too, so it is copied beside `vellum`.
+programs = ["client/target/debug/record", "client/target/debug/vellum"]
 
 # Check the client library against changes to the shared interfaces. This
 # Cargo product shares the workspace writer and has its own input fingerprint.

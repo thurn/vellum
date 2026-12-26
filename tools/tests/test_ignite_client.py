@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tomllib
@@ -508,6 +509,41 @@ def test_shared_build_enables_dev_only_workspace_features() -> None:
     assert "--lib" in adapter.SHARED_BUILD
     assert "--workspace" in adapter.SHARED_BUILD
     assert not hasattr(adapter, "VELLUM_BUILD")
+
+
+def test_checks_run_the_copies_of_the_clients_programs(tmp_path: Path) -> None:
+    """A check that runs for minutes must not hold `client/target/debug`, which every client
+    build writes. Ignite copies each program that a client product links, and the adapters run
+    the copy of whichever product their family needs."""
+    products = manifest()["product"]
+    for product, command, run in (
+        ("client-headless", client_build.HEADLESS_BUILD, "client.DEBUG / 'client'"),
+        ("client", client_build.SHARED_BUILD, "autoplay.BINARY"),
+    ):
+        linked = {command[i + 1] for i, word in enumerate(command) if word == "--bin"}
+        copied = cast(list[str], products[product]["programs"])
+        assert set(copied) == {f"client/target/debug/{name}" for name in linked}
+        snapshot = tmp_path / product
+        for program in copied:
+            copy = adapter.exe(snapshot / program)
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            copy.touch()
+        # A new process, because the adapters find the programs when they are imported.
+        found = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "from vellum_tools.ignite import autoplay, client\n"
+                f"print(client.DEBUG / 'record', {run}, sep='\\n')",
+            ],
+            env={**os.environ, "IGNITE_PROGRAMS": str(snapshot)},
+            capture_output=True,
+            encoding="utf-8",
+            check=True,
+        ).stdout.splitlines()
+        assert [Path(line).parent for line in found] == [
+            snapshot / "client/target/debug"
+        ] * 2
 
 
 def test_client_product_links_only_the_binaries_its_consumers_run() -> None:
