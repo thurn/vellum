@@ -30,14 +30,14 @@ impl<L: Layout> Scene<'_, L> {
             return who;
         }
         let gone = if matches!(objects, Objects::This) && self.source().is_none() {
-            self.subject.of.source.map(|r| r.slot)
+            self.subject.of.source
         } else if matches!(objects, Objects::AttachedTo) && self.objects(objects).is_empty() {
-            self.departed_host().map(|row| row.object().slot)
+            self.departed_host().map(|row| row.object())
         } else {
             None
         };
         let mut who = self.players(Players::OwnerOf(objects));
-        if let Some(owner) = gone.and_then(|slot| self.s.object(slot).owner()) {
+        if let Some(owner) = gone.and_then(|gone| self.owner_of_gone(gone)) {
             who.insert(owner);
         }
         who

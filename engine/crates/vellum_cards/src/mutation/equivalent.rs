@@ -187,22 +187,10 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the creature card is put onto the battlefield from its controller's graveyard, so you own it and it enters under your control either way",
     ),
     (
-        "Undercity",
-        "ability 8, step 4",
-        "Players::EachPlayer",
-        "shuffling the opponent's library as well changes only the order of cards that no action of a scenario can read, and no scenario of this card has a card that reacts to a shuffle",
-    ),
-    (
         "Caves of Chaos Adventurer",
         "Undercity: ability 8, step 2",
         "under Players::You",
         "the creature card is put onto the battlefield from its controller's library, so you own it and it enters under your control either way",
-    ),
-    (
-        "Caves of Chaos Adventurer",
-        "Undercity: ability 8, step 4",
-        "Players::EachPlayer",
-        "shuffling the opponent's library as well changes only the order of cards that no action of a scenario can read, and no scenario of this card has a card that reacts to a shuffle",
     ),
     (
         "Emrakul, the Aeons Torn",
@@ -217,14 +205,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "ability 0",
         "owner of Objects::TriggeredOnIn(Exile)",
         "\"its owner\" is the same card's owner in whichever zone the card is looked for: where none is found, the rules read the owner of the object the ability triggered on (CR 108.3)",
-    ),
-    (
-        "Dread",
-        "ability 1",
-        "Players::ControllerOf",
-        "the shuffle happens while Dread is in a graveyard, where it has no controller and \
-         \"its controller\" is its owner (CR 108.4); a stolen Dread is never in a graveyard \
-         under its thief's control, so owner and controller are the same player there",
     ),
     (
         "Living End",

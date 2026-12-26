@@ -450,7 +450,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         // "Its owner" of a token that has ceased to exist is kept with its last-known row.
         Node::Players(
             Players::ControllerOf(Objects::TriggeredOn)
-            | Players::OwnerOf(Objects::TriggeredOn | Objects::TriggeredOnIn(_)),
+            | Players::OwnerOf(Objects::This | Objects::TriggeredOn | Objects::TriggeredOnIn(_)),
         )
         | Node::Amount(
             // A reflexive ability's carried object is the one it names as triggered on.

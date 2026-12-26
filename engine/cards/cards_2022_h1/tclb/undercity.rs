@@ -135,6 +135,7 @@ pub mod scenarios {
 
     pub const FORGE_TO_THRONE: Scenario =
         Scenario::new("Forge, Trap!, Archives and the Throne of the Dead Three")
+            .interaction(&[Card::CosisTrickster])
             .hand(P0, &[ADVENTURER])
             .battlefield(
                 P0,
@@ -144,6 +145,8 @@ pub mod scenarios {
                     Card::Mountain,
                     Card::Mountain,
                     Prop::Flier,
+                    // Watches that the Throne has only its controller shuffle.
+                    Card::CosisTrickster,
                 ],
             )
             // Secret Entrance removes the Forest and five draws follow before Throne of the Dead
@@ -234,8 +237,9 @@ pub mod scenarios {
                 ME.picks(Prop::Vanilla),
                 ME.controls(Prop::Vanilla, 1),
                 ME.counters(Prop::Vanilla, CounterKind::PlusOne, 3),
+                stack(0),
                 THEM.casts(Prop::Removal),
-                THEM.deciding(DecisionKind::Target, 2),
+                THEM.deciding(DecisionKind::Target, 3),
             ]);
 
     /// The search shuffles the library, so the cards Lost Well shows are not known: only how
@@ -341,7 +345,7 @@ pub mod scenarios {
             .interaction(&[ADVENTURER]),
         FORGE_TO_THRONE
             .sideboard(P0, &[UNDERCITY])
-            .interaction(&[ADVENTURER]),
+            .interaction(&[ADVENTURER, Card::CosisTrickster]),
         LOST_WELL
             .sideboard(P0, &[UNDERCITY])
             .interaction(&[ADVENTURER]),

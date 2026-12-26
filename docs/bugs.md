@@ -9402,3 +9402,11 @@ was not found and fixed in the same session. Newest first.
   in `engine/crates/vellum_rules_tests/tests/all/you_targeted.rs`. No lint can
   find the class, because the event is raised correctly and only the rule says
   that it is not new.
+
+- Nobody shuffled when a token copy of Dread was destroyed and its "shuffle it
+  into its owner's library" ability resolved. The token had ceased to exist, and
+  `owners_to_shuffle` read the owner of the source from its slot. CR 701.24c
+  says that the library is shuffled anyway. It now reads the owner from the
+  last-known row, which is kept for a source whose ability asks its owner.
+  Guard: the scenarios of `SHUFFLES_A_DEPARTED_SOURCE`, in which Cosi's
+  Trickster watches the shuffle.
