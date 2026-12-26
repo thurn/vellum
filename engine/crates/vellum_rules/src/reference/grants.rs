@@ -264,11 +264,15 @@ fn passes<L: Layout>(
     words: &Words,
 ) -> bool {
     let inner = |filter| passes(s, t, filter, from, slot, words);
-    match filter {
-        Filter::OneOf(Objects::This) => from == slot,
-        Filter::Not(filter) => !inner(*filter),
-        Filter::All(filters) => filters.iter().all(|&filter| inner(filter)),
-        Filter::AnyOf(filters) => filters.iter().any(|&filter| inner(filter)),
-        _ => filter.matches(s, t, slot, s.controller(from), words),
+    if let Filter::OneOf(Objects::This) = filter {
+        from == slot
+    } else if let Filter::Not(filter) = filter {
+        !inner(*filter)
+    } else if let Filter::All(filters) = filter {
+        filters.iter().all(|&filter| inner(filter))
+    } else if let Filter::AnyOf(filters) = filter {
+        filters.iter().any(|&filter| inner(filter))
+    } else {
+        filter.matches(s, t, slot, s.controller(from), words)
     }
 }
