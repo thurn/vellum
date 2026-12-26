@@ -6618,5 +6618,31 @@
       "revealed",
       "you"
     ]
+  },
+  "Chrome Replicator": {
+    "reason": "wording",
+    "note": "\"You control two or more such permanents with the same name as one another\" and \"there are two or more such permanents you control that share a name with another you control\" count the same permanents.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Elder Gargaroth": {
+    "reason": "wording",
+    "note": "The renderer leaves \"or blocks\" out of a modal trigger's heading; the definition triggers on both events, as Trigger::ATTACKS.also(&Trigger::BLOCKS).",
+    "missing": [
+      "block"
+    ],
+    "extra": []
+  },
+  "Sanctum of All": {
+    "reason": "wording",
+    "note": "\"While you control six or more Shrines\" and \"as long as you control six or more Shrines\" state the same condition on the same static ability.",
+    "missing": [
+      "while"
+    ],
+    "extra": [
+      "long"
+    ]
   }
 }
