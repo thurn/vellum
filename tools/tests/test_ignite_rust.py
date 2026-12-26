@@ -125,6 +125,36 @@ def test_has_doctest_skips_text_blocks() -> None:
     assert not rust.has_doctest("/// ```text\n/// not rust\n/// ```\n")
 
 
+def test_a_check_reads_the_package_whose_source_its_target_compiles() -> None:
+    def package(name: str, *sources: str) -> dict[str, object]:
+        return {
+            "name": name,
+            "manifest_path": f"/w/engine/crates/{name}/Cargo.toml",
+            "targets": [{"src_path": f"/w/engine/crates/{path}"} for path in sources],
+        }
+
+    metadata = json.dumps(
+        {
+            "packages": [
+                package("vellum_rules", "vellum_rules/src/lib.rs"),
+                package(
+                    "vellum_rules_unit_tests",
+                    "vellum_rules_unit_tests/src/lib.rs",
+                    "vellum_rules_unit_tests/../vellum_rules/src/lib.rs",
+                ),
+            ]
+        }
+    )
+    chosen = rust.parse_packages(metadata, Path("/w"))
+    assert rust.per_package("clippy", chosen) == [
+        ignite.Listed("clippy:vellum_rules", ["crate:vellum_rules"]),
+        ignite.Listed(
+            "clippy:vellum_rules_unit_tests",
+            ["crate:vellum_rules_unit_tests", "crate:vellum_rules"],
+        ),
+    ]
+
+
 def test_card_api_doctests_replace_the_package_check_and_require_a_match() -> None:
     package = rust.Package("vellum_card", "engine/crates/vellum_card", [])
     assert rust.doctests_list([package]) == [

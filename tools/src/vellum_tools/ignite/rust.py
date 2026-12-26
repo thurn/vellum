@@ -8,7 +8,8 @@ result per check (`vellum_tools.ignite.report`). `clippy build` makes the `clipp
 with the same flags as the clippy run, so the run compiles nothing the product built.
 
 Every family but card-text and card-scenarios has one check per workspace package, `<family>:<package>`, whose
-own input is `crate:<package>` (or, for formatting, the package's directory). The packages with
+own input is `crate:<package>` (or, for formatting, the package's directory). A package that
+compiles a target from another package's directory has `crate:<that package>` too. The packages with
 a family of their own, `vellum_link_iroh` and `vellum_test_relay`, are in none of them: a cold
 build of their iroh dependencies alone outlasts a check.
 """
@@ -188,12 +189,14 @@ RUSTFMT_DIFF: re.Pattern[str] = re.compile(
 
 @dataclass(frozen=True)
 class Package:
-    """A workspace package: its name, its directory relative to the checkout and its targets as
-    `cargo metadata` describes them."""
+    """A workspace package: its name, its directory relative to the checkout, its targets as
+    `cargo metadata` describes them, and the other packages whose directories hold the source
+    of one of those targets."""
 
     name: str
     dir: str
     targets: list[dict[str, object]]
+    source_packages: tuple[str, ...] = ()
 
 
 def packages() -> list[Package]:
@@ -215,18 +218,28 @@ def parse_packages(
     relative to `checkout` (the engine's or the client's side of the one workspace), with
     directories relative to `checkout`."""
     found: list[Package] = []
-    for package in cast(list[dict[str, object]], json.loads(metadata)["packages"]):
+    listed_packages = cast(list[dict[str, object]], json.loads(metadata)["packages"])
+    dirs = {
+        Path(str(p["manifest_path"])).parent: str(p["name"]) for p in listed_packages
+    }
+    for package in listed_packages:
         name = str(package["name"])
         if name in LEFT_OUT:
             continue
         manifest = Path(str(package["manifest_path"])).parent
         if not manifest.is_relative_to(checkout / under):
             continue
+        targets = cast(list[dict[str, object]], package.get("targets") or [])
+        # The innermost package directory that holds a target's source owns it. Cargo joins a
+        # target's `path` to its package's directory and keeps the `..` in it.
+        sources = [Path(os.path.normpath(str(t["src_path"]))) for t in targets]
+        owners = {next((dirs[d] for d in s.parents if d in dirs), name) for s in sources}
         found.append(
             Package(
                 name,
                 manifest.relative_to(checkout).as_posix(),
-                cast(list[dict[str, object]], package.get("targets") or []),
+                targets,
+                tuple(sorted(owners - {name})),
             )
         )
     return sorted(found, key=lambda p: p.name)
@@ -235,10 +248,14 @@ def parse_packages(
 def per_package(
     family: str, chosen: Iterable[Package], named: bool = False
 ) -> list[Listed]:
-    """One check per package. `named` also names the package on the listing line, for a
+    """One check per package, over the package and any other it compiles source from. `named` also names the package on the listing line, for a
     family whose products Ignite builds per package."""
     return [
-        Listed(f"{family}:{p.name}", [f"crate:{p.name}"], p.name if named else "")
+        Listed(
+            f"{family}:{p.name}",
+            [f"crate:{n}" for n in (p.name, *p.source_packages)],
+            p.name if named else "",
+        )
         for p in chosen
     ]
 
