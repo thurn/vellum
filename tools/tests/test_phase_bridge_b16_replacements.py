@@ -1,4 +1,4 @@
-"""The readers of replacements that change life gained, entry, death and damage
+"""The readers of replacements that change life gained, entry and death
 (`bridge/b16_replacements.py`), fed Phase's own JSON.
 """
 
@@ -71,16 +71,6 @@ def test_reveals_or_controls() -> None:
 def test_exiles_this_instead_of_dying() -> None:
     assert read("Possessed Skaab") == (
         "Ability::replacing(&Replacement::this_dies_to(Zone::Exile))"
-    )
-
-
-def test_redirects_damage_while_untapped() -> None:
-    expression = read("Martyrs of Korlis")
-    assert expression.startswith(
-        "Ability::replacing(&Replacement::redirects_damage_matching(&DamageMatch { "
-    )
-    assert expression.endswith(
-        ".only_if(&Condition::Is(Objects::This, Filter::Not(&Filter::Tapped)))"
     )
 
 

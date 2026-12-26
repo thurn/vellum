@@ -1,15 +1,13 @@
 """Replacements the readers before this refuse, for which Vellum already has an entry: "If
 you would gain life, you gain twice that much life instead", "enters tapped unless you
-revealed a Dragon card this way or you control a Dragon", "If this creature would die,
-exile it instead" and "As long as this creature is untapped, all damage that would be dealt
-to you by artifacts is dealt to this creature instead".
+revealed a Dragon card this way or you control a Dragon" and "If this creature would die,
+exile it instead".
 
 Each wraps the reader registered before it for its event and takes only the shapes it reads.
 """
 
 from __future__ import annotations
 
-import re
 from typing import cast
 
 from ..build import Ability, Build
@@ -19,9 +17,8 @@ from .b13_replcond import TAP_SELF, body, filtered, said
 
 # Imported for their registrations, whose readers this module wraps.
 from . import b14_replexec as _previous  # noqa: F401
-from .b14_replexec import ALL_PREVENTED, COMBAT, reject
+from .b14_replexec import reject
 
-UNTAPPED: re.Pattern[str] = re.compile(r"As long as [^,.]+ is untapped, all ")
 GAINED: Json = {"type": "Ref", "qty": {"type": "EventContextAmount"}}
 DIES = "would die, exile it instead."
 
@@ -128,37 +125,6 @@ def this_dies_to_exile(node: Node, build: Build) -> Ability:
     return Ability("Ability::replacing(&Replacement::this_dies_to(Zone::Exile))")
 
 
-def redirected_while_untapped(node: Node, build: Build) -> Ability:
-    """ "As long as this creature is untapped, all damage that would be dealt to you by
-    artifacts is dealt to this creature instead" (CR 614.9)."""
-    node.expect("mode", {"type": "Mandatory"})
-    for key in ("execute", "damage_modification", "valid_card"):
-        node.expect(key, None)
-    node.expect("condition", {"type": "SourceTappedState", "tapped": False})
-    node.expect("redirect_target", {"type": "SelfRef"}, required=True)
-    node.expect("damage_target_filter", {"Player": {"player": {"type": "Controller"}}})
-    node.expect("shield_kind", ALL_PREVENTED)
-    text = said(node, build)
-    build.uses.add("use vellum_card::Recipients;")
-    scope = node.take("combat_scope")
-    if scope not in COMBAT or (" combat damage " in text) != (scope == "CombatOnly"):
-        raise reject("replacement.combat_scope", f"{scope!r}")
-    if not UNTAPPED.match(text):
-        raise reject("replacement.description", "not 'as long as ~ is untapped'")
-    source = node.take("damage_source_filter")
-    if source is None or " by " not in text:
-        raise reject("replacement.damage_source_filter", "the text names a source")
-    by = filtered(source, build, other=False)
-    build.description = ""
-    build.uses.add("use vellum_card::Replaced;")
-    return Ability(
-        "Ability::replacing(&Replacement::redirects_damage_matching(&DamageMatch { "
-        f"source: {by}, to: Some(Recipients::Players(Players::You)), "
-        f"combat: {COMBAT[scope]}, ..DamageMatch::ANY }}, Objects::This))"
-        ".only_if(&Condition::Is(Objects::This, Filter::Not(&Filter::Tapped)))"
-    )
-
-
 def effect_of(node: Node) -> object:
     execute = node.fields.get("execute")
     effect = cast(Json, execute).get("effect") if isinstance(execute, dict) else None
@@ -184,17 +150,5 @@ def moved(previous: object) -> object:
     return read
 
 
-def damage(previous: object) -> object:
-    def read(node: Node, build: Build) -> Ability:
-        test = node.fields.get("condition")
-        kind = cast(Json, test).get("type") if isinstance(test, dict) else None
-        if kind == "SourceTappedState" and node.fields.get("redirect_target"):
-            return redirected_while_untapped(node, build)
-        return previous(node, build)  # type: ignore[operator]
-
-    return read
-
-
 REPLACEMENTS.register("GainLife", gain_life)
 REPLACEMENTS.readers["Moved"] = moved(REPLACEMENTS.readers["Moved"])  # type: ignore[assignment]
-REPLACEMENTS.readers["DamageDone"] = damage(REPLACEMENTS.readers["DamageDone"])  # type: ignore[assignment]
