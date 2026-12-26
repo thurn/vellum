@@ -295,3 +295,57 @@ fn a_run_that_changes_its_own_input_hash_settles_the_generation_in_that_round() 
         assert_eq!(ran.len(), listed.len(), "each check runs once: {ran:?}");
     }
 }
+
+/// A failed build has its own report, which the hub used to handle as adding to the obligations
+/// it held even when the round had listed some of them under new input hashes. On December 26 it
+/// refused a round of release train 50 that had both, with 14,469 verdicts.
+#[test]
+fn a_round_with_a_failed_build_can_replace_an_obligation_whose_input_hash_moved() {
+    let fleet = Fleet::new();
+    {
+        let mut policy = Policy::from_config(&fleet.linux.config);
+        policy.train_platforms = [Os::Linux].into();
+        policy.builds.insert("vet".into());
+        candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    }
+    fleet.receipts();
+    let tip = commit(CUT);
+    let mut build = family_check("vet", "broken");
+    build.kind = TipCheckKind::Build;
+    // The failure of `plain` is posted while the round runs, with every obligation under its
+    // first key, so the hub holds the key of `unit:moved` that the final report replaces.
+    let listed = vec![
+        build.clone(),
+        family_check("plain", "fails"),
+        family_check("unit", "moved"),
+    ];
+    let mut rehashed = listed.clone();
+    rehashed[2].key.hash = "c".repeat(64).parse().unwrap();
+    fleet.world.work.set_checks(&tip, listed);
+    for failing in [&rehashed[0], &rehashed[1]] {
+        fleet
+            .world
+            .work
+            .set_outcome(&tip, &failing.check, Outcome::Fail);
+    }
+    let (work, at, new) = (fleet.world.work.clone(), tip.clone(), rehashed.clone());
+    let hook: fake::BeforeBatches = Arc::new(move || work.set_checks(&at, new.clone()));
+    fleet
+        .world
+        .work
+        .on_family_run
+        .lock()
+        .unwrap()
+        .insert((tip, "unit".into()), hook);
+
+    let outcome = fleet.recover();
+
+    assert!(matches!(outcome, TipOutcome::Failed { .. }), "{outcome:?}");
+    let record = fleet.active();
+    assert_eq!(record.broken_build, Some(build.key));
+    let evidence = journal::evidence(&fleet.db.lock().unwrap(), &record.pin).unwrap();
+    let required: HashSet<_> = evidence[0].required.iter().cloned().collect();
+    assert_eq!(required, rehashed.iter().map(|c| c.key.clone()).collect());
+    assert_eq!(evidence[0].passed, [rehashed[2].key.clone()]);
+    assert_eq!(evidence[0].failed.len(), 2);
+}

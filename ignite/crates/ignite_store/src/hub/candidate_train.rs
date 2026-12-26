@@ -795,22 +795,9 @@ fn execute(
             train::set_blocked(tx, lease, Some(reason.clone()), now)?;
             train::release(tx, lease, now)?;
         }
-        Action::BrokenBuild {
-            lease,
-            evidence,
-            build,
-        } => {
-            if !state.status.policy.builds.contains(build.check.family())
-                || !evidence.failed.contains(build)
-            {
-                return Err(reject("the build has no failed result"));
-            }
-            // The lease first, as for `Action::Evidence`: a new policy revokes it.
-            train::authorize(tx, lease, now)?;
-            let (evidence, refused) = verifier::validate(tx, state, verifier(platform)?, evidence)?;
-            train::save_evidence(tx, lease, &evidence, now)?;
-            response.refused = refused;
-            train::deferral::broken(tx, lease, build, now)?;
+        Action::BrokenBuild { .. } => {
+            response.refused =
+                verifier::report_broken_build(tx, state, verifier(platform)?, action, now)?;
         }
         Action::Forward {
             mutation,

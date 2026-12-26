@@ -525,6 +525,9 @@ pub enum Action {
         lease: Lease,
         evidence: Evidence,
         build: ResultKey,
+        /// As in [`Action::Evidence`]: the report replaces the earlier obligations.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        relisted: bool,
     },
     VerificationBlocked {
         lease: Lease,

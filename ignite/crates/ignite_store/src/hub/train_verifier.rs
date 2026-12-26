@@ -107,8 +107,58 @@ pub(super) fn report(
             refused.join("; ")
         );
     }
-    if *relisted {
-        let change = train::relist_evidence(tx, lease, &evidence, now)?;
+    store_evidence(tx, os, lease, &evidence, *relisted, now)?;
+    settle(tx, state, os, lease, &record, &evidence, now)?;
+    Ok(refused)
+}
+
+/// Stores the evidence of a round in which a build check failed, and starts the repair of that
+/// build at once. Returns what the hub left out of the evidence, as [`report`] does.
+pub(super) fn report_broken_build(
+    tx: &Transaction<'_>,
+    state: &State,
+    os: Os,
+    action: &Action,
+    now: Timestamp,
+) -> Result<Vec<String>> {
+    let Action::BrokenBuild {
+        lease,
+        evidence,
+        build,
+        relisted,
+    } = action
+    else {
+        return Err(reject("the action carries no broken build"));
+    };
+    if !state.status.policy.builds.contains(build.check.family())
+        || !evidence.failed.contains(build)
+    {
+        return Err(reject("the build has no failed result"));
+    }
+    // The lease first, as in `report`: a new policy revokes it.
+    train::authorize(tx, lease, now)?;
+    let (evidence, refused) = validate(tx, state, os, evidence)?;
+    store_evidence(tx, os, lease, &evidence, *relisted, now)?;
+    train::deferral::broken(tx, lease, build, now)?;
+    Ok(refused)
+}
+
+/// Stores `evidence` for the lease's generation. `relisted` evidence replaces the obligations
+/// the hub holds, and other evidence may only add to them.
+///
+/// Every report goes through here. A round's failed build is reported by its own action, which
+/// used to ignore `relisted`. On December 26 a round of release train 50 had both a failed build
+/// and 27 checks listed under new input hashes, and the hub refused its 14,469 verdicts.
+fn store_evidence(
+    tx: &Transaction<'_>,
+    os: Os,
+    lease: &Lease,
+    evidence: &Evidence,
+    relisted: bool,
+    now: Timestamp,
+) -> Result<()> {
+    if relisted {
+        let change = train::relist_evidence(tx, lease, evidence, now)?;
         let examples: Vec<_> = change
             .removed
             .iter()
@@ -124,10 +174,9 @@ pub(super) fn report(
             change.added,
         );
     } else {
-        train::save_evidence(tx, lease, &evidence, now)?;
+        train::save_evidence(tx, lease, evidence, now)?;
     }
-    settle(tx, state, os, lease, &record, &evidence, now)?;
-    Ok(refused)
+    Ok(())
 }
 
 /// Moves the train on once `evidence`, which the hub has stored, completes the last verifier.

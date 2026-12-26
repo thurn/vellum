@@ -693,6 +693,7 @@ impl TipVerifier {
             error
         };
         let posting = ctx.clock.now();
+        let relisted = self.train.as_ref().is_some_and(|attempt| attempt.relisted);
         if let Some(build) = build {
             let pin = evidence.pin.clone();
             let (_, response) = claim.with_lease(ctx, |lease| {
@@ -702,6 +703,7 @@ impl TipVerifier {
                         lease,
                         evidence,
                         build,
+                        relisted,
                     },
                 )
                 .map_err(refusal)
@@ -719,7 +721,6 @@ impl TipVerifier {
             });
         }
         let pin = evidence.pin.clone();
-        let relisted = self.train.as_ref().is_some_and(|attempt| attempt.relisted);
         let upload = upload::Upload { evidence, relisted };
         let response = upload::deliver(ctx, &claim, &upload).map_err(refusal)?;
         if let Some(record) = response.status.active.as_ref().filter(|r| r.pin == pin)

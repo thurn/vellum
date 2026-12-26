@@ -755,6 +755,7 @@ fn an_ordinary_failure_cannot_claim_the_build_exception_or_skip_attribution() {
         lease,
         evidence,
         build: result.clone(),
+        relisted: false,
     };
     assert!(send(&mut conn, &linux(), premature, NOW).is_err());
     assert!(train::evidence(&conn, &pin).unwrap().is_empty());
