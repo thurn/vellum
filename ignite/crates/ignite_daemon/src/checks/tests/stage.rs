@@ -61,7 +61,8 @@ fn an_explicit_test_runs_a_check_of_a_family_the_gate_does_not_list() {
     let held = ALWAYS
         .replace("family.zlint", "family.doc")
         .replace("always = true", "always = false\nstage = \"candidate\"");
-    let world = world(&held, &["src/a.py"], FakeHistory::default());
+    let mut world = world(&held, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.gate.family_shares = true;
     *world.launcher.listing.lock().unwrap() = "{\"check\": \"doc:a\"}\n".to_owned();
     let tree = TreeId::new("tree-01").unwrap();
     let kept = format!(
