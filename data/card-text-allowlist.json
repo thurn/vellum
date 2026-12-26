@@ -9040,5 +9040,13 @@
       "1"
     ],
     "extra": []
+  },
+  "Rowdy Crew": {
+    "reason": "wording",
+    "note": "\"Two of them share a card type\" refers to the two cards just discarded, which is what \"two cards that share a card type are discarded this way\" asks.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": []
   }
 }
