@@ -25,25 +25,24 @@ static NINJA: CardDef = Token::NinjaToken
 
 pub static EMBLEM: CardDef = card(
     "Kaito Shizuki Emblem",
-    &[Face::EMPTY.abilities(&[Ability::triggered(&Trigger::deals_damage(
-        Subject::A(Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Whose(&Players::You),
-        ])),
-        Dealing::Combat,
-        DealtTo::Player,
-    ))
-    .effect(&search(
-        you(),
-        Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::AnyOf(&[
-                Filter::Colors(Colors::BLUE),
-                Filter::Colors(Colors::BLACK),
+    &[
+        Face::EMPTY.abilities(&[Ability::triggered(&Trigger::deals_damage(
+            Subject::A(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ])),
+            Dealing::Combat,
+            DealtTo::Player,
+        ))
+        .effect(&search(
+            you(),
+            Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::AnyOf(&[Filter::Colors(Colors::BLUE), Filter::Colors(Colors::BLACK)]),
             ]),
-        ]),
-        Found::OntoBattlefield,
-    ))])],
+            Found::OntoBattlefield,
+        ))]),
+    ],
 );
 
 pub static CARD: CardDef = Printed::KaitoShizuki

@@ -30,7 +30,10 @@ pub static CARD: CardDef = Printed::NorikaYamazakiThePoet
     .abilities(&[Ability::triggered(&SAMURAI_OR_WARRIOR_ALONE)
         .target(&TargetSpec::one(
             TargetKind::GraveyardCard,
-            Filter::All(&[Filter::Types(Types::ENCHANTMENT), Filter::Whose(&Players::You)]),
+            Filter::All(&[
+                Filter::Types(Types::ENCHANTMENT),
+                Filter::Whose(&Players::You),
+            ]),
         ))
         .effect(&permit_cast(
             you(),
