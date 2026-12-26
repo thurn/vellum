@@ -6,6 +6,7 @@ use super::filters::Kind;
 use super::words::{color_words, list, types, with_article};
 use crate::characteristics::Types;
 use crate::continuous::Modification;
+use crate::counter::CounterKind;
 use crate::effect::{
     Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players,
     StackEffect, TargetChange,
@@ -15,6 +16,14 @@ use crate::ids::Zone;
 use crate::index::ExceptIx;
 
 impl Ctx {
+    /// "You may remove any number of +1/+1 counters from among creatures you control".
+    fn counters_from_among(&mut self, among: Objects, kind: CounterKind) -> String {
+        let among = self.several(among, false);
+        self.plural = false;
+        let kind = kind.name();
+        format!("you may remove any number of {kind} counters from among {among}")
+    }
+
     /// "For each flip you won, create a token that's a copy of that creature."
     pub(super) fn copy_for_each_flip(
         &mut self,
@@ -110,12 +119,7 @@ impl Ctx {
             }
             ChoiceEffect::FlipCoinsRange(flips) => self.flip_coins(flips),
             &ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
-                let among = self.several(among, false);
-                self.plural = false;
-                format!(
-                    "you may remove any number of {} counters from among {among}",
-                    kind.name()
-                )
+                self.counters_from_among(among, kind)
             }
             ChoiceEffect::FlipUntilLoss => {
                 self.flipped_until_loss = true;
