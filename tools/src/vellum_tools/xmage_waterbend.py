@@ -22,15 +22,17 @@ def more_picks(exporter: Exporter, action: Json, p: Position) -> bool:
 
 
 def picks_next(exporter: Exporter) -> bool:
-    """Whether the action after the one at hand picks a permanent to waterbend with."""
-    i = exporter.index + 1
-    if i >= len(exporter.actions) or i >= len(exporter.trace):
-        return False
-    following = exporter.actions[i]
-    return (
-        following.get("kind") == "ManaPayment"
-        and exporter.trace[i].purpose == "waterbend"
-    )
+    """Whether a waterbend pick follows, possibly after the ability's targets."""
+    for action, position in zip(
+        exporter.actions[exporter.index + 1 :], exporter.trace[exporter.index + 1 :]
+    ):
+        if any(answer.get("purpose") == "waterbend" for answer in position.forced):
+            return True
+        if action.get("kind") not in ("Target", "TargetCount"):
+            return (
+                action.get("kind") == "ManaPayment" and position.purpose == "waterbend"
+            )
+    return False
 
 
 def stop(exporter: Exporter, who: str, p: Position) -> None:

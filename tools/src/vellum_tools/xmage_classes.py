@@ -64,7 +64,10 @@ def sacrifices_up_to_one(card: str) -> bool:
     """Whether XMage's class for `card` says "you may sacrifice a permanent" with a choice of up
     to one permanent and no yes or no before it, as Tiger-Tribe Hunter's does."""
     return (
-        uses(card, "0, 1, StaticFilters.FILTER_CONTROLLED")
+        (
+            uses(card, "0, 1, StaticFilters.FILTER_CONTROLLED")
+            or uses(card, "new TargetSacrifice(0, 1,")
+        )
         and uses(card, ".sacrifice(source, game)")
         and not uses(card, "chooseUse")
     )

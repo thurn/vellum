@@ -36,6 +36,7 @@ import mage.abilities.effects.common.CounterUnlessPaysEffect;
 import mage.abilities.effects.mana.ManaEffect;
 import mage.abilities.keyword.ChangelingAbility;
 import mage.abilities.keyword.ConvokeAbility;
+import mage.abilities.keyword.CraftAbility;
 import mage.abilities.keyword.BandingAbility;
 import mage.abilities.keyword.DoubleStrikeAbility;
 import mage.abilities.keyword.ExhaustAbility;
@@ -566,8 +567,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
             }
             if (target.getOriginalTarget() instanceof TargetCardInGraveyardBattlefieldOrStack
-                    && !getTargets().isEmpty() && getTargets().get(0).contains("^")) {
-                // XMage's test player takes the materials of a craft cost from one zone only.
+                    && !getTargets().isEmpty()
+                    && (source instanceof CraftAbility || getTargets().get(0).contains("^"))) {
+                // The test player searches ahead in the target queue and takes materials
+                // from one zone only. Read exactly the queued materials of this craft cost.
                 for (String name : getTargets().remove(0).split("\\^")) {
                     UUID material = target.possibleTargets(getId(), source, game).stream()
                             .filter(id -> !target.contains(id) && isNamed(game, id, name))
@@ -785,7 +788,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 choice.setChoice(color, false);
                 return true;
             }
-            if ((castCost != null || getChoices().isEmpty()) && choice.isKeyChoice()
+            if ((castCost != null || !queuedAnswers(choice)) && choice.isKeyChoice()
                     && (message.equals("You may choose an alternative cost")
                         || message.equals("Choose an alternative cost"))) {
                 String wanted = castCost == null ? NORMAL_COST : castCost;
@@ -1674,6 +1677,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     protected void tapChangedMana(int turn, PhaseStep step, TestPlayer player, String card, String symbol, String color, String priced) {
         player.addAction(new PlayerAction("tap " + card, turn, step,
                 TAP_CHANGED_MANA + card + "\t" + symbol + "\t" + color + "\t" + priced));
+    }
+
+    @Override
+    public void block(int turn, TestPlayer player, String blocker, String attacker) {
+        if (!EmptyNames.replaceTestCommandByObjectName(attacker).isEmpty()) {
+            super.block(turn, player, blocker, attacker);
+            return;
+        }
+        // The test player's split drops a trailing empty field. A face-down attacker has
+        // an empty name, so keep that field before one the test player does not read.
+        String name = EmptyNames.replaceTestCommandByObjectName(blocker);
+        player.addAction(new PlayerAction("block a face-down attacker", turn,
+                PhaseStep.DECLARE_BLOCKERS, "block:" + name + "$$face-down"));
     }
 
     /** `choice` answers `player`'s next question, if it comes by the end of `step`. */

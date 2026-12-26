@@ -300,7 +300,7 @@ class Payments:
             )
             for name in taps
         }
-        for name in taps:
+        for name, produced in zip(taps, made_for_taps(taps, mana), strict=True):
             text = self.cards.mana_text(name)
             if text is None and name not in self.cards.modal_back:
                 text = priced_mana_text(
@@ -318,15 +318,13 @@ class Payments:
                 lines.append(self.cards.tap_source(at, who, name, text))
                 if asks_which_color(text):
                     # A priced source of any color, as Helionaut's, asks which.
-                    color = next(
-                        (m["color"] for m in mana if m["source"] == name), None
-                    )
+                    color = produced[0]["color"] if produced else None
                     if color not in (None, "Colorless"):
                         lines.append(f"setChoice({who}, {java_string(str(color))});")
                 for choice in extra_type_choices(name, text, mana):
                     lines.append(f"setChoice({who}, {java_string(choice)});")
                 lines.extend(combination_amounts(who, name, text, mana))
-                for choice in extra_any_color_choices(self.cards, name, text, mana):
+                for choice in extra_any_color_choices(self.cards, name, text, produced):
                     lines.append(f"setChoice({who}, {java_string(choice)});")
                 if text.endswith(COMMANDER_IDENTITY):
                     # XMage asks which color only where the player's commanders have two or
@@ -548,7 +546,7 @@ class Payments:
                     f"setChoice({who}, {java_string(cast(str, made['color']))});"
                 )
             lines.extend(combination_amounts(who, name, text, mana))
-            for choice in extra_any_color_choices(self.cards, name, text, mana):
+            for choice in extra_any_color_choices(self.cards, name, text, produced):
                 lines.append(f"setChoice({who}, {java_string(choice)});")
         self.as_made = True
         return lines
