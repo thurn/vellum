@@ -336,10 +336,7 @@ fn after_a_death(def: &'static CardDef) -> Option<Opening> {
     let needs_death = def.front().cast_condition?.any(&|condition| {
         matches!(
             *condition,
-            Condition::Compare(
-                Amount::Tally(_, Tally::CreaturesDied, Span::ThisTurn),
-                ..
-            )
+            Condition::Compare(Amount::Tally(_, Tally::CreaturesDied, Span::ThisTurn), ..)
         )
     });
     if !needs_death {

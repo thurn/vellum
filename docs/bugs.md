@@ -9306,7 +9306,7 @@ was not found and fixed in the same session. Newest first.
   with a price (mana, or a counter). The loop that adds several fixed kinds of
   mana before the later instructions also took a term with a choice of kinds.
   Before that loop existed, the later instructions never ran on this path, so
-  Astrolabe drew no card. The later instructions now run, and then the player
-  is asked for the color. Guard: the scenario of
+  Astrolabe drew no card. The later instructions now run, and then the player is
+  asked for the color. Guard: the scenario of
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw.
