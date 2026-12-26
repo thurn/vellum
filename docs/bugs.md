@@ -40,6 +40,14 @@ was not found and fixed in the same session. Newest first.
   choose each name of an adventurer card and an omen card and check that the
   opponent can cast only the other spell.
   [Fix](https://github.com/thurn/vellum/commit/f7bdc26564fb4ab4bf96d931072bc45d26b0ccba).
+- A token that Kinzu of the Bleak Coven made, "except it's 1/1 and has toxic 1",
+  no longer counted as a creature with toxic once it had left the battlefield.
+  `State::had_toxic` read the printed face and the cards merged under it, but
+  not the abilities that a copy exception gives, though the last known
+  information keeps them with the copiable values. It now reads those too.
+  Guard: `a_copy_that_left_had_the_toxic_its_exception_gave` in
+  `engine/crates/vellum_rules_tests/tests/all/poison.rs`. No type says which
+  parts of the copiable values a reader must ask.
 
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale
@@ -66,6 +74,20 @@ was not found and fixed in the same session. Newest first.
   `a_power_counts_only_the_cards_with_flashback_you_own_in_exile` in
   `vellum_rules_tests` reads the power between the two steps. No type stops the
   class.
+
+- In a four-player Commander game, the kernel invariant reported "a stacked
+  token is named by another object or target" after a player conceded. A
+  creature still remembered blocking a token that had left
+  (`Memo::WasBlocking`), and a stack of two new tokens had since been made in
+  that token's pool slot. The invariant compared memos with stacks by slot
+  alone, though every reader of those memos checks the incarnation. The
+  invariant now ignores a link whose object has left (`State::named_by_memos`).
+  Targets, delayed triggers and carried objects had the same fault before.
+  Guard: `Memo::link` lists every memo that links to an object, in one
+  exhaustive match that the invariant and `State::forget_links_to` share, so a
+  new kind of link can't skip the check. The test
+  `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
+  `vellum_kernel/src/stacks/tests.rs` covers it.
 
 - In a four-player Commander game, the kernel invariant reported "a stacked
   token is named by another object or target" after a player conceded. A
@@ -719,9 +741,11 @@ was not found and fixed in the same session. Newest first.
   1", gave no poison counters. `State::copy_grants` listed only the activated
   abilities that a copy exception gives, so readers of a permanent's abilities
   never saw a static one. It now lists toxic and the abilities whose continuous
-  effects the layers apply. Guard: the scenario "Kinzu of the Bleak Coven's
-  token gives a poison counter"; no type says which readers a kind of ability
-  has.
+  effects the layers apply. Guard: a game table refuses a card whose copy
+  exception gives an ability that is neither triggered nor kept by
+  `listener::kept_with_grants`, and
+  `every_ability_a_copy_exception_gives_is_read_on_the_copy` in
+  `engine/crates/vellum_cards/src/tests/copies.rs` asks the same of every card.
 
 - A state trigger, such as Dandân's "When you control no Islands, sacrifice this
   creature", triggered a second time while the first was still on the stack if

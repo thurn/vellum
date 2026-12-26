@@ -98,7 +98,9 @@ pub enum TableError {
     /// A card of the game, or a token or emblem one makes, grants an ability the engine
     /// does not read when it is granted ([`listener::read_when_granted`]): anything but an
     /// activated ability, a plain mana ability, toxic, riot, a static ability the layers apply or
-    /// a combat requirement about its own permanent. It would silently do nothing, so no game is played with it.
+    /// a combat requirement about its own permanent. A card is also refused when a copy exception
+    /// of it gives an ability the engine does not read on a copy ([`listener::kept_with_grants`]).
+    /// The ability would silently do nothing, so no game is played with the card.
     Granted { card: &'static str },
     /// A card of the game, or a token or emblem one makes, has a static ability whose
     /// continuous effect the layers have no code to apply ([`static_ability::applied`]): it

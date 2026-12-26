@@ -3,21 +3,24 @@
 //!
 //! Implements: none. Exercises the poison state-based action and toxic's combat damage.
 
-use vellum_card::effect::build::{permanents, you};
+use vellum_card::effect::build::{permanents, target, you};
 use vellum_card::phrases::creature_you_control;
 use vellum_card::{
-    Ability, Amount, CardDef, Comparison, Condition, Cost, CounterKind, Effect, Face, Filter,
-    GrantIx, Keywords, LayerSpec, Modification, ObjectAbility, Players, PreventSide, Prevention,
-    Recipients, Types,
+    Ability, Amount, CardDef, CastingOption, Comparison, Condition, CopyChange, CopyException,
+    Cost, CounterKind, Effect, ExceptIx, Face, FaceIx, Filter, GrantIx, Keywords, LayerSpec,
+    Modification, ObjectAbility, Players, PreventSide, Prevention, Recipients, TargetSpec, Types,
+    mana,
 };
 
 use super::{LAND, cast::Game};
+use crate::facade::additions::Addition;
 use crate::facade::combat::damage;
 use crate::facade::decision::{DecisionKind, Outcome};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::next;
-use crate::facade::replacement::event::{Event, LossCause, Recipient};
+use crate::facade::replacement::event::{Event, LossCause, Recipient, Sink};
 use crate::facade::state::Zone;
+use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, Decklist, Opt, Profile, Replay, Scratch, Step, TurnStep};
 
 const POISON: CounterKind = CounterKind::Poison;
@@ -126,6 +129,32 @@ static ERASER: CardDef = card(
     },
 );
 
+/// Lists the copy exception "except it has toxic 1", which a test applies itself.
+static EXCEPTION: CardDef = card(
+    "Test Toxic Exception",
+    &Face {
+        types: Types::ENCHANTMENT,
+        grants: &[Ability::toxic(1)],
+        excepts: &[CopyException(&[CopyChange::Has(GrantIx::new(0))])],
+        ..Face::EMPTY
+    },
+);
+
+/// A 2/2 creature with "Mutate {1}" and no toxic, so that the game has merged permanents.
+static MUTATOR: CardDef = card(
+    "Test Toxicless Mutator",
+    &Face {
+        casting: &[CastingOption::mutate(mana("{1}"), 0)],
+        ..creature(
+            2,
+            Keywords::NONE,
+            &[Ability::spell()
+                .target(&TargetSpec::permanent(Filter::Types(Types::CREATURE)))
+                .effect(&Effect::Mutate(target()))],
+        )
+    },
+);
+
 /// "{0}: Prevent the next 1 damage that would be dealt to you this turn."
 static WARD: CardDef = CardDef {
     name: "Test Damage Ward",
@@ -161,7 +190,7 @@ static WALKER: CardDef = CardDef {
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &TOXIC_ONE, &TOXIC_TWO, &DOUBLE, &BEAR, &GRANTER, &WARD, &WALKER, &PUMPER, &ERASER,
-    &HIVE,
+    &HIVE, &EXCEPTION, &MUTATOR,
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -175,6 +204,8 @@ const DECK: &Decklist = &[
     (2, "Test Toxic Pumper"),
     (2, "Test Toxic Eraser"),
     (2, "Test Toxic Hive"),
+    (2, "Test Toxic Exception"),
+    (2, "Test Toxicless Mutator"),
 ];
 
 fn game() -> Game {
@@ -347,6 +378,78 @@ fn an_effect_of_layer_six_on_creatures_with_toxic_waits_for_those_that_change_to
     assert_eq!(lifelink(&mut g), [false, false]);
     g.give(g.me, GRANTER.name, Zone::Battlefield);
     assert_eq!(lifelink(&mut g), [true, true]);
+}
+
+/// Applies the continuous effects, then puts the permanent in `slot` into its owner's graveyard,
+/// and says whether it had toxic just before and by its last known information.
+fn toxic_before_and_after_leaving(g: &mut Game, slot: Slot) -> [bool; 2] {
+    g.decide();
+    let before = g.s.total_toxic(&g.t, slot) != 0;
+    let left = g.s.object_ref(slot);
+    g.s.record_last_known(g.s.permanent_at(slot).unwrap())
+        .unwrap();
+    g.s.move_object(&mut Sink::off(), slot, Zone::Graveyard, Place::Top)
+        .unwrap();
+    assert!(!g.s.is_current(left));
+    let row = g.s.last_known(left).expect("the row recorded");
+    [before, g.s.had_toxic(&g.t, row)]
+}
+
+/// Toxic that a copy exception gave is part of a copy's copiable values (see CR 707.9a), so the
+/// copy had it as it last existed, unless it had lost all its abilities.
+#[test]
+fn a_copy_that_left_had_the_toxic_its_exception_gave() {
+    for (excepted, erased, toxic) in [
+        (true, false, true),
+        (true, true, false),
+        (false, false, false),
+    ] {
+        let mut g = game();
+        let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+        if excepted {
+            let exception = g.give(g.me, EXCEPTION.name, Zone::Battlefield);
+            let source = g.s.copiable(exception).record(&g.t).0;
+            let addition = Addition::new(source, FaceIx::FRONT, ExceptIx::new(0));
+            let values = g.s.copiable(bear).with_addition(addition).unwrap();
+            let permanent = g.s.permanent_at(bear).unwrap();
+            let forever = crate::facade::state::Duration::Indefinite;
+            g.s.become_copy(&g.t, source, permanent, values, forever)
+                .unwrap();
+        }
+        if erased {
+            g.give(g.me, ERASER.name, Zone::Battlefield);
+        }
+        assert_eq!(
+            toxic_before_and_after_leaving(&mut g, bear),
+            [toxic; 2],
+            "excepted: {excepted}, erased: {erased}"
+        );
+    }
+}
+
+/// A merged permanent has the toxic of a card under its top one (see CR 702.140e), on the
+/// battlefield and as it last existed, unless it had lost all its abilities.
+#[test]
+fn a_merged_permanent_has_the_toxic_of_a_card_under_its_top_card() {
+    for (erased, toxic) in [(false, true), (true, false)] {
+        let mut g = game();
+        let under = g.give(g.me, TOXIC_ONE.name, Zone::Battlefield);
+        let top = g.give(g.me, MUTATOR.name, Zone::Hand);
+        g.s.board().place(top, Zone::Stack).unwrap();
+        let card = g.s.spell(g.s.object_ref(top)).unwrap();
+        let onto = g.s.permanent_at(under).unwrap();
+        g.s.merge(&mut Sink::off(), card, FaceIx::FRONT, onto, true)
+            .unwrap();
+        assert_eq!(g.s.name(&g.t, under), MUTATOR.name);
+        if erased {
+            g.give(g.me, ERASER.name, Zone::Battlefield);
+        }
+        assert_eq!(
+            toxic_before_and_after_leaving(&mut g, under),
+            [toxic; 2],
+            "erased: {erased}"
+        );
+    }
 }
 
 /// A player's counters mark the layer results stale only while a static ability compares them.

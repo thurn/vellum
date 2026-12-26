@@ -263,7 +263,7 @@ fn of_face<'a>(
 
 /// Whether the engine finds each ability of `def`, and each it grants, wherever it says it
 /// works ([`listener::found_where_it_works`]), and reads each it grants
-/// ([`listener::read_when_granted`]).
+/// ([`listener::read_when_granted`]) or gives a copy ([`listener::kept_with_grants`]).
 pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
     let card = def.name;
     let mut faces = def.faces.iter();
@@ -274,7 +274,14 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
         return Err(TableError::Zone { card });
     }
     // A triggered ability a copy exception gives is matched from the copy's copiable values
-    // (`listener::given`), not from what a continuous effect grants.
+    // (`listener::given`), not from what a continuous effect grants. The layers keep the other
+    // kinds that they can with the permanent's grants, and any other would do nothing.
+    let given_and_read = |f: &Face, i: usize| {
+        let ability = &f.grants[i];
+        !listener::given_by_exception(f, i)
+            || ability.kind() == AbilityKind::Triggered
+            || listener::kept_with_grants(ability)
+    };
     let read = |f: &Face| {
         (0..f.grants.len()).all(|i| {
             let ability = &f.grants[i];
@@ -291,7 +298,9 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
                 || crate::elsewhere::given_to_its_spell(f, i)
         })
     };
-    if def.faces.iter().map(|f| f.grants.len()).sum::<usize>() > 128 || !faces.all(read) {
+    if def.faces.iter().map(|f| f.grants.len()).sum::<usize>() > 128
+        || !faces.all(|f| read(f) && (0..f.grants.len()).all(|i| given_and_read(f, i)))
+    {
         return Err(TableError::Granted { card });
     }
     Ok(())

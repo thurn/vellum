@@ -61,10 +61,11 @@ pub(super) fn list<L: Layout>(
     (omitted, false, listed)
 }
 
-/// Adds a row of the table of grants for each activated ability, and each with a continuous effect
-/// that the layers apply, that the exceptions of the copy
-/// effect on the permanent at `at` give it ([`vellum_kernel::State::copy_grants`]), as though
-/// it had been granted them first of all, and gives the permanent each row's bit. [`Full`] if
+/// Adds a row of the table of grants for each ability that the exceptions of the copy effect on
+/// the permanent at `at` give it, other than a triggered one
+/// ([`vellum_kernel::State::copy_grants`]): an activated ability, one with a continuous effect
+/// that the layers apply, toxic, or one that changes what activating abilities costs. The
+/// permanent gets each row's bit, as though it had been granted them first of all. [`Full`] if
 /// the table has no place for one.
 fn copy_grants<L: Layout>(s: &mut Rederive<'_, L>, t: &GameTable, at: usize) -> Result<(), Full> {
     let slot = s.battlefield()[at];

@@ -17,7 +17,12 @@ pub fn prints_toxic(face: &Face) -> bool {
 }
 
 /// Whether a permanent with the copiable values `copiable` still has a toxic ability of its own,
-/// one of its face or of a card merged under it, once it has lost the abilities in `lost`.
+/// one of its face, of a card merged under it or one that a copy exception gave it, once it has
+/// lost the abilities in `lost`. One that a copy exception gave is among the copiable values (see
+/// [CR 707.9a]): "This ability becomes part of the copiable values for the copy, along with any
+/// other abilities that were copied."
+///
+/// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
 fn keeps_its_own<L: Layout>(copiable: Copiable<L>, t: &GameTable, lost: L::AbilityMask) -> bool {
     if lost == L::AbilityMask::ALL {
         return false;
@@ -28,6 +33,10 @@ fn keeps_its_own<L: Layout>(copiable: Copiable<L>, t: &GameTable, lost: L::Abili
         || copiable
             .merged_faces(t)
             .any(|(card, face)| prints_toxic(t.def(card).face(face)))
+        || copiable.given_abilities(t).any(|(card, face, grant)| {
+            let given = &t.def(card).face(face).grants[grant.index()];
+            given.toxic_value().is_some()
+        })
 }
 
 impl<L: Layout> State<L> {
@@ -68,8 +77,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether an object that has left had toxic, as `row` says it last existed (see CR 608.2h).
-    /// Its own toxic abilities alone count: the row keeps which effects gave it an ability, but
-    /// not what ability each gave. Combat damage is matched with triggers while what dealt it is
+    /// Its own toxic abilities, those a copy exception gave among them, alone count: the row
+    /// keeps which effects gave it an ability, but not what ability each gave. Combat damage is matched with triggers while what dealt it is
     /// still on the battlefield, so its granted toxic counts there.
     #[cold]
     #[inline(never)]

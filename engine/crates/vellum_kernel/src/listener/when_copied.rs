@@ -1,0 +1,40 @@
+//! Which abilities that a copy exception gives a permanent the engine keeps with those that
+//! effects grant it.
+//!
+//! Implements: none. Says which abilities of a copy the layers write into the table of grants.
+
+use vellum_card::{Ability, AbilityKind};
+
+/// Whether the layers keep `ability`, which a copy exception gives a permanent
+/// ([`vellum_card::CopyChange::Has`]), with the abilities granted to it
+/// ([`crate::State::copy_grants`]), where every reader of its abilities finds it
+/// ([`crate::State::abilities`]). They keep one that is activated, one whose continuous effect
+/// they apply, toxic, which combat damage reads among a creature's abilities, and one that
+/// changes what activating abilities costs (see [CR 707.9a]): "This ability becomes part of the
+/// copiable values for the copy, along with any other abilities that were copied."
+///
+/// A triggered ability is matched apart, from the copiable values
+/// ([`crate::query::Copiable::given_abilities`]). An ability of any other kind would do nothing,
+/// so a game table refuses a card whose copy exception gives one
+/// ([`crate::table::TableError::Granted`]).
+///
+/// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+pub fn kept_with_grants(ability: &Ability) -> bool {
+    matches!(ability.kind(), AbilityKind::Activated | AbilityKind::Mana)
+        || ability.layer().is_some()
+        || ability.toxic_value().is_some()
+        || changes_ability_costs(ability)
+}
+
+/// Whether `ability` is a static ability that changes what activating abilities costs, as
+/// "This Equipment's equip abilities cost {2} less to activate." does. A copy exception may
+/// give one (see [CR 707.9a]): it is kept with the permanent's granted abilities
+/// ([`crate::State::copy_grants`]), whose rule changes are read with the permanent's own.
+///
+/// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+pub(crate) fn changes_ability_costs(ability: &Ability) -> bool {
+    ability.kind() == AbilityKind::Static
+        && ability
+            .rule()
+            .is_some_and(|rule| rule.what.ability_cost().is_some())
+}

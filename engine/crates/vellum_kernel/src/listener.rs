@@ -11,8 +11,8 @@
 //! Implements: none. Indexes supported triggers for the rules to match.
 
 use vellum_card::{
-    Ability, AbilityIx, AbilityKind, Act, Acts, CardDef, ChosenKind, CopyChange, DamageTaker, Face,
-    FaceIx, Filter, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
+    Ability, AbilityIx, Act, Acts, CardDef, ChosenKind, CopyChange, DamageTaker, Face, FaceIx,
+    Filter, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
 };
 
 use vellum_card::trigger::CastNumber;
@@ -32,6 +32,9 @@ mod granted;
 pub use granted::granted_kind;
 mod places;
 pub use places::found_where_it_works;
+mod when_copied;
+pub(crate) use when_copied::changes_ability_costs;
+pub use when_copied::kept_with_grants;
 mod when_granted;
 pub use when_granted::{changes_player_rules, read_when_granted, replaces_own_damage};
 
@@ -760,19 +763,6 @@ fn first_time(ability: &Ability, trigger: &Trigger) -> Result<(), Unmatched> {
     } else {
         Ok(())
     }
-}
-
-/// Whether `ability` is a static ability that changes what activating abilities costs, as
-/// "This Equipment's equip abilities cost {2} less to activate." does. A copy exception may
-/// give one (see [CR 707.9a]): it is kept with the permanent's granted abilities
-/// ([`crate::State::copy_grants`]), whose rule changes are read with the permanent's own.
-///
-/// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
-pub(crate) fn changes_ability_costs(ability: &Ability) -> bool {
-    ability.kind() == AbilityKind::Static
-        && ability
-            .rule()
-            .is_some_and(|rule| rule.what.ability_cost().is_some())
 }
 
 #[cfg(test)]

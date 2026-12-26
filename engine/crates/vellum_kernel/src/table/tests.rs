@@ -243,7 +243,25 @@ static HERALDRY: CardDef = CardDef {
     }],
     tokens: &[],
 };
-static UNREAD: CardTable = CardTable::new(&[&ALPHA, &ANTHEM, &TOLL, &HERALDRY]);
+/// Its copy exception gives "This creature attacks each combat if able", which the
+/// rules read of an effect's grants but not of a copy's.
+static MIMICRY: CardDef = CardDef {
+    name: "Mimicry",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        grants: &[Ability::rule_change(&vellum_card::RuleChange {
+            players: Players::You,
+            what: vellum_card::Governed::MustAttack(Objects::This),
+            when: vellum_card::When::AsUsual,
+        })],
+        excepts: &[vellum_card::CopyException(&[vellum_card::CopyChange::Has(
+            vellum_card::GrantIx::new(0),
+        )])],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+static UNREAD: CardTable = CardTable::new(&[&ALPHA, &ANTHEM, &TOLL, &HERALDRY, &MIMICRY]);
 
 /// A static ability the layers cannot apply would change nothing, a filter for players the
 /// engine cannot read there would accept nothing, and a granted "one or more creatures die"
@@ -269,6 +287,10 @@ fn a_table_refuses_what_the_engine_has_no_code_to_read() {
     assert_eq!(
         refused("Heraldry"),
         Some(TableError::Granted { card: "Heraldry" })
+    );
+    assert_eq!(
+        refused("Mimicry"),
+        Some(TableError::Granted { card: "Mimicry" })
     );
 }
 
