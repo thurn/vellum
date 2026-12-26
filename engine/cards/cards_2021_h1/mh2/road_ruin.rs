@@ -27,15 +27,15 @@ pub static CARD: CardDef = card_with_shape(
             Found::OntoBattlefieldTapped,
         ))]),
         Printed::Ruin
-            .abilities(&[Ability::spell()
-                .target(&TargetSpec::creature())
-                .effect(&Effect::DealDamage {
+            .abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(
+                &Effect::DealDamage {
                     to: Recipients::Permanents(target()),
                     amount: Amount::Count(&permanents(Filter::All(&[
                         Filter::Types(Types::LAND),
                         Filter::Whose(&Players::You),
                     ]))),
-                })])
+                },
+            )])
             .casting(&[CastingOption::Aftermath]),
     ],
 );

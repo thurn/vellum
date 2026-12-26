@@ -37,32 +37,33 @@ pub mod scenarios {
     const POTENTIAL: &str = Card::UnboundedPotential;
     const BEAR: &str = Prop::Vanilla;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Entwined Unbounded Potential proliferates the counter it just put",
-    )
-    .hand(P0, &[POTENTIAL])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            BEAR,
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-            Card::Plains,
-        ],
-    )
-    .actions(&[
-        Action::Cast {
-            player: P0,
-            card: POTENTIAL,
-            face: FaceIx::FRONT,
-            costs: Castings::only(0),
-        },
-        ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
-        Resolve,
-        ME.answers(DecisionKind::ChooseUpTo, Pick::Card { card: BEAR }),
-        ME.counters(BEAR, CounterKind::PlusOne, 2),
-    ])];
+            Scenario::new("Entwined Unbounded Potential proliferates the counter it just put")
+                .hand(P0, &[POTENTIAL])
+                .battlefield(
+                    P0,
+                    &[
+                        BEAR,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: POTENTIAL,
+                        face: FaceIx::FRONT,
+                        costs: Castings::only(0),
+                    },
+                    ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                    Resolve,
+                    ME.answers(DecisionKind::ChooseUpTo, Pick::Card { card: BEAR }),
+                    ME.counters(BEAR, CounterKind::PlusOne, 2),
+                ]),
+        ];
 }

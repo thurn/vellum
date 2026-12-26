@@ -17,8 +17,8 @@ pub static CARD: CardDef = card_with_shape(
     Card::FastFurious,
     PrintedShape::Fast,
     &[
-        Printed::Fast.abilities(&[Ability::spell()
-            .effect(&sequence(&[discard(you(), 1), draw(you(), 2)]))]),
+        Printed::Fast
+            .abilities(&[Ability::spell().effect(&sequence(&[discard(you(), 1), draw(you(), 2)]))]),
         Printed::Furious.abilities(&[Ability::spell().effect(&Effect::DealDamage {
             to: Recipients::Permanents(permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),
