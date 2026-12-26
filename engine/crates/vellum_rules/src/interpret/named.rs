@@ -207,6 +207,9 @@ impl<L: Layout> Scene<'_, L> {
             Filter::SharesCreatureTypeWithObjects(others) => {
                 self.shares_creature_type(slot, *others)
             }
+            Filter::CouldBeTargetedBy(spells) => {
+                crate::objects::copy::could_target(self, *spells, slot)
+            }
             Filter::AttachedTo(objects) => self.is_attached_to(*objects, slot),
             Filter::AttachedToPlayer(players) => (self.s.object(slot).enchanted_player())
                 .is_some_and(|host| self.players(*players).contains(host)),

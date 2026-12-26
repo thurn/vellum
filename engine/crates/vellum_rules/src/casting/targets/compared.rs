@@ -59,8 +59,11 @@ pub(super) fn compared_with<L: Layout>(
         Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
     } else if t.can(Capability::ReadsChosen) && spec.filter.reads_chosen() {
         // A target "of the chosen type" or "the chosen player controls" reads the value the
-        // ability's source chose as it entered ([`State::chosen_x`]).
-        Some(source.map_or(0, |r| u64::from(s.chosen_x(t, r.slot, &spec.filter))))
+        // ability's source chose as it entered ([`State::chosen_x`]), or a spell's caster chooses.
+        Some(match source {
+            Some(r) => u64::from(s.chosen_x(t, r.slot, &spec.filter)),
+            None => super::chosen_type::as_x(s, t, spec, you, itself),
+        })
     } else {
         Some(x)
     }

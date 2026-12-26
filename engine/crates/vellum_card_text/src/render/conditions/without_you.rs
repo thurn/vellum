@@ -58,6 +58,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::CouldBeTargetedBy(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)

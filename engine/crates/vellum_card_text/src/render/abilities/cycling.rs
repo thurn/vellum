@@ -93,6 +93,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::CouldBeTargetedBy(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)

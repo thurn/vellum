@@ -531,6 +531,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     if ability.is_for_opponents() && changed.kind() == AbilityKind::Activated {
         changed = changed.opponents_only();
     }
+    if ability.is_for_any_player() && changed.kind() == AbilityKind::Activated {
+        changed = changed.any_player();
+    }
     if ability.shares_paragraph() {
         changed = changed.in_paragraph_before();
     }

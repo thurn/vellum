@@ -76,6 +76,7 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Replicate { most } => replicate::decision(s, t, c, most)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
+        CastStep::TargetType => super::super::targets::chosen_type::decision(s, t, c)?,
         CastStep::Reduced if settles_x(s, t, c) => super::super::x_from_cost::decision(s, t, c)?,
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
@@ -198,6 +199,10 @@ pub(crate) fn perform<L: Layout>(
             super::super::graveyard::choose(s, num("a card type"))?;
             c.step = announcing(s, t, c.free());
             begin_announcing(s, t, &mut c)?;
+        }
+        CastStep::TargetType => {
+            super::super::targets::chosen_type::choose(s, num("a creature type"))?;
+            c.step = CastStep::TargetCount;
         }
         // One card spliced at a time, until none is left to splice or the player is done.
         CastStep::Splice => {

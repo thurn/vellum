@@ -136,8 +136,9 @@ pub fn why<L: Layout>(
         if a.kind() == AbilityKind::Mana {
             printed_mana |= a.produces().colors;
         }
-        // An ability for the controller's opponents asks for its player itself.
-        let control = control.filter(|_| !a.is_for_opponents());
+        // An ability for the controller's opponents asks for its player itself, and one for any
+        // player asks nothing.
+        let control = control.filter(|_| !a.is_for_others());
         let problem = if let Some(reason) = no_priority.or(control) {
             Some(reason)
         } else if a.kind() == AbilityKind::Mana {

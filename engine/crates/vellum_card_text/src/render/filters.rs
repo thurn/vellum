@@ -378,6 +378,8 @@ impl Ctx {
                     format!("that share a creature type with {with}"),
                 );
             }
+            // "One or more other creatures that spell could target".
+            Filter::CouldBeTargetedBy(s) => noun.suffix(self.objects(*s) + " could target"),
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that was dealt damage this turn".to_owned());
             }

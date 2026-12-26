@@ -23,6 +23,10 @@ pub const fn two_colors() -> Filter {
     Filter::ColorCount(2)
 }
 
+// A `Filter` is held by value in slices of every card's targets and effects, so a variant that
+// grows it grows them all.
+const _: () = assert!(size_of::<Filter>() == 24);
+
 impl Filter {
     /// "Outlaw" ([CR 700.12]): "The term outlaw refers to an object that has the Assassin,
     /// Mercenary, Pirate, Rogue, and/or Warlock creature types." On the battlefield it takes

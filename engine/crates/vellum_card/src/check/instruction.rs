@@ -91,7 +91,9 @@ impl Scope<'_> {
             }
             // The copy is of the spell that made the ability trigger.
             Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => {
-                if matches!(of, Objects::TriggeredOn) && matches!(to, Objects::This) {
+                if matches!(of, Objects::TriggeredOn)
+                    && matches!(to, Objects::This | Objects::Those)
+                {
                     Ok(())
                 } else {
                     Err(Malformed::NotYet("a copy that targets something else"))

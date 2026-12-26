@@ -253,7 +253,9 @@ pub(super) fn combined<L: Layout>(
         Filter::InCombatWith(side, Objects::This) => {
             s.in_combat_with_x(s.object_ref(slot), side, x)
         }
-        Filter::InCombatWith(..) | Filter::SharesCreatureTypeWithObjects(_) => false,
+        Filter::InCombatWith(..)
+        | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::CouldBeTargetedBy(_) => false,
         Filter::WithToxic => s.has_toxic(t, slot),
         Filter::NoAbilities => s.has_no_abilities(t, slot),
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
@@ -635,6 +637,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::CouldBeTargetedBy(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)

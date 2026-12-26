@@ -1,5 +1,6 @@
 //! Activated abilities that only the opponents of their permanent's controller may activate
-//! ([`Ability::opponents_only`]), as "Only your opponents may activate this ability" says.
+//! ([`Ability::opponents_only`]), as "Only your opponents may activate this ability" says, or
+//! that any player may ([`Ability::any_player`]), which the usual scan offers their controller.
 //!
 //! The usual scan of a priority decision reads the permanents a player controls. This one reads
 //! the permanents of the player's opponents for such abilities. All else that activation asks, the
@@ -48,7 +49,7 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
         .filter(|&(_, d)| opponents.contains(d.controller))
         .map(|(slot, _)| slot)
         .collect();
-    let offers = |a: &Ability| a.kind() == AbilityKind::Activated && a.is_for_opponents();
+    let offers = |a: &Ability| a.kind() == AbilityKind::Activated && a.is_for_others();
     let theirs = theirs.filter(|slot| s.abilities(t, slot).any(|(_, a)| offers(a)));
     // CR 602.5: "A player can't begin to activate an ability that's prohibited from being
     // activated."

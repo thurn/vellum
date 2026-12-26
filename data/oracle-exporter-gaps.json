@@ -8198,5 +8198,11 @@
     "card": "String of Disappearances",
     "scenario": "The returned creature's controller pays to copy String of Disappearances and changes its target",
     "gap": "The harness skips the opponent's separate choice to copy and leaves the new target queued when the original caster is asked to pay. The AI answers that payment and the script never advances past the target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Selective Snare",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for the creature type even when only one has enough legal targets. Vellum asks nothing then, so the exporter has no answer to this extra choice."
   }
 ]

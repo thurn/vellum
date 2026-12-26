@@ -66,6 +66,39 @@ impl Ctx {
         format!("copy {spell}. The copy targets {}", self.objects(to))
     }
 
+    /// "Choose one of those creatures. Copy that spell. The copy targets the chosen creature": of
+    /// the creatures the spell could target, which the ability's condition has named.
+    fn choose_then_copy(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choose {
+                player: Players::You,
+                among: Objects::Other(Objects::All { filter, .. }),
+                ..
+            },
+            Effect::OnStack(StackEffect::CopyTargeting {
+                of,
+                to: Objects::Those,
+            }),
+        ] = effects
+        else {
+            return None;
+        };
+        let Filter::All(parts) = filter else {
+            return None;
+        };
+        if !(parts.contains(&Filter::Types(crate::Types::CREATURE))
+            && (parts.iter())
+                .any(|&part| matches!(part, Filter::CouldBeTargetedBy(spell) if *spell == *of)))
+        {
+            return None;
+        }
+        Some(vec![
+            "choose one of those creatures".to_owned(),
+            format!("copy {}", self.taken_spell(*of)),
+            "the copy targets the chosen creature".to_owned(),
+        ])
+    }
+
     /// A sequence's clauses. "X can't be greater than ..." follows what is done with the X paid.
     pub(super) fn sequence_bounding_x(&mut self, effects: &[Effect]) -> Vec<String> {
         let mut clauses = self
@@ -81,6 +114,7 @@ impl Ctx {
     pub(super) fn taking_a_spell(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.take_and_retarget(effects)
             .or_else(|| self.choose_then_flip(effects))
+            .or_else(|| self.choose_then_copy(effects))
     }
 
     /// "Target opponent gains control of any number of target permanents you control. Draw a

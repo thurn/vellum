@@ -15,7 +15,6 @@
 
 use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players, RuleChange};
 use vellum_kernel::query::Copiable;
-use vellum_kernel::reference::Spell;
 
 use crate::card::Face;
 use crate::combat::attackable;
@@ -65,7 +64,7 @@ pub(crate) use cast_limit::{
     CastProbe, accepts_free, least_allowed_x, prohibited_x_values, prohibits_cast_at_x,
     raised_least_x, total_after,
 };
-pub(crate) use counter::protects_abilities;
+pub(crate) use counter::{cant_be_countered, protects_abilities};
 pub(crate) use crews::cant_crew;
 pub use crews::crew_power;
 pub(crate) use equip::{equip_begun, equips_as_instant, first_equip_is_free};
@@ -482,6 +481,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::CouldBeTargetedBy(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
@@ -670,52 +670,6 @@ pub(super) fn restricted_by_an_effect<L: Layout>(
             .effect_rules_on(s.object_ref(slot))
             .common(rules)
             .is_empty()
-}
-
-/// Whether the spell `spell` can't be countered (see [CR 701.6a]): "To counter a spell or ability
-/// means to cancel it, removing it from the stack." A prohibition beats what would counter
-/// it (see [CR 101.2]): "When a rule or effect allows or directs something to happen, and another
-/// effect states that it can't happen, the "can't" effect takes precedence." Its own static
-/// ability may say so, another rule may protect its controller's spells, or the mana spent
-/// on it may protect it (see [CR 106.6]): "Some spells or abilities that
-/// produce mana ... have an additional effect that affects the spell or ability that mana is
-/// spent on".
-///
-/// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
-/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
-/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
-#[inline]
-pub(crate) fn cant_be_countered<L: Layout>(s: &State<L>, t: &GameTable, spell: Spell<L>) -> bool {
-    let of_kind = t.rules_of(RuleKind::CantBeCountered);
-    if of_kind.is_empty() {
-        return false;
-    }
-    countered_never(s, t, spell, of_kind)
-}
-
-/// [`cant_be_countered`] in a game whose cards can say it: whether the spell is on the stack
-/// and a rule on the spell itself or one on its controller protects it.
-#[cold]
-#[inline(never)]
-fn countered_never<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    spell: Spell<L>,
-    of_kind: Rules,
-) -> bool {
-    let Some(entry) = s.spell_entry(spell) else {
-        return false;
-    };
-    let by_controller = t.rules_of(RuleKind::SpellsCantBeCountered);
-    let of_spell = of_kind.without(by_controller);
-    if !s.effect_rules_on(spell.into()).common(of_spell).is_empty() {
-        return true;
-    }
-    let slot = spell.slot();
-    let own = s.definition(slot).rules(t).common(of_spell);
-    own.iter().any(|id| own_condition_holds(s, t, slot, id))
-        || (!by_controller.is_empty()
-            && counter::protects_spell(s, t, spell, entry.controller(), by_controller))
 }
 
 /// Whether a static ability of the permanent in `slot` whose condition holds makes a rule

@@ -4,6 +4,7 @@
 //! ([`TargetSpec::exactly_x`]).
 
 use super::{Checked, Malformed};
+use crate::ChosenKind;
 use crate::ability::{Ability, AbilityKind};
 use crate::effect::{Amount, Quality};
 use crate::target::{TargetKind, TargetSpec};
@@ -39,6 +40,10 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
                 }
                 j += 1;
             }
+            // The last known information of a spell keeps its modes or a chosen type.
+            if spell && chosen_values(modal.modes[i].targets) > 0 {
+                return Err(CHOSEN_VALUE);
+            }
             if let Err(malformed) = specs(modal.modes[i].targets, spell, x) {
                 return Err(malformed);
             }
@@ -58,7 +63,45 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
             }
             None => false,
         };
+    if spell && !chosen_types(ability.targets()) {
+        return Err(CHOSEN_VALUE);
+    }
     specs(ability.targets(), spell, x)
+}
+
+/// Why a spell's targets can't have some value its caster chooses.
+const CHOSEN_VALUE: Malformed = Malformed::NotYet(
+    "a value chosen as a spell is cast other than one creature type for its required targets",
+);
+
+/// Whether the targets of a spell say "of the creature type of your choice" only where its caster
+/// can choose it: one creature type, for one instance of the word "target" that requires some.
+const fn chosen_types(targets: &[TargetSpec]) -> bool {
+    let mut i = 0;
+    while i < targets.len() {
+        if targets[i].filter.chosen_values() > 0
+            && (targets[i].optional
+                || !matches!(
+                    targets[i].filter.chosen_kind(),
+                    Some(ChosenKind::CreatureType)
+                ))
+        {
+            return false;
+        }
+        i += 1;
+    }
+    chosen_values(targets) <= 1
+}
+
+/// How many values the filters of `targets` read that someone chose.
+const fn chosen_values(targets: &[TargetSpec]) -> usize {
+    let mut values = 0;
+    let mut i = 0;
+    while i < targets.len() {
+        values += targets[i].filter.chosen_values();
+        i += 1;
+    }
+    values
 }
 
 /// [`ability`] for one list of specs: an ability's own, or one mode's. With `x`, they are a

@@ -379,6 +379,16 @@ impl ModePicks {
         u8::try_from(u16::from_le_bytes(self.0).count_ones()).expect("at most sixteen bits")
     }
 
+    /// The two bytes, for a store that packs them.
+    pub const fn bits(self) -> u16 {
+        u16::from_le_bytes(self.0)
+    }
+
+    /// The picks that [`ModePicks::bits`] gave as `bits`.
+    pub const fn of_bits(bits: u16) -> Self {
+        Self(bits.to_le_bytes())
+    }
+
     pub const fn is_empty(self) -> bool {
         u16::from_le_bytes(self.0) == 0
     }

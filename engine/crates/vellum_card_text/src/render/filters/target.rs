@@ -5,8 +5,10 @@ use super::super::Ctx;
 use super::super::words::{colors, number, types as type_names};
 use super::super::zone_moves::put_there;
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
-use crate::PerPlayer;
 use crate::effect::{Amount, Players, Quality};
+use crate::{ChosenKind, PerPlayer, Types};
+
+const INSTANT_OR_SORCERY: Types = Types::INSTANT.union(Types::SORCERY);
 
 impl Ctx {
     /// What one instance of the word "target" says, such as "target creature", "up to one
@@ -293,6 +295,14 @@ impl Ctx {
     /// What the targets of `spec` must be to each other, after what each must be: "that share a
     /// creature type", "controlled by the same opponent", "with total mana value X or less".
     pub(super) fn together(&mut self, noun: &mut Noun, spec: TargetSpec) {
+        // An instant or sorcery has no source that chose a type as it entered: its caster chooses.
+        if spec.filter.chosen_kind() == Some(ChosenKind::CreatureType)
+            && (self.face).is_some_and(|face| face.types.intersects(INSTANT_OR_SORCERY))
+            && let Some(chosen) =
+                (noun.suffixes.iter_mut()).find(|suffix| suffix.text(false) == "of the chosen type")
+        {
+            *chosen = Suffix::Fixed("of the creature type of your choice".to_owned());
+        }
         if let Some(quality) = spec.sharing {
             if quality == Quality::Controller {
                 if let Some(pos) = noun

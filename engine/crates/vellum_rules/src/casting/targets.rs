@@ -22,6 +22,7 @@ mod amounts;
 mod beside;
 mod carried;
 mod change;
+pub(crate) mod chosen_type;
 mod compared;
 mod completion;
 pub(super) mod costs;
@@ -99,6 +100,10 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// may take off again ([`vellum_card::CastTerms::costs_more_unless`]). A spell on the stack
     /// remembers its increase itself.
     pub(super) increased: bool,
+    /// The creature type a copied spell's targets must have, or one tried before a spell's caster
+    /// chooses it, as a filter reads it ([`chosen_type`]). 0 for none: a spell on the stack
+    /// remembers its own.
+    chosen: u16,
 }
 
 /// The face elected before the card moves to the stack, or what marks a copy of a spell before
@@ -121,6 +126,7 @@ impl<L: Layout> Default for Itself<L> {
             carried: None,
             triggered_on: None,
             increased: false,
+            chosen: 0,
         }
     }
 }
@@ -183,6 +189,7 @@ impl<L: Layout> Itself<L> {
             carried,
             triggered_on,
             increased: false,
+            chosen: 0,
         }
     }
 
@@ -206,6 +213,12 @@ impl<L: Layout> Itself<L> {
             preview: spell.then_some(SpellPreview::Copy(qualities)),
             ..Itself::default()
         }
+    }
+
+    /// The same, whose targets must have the creature type `chosen` stands for
+    /// ([`chosen_type::of_spell`]).
+    pub(crate) fn choosing(self, chosen: u16) -> Itself<L> {
+        Self { chosen, ..self }
     }
 
     /// Whether an ability chooses or checks these targets, not a spell or a copy of one.

@@ -22,6 +22,7 @@
 //! [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
 //! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 
+mod announced;
 mod cast;
 mod departing;
 mod flags;
@@ -29,6 +30,7 @@ mod gift;
 mod helped;
 mod standing;
 
+pub use announced::Announced;
 pub use flags::KnownFlags;
 pub use gift::ColorsAndGift;
 pub use helped::Helped;
@@ -286,8 +288,9 @@ pub struct DepartedSpell<L: Layout = Small> {
     /// The mana spent to cast the spell ([`crate::Memo::ManaSpent`]), if a cast trigger can
     /// read it, as Prompto Argentum's "if at least four mana was spent to cast it".
     pub mana_spent: L::Count,
-    /// The modes announced as the spell was cast (see CR 707.10).
-    pub modes: vellum_card::ModePicks,
+    /// The modes, or the creature type for its targets, announced as the spell was cast (see
+    /// CR 707.10).
+    pub announced: Announced,
     /// The shares announced as the spell was cast or the ability activated (see CR 707.10).
     pub damage_shares: crate::stack::Shares<L>,
 }
@@ -305,7 +308,7 @@ impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
         if self.mana_spent != L::Count::default() {
             self.mana_spent.hash(h);
         }
-        self.modes.hash(h);
+        self.announced.hash(h);
         if !self.damage_shares.is_empty() {
             self.damage_shares.hash(h);
         }
@@ -497,11 +500,14 @@ impl<L: Layout> State<L> {
             entry: entry.clone(),
             copiable: self.copiable(spell.slot()),
             damage_shares,
-            modes: if t.can(Capability::ModalSpells) {
-                self.spell_modes(spell.slot())
-            } else {
-                vellum_card::ModePicks::default()
-            },
+            announced: Announced::of(
+                if t.can(Capability::ModalSpells) {
+                    self.spell_modes(spell.slot())
+                } else {
+                    vellum_card::ModePicks::default()
+                },
+                self.chosen(spell.slot()),
+            ),
             types: if triggering {
                 self.types(t, spell.slot())
             } else {
@@ -548,7 +554,7 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         self.departed_spells.push(DepartedSpell {
             entry: entry.clone(),
-            modes: self.entry_modes(entry),
+            announced: Announced::of::<L>(self.entry_modes(entry), None),
             damage_shares,
             ..DepartedSpell::default()
         })

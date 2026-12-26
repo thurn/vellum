@@ -4,6 +4,7 @@
 //! lists them. A cost that settles X ([`Ability::x_from_cost`]) says which object does.
 
 use super::checked;
+use crate::ChosenKind;
 use crate::ability::{Ability, Modal, Mode};
 use crate::check::Malformed;
 use crate::continuous::{Duration, Modification};
@@ -44,6 +45,25 @@ static X_COSTED: [Mode; 1] = [Mode::new(&TAP, &[X]).costed(ManaCost::generic(1),
 static X_MODE_COSTED: [Ability; 1] = [Ability::modal(&const { Modal::spree(&X_COSTED) })];
 static X_MODE_ENTERS: [Ability; 1] =
     [Ability::triggered(&Trigger::ENTERS).choosing(&const { Modal::choose_one(&X_MODES) })];
+const OF_CHOSEN_TYPE: TargetSpec = TargetSpec::exactly_x(
+    TargetKind::Permanent,
+    Filter::Chosen(ChosenKind::CreatureType),
+);
+static CHOSEN_TYPE: [Ability; 1] = [Ability::spell().targeting(&[OF_CHOSEN_TYPE]).effect(&TAP)];
+static CHOSEN_TWICE: [Ability; 1] = [Ability::spell()
+    .targeting(&[OF_CHOSEN_TYPE, OF_CHOSEN_TYPE])
+    .effect(&TAP)];
+static CHOSEN_COLOR: [Ability; 1] = [Ability::spell()
+    .targeting(&[TargetSpec::one(
+        TargetKind::Permanent,
+        Filter::Chosen(ChosenKind::Color),
+    )])
+    .effect(&TAP)];
+static CHOSEN_MODES: [Mode; 2] = [
+    Mode::new(&TAP, &[OF_CHOSEN_TYPE]),
+    Mode::new(&TAP, &[TargetSpec::creature()]),
+];
+static CHOSEN_MODE: [Ability; 1] = [Ability::modal(&Modal::choose_one(&CHOSEN_MODES))];
 static NAMES: [Ability; 1] = [Ability::spell()
     .targeting(&[SIX.different(Quality::Name)])
     .effect(&TAP)];
@@ -170,4 +190,14 @@ fn one_target_for_each_player_is_never_linked_to_another() {
     );
     assert_eq!(checked(&ALONE), Ok(()));
     assert!(matches!(checked(&LINKED), Err(Malformed::NotYet(_))));
+}
+
+/// "Of the creature type of your choice": a spell's caster chooses one creature type, for one
+/// instance of the word "target", and a modal spell has none.
+#[test]
+fn a_spell_chooses_one_creature_type_for_its_targets() {
+    assert_eq!(checked(&CHOSEN_TYPE), Ok(()));
+    for refused in [&CHOSEN_TWICE, &CHOSEN_COLOR, &CHOSEN_MODE] {
+        assert!(matches!(checked(refused), Err(Malformed::NotYet(_))));
+    }
 }
