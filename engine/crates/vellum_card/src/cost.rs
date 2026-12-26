@@ -15,6 +15,7 @@ mod either;
 mod granted;
 mod measure;
 mod parts;
+mod process;
 mod untap;
 mod x;
 pub use action::{CostAction, Removed};
@@ -407,6 +408,7 @@ impl Cost {
             | CostAction::Choose
             | CostAction::Exert
             | CostAction::Unattach
+            | CostAction::Process
             | CostAction::ReturnToHand => {
                 self.kinds & kinds::THIS != 0
                     && self
@@ -536,7 +538,8 @@ impl Cost {
                     | CostAction::PutCounters(..)
                     | CostAction::Choose
                     | CostAction::Exert
-                    | CostAction::Unattach => false,
+                    | CostAction::Unattach
+                    | CostAction::Process => false,
                 },
                 CostPart::Materials(_) => true,
                 CostPart::OneOf(costs) => Self::some_moves_chosen(costs),

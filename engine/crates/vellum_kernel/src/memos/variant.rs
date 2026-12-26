@@ -50,6 +50,7 @@ impl<L: Layout> Memo<L> {
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
             | Memo::BuriedWith(_)
+            | Memo::ExiledFaceDownWith(_)
             | Memo::Mounted(_)
             | Memo::DamagedBy(_)
             | Memo::SoleTarget(_)
@@ -275,6 +276,7 @@ impl<L: Layout> Memo<L> {
             Memo::Attacks(players, times) => Memo::Attacks(players, number(times)),
             Memo::Met(players, number) => Memo::Met(players, number),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
+            Memo::ExiledFaceDownWith(link) => Memo::ExiledFaceDownWith(link.relayout()),
             Memo::Mounted(link) => Memo::Mounted(link.relayout()),
             Memo::Modes(picks) => Memo::Modes(picks),
             Memo::ColorsSpent(colors) => Memo::ColorsSpent(colors),

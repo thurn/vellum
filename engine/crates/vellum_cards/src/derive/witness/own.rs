@@ -85,6 +85,28 @@ pub(in crate::derive) fn with_exiled_choices(
     Some(scenario)
 }
 
+/// The position with cards in exile for a spell whose cost puts cards opponents own from there into
+/// their graveyards ([`CostPart::process`]). The opponent owns one more than the cost takes, so
+/// that the caster chooses, and player 0 owns another, which can't pay.
+pub(in crate::derive) fn with_opponents_exile(
+    def: &CardDef,
+    place: Place,
+    start: &Scenario,
+) -> Option<Scenario> {
+    if place != Place::Hand || !(def.front().additional_cost.iter()).any(CostPart::processes) {
+        return None;
+    }
+    let mut scenario = *start;
+    let [mine, theirs, ..] = &mut scenario.setup.players;
+    mine.exile = &[props::EQUIPMENT.card];
+    theirs.exile = &[
+        props::VANILLA.card,
+        props::GREEN_CREATURE.card,
+        props::ARTIFACT.card,
+    ];
+    Some(scenario)
+}
+
 /// With a choice from your own hand, choosing your card still works if a mutant
 /// also offers the opponent's cards. Leave only the opponent with eligible cards,
 /// then the extra choice itself changes the script. Also give the controller a green

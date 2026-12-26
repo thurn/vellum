@@ -1,5 +1,6 @@
-//! The cards of merged and melded permanents in the memo store.
-//! Implements: none. Finds the cards a permanent made of several cards became.
+//! The cards of merged and melded permanents, and those exiled face down together, in the memo
+//! store.
+//! Implements: none. Finds the cards that went somewhere together.
 
 use super::{Kinds, Layout, Memo, State, Zone};
 use crate::bitboard::Bitboard;
@@ -91,6 +92,7 @@ impl<L: Layout> State<L> {
                 | Memo::CrewedBy(_)
                 | Memo::CrewedByKinds(_)
                 | Memo::BuriedWith(_)
+                | Memo::ExiledFaceDownWith(_)
                 | Memo::Mounted(_)
                 | Memo::DamagedBy(_)
                 | Memo::SoleTarget(_)
@@ -145,6 +147,28 @@ impl<L: Layout> State<L> {
             }
         }
         together
+    }
+
+    /// The cards still in exile that were exiled face down in the same event as the card in
+    /// `slot`, that card among them: the pile it was put in (see [CR 406.4]): "Face-down cards in
+    /// exile should be kept in separate piles based on when they were exiled and how they were
+    /// exiled." `slot` alone where nothing else was exiled with it. Only a game whose costs choose
+    /// among such piles keeps them ([`crate::table::Capability::ProcessesExiled`]).
+    ///
+    /// [CR 406.4]: https://yawgatog.com/resources/magic-rules/#R4064
+    #[cold]
+    #[inline(never)]
+    pub fn exiled_face_down_with(&self, slot: L::Slot) -> Bitboard<L::Slot> {
+        let first = (self.memos.of(Kinds::CONVOKED).iter()).find_map(|e| {
+            if let Memo::ExiledFaceDownWith(first) = e.memo {
+                (e.slot == slot).then_some(first)
+            } else {
+                None
+            }
+        });
+        first.map_or(Bitboard::single(slot), |first| {
+            (self.memos).remembering(Kinds::CONVOKED, Memo::ExiledFaceDownWith(first))
+        })
     }
 
     /// The cards of the merged permanent in `slot` other than the one in its own slot, in the

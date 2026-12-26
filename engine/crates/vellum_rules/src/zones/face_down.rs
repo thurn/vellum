@@ -11,7 +11,9 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Reason;
-use crate::state::Zone;
+use crate::state::{State, Zone};
+use crate::table::Capability;
+use vellum_kernel::memos::{LinkKind, Memo};
 
 /// Exiles `cards` face down, taken by `player` from a shared zone (see [CR 406.3]): "Cards
 /// "exiled face down" can't be examined by any player except when instructions allow it."
@@ -40,6 +42,34 @@ pub fn exile_face_down_by<L: Layout>(
         if !s.is_current(card) && s.object(card.slot).zone() == Zone::Exile {
             s.turn_face_down_in_exile(card.slot, knew, from_hand);
         }
+    }
+    if game.table.can(Capability::ProcessesExiled) {
+        keep_as_a_pile(game.state, cards)?;
+    }
+    Ok(())
+}
+
+/// Has each of `cards` that one event exiled face down remember the first of them, so that they
+/// stay one pile while any is in exile (see [CR 406.4]): "Face-down cards in exile should be kept
+/// in separate piles based on when they were exiled and how they were exiled." A lone card is a
+/// pile without it.
+///
+/// [CR 406.4]: https://yawgatog.com/resources/magic-rules/#R4064
+#[cold]
+#[inline(never)]
+fn keep_as_a_pile<L: Layout>(s: &mut State<L>, cards: Bitboard<L::Slot>) -> Result<(), Full> {
+    let pile = (cards & s.in_zone(Zone::Exile)).filter(|slot| s.object(slot).face().is_face_down());
+    if pile.count() < 2 {
+        return Ok(());
+    }
+    let Some(first) = pile.min(|slot| slot) else {
+        return Ok(());
+    };
+    let together = Memo::linked(LinkKind::ExiledFaceDown, s.object_ref(first));
+    let mut left = pile;
+    while let Some(slot) = left.min(|slot| slot) {
+        left.remove(slot);
+        s.remember(slot, together)?;
     }
     Ok(())
 }

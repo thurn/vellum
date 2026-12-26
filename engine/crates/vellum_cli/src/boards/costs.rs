@@ -11,10 +11,10 @@ use vellum_card_names::names::{
     HOOKBLADE_VETERAN, ISLAND, JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT, LEONIN_SCIMITAR,
     LONGHORN_SHARPSHOOTER, MALCOLM_ALLURING_SCOUNDREL, MERFOLK_OF_THE_PEARL_TRIDENT, MIND_STONE,
     MONASTERY_RAID, MOUNTAIN, NIGHT_CLUBBER, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, ORNITHOPTER,
-    OTAWARA_SOARING_CITY, PATH_OF_PERIL, PLAINS, RELIQUARY_TOWER, ROD_OF_RUIN, ROLLING_THUNDER,
-    SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP,
-    THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH, UNYIELDING_GATEKEEPER,
-    WASTESCAPE_BATTLEMAGE,
+    OTAWARA_SOARING_CITY, PATH_OF_PERIL, PLAINS, PROCESSOR_ASSAULT, RELIQUARY_TOWER, ROD_OF_RUIN,
+    ROLLING_THUNDER, SKY_SKIFF, SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP,
+    STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH,
+    UNYIELDING_GATEKEEPER, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
@@ -386,6 +386,19 @@ pub(super) const COSTS: &[Scenario] = &[
             Action::activate(P0, FABRICATION_FOUNDRY, 1),
             Action::answer(P0, DecisionKind::X, Pick::Number { n: 3 }),
             choose(P0, DecisionKind::Target, MIND_STONE),
+        ]),
+    // Three cards the opponent owns in exile can pay, and one of the caster's own can't.
+    Scenario::new("process-payment")
+        .hand(P0, &[PROCESSOR_ASSAULT])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[HILL_GIANT, ADELINE_RESPLENDENT_CATHAR])
+        .exile(P0, &[ROD_OF_RUIN])
+        .exile(P1, &[BRAINSTORM, COUNTERSPELL, STOCK_UP])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::cast(P0, PROCESSOR_ASSAULT),
+            choose(P0, DecisionKind::Target, HILL_GIANT),
         ]),
     // Bite Down on Crime costs {2} less with evidence collected, and the graveyard comes to 8.
     evidence("evidence-chooser", &[STOCK_UP, HILL_GIANT, BRAINSTORM]),

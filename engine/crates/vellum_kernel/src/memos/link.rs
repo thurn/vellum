@@ -141,6 +141,8 @@ pub enum LinkKind {
     Damaged,
     /// A resolving spell whose every target is the source ([`Memo::SoleTarget`]).
     SoleTarget,
+    /// A card exiled face down in the same event as another ([`Memo::ExiledFaceDownWith`]).
+    ExiledFaceDown,
 }
 
 impl LinkKind {
@@ -158,6 +160,7 @@ impl LinkKind {
             | LinkKind::SoleTarget
             | LinkKind::WasAttachedTo
             | LinkKind::ChosenAsEntered
+            | LinkKind::ExiledFaceDown
             | LinkKind::Buried => Kinds::CONVOKED,
         }
     }
@@ -180,6 +183,7 @@ impl<L: Layout> Memo<L> {
 
     /// The link it holds to another object, which may have left its slot since.
     #[inline]
+    #[allow(clippy::too_many_lines, reason = "one exhaustive match over the memos")]
     pub(super) fn link(self) -> Option<Link<L>> {
         match self {
             Memo::Paid(_)
@@ -270,6 +274,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ChosenAsEntered(link)
             | Memo::CrewedBy(link)
             | Memo::BuriedWith(link)
+            | Memo::ExiledFaceDownWith(link)
             | Memo::Mounted(link)
             | Memo::DamagedBy(link)
             | Memo::SoleTarget(link)
@@ -294,6 +299,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Convoked => Memo::Convoked(link),
             LinkKind::Crewed => Memo::CrewedBy(link),
             LinkKind::Buried => Memo::BuriedWith(link),
+            LinkKind::ExiledFaceDown => Memo::ExiledFaceDownWith(link),
             LinkKind::Mounted => Memo::Mounted(link),
             LinkKind::Damaged => Memo::DamagedBy(link),
             LinkKind::SoleTarget => Memo::SoleTarget(link),

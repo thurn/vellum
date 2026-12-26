@@ -93,6 +93,9 @@ pub(super) fn choices<L: Layout>(
     } else {
         completable
     };
+    if action == CostAction::Process {
+        return Ok(super::process::offered(s, c.player, completable, left));
+    }
     Ok(match (chosen.measure, chosen.zone) {
         (Measure::Count(_) | Measure::ExactlyX, Zone::Graveyard) => {
             let graveyard = s.graveyard(c.player);
@@ -323,6 +326,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::Choose
         | CostAction::Exert
         | CostAction::Unattach
+        | CostAction::Process
         | CostAction::ReturnToHand => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }

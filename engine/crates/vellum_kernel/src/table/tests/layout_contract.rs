@@ -251,6 +251,7 @@ fn numbers() {
         (Memo::DeclaredThisCombat, 95),
         (Memo::ExileViewers(PlayerSet::only(Seat::P0)), 96),
         (Memo::BlockedEarlierBy(link), 97),
+        (Memo::ExiledFaceDownWith(link), 98),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

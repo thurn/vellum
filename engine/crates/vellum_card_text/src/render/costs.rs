@@ -419,9 +419,7 @@ impl Ctx {
             }
             CostPart::This(CostAction::Exile) => format!("exile {}", self.this),
             CostPart::This(CostAction::Reveal) => self.this_revealed(),
-            CostPart::This(CostAction::RevealChoice) => {
-                "reveal the creature type you chose".to_owned()
-            }
+            CostPart::This(CostAction::RevealChoice) => "reveal the creature type you chose".into(),
             CostPart::This(CostAction::Choose) => format!("choose {}", self.this),
             CostPart::This(CostAction::Exert) => format!("exert {}", self.this),
             CostPart::This(CostAction::Unattach) => format!("unattach {}", self.this),
@@ -454,7 +452,9 @@ impl Ctx {
             CostPart::Chosen(action, chosen) => return self.chosen(action, chosen),
             CostPart::Materials(chosen) => return self.materials(chosen),
             CostPart::Choose(objects) => return self.chooses(*objects),
-            CostPart::Loyalty(_) | CostPart::LoyaltyX => return None,
+            CostPart::Loyalty(_) | CostPart::LoyaltyX | CostPart::This(CostAction::Process) => {
+                return None;
+            }
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::LifeX => "pay X life".to_owned(),
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
@@ -511,6 +511,9 @@ impl Ctx {
             let counters = self.counters_among(kind, chosen)?;
             return Some(format!("remove {counters} you control"));
         }
+        if action == CostAction::Process {
+            return exiles::process(chosen);
+        }
         let verb = match action {
             CostAction::Tap => "tap",
             CostAction::Untap => "untap",
@@ -523,8 +526,8 @@ impl Ctx {
             CostAction::Exert => "exert",
             CostAction::Unattach => "unattach",
             CostAction::RemoveCounters(..) => "remove counters from",
-            CostAction::RemoveCounter(_) | CostAction::PutCounters(..) => {
-                unreachable!("said by `counters_among` or `put_counters`")
+            CostAction::RemoveCounter(_) | CostAction::PutCounters(..) | CostAction::Process => {
+                unreachable!("said by `counters_among`, `put_counters` or `process`")
             }
         };
         let kind = match chosen.zone {

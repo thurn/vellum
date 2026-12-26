@@ -626,6 +626,7 @@ pub(crate) fn pay_with_all<L: Layout>(
             assert_eq!(cards.slots(), objects, "every exile pick is a card in hand");
             crate::zones::exile_cards_for_cost(&mut game, player, cards)
         }
+        (CostAction::Process, Zone::Exile) => super::process::pay(&mut game, player, objects),
         // Blight (see CR 701.68a): every counter on the one creature chosen. A cost puts
         // them, not an effect, and the replacements of counters put still apply.
         (CostAction::PutCounters(kind, n), Zone::Battlefield) => {

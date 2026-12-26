@@ -634,6 +634,15 @@ prompt-exile-other-cost =
            *[other] Exile { prompt-number-word } other cards.
         }
 
+# Composed: the cards opponents own in exile that a cost puts into their owners' graveyards, as
+# Processor Assault's does. No recording shows a card with such a cost.
+prompt-process =
+    .title =
+        { $most ->
+            [1] Put a card an opponent owns from exile into that player’s graveyard.
+           *[other] Put { prompt-number-word } cards your opponents own from exile into their owners’ graveyards.
+        }
+
 # Composed: a graveyard cost that asks for card types among the cards exiled, as Nethergoyf's
 # escape does; no recording shows it, and Uro's escape (`krskVfn2v5Q 40:37`) is the nearest.
 # `.title` is the prompt's heading, `.progress` the types the cards picked have so far over the

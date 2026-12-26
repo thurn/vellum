@@ -232,6 +232,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         }
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
+        | CostPart::Chosen(CostAction::Process, _)
         // Harmonize's "tapping up to one untapped creature you control", which its own
         // casting step chooses and taps.
         | CostPart::Chosen(

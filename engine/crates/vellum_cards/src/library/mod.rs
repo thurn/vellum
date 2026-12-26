@@ -212,6 +212,7 @@ mod played_from_elsewhere;
 pub mod player_counter_triggers;
 pub mod plotting;
 mod prevented_this_way;
+mod processing;
 mod proliferating;
 pub mod punisher;
 pub mod references;
@@ -437,6 +438,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exiled_as_it_enters::BY_CARD,
     your_cards_exiled::BY_CARD,
     exiled_by_type::BY_CARD,
+    processing::BY_CARD,
     expend::BY_CARD,
     exploring::BY_CARD,
     face_down::BY_CARD,

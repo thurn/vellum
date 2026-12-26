@@ -177,6 +177,13 @@
       "clicks": ["Leonin Scimitar", "Sky Skiff"]
     },
     {
+      "name": "process-payment",
+      "board": "process-payment",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt process"],
+      "clicks": ["Counterspell"]
+    },
+    {
       "name": "targets-sharing-a-type",
       "board": "targets-sharing-a-type",
       "until": "first target decision for seat 0",

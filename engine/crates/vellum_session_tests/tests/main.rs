@@ -93,6 +93,7 @@ mod pointless_targets;
 mod preview;
 mod printings;
 mod private_looks;
+mod processing;
 mod promotion;
 mod prompt;
 mod protocol_facts;

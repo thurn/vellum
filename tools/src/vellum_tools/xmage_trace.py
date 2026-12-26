@@ -34,6 +34,7 @@ FORCED_COSTS = (
     "exile-cost",
     "exile-other-cost",
     "forage-cost",
+    "process",
     "delve",
     "convoke",
     "improvise",

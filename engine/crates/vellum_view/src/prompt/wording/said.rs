@@ -675,6 +675,7 @@ impl Holes<'_> {
                 ..Said::picks(Msg::prompt_choose_title(one))
             },
             Purpose::ExileOtherCost => Said::picks(Msg::prompt_exile_other_cost_title(one)),
+            Purpose::Process => Said::picks(Msg::prompt_process_title(one)),
             // A prompt that opens at its second part, the first's picks made, is Arena's
             // "Order Cards" over the end of the library its cards go to.
             Purpose::Arrange if part == Part::Second => Said {

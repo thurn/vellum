@@ -242,6 +242,7 @@ pub(super) fn paid_object(action: CostAction) -> &'static str {
         CostAction::Choose => "the chosen creature or card",
         CostAction::Exert => "the exerted permanent",
         CostAction::Unattach => "the unattached permanent",
+        CostAction::Process => "the processed card",
         CostAction::RemoveCounter(_) | CostAction::RemoveCounters(..) => "it",
         // CR 701.68c: "This phrase refers to the object that the player who was instructed to
         // blight chose to put -1/-1 counters on when blighting."

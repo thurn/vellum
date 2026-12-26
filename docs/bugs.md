@@ -109,6 +109,22 @@ was not found and fixed in the same session. Newest first.
   Vampire discarded to hand size with two madness costs asks which applies". No
   check finds the class, because a run that no state could foresee asking takes
   the first candidate on purpose.
+- A spell that costs an opponent's exiled card (Processor Assault) could be
+  offered with no card to pay it, when it was itself the only such card: a
+  player may cast a spell that an opponent owns from exile. The first draft of
+  `candidates` in `engine/crates/vellum_rules/src/casting/parts/process.rs`
+  listed the opponents' cards without leaving out the card the cost is on, which
+  every other zone's list does. Guard: its `itself` argument, which each caller
+  must give, and `a_spell_cast_from_exile_does_not_pay_for_itself` in
+
+- A spell that costs an opponent's exiled card (Processor Assault) could be
+  offered with no card to pay it, when it was itself the only such card: a
+  player may cast a spell that an opponent owns from exile. The first draft of
+  `candidates` in `engine/crates/vellum_rules/src/casting/parts/process.rs`
+  listed the opponents' cards without leaving out the card the cost is on, which
+  every other zone's list does. Guard: its `itself` argument, which each caller
+  must give, and `a_spell_cast_from_exile_does_not_pay_for_itself` in
+  `engine/crates/vellum_rules_tests/tests/all/processing.rs`.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned

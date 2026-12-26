@@ -585,4 +585,7 @@ with_first_capabilities! {
     TwoLandFaces = 270,
     /// A card names creatures blocked earlier this combat, even after the block ends.
     ReadsEarlierBlocks = 271,
+    /// A cost puts cards from exile into their owners' graveyards ([`vellum_card::CostPart::process`]),
+    /// so cards exiled face down together remember that they were (see CR 406.4).
+    ProcessesExiled = 272,
 }

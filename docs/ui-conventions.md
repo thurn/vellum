@@ -3172,6 +3172,19 @@ recordings do not show them.
   payment animation.
 - **Populate.** Populate picks a creature token to copy with the existing target
   prompt, and the copy arrives as any token does. No recording shows populate.
+- **Processing cards from exile.** A cost that puts cards opponents own from
+  exile into their graveyards, as Processor Assault's does, asks for them in the
+  chooser of an exile cost, after the targets. The chooser is headed "Put a card
+  an opponent owns from exile into that player’s graveyard.", or for two "Put
+  two cards your opponents own from exile into their owners’ graveyards." It
+  lays out every card in exile that an opponent owns. Cards exiled face down
+  together that the player may not look at are one card back, or as many as
+  could be picked, and picking it takes one of them at random. "Submit" waits
+  for the exact number, a pick can be taken back, and "Cancel" takes back the
+  cast. With one way to pay nothing is asked. Each card then flies from exile to
+  its owner's graveyard before the spell resolves, and one that a replacement
+  keeps in exile stays there. The other players see the spell and those moves
+  alone.
 - **Proliferate.** Proliferate is a pick of players and permanents with
   counters, built from the multi-pick that sacrifice and discard use: the
   players' avatars and the permanents with counters are highlighted, titled

@@ -7068,6 +7068,7 @@ probe/cast-with-kicker-makes-the-target-player-discard-two-cards-0
 probe/cast-without-kicker-has-no-target
 probe/cast-without-kicker-has-no-target-0
 probe/cast-without-kicker-has-no-target-ways-0
+process-payment
 propaganda/a-required-attacker-can-pay-to-attack-under-propaganda
 propaganda/a-vigilant-gold-myr-pays-for-its-attack-under-propaganda
 propaganda/humility-does-not-remove-propagandas-attack-cost

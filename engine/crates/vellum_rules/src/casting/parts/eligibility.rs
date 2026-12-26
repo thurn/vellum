@@ -99,6 +99,10 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
         Zone::Command => (s.in_zone(Zone::Command) & s.commanders_of(player)).filter(|slot| {
             slot != itself && chosen.filter.matches_x(s, t, slot, player, &words, x)
         }),
+        Zone::Exile if action == CostAction::Process => {
+            super::process::candidates(s, player, Some(itself))
+                .filter(|slot| chosen.filter.matches_x(s, t, slot, player, &words, x))
+        }
         zone @ (Zone::Library
         | Zone::Hand
         | Zone::Graveyard
@@ -156,6 +160,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::PutCounters(..)
         | CostAction::Choose
         | CostAction::Exert
+        | CostAction::Process
         | CostAction::Unattach => false,
     };
     Chosen {
@@ -190,7 +195,8 @@ pub(in crate::casting) fn payable_through<L: Layout>(
     words: Words,
 ) -> bool {
     match chosen.measure {
-        Measure::Count(n) if chosen.zone != Zone::Battlefield => {
+        // The cards of a cost that processes are the opponents', counted below.
+        Measure::Count(n) if !matches!(chosen.zone, Zone::Battlefield | Zone::Exile) => {
             let x = this_colors(s, t, itself, chosen);
             let mut cards = s.zone(ZoneKey::Of(player, chosen.zone));
             cards.remove(itself);
@@ -317,6 +323,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         ) => Purpose::Sacrifice,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::Untap, Measure::Count(_)) => Purpose::UntapCost,
+        (CostAction::Process, Measure::Count(_)) => Purpose::Process,
         (CostAction::RemoveCounter(_), Measure::Count(_)) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
         (
