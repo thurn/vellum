@@ -844,3 +844,9 @@ def test_a_sum_over_exile_and_graveyard_is_the_total_of_both() -> None:
         "equal to the total number of instant and sorcery cards you own in exile and in"
         " your graveyard."
     )
+
+
+def test_the_main_phase_as_you_cast_is_casting_during_your_main_phase() -> None:
+    assert card_words.spoken(
+        "if it's your main phase as you cast ~, draw a card."
+    ) == card_words.spoken("if you cast ~ during your main phase, draw a card.")

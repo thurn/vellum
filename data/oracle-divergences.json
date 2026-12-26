@@ -8214,5 +8214,26 @@
       "613.7). Note that dependency may alter the order in which effects are ",
       "applied within a layer. (See rule 613.8.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Swirling Torrent",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "reason": [
+      "When one creature is the target of both modes, the first mode puts it ",
+      "on top of its owner's library, and this effect then looks the old ",
+      "target id up with game.getObject and moves the card from the library ",
+      "to its owner's hand, although it is a new object there."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "ReturnToHandTargetEffect.java#apply"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

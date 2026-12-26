@@ -82,6 +82,14 @@
     ],
     "order": "reveal, shuffle, shuffle -> shuffle, reveal, shuffle"
   },
+  "Deputy of Detention": {
+    "reason": "wording",
+    "note": "The renderer says the other permanents as \"nonland permanents with the same name as that permanent\"; the target is exiled once either way, and saying \"other\" here would exclude Deputy of Detention itself, which the card does not.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
+  },
   "Don't Make a Sound": {
     "reason": "wording",
     "note": "\"If they do, surveil 2\" tells the spell's controller to surveil; the renderer names that player as \"you\".",
@@ -3955,9 +3963,8 @@
   },
   "Tail Swipe": {
     "reason": "wording",
-    "note": "The renderer names both targets where it uses them, says the main phase of the cast as \"it's your main phase as you cast\", and says the fight without reminder text.",
+    "note": "The renderer names both targets where it uses them, and says the fight without reminder text.",
     "missing": [
-      "during",
       "other"
     ],
     "extra": []
