@@ -49,6 +49,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     let cost = by_symbol.by_mana();
     let contains_x = mana::contains_x(t, face_ref, costs, free);
     let paying = mana::Paying::casting(s, t, slot, face).for_costs(t, face_ref, costs, free);
+    let paying = by_symbol.paying(t, paying);
     // The mana that alone may pay for it, before the objects that may pay in place of mana.
     if paying.is_limited() && funds.pays_for(s, t, cost, Bitboard::EMPTY, paying) {
         return true;
@@ -207,7 +208,7 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
 }
 
 /// Whether `cost`, which its own symbols keep the player from paying, can be paid with the other
-/// mana that may be spent to cast the card in `slot` ([`permitted_cost`]).
+/// mana that may be spent to cast the card in `slot` ([`permitted`]).
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -231,7 +232,7 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     let printed = printed.paying_life(0);
     let by_symbol = permitted(s, t, now.player, slot, face_index, from, printed);
     let cost = by_symbol.by_mana();
-    cost != printed
+    (cost != printed || by_symbol.is_noted())
         && (pays_plainly(s, t, funds, cost, face, costs)
             || pays_otherwise(
                 s,
@@ -251,25 +252,11 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
             ))
 }
 
-/// `cost`, with its symbols paid by other mana where the permission `player` would cast the card
-/// in `slot` under, or a rule change about such spells, says so (see CR 609.4b). A cast during a resolution uses that
-/// effect's terms instead.
+/// `cost`, and the other mana that may be spent on its symbols where the permission `player` would cast
+/// the card in `slot` under, or a rule change about such spells, says so (see CR 609.4b). A cast during
+/// a resolution uses that effect's terms instead.
 #[inline]
-pub(in crate::casting) fn permitted_cost<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: FaceIx,
-    from: From,
-    cost: PaymentCost<L>,
-) -> PaymentCost<L> {
-    permitted(s, t, player, slot, face, from, cost).by_mana()
-}
-
-/// [`permitted_cost`] with the symbols that creatures and cards pay.
-#[inline]
-pub(super) fn permitted<L: Layout>(
+pub(in crate::casting) fn permitted<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

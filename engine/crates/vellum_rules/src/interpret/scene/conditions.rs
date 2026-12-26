@@ -96,8 +96,9 @@ impl<L: Layout> Scene<'_, L> {
             Condition::SpentMana(cost) => self.spent_mana(cost),
             Condition::ActivationSpentFrom(from) => self.activation_spent_from(from),
             Condition::SpentSnowMana => self.mana_spent_from(Objects::This, ManaMark::Snow) > 0,
-            // The definition check refuses a card that asks.
-            Condition::SpentSnowManaOfSpellsColor => false,
+            Condition::SpentSnowManaOfSpellsColor => {
+                self.mana_spent_from(Objects::TriggeredOn, ManaMark::SnowOfSpellsColor) > 0
+            }
             // Each side is never less than zero (CR 107.1b).
             // A tally kept as yes or no is read from its flag (`scene::amounts::tally`).
             Condition::Compare(left, comparison, right)

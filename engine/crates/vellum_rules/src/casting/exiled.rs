@@ -114,7 +114,7 @@ fn castable_faces<L: Layout>(
 }
 
 /// The exiled cards each permanent lets `player` play whoever exiled them
-/// ([`Governed::PlayFromExile`]), with what it says of casting them.
+/// ([`Governed::PlayFromExile`], [`Governed::CastFromExile`]), with what it says of casting them.
 fn playable<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -123,15 +123,28 @@ fn playable<L: Layout>(
     rule_change::makers(s, t, RuleKind::PlayFromExile)
         .filter(move |&(_, _, you)| you == player)
         .filter_map(move |(maker, id, you)| {
-            let Governed::PlayFromExile { cards, any_mana } = t.rule(id).what else {
+            let what = t.rule(id).what;
+            let (cards, terms) = if let Governed::PlayFromExile { cards, any_mana } = what {
+                let terms = ExiledCasts {
+                    any_mana,
+                    ..PLAYABLE
+                };
+                (cards, terms)
+            } else if let Governed::CastFromExile {
+                cards,
+                snow_as_any_color,
+            } = what
+            {
+                let terms = ExiledCasts {
+                    snow_as_any_color,
+                    lands: false,
+                    ..PLAYABLE
+                };
+                (cards, terms)
+            } else {
                 return None;
             };
-            let cards = accepted(s, t, maker, you, cards);
-            let terms = ExiledCasts {
-                any_mana,
-                ..PLAYABLE
-            };
-            Some((cards, terms))
+            Some((accepted(s, t, maker, you, cards), terms))
         })
 }
 
@@ -140,6 +153,7 @@ const PLAYABLE: ExiledCasts = ExiledCasts {
     flash: false,
     any_mana: false,
     any_color: false,
+    snow_as_any_color: false,
     lands: true,
     pay_life: false,
     owned: None,
@@ -278,6 +292,7 @@ fn best_permission<L: Layout>(
             flash: a.flash || b.flash,
             any_mana: a.any_mana || b.any_mana,
             any_color: a.any_color || b.any_color,
+            snow_as_any_color: a.snow_as_any_color || b.snow_as_any_color,
             lands: a.lands || b.lands,
             // Only a permission that asks for no life lets the spell be cast without it.
             pay_life: a.pay_life && b.pay_life,
@@ -286,6 +301,21 @@ fn best_permission<L: Layout>(
             // The player would choose the permission that gives no counters.
             enters_with: a.enters_with.and(b.enters_with),
         })
+}
+
+/// The exiled cards on which `player` may spend mana from snow sources as though it were mana of any
+/// color, for the reference that checks payments.
+pub(crate) fn snow_as_any_color_from_exile<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Bitboard<L::Slot> {
+    if !t.can(Capability::CastsExiled) {
+        return Bitboard::EMPTY;
+    }
+    (permitted(s, t, player, None))
+        .filter(|(_, terms)| terms.snow_as_any_color)
+        .fold(Bitboard::EMPTY, |all, (cards, _)| all | cards)
 }
 
 /// Whether the permissions for the card in `slot`, in exile, may be for only some of its faces, so

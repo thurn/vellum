@@ -20,13 +20,14 @@ use crate::mana::KINDS;
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
-use vellum_kernel::mana_memory::marks::ManaMark;
+use vellum_kernel::mana_memory::marks::{ManaMark, asks_snow_to_cast};
 
 /// Whether only some mana pays for a spell cast as `face` with the options `costs`, so that the
-/// mana the player could make for anything does not say whether they can cast it.
+/// mana the player could make for anything does not say whether they can cast it: the mana of
+/// permanents of one subtype, or of snow permanents for the {S} of a cost.
 #[inline]
 pub(crate) fn limits_mana(t: &GameTable, face: &Face, costs: Castings) -> bool {
-    t.can(Capability::MarksMana) && only_marks(t, face, costs) != 0
+    t.can(Capability::MarksMana) && (only_marks(t, face, costs) != 0 || asks_snow_to_cast(face))
 }
 
 /// The mark of the mana that alone pays for casting `face` with the options `costs`, or 0.
@@ -48,7 +49,7 @@ impl<L: Layout> Paying<L> {
             return self;
         }
         let only = only_marks(t, face, costs);
-        Paying { only, ..self }
+        Paying { only, ..self }.for_snow_costs(t, face)
     }
 
     /// Whether only some of the player's mana may pay for it, or for its {S} symbols, so that how

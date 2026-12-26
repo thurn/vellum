@@ -43,6 +43,7 @@ mod marked;
 pub(crate) use marked::{MarksRead, mark, marks_of, marks_read};
 use marked::{asked_about, counted_as_cast};
 pub(super) use marked::{keep_source, spend_counted};
+use snow::OfColors;
 pub(super) use snow::spend_planned;
 mod pool;
 pub(super) use pool::{add_amount, add_units, made_by, spend};
@@ -86,8 +87,12 @@ pub struct Paying<L: Layout = Small> {
     only: u8,
     /// The mark of the mana that alone pays its {S} symbols, or 0 where it has none ([`snow`]).
     snow: u8,
+    /// Whether that mana may be spent as though it were mana of any color, too.
+    snow_any_color: bool,
+    /// What it reads of the colors of the snow mana spent ([`snow::OfColors`]).
+    of_colors: OfColors,
     /// How many {S} symbols a plan being paid has yet to pay ([`Paying::owing_snow`]).
-    snow_owed: u64,
+    snow_owed: u32,
     /// Whether it is for the ability being activated, the top of the stack, which `marks` are read
     /// for and which remembers the mana spent ([`marked`]).
     activation: bool,
@@ -129,6 +134,8 @@ impl<L: Layout> Paying<L> {
         marks: 0,
         only: 0,
         snow: 0,
+        snow_any_color: false,
+        of_colors: OfColors::NONE,
         snow_owed: 0,
         activation: false,
         untaps: false,
@@ -203,16 +210,19 @@ impl<L: Layout> Paying<L> {
             };
         }
         let (card, face) = s.copiable(slot).turned(t, face).record(t);
+        let marks = marks_read(t, card, face)
+            | asked_about(s, t, (card, face), None)
+            | counted_as_cast(s, t, (card, face), None);
         Paying {
-            marks: marks_read(t, card, face)
-                | asked_about(s, t, (card, face), None)
-                | counted_as_cast(s, t, (card, face), None),
+            marks,
+            of_colors: OfColors::of(t, marks, &|| t.def(card).face(face).defined_colors()),
             from: Some(s.object(slot).zone()),
             contains_x: contains_x(t, t.def(card).face(face), Castings::NONE, false),
             spared,
             card_at: Some(slot),
             ..Paying::card(card, face)
         }
+        .for_snow_costs(t, t.def(card).face(face))
     }
 
     /// The same payment by a player who then pays `life` more life for it, as "As an additional
@@ -331,16 +341,14 @@ impl<L: Layout> Paying<L> {
         let paying = match entry.item {
             StackItem::Spell { card, face, .. } => {
                 let object = entry.spell().and_then(|spell| s.spell(spell));
+                let cast = object.zip(entry.controller().into());
+                let marks = marks_read(t, card, face)
+                    | asked_about(s, t, (card, face), cast)
+                    | counted_as_cast(s, t, (card, face), cast);
                 Paying {
                     object,
-                    marks: marks_read(t, card, face)
-                        | asked_about(s, t, (card, face), object.zip(entry.controller().into()))
-                        | counted_as_cast(
-                            s,
-                            t,
-                            (card, face),
-                            object.zip(entry.controller().into()),
-                        ),
+                    marks,
+                    of_colors: OfColors::of_spell(s, t, marks, object),
                     // Kept for every spell in a game with a restriction that asks for it.
                     from: object.and_then(|spell| s.cast_from(spell.slot())),
                     ..Paying::card(card, face)
@@ -356,6 +364,9 @@ impl<L: Layout> Paying<L> {
                 }),
             StackItem::Triggered { .. } => Paying::NOTHING,
         };
+        let snow_any_color = t.can(Capability::MarksMana)
+            && (paying.object).is_some_and(|spell| s.paid_with_snow_as_any_color(spell.into()));
+        let paying = paying.spending_snow_as_any_color(t, snow_any_color);
         let repeats = matches!(s.pending(), Pending::Casting(c) if !c.replicates.is_zero());
         let paying = paying.for_entry(t, entry, free).repeating(repeats);
         Paying::colors_of(t, entry, paying)

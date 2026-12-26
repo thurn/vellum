@@ -19,6 +19,15 @@ was not found and fixed in the same session. Newest first.
   each creature's types, so no caller can leave it out. Guard:
   `a_stack_of_two_type_tokens_fills_two_places` in
   `engine/crates/vellum_rules_tests/tests/all/party.rs`.
+- A Signet that makes {R}{G}, a snow land and an Island did not pay {1}{S},
+  though the Signet's mana pays {1} and the snow land {S}. A payment that
+  activates mana abilities in sequence chose which mana to spend by color alone,
+  spent the Signet's two mana, and refused the plan because neither was snow
+  mana. It now tries each way to spend the mana of a cost that asks what made it
+  (`rich::plans::by_source`). Guard: `a_priced_source_pays_beside_snow_mana` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_snow_spells.rs`. The
+  reference that counts snow mana does not cover games with priced mana
+  abilities, so no random game looks for this class.
 
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller

@@ -17,7 +17,7 @@ use crate::table::GameTable;
 
 use super::super::manual::ManualOption;
 
-use super::super::pool::{helps, pay_unit_keeping};
+use super::super::pool::{helps, pay_unit_keeping, payable};
 use super::super::remembered::Paying;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
@@ -178,9 +178,11 @@ pub(in crate::mana) fn manual_pay_extra<
         })
         .expect("an offered extra mana source");
     let of_ability = (extra.activations.iter()).filter(|a| a.ability == Some(ability));
-    let mut extra_used: Taps<L> = Table::filled(0);
-    extra_used[ei] = 1;
-    let payment = |act: &super::RichActivation<L::Mana>| {
+    let extra_used = one_of::<L>(ei);
+    let payment = |s: &State<L>, act: &super::RichActivation<L::Mana>| {
+        if paying.asks_source(&remaining) {
+            return payment_by_source((s, t, player, slot), act, pool, remaining, exclude, paying);
+        }
         payment_after_activation(act, pool, &sources, &extra_used, remaining)
     };
     // The player picks the cards an activation reveals, or says how many counters it removes, at
@@ -189,7 +191,7 @@ pub(in crate::mana) fn manual_pay_extra<
     if of_ability.clone().any(|a| a.number > 0) {
         let mut least = None;
         for act in of_ability.clone() {
-            if least.is_none_or(|n| act.number < n) && payment(act)?.0 {
+            if least.is_none_or(|n| act.number < n) && payment(s, act)?.0 {
                 least = Some(act.number);
             }
         }
@@ -205,7 +207,7 @@ pub(in crate::mana) fn manual_pay_extra<
     // The payment announces the least X that leaves the rest payable.
     let mut x = None;
     for act in of_ability.clone() {
-        if act.x > 0 && x.is_none_or(|n| act.x < n) && payment(act)?.0 {
+        if act.x > 0 && x.is_none_or(|n| act.x < n) && payment(s, act)?.0 {
             x = Some(act.x);
         }
     }
@@ -221,7 +223,7 @@ pub(in crate::mana) fn manual_pay_extra<
             let (_, product) = act
                 .replacement
                 .expect("the ability uses the same replacements");
-            let (payable, plan) = payment(act)?;
+            let (payable, plan) = payment(s, act)?;
             if payable {
                 allowed.push(product);
             }
@@ -241,13 +243,13 @@ pub(in crate::mana) fn manual_pay_extra<
     } else {
         // The ways to make kinds of mana that a triggered mana ability adds to
         // ([`super::additions`]): the first that leaves the rest payable.
-        let (mut payable, plan) = payment(first)?;
+        let (mut payable, plan) = payment(s, first)?;
         let mut chosen = (first, plan);
         for act in activations {
             if payable {
                 break;
             }
-            let (pays, plan) = payment(act)?;
+            let (pays, plan) = payment(s, act)?;
             if pays {
                 payable = true;
                 chosen = (act, plan);
@@ -272,6 +274,13 @@ pub(in crate::mana) fn manual_pay_extra<
     sink.apart();
     activated?;
     Ok((remaining, None))
+}
+
+/// One activation of the extra source at `extra`.
+fn one_of<L: Layout>(extra: usize) -> Taps<L> {
+    let mut used: Taps<L> = Table::filled(0);
+    used[extra] = 1;
+    used
 }
 
 type ActivationPayment<M> = ([u32; KINDS], [M; KINDS], [M; KINDS]);
@@ -318,6 +327,46 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
                 return Ok(false);
             }
             Ok(true)
+        })
+    })?;
+    Ok((
+        chosen.is_some(),
+        chosen.or(first).expect("a pool payment of the price"),
+    ))
+}
+
+/// [`payment_after_activation`] where what made the mana says whether it pays `remaining`, which the
+/// amounts of each kind don't: each way is tried on a copy of the state.
+#[cold]
+#[inline(never)]
+fn payment_by_source<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+    (s, t, player, slot): (&State<L>, &GameTable, Seat, L::Slot),
+    act: &super::RichActivation<L::Mana>,
+    pool: [L::Mana; KINDS],
+    remaining: ManaCost<N, S>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Result<(bool, ActivationPayment<L::Mana>), Full> {
+    let act = &super::RichActivation { number: 0, ..*act };
+    let mut chosen = None;
+    let mut first = None;
+    each_pool_payment(pool, act.price, &mut |price_spend, _| {
+        act.each_made_split(&mut |made, restricted_made| {
+            let way = (price_spend, made, restricted_made);
+            first.get_or_insert(way);
+            let pays = crate::coverage::without_recording(|| {
+                let mut after = s.clone();
+                let sink = &mut Sink::off();
+                let (price, made, restricted) = way;
+                activate_extra_step(
+                    &mut after, t, sink, player, slot, act, price, made, restricted,
+                )?;
+                payable(&after, t, player, remaining, exclude, paying)
+            })?;
+            if pays {
+                chosen = Some(way);
+            }
+            Ok(!pays)
         })
     })?;
     Ok((

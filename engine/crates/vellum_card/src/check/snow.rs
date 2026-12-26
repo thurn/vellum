@@ -2,15 +2,12 @@
 
 use super::{Checked, Malformed, both};
 use crate::definition::Face;
-use crate::{Ability, AbilityKind, Cost, CostPart, Governed, ManaCost};
+use crate::{Ability, AbilityKind, Cost, CostPart, ManaCost};
 
-/// Whether `face` has {S} only where the engine can pay it: an activated ability whose other
-/// symbols are generic, with no cost beside its mana but what its own permanent and its controller's
-/// life pay. A mana cost is paid as a spell is cast, which looks for no snow mana yet.
+/// Whether the abilities of `face` have {S} only where the engine can pay it: an activated ability
+/// with no cost beside its mana but what its own permanent and its controller's life pay. A spell's
+/// costs may have it wherever they have mana.
 pub(super) const fn face(face: &Face) -> Checked {
-    if has_snow(&face.cost) {
-        return Err(Malformed::NotYet("{S} in a mana cost"));
-    }
     both(abilities(face.abilities), abilities(face.grants))
 }
 
@@ -41,11 +38,6 @@ const fn abilities(abilities: &[Ability]) -> Checked {
 }
 
 const fn ability(ability: &Ability) -> Checked {
-    if let Some(rule) = ability.rule()
-        && matches!(rule.what, Governed::SpendSnowAsAnyColor(_))
-    {
-        return Err(Malformed::NotYet("Governed::SpendSnowAsAnyColor"));
-    }
     let cost = &ability.cost().mana;
     if !has_snow(cost) {
         return Ok(());
@@ -55,11 +47,6 @@ const fn ability(ability: &Ability) -> Checked {
         return Err(Malformed::NotYet(
             "{S} in the cost of anything but an activated ability that is no mana ability",
         ));
-    }
-    // One mana from a snow source can't pay both a {U} and an {S}, and a plan is asked only how much
-    // snow mana it spends in all.
-    if cost.color_bits() != 0 || cost.symbols[crate::ManaColor::Colorless.index()] > 0 {
-        return Err(Malformed::NotYet("{S} beside colored or colorless symbols"));
     }
     // What a chosen object costs may be the snow source itself, and the payments that weigh the two
     // together ask only for mana of the right colors.
@@ -81,10 +68,7 @@ mod tests {
     use super::super::Malformed;
     use crate::definition::Shape;
     use crate::effect::build::{gain_life, you};
-    use crate::{
-        Ability, CardDef, Cost, CostPart, Effect, Face, Filter, Governed, ManaColor, ManaSet,
-        Players, RuleChange, When, mana,
-    };
+    use crate::{Ability, CardDef, Cost, CostPart, Effect, Face, ManaColor, ManaSet, mana};
 
     const ONE: Effect = gain_life(you(), 1);
 
@@ -104,13 +88,10 @@ mod tests {
     }
 
     #[test]
-    fn only_an_activated_ability_has_snow_beside_generic_mana() {
+    fn an_activated_ability_and_a_spell_have_snow_symbols() {
         let activated = |cost| of(Ability::activated(Cost::of(mana(cost), &[])).effect(&ONE));
-        for cost in ["{S}", "{1}{S}", "{X}{S}", "{S}{S}{S}"] {
+        for cost in ["{S}", "{1}{S}", "{X}{S}", "{S}{S}{S}", "{U}{S}", "{C}{S}"] {
             assert_eq!(activated(cost), Ok(()), "{cost}");
-        }
-        for cost in ["{U}{S}", "{C}{S}"] {
-            assert!(matches!(activated(cost), Err(Malformed::NotYet(_))));
         }
         let taps = Cost::of(mana("{1}{S}"), &[CostPart::TAP]);
         assert_eq!(of(Ability::activated(taps).effect(&ONE)), Ok(()));
@@ -121,17 +102,6 @@ mod tests {
         let makes = of(Ability::mana(Cost::of(mana("{S}"), &[]), blue));
         assert!(matches!(makes, Err(Malformed::NotYet(_))));
         let spell = checked(const { &[Face::EMPTY.cost(mana("{1}{S}"))] });
-        assert!(matches!(spell, Err(Malformed::NotYet(_))));
-    }
-
-    #[test]
-    fn spending_snow_mana_as_any_color_waits_for_its_rules() {
-        static RULE: RuleChange = RuleChange {
-            players: Players::You,
-            what: Governed::SpendSnowAsAnyColor(Filter::Any),
-            when: When::AsUsual,
-        };
-        let rule = of(Ability::rule_change(&RULE));
-        assert!(matches!(rule, Err(Malformed::NotYet(_))));
+        assert_eq!(spell, Ok(()));
     }
 }

@@ -440,14 +440,26 @@ pub(super) fn plans_from<L: Layout>(
 ) -> Result<Plans<L>, Full> {
     sink.work.solver_runs += 1;
     // The search finds what pays the cost with {S} as generic mana, and `accepted` those of its
-    // plans that spend enough snow mana.
-    let (cost, snow) = super::snow::as_generic(cost);
-    sources.need_snow(snow);
+    // plans whose mana pays what the symbols ask of its sources.
+    let mut snow = 0;
+    // The same cost, where only mana of a color pays a symbol of it, and mana of snow sources pays
+    // each of them too.
+    let mut by_color = None;
+    let mut cost = cost;
+    if paying.asks_snow() {
+        (cost, by_color) = super::snow::searched(sources, cost, paying);
+        snow = sources.snow_needed();
+    }
+    let cost = cost;
     let failed = Cell::new(false);
     // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
     let check_all = check_all || (check && paying.tap_cost.is_some());
+    // Whether what made the mana may say that a plan does not pay.
+    let by_source = sources.watched.is_some() || sources.is_limited();
     let mut accepted = |p: PlanRef<'_, L>| {
-        if !sources.keeps_limit(p, cost.total(0), snow) {
+        if by_source
+            && !(sources.keeps_limit(p, cost.total(0), snow) && sources.pays_snow(p, cost.total(0)))
+        {
             return false;
         }
         if !check_all && (!check || (sources.sacrificed(p) == 0 && !sources.untaps(p))) {
@@ -465,8 +477,9 @@ pub(super) fn plans_from<L: Layout>(
     // A mandatory tap can distinguish plans with identical mana and sacrifices.
     let by_outcome = || !check_all && (!check || (!sources.has_consumed && !sources.has_untap));
     // A spell that reads the colors spent offers a plan for each set of colors: a greedy
-    // payment takes the first of them, the most colors.
-    let colors = paying.reads_colors();
+    // payment takes the first of them, the most colors. Where what made the mana says which symbols
+    // it pays, one plan is offered, and paying it spends as many colors as it can find.
+    let colors = paying.reads_colors() && !sources.asks_matching();
     // One for a spell that counts mana by what made it weighs how much of that mana each plan
     // spends, and a greedy payment takes the first of them too.
     let watching = sources.watched.is_some();
@@ -496,16 +509,18 @@ pub(super) fn plans_from<L: Layout>(
             out.entries.push(p)?;
         } else if rich {
             let mut ranked = RankedPlans::<L>::default();
-            super::rich::plans(
-                s,
-                t,
-                sink,
-                (player, cost, exclude, paying),
-                (true, by_outcome()),
-                &mut accepted,
-                sources,
-                &mut ranked,
-            )?;
+            for cost in by_color.into_iter().chain(Some(cost)) {
+                super::rich::plans(
+                    s,
+                    t,
+                    sink,
+                    (player, cost, exclude, paying),
+                    (true, by_outcome()),
+                    &mut accepted,
+                    sources,
+                    &mut ranked,
+                )?;
+            }
             out = ranked.into_plans();
             if out.entries.len() > 1 {
                 exerted_last(sources, &mut out);
@@ -561,7 +576,7 @@ pub(super) fn plans_from<L: Layout>(
         };
         if watching {
             let total = cost.total(0);
-            if sources.counts_for_snow() {
+            if !sources.gains() {
                 return rating.sparing(sources.counted(p, total), snow);
             }
             rating.counting(sources.counted(p, total), total)
@@ -613,16 +628,18 @@ pub(super) fn plans_from<L: Layout>(
         return Err(Full::here());
     }
     if rich {
-        super::rich::plans(
-            s,
-            t,
-            sink,
-            (player, cost, exclude, paying),
-            (false, by_outcome()),
-            &mut accepted,
-            sources,
-            &mut out,
-        )?;
+        for cost in by_color.into_iter().chain(Some(cost)) {
+            super::rich::plans(
+                s,
+                t,
+                sink,
+                (player, cost, exclude, paying),
+                (false, by_outcome()),
+                &mut accepted,
+                sources,
+                &mut out,
+            )?;
+        }
         if failed.get() {
             return Err(Full::here());
         }

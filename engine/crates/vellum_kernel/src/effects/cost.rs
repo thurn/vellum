@@ -48,6 +48,9 @@ pub enum CostChange {
     /// "You may spend mana as though it were mana of any color to cast" it: every symbol of its
     /// cost but `{C}` may be paid with any mana ([`vellum_card::ManaCost::in_any_color`]).
     AnyColor,
+    /// "You may spend mana from snow sources as though it were mana of any color to cast" it:
+    /// every symbol of its cost but `{C}` may be paid with any mana of a snow source.
+    SnowAnyColor,
     /// Its caster paid 2 life this many times for it to cost as many fewer symbols of this color,
     /// as `vellum_card`'s [`Governed::LifeForLess`](vellum_card::Governed) lets them.
     LifeForLess { color: ManaColor, times: u8 },
@@ -144,6 +147,14 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn paid_with_any_color(&self, object: ObjectRef<L>) -> bool {
         self.has_cost_change(object, CostChange::AnyColor)
+    }
+
+    /// Whether mana from snow sources can be spent as though it were mana of any color to cast the
+    /// spell `object` ([`CostChange::SnowAnyColor`]). With no cost change live on any object, one
+    /// AND.
+    #[inline]
+    pub fn paid_with_snow_as_any_color(&self, object: ObjectRef<L>) -> bool {
+        self.has_cost_change(object, CostChange::SnowAnyColor)
     }
 
     /// The rule change that let the spell `object` be cast from a graveyard, if one did

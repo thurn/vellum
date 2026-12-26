@@ -11,6 +11,7 @@ mod granted_life;
 mod granted_restricted;
 mod monocolored;
 mod outlets;
+mod snow;
 mod unspent;
 pub use outlets::{ONCE_EACH_TURN, OUTLET_MANA};
 pub use unspent::{BECOMES_ANOTHER_COLOR, COUNTED, KEPT};
@@ -765,6 +766,9 @@ pub const ABILITIES_OF_SOURCES: &[Scenario] = &[
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GALLANT_CITIZEN, HYBRID_PAYMENTS),
     (names::TEMUR_TAWNYBACK, monocolored::PAYMENTS),
+    (names::BERG_STRIDER, snow::SPENT),
+    (names::FROSTPEAK_YETI, snow::ACTIVATED),
+    (names::ICEHIDE_GOLEM, snow::CAST),
     (names::TEMUR_TAWNYBACK, monocolored::CHANGED),
     (names::TEMUR_TAWNYBACK, monocolored::READ),
     (names::RUNE_SEALED_WALL, DUAL_AND_ANY_COLOR),

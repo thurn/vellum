@@ -46,6 +46,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     tapped: Bitboard<L::Slot>,
 ) -> bool {
     let pays_as_is = |cost: ForObjects<L>| {
+        let paying = cost.paying(t, paying);
         funds.pays_for(s, t, cost.by_mana(), kept, paying)
             || (t.can(Capability::PaysWithObjects)
                 && (super::super::payment_keywords::of(s, t, now.player, slot, face)
@@ -69,7 +70,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
             || (t.can_either(Capability::AnyTypeMana, Capability::CastsExiled) && {
                 let own = cost.paying_life(0);
                 let permitted = permitted(s, t, now.player, slot, face_index, From::Priority, own);
-                permitted.by_mana() != own && pays_as_is(permitted)
+                (permitted.by_mana() != own || permitted.is_noted()) && pays_as_is(permitted)
             })
     };
     if pays_cost(cost) {

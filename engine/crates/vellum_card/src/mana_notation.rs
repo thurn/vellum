@@ -48,20 +48,8 @@ pub const PHYREXIAN_COLOR: u32 = 0b111 << PHYREXIAN_COLOR_SHIFT;
 /// {R/G/P}: the low four bits are then the place of its pair in [`HYBRID_PAIRS`].
 pub const HYBRID_PHYREXIAN: u32 = 1 << 28;
 /// Beside [`PHYREXIAN_MODE`], that the word counts {S} symbols and no Phyrexian ones: the low eight
-/// bits are then how many ([`SNOW_COUNT`]).
+/// bits are then how many.
 pub const SNOW: u32 = 1 << 27;
-/// The bits that say how many {S} symbols there are.
-pub const SNOW_COUNT: u32 = 0xFF;
-
-/// How many {S} symbols `word` counts, a [`Notation::hybrid`].
-pub const fn snow_symbols(word: u32) -> u8 {
-    if word >> MODE_SHIFT == PHYREXIAN_MODE && word & SNOW != 0 {
-        let [count, ..] = (word & SNOW_COUNT).to_le_bytes();
-        count
-    } else {
-        0
-    }
-}
 /// The word counts monocolored hybrid symbols.
 pub const MONOCOLORED_MODE: u32 = 2;
 

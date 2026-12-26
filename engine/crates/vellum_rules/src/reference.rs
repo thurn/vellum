@@ -203,7 +203,7 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
         let Some(scan) = &scan else { break };
         // X is announced before payment, as 0 here.
         let cost = ManaCost { x: 0, ..cost };
-        // No payment for nothing asks what made its mana ([`snow::check`]).
+        // No payment for nothing asks what made its mana ([`snow::check_payments`]).
         if cost.snow() > 0 {
             continue;
         }
@@ -256,7 +256,7 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
     }
     check_spell_payments(s, t, player, &funds)?;
     check_ability_payments(s, t, player, &funds, units.as_slice())?;
-    snow::check_abilities(s, t, player, &funds)?;
+    snow::check_payments(s, t, player, &funds)?;
     if t.can(Capability::PaysWithObjects) {
         objects::check_objects(s, t, player)?;
     }
@@ -396,6 +396,10 @@ fn check_spell_payments<L: Layout>(
                 x: 0,
                 ..def.face(face).cost
             };
+            // The units below don't say what makes them ([`snow::check_payments`]).
+            if cost.snow() > 0 {
+                continue;
+            }
             let Some(expected) = reference_payment(s, t, player, cost, paying, none, &[]) else {
                 continue;
             };

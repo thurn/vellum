@@ -366,10 +366,6 @@ pub enum Governed {
     /// [`Governed::SpendAnyTypeToCast`] otherwise: whatever zone and cost the spell is cast from
     /// and for. Made with [`When::AsUsual`] for "you". Case File Auditor.
     SpendAsAnyColorToCast(Filter),
-    /// "You may spend mana from snow sources as though it were mana of any color to cast those
-    /// spells.": [`Governed::SpendAsAnyColorToCast`] of the mana of snow sources alone. No game
-    /// carries it out yet, so the definition check refuses it. Draugr Necromancer.
-    SpendSnowAsAnyColor(Filter),
     /// "All creatures able to block [objects] do so.": each creature able to block one of
     /// these attackers has, for each of them, a requirement to block it.
     /// [Rules](combat_docs#mustblock).
@@ -734,6 +730,18 @@ pub enum Governed {
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     /// [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a
     PlayFromExile { cards: Filter, any_mana: bool },
+    /// "You may cast spells from among cards in exile your opponents own with ice counters on
+    /// them": as [`Governed::PlayFromExile`], for spells alone, so no land card is played under it.
+    /// With `snow_as_any_color`, "you may spend mana from snow sources as though it were mana of any
+    /// color to cast those spells" ([CR 609.4b]): snow mana of any type pays each colored and
+    /// hybrid symbol, `{C}` still asks for colorless mana, and other mana pays what its own type
+    /// does. A spell cast under another permission gains nothing. Draugr Necromancer.
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    CastFromExile {
+        cards: Filter,
+        snow_as_any_color: bool,
+    },
     /// "Once each turn, you may play a card from exile with a collection counter on it if it was
     /// exiled by an ability you controlled": as [`Governed::PlayFromExile`], for the cards the filter
     /// accepts that an ability exiled while the permanent's controller controlled it

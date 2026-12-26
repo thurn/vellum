@@ -689,11 +689,9 @@ fn timing_capabilities(face: &Face) -> Capabilities {
 fn casting_capabilities(face: &Face) -> Capabilities {
     use vellum_card::{CastingOption, CostKeyword};
 
-    let mut found = if face.permits_cast_while_searching() {
-        Capability::CastWhileSearching.bit()
-    } else {
-        Capabilities::NONE
-    };
+    let searching = face.permits_cast_while_searching();
+    let mut found = Capabilities::when(searching, Capability::CastWhileSearching)
+        | Capabilities::when(face.cost.snow() > 0, Capability::MarksMana);
     if face
         .additional_cost
         .iter()
@@ -735,7 +733,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         found |= Capability::PaysWithObjects.bit();
     }
     for option in face.casting {
-        if option.mana_from().is_some() {
+        if option.mana_from().is_some() || option.cost().snow() > 0 {
             found |= Capability::MarksMana.bit();
         }
         if let CastingOption::Alternative {

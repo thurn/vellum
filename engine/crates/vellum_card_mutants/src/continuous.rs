@@ -723,8 +723,6 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         // of the Aura itself, and its condition has its own neighbours.
         G::Equip(_)
         | G::SpendAnyTypeToActivate(_)
-        // No card may have it yet.
-        | G::SpendSnowAsAnyColor(_)
         | G::Goaded
         | G::UmbraArmor(_)
         | G::GetCounters(_)
@@ -816,6 +814,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .map(|(name, f)| (name, G::SpendAsAnyColorToCast(f)))
             .collect(),
         G::PlayFromExile { cards, any_mana } => exiled::played(cards, any_mana),
+        G::CastFromExile {
+            cards,
+            snow_as_any_color,
+        } => exiled::cast(cards, snow_as_any_color),
         G::PlayFromExileOnceEachTurn { cards, any_color } => {
             exiled::played_once_each_turn(cards, any_color)
         }

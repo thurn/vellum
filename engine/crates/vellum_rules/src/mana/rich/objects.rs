@@ -54,6 +54,12 @@ pub(in crate::mana) fn pays_with_objects<L: Layout>(
     objects: Bitboard<L::Slot>,
     kinds: &dyn Fn(L::Slot) -> u8,
 ) -> bool {
+    if paying.asks_source(&cost) {
+        return super::super::snow::pays_with_objects(
+            s, t, player, cost, exclude, paying, objects, kinds,
+        )
+        .unwrap_or_else(|_| super::super::approximate::assumed_payable());
+    }
     // More classes than a small layout holds: say it may be paid, so that the payment's own
     // scan finds the layout full and the game goes on in a larger one.
     let Ok(all) = Sources::of(s, t, player, exclude, paying) else {

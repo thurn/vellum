@@ -228,8 +228,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
-        | Governed::SpendSnowAsAnyColor(_)
         | Governed::PlayFromExile { .. }
+        | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)

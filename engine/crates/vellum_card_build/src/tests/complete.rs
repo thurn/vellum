@@ -198,8 +198,8 @@ fn anything_more_needs_a_file() {
             "{R}",
             "Flying\\nWhen this enters, draw a card.",
         ),
-        // A mana cost the engine cannot pay.
-        card("Snow", "Creature — Elf", "{S}", ""),
+        // A mana cost the engine cannot hold.
+        card("Half", "Creature — Elf", "{HW}", ""),
         // No creature.
         card("Wall Art", "Artifact", "{1}", ""),
     ];

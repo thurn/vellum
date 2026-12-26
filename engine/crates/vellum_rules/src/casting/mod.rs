@@ -84,7 +84,7 @@ pub(crate) use departed::settle as settle_departed;
 pub(crate) use divide::announced_total;
 pub use divide::divides_among;
 pub use exiled::castable_from_exile;
-pub(crate) use exiled::{lands as exiled_lands, spells_in_exile};
+pub(crate) use exiled::{lands as exiled_lands, snow_as_any_color_from_exile, spells_in_exile};
 pub(crate) use graveyard::counter_entering;
 pub use graveyard::graveyard_life_cost;
 pub(crate) use graveyard::types_to_come;

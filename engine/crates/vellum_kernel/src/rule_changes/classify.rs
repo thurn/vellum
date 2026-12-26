@@ -363,6 +363,7 @@ impl RuleKind {
             }
             (
                 Governed::PlayFromExile { cards, .. }
+                | Governed::CastFromExile { cards, .. }
                 | Governed::PlayFromExileOnceEachTurn { cards, .. },
                 When::AsUsual,
             ) => {
@@ -689,8 +690,8 @@ impl RuleKind {
                 | Governed::SpendAnyTypeToActivate(_)
                 | Governed::Equip(_)
                 | Governed::SpendAsAnyColorToCast(_)
-                | Governed::SpendSnowAsAnyColor(_)
                 | Governed::PlayFromExile { .. }
+                | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)

@@ -206,13 +206,13 @@ impl Governed {
             | Governed::UntapAtMost { .. }
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayFromExile { .. }
+            | Governed::CastFromExile { .. }
             | Governed::PlayFromExileOnceEachTurn { .. }
             | Governed::SpendAnyTypeToCast(_)
             | Governed::Equip(_)
             | Governed::SpellXAtMost(_)
             | Governed::CantTargetWhenCasting(_)
             | Governed::SpendAsAnyColorToCast(_)
-            | Governed::SpendSnowAsAnyColor(_)
             | Governed::SpendAsAnyColor(_) => None,
         }
     }

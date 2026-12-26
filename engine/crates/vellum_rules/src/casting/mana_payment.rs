@@ -349,8 +349,9 @@ fn payable_with<L: Layout>(
         .owing_all(owed::of_face(t, face, costs, 0).and_life(life).and_life(
             super::graveyard::life_to_begin(s, t, player, slot, face_index, costs, 0).into(),
         ));
-    let mana = super::legal::permitted_cost(s, t, player, slot, face_index, from, mana);
-    other.payable(s, t, mana, exclude, paying)
+    let mana = super::legal::permitted(s, t, player, slot, face_index, from, mana);
+    let paying = mana.paying(t, paying);
+    other.payable(s, t, mana.by_mana(), exclude, paying)
 }
 
 /// Whether an alternative other than the one at `least` can be paid whole.

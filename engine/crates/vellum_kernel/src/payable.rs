@@ -50,8 +50,6 @@ pub enum Unpayable {
     Substitutes,
     /// A modal spell outside the limits of the casting steps and target list.
     Modes,
-    /// {S} in a cost a spell is cast for, which is paid with no regard to what made the mana.
-    Snow,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -760,9 +758,6 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
                     || face.casting.iter().any(|o| o.cost().phyrexian() > 0)))
         {
             return Err(Unpayable::Part(CostPart::LifeX));
-        }
-        if face.casting.iter().any(|option| option.cost().snow() > 0) {
-            return Err(Unpayable::Snow);
         }
         evidence_of_targets(face)?;
         // A choice of costs is an additional cost the face prints, not a casting option's.

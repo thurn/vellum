@@ -257,12 +257,12 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastOnceFromGraveyard { .. }
         | Governed::CastFromAnyGraveyard { .. }
         | Governed::PlayFromExile { .. }
+        | Governed::CastFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::SpendAnyTypeToCast(_)
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
-        | Governed::SpendSnowAsAnyColor(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
@@ -789,6 +789,7 @@ impl RuleChange {
                 "able to cast the cards a permanent exiled".to_owned()
             }
             (Governed::PlayFromExile { .. }, _) => "able to play some exiled cards".to_owned(),
+            (Governed::CastFromExile { .. }, _) => "able to cast some exiled cards".to_owned(),
             (Governed::PlayFromExileOnceEachTurn { .. }, _) => {
                 "able to play one of some exiled cards each turn".to_owned()
             }
@@ -797,10 +798,6 @@ impl RuleChange {
             }
             (Governed::SpendAsAnyColorToCast(filter), _) => format!(
                 "spending mana as though it were mana of any color to cast {}",
-                spells(filter)
-            ),
-            (Governed::SpendSnowAsAnyColor(filter), _) => format!(
-                "spending snow mana as though it were mana of any color to cast {}",
                 spells(filter)
             ),
             (Governed::SpendAsAnyColor(_), _) => {

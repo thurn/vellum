@@ -497,6 +497,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayFromExile { .. }
+                | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
         ),
         Capability::CastsExiled,

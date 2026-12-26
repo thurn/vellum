@@ -190,10 +190,9 @@ fn word_ability(words: &str) -> Option<String> {
         .then(|| format!("vellum_card::Ability::bushido({n})"))
 }
 
-/// Whether the engine can pay a spell's printed mana cost: one it can hold, with no {S}, for which
-/// casting a spell looks for no snow mana yet (`vellum_card`'s `check::snow`).
+/// Whether the engine can pay a spell's printed mana cost: whether it can hold it.
 fn can_be_paid(mana_cost: &str) -> bool {
-    mana_notation::read(mana_cost).is_ok_and(|read| mana_notation::snow_symbols(read.hybrid) == 0)
+    mana_notation::read(mana_cost).is_ok()
 }
 
 /// What `record` has when the card is complete from the store: a card (not a token) of one
