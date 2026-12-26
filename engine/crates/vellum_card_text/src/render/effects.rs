@@ -700,11 +700,8 @@ impl Ctx {
                 terms,
             } => self.add_mana_of_one_color(player, amount, terms),
             Effect::AddManaTwoColors(mana) => self.add_two_colors(mana),
-            Effect::AddManaInAnyCombination {
-                player,
-                amount,
-                colors,
-            } => self.add_mana_in_combination(player, amount, colors),
+            Effect::AddManaInAnyCombination { .. }
+            | Effect::AddRestrictedManaInAnyCombination { .. } => self.add_combination(*effect),
             Effect::AddManaInAnyCombinationOf(mana) => self.add_mana_in_colors_of(mana),
             Effect::AddManaKeptInColors(mana) => self.add_mana_kept_in_colors(mana),
             Effect::UntapUpTo {

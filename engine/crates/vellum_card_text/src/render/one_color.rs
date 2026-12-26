@@ -127,6 +127,30 @@ impl Ctx {
         clauses
     }
 
+    /// [`Effect::AddManaInAnyCombination`] and its restricted form: "Add two mana in any
+    /// combination of colors. Spend this mana only to cast Dragon spells."
+    pub(super) fn add_combination(&mut self, effect: Effect) -> Vec<String> {
+        match effect {
+            Effect::AddManaInAnyCombination {
+                player,
+                amount,
+                colors,
+            } => self.add_mana_in_combination(player, amount, colors),
+            Effect::AddRestrictedManaInAnyCombination {
+                player,
+                amount,
+                restriction,
+            } => {
+                let all = crate::characteristics::Colors(0b1_1111);
+                let mut clauses = self.add_mana_in_combination(player, amount, all);
+                let before = clauses.join(". ");
+                clauses.push(self.spend_only_clause(restriction, &before));
+                clauses
+            }
+            _ => unreachable!("only mana in any combination of colors"),
+        }
+    }
+
     /// "Add {R}{G}. Spend this mana only to cast creature spells or activate abilities of
     /// creatures.": one addition of mana of each of several kinds under one restriction.
     pub(super) fn add_restricted_kinds(&mut self, effects: &[Effect]) -> Option<String> {

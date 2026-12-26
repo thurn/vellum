@@ -219,7 +219,9 @@ fn produced_colors(a: &Ability) -> u8 {
         Behavior::Data(Effect::AddManaInAnyCombination { colors, .. }) => colors.0,
         Behavior::Data(Effect::AddManaOfOneColor { terms, .. }) => terms.colors.0,
         Behavior::Data(Effect::AddManaKeptInColors(mana)) => mana.colors.0,
-        Behavior::Data(Effect::AddManaInAnyCombinationOf(_)) => 0b1_1111,
+        Behavior::Data(
+            Effect::AddManaInAnyCombinationOf(_) | Effect::AddRestrictedManaInAnyCombination { .. },
+        ) => 0b1_1111,
         _ => 0b11_1111,
     }
 }

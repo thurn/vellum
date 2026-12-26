@@ -22,6 +22,10 @@ pub(super) fn overfills_the_pool(table: &GameTable) -> bool {
                         amount: Amount::Fixed(n),
                         spent_only: Some(_),
                         ..
+                    }
+                    | Effect::AddRestrictedManaInAnyCombination {
+                        amount: Amount::Fixed(n),
+                        ..
                     } = effect
                     {
                         added.set(added.get() + usize::from(*n));

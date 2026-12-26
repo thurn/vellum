@@ -68,6 +68,8 @@ impl crate::Effect {
             *spent_only
         } else if let crate::Effect::AddManaKeptRestricted { spent_only, .. } = self {
             Some(spent_only)
+        } else if let crate::Effect::AddRestrictedManaInAnyCombination { restriction, .. } = self {
+            Some(restriction)
         } else {
             None
         }
