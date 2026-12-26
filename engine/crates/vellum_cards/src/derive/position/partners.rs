@@ -654,6 +654,7 @@ pub(in crate::derive) fn printed(
         }
         Filter::HasManaAbility => vellum_kernel::filter::prints_mana_ability(face),
         Filter::HasDisturb => face.has_disturb(),
+        Filter::HasKicker => vellum_kernel::filter::prints_kicker(face),
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
         | Filter::GreatestOfController(..)

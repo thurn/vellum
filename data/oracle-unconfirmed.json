@@ -1917,5 +1917,37 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vine Gecko",
+    "scenario": [
+      "a spell with multikicker that only its kicked cost makes payable is ",
+      "kicked"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage does not list Enclave Elite as castable: PlayerImpl.canPlay ",
+      "applies the cost reductions before any kicker is announced, so it ",
+      "counts only the cost of the spell that is not kicked. Nobody has shown ",
+      "whether a person could still cast it and then kick it."
+    ],
+    "cr": [
+      "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The ",
+      "player determines the total cost of the spell. Usually this is just ",
+      "the mana cost. Some spells have additional or alternative costs. Some ",
+      "effects may increase or reduce the cost to pay, or may provide other ",
+      "alternative costs. Costs may include paying mana, tapping permanents, ",
+      "sacrificing permanents, discarding cards, and so on. The total cost is ",
+      "the mana cost or alternative cost (as determined in rule 601.2b), plus ",
+      "all additional costs and cost increases, and minus all cost ",
+      "reductions. If multiple cost reductions apply, the player may apply ",
+      "them in any order. If the mana component of the total cost is reduced ",
+      "to nothing by cost reduction effects, it is considered to be {0}. It ",
+      "can't be reduced to less than {0}. Once the total cost is determined, ",
+      "any effects that directly affect the total cost are applied. Then the ",
+      "resulting total cost becomes 'locked in.' If effects would change the ",
+      "total cost after this time, they have no effect.\""
+    ]
   }
 ]

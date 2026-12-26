@@ -1,12 +1,23 @@
-//! Which spells on the stack were kicked.
+//! Which spells on the stack were kicked, and which faces print a kicker ability.
 //!
-//! Implements: none. Reads the costs a spell was cast with; casting records them.
+//! Implements: none. Reads the costs a spell was cast with, which casting records, and the ones a
+//! face prints.
 
-use vellum_card::{CastingKind, Zone};
+use vellum_card::{CastingKind, CastingOption, Face, Zone};
 
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
+
+/// Whether `face` prints a kicker ability, multikicker included (see CR 702.33a and CR 702.33c).
+pub fn prints_kicker(face: &Face) -> bool {
+    (face.casting.iter()).any(|option| {
+        matches!(
+            option,
+            CastingOption::Kicker { .. } | CastingOption::Multikicker(_)
+        )
+    })
+}
 
 impl<L: Layout> State<L> {
     /// Whether the object in `slot` is a spell on the stack that was kicked (see CR 702.33d), a

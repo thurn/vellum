@@ -111,6 +111,7 @@ impl Scope<'_> {
             | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasDisturb
+            | Filter::HasKicker
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -335,6 +336,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced

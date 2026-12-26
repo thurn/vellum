@@ -198,6 +198,7 @@ impl Ctx {
             | Filter::HasFreerunning
             | Filter::HasDisguise
             | Filter::HasDisturb
+            | Filter::HasKicker
             | Filter::HasUnearth
             | Filter::Modal
             | Filter::CrewedByThisThisTurn

@@ -313,6 +313,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand

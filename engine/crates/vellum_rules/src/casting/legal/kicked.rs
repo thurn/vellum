@@ -1,7 +1,9 @@
 //! Offering a spell with multikicker that can be paid for only once it is kicked.
 //!
 //! Volshe Tideturner's mana, "Spend this mana only to cast an instant or sorcery spell or a kicked
-//! spell", pays for no part of a creature spell that isn't kicked. How many times a multikicker
+//! spell", pays for no part of a creature spell that isn't kicked. "The first kicked spell you cast
+//! each turn costs {1} less to cast" may take off more than one payment of a multikicker cost adds,
+//! where several permanents say it. How many times a multikicker
 //! cost is paid is asked only once the spell is being cast ([`super::super::replicate`]), so the
 //! offer asks here whether one payment makes the whole cost payable.
 //!
@@ -9,8 +11,8 @@
 
 use super::refusal::{keep_furthest, refused_apart};
 use super::{Castings, Face, FaceIx, Layout, Situation, State, base_spell_cost, x_range_start};
-use crate::card::{CastingIx, CastingOption};
 use crate::casting::costs::From;
+use crate::casting::replicate;
 use crate::decision::Refusal;
 use crate::table::GameTable;
 
@@ -41,14 +43,9 @@ pub(super) fn refusal<L: Layout, const TARGETS: bool>(
     refusal: Refusal<L>,
 ) -> Option<Refusal<L>> {
     let mut most = Some(refusal);
-    let Some(index) = (face.casting.iter())
-        .position(|option| matches!(option, CastingOption::Multikicker(_)))
-        .and_then(|index| u8::try_from(index).ok())
-        .filter(|&index| !costs.contains(CastingIx::new(index)))
-    else {
+    let Some(kicked) = replicate::with_multikicker(face, costs) else {
         return most;
     };
-    let kicked = costs.with(index);
     let (grants, free) = (t.keyed_grants(), from.free());
     if x_range_start(face, kicked, grants, free).is_some()
         || base_spell_cost(face, kicked, grants, 0, 0, free).phyrexian() > 0

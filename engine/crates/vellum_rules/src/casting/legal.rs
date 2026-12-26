@@ -492,8 +492,10 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         if higher {
             return None;
         }
-        // Some mana may pay only for the spell kicked.
-        if t.can(Capability::Replicate) && t.can(Capability::RemembersMana) {
+        // Some mana may pay only for the spell kicked, which may cost less.
+        if t.can(Capability::Replicate)
+            && t.can_either(Capability::RemembersMana, Capability::PricesKicked)
+        {
             kicked::refusal(
                 s, t, now, slot, face_index, face, costs, from, increase, refusal,
             )

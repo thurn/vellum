@@ -225,6 +225,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasFreerunning => s.has_keyword_cost(t, slot, CostKeyword::Freerunning),
         Filter::HasDisguise => has_casting_ability(s, t, slot, prints_disguise),
         Filter::HasDisturb => has_casting_ability(s, t, slot, Face::has_disturb),
+        Filter::HasKicker => has_casting_ability(s, t, slot, super::prints_kicker),
         Filter::HasUnearth => has_unearth(s, t, slot),
         Filter::HasAdventure => s.has_adventure(t, slot),
         Filter::DoubleFaced => s.is_double_faced(t, slot),
@@ -609,6 +610,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasFreerunning
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasKicker
         | Filter::HasUnearth
         | Filter::WithToxic
         | Filter::HasAdventure
@@ -748,6 +750,12 @@ pub(crate) fn printed_flashback<L: Layout>(s: &State<L>, t: &GameTable, slot: L:
         && prints_flashback(t.def(s.card(slot)).front())
 }
 
+/// Whether `prints` holds of `front` or, on a split card, of the other half, `back` (see CR 709.4c).
+#[inline]
+pub(super) fn on_either(front: &Face, back: Option<&Face>, prints: fn(&Face) -> bool) -> bool {
+    prints(front) || back.is_some_and(prints)
+}
+
 /// Whether `face` prints a flashback cost.
 pub(super) fn prints_flashback(face: &Face) -> bool {
     (face.casting.iter()).any(|option| {
@@ -779,7 +787,7 @@ pub(super) fn prints_unearth(face: &Face) -> bool {
 }
 
 /// Whether the object in `slot` has the casting ability that `prints` finds on a face, disguise
-/// ([`Filter::HasDisguise`]) or disturb ([`Filter::HasDisturb`]): the face that is up, or one
+/// ([`Filter::HasDisguise`]), disturb ([`Filter::HasDisturb`]) or kicker ([`Filter::HasKicker`]): the face that is up, or one
 /// merged under it, prints it, and no effect took all the permanent's abilities away. A face-down
 /// object has none (see [CR 708.2a]): it is a creature "with no text". Out of line: only a game
 /// with a card that asks comes here.

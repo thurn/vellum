@@ -32,8 +32,8 @@
 //! Priority offers a single cast option for a spell with replicate. Once X and any Phyrexian
 //! payment are settled, casting computes the greatest number of times the replicate cost can
 //! be paid on top of the spell's cost and asks [`Purpose::Replicate`] over `0..=max` when
-//! `max > 0`. Where only mana for kicked spells can pay for a spell with multikicker, 0 is no
-//! answer ([`must_kick`]). A replicate cost of counters, "Replicate—Pay {E}{E}{E}", is bounded by the
+//! `max > 0`. Where only mana for kicked spells can pay for a spell with multikicker, or only
+//! the kicked spell costs little enough, 0 is no answer ([`must_kick`]). A replicate cost of counters, "Replicate—Pay {E}{E}{E}", is bounded by the
 //! counters the caster has and is paid as the spell becomes cast. A game whose cards have no
 //! replicate option never reaches any of this
 //! ([`Capability::Replicate`]).
@@ -43,7 +43,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::memos::Memo;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::card::{CastingOption, CostPart, Face, ManaCost, Prompt, Purpose};
+use crate::card::{CastingIx, CastingOption, Castings, CostPart, Face, ManaCost, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Large, Layout, Queue};
@@ -259,6 +259,25 @@ pub(super) fn add_cost<S: SymbolCount>(
     Ok(cost)
 }
 
+/// `costs`, the options a spell of `face` is cast with, and the multikicker cost its caster has
+/// announced one or more payments of, where what the spell costs may depend on whether it is
+/// kicked. The stack lists that option only once it is paid ([`record_paid`]).
+pub(super) fn announced(t: &GameTable, face: &Face, costs: Castings) -> Castings {
+    if !t.can(Capability::PricesKicked) {
+        return costs;
+    }
+    with_multikicker(face, costs).unwrap_or(costs)
+}
+
+/// `costs` and the multikicker option of `face`, if it has one that `costs` lacks.
+pub(super) fn with_multikicker(face: &Face, costs: Castings) -> Option<Castings> {
+    (face.casting.iter())
+        .position(|option| matches!(option, CastingOption::Multikicker(_)))
+        .and_then(|index| u8::try_from(index).ok())
+        .filter(|&index| !costs.contains(CastingIx::new(index)))
+        .map(|index| costs.with(index))
+}
+
 /// Settles [`CastStep::Replicate`] without asking when the player cannot afford even one
 /// replicate payment: `c` then goes on to the modes or the targets.
 #[cold]
@@ -420,8 +439,8 @@ pub(super) fn decision<L: Layout>(
 }
 
 /// Whether the player casting `entry` must pay its multikicker cost at least once, where they can:
-/// the only mana they have for the rest of its cost pays only for kicked spells, as Volshe
-/// Tideturner's does ([CR 118.3]): "A player can't pay a cost without having the necessary
+/// the only mana they have for the rest of its cost pays only for kicked spells, or the spell costs
+/// more unkicked than they can pay ([CR 118.3]): "A player can't pay a cost without having the necessary
 /// resources to pay it fully." The cast is offered only then too (`super::legal`).
 ///
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
@@ -432,7 +451,9 @@ fn must_kick<L: Layout>(
     entry: &StackEntry<L>,
     option: CastingOption,
 ) -> Result<bool, Full> {
-    if !t.can(Capability::RemembersMana) || !matches!(option, CastingOption::Multikicker(_)) {
+    if !t.can_either(Capability::RemembersMana, Capability::PricesKicked)
+        || !matches!(option, CastingOption::Multikicker(_))
+    {
         return Ok(false);
     }
     let unkicked = Casting {

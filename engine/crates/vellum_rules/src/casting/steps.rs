@@ -668,6 +668,10 @@ pub(super) fn finish<L: Layout>(
     if !c.resolving() {
         s.give_priority(c.player);
     }
+    // First, since a spell counted below as a kicked one may have multikicker.
+    if c.kind != CastKind::Activation && !c.replicates.is_zero() {
+        replicate::record_paid(s, t, sink, c.replicates)?;
+    }
     // The spell is counted as it becomes cast, before its cast triggers anything (CR 601.2i),
     // so an ability that triggers on the cast and counts the spells cast this turn counts it.
     if t.can(Capability::TracksSpellCasts) {
@@ -684,9 +688,6 @@ pub(super) fn finish<L: Layout>(
     }
     if t.can(Capability::KeyedCostRule) {
         super::legal::granted::use_once_each_turn(s, t, sink, c.player)?;
-    }
-    if c.kind != CastKind::Activation && !c.replicates.is_zero() {
-        replicate::record_paid(s, t, sink, c.replicates)?;
     }
     if State::<L>::KEEPS_COMMAND_ZONE
         && c.from == Zone::Command
