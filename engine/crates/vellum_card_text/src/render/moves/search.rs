@@ -89,6 +89,7 @@ impl Ctx {
             Found::DifferentNamesOpponentSplit { .. }
             | Found::DifferentNamesOpponentShuffle { .. }
             | Found::DifferentNamesOntoBattlefieldTapped
+            | Found::DifferentNamesOntoBattlefield
             | Found::DifferentNamesRevealToHand
             | Found::DifferentQualityOpponentShuffles { .. }
             | Found::OntoBattlefieldTappedWithoutShuffle
@@ -195,6 +196,7 @@ impl Ctx {
                 | Found::KeepWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::DifferentNamesOntoBattlefield
                 | Found::DifferentNamesRevealToHand
                 | Found::DifferentQualityOpponentShuffles { .. }
                 | Found::DifferentNamesExileWithThis

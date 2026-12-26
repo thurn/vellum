@@ -161,6 +161,7 @@ impl Ctx {
             | TriggerEvent::PhasesIn
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
+            | TriggerEvent::BecomesTargetOfAbilityOf(_)
             | TriggerEvent::EntersTransformed
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
@@ -550,6 +551,7 @@ impl Ctx {
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::FinalSagaChapterResolves => "that permanent",
             TriggerEvent::Trains
+            | TriggerEvent::BecomesTargetOfAbilityOf(_)
             | TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
             | TriggerEvent::EntersFromOrCastFrom(_)
@@ -748,7 +750,8 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::BecomesTargetOfSpellOf(_)
             | TriggerEvent::BecomesTargetOfSpellOrAbility
-            | TriggerEvent::BecomesTargetOfBackupAbility => self.becomes_target(trigger),
+            | TriggerEvent::BecomesTargetOfBackupAbility
+            | TriggerEvent::BecomesTargetOfAbilityOf(_) => self.becomes_target(trigger),
             TriggerEvent::Mutates => "mutates".to_owned(),
             TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::DealtExcessDamage

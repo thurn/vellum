@@ -7397,5 +7397,11 @@
     "card": "Relentless Pursuit",
     "scenario": "generated 15: take the last of 4 cards looked at from hand",
     "gap": "XMage asks for the creature card and the land card in one choice. Vellum asks two questions, and the exporter cannot turn a declined first one and an accepted second one into XMage's single answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Agonizing Remorse",
+    "scenario": "Agonizing Remorse exiles a nonland card from a hand",
+    "gap": "XMage first asks whether to exile from the hand or from the graveyard, then asks for the card. Vellum asks once, for a card from either, so the exporter has no answer to the first question."
   }
 ]

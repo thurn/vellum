@@ -783,6 +783,7 @@ fn lead_names_this(trigger: &crate::Trigger, ability: &Ability) -> bool {
                         | TriggerEvent::BecomesTargetOfSpellOf(_)
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
                         | TriggerEvent::BecomesTargetOfBackupAbility
+                        | TriggerEvent::BecomesTargetOfAbilityOf(_)
                 ))
             // "Whenever this creature blocks, it gets +1/+1 until end of turn."
             || (matches!(trigger.subject, Subject::This)

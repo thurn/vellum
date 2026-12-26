@@ -286,6 +286,10 @@ pub enum TriggerEvent {
     BecomesTargetOfSpellPermanent,
     /// [`TriggerEvent::BecomesTargetOfSpell`] of a spell the filter accepts: "an Aura spell".
     BecomesTargetOfSpellOf(&'static Filter),
+    /// "Whenever [subject] becomes the target of an ability of a [filter]": an ability, never
+    /// a spell, whose source the filter accepts. Skophos Maze-Warden's "an ability of a land
+    /// you control named Labyrinth of Skophos". The player is the ability's controller.
+    BecomesTargetOfAbilityOf(&'static Filter),
     /// "Whenever [subject] phases in", once for each permanent (see CR 702.26c), which its
     /// controller's untap step does. The object is the permanent. King of the Oathbreakers.
     PhasesIn,

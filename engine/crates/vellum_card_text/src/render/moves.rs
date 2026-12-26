@@ -712,6 +712,10 @@ impl Ctx {
                     let cards = format!("up to {}", c.count_of(count, &one, &many));
                     return format!("{library} library for {cards} with different names, {put} {it} onto the battlefield tapped, then {shuffle}");
                 }
+                Found::DifferentNamesOntoBattlefield => {
+                    let cards = format!("up to {}", c.count_of(count, &one, &many));
+                    return format!("{library} library for {cards} with different names, {put} {it} onto the battlefield, then {shuffle}");
+                }
                 Found::Split { .. } | Found::SplitMany { .. } => {
                     c.found_split(player, found, put, count)
                 }

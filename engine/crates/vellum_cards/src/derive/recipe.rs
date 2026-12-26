@@ -426,6 +426,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::EntersOrTransformsInto
         | TriggerEvent::EntersTransformed
         | TriggerEvent::BecomesTargetOfBackupAbility
+        | TriggerEvent::BecomesTargetOfAbilityOf(_)
         | TriggerEvent::EntersFrom(_)
         | TriggerEvent::EntersFromOrCastFrom(_)
         | TriggerEvent::CastsFrom(_)

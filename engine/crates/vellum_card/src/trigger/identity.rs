@@ -56,6 +56,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::BecomesTargetOfSpellOf(a) => {
                 matches!(other, TriggerEvent::BecomesTargetOfSpellOf(b) if a == b)
             }
+            TriggerEvent::BecomesTargetOfAbilityOf(a) => {
+                matches!(other, TriggerEvent::BecomesTargetOfAbilityOf(b) if a == b)
+            }
             TriggerEvent::AttacksWithOther(a) => {
                 matches!(other, TriggerEvent::AttacksWithOther(b) if a == b)
             }
@@ -224,7 +227,8 @@ impl std::hash::Hash for TriggerEvent {
             }
             TriggerEvent::AttacksWithOther(filter)
             | TriggerEvent::ExploitsMatching(filter)
-            | TriggerEvent::BecomesTargetOfSpellOf(filter) => filter.hash(h),
+            | TriggerEvent::BecomesTargetOfSpellOf(filter)
+            | TriggerEvent::BecomesTargetOfAbilityOf(filter) => filter.hash(h),
             TriggerEvent::EntersFrom(zone)
             | TriggerEvent::EntersFromOrCastFrom(zone)
             | TriggerEvent::CastsFrom(zone) => zone.hash(h),

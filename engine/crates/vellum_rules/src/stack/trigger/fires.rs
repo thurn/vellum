@@ -3,6 +3,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
+use vellum_card::Filter;
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, TargetedTrigger};
@@ -509,7 +510,15 @@ pub(super) fn fires<L: Layout>(
                     | TargetedTrigger::BecomesTargetOfSpellOf(_),
                     None,
                 )
-                | (TargetedTrigger::BecomesTargetOfBackupAbility, Some(_)) => None,
+                | (
+                    TargetedTrigger::BecomesTargetOfBackupAbility
+                    | TargetedTrigger::BecomesTargetOfAbilityOf(_),
+                    Some(_),
+                ) => None,
+                (TargetedTrigger::BecomesTargetOfAbilityOf(filter), None) => {
+                    ability_source_matches(s, t, place, filter, you, &words())
+                        .then(|| info(Some(object), controller, zero))
+                }
                 (TargetedTrigger::BecomesTargetOfSpellPermanent, Some(_)) => {
                     Some(info(Some(object), controller, zero))
                 }
@@ -833,6 +842,29 @@ fn is_backup<L: Layout>(s: &State<L>, t: &GameTable, place: L::Index) -> bool {
     (s.stack().get(place)).is_some_and(|entry| {
         matches!(entry.item, StackItem::Triggered { ref of, .. }
             if super::ability(t, of).as_backup().is_some())
+    })
+}
+
+/// Whether the ability at `place` on the stack has a source that `filter` accepts, for a
+/// trigger on becoming its target (see [CR 603.2]): "Whenever a game event or game state
+/// matches a triggered ability’s trigger event, that ability automatically triggers." A source
+/// that has already left, as one sacrificed to pay for the ability has, is not asked.
+///
+/// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
+#[cold]
+#[inline(never)]
+fn ability_source_matches<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    place: L::Index,
+    filter: &Filter,
+    you: Seat,
+    words: &Words,
+) -> bool {
+    let place: usize = place.into();
+    let source = (s.stack().get(place)).and_then(StackEntry::source);
+    source.is_some_and(|source| {
+        s.object_ref(source.slot) == source && filter.matches(s, t, source.slot, you, words)
     })
 }
 
