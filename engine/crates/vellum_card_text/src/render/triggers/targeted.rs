@@ -21,9 +21,7 @@ impl Ctx {
         let (true, Subject::A(filter)) = (trigger.or_you, trigger.subject) else {
             return None;
         };
-        let noun = self
-            .noun(filter, Kind::Permanent)
-            .singular(Kind::Permanent);
+        let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
         let verb = self.becomes_target(trigger);
         Some(format!("whenever you and/or at least one {noun} {verb}"))
     }
