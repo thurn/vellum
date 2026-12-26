@@ -135,9 +135,7 @@ impl Ctx {
             (Replaced::Surveil(players), Rewrite::Plus(n)) => {
                 let (who, they) = self.who_would(players);
                 let cards = number(n);
-                format!(
-                    "{who} may look at an additional {cards} cards each time {they} surveil"
-                )
+                format!("{who} may look at an additional {cards} cards each time {they} surveil")
             }
             (Replaced::Tokens { players, .. }, Rewrite::PlusTokenEach(token)) => {
                 let under = if players == Players::You {

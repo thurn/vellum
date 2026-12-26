@@ -271,15 +271,15 @@ fn replaced<L: Layout>(
     let kinds = (kinds.iter().zip(counts))
         .map(|(&(what, _, x), (count, token))| match (token, copied) {
             // Each of them is this token instead.
-            (Some(token), _) => (
-                super::predefined(game.table, token),
-                count,
-                L::Count::ZERO,
-            ),
+            (Some(token), _) => (super::predefined(game.table, token), count, L::Count::ZERO),
             // Every one of them is a copy of this instead (see CR 707.2).
             (None, Some(host)) => {
                 let what = game.state.copiable(host);
-                (what, count, sized_x(game.table, what, game.state.x_of(host)))
+                (
+                    what,
+                    count,
+                    sized_x(game.table, what, game.state.x_of(host)),
+                )
             }
             (None, None) => (what, count, x),
         })
