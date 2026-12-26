@@ -166,7 +166,7 @@ def command(
 def ask(args: list[str]) -> subprocess.CompletedProcess[str]:
     """Run the `turn-ended` call, and again without `--transcript` when `ignite` refuses the
     arguments. Both runs share `IGNITE_TIMEOUT_S`."""
-    deadline = time.monotonic() + IGNITE_TIMEOUT_S
+    deadline: float = time.monotonic() + IGNITE_TIMEOUT_S
 
     def run(call: list[str]) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
