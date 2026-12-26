@@ -140,7 +140,7 @@ impl BuildManager {
                 .reads
                 .iter()
                 .all(|path| same.reads.iter().any(|dir| is_within(path, dir)))
-            && self.tests_every_target(&same)
+            && Self::tests_every_target(&same)
             && self.equivalent_features(&same)
             && self.outputs_intact(&same)
             && (self.whole_current(tree, product)
@@ -151,13 +151,9 @@ impl BuildManager {
     /// Whether Cargo's `--tests` makes the test binary of every library and program of `plan`'s
     /// packages. It leaves out a target whose manifest says `test = false`, which `--lib` and
     /// `--bin` still build.
-    fn tests_every_target(&self, plan: &Plan) -> bool {
-        let state = lock(&self.state);
-        let Some(graph) = state.graphs.get(&plan.cargo_state) else {
-            return false;
-        };
+    fn tests_every_target(plan: &Plan) -> bool {
         plan.request.packages.iter().all(|name| {
-            let package = graph.packages.iter().find(|p| p.name == *name);
+            let package = plan.graph.packages.iter().find(|p| p.name == *name);
             package.is_some_and(|package| {
                 fs::read_to_string(plan.path.join(&package.dir).join("Cargo.toml")).is_ok_and(
                     |manifest| {

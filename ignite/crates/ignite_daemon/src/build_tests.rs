@@ -190,7 +190,12 @@ impl TreeFacts for OneTree {
     fn tracked(&self, _path: &Path) -> Result<Vec<String>> {
         Ok(TRACKED.iter().map(|p| (*p).to_owned()).collect())
     }
-    fn crate_graph(&self, _path: &Path, _tracked: &[String]) -> Result<CrateGraph> {
+    fn crate_graph(
+        &self,
+        _path: &Path,
+        _tracked: &[String],
+        _scope: &crate::build::CargoScope,
+    ) -> Result<CrateGraph> {
         Ok(self.graph.clone())
     }
 }

@@ -53,8 +53,13 @@ impl TreeFacts for FakeTrees {
         TreeSource::tracked(self, path)
     }
 
-    fn crate_graph(&self, path: &Path, tracked: &[String]) -> Result<CrateGraph> {
-        TreeSource::crate_graph(self, path, tracked)
+    fn crate_graph(
+        &self,
+        path: &Path,
+        tracked: &[String],
+        scope: &crate::build::CargoScope,
+    ) -> Result<CrateGraph> {
+        TreeSource::crate_graph(self, path, tracked, scope)
     }
 }
 

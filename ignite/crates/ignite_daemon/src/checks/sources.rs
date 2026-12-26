@@ -20,7 +20,7 @@ use ignite_core::traits::{Clock, Error, Result};
 use ignite_git::changed::{self, WorktreeChanges};
 
 use super::gate_history::Deadline;
-use crate::build::{DirectoryTrees, TreeFacts};
+use crate::build::{CargoScope, DirectoryTrees, TreeFacts};
 
 /// How long a request for a family's record may take before it counts as unreachable. This is
 /// the hub client's own limit.
@@ -34,8 +34,13 @@ pub trait TreeSource: Send + Sync {
     fn path(&self, tree: &TreeId) -> Option<PathBuf>;
     /// Every file git tracks in the tree, relative to it with `/` separators.
     fn tracked(&self, path: &Path) -> Result<Vec<String>>;
-    /// The workspace packages of every Cargo workspace in the tree.
-    fn crate_graph(&self, path: &Path, tracked: &[String]) -> Result<CrateGraph>;
+    /// The packages of the Cargo workspaces the command can use.
+    fn crate_graph(
+        &self,
+        path: &Path,
+        tracked: &[String],
+        scope: &CargoScope,
+    ) -> Result<CrateGraph>;
     /// The commit the tree's branch is at.
     fn head(&self, path: &Path) -> Result<Commit>;
     /// The paths the tree changes since its branch left `base` (such as `origin/staging`),
@@ -62,8 +67,13 @@ impl TreeSource for DirectoryTrees {
         TreeFacts::tracked(self, path)
     }
 
-    fn crate_graph(&self, path: &Path, tracked: &[String]) -> Result<CrateGraph> {
-        TreeFacts::crate_graph(self, path, tracked)
+    fn crate_graph(
+        &self,
+        path: &Path,
+        tracked: &[String],
+        scope: &CargoScope,
+    ) -> Result<CrateGraph> {
+        TreeFacts::crate_graph(self, path, tracked, scope)
     }
 
     fn head(&self, path: &Path) -> Result<Commit> {

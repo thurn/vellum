@@ -262,12 +262,26 @@ impl BuildManager {
             .collect();
         let cargo_ids = inputs::object_ids(self.git.as_ref(), &path, &cargo_files)?;
         let cargo_state = hash_of(&cargo_ids, &[]);
-        let graph = self.graph(&path, &tracked, &cargo_state)?;
+        let mut scope = super::CargoScope::product(&product, packages);
+        let mut graph = self.graph(&path, &tracked, &cargo_state, scope.clone())?;
         let mut packages = if product.build.split_whitespace().any(|w| w == PACKAGES) {
             members(&product, packages, &graph)
         } else {
             Vec::new()
         };
+        if product.inputs.contains(&InputPattern::CrateClosure) {
+            // A product whose directory holds no member keeps all the names the caller gave.
+            let missing: Vec<_> = packages
+                .iter()
+                .filter(|name| !graph.packages.iter().any(|package| &package.name == *name))
+                .cloned()
+                .collect();
+            if !missing.is_empty() {
+                scope.require_packages(missing.into_iter());
+                graph = self.graph(&path, &tracked, &cargo_state, scope)?;
+                packages = members(&product, &packages, &graph);
+            }
+        }
         packages.sort();
         packages.dedup();
         let reads_crates = product
@@ -281,7 +295,7 @@ impl BuildManager {
         let exclude = whole_exclude(&product, &graph);
         let args = command(&product.build, &packages, &exclude);
         let hash = product_hash(&product, &args, &ids, &cargo_ids);
-        let coverage = coverage::Inputs::new(&product, graph, tracked, ids);
+        let coverage = coverage::Inputs::new(&product, Arc::clone(&graph), tracked, ids);
         Ok(Plan {
             measurement: None,
             request: Request {
@@ -295,6 +309,7 @@ impl BuildManager {
             args,
             reads: paths,
             coverage: coverage.map(Arc::new),
+            graph,
             cargo_state,
             exclude,
             reads_crates,

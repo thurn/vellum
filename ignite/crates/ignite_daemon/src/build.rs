@@ -76,6 +76,7 @@ mod rejoin;
 pub mod repair;
 mod room;
 mod store;
+mod workspaces;
 use cargo::{WholeKey, package_args};
 pub(crate) use cargo::{command, whole_exclude};
 pub(crate) use execute::outputs_overlap;
@@ -85,6 +86,8 @@ pub(crate) use growth::gb;
 pub use rejoin::BUILD_KEY_ENV;
 pub use room::DiskRoom;
 pub(crate) use room::NativeRoom;
+pub use workspaces::CargoScope;
+pub(crate) use workspaces::literal_prefix;
 
 use ignite_core::hash::{HashParts, input_hash};
 use ignite_core::ids::{InputHash, TreeId};
@@ -130,8 +133,13 @@ pub trait TreeFacts: Send + Sync {
     fn path(&self, tree: &TreeId) -> Option<PathBuf>;
     /// Every file git tracks in the tree, relative to it with `/` separators.
     fn tracked(&self, path: &Path) -> Result<Vec<String>>;
-    /// The workspace packages of every Cargo workspace in the tree.
-    fn crate_graph(&self, path: &Path, tracked: &[String]) -> Result<CrateGraph>;
+    /// The packages of the Cargo workspaces the command can use.
+    fn crate_graph(
+        &self,
+        path: &Path,
+        tracked: &[String],
+        scope: &CargoScope,
+    ) -> Result<CrateGraph>;
 }
 
 /// Build trees read from the daemon store, with facts from `git` and `cargo`.
@@ -149,36 +157,13 @@ impl TreeFacts for DirectoryTrees {
         ignite_git::tracked::files(path)
     }
 
-    /// Runs `cargo metadata` for each workspace, which a tracked lock file marks. It runs in the
-    /// lock file's directory, so Cargo finds the workspace's root manifest there or in a parent
-    /// directory (when `resolver.lockfile-path` in that directory's Cargo configuration keeps
-    /// the lock file below the root), and that directory becomes the workspace's home.
-    fn crate_graph(&self, path: &Path, tracked: &[String]) -> Result<CrateGraph> {
-        let mut graph = CrateGraph::default();
-        // `cargo metadata` prints canonical paths, so a tree reached through a symlink (on macOS,
-        // a volume that a path under `/Users` links to) must be named by its canonical path.
-        let real = ignite_os::paths::canonicalize(path).unwrap_or_else(|_| path.to_owned());
-        let root = real.to_string_lossy();
-        for lock in tracked.iter().filter(|p| file_name(p) == "Cargo.lock") {
-            let home = lock.rsplit_once('/').map_or("", |(dir, _)| dir);
-            let dir = path.join(home);
-            let output = Command::new("cargo")
-                .args(["metadata", "--format-version", "1", "--no-deps"])
-                .current_dir(&dir)
-                .output()?;
-            if !output.status.success() {
-                return Err(Error::Io(format!(
-                    "cargo metadata in {} failed: {}",
-                    dir.display(),
-                    String::from_utf8_lossy(&output.stderr).trim()
-                )));
-            }
-            let text = String::from_utf8_lossy(&output.stdout);
-            graph
-                .add_workspace_at(&text, &root, Some(home))
-                .map_err(|e| Error::Invalid(e.to_string()))?;
-        }
-        Ok(graph)
+    fn crate_graph(
+        &self,
+        path: &Path,
+        tracked: &[String],
+        scope: &CargoScope,
+    ) -> Result<CrateGraph> {
+        workspaces::read(path, tracked, scope, || Command::new("cargo"))
     }
 }
 
@@ -243,8 +228,8 @@ struct State {
     failed: HashMap<Request, (InputHash, PathBuf)>,
     /// Builds running now, by request and input hash.
     flights: BTreeMap<(Request, InputHash), Arc<Flight>>,
-    /// Crate graphs by the state of the Cargo files they were read from.
-    graphs: HashMap<InputHash, CrateGraph>,
+    /// Crate graphs by Cargo file state and the scope that selected their workspaces.
+    graphs: HashMap<(InputHash, CargoScope), Arc<CrateGraph>>,
     /// Feature comparisons already made, by directory, Cargo file state and packages: the
     /// crates that differ, empty when none do.
     features: HashMap<(WholeKey, Vec<String>), cargo::Comparison>,
@@ -280,6 +265,7 @@ struct Plan {
     /// The files and directories the product's inputs name in the tree.
     reads: Vec<String>,
     coverage: Option<Arc<coverage::Inputs>>,
+    graph: Arc<CrateGraph>,
     /// The state of the tree's Cargo files.
     cargo_state: InputHash,
     /// The packages a build of the product's whole directory leaves out
@@ -359,14 +345,19 @@ impl BuildManager {
             .map_or(held, Arc::new))
     }
 
-    fn graph(&self, path: &Path, tracked: &[String], state: &InputHash) -> Result<CrateGraph> {
-        if let Some(graph) = lock(&self.state).graphs.get(state) {
+    fn graph(
+        &self,
+        path: &Path,
+        tracked: &[String],
+        state: &InputHash,
+        scope: CargoScope,
+    ) -> Result<Arc<CrateGraph>> {
+        let key = (state.clone(), scope);
+        if let Some(graph) = lock(&self.state).graphs.get(&key) {
             return Ok(graph.clone());
         }
-        let graph = self.trees.crate_graph(path, tracked)?;
-        lock(&self.state)
-            .graphs
-            .insert(state.clone(), graph.clone());
+        let graph = Arc::new(self.trees.crate_graph(path, tracked, &key.1)?);
+        lock(&self.state).graphs.insert(key, graph.clone());
         Ok(graph)
     }
 

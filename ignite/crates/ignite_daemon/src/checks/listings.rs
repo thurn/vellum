@@ -208,14 +208,11 @@ impl Checks {
                     }
                 }
                 InputPattern::Path(text) => {
-                    let literal: Vec<&str> = text
-                        .split('/')
-                        .take_while(|segment| !segment.contains(['*', '?', '[']))
-                        .collect();
+                    let literal = crate::build::literal_prefix(text);
                     if literal.is_empty() {
                         return every();
                     }
-                    dirs.push(literal.join("/"));
+                    dirs.push(literal);
                 }
             }
         }

@@ -95,6 +95,7 @@ mod verdict;
 pub use units::ListingTime;
 pub(crate) mod verbs;
 mod why_record;
+mod workspaces;
 
 #[cfg(test)]
 pub(crate) mod tests;
@@ -114,7 +115,7 @@ use ignite_core::manifest::{Adapter, Family, Manifest};
 use ignite_core::protocol::hub::IncompleteReason;
 use ignite_core::protocol::hub::{CachedResult, ListingKey, ResultKey, RunStage};
 use ignite_core::protocol::{Class, Outcome};
-use ignite_core::traits::{Error, Reserve, Result};
+use ignite_core::traits::{Error, Reserve};
 
 use crate::cache::ResultCache;
 use crate::server::Context;
@@ -615,61 +616,6 @@ impl Checks {
                 }
             })
             .collect()
-    }
-
-    /// Opens `tree` for one command, with this runner as it runs there: a view whose families
-    /// and products are those of the tree's own manifests, in `repository.checks` within it.
-    /// Every command on the tree goes through the view, so the commands it lists, builds and
-    /// runs are the tree's, whatever manifests this runner was made with; those stand only for
-    /// a tree with no manifest directory. Manifests the tree has but that cannot be parsed are
-    /// an error.
-    ///
-    /// Which of those families this machine runs also comes from the tree: from the
-    /// `[machine.<hostname>]` table of the tree's `ignite.toml`, when it has one. The runner's
-    /// own list was read from the main checkout when the daemon started, and the main checkout
-    /// follows `master`. A change that adds a family to this machine's list, made because tip
-    /// verification found no machine to run that family, could then never take effect: `master`
-    /// waits for the family, and the daemon waits for `master`. A tree whose `ignite.toml` does
-    /// not parse keeps the runner's own list.
-    pub(crate) fn open(&self, ctx: &Context, tree: &TreeId) -> Result<(Checks, OpenTree)> {
-        self.open_for(ctx, tree, RunStage::TipBefore)
-    }
-
-    fn open_for(
-        &self,
-        ctx: &Context,
-        tree: &TreeId,
-        stage: RunStage,
-    ) -> Result<(Checks, OpenTree)> {
-        let path = self
-            .trees
-            .path(tree)
-            .ok_or_else(|| Error::NotFound(format!("tree {tree}")))?;
-        let own = crate::manifests::in_tree(&path, &ctx.config.repository.checks)
-            .map_err(|e| Error::Invalid(format!("the manifests of tree {tree}: {e}")))?;
-        let tracked = self.trees.tracked(&path)?;
-        let graph = self.trees.crate_graph(&path, &tracked)?;
-        let mut settings = self.settings.clone();
-        if let Some(own) = own {
-            settings.declared = own.families.keys().cloned().collect();
-            settings.manifest = own;
-        }
-        settings.manifest.select_stage(&ctx.config, stage);
-        self.apply_machine_table(ctx, &path, tree, &mut settings);
-        let tree = OpenTree {
-            next_packages: Vec::new(),
-            pending: None,
-            train: None,
-            id: tree.clone(),
-            path,
-            tracked,
-            graph,
-            gate_paths: listings::GatePaths::default(),
-            signals: listings::Signals::new(stage),
-            list_until: None,
-            files: std::sync::OnceLock::new(),
-        };
-        Ok((self.with_settings(settings), tree))
     }
 
     fn with_settings(&self, settings: CheckSettings) -> Self {

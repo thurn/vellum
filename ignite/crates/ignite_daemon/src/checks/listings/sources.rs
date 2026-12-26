@@ -47,13 +47,14 @@ impl Checks {
     /// path, so a file that is gone changes the hash.
     pub(crate) fn source_paths(
         tree: &OpenTree,
+        graph: &inputs::CrateGraph,
         family: &Family,
         checks: &[Arc<Listed>],
     ) -> Vec<String> {
         let mut paths = BTreeSet::new();
         for pattern in Self::source_patterns(tree, family, checks) {
             let one = std::slice::from_ref(&pattern);
-            if let Ok(found) = inputs::resolve(one, None, &tree.graph, &tree.tracked) {
+            if let Ok(found) = inputs::resolve(one, None, graph, &tree.tracked) {
                 paths.extend(found);
             }
         }

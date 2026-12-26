@@ -207,15 +207,17 @@ impl Checks {
                 .is_some_and(|stop| stop.load(Ordering::SeqCst))
         };
         let mut run = CheckRun::default();
-        let (checks, mut tree) = match self.open_for(ctx, tree, options.manifest_stage()) {
-            Ok(opened) => opened,
-            Err(error) => {
-                for name in batches.iter().flat_map(|(_, names)| names) {
-                    run.finish(name, Outcome::Incomplete, Some(incomplete(name, &error)));
+        let families = HashSet::from([family]);
+        let (checks, mut tree) =
+            match self.open_scoped(ctx, tree, options.manifest_stage(), Some(&families)) {
+                Ok(opened) => opened,
+                Err(error) => {
+                    for name in batches.iter().flat_map(|(_, names)| names) {
+                        run.finish(name, Outcome::Incomplete, Some(incomplete(name, &error)));
+                    }
+                    return (run, 0);
                 }
-                return (run, 0);
-            }
-        };
+            };
         if stopped() {
             return (run, 0);
         }

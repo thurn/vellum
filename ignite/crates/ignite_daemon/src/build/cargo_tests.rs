@@ -2,7 +2,6 @@
 //! the whole workspace, and a product's `exclude` leaves packages out of it.
 
 use super::*;
-use crate::build::cargo::{expand, members};
 
 fn feature_differences(whole: &str, subset: &str) -> Vec<String> {
     crate::build::cargo::compare(whole, subset, &[]).differing
@@ -48,33 +47,6 @@ fn a_whole_build_and_its_feature_tree_leave_out_excluded_packages() {
         .launcher
         .with(|s| s.runs.iter().any(|r| r.args.ends_with(&less_b[3..])));
     assert!(whole_tree, "the whole feature tree did not leave out b");
-}
-
-/// A command without `{packages}` builds the same thing for any packages, so it compares no
-/// feature trees and is one request whichever packages its callers name.
-#[test]
-fn a_command_without_packages_compares_no_features() {
-    let f = fixture("fixed", false);
-    f.manager.ensure(&tree(), "fixed", &names(&["a"]));
-    let second = f.manager.ensure(&tree(), "fixed", &names(&["b"]));
-    assert_eq!((second, f.launcher.tree_runs()), (BuildResult::Current, 0));
-}
-
-/// A cargo-nextest run selects the packages the build selected, so it compiles nothing more:
-/// the packages named when their features match the whole workspace's, and none, the whole
-/// workspace, when they differ.
-#[test]
-fn a_command_selects_the_packages_its_build_selects() {
-    let f = fixture("selected", false);
-    let a = names(&["a"]);
-    assert_eq!(f.manager.selected(&tree(), "tests", &a), a);
-    assert_eq!(f.manager.selected(&tree(), "fixed", &a), a);
-    let f = fixture("selected-whole", false);
-    f.launcher.with(|s| {
-        s.subset_tree = "serde v1.0.0|std\n".into();
-        s.whole_tree = "serde v1.0.0|derive,std\n".into();
-    });
-    assert!(f.manager.selected(&tree(), "tests", &a).is_empty());
 }
 
 #[test]
@@ -261,45 +233,6 @@ fn a_feature_tree_from_another_tree_still_matches() {
     assert_eq!(f.manager.selected(&tree(), "tests", &a), a);
 }
 
-/// `cargo metadata` output for one workspace at the checkout's root whose packages sit under
-/// two directories, `game/` and `app/`; `ui` depends on `rules`.
-const SHARED: &str = r#"{
-  "packages": [
-    {"name": "rules", "manifest_path": "/r/game/rules/Cargo.toml", "dependencies": []},
-    {"name": "search", "manifest_path": "/r/game/search/Cargo.toml", "dependencies": []},
-    {"name": "ui", "manifest_path": "/r/app/ui/Cargo.toml",
-     "dependencies": [{"name": "rules", "kind": null, "path": "/r/game/rules"}]},
-    {"name": "shell", "manifest_path": "/r/app/shell/Cargo.toml", "dependencies": []}
-  ],
-  "workspace_root": "/r",
-  "workspace_members": []
-}"#;
-
-fn shared_graph() -> CrateGraph {
-    let mut graph = CrateGraph::default();
-    graph.add_workspace(SHARED, "/r").unwrap();
-    graph
-}
-
-/// The same packages as two workspaces, each with its lock file in its own directory.
-fn split_graph() -> CrateGraph {
-    let mut graph = CrateGraph::default();
-    for (dir, packages) in [("game", ["rules", "search"]), ("app", ["ui", "shell"])] {
-        let listed: Vec<String> = packages
-            .iter()
-            .map(|name| {
-                format!(r#"{{"name": "{name}", "manifest_path": "/r/{dir}/{name}/Cargo.toml", "dependencies": []}}"#)
-            })
-            .collect();
-        let metadata = format!(
-            r#"{{"packages": [{}], "workspace_root": "/r/{dir}", "workspace_members": []}}"#,
-            listed.join(",")
-        );
-        graph.add_workspace(&metadata, "/r").unwrap();
-    }
-    graph
-}
-
 fn tests_in(dir: &str, exclude: &[&str]) -> Product {
     Product {
         dir: Some(dir.to_owned()),
@@ -307,75 +240,6 @@ fn tests_in(dir: &str, exclude: &[&str]) -> Product {
         exclude: names(exclude),
         ..product("cargo test --no-run {packages}", &["crate-closure"])
     }
-}
-
-fn crates(list: &[&str]) -> Vec<InputPattern> {
-    list.iter()
-        .map(|name| InputPattern::Crate((*name).to_owned()))
-        .collect()
-}
-
-/// With one workspace at the root holding packages under `game/` and `app/`, a product in
-/// `game/` must still build, hash and list only `game/`'s packages: `crate-closure` names only
-/// them, a whole build excludes each package under `app/` besides the product's own `exclude`,
-/// and a nextest family's list command for it does the same.
-#[test]
-fn a_directory_of_a_shared_workspace_selects_only_its_own_packages() {
-    let graph = shared_graph();
-    let game = tests_in("game", &["search"]);
-    let expanded = expand(&game, &[], &graph).unwrap();
-    assert_eq!(expanded, crates(&["rules"]));
-    let all_of_game = tests_in("game", &[]);
-    assert_eq!(
-        expand(&all_of_game, &[], &graph).unwrap(),
-        crates(&["rules", "search"])
-    );
-    let exclude = whole_exclude(&game, &graph);
-    assert_eq!(exclude, ["ui", "shell", "search"]);
-    let args = command(&game.build, &[], &exclude);
-    let whole = "cargo test --no-run --workspace --exclude ui --exclude shell --exclude search";
-    assert_eq!(args.join(" "), whole);
-    let list = crate::checks::adapters::nextest_list_command(
-        Some("cargo nextest list {packages}"),
-        &[],
-        &exclude,
-    );
-    assert_eq!(
-        list.join(" "),
-        "cargo nextest list --workspace --exclude ui --exclude shell --exclude search"
-    );
-    // A package outside the directory is never selected with `-p`.
-    assert_eq!(members(&game, &names(&["rules", "ui"]), &graph), ["rules"]);
-    assert_eq!(
-        whole_exclude(&tests_in("app", &[]), &graph),
-        ["rules", "search"]
-    );
-}
-
-/// With a workspace in each directory, as before the workspaces were merged, the arguments are
-/// exactly what they were: only the product's own `exclude`, and no package of the other
-/// workspace.
-#[test]
-fn a_workspace_in_each_directory_gives_the_arguments_of_before() {
-    let graph = split_graph();
-    let game = tests_in("game", &["search"]);
-    assert_eq!(expand(&game, &[], &graph).unwrap(), crates(&["rules"]));
-    let exclude = whole_exclude(&game, &graph);
-    assert_eq!(exclude, ["search"]);
-    assert_eq!(
-        command(&game.build, &[], &exclude).join(" "),
-        "cargo test --no-run --workspace --exclude search"
-    );
-    assert_eq!(members(&game, &names(&["rules", "ui"]), &graph), ["rules"]);
-    let rootless = Product {
-        dir: None,
-        ..tests_in("game", &[])
-    };
-    assert!(whole_exclude(&rootless, &graph).is_empty());
-    assert_eq!(
-        members(&rootless, &names(&["rules", "ui"]), &graph),
-        ["rules", "ui"]
-    );
 }
 
 /// The request comes from the sweep's own process, so its core count crosses the host protocol.
@@ -800,47 +664,123 @@ fn failed_staged_union_preserves_individual_failure_ownership() {
     );
 }
 
-/// Every Ignite test build compiled every workspace test target, whatever the gate needed. A
-/// command with `{packages}` before `--tests` builds the named packages alone, and a later
-/// run of fewer of them builds nothing. Naming none still builds every package.
-#[test]
-fn a_narrow_test_build_leaves_out_the_other_packages_targets() {
-    let f = package_fixture("test-targets");
-    let build = |packages: &[&str]| f.manager.ensure(&tree(), "test-targets", &names(packages));
-    assert!(matches!(build(&["a", "b"]), BuildResult::Built { .. }));
-    assert_eq!(build(&["a"]), BuildResult::Current);
-    assert!(matches!(build(&[]), BuildResult::Built { .. }));
-    let command = ["cargo", "test", "--no-run"];
-    let narrow = [&command[..], &["-p", "a", "-p", "b", "--tests"]].concat();
-    let whole = [&command[..], &["--workspace", "--tests"]].concat();
-    assert_eq!(f.launcher.builds(), [names(&narrow), names(&whole)]);
-}
+#[path = "cargo_test_targets.rs"]
+mod test_targets;
 
-/// A downstream selection whose features match the workspace builds only those packages' test
-/// targets. When a feature change causes that selection to diverge from the workspace, it falls
-/// back to `--workspace --tests` so coverage stays complete.
+/// A client build must not start Cargo under an unrelated workspace's pinned toolchain.
+/// A product in that workspace and an input the first workspace cannot resolve must still
+/// discover it and report its metadata failure.
+#[cfg(unix)]
 #[test]
-fn a_narrow_test_build_falls_back_to_the_workspace_after_a_feature_change() {
-    let f = package_fixture("test-targets-feature-change");
-    let build = |packages: &[&str]| f.manager.ensure(&tree(), "test-targets", &names(packages));
-    assert!(matches!(build(&["a", "b"]), BuildResult::Built { .. }));
-    assert_eq!(
-        f.manager
-            .selected(&tree(), "test-targets", &names(&["a", "b"])),
-        names(&["a", "b"])
-    );
-    f.git.set_object("Cargo.lock", oid('2'));
-    f.launcher.with(|s| {
-        s.subset_tree = "a v0.1.0 (/t/a)|extra\nb v0.1.0 (/t/b)|\n".into();
+fn metadata_runs_only_in_the_needed_workspaces() {
+    use crate::build::{CargoScope, workspaces};
+
+    let f = fixture("metadata-workspaces", false);
+    let nested = "tools/helper";
+    let nested_dir = f.dir.join(nested);
+    fs::create_dir_all(&nested_dir).unwrap();
+    fs::write(
+        nested_dir.join("rust-toolchain.toml"),
+        "[toolchain]\nchannel = \"2.0.0\"\n",
+    )
+    .unwrap();
+    for file in ["Cargo.toml", "Cargo.lock"] {
+        fs::write(nested_dir.join(file), "").unwrap();
+    }
+    let tracked = names(&[
+        "Cargo.lock",
+        "Cargo.toml",
+        "tools/helper/Cargo.lock",
+        "tools/helper/Cargo.toml",
+        "tools/helper/rust-toolchain.toml",
+    ]);
+    let root = ignite_os::paths::canonicalize(&f.dir).unwrap();
+    fs::write(
+        root.join("rust-toolchain.toml"),
+        "[toolchain]\nchannel = \"1.0.0\"\n",
+    )
+    .unwrap();
+    let metadata = serde_json::json!({
+        "workspace_root": root,
+        "packages": [{
+            "name": "client",
+            "manifest_path": root.join("client/Cargo.toml"),
+            "dependencies": []
+        }]
     });
-    assert!(
-        f.manager
-            .selected(&tree(), "test-targets", &names(&["a", "b"]))
-            .is_empty()
+    let log = root.join("cargo-invocations");
+    let cargo = || {
+        let mut command = Command::new("sh");
+        command
+            .args([
+                "-eu",
+                "-c",
+                r#"
+            test "$*" = "metadata --format-version 1 --no-deps"
+            pwd -P >> "$CARGO_INVOCATIONS"
+            if grep -q 'channel = "2.0.0"' rust-toolchain.toml; then
+                echo "could not install pinned toolchain" >&2
+                exit 1
+            fi
+            printf '%s
+' "$CARGO_METADATA"
+        "#,
+                "fake cargo",
+            ])
+            .env("CARGO_INVOCATIONS", &log)
+            .env("CARGO_METADATA", metadata.to_string());
+        command
+    };
+    let client = tests_in("client", &[]);
+    let scope = CargoScope::product(&client, &[]);
+    let graph = workspaces::read(&root, &tracked, &scope, cargo).unwrap();
+    assert_eq!(graph.dir_packages("client").members[0].name, "client");
+    assert_eq!(
+        fs::read_to_string(&log)
+            .unwrap()
+            .lines()
+            .collect::<Vec<_>>(),
+        [root.to_str().unwrap()]
     );
-    assert!(matches!(build(&["a", "b"]), BuildResult::Built { .. }));
-    let command = ["cargo", "test", "--no-run"];
-    let narrow = [&command[..], &["-p", "a", "-p", "b", "--tests"]].concat();
-    let whole = [&command[..], &["--workspace", "--tests"]].concat();
-    assert_eq!(f.launcher.builds(), [names(&narrow), names(&whole)]);
+
+    let manifest = Manifest::from_files(&[(
+        PathBuf::from("checks.toml"),
+        r#"
+[family.client]
+kind = "regression"
+adapter = "nextest"
+platforms = "any"
+needs = ["client-tests"]
+inputs = ["crate-closure", "client/**"]
+
+[product.client-tests]
+dir = "client"
+build = "cargo test --no-run {packages}"
+inputs = ["crate-closure"]
+outputs = ["target"]
+"#
+        .to_owned(),
+    )])
+    .unwrap();
+    let family = &manifest.families["client"].family;
+    let mut scope = CargoScope::default();
+    scope.include_family(&manifest, family, &family.inputs);
+    let graph = workspaces::read(&root, &tracked, &scope, cargo).unwrap();
+    assert_eq!(graph.packages.len(), 1);
+
+    let mut explicit = client;
+    explicit
+        .inputs
+        .push(InputPattern::Crate("helper".to_owned()));
+    for product in [tests_in(nested, &[]), explicit] {
+        let scope = CargoScope::product(&product, &[]);
+        let error = workspaces::read(&root, &tracked, &scope, cargo)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(nested), "{error}");
+        assert!(
+            error.contains("could not install pinned toolchain"),
+            "{error}"
+        );
+    }
 }

@@ -41,11 +41,11 @@ struct ResolvedPaths<'a> {
 }
 
 impl<'a> ResolvedPaths<'a> {
-    fn new(tree: &'a OpenTree, family: &Family) -> Self {
+    fn new(graph: &'a CrateGraph, family: &Family) -> Self {
         Self {
             graph: match &family.build_cfg {
-                Some(cfg) => Cow::Owned(tree.graph.under_cfg(cfg)),
-                None => Cow::Borrowed(&tree.graph),
+                Some(cfg) => Cow::Owned(graph.under_cfg(cfg)),
+                None => Cow::Borrowed(graph),
             },
             lists: HashMap::new(),
             patterns: HashMap::new(),
@@ -82,6 +82,29 @@ impl Checks {
         listing: &Listing,
         only: Option<&HashSet<CheckName>>,
     ) -> (Vec<Keyed>, Vec<Failure>, Option<InputHash>) {
+        match self.listed_crate_graph(tree, listing) {
+            Ok(graph) => self.key_listing_in(ctx, tree, (name, family), listing, only, &graph),
+            Err(error) => {
+                let broken = listing
+                    .checks
+                    .iter()
+                    .filter(|listed| only.is_none_or(|only| only.contains(&listed.check)))
+                    .map(|listed| incomplete(&listed.check, &error))
+                    .collect();
+                (Vec::new(), broken, None)
+            }
+        }
+    }
+
+    fn key_listing_in(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        (name, family): (&str, &Family),
+        listing: &Listing,
+        only: Option<&HashSet<CheckName>>,
+        graph: &CrateGraph,
+    ) -> (Vec<Keyed>, Vec<Failure>, Option<InputHash>) {
         let mut keyed = Vec::new();
         let mut broken = Vec::new();
         // Each check's input paths first, then the object IDs of all of them from one reading
@@ -91,7 +114,7 @@ impl Checks {
         // Matching patterns against every tracked file is the costly part, and many checks
         // share a package and a list of their own inputs, so each distinct combination is
         // resolved once.
-        let mut memo = ResolvedPaths::new(tree, family);
+        let mut memo = ResolvedPaths::new(graph, family);
         let mut path_groups = HashMap::new();
         let tracked_set: HashSet<&str> = tree.tracked.iter().map(String::as_str).collect();
         // The observed reads that are tracked in this tree: a file the build read that is gone
@@ -150,7 +173,7 @@ impl Checks {
                 Err(error) => broken.push(invalid_entry(&listed.check, &error)),
             }
         }
-        let mut sources = Self::source_paths(tree, family, &listing.checks);
+        let mut sources = Self::source_paths(tree, graph, family, &listing.checks);
         // A kept listing holds only while the files its build was observed to read are as they
         // were, since a build script may generate tests from them.
         sources.extend(reads.iter().flat_map(observed::every_path));

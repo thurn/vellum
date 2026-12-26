@@ -77,8 +77,8 @@ use ignite_core::time::Timestamp;
 use ignite_core::traits::{CommandSpec, Hub, Launcher, Result, RunResult};
 
 use super::*;
-use crate::cache::ResultCache;
 use crate::server::{Context, Verb};
+use crate::{build::CargoScope, cache::ResultCache};
 
 static NEXT_DIR: AtomicU64 = AtomicU64::new(0);
 
@@ -293,7 +293,7 @@ impl TreeSource for FakeTrees {
         ])
     }
 
-    fn crate_graph(&self, _path: &Path, _tracked: &[String]) -> Result<CrateGraph> {
+    fn crate_graph(&self, _: &Path, _: &[String], _: &CargoScope) -> Result<CrateGraph> {
         Ok(self.graph.clone())
     }
 

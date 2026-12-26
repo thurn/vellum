@@ -17,7 +17,7 @@ use super::{
 
 /// The input snapshot from planning the actual command, before Cargo starts.
 pub(super) struct Inputs {
-    graph: CrateGraph,
+    graph: Arc<CrateGraph>,
     tracked: Vec<String>,
     ids: Vec<(String, Oid)>,
 }
@@ -25,7 +25,7 @@ pub(super) struct Inputs {
 impl Inputs {
     pub(super) fn new(
         product: &Product,
-        graph: CrateGraph,
+        graph: Arc<CrateGraph>,
         tracked: Vec<String>,
         ids: Vec<(String, Oid)>,
     ) -> Option<Self> {

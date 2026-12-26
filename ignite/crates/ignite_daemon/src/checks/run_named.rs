@@ -144,7 +144,8 @@ impl Checks {
         listing: super::RunStage,
     ) -> CheckRun {
         let mut run = CheckRun::default();
-        let (checks, mut tree) = match self.open_for(ctx, tree, listing) {
+        let families = names.iter().map(CheckName::family).collect();
+        let (checks, mut tree) = match self.open_scoped(ctx, tree, listing, Some(&families)) {
             Ok(opened) => opened,
             Err(error) => {
                 for name in names {
@@ -230,14 +231,20 @@ impl Checks {
     ) -> CheckRun {
         let started = super::Stopwatch::start(ctx);
         let mut run = CheckRun::default();
-        let (runner, mut open) = match self.open_for(ctx, tree, super::RunStage::Gate) {
-            Ok(opened) => opened,
-            Err(error) => {
-                run.incomplete_families
-                    .push((format!("tree {tree}: {error}"), std::path::PathBuf::new()));
-                return run;
-            }
-        };
+        let families = checks
+            .iter()
+            .map(CheckName::family)
+            .chain(retire_families.iter().map(String::as_str))
+            .collect();
+        let (runner, mut open) =
+            match self.open_scoped(ctx, tree, super::RunStage::Gate, Some(&families)) {
+                Ok(opened) => opened,
+                Err(error) => {
+                    run.incomplete_families
+                        .push((format!("tree {tree}: {error}"), std::path::PathBuf::new()));
+                    return run;
+                }
+            };
         run.declared_families.clone_from(&runner.settings.declared);
         let check_set: std::collections::HashSet<CheckName> = checks.iter().cloned().collect();
         open.signals.required.extend(check_set.iter().cloned());
