@@ -11,10 +11,8 @@
 // Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
-const YOUR_CREATURES: Filter = Filter::All(&[
-    Filter::Types(Types::CREATURE),
-    Filter::Whose(&Players::You),
-]);
+const YOUR_CREATURES: Filter =
+    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
 
 pub static CARD: CardDef = Printed::GideonMartialParagon
     .abilities(&[

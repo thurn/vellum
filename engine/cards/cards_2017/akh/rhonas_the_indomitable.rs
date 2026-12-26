@@ -27,9 +27,7 @@ pub static CARD: CardDef = Printed::RhonasTheIndomitable
             Amount::Fixed(1),
         ))),
         Ability::activated(Cost::mana(mana("{2}{G}")))
-            .target(
-                &TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::CREATURE)).other(),
-            )
+            .target(&TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::CREATURE)).other())
             .effect(&modify(
                 target(),
                 &[

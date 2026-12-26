@@ -21,32 +21,31 @@ const TRIGGER_0: Trigger = Trigger::of(
 );
 
 pub static CARD: CardDef = Printed::GateToTheAfterlife
-    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&sequence(&[
-        gain_life(you(), 1),
-        may(you(), &draw(you(), 1)),
-        if_then(Condition::Did, &discard(you(), 1)),
-    ])),
-    Ability::activated(Cost::of(
-        mana("{2}"),
-        &[CostPart::TAP, CostPart::SACRIFICE],
-    ))
-    .effect(&Effect::SearchZones {
-        searcher: Players::You,
-        owner: &Players::You,
-        zones: &[Zone::Graveyard, Zone::Hand, Zone::Library],
-        filter: Filter::Named("God-Pharaoh's Gift"),
-        count: Amount::Fixed(1),
-        found: Found::OntoBattlefield,
-        either: true,
-    })
-    .only_if(&Condition::Compare(
-        Amount::Count(&cards_in(
-            Zone::Graveyard,
-            &Players::You,
-            Filter::Types(Types::CREATURE),
-        )),
-        Comparison::AtLeast,
-        Amount::Fixed(6),
-    ))])
+    .abilities(&[
+        Ability::triggered(&TRIGGER_0).effect(&sequence(&[
+            gain_life(you(), 1),
+            may(you(), &draw(you(), 1)),
+            if_then(Condition::Did, &discard(you(), 1)),
+        ])),
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]))
+            .effect(&Effect::SearchZones {
+                searcher: Players::You,
+                owner: &Players::You,
+                zones: &[Zone::Graveyard, Zone::Hand, Zone::Library],
+                filter: Filter::Named("God-Pharaoh's Gift"),
+                count: Amount::Fixed(1),
+                found: Found::OntoBattlefield,
+                either: true,
+            })
+            .only_if(&Condition::Compare(
+                Amount::Count(&cards_in(
+                    Zone::Graveyard,
+                    &Players::You,
+                    Filter::Types(Types::CREATURE),
+                )),
+                Comparison::AtLeast,
+                Amount::Fixed(6),
+            )),
+    ])
     .wordings(&[Wording::of(0).joined(&[Join::StopThen, Join::Stop])])
     .card();
