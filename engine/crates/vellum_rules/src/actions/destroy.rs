@@ -98,6 +98,17 @@ pub(crate) fn instruction<L: Layout>(
         }
     }
     destroy_all(run.game(), permanents, regeneration)?;
+    // A permanent that stayed still supplies its current information (see CR 608.2h):
+    // "the effect uses the current information of that object if it's in the public
+    // zone it was expected to be in." Both Run::remember and the destruction record
+    // can have saved a snapshot before a replacement effect kept it on the battlefield.
+    let s = &mut *run.game().state;
+    if !s.last_known_rows().is_empty() {
+        let stayed = s.permanents_in(permanents.slots()).slots();
+        if !stayed.is_empty() {
+            s.forget_current_sources(stayed);
+        }
+    }
     if reads_destroyed {
         run.keep_destroyed(found, &pre_move);
     }

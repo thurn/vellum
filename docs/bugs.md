@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When a regeneration shield saved Dryad Arbor from Pooling Venom, the engine
+  kept a snapshot of the land as if it had left the battlefield. The destroy
+  instruction can record the Aura's host before it knows if the host will
+  leave. It now drops snapshots for permanents that stay. Guard: the engine
+  invariant that a phased-in permanent has no last-known information,
+  exercised by the generated Pooling Venom scenario with regeneration shields
+  in `exhaust::every_scenario::part_44`.
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
   trigger's source filter checked card type and controller only, and Oracle's
