@@ -2654,12 +2654,12 @@ The fields:
   since the repository has no procedural macros and no exported macro writes a
   test; a workspace where one did could not use this.
 - The listing that an agent's `ignite test` makes for a name lacks the other
-  packages' tests, so it is not kept as the family's. The daemon remembers what it
-  found of each package, per tree, under that package's hash. The tree's next
+  packages' tests, so it is not kept as the family's. The daemon remembers what
+  it found of each package, per tree, under that package's hash. The tree's next
   name lists only the packages that this does not answer. An edit to a
   dependency changes no test name, so the listing is reused, and the run's build
-  still recompiles what depends on the edit. A machine with no newest listing has
-  nothing to hash against and lists each name's packages afresh.
+  still recompiles what depends on the edit. A machine with no newest listing
+  has nothing to hash against and lists each name's packages afresh.
 - In the landing gate and in `ignite check`, a family that misses its kept
   listing and needs a product that is not current in order to be listed is first
   answered from its newest listing on the machine, without building. The gate
