@@ -31,7 +31,8 @@ use ignite_core::admission::Worked;
 use ignite_core::explore::{AuditReply, AuditRequest};
 use ignite_core::ids::{Commit, MachineId, RecordId, SessionId, TicketId};
 use ignite_core::protocol::cloud::{
-    BundleStored, CloudClaim, CloudClose, CloudComment, CloudFailure, CloudSessionFile, RETRYABLE_STATUS,
+    BundleStored, CloudClaim, CloudClose, CloudComment, CloudFailure, CloudSessionFile,
+    RETRYABLE_STATUS,
 };
 use ignite_core::protocol::hub::{
     self, AuditReport, BaselineFailure, BaselineResolution, CachedResult, Claim, ExplorationFind,

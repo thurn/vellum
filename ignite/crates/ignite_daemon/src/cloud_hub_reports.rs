@@ -3,8 +3,8 @@
 
 use std::time::Duration;
 
-use ignite_core::protocol::cloud::{CloudGateFailure, CloudProgress, CloudRelease};
 use ignite_core::cli::cloud::STALL_S;
+use ignite_core::protocol::cloud::{CloudGateFailure, CloudProgress, CloudRelease};
 use ignite_core::time::SystemClock;
 use ignite_core::traits::{Clock, Error, Result};
 
@@ -52,9 +52,12 @@ impl CloudHub {
             path,
             Some(("application/json", &body)),
             tries,
-            |sent| SystemClock.now() < deadline && match sent {
-                Sent::Lost(_) => true,
-                Sent::Answered { status, .. } => *status >= 500,
+            |sent| {
+                SystemClock.now() < deadline
+                    && match sent {
+                        Sent::Lost(_) => true,
+                        Sent::Answered { status, .. } => *status >= 500,
+                    }
             },
         );
         let _: serde::de::IgnoredAny = sent.decode("POST", path)?;

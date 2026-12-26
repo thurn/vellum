@@ -7,9 +7,9 @@ use serde_json::json;
 
 use ignite_core::time::Timestamp;
 
-use super::tests::{LAUNCH_OUTPUT, Rig, START, TICKET, CONFIG, SESSION};
-use ignite_core::cli::cloud::wake_text;
+use super::tests::{CONFIG, LAUNCH_OUTPUT, Rig, SESSION, START, TICKET};
 use super::*;
+use ignite_core::cli::cloud::wake_text;
 
 fn times(contact_s: Option<f64>) -> LaunchTimes {
     LaunchTimes {

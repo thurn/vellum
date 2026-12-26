@@ -594,7 +594,10 @@ impl CloudLauncher {
         if let Err(error) = self.cli.send(&command, &prompt) {
             let reason = format!("the ticket prompt did not reach {session}: {error}");
             let reason = times.note(&reason, self.now());
-            if self.release_cloud_hold(ticket, Some(session), &reason, false, None).is_some() {
+            if self
+                .release_cloud_hold(ticket, Some(session), &reason, false, None)
+                .is_some()
+            {
                 forget();
             }
             return;
@@ -671,7 +674,9 @@ impl CloudLauncher {
                         session.session, session.ticket
                     ));
                     let id = Some(&session.session);
-                    let Some(released) = self.release_cloud_hold(&session.ticket, id, &reason, false, None) else {
+                    let Some(released) =
+                        self.release_cloud_hold(&session.ticket, id, &reason, false, None)
+                    else {
                         return true;
                     };
                     if released && claimed_at.is_none() {
@@ -696,7 +701,8 @@ impl CloudLauncher {
             let id = Some(&session.session);
             // The hub refuses when the session has made contact since the status was read, and
             // the next round follows it as working.
-            return self.release_cloud_hold(&session.ticket, id, &note(reason), true, None) != Some(true);
+            return self.release_cloud_hold(&session.ticket, id, &note(reason), true, None)
+                != Some(true);
         }
         match cloud::watch(&watched, now) {
             Watch::Release(reason) => {
@@ -704,7 +710,9 @@ impl CloudLauncher {
                 // A failed write leaves the session under watch. Read its progress again
                 // next round before deciding whether it is still silent.
                 let id = Some(&session.session);
-                if self.release_cloud_hold(&session.ticket, id, &reason, false, Some(open)) != Some(true) {
+                if self.release_cloud_hold(&session.ticket, id, &reason, false, Some(open))
+                    != Some(true)
+                {
                     return true;
                 }
                 if claimed_at.is_none() {

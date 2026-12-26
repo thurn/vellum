@@ -13,7 +13,9 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use ignite_core::ids::{CloudSessionId, TicketId};
-use ignite_core::protocol::cloud::{CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRelease, OpenCloudSession};
+use ignite_core::protocol::cloud::{
+    CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRelease, OpenCloudSession,
+};
 use ignite_core::protocol::hub::Reservation;
 use ignite_core::traits::Error;
 
@@ -65,7 +67,12 @@ impl CloudLauncher {
     /// Gives `ticket` back at the hub, with the session started for it, if any. The release
     /// names the ticket's saved-work ref, which the hub records and puts in the note when the
     /// session sent its committed work there before it went silent.
-    pub(super) fn give_back(&self, ticket: &TicketId, session: Option<&CloudSessionId>, reason: &str) {
+    pub(super) fn give_back(
+        &self,
+        ticket: &TicketId,
+        session: Option<&CloudSessionId>,
+        reason: &str,
+    ) {
         self.release_cloud_hold(ticket, session, reason, false, None);
     }
 

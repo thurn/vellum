@@ -26,7 +26,8 @@ use ignite_core::config::CloudPool;
 use ignite_core::ids::{CloudSessionId, MachineId, SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     CloudLaunch, CloudLaunchRequest, CloudProvider, CloudRoutine, CloudSessionRelease,
-    CloudSessionReleased, OpenCloudSession, DEFAULT_TIER, LAUNCHES_ROUTE, RELEASE_ROUTE, ROUTINES_ROUTE,
+    CloudSessionReleased, DEFAULT_TIER, LAUNCHES_ROUTE, OpenCloudSession, RELEASE_ROUTE,
+    ROUTINES_ROUTE,
 };
 use ignite_core::protocol::hub::{Release, ReleaseCause};
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
@@ -281,8 +282,15 @@ fn release(
                 recovery: None,
                 hold: None,
             };
-            return release_claim(conn, Some(session), body.saved, release, body.observed.as_ref(), now)
-                .map(released);
+            return release_claim(
+                conn,
+                Some(session),
+                body.saved,
+                release,
+                body.observed.as_ref(),
+                now,
+            )
+            .map(released);
         }
         // A retry for a previous session must never drop another launch's reservation.
         return release_reservation(conn, &ticket, session, now).map(released);

@@ -767,5 +767,8 @@ fn cloud_launch_e2e_failed_timeout_rechecks_progress_and_releases_only_after_fre
     assert!(rig.launcher.followed().is_empty());
     let released = rig.released();
     assert_eq!(released.len(), 1);
-    assert_eq!(released[0].observed.as_ref().unwrap().last_progress, Some(progress));
+    assert_eq!(
+        released[0].observed.as_ref().unwrap().last_progress,
+        Some(progress)
+    );
 }
