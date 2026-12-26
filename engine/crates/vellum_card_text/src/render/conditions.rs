@@ -75,6 +75,9 @@ impl Ctx {
                 let this = &self.this;
                 format!("at least three {color} mana was spent to cast {this}")
             }
+            Condition::SpentMana(cost) if cost == crate::mana("{R}{R}{R}{R}{R}{R}{R}") => {
+                "at least seven red mana was spent to cast this spell".to_owned()
+            }
             Condition::SpentMana(cost) => {
                 let object = if self.is_a_spell() { &self.this } else { "it" };
                 format!(

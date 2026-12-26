@@ -648,6 +648,18 @@
       "United Front: create X 1/1 white Ally creature tokens [-, then-] {+.+} put a +1/+1 counter on each creature you control ."
     ]
   },
+  "So Tiny": {
+    "reason": "wording",
+    "note": "The two mutually exclusive conditions give the enchanted creature -2/-0 below seven cards in its controller's graveyard and -6/-0 instead at seven or more.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "7",
+      "not",
+      "true"
+    ]
+  },
   "Sozin's Comet": {
     "reason": "wording",
     "note": "\"Creatures you control gain\" and \"each creature you control gains\" name the same creatures, fixed as the spell resolves.",

@@ -253,11 +253,18 @@ impl Ctx {
     ) -> String {
         let limit = target_limit(spec, total, with_target);
         if spec.kind == TargetKind::PermanentOrPlayer {
-            return match (spec.required() == 0, total) {
+            return match (
+                spec.required() == 0,
+                if spec.required() == 1 && !spec.exactly_x && !spec.up_to_x {
+                    total.min(spec.count)
+                } else {
+                    total
+                },
+            ) {
                 (true, 1) => "up to one target".to_owned(),
                 (false, 1) => "one target".to_owned(),
                 (false, 2) => "one or two targets".to_owned(),
-                (false, 3) if spec.required() == 1 && spec.count == total => {
+                (false, 3) if spec.required() == 1 && spec.count == 3 => {
                     "one, two, or three targets".to_owned()
                 }
                 _ => match limit {

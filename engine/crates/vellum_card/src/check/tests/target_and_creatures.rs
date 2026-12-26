@@ -41,3 +41,14 @@ fn only_one_amount_of_damage_goes_to_a_target_and_its_players_creatures() {
     assert_eq!(checked(&DIVIDED), Err(Malformed::Target));
     assert!(matches!(checked(&SPLIT), Err(Malformed::NotYet(_))));
 }
+
+#[test]
+fn divided_damage_can_cap_targets_below_the_total_but_not_above_it() {
+    use crate::effect::build::deal_divided;
+
+    static THREE: TargetSpec = TargetSpec::any_target().range(1, 3);
+    static SEVEN: [Ability; 1] = [Ability::spell().target(&THREE).effect(&deal_divided(7))];
+    static TWO: [Ability; 1] = [Ability::spell().target(&THREE).effect(&deal_divided(2))];
+    assert_eq!(checked(&SEVEN), Ok(()));
+    assert_eq!(checked(&TWO), Err(Malformed::Target));
+}

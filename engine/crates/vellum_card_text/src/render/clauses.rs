@@ -82,6 +82,9 @@ impl Ctx {
         {
             return clauses;
         }
+        if let Some(clauses) = self.return_as_creatures(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = self.draw_instead_if_blessed(condition, then, otherwise) {
             return clauses;
         }

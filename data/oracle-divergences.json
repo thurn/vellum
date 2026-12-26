@@ -8166,5 +8166,30 @@
       "CR 112.1 (https://yawgatog.com/resources/magic-rules/#R1121): \"A ",
       "spell is a card on the stack.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dance of the Manse",
+    "scenario": "at X six the artifact enters as a creature",
+    "reason": [
+      "XMage calls moveCards before adding AddCardTypeTargetEffect and ",
+      "setting base power and toughness. Soul Warden therefore misses the ",
+      "returned Equipment. The 2019-10-04 ruling says that at X of six or ",
+      "more the permanents enter as 4/4 creatures, so Soul Warden must ",
+      "trigger."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/d/DanceOfTheManse.java#DanceOfTheManseEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 603.6a (https://yawgatog.com/resources/magic-rules/#R6036a): ",
+      "\"Enters-the-battlefield abilities trigger when a permanent enters the ",
+      "battlefield. These are written, 'When [this object] enters, . . . ' or ",
+      "'Whenever a [type] enters, . . .' Each time an event puts one or more ",
+      "permanents onto the battlefield, all permanents on the battlefield ",
+      "(including the newcomers) are checked for any enters-the-battlefield ",
+      "triggers that match the event.\""
+    ]
   }
 ]

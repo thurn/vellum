@@ -54,8 +54,8 @@ pub trait LayerResults {
         unreachable!("a starting life total is read as the layer applies")
     }
 
-    /// The cards in this permanent's controller's graveyard that pass the filter.
-    fn own_graveyard_cards(&self, filter: Filter) -> usize;
+    /// The cards in the named graveyard that pass the filter.
+    fn graveyard_cards(&self, _: GraveyardScope, filter: Filter) -> usize;
 
     /// The greatest number of cards in any opponent's graveyard that pass the filter
     /// ([`vellum_card::Amount::Most`] over opponents' graveyards). Only the layers' own
@@ -169,7 +169,7 @@ impl LayerResults for NoResults {
         unreachable!("the controller is known when the layer applies")
     }
 
-    fn own_graveyard_cards(&self, _: Filter) -> usize {
+    fn graveyard_cards(&self, _: GraveyardScope, _: Filter) -> usize {
         unreachable!("graveyard cards are counted as the layer applies")
     }
 
