@@ -7,8 +7,8 @@
 //!
 //! Implements: none. Names the object for the rules' linked abilities to read.
 
-use crate::fixed::Full;
 use crate::bitboard::Bitboard;
+use crate::fixed::Full;
 use crate::ids::SlotId;
 use crate::layout::{Layout, Number as _, Queue};
 use crate::object::ObjectRef;

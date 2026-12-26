@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   battlefield before asking for an inline answer. The replay tests in
   `vellum_rules_tests` check that every such answer sees current layer results.
   [Fix](https://github.com/thurn/vellum/commit/243505e7a8b4d8cd3126e8f8aa288e0cbdd1838e).
+
 - A creature that sacrificed itself to its own exploit ability was seen by no
   "whenever a creature you control exploits a creature" ability, not even one on
   another permanent: the code stopped once the exploiting creature had left the
@@ -83,6 +84,7 @@ was not found and fixed in the same session. Newest first.
   test `a_batch_of_damage_stops_when_the_damage_reaches_the_power`. No type
   stops the class: new code can still read a toughness and compare damage with
   it.
+
 - A player who cast a spell from the top of their library saw the next card
   before the spell became cast (CR 401.5), if a mana ability activated to pay
   for it asked them something. The code that reveals a library's top card waited
