@@ -7600,5 +7600,23 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stonework Packbeast",
+    "scenario": "Stonework Packbeast is a Rogue card in a hand",
+    "reason": [
+      "XMage offers no cast of Stonework Packbeast with one Swamp beside ",
+      "Frogtosser Banneret, so its cost reduction does not see the Rogue type ",
+      "the card's characteristic-defining ability gives it in a hand."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "HasSubtypesSourceEffect.java#apply"
+    ],
+    "cr": [
+      "CR 604.3 (https://yawgatog.com/resources/magic-rules/#R6043): ",
+      "\"Characteristic-defining abilities function in all zones.\""
+    ]
   }
 ]

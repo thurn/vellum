@@ -5,6 +5,8 @@
 //! [CR 113.6]: https://yawgatog.com/resources/magic-rules/#R1136
 
 use super::{Ability, AbilityKind};
+use crate::continuous::Modification;
+use crate::effect::Objects;
 use crate::ids::ZoneSet;
 
 /// Where an ability of `kind` works unless it says otherwise ([CR 113.6]): "Abilities of an
@@ -80,6 +82,34 @@ impl Ability {
             zones: ZoneSet::ALL,
             ..self
         }
+    }
+
+    /// Whether this is a characteristic-defining ability of its own object's subtypes, "This
+    /// creature is also a Cleric, Rogue, Warrior, and Wizard" ([CR 604.3]): "A
+    /// characteristic-defining ability conveys information about an object's characteristics
+    /// that would normally be found elsewhere on that object (such as in its mana cost, type
+    /// line, or power/toughness box)." It adds subtypes to its object, works everywhere and
+    /// has no condition.
+    ///
+    /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
+    pub const fn defines_own_subtypes(&self) -> bool {
+        let Some(layer) = self.layer() else {
+            return false;
+        };
+        if !self.zones.includes(ZoneSet::ALL)
+            || layer.condition.is_some()
+            || !matches!(layer.affected, Objects::This)
+        {
+            return false;
+        }
+        let mut i = 0;
+        while i < layer.modifications.len() {
+            if !matches!(layer.modifications[i], Modification::AddSubtypeWord(_)) {
+                return false;
+            }
+            i += 1;
+        }
+        true
     }
 
     /// The zones it works in (CR 113.6).

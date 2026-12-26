@@ -377,6 +377,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::SharesCardTypeWith(Objects::TriggeredOn)) => {
             Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit()
         }
+        // The creature types of a source that left before its ability resolved (see CR 608.2h).
+        Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::This)) => {
+            Capability::SameName.bit() | Capability::ReadsSourceStats.bit()
+        }
         // The matcher of a cast compares the spell's name with those of the cards exiled with the
         // ability's source.
         Node::Filter(Filter::SameNameAs(Objects::ExiledWithThis)) => {

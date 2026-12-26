@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "Shares a creature type with it" found nothing once the source had left the
+  battlefield (CR 608.2h): a Tajuru Paragon destroyed with its trigger on the
+  stack took no card. A game keeps a departed source's last known types only if
+  a card asks for them, and `SharesCreatureTypeWithObjects(This)` did not ask.
+  It now does (`table/capability/facts.rs` in `vellum_kernel`). Guard: the test
+  `a_destroyed_tajuru_paragon_still_shares_its_creature_types` in
+  `engine/crates/vellum_cards/src/tests/departed_types.rs`.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

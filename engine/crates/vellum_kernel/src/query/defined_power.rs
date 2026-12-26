@@ -89,7 +89,10 @@ impl<L: Layout> State<L> {
         let words = self.words_of(slot);
         let number = |amount: &Amount| {
             use crate::layout::Number as _;
-            L::Pt::saturating_from_usize(defined(amount, you, &words))
+            self.signed_definition(amount).map_or_else(
+                || L::Pt::saturating_from_usize(defined(amount, you, &words)),
+                L::Pt::saturating_from_i64,
+            )
         };
         for ability in values.face(t).abilities {
             let Some(spec) = ability.layer() else {
@@ -764,6 +767,12 @@ pub fn basic_land_types_among(has: impl Fn(vellum_card::Subtype) -> bool) -> usi
 
 mod exiled;
 mod filter;
+mod signed;
+
+/// Whether `amount` is a definition [`State::signed_definition`] reads.
+pub(crate) const fn reads_signed(amount: &Amount) -> bool {
+    signed::less_highest_life(amount).is_some()
+}
 use filter::depends_on_you;
 
 #[cfg(test)]

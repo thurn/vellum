@@ -302,7 +302,7 @@ impl Capability {
                     found |= Capability::ReachesElsewhere.bit();
                 }
                 let self_static = spec.is_off_battlefield_self_static();
-                if self_static {
+                if self_static || a.defines_own_subtypes() {
                     found |=
                         Self::OffBattlefieldSelfStatic.bit() | Self::OtherZoneCharacteristics.bit();
                 }

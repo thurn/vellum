@@ -332,7 +332,8 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
             if defining && reads_member(amount) {
                 return Err(Unapplied::Amount);
             }
-            if !its_x {
+            let signed = defining && crate::query::defined_power::reads_signed(amount);
+            if !its_x && !signed {
                 // Layer 7 reads the amount, so it can count creatures with flying: layer 6 has
                 // given and taken every keyword by then (see CR 613.1f). A
                 // characteristic-defining amount is also read outside the battlefield, where

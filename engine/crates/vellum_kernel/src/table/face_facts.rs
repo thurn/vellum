@@ -283,7 +283,7 @@ impl FaceFacts {
                 && a.zones().contains(vellum_card::Zone::Battlefield)
             {
                 facts.flags |= LAYER_EFFECT;
-                if layer.is_off_battlefield_self_static() {
+                if layer.is_off_battlefield_self_static() || a.defines_own_subtypes() {
                     facts.flags |= OFF_BATTLEFIELD_STATIC;
                 }
             }

@@ -184,6 +184,7 @@ pub mod one_event;
 pub mod one_object;
 pub mod opponent_rules;
 pub mod own_costs;
+mod own_subtypes;
 pub mod owners_emblems_and_relics;
 mod pack_tactics;
 pub mod paid;
@@ -285,6 +286,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     ability_costs::BY_CARD,
     opponent_rules::BY_CARD,
     once_names_and_searches::BY_CARD,
+    own_subtypes::BY_CARD,
     again::BY_CARD,
     actions::airbend::BY_CARD,
     actions::blight::BY_CARD,

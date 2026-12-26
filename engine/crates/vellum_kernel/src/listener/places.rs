@@ -33,6 +33,9 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
         AbilityKind::Static => {
             ability.works_where_its_kind_does()
                 || crate::elsewhere::works(ability)
+                // A characteristic-defining ability of subtypes is read of the card wherever
+                // it is (see CR 604.3).
+                || ability.defines_own_subtypes()
                 || (ability.permits_cast_while_searching()
                     && ability.zones() == ZoneSet::of(Zone::Library))
                 || ((ability.is_escape()
