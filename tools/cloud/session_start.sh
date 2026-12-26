@@ -68,6 +68,19 @@ if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
     echo "export CARGO_HOME=$cargo_alias" >> "$CLAUDE_ENV_FILE"
 fi
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# `ignite start` unpacks a build pack after this hook, and the pack can be built with another path
+# to the registry: cygnus uses `/tmp` when it cannot write `/workspace/scratch`. Cargo compiles
+# every crate again when that path changes, so a worker's own `cargo test` with the path above
+# rebuilt the whole tree, and the landing's next build, which uses the pack's path, rebuilt it
+# once more. Claude Code runs this file before each command, so each one reads the path that the
+# lease recorded beside the checkout (`paths.cargo_env` does the same for `vl`).
+if [ -n "${CLAUDE_ENV_FILE:-}" ]; then
+  repo=$(cd "$here/../.." && pwd)
+  packed="$(dirname "$repo")/.$(basename "$repo").cloud-pack-cargo-home"
+  line="if [ \"\$(cat '$packed' 2> /dev/null)\" -ef '$cargo_alias' ]; then"
+  line="$line export CARGO_HOME=\"\$(cat '$packed')\"; fi"
+  grep -qxF "$line" "$CLAUDE_ENV_FILE" 2>/dev/null || echo "$line" >> "$CLAUDE_ENV_FILE"
+fi
 script="$here/setup.sh"
 record=${SETUP_RECORD:-/var/lib/vellum/setup.json}
 [ -f "$script" ] || exit 0

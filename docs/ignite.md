@@ -8930,7 +8930,10 @@ unset). Where it can, the lease instead links the pack's `CARGO_HOME` path to
 this machine's and records it beside the checkout. Every Cargo command the
 daemon runs there then gets that path as `CARGO_HOME`: product builds, checks,
 and an exploration family's `next` and `run`. A command without it sees every
-registry crate at another path and compiles them all again. The manifest's
+registry crate at another path and compiles them all again. A cloud
+session's own commands read the recorded path too, from a line that
+`tools/cloud/session_start.sh` adds to the file Claude Code runs before each
+command. The manifest's
 `outside` list names folders that go under the home directory instead of into
 the checkout, such as the count gate's build, which Vellum keeps at
 `$HOME/targets/count-gate`. Each entry gives the folder in the pack, its path

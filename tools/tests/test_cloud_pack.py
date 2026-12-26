@@ -1501,6 +1501,38 @@ def container(tmp_path: Path) -> Container:
     return Container(tmp_path)
 
 
+def test_each_session_command_uses_the_cargo_home_of_the_unpacked_pack(
+    container: Container,
+) -> None:
+    """A lease unpacks its pack after the hook has run, and the pack may have been built with
+    another path to the registry. Cargo compiles every crate again under a different path.
+    """
+    env_file = container.root / "session-env"
+    session = container.root / "session-alias"
+    packed = container.root / "pack-alias"
+    packed.symlink_to(container.home / "cargo")
+    container.extra_env = {
+        "CLAUDE_ENV_FILE": str(env_file),
+        "VELLUM_CLOUD_CARGO_ALIAS": str(session),
+    }
+    container.write_record(SETUP_STEPS)
+    container.run_hook()
+
+    def cargo_home() -> str:
+        command = f'set -e; . "{env_file}"; printf %s "$CARGO_HOME"'
+        return subprocess.run(
+            ["bash", "-c", command], capture_output=True, text=True, check=True
+        ).stdout
+
+    record = container.root / ".checkout.cloud-pack-cargo-home"
+    assert cargo_home() == str(session)
+    record.write_text(f"{packed}\n")
+    assert cargo_home() == str(packed)
+    # A path that no longer leads to this container's registry is not used.
+    packed.unlink()
+    assert cargo_home() == str(session)
+
+
 def test_a_matching_four_step_record_runs_setup_again(container: Container) -> None:
     container.serve(container.commits[0])
     container.write_record(SETUP_STEPS[:4])

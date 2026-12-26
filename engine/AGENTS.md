@@ -103,7 +103,8 @@ Each of these checks explains itself when it fails.
 ## Keeping the engine quick to compile
 
 `vellum_engine` compiles the generic code of `vellum_kernel` and `vellum_rules`
-for both layouts, and it is the slowest crate to build. A function that takes
+for the `Small` layout and `vellum_engine_large` for `Large`, and they are the
+slowest crates to build. A function that takes
 `impl Fn` or `impl FnMut` is compiled again for every closure passed to it, with
 everything it passes that closure to. Take `&dyn Fn` or `&mut dyn FnMut` unless
 the count gate shows that the call is on the search's main path. Sort with

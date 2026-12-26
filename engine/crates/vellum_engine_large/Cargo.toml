@@ -1,0 +1,25 @@
+[package]
+name = "vellum_engine_large"
+version = "0.1.0"
+description = "The rules compiled for the Large layout, apart from the Small one in vellum_engine"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+# The search and scenario suites exercise this crate through `vellum_engine`. It has no unit
+# tests of its own, so a libtest executable would compile the rules a second time.
+test = false
+bench = false
+
+[lints]
+workspace = true
+
+[dependencies]
+vellum_kernel = { path = "../vellum_kernel" }
+vellum_rules = { path = "../vellum_rules" }
+
+[dev-dependencies]
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

@@ -116,6 +116,7 @@ ENGINE_CRATES: tuple[str, ...] = (
     "vellum_session",
     "vellum_cards",
     "vellum_engine",
+    "vellum_engine_large",
     "vellum_rules",
 )
 ENGINE_USERS: frozenset[str] = frozenset({"vellum_client", RECORD})

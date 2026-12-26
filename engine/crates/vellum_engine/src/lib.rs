@@ -79,6 +79,9 @@ pub mod inspect {
     };
 }
 
+/// The engine's decision operations for the [`Large`] layout, compiled in a crate of their own.
+pub use vellum_engine_large as large;
+
 /// The engine's decision operations for the [`Small`] layout.
 pub mod small {
     use super::{Answers, Choice, GameTable, Scratch, Small, State, Step};
@@ -106,37 +109,6 @@ pub mod small {
 
     /// The key of a position, as [`crate::position_key`] gives it.
     pub fn position_key(state: &State<Small>, table: &GameTable) -> u64 {
-        super::position_key(state, table)
-    }
-}
-
-/// The engine's decision operations for the [`Large`] layout.
-pub mod large {
-    use super::{Answers, Choice, GameTable, Large, Scratch, State, Step};
-
-    /// Advance the game to the next decision or result, as [`crate::next`] does.
-    pub fn next(
-        state: &mut State<Large>,
-        table: &GameTable,
-        scratch: &mut Scratch<Large>,
-        answers: &mut dyn Answers<Large>,
-    ) -> Step<Large> {
-        super::next(state, table, scratch, answers)
-    }
-
-    /// Apply the player's choice, as [`crate::apply`] does.
-    pub fn apply(
-        state: &mut State<Large>,
-        table: &GameTable,
-        scratch: &mut Scratch<Large>,
-        answers: &mut dyn Answers<Large>,
-        choice: Choice,
-    ) {
-        super::apply(state, table, scratch, answers, choice);
-    }
-
-    /// The key of a position, as [`crate::position_key`] gives it.
-    pub fn position_key(state: &State<Large>, table: &GameTable) -> u64 {
         super::position_key(state, table)
     }
 }
