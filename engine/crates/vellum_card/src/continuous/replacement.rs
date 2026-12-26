@@ -13,6 +13,7 @@ use crate::index::{AbilityIx, ExceptIx};
 
 mod as_copy;
 mod chosen_kind;
+mod created;
 mod damage_match;
 mod dealt_to;
 mod destroyed;
@@ -214,34 +215,6 @@ impl Replacement {
         }
     }
 
-    /// "If [this card] would be put into [zone] from anywhere, reveal [this card] and shuffle
-    /// it into its owner's library instead" ([`Replaced::ThisPutInto`],
-    /// [`Rewrite::RevealAndShuffleIntoLibrary`]), as Darksteel Colossus, Blightsteel
-    /// Colossus, Progenitus, Legacy Weapon and Nexus of Fate say of a graveyard. "From
-    /// anywhere" names every zone ([CR 113.6b]): "An ability that states which zones it
-    /// functions in functions only from those zones." So a card writes
-    /// `Ability::replacing(&Replacement::this_shuffled_instead(Zone::Graveyard)).everywhere()`.
-    /// Nexus of Fate's ruling: it applies "if it would be put into a graveyard in any way,
-    /// including while it's resolving".
-    ///
-    /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
-    pub const fn this_shuffled_instead(zone: Zone) -> Replacement {
-        Replacement {
-            replaces: Replaced::ThisPutInto(zone),
-            rewrite: Rewrite::RevealAndShuffleIntoLibrary,
-        }
-    }
-
-    /// "If [a permanent the filter accepts] would die, instead exile it and [do something]", with
-    /// what is done the ability's effect: `Ability::replacing(&Replacement::exiles_dying(..))
-    /// .effect(..)` ([`Rewrite::ExileLinked`]).
-    pub const fn exiles_dying(objects: &'static Filter) -> Replacement {
-        Replacement {
-            replaces: Replaced::Dies(objects),
-            rewrite: Rewrite::ExileLinked,
-        }
-    }
-
     /// "Each other [objects] enters with an additional [n] [kind] counters on it": Grumgully,
     /// the Generous's "Each other non-Human creature you control enters with an additional
     /// +1/+1 counter on it." and Metallic Mimic's "Each other creature you control of the chosen
@@ -422,6 +395,9 @@ pub enum Replaced {
     /// One of these players proliferating ([`Replacement::multiplies_proliferating`]), "you"
     /// being the permanent's controller.
     Proliferate(Players),
+    /// One of these players surveiling, "you" being the permanent's controller
+    /// ([`Replacement::surveils_more`]).
+    Surveil(Players),
     /// The card the ability is on being discarded, from its owner's hand: madness's first
     /// ability ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "If a
     /// player would discard this card, that player discards it, but exiles it instead of
@@ -572,6 +548,11 @@ pub enum Rewrite {
     /// ([`Replacement::may_create_instead`]), a replacement of token creation
     /// ([`Replaced::Tokens`]).
     MayCreateInstead(&'static [AddedToken]),
+    /// Mandatory token-creation replacement ([CR 614.1a]): "that many [token] are created
+    /// instead" ([`Replacement::creates_instead`]).
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    CreateInstead(AddedToken),
     /// The coins ([`Replaced::CoinFlips`]) come up heads and their player wins the flips
     /// ([`Replacement::wins_flips`]).
     WinFlips,

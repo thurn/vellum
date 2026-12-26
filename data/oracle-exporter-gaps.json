@@ -8236,5 +8236,17 @@
     "card": "Daring Buccaneer",
     "scenario": "Daring Buccaneer cannot reveal a card exiled for its red mana",
     "gap": "The harness checks canPayCost without executing the mana plan. It counts Simian Spirit Guide as a source of red mana while that same card is the only Pirate available to reveal."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Divine Visitation",
+    "scenario": "Divine Visitation applied first leaves Jinnie Fay to make Cats",
+    "gap": "XMage asks two yes or no questions for Jinnie Fay, whether to replace the tokens and then Cat or Dog, where Vellum asks one choice among three cards. The script gives XMage the name of a token, which neither question takes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Divine Visitation",
+    "scenario": "Divine Visitation applied first leaves Jinnie Fay to make Cats",
+    "gap": "The script answers which replacement effect applies first, and Forge never asks that question, so its game ends before the answer is used."
   }
 ]

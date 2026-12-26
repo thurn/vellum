@@ -9891,3 +9891,17 @@ was not found and fixed in the same session. Newest first.
   in `engine/crates/vellum_session_tests/tests/script_order.rs`. No lint can
   find the class, because some moves leave their event to their caller on
   purpose.
+- While Divine Visitation was being written, a player who also had Jinnie Fay
+  was never asked which of the two token replacements to apply first, so only
+  one of the two orders was possible (CR 616.1). `choose_ordered` in
+  `engine/crates/vellum_rules/src/replacement/tokens.rs` asked for an order only
+  beside effects that add or multiply tokens. Guard: "Divine Visitation applied
+  first leaves Jinnie Fay to make Cats" in
+  `engine/crates/vellum_cards/src/library/things_instead.rs`.
+
+- In the same work, one creature token created instead detached every other
+  token created with it, so a copied Equipment entered unattached. "Made other
+  tokens instead" was one flag for all kinds of token in an event, which was
+  right while such an effect replaced every kind. The flag is now one for each
+  kind. Guard: "Divine Visitation leaves a copied Equipment attached" in the same
+  file.

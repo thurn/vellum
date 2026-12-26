@@ -69,7 +69,17 @@ impl Scope<'_> {
                         | Objects::Other(Objects::All {
                             zone: Zone::Battlefield,
                             ..
-                        }),
+                        })
+                        // "For each creature card in your graveyard": a permanent that enters
+                        // from there is still in it, and counts itself.
+                        | Objects::All {
+                            zone: Zone::Graveyard,
+                            ..
+                        }
+                        | Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            ..
+                        },
                     )
                     // "X +1/+1 counters, where X is the greatest power among other creatures you
                     // control": counted before the permanent enters.
@@ -151,6 +161,7 @@ impl Scope<'_> {
                 | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::MayCreateInstead(_)
+                | Rewrite::CreateInstead(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty

@@ -1,6 +1,7 @@
 //! What the mana a mana ability makes may be spent on ([`ManaRestriction`]).
 
 use crate::continuous::{Duration, Modification, RuleChange};
+use crate::counter::CounterKind;
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::index::AbilityIx;
@@ -96,6 +97,18 @@ pub enum Rider {
     ///
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     WheneverCast { spells: Filter, ability: AbilityIx },
+    /// The permanent the spell becomes enters with `amount` additional `counter` counters on it
+    /// if `spells` accepts the spell as the mana is spent ([CR 106.6a], [CR 614.1c]): "If that
+    /// mana is spent on a multicolored creature spell, that creature enters with an additional
+    /// +1/+1 counter on it." (Guildmages' Forum). Each mana spent gives its own counters.
+    ///
+    /// [CR 106.6a]: https://yawgatog.com/resources/magic-rules/#R1066a
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    EntersWithCounters {
+        spells: Filter,
+        counter: CounterKind,
+        amount: u8,
+    },
 }
 
 impl Rider {
@@ -105,7 +118,8 @@ impl Rider {
             Rider::Rule(_) => None,
             Rider::Gains { spells, .. }
             | Rider::Triggers { spells, .. }
-            | Rider::WheneverCast { spells, .. } => Some(spells),
+            | Rider::WheneverCast { spells, .. }
+            | Rider::EntersWithCounters { spells, .. } => Some(spells),
         }
     }
 }

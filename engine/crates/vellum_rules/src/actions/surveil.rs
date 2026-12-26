@@ -33,6 +33,9 @@ fn surveil<L: Layout>(
     if count == 0 {
         return Ok((Bitboard::EMPTY, L::Count::ZERO));
     }
+    // "You may look at an additional two cards each time you surveil": part of what is
+    // surveilled.
+    let count = crate::replacement::surveil_count(game, player, count)?;
     let looked = library::top(game.state, player, count);
     let prompt = Prompt::new(Purpose::Surveil)
         .count(u16::try_from(looked.count()).unwrap_or(u16::MAX))

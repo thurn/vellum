@@ -201,6 +201,7 @@ impl Ability {
                 | Replaced::GainLife(players)
                 | Replaced::LoseLife(players)
                 | Replaced::Proliferate(players)
+                | Replaced::Surveil(players)
                 | Replaced::SearchLibrary(players)
                 | Replaced::CoinFlips { players, .. }
                 | Replaced::RollDie(players),
@@ -369,6 +370,7 @@ impl Ability {
                 | Rewrite::PlusTokenEach(_)
                 | Rewrite::ReplaceWithTokens(_)
                 | Rewrite::MayCreateInstead(_)
+                | Rewrite::CreateInstead(_)
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
@@ -450,6 +452,12 @@ impl ManaRestriction {
             // The ability is one of the face's own, which is walked with them.
             Some(Rider::Triggers { spells, .. } | Rider::WheneverCast { spells, .. }) => {
                 spells.walk(visit);
+            }
+            Some(Rider::EntersWithCounters {
+                spells, counter, ..
+            }) => {
+                spells.walk(visit);
+                visit(Node::PlacedCounter(counter));
             }
             None => {}
         }

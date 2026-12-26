@@ -1,6 +1,6 @@
 //! What happens instead of an event: twice as many cards milled as damage would be dealt
 //! ([`vellum_card::Rewrite::PreventAndMillTimes`]), other tokens than an effect would create
-//! ([`vellum_card::Rewrite::MayCreateInstead`]), and what a player does the next time they would
+//! ([`vellum_card::Rewrite::MayCreateInstead`], [`vellum_card::Rewrite::CreateInstead`]), and what a player does the next time they would
 //! draw ([`vellum_card::Effect::ReplaceNextDraw`]). And a counter of each kind among some
 //! permanents ([`vellum_card::ChoiceEffect::PutEachKindAmong`]).
 
@@ -28,6 +28,12 @@ const CAT: &str = "Cat Token";
 const DOG: &str = "Dog Token";
 const FISH: &str = "Fish Token";
 const SOLDIER: &str = "Soldier Token";
+const ANGEL_TOKEN: &str = "Angel Token";
+const VISITATION: &str = names::DIVINE_VISITATION;
+const ARNA: &str = names::ARNA_KENNERUD_SKYCAPTAIN;
+const BLADE: &str = names::BLADE_OF_THE_ONI;
+const SPLITTER: &str = names::BONESPLITTER;
+const SWAMP: &str = names::SWAMP;
 
 /// "If damage would be dealt to you, prevent that damage and mill twice that many cards."
 /// ([CR 615.5]): "the rest of the effect takes place immediately afterward."
@@ -340,6 +346,49 @@ const EACH_KIND: &[Scenario] = &[
         ]),
 ];
 
+/// "That many 4/4 white Angel creature tokens ... are created instead", beside other effects on
+/// the same tokens.
+const CREATED_INSTEAD: &[Scenario] = &[
+    // The order of "are created instead" and "you may instead create" is the player's
+    // (CR 616.1).
+    Scenario::new("Divine Visitation applied first leaves Jinnie Fay to make Cats")
+        .interaction(&[ALARM, JINNIE])
+        .battlefield(P0, &[VISITATION, JINNIE, PLAINS, PLAINS])
+        .hand(P0, &[ALARM])
+        .actions(&[
+            ME.casts(ALARM),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseObject, VISITATION),
+            ME.chooses_token(CAT),
+            ME.controls(CAT, 2),
+            ME.controls(ANGEL_TOKEN, 0),
+        ]),
+    // Only creature tokens are replaced, so the copy of an Equipment is still created attached.
+    Scenario::new("Divine Visitation leaves a copied Equipment attached")
+        .interaction(&[SPLITTER, ARNA, BLADE])
+        .battlefield(
+            P0,
+            &[
+                VISITATION, ARNA, BEARS, SPLITTER, BLADE, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP,
+            ],
+        )
+        .actions(&[
+            ME.activates(SPLITTER, 1),
+            ME.targets(BEARS),
+            Resolve,
+            ME.activates(BLADE, 1),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            ME.done_attacking(),
+            Resolve,
+            ME.controls(ANGEL_TOKEN, 1),
+            ME.pt(BEARS, 9, 5),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as that
 /// card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -347,4 +396,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (JINNIE, OTHER_TOKENS),
     (URABRASK, NEXT_DRAW),
     (PETS, EACH_KIND),
+    (VISITATION, CREATED_INSTEAD),
 ];

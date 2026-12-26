@@ -111,6 +111,34 @@ impl Ctx {
                 self.token_beside(players, subtype.name(), token.0)
             }
             (_, Rewrite::MayCreateInstead(tokens)) => self.tokens_instead(tokens),
+            (
+                Replaced::Tokens {
+                    players,
+                    of: Some(types),
+                    ..
+                },
+                Rewrite::CreateInstead(token),
+            ) => {
+                let under = if players == Players::You {
+                    "your".to_owned()
+                } else {
+                    format!("{}'s", self.would_draw(players))
+                };
+                let kind = Kind::Permanent;
+                let replaced = self.noun(Filter::Types(types), kind).singular(kind);
+                let tokens = self.tokens(token.0, Amount::ThatMany);
+                format!(
+                    "if one or more {replaced} tokens would be created under {under} control, \
+                     {tokens} are created instead"
+                )
+            }
+            (Replaced::Surveil(players), Rewrite::Plus(n)) => {
+                let (who, they) = self.who_would(players);
+                let cards = number(n);
+                format!(
+                    "{who} may look at an additional {cards} cards each time {they} surveil"
+                )
+            }
             (Replaced::Tokens { players, .. }, Rewrite::PlusTokenEach(token)) => {
                 let under = if players == Players::You {
                     "your".to_owned()

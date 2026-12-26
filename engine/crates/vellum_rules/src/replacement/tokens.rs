@@ -22,6 +22,9 @@ use crate::state::{Count, State, Zone};
 use crate::table::GameTable;
 use crate::zones::tokens::predefined;
 
+mod change;
+pub(super) use change::Change;
+
 /// Token creation proposed before the tokens are made: the proposal that replacement effects
 /// of token creation rewrite ([`tokens`]).
 #[derive(Clone, Copy)]
@@ -48,25 +51,58 @@ pub(crate) type AddedTokens<L> = Vec<(AddedToken, <L as Layout>::Count)>;
 struct TokenKind {
     types: Types,
     subtypes: GameSubtypes,
+    /// The types of what is actually made: those of the permanent the tokens are copies of
+    /// instead, if they are.
+    made: Types,
+    /// The types the effect gave tokens that are copies instead, and none for tokens that are
+    /// not. A player who accepted the copies may have applied an effect on these types before
+    /// them (see CR 616.1f), and then it doesn't apply to the copies.
+    before_copying: Types,
+    /// The token all of this kind are instead, if an effect says so.
+    instead: Option<&'static CardDef>,
 }
 
 impl TokenKind {
     const NONE: TokenKind = TokenKind {
         types: Types::NONE,
         subtypes: GameSubtypes::NONE,
+        made: Types::NONE,
+        before_copying: Types::NONE,
+        instead: None,
     };
 
     fn of<L: Layout>(t: &GameTable, what: &Copiable<L>) -> TokenKind {
+        let types = what.types(t);
         TokenKind {
-            types: what.types(t),
+            types,
             subtypes: what.excepted_subtypes(t),
+            made: types,
+            before_copying: Types::NONE,
+            instead: None,
         }
+    }
+
+    /// Whether an effect that replaces the tokens made with one of the `types` applies to these.
+    fn is_made(self, types: Types) -> bool {
+        self.made.intersects(types) && !self.before_copying.intersects(types)
     }
 
     fn union(self, other: TokenKind) -> TokenKind {
         TokenKind {
             types: self.types.union(other.types),
             subtypes: self.subtypes.union(other.subtypes),
+            // `other` is the permanent copied, or nothing.
+            made: if other.types.is_empty() {
+                self.made
+            } else {
+                other.types
+            },
+            before_copying: if other.types.is_empty() {
+                Types::NONE
+            } else {
+                self.types
+            },
+            instead: None,
         }
     }
 
@@ -74,6 +110,7 @@ impl TokenKind {
         match asked {
             Asked::Types(types) => self.types.intersects(types),
             Asked::Subtype(subtype) => self.subtypes.contains(t.subtypes(), subtype),
+            Asked::Made(types) => self.is_made(types),
         }
     }
 }
@@ -85,6 +122,8 @@ enum Asked {
     Types(Types),
     /// Those with this subtype: "one or more Treasure tokens".
     Subtype(Subtype),
+    /// Those that would be made with one of these card types, which "are created instead".
+    Made(Types),
 }
 
 /// Whether an effect may replace token creation: a static ability of a permanent on the
@@ -125,8 +164,8 @@ pub(crate) fn tokens<L: Layout>(
     );
     let mut kinds = [first];
     let shown = shown(game, proposal.what, proposal.copied);
-    let instead = replaced(game, proposal.controller, &mut kinds, shown, added)?;
-    Ok((kinds[0].0, instead))
+    replaced(game, proposal.controller, &mut kinds, shown, added)?;
+    Ok((kinds[0].0, kinds[0].1.instead))
 }
 
 /// The game index of the card whose face the tokens an effect would create have: `what`, or the
@@ -153,7 +192,8 @@ fn copied_kind<L: Layout>(game: &Game<'_, L>, copied: Option<L::Slot>) -> TokenK
 /// ([CR 614.5]): "it gets only one opportunity to affect an event". One that multiplies the
 /// number applies to every kind, and one that adds a token adds it once, to the first kind if it
 /// is one of those tokens. One that multiplies tokens of some types applies to the kinds with one
-/// of them. No count is zero. Returns the one token that all of them are instead, if the player
+/// of them. No count is zero. Each of `counts` gets the number of its kind and the token that all
+/// of that kind are instead, if an effect says so ([`Rewrite::CreateInstead`]) or the player
 /// chose one ([`Rewrite::MayCreateInstead`]).
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
@@ -162,14 +202,14 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
     controller: Seat,
     kinds: &[(Copiable<L>, L::Count, L::Count)],
     copied: Option<L::Slot>,
-    counts: &mut [L::Count],
+    counts: &mut [(L::Count, Option<&'static CardDef>)],
     added: &mut AddedTokens<L>,
-) -> Result<Option<&'static CardDef>, Full> {
+) -> Result<(), Full> {
     if !may_replace_tokens(game.state()) {
-        return Ok(None);
+        return Ok(());
     }
     let Some((what, ..)) = kinds.first() else {
-        return Ok(None);
+        return Ok(());
     };
     let shown = shown(game, what, copied);
     let copied = copied_kind(game, copied);
@@ -177,11 +217,11 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
     let mut changed: Vec<_> = (kinds.iter())
         .map(|&(what, count, _)| (count, TokenKind::of(t, &what).union(copied)))
         .collect();
-    let instead = replaced(game, controller, &mut changed, shown, added)?;
-    for (count, (to, _)) in counts.iter_mut().zip(changed) {
-        *count = to;
+    replaced(game, controller, &mut changed, shown, added)?;
+    for (count, (to, kind)) in counts.iter_mut().zip(changed) {
+        *count = (to, kind.instead);
     }
-    Ok(instead)
+    Ok(())
 }
 
 /// Whether every replacement effect of token creation on the battlefield multiplies the
@@ -210,144 +250,6 @@ pub(crate) fn only_multiplied<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     };
     super::replacements(s, t, ReplacementKind::Tokens, pick)
         .all(|(.., change)| matches!(change, Some(Change::Multiply(_))))
-}
-
-/// What a replacement effect of a number (tokens created, counters put) does to it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub(super) enum Change {
-    /// Multiplies the count by N.
-    Multiply(u8),
-    /// Transform the source and set its controller's life total. Which source matters
-    /// even if two replacements give the same number.
-    TransformAndSetLife(u8),
-    /// Multiplies by N the counts of the tokens with one of these types
-    /// ([`Replacement::multiplies_tokens_of`]).
-    MultiplyOf(u8, Types),
-    /// Adds N to the count.
-    Plus(u8),
-    /// Takes N from the count, which stops at zero ([`Rewrite::Minus`]), as compleated does from
-    /// loyalty counters ([`Rewrite::Compleated`]).
-    Minus(u8),
-    /// Halves the count, rounded down ([`Rewrite::HalveRoundedDown`]).
-    Halve,
-    /// Makes the count one ([`Rewrite::OneThenChangeRule`]).
-    One,
-    /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
-    /// [`Rewrite::PlusTokenTo`]).
-    PlusToken(AddedToken),
-    /// Adds that many of a token of another kind beside every token counted
-    /// ([`Rewrite::PlusTokenEach`]).
-    PlusEach(AddedToken),
-    /// Makes that many of each of these tokens instead of the tokens with one of these
-    /// subtypes ([`Rewrite::ReplaceWithTokens`]).
-    Replace(&'static [Subtype], &'static [AddedToken]),
-    /// Offers that many of one of these tokens instead of all of them
-    /// ([`Rewrite::MayCreateInstead`]).
-    Instead(&'static [AddedToken]),
-}
-
-impl Change {
-    /// `n` rewritten, or [`Full`] when the result does not fit in the layout.
-    pub(super) fn apply<N: UnsignedNumber>(self, n: N) -> Result<N, Full> {
-        match self {
-            Change::Multiply(m) | Change::MultiplyOf(m, _) => {
-                n.checked_mul(m.into()).ok_or(Full::here())
-            }
-            Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
-            Change::Minus(m) => Ok(n.saturating_sub(m.into())),
-            Change::Halve => N::try_from_u64(n.to_u64() / 2).ok_or(Full::here()),
-            Change::One => Ok(N::ONE),
-            Change::TransformAndSetLife(_)
-            | Change::PlusToken(_)
-            | Change::PlusEach(_)
-            | Change::Replace(..)
-            | Change::Instead(_) => Ok(n),
-        }
-    }
-
-    /// The change a rewrite of a number makes, if it is one.
-    pub(super) fn of(rewrite: Rewrite) -> Option<Change> {
-        match rewrite {
-            Rewrite::Multiply(n) => Some(Change::Multiply(n)),
-            Rewrite::Plus(n) => Some(Change::Plus(n)),
-            Rewrite::HalveRoundedDown => Some(Change::Halve),
-            Rewrite::Minus(n) => Some(Change::Minus(n)),
-            Rewrite::OneThenChangeRule => Some(Change::One),
-            Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
-                Some(Change::PlusToken(token))
-            }
-            Rewrite::MayCreateInstead(tokens) => Some(Change::Instead(tokens)),
-            Rewrite::PlusTokenEach(token) => Some(Change::PlusEach(token)),
-            Rewrite::PlusAmount(_)
-            | Rewrite::AtLeast(_)
-            | Rewrite::None
-            | Rewrite::ToZone(_)
-            | Rewrite::ToZoneWithCounter(..)
-            | Rewrite::ExileLinked
-            | Rewrite::EntersTapped
-            | Rewrite::EntersUntapped
-            | Rewrite::WinFlips
-            | Rewrite::ExtraDieIgnoreLowest
-            | Rewrite::AttachToChosenPlayer
-            | Rewrite::BecomeCopyOf { .. }
-            // Read with the subtypes it replaces ([`counted`]).
-            | Rewrite::ReplaceWithTokens(_)
-            | Rewrite::EntersWithChoiceOfCounters(_)
-            | Rewrite::EntersWithCounterChoice { .. }
-            | Rewrite::ScryFirst(_)
-            | Rewrite::NoteLifeTotal
-            | Rewrite::TransformAndSetLifeOrLose(_)
-            | Rewrite::EntersPrepared
-            | Rewrite::BecomesDay
-            | Rewrite::Sunburst
-            | Rewrite::Compleated
-            | Rewrite::ForEach { .. }
-            | Rewrite::Tribute(_)
-            | Rewrite::EntersUnderChosenOpponent
-            | Rewrite::ChoosePermanent { .. }
-            | Rewrite::PutCounterOnControlled { .. }
-            | Rewrite::LookAtHand(_)
-            | Rewrite::MayAddCounter { .. }
-            | Rewrite::EntersTappedUnlessFewLands(_)
-            | Rewrite::EntersTappedUnlessYouControl(..)
-            | Rewrite::RevealOrControlCounter { .. }
-            | Rewrite::EntersTappedUnlessRevealOrControl(_)
-            | Rewrite::EntersTappedUnlessReveal(_)
-            | Rewrite::ReturnToBattlefield
-            | Rewrite::EntersTappedUnlessPayLife(_)
-            | Rewrite::EntersWithCounters(..)
-            | Rewrite::MaySkipTurnToUntap
-            | Rewrite::RemoveCounterToUntap(_)
-            | Rewrite::Instead
-            | Rewrite::Also
-            | Rewrite::Dredge(_)
-            | Rewrite::Choose(..)
-            | Rewrite::ChooseRandomNumber { .. }
-            | Rewrite::Madness
-            | Rewrite::RevealAndShuffleIntoLibrary
-            | Rewrite::DealtTo(_)
-            | Rewrite::PreventAll
-            | Rewrite::PreventAndAddCounters(_)
-            | Rewrite::PreventAndPutCounter(_)
-            | Rewrite::PreventAndRemoveOneCounter(_)
-            | Rewrite::PreventAndRemoveCounters(..)
-            | Rewrite::PreventAndTrigger(_)
-            | Rewrite::PreventAndMill(_)
-            | Rewrite::PreventAndMillTimes { .. }
-            | Rewrite::PreventAndBothDrawHalf
-            | Rewrite::LeaveOneLoyalty
-            | Rewrite::Prevent(_)
-            | Rewrite::EnterAsCopyOf(_)
-            | Rewrite::DamageLifeFloor(_)
-            | Rewrite::AsCounters(_)
-            | Rewrite::SearchTop(_)
-            | Rewrite::EntersUnless { .. }
-            | Rewrite::EntersAsForm(_)
-            | Rewrite::EnterAsCopy { .. }
-            | Rewrite::EnterAsCopyWithCounter { .. }
-            | Rewrite::MayCreateCopiesOf(_) => None,
-        }
-    }
 }
 
 /// Where a replacement effect of a number comes from: the identity [CR 614.5] tracks as having
@@ -401,8 +303,9 @@ pub(super) type Applied<L> = <L as Layout>::Queue<Option<OriginIn<L>>, MOST>;
 /// event creates, and `shown` the game index of the card that the first of them is.
 ///
 /// A player who chooses another token to create instead ([`Rewrite::MayCreateInstead`]) creates
-/// it in place of all of them, those another effect added before included. It is returned, and
-/// the numbers in `kinds` are then all of that token.
+/// it in place of all of them, those another effect added before included, and the numbers in
+/// `kinds` are then all of that token. One that says tokens of some types "are created instead"
+/// ([`Rewrite::CreateInstead`]) changes only those.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
@@ -416,11 +319,10 @@ fn replaced<L: Layout>(
     kinds: &mut [(L::Count, TokenKind)],
     mut shown: usize,
     added: &mut AddedTokens<L>,
-) -> Result<Option<&'static CardDef>, Full> {
+) -> Result<(), Full> {
     let kind_added =
         |t: &GameTable, token: AddedToken| TokenKind::of(t, &predefined::<L>(t, token.0));
     let mut applied = Applied::<L>::default();
-    let mut instead = None;
     while !added.is_empty() || kinds.iter().any(|(n, _)| !n.is_zero()) {
         let t = game.table();
         let creates = |of: Asked| {
@@ -495,14 +397,34 @@ fn replaced<L: Layout>(
                     continue;
                 };
                 let what = predefined::<L>(game.table, token);
-                (instead, shown) = (Some(token), what.record(game.table).0.index());
+                shown = what.record(game.table).0.index();
                 for (_, kind) in kinds.iter_mut() {
                     *kind = TokenKind::of(game.table, &what);
+                    kind.instead = Some(token);
                 }
                 if let Some((first, _)) = kinds.first_mut() {
                     for (_, n) in added.drain(..) {
                         *first = first.checked_add(n).ok_or(Full::here())?;
                     }
+                }
+            }
+            // "That many [tokens] are created instead": of each kind that has one of the types,
+            // those another effect added among them.
+            Change::CreateInstead(token, of) => {
+                let t = game.table;
+                let what = predefined::<L>(t, token.0);
+                for (at, (count, kind)) in kinds.iter_mut().enumerate() {
+                    if !count.is_zero() && kind.is_made(of) {
+                        *kind = TokenKind::of(t, &what);
+                        kind.instead = Some(token.0);
+                        if at == 0 {
+                            shown = what.record(t).0.index();
+                        }
+                    }
+                }
+                for (other, count) in std::mem::take(added) {
+                    let replaced = kind_added(t, other).types.intersects(of);
+                    add::<L>(added, if replaced { token } else { other }, count)?;
                 }
             }
             // "Those tokens plus an additional one": one of the first kind.
@@ -515,7 +437,7 @@ fn replaced<L: Layout>(
             Change::Minus(_) | Change::Halve | Change::One | Change::TransformAndSetLife(_) => {}
         }
     }
-    Ok(instead)
+    Ok(())
 }
 
 /// The sum of `counts`.
@@ -595,6 +517,12 @@ fn counted(r: &Replacement, creates: &dyn Fn(Asked) -> bool) -> Option<(Players,
     // "One or more artifact tokens", of which the event may have none.
     if matches!(r.rewrite, Rewrite::PlusTokenTo(of, _) if !creates(Asked::Types(of))) {
         return None;
+    }
+    // "One or more creature tokens ... are created instead."
+    if let Rewrite::CreateInstead(token) = r.rewrite {
+        let types = of?;
+        return creates(Asked::Made(types))
+            .then_some((players, Change::CreateInstead(token, types)));
     }
     let change = match (Change::of(r.rewrite)?, of) {
         (Change::Multiply(_), Some(types)) if !creates(Asked::Types(types)) => return None,
@@ -701,7 +629,11 @@ pub(super) fn choose_ordered<L: Layout>(
     let by_kind = |c: CandidateIn<L>| {
         by_count(c) || matches!(c.change, Change::PlusToken(_) | Change::MultiplyOf(..))
     };
-    let ordered = ordered || (other_tokens.is_some() && found().any(by_kind));
+    // Tokens made other tokens instead give another result before an effect that adds some or
+    // replaces some, or offers others, than after it.
+    let retyped = found().any(|c| matches!(c.change, Change::CreateInstead(..)))
+        && (other_tokens.is_some() || found().any(by_kind));
+    let ordered = ordered || retyped || (other_tokens.is_some() && found().any(by_kind));
     if other_tokens.is_some() && !ordered {
         return Ok(other_tokens);
     }
