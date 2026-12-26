@@ -668,7 +668,9 @@ fn perform<L: Layout>(
             crate::resolution::record_choice(d, c, false, |word| action.record.push(word))?;
             return mana_action::perform(s, t, x, a, action);
         }
-        if (s.has_mana_changes() || crate::mana::asks_as_it_runs(s, t, d.candidates.option(c)))
+        if (s.has_mana_changes()
+            || crate::mana::asks_as_it_runs(s, t, d.candidates.option(c))
+            || crate::keywords::madness::discard_may_ask(s, t, d.player))
             && let Some(start) = mana_action::start(s, t, d, c)
         {
             return mana_action::perform(s, t, x, a, start);

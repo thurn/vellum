@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads the rule changes of card definitions.
 
-use vellum_card::{Ability, CostPart, Governed, RuleChange};
+use vellum_card::{Ability, CostPart, GIVEN_MADNESS_CAST, Governed, RuleChange};
 
 use super::{Capabilities, Capability};
 
@@ -39,6 +39,14 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
             | super::body::body_capabilities(WARP.body())
             | super::facts::facts_read_by(&WARP);
         found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+    }
+    // A discard reads the grant where it reads a printed madness, and the card's trigger is the same.
+    // The payment that discards a card with a madness of its own too asks which applies.
+    if let Governed::GrantMadness(_) = rule.what {
+        found |= Capability::CastResolutionTriggers.bit()
+            | Capability::ManaReplacementOrder.bit()
+            | super::body::body_capabilities(GIVEN_MADNESS_CAST.body())
+            | super::facts::facts_read_by(&GIVEN_MADNESS_CAST);
     }
     // Each permanent that offers it remembers that it was used this turn.
     found |= if let Governed::CastFreeOnceEachTurn { .. } = rule.what {

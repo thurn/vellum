@@ -400,6 +400,17 @@ impl super::Ctx {
         format!("each {spell} {who} cast has emerge. The emerge cost is equal to its mana cost")
     }
 
+    /// "each Vampire creature card you own that isn't on the battlefield has madness. The madness
+    /// cost is equal to its mana cost" ([`crate::Governed::GrantMadness`]).
+    pub(super) fn granted_madness(&mut self, cards: Filter) -> String {
+        let kind = super::filters::Kind::Card(None);
+        let card = self.noun(cards, kind).singular(kind);
+        format!(
+            "each {card} you own that isn't on the battlefield has madness. The madness cost is \
+             equal to its mana cost"
+        )
+    }
+
     /// A rule about paying life for spells and abilities ([`Governed::LifeForMana`],
     /// [`Governed::LifeForLess`], [`Governed::PayLifeToCastOrActivate`] and
     /// [`Governed::ManaAbilitiesCostLife`]).

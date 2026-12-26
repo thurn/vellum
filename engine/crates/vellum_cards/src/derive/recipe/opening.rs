@@ -16,6 +16,7 @@ use crate::{CARDS, names, props, scenario_names};
 
 mod chapters;
 pub(super) mod foretell;
+pub(super) mod madness;
 mod mana;
 mod mana_control;
 mod partner;

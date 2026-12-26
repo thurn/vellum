@@ -742,6 +742,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::ForbidManaLifeAndNonlandSacrifice
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
+        | Governed::GrantMadness(_)
         | Governed::Player(_)
         | Governed::PlayerProtection(_)
         | Governed::LoyaltyCosts(_)

@@ -202,6 +202,7 @@ mod gained_in_exile;
 mod game;
 mod game_locks;
 mod gift;
+mod given_madness;
 mod given_ninjutsu;
 mod granted_flashback;
 mod granted_keyed_costs;

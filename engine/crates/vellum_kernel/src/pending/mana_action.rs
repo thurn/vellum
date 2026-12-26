@@ -27,6 +27,9 @@ pub enum ManaActionStart<L: Layout> {
     Unlocking(Seat, L::Slot, Door, ManaCost),
     ColorForLife(ColorForLife<L>),
     Plotting(Seat, L::Slot, ManaCost),
+    /// The discard to hand size of a player who has discarded this many cards already in this
+    /// cleanup step.
+    Discarding(u16),
 }
 
 impl Copy for ManaActionStart<Small> {}
@@ -67,10 +70,10 @@ impl<L: Layout> ManaActionStart<L> {
                 slot,
                 remaining,
             } => Self::Plotting(player, slot, remaining),
+            &Pending::Discard(count) => Self::Discarding(count),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
-            | Pending::Discard(_)
             | Pending::LegendRule { .. }
             | Pending::EnterPayingLife { .. }
             | Pending::DeclareAttackers { .. }
@@ -120,6 +123,7 @@ impl<L: Layout> ManaActionStart<L> {
                 cost: *cost,
                 payment: *payment,
             },
+            &Self::Discarding(count) => Pending::Discard(count),
             &Self::Companion(player, remaining) => Pending::CompanionPayment { player, remaining },
             &Self::Attacking(remaining) => Pending::PayingToAttack { remaining },
             &Self::ColorForLife(paying) => Pending::ColorForLife(paying),
@@ -139,7 +143,7 @@ impl<L: Layout> ManaActionStart<L> {
     }
 }
 
-/// A mana activation to replay with the replacement choices made so far.
+/// An action whose mana activation or discard asks a question, to replay with the replacement choices made so far.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ManaAction<L: Layout> {
     pub start: ManaActionStart<L>,

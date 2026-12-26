@@ -297,6 +297,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::ForbidManaLifeAndNonlandSacrifice
         | Governed::ManaAbilitiesCostLife { .. }
         | Governed::GrantEmerge { .. }
+        | Governed::GrantMadness(_)
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards

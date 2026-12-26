@@ -32,6 +32,7 @@ from . import (
     xmage_rooms,
     xmage_waterbend,
 )
+from .given_costs import all_given
 from .xmage_choices import choose_player, color_choice, named_choice
 from .xmage_optional import (
     discard_or_another,
@@ -664,6 +665,10 @@ def queue_answer(
         if card is not None:
             exporter.emit(f"setChoice({who}, {java_string(card)});")
     elif action.get("purpose", p.purpose) == "replace":
+        if any(keyword == "Madness" for keyword, _ in all_given(exporter.cards)):
+            # Vellum names the card for its own madness and the giver for the other, where XMage
+            # lists both under the card's name, and its TestPlayer takes no scripted pick of one.
+            raise Unsupported("a choice between two madness abilities")
         # Dredge's yes or no (`chooseUse`); mandatory effects' order by source name.
         yes = "false" if card is None else "true"
         name = java_string(p.object_name(card)) if card else yes

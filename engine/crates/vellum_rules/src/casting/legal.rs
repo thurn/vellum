@@ -678,7 +678,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 }
                 match ways.only {
                     None => {}
-                    Some(Only::Option(only)) => {
+                    Some(only @ (Only::Option(_) | Only::GivenMadness)) => {
                         only_options(s, t, now, slot, f, from, only, out)?;
                     }
                     Some(Only::Discard) => discard_options(s, t, now, slot, f, from, out)?,
@@ -738,11 +738,11 @@ fn only_options<L: Layout, const TARGETS: bool>(
     slot: L::Slot,
     face: FaceIx,
     from: From,
-    only: crate::card::OptionKind,
+    only: Only,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let def_face = s.copiable(slot).turned(t, face).face(t);
-    for costs in only_sets(def_face, only) {
+    for costs in only_sets(t, def_face, only) {
         if refused(s, t, now, slot, face, costs, from, 0).is_none() {
             out.push(Opt::Cast { slot, face, costs })?;
         }

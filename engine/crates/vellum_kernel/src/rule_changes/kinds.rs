@@ -28,6 +28,7 @@ impl RuleKind {
                 | RuleKind::GrantPayment
                 | RuleKind::LifeForMana
                 | RuleKind::GrantEmerge
+                | RuleKind::GrantMadness
                 | RuleKind::Player
                 | RuleKind::CantPreventDamage
                 | RuleKind::SkipStep

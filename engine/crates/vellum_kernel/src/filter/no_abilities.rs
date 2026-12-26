@@ -94,6 +94,7 @@ impl<L: Layout> State<L> {
             && self.intrinsic_mana(t, slot) == 0
             && !prints_casting_ability(self.definition(slot).face(t))
             && !self.is_given_warp(t, slot)
+            && !self.is_given_madness(t, slot)
             && !self.gains_casting(t, slot)
     }
 

@@ -496,6 +496,12 @@ fn warp_trigger_text<L: Layout>(
                 .to_owned(),
         );
     }
+    if of.ability.is_given_madness() {
+        // The words of madness's reminder text, since the card's own text has no madness.
+        return Some(
+            "Cast this card for its madness cost or put it into your graveyard.".to_owned(),
+        );
+    }
     (of.ability.is_given_warp() || printed()).then(|| "Exile this at the beginning of the next end step. You may cast it from exile on a later turn.".to_owned())
 }
 

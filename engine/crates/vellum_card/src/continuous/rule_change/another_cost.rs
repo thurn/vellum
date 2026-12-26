@@ -109,6 +109,8 @@ impl Governed {
                 cost,
                 parts: &[],
             })
+        } else if let Governed::GrantMadness(_) = *self {
+            Some(KeyedGrant::MADNESS)
         } else if let Governed::CastFreeOnceEachTurn { from, .. } = *self {
             Some(KeyedGrant {
                 keyword: GrantedKeyword::FreeFrom(from),
@@ -341,6 +343,16 @@ impl RuleChange {
         RuleChange {
             players,
             what: Governed::CollectEvidenceInstead { spells, evidence },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "Each [card] you own that isn't on the battlefield has madness. The madness cost is equal to
+    /// its mana cost." ([`Governed::GrantMadness`]).
+    pub const fn cards_have_madness(cards: Filter) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantMadness(cards),
             when: When::AsUsual,
         }
     }

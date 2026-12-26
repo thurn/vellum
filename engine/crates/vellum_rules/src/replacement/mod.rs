@@ -620,8 +620,8 @@ fn commanders_may_ask<L: Layout>(t: &GameTable) -> bool {
 /// when different orders change the result ([`damage`], [`tokens`], [`counters`],
 /// [`life_gained`]). A game whose cards have none of these pays one
 /// AND. So does a game with a move replacement whose result can differ from another's
-/// ([`ReplacementKind::MoveChoice`]): one that exiles with a counter, or a card's shuffle of
-/// itself into its owner's library.
+/// ([`ReplacementKind::MoveChoice`]): one that exiles with a counter, a card's shuffle of
+/// itself into its owner's library, or a madness that another card gives.
 #[inline]
 fn may_ask_in_any_run(t: &GameTable) -> bool {
     let replaces = t.replaces_any();

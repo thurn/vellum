@@ -58,16 +58,17 @@ def given_keyed(cards: Cards, card: str, costs: int) -> tuple[str, str] | None:
             raise Unsupported(f"a cost given to {card} with a granted retrace")
         named = {"Cost"}
     elif code == GIVEN_COST_FROM:
-        named = {"CostFrom"}
+        # A madness given for the card's mana cost takes the same place where no such cost is.
+        named = {"CostFrom", "Madness"}
     elif code & KEYED == KEYED:
         named = {
             keyword
             for keyword, _ in all_given(cards)
-            if keyword not in ("Warp", *UNNAMED)
+            if keyword not in ("Warp", "Madness", *UNNAMED)
         }
     else:
         return None
     given = {(k, mana) for k, mana in all_given(cards) if k in named}
-    if len(given) != 1 or costs != code and not named <= set(UNNAMED):
+    if len(given) != 1 or costs != code and not {k for k, _ in given} <= set(UNNAMED):
         raise Unsupported(f"a cost given to {card} with another cost")
     return given.pop()

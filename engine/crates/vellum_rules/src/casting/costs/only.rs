@@ -1,27 +1,37 @@
 //! The casting options a triggered ability offers when it lets its card be cast only for one
-//! alternative cost: miracle's and madness's.
+//! alternative cost: miracle's, and madness's, which the card prints or a rule change gives it.
 //!
 //! Implements: none. Lists the options a cast for one alternative cost offers.
 
-use crate::card::{CastingOption, Castings, Face, OptionKind};
+use crate::card::{CastingOption, Castings, Face};
+use crate::table::GameTable;
+
+use super::options::Only;
 
 /// The sets of a face's casting options that a triggered ability offering only the
 /// alternative cost `only` lets its card be cast with. Miracle's (see [CR 702.94a]): "you may
 /// cast it by paying [cost] rather than its mana cost." Madness's (see [CR 702.35a]): "its
 /// owner may cast it by paying [cost] rather than paying its mana cost." That cost is an
 /// alternative cost, so no other alternative cost joins it (see CR 118.9a), and the optional
-/// additional costs may.
+/// additional costs may. A madness that a rule change gives ([`Only::GivenMadness`]) is no option
+/// of the face, so each set names its cost by its number ([`Castings::with_keyed`]). A face with no
+/// mana cost gives it a cost that can't be paid (see CR 118.6), so it has no set.
 ///
 /// [CR 702.94a]: https://yawgatog.com/resources/magic-rules/#R70294a
 /// [CR 702.35a]: https://yawgatog.com/resources/magic-rules/#R70235a
-pub(in crate::casting) fn only_sets(
-    face: &Face,
-    only: OptionKind,
-) -> impl Iterator<Item = Castings> + '_ {
-    Castings::subsets(face).filter(move |&costs| {
-        let mut found = false;
+pub(in crate::casting) fn only_sets<'a>(
+    t: &GameTable,
+    face: &'a Face,
+    only: Only,
+) -> impl Iterator<Item = Castings> + 'a {
+    let given = match only {
+        Only::GivenMadness => t.keyed_grants().madness().filter(|_| face.has_mana_cost),
+        Only::Option(_) | Only::Discard => None,
+    };
+    Castings::subsets(face).filter_map(move |costs| {
+        let mut found = given.is_some();
         for option in costs.listed(face) {
-            if !found && option.option_kind() == only {
+            if !found && Only::Option(option.option_kind()) == only {
                 found = true;
                 continue;
             }
@@ -73,9 +83,10 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::KeyedParts { .. }
                 // A resolution's cast needs no flash (see CR 608.2g).
                 | CastingOption::AdditionalForFlash { .. }
-                | CastingOption::Aftermath => return false,
+                | CastingOption::Aftermath => return None,
             }
         }
-        found && !face.is_prototyped() && !face.is_bestowed()
+        (found && !face.is_prototyped() && !face.is_bestowed())
+            .then(|| given.map_or(costs, |number| costs.with_keyed(number)))
     })
 }

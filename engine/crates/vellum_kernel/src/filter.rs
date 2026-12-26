@@ -13,6 +13,7 @@ mod foretell;
 mod graveyard_copy;
 mod keyword_cost;
 mod kicked;
+mod madness;
 mod mana_cost;
 mod names;
 mod no_abilities;

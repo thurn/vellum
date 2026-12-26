@@ -1,4 +1,5 @@
-//! Replays an explicit activation when its mana production asks for a replacement order.
+//! Replays an explicit action when its mana production asks for a replacement order, or a discard
+//! that it pays or that the cleanup step makes asks which of two madness abilities applies.
 //!
 //! Implements: none. Uses the same answer recording as paused spells and turn actions.
 
@@ -6,6 +7,7 @@ use crate::continuous::layers;
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::keywords::madness;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Tagged;
 use crate::scratch::Scratch;
@@ -14,7 +16,8 @@ use crate::table::GameTable;
 
 use super::{perform_priority, perform_unpaused, questions, resolve};
 
-/// The explicit actions that can encounter a mana replacement question.
+/// The explicit actions that can encounter a mana replacement question, or any action that may
+/// discard a card of a player for whom that asks a question ([`madness::discard_may_ask`]).
 pub(super) fn start<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -23,19 +26,23 @@ pub(super) fn start<L: Layout>(
 ) -> Option<ManaAction<L>> {
     let pending = s.pending();
     let option = d.candidates.option(choice);
+    let discards = madness::discard_may_ask(s, t, d.player);
     let start = if d.kind == DecisionKind::Priority {
         let option = option?;
-        if !matches!(option, Opt::Mana { .. })
+        let pays = discards && matches!(option, Opt::Cast { .. } | Opt::Activate { .. });
+        if !pays
+            && !matches!(option, Opt::Mana { .. })
             && !matches!(option, Opt::Activate { slot, ability }
                 if crate::mana::is_instant(s, t, slot, ability))
         {
             return None;
         }
         ManaActionStart::Priority(d.player, option)
-    } else if (matches!(
-        d.kind,
-        DecisionKind::ManaPayment | DecisionKind::PaymentPlan
-    ) && matches!(option, Some(Opt::Mana { .. } | Opt::Activate { .. })))
+    } else if discards
+        || (matches!(
+            d.kind,
+            DecisionKind::ManaPayment | DecisionKind::PaymentPlan
+        ) && matches!(option, Some(Opt::Mana { .. } | Opt::Activate { .. })))
         || matches!(
             pending,
             Pending::ManaPrice { .. } | Pending::ColorForLife(ColorForLife::Price { .. })

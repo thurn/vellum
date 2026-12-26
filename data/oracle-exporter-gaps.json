@@ -7916,5 +7916,29 @@
     "card": "Rakdos, the Showstopper",
     "scenario": "Rakdos destroys nothing when its coins all come up heads",
     "gap": "Forge destroys a creature although Edgar makes every coin come up heads. The exporter writes no result for flips Vellum never draws, so it is not established whether Forge ignores Edgar for flips nobody wins or only needs those results."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falkenrath Gorger",
+    "scenario": "A Vampire discarded to hand size with two madness costs asks which applies",
+    "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falkenrath Gorger",
+    "scenario": "A discarded Vampire with two madness costs is cast for its mana cost",
+    "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falkenrath Gorger",
+    "scenario": "A discarded Vampire with two madness costs is cast for the one it prints",
+    "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Falkenrath Gorger",
+    "scenario": "The madness chosen at the discard is the only one its trigger offers",
+    "gap": "The exporter does not script the choice between the madness the card prints and the one it is given. XMage lists both under the discarded card's name, and its test player left a scripted choice of either by its cost unused. Forge plays the scenario."
   }
 ]

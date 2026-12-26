@@ -24,6 +24,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, no_primitive};
 use crate::keywords::flashback;
+use crate::keywords::madness::{self, Madness};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
@@ -198,7 +199,7 @@ fn offer_spell<L: Layout>(
     layers::refresh(game.state, game.table, game.sink)?;
     let only = match instead {
         Some(CastSubstitute::DiscardACard) => Some(Only::Discard),
-        None => only_cost(game.table, resolution.ability).map(Only::Option),
+        None => only_cost(game.table, resolution.ability),
     };
     // A substitute for the mana cost, such as counters for its mana value, is an alternative cost
     // (see CR 118.9a), so the cast pays no mana cost and X is 0 (see CR 107.3b).
@@ -254,8 +255,13 @@ fn offer_spell<L: Layout>(
             }
         });
     }
-    if only == Some(Only::Option(OptionKind::Madness))
-        && !crate::keywords::madness::whether(game, resolution, &mut options, player, cards)?
+    let madness = match only {
+        Some(Only::Option(OptionKind::Madness)) => Some(Madness::Printed),
+        Some(Only::GivenMadness) => Some(Madness::Given),
+        _ => None,
+    };
+    if let Some(madness) = madness
+        && !madness::whether(game, resolution, &mut options, player, cards, madness)?
     {
         return Ok(None);
     }
@@ -313,13 +319,14 @@ fn offer_spell<L: Layout>(
 /// paying [cost] rather than its mana cost." Madness's (see CR 702.35a): "its owner may cast
 /// it by paying [cost] rather than paying its mana cost."
 #[inline]
-fn only_cost(t: &GameTable, ability: &'static vellum_card::Ability) -> Option<OptionKind> {
+fn only_cost(t: &GameTable, ability: &'static vellum_card::Ability) -> Option<Only> {
     if t.can(Capability::Miracle) && ability.is_miracle() {
-        Some(OptionKind::Miracle)
-    } else if t.can(Capability::CastResolutionTriggers)
-        && crate::keywords::madness::is_cast(ability)
-    {
-        Some(OptionKind::Madness)
+        Some(Only::Option(OptionKind::Miracle))
+    } else if t.can(Capability::CastResolutionTriggers) {
+        madness::cast_by(ability).map(|madness| match madness {
+            Madness::Printed => Only::Option(OptionKind::Madness),
+            Madness::Given => Only::GivenMadness,
+        })
     } else {
         None
     }

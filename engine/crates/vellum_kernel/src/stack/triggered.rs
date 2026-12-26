@@ -11,8 +11,9 @@ use crate::layout::Small;
 /// A triggered ability's identity in one byte, as the stack and waiting triggers store it.
 /// The face's own abilities occupy 0 through 63. Grants start at 128, as in
 /// [`FaceAbility::number`]. The space between them holds delayed abilities from casting
-/// options, by index in the face's casting options, and, at its top, three delayed abilities that
-/// no face lists: a rebound's that an effect gave the spell
+/// options, by index in the face's casting options, and, at its top, four abilities that no face
+/// lists: that of a madness a rule change gave the card ([`TriggeredAbility::given_madness`]), and
+/// three delayed ones, a rebound's that an effect gave the spell
 /// ([`TriggeredAbility::given_rebound`]), a warp's that a rule change gave the card
 /// ([`TriggeredAbility::given_warp`]) and the one earthbend creates
 /// ([`TriggeredAbility::earthbend`]).
@@ -22,7 +23,7 @@ pub struct TriggeredAbility(u8);
 
 const _: () = assert!(
     (TriggeredAbility::CASTING_START as usize) + Castings::MOST
-        <= TriggeredAbility::GIVEN_REBOUND as usize
+        <= TriggeredAbility::GIVEN_MADNESS as usize
 );
 
 /// An activated ability is named as a triggered one is, by the number its face gives it, where a
@@ -41,6 +42,7 @@ impl TriggeredAbility {
     const EARTHBEND: u8 = 127;
     const GIVEN_WARP: u8 = 126;
     const GIVEN_REBOUND: u8 = 125;
+    const GIVEN_MADNESS: u8 = 124;
 
     /// The delayed triggered ability earthbend creates (see CR 701.66a): "When that land dies
     /// or is put into exile, return it to the battlefield tapped under your control." It is
@@ -77,6 +79,18 @@ impl TriggeredAbility {
     #[inline]
     pub const fn is_given_rebound(self) -> bool {
         self.0 == Self::GIVEN_REBOUND
+    }
+
+    /// The triggered ability of a card exiled by the madness that a rule change gave it (see
+    /// CR 702.35a). It is [`vellum_card::GIVEN_MADNESS_CAST`], whatever the card.
+    pub const fn given_madness() -> TriggeredAbility {
+        TriggeredAbility(Self::GIVEN_MADNESS)
+    }
+
+    /// Whether this is [`TriggeredAbility::given_madness`].
+    #[inline]
+    pub const fn is_given_madness(self) -> bool {
+        self.0 == Self::GIVEN_MADNESS
     }
 
     /// The ability the face's casting option at `option` supplies: a delayed ability it
@@ -123,6 +137,9 @@ impl TriggeredAbility {
         }
         if self.is_given_warp() {
             return const { &vellum_card::Ability::warp() };
+        }
+        if self.is_given_madness() {
+            return &vellum_card::GIVEN_MADNESS_CAST;
         }
         if self.is_given_rebound() {
             return const { &vellum_card::Ability::rebound() };

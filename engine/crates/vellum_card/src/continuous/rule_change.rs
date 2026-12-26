@@ -351,6 +351,11 @@ pub enum Governed {
     ///
     /// [CR 702.119a]: https://yawgatog.com/resources/magic-rules/#R702119a
     GrantEmerge { spells: Filter },
+    /// Each card that you own and a filter accepts has madness while it isn't on the battlefield,
+    /// with a madness cost equal to its mana cost (see CR 702.35a), beside any madness it prints.
+    /// Which madness exiled a card is settled as it is discarded, so its owner may still cast it
+    /// after this has ended. Made with [`When::AsUsual`] for "you". Falkenrath Gorger.
+    GrantMadness(Filter),
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.
