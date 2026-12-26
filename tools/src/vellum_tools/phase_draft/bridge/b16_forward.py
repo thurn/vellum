@@ -55,10 +55,12 @@ COUNTERS: re.Pattern[str] = re.compile(
     r"\bput your choice of (?:a|an) (?P<list>[\w+/, -]+?) counter on\b", re.I
 )
 LOSES: re.Pattern[str] = re.compile(
-    r"\btarget [\w ]+? loses your choice of (?P<list>[\w ,]+?) until end of turn\.", re.I
+    r"\btarget [\w ]+? loses your choice of (?P<list>[\w ,]+?) until end of turn\.",
+    re.I,
 )
 GAINS: re.Pattern[str] = re.compile(
-    r"\btarget [\w ]+? gains your choice of (?P<list>[\w ,]+?) until end of turn\.", re.I
+    r"\btarget [\w ]+? gains your choice of (?P<list>[\w ,]+?) until end of turn\.",
+    re.I,
 )
 EITHER_PT: re.Pattern[str] = re.compile(
     r"\bgets (?P<first>[+-]\d+/[+-]\d+) or (?P<second>[+-]\d+/[+-]\d+) until end of turn\.",
@@ -366,9 +368,7 @@ def auras(body: Node, build: Build, child: object) -> tuple[str, ...]:
     if not chosen.spec or chosen.kind != "Permanent":
         raise reject("aura-target")
     build.add_target(chosen.spec + ".range(0, u8::MAX)")
-    filter_ = (
-        f"Filter::All(&[{subtype_filter('Aura')}, Filter::AttachedTo(&target())])"
-    )
+    filter_ = f"Filter::All(&[{subtype_filter('Aura')}, Filter::AttachedTo(&target())])"
     return (
         f"exile(Objects::And(&target(), &permanents({filter_})))",
         *rest(after, build),

@@ -64,7 +64,10 @@ def said(card: str) -> str:
             "exile(Objects::And(&target(), &permanents(Filter::All(&["
             "Filter::Subtype(Subtype::Aura), Filter::AttachedTo(&target())]))))",
         ),
-        ("u.s.s. defiant, mirror migrant", "phase_out(Objects::And(&this(), &target()))"),
+        (
+            "u.s.s. defiant, mirror migrant",
+            "phase_out(Objects::And(&this(), &target()))",
+        ),
         ("curious herd", "Filter::Whose(&target_player())"),
         ("wellspring", "Effect::Untap(Objects::AttachedTo)"),
         ("leyline phantom", "return_to_hand(this())"),
