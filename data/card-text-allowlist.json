@@ -7144,5 +7144,57 @@
       "permanent"
     ],
     "order": " -> deal"
+  },
+  "Anax, Hardened in the Forge": {
+    "reason": "wording",
+    "note": "One trigger makes two Satyr tokens if the creature that died had power 4 or greater and otherwise one; the renderer writes the two-token branch first.",
+    "missing": [
+      "had",
+      "instead"
+    ],
+    "extra": [
+      "1/1",
+      "otherwise",
+      "was"
+    ]
+  },
+  "Ashiok, Nightmare Muse": {
+    "reason": "wording",
+    "note": "\"That player\" after the return is the returned permanent's owner, whose hand it went to.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
+  },
+  "Athreos, Shroud-Veiled": {
+    "reason": "wording",
+    "note": "The one card that died or was exiled is in the graveyard or in exile, and the renderer names both places it is returned from.",
+    "missing": [],
+    "extra": [
+      "battlefield",
+      "graveyard"
+    ],
+    "order": "exile -> exile, exile"
+  },
+  "Klothys, God of Destiny": {
+    "reason": "wording",
+    "note": "\"Cards exiled this way are a land card\" is the one exiled card being a land, and \"add {R} or add {G}\" is the same choice of one mana.",
+    "missing": [],
+    "extra": [
+      "exiled",
+      "turn"
+    ],
+    "order": "exile, add, deal -> exile, add, add, deal"
+  },
+  "Medomai's Prophecy": {
+    "reason": "wording",
+    "note": "The third chapter creates its next-cast trigger only if no spell with the chosen name has been cast this turn, so it sees only a first such spell.",
+    "missing": [
+      "first",
+      "time"
+    ],
+    "extra": [
+      "not"
+    ]
   }
 }

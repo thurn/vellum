@@ -6893,5 +6893,35 @@
     "card": "Shifting Ceratops",
     "scenario": "generated 4: activate ability 2 on the battlefield",
     "gap": "The exporter's script does not get Forge to put the keyword-choice ability on the stack, so its Resolve step finds the stack empty."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elspeth Conquers Death",
+    "scenario": "generated 7: reach chapter 3 on the battlefield",
+    "gap": "XMage asks which counter to put on the returned card as a yes-or-no question. The exporter answers Vellum's one-of choice another way, so XMage's test player picks the loyalty counter."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elspeth Conquers Death",
+    "scenario": "generated 8: reach chapter 3 on the battlefield",
+    "gap": "XMage asks which counter to put on the returned card as a yes-or-no question, so the exporter's answer to Vellum's one-of choice is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elspeth Conquers Death",
+    "scenario": "generated 7: reach chapter 3 on the battlefield",
+    "gap": "Forge does not ask which counter to put on the returned card as the one-of choice that the script answers."
+  },
+  {
+    "oracle": "forge",
+    "card": "Elspeth Conquers Death",
+    "scenario": "generated 8: reach chapter 3 on the battlefield",
+    "gap": "Forge does not ask which counter to put on the returned card as the one-of choice that the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Purphoros, Bronze-Blooded",
+    "scenario": "generated 62: put a permanent from hand with only P0 holding a match on the battlefield",
+    "gap": "XMage asks a yes-or-no question before the choice of the card. The script has no answer to it, so the choice of the card is left unused."
   }
 ]
