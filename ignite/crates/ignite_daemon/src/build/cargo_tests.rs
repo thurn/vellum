@@ -806,10 +806,7 @@ fn failed_staged_union_preserves_individual_failure_ownership() {
 #[test]
 fn a_narrow_test_build_leaves_out_the_other_packages_targets() {
     let f = package_fixture("test-targets");
-    let build = |packages: &[&str]| {
-        f.manager
-            .ensure(&tree(), "test-targets", &names(packages))
-    };
+    let build = |packages: &[&str]| f.manager.ensure(&tree(), "test-targets", &names(packages));
     assert!(matches!(build(&["a", "b"]), BuildResult::Built { .. }));
     assert_eq!(build(&["a"]), BuildResult::Current);
     assert!(matches!(build(&[]), BuildResult::Built { .. }));
