@@ -53,6 +53,7 @@ import mage.abilities.keyword.HexproofFromGreenAbility;
 import mage.abilities.keyword.HexproofFromInstantsAbility;
 import mage.abilities.keyword.HexproofFromMonocoloredAbility;
 import mage.abilities.keyword.HexproofFromMulticoloredAbility;
+import mage.abilities.keyword.HexproofFromPlaneswalkersAbility;
 import mage.abilities.keyword.HexproofFromRedAbility;
 import mage.abilities.keyword.HexproofFromWhiteAbility;
 import mage.abilities.keyword.IndestructibleAbility;
@@ -2236,6 +2237,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_INSTANTS", HexproofFromInstantsAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_MONOCOLORED", HexproofFromMonocoloredAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_MULTICOLORED", HexproofFromMulticoloredAbility.class);
+        SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_PLANESWALKERS", HexproofFromPlaneswalkersAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_RED", HexproofFromRedAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_WHITE", HexproofFromWhiteAbility.class);
         SNAPSHOT_KEYWORDS.put("CHANGELING", ChangelingAbility.class);

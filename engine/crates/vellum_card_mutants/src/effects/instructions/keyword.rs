@@ -138,6 +138,19 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let skips = |player| KeywordEffect::NextTime(NextTime::SkipUntapStep(player));
             other_players(player, skips, add);
         }
+        KeywordEffect::NextTime(NextTime::KeepTapped(player, types)) => {
+            let keeps = |player| KeywordEffect::NextTime(NextTime::KeepTapped(player, types));
+            other_players(player, keeps, add);
+            // Each card type left out on its own.
+            for (kind, name) in vellum_card::Types::NAMED {
+                let fewer = types.minus(*kind);
+                if types.intersects(*kind) && !fewer.is_empty() {
+                    let changed = KeywordEffect::NextTime(NextTime::KeepTapped(player, fewer));
+                    let name = format!("untaps {}", name.to_lowercase());
+                    add(Kind::Keyword, name, Effect::Keyword(leak(changed)));
+                }
+            }
+        }
         KeywordEffect::ReturnFaceDown(objects) => {
             add(
                 Kind::Keyword,

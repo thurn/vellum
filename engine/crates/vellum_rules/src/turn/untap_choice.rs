@@ -54,7 +54,7 @@ pub(super) fn untapping<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::S
     let active = s.turn().active();
     let locks = t.rules_of(RuleKind::StaysTapped);
     let (skips, exerted) = if t.can(Capability::SkipsUntap) {
-        let skips = s.marked(ObjectMarks::SKIPS_NEXT_UNTAP);
+        let skips = s.marked(ObjectMarks::SKIPS_NEXT_UNTAP) | super::untap::kept_untaps(s);
         (skips, s.marked(ObjectMarks::EXERTED))
     } else {
         (Bitboard::EMPTY, Bitboard::EMPTY)

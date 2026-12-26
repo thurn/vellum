@@ -191,3 +191,65 @@ fn a_card_that_leaves_exile_has_them_no_more() {
     }
     assert!(g.s.card_grant(&g.t, balm, 0).is_none());
 }
+
+/// Two cards with the same face are known to their owner. Only the one the owner may
+/// look at in exile can be cast as a sorcery (see CR 406.3b).
+#[test]
+fn remembering_a_card_does_not_allow_casting_it_as_a_spell_of_a_kind() {
+    use vellum_card::Objects;
+
+    static OFFER: CardDef = card(
+        "Test Offer",
+        &[INSTANT
+            .cost(mana("{0}"))
+            .abilities(&[Ability::spell().effect(&may_cast_on(
+                you(),
+                Objects::All {
+                    zone: CardZone::Exile,
+                    filter: Filter::Owned(&you()),
+                },
+                &CastTerms::FREE.spells(&Filter::Types(Types::SORCERY)),
+            ))])],
+    );
+    static HIDE: CardDef = card(
+        "Test Hide",
+        &[INSTANT
+            .cost(mana("{0}"))
+            .abilities(&[Ability::spell().effect(&Effect::Keyword(
+                &KeywordEffect::ExileFaceDownSeenBy {
+                    cards: cards_in(CardZone::Hand, &you(), Filter::Any),
+                    viewer: you(),
+                },
+            ))])],
+    );
+    static TABLE: CardTable = CardTable::new(&[&ISLAND, &BALM, &OFFER, &HIDE]);
+    let mut g = Game::with(
+        &TABLE,
+        &[
+            (30, ISLAND.name),
+            (4, BALM.name),
+            (1, OFFER.name),
+            (1, HIDE.name),
+        ],
+        Profile::EXACT,
+    );
+    let me = g.me;
+    let remembered = g.give(me, BALM.name, Zone::Exile);
+    g.s.turn_face_down_in_exile(remembered, crate::facade::PlayerSet::only(me), false);
+    let seen = g.give(me, BALM.name, Zone::Hand);
+    let hide = g.give(me, HIDE.name, Zone::Hand);
+    play(&mut g, hide);
+    assert!(g.s.knows(me, remembered) && g.s.knows(me, seen));
+    let offer = g.give(me, OFFER.name, Zone::Hand);
+    g.pick(cast(offer));
+    g.pass_both();
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::CastOffer);
+    let offered = |slot| {
+        (0..d.len()).any(|i| {
+        matches!(d.candidates.option(Choice::at(i)), Some(Opt::Cast {slot: s, ..}) if slot == s)
+    })
+    };
+    assert!(offered(seen));
+    assert!(!offered(remembered));
+}

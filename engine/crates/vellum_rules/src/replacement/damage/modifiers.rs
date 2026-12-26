@@ -440,7 +440,7 @@ fn shown_by_its_card<L: Layout>(
             }
         }
         Key::Protection => super::protection_shown(s, t, p)?,
-        Key::ShieldCounter | Key::Ability(..) => None,
+        Key::ShieldCounter | Key::Ability(..) | Key::Redirect(..) => None,
     };
     Ok(Candidate { shown, ..c })
 }
@@ -536,8 +536,7 @@ pub(super) fn choose<L: Layout>(
         )
     });
     let for_removal = found().find(|c| matches!(c.change, Change::PreventForRemoval { .. }));
-    let mut redirects = found().filter(|c| matches!(c.change, Change::RedirectTo { .. }));
-    let (redirect, other_redirect) = (redirects.next(), redirects.next());
+    let [redirect, other_redirect] = redirections(found());
     let all_of_it = |change| matches!(change, Change::PreventEach(n) if p.amount <= n.into());
     let prevention = found()
         .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
@@ -593,7 +592,7 @@ pub(super) fn choose<L: Layout>(
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
     let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
-    let kinds = [
+    let mut kinds = [
         prevention,
         shield,
         as_counters,
@@ -619,6 +618,12 @@ pub(super) fn choose<L: Layout>(
         && shield.shown.is_none()
     {
         return Ok(Some(shield));
+    }
+    // See CR 616.1. Show the source of a redirection separately from a replacement
+    // on the chosen creature. If two redirections share a source, distinguish them by
+    // the chosen creatures. The original recipient remains public if the source left.
+    if redirect.is_some() {
+        distinguish_redirects(&mut kinds, p.to);
     }
     ask(game, p, &kinds, first)
 }
@@ -654,4 +659,82 @@ fn ask<L: Layout>(
         _ => None,
     };
     Ok(Some(chosen.copied().unwrap_or(first)))
+}
+
+/// A redirection effect deals "the same damage ... to another battle, creature, planeswalker,
+/// or player" (CR 614.9). A resolved effect remembers the permanent that was chosen.
+pub(super) fn redirect<L: Layout>(
+    game: &mut Game<'_, L>,
+    p: &mut Damage<L>,
+    candidate: Candidate<L::Slot>,
+    counters: &super::Prevented<L>,
+) -> Result<(), Full> {
+    let to = match (candidate.key, candidate.change) {
+        (Key::Redirect(_, chosen), Change::RedirectToChosen) => chosen,
+        (Key::Ability(source, _), Change::RedirectTo { to_this }) => {
+            let Some(host) = redirected_to(game.state(), source, to_this) else {
+                return Ok(());
+            };
+            host
+        }
+        _ => unreachable!("only a redirection changes the recipient"),
+    };
+    p.to = Recipient::Permanent(game.state().object_ref(to));
+    p.shielded = counters.shielded(p.to);
+    if game.table().can(crate::table::Capability::Morph) {
+        super::turn_up_before_damage(game, p)?;
+    }
+    Ok(())
+}
+
+/// The first two redirections that give the player different choices (see CR 616.1).
+fn redirections<S: Copy + Eq>(
+    found: impl Iterator<Item = Candidate<S>>,
+) -> [Option<Candidate<S>>; 2] {
+    let mut redirects = found.filter(|c| {
+        matches!(
+            c.change,
+            Change::RedirectTo { .. } | Change::RedirectToChosen
+        )
+    });
+    let redirect = redirects.next();
+    // Two effects that send the damage to the same creature give its controller the same choice.
+    let other_redirect = redirects.find(|candidate| {
+        !matches!((redirect.map(|first| first.key), candidate.key),
+            (Some(Key::Redirect(_, a)), Key::Redirect(_, b)) if a == b)
+    });
+    [redirect, other_redirect]
+}
+
+/// Each object in the ordering decision can represent only one effect.
+fn distinguish_redirects<L: Layout>(kinds: &mut [Option<Candidate<L::Slot>>], to: Recipient<L>) {
+    let original = match to {
+        Recipient::Permanent(r) => Some(r.slot),
+        Recipient::Player(_) => None,
+    };
+    for i in 0..kinds.len() {
+        let Some(Candidate {
+            key: Key::Redirect(_, chosen),
+            shown,
+            ..
+        }) = kinds[i]
+        else {
+            continue;
+        };
+        let free = |slot| {
+            !kinds
+                .iter()
+                .enumerate()
+                .any(|(j, other)| j != i && other.is_some_and(|c| c.shown == Some(slot)))
+        };
+        if !shown.is_some_and(free)
+            && let Some(slot) = [Some(chosen), original]
+                .into_iter()
+                .flatten()
+                .find(|&slot| free(slot))
+            && let Some(c) = &mut kinds[i]
+        {
+            c.shown = Some(slot);
+        }
+    }
 }

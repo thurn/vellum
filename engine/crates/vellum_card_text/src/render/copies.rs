@@ -12,6 +12,9 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
 
+mod conditional;
+use conditional::given_supertypes;
+
 /// What one of the forms a permanent may become as it enters is called where its controller
 /// chooses one ([`crate::Rewrite::EntersAsForm`]): "3/3 with flying".
 pub fn render_form(form: &CopyException) -> Option<String> {
@@ -106,6 +109,7 @@ impl Ctx {
                 | CopyChange::CreatureType(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
+                | CopyChange::IfCreature { .. }
                 | CopyChange::AddKeywords(_) => None,
             });
             let whole = c.whole_exception(changes, count);
@@ -413,6 +417,7 @@ impl Ctx {
             | CopyChange::CreatureType(_)
             | CopyChange::Has(_)
             | CopyChange::WithoutManaCost
+            | CopyChange::IfCreature { .. }
             | CopyChange::AddKeywords(_) => None,
         });
         let without = changes
@@ -432,6 +437,7 @@ impl Ctx {
                 | CopyChange::Name(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
+                | CopyChange::IfCreature { .. }
                 | CopyChange::AddKeywords(_) => all,
             });
         // "Copy any number of target ... spells. You may choose new targets for the copies."
@@ -524,9 +530,12 @@ impl Ctx {
                 "it isn't legendary"
             }
             .to_owned(),
-            CopyChange::WithSupertypes(set) => {
-                format!("{is} {}", super::words::supertypes(set).join(" "))
-            }
+            CopyChange::WithSupertypes(set) => given_supertypes(set, is, possessive),
+            CopyChange::IfCreature {
+                except,
+                counter,
+                count,
+            } => self.creature_exception(except, counter, count),
             CopyChange::Colors(colors) => {
                 let words = super::words::colors(colors.read(&self.words));
                 format!("{is} {}", super::words::list(&words, "and"))
@@ -637,6 +646,7 @@ impl Ctx {
                     | CopyChange::CreatureType(_)
                     | CopyChange::Has(_)
                     | CopyChange::WithoutManaCost
+                    | CopyChange::IfCreature { .. }
                     | CopyChange::AddKeywords(_) => None,
                 })
                 .collect();
@@ -706,10 +716,13 @@ impl Ctx {
             clause
         } else {
             // A second exception about the copy's size is set off by a comma, as Oracle sets it.
-            let excepted = (excepted.join(" and ")).replace(
-                " and its power and toughness",
-                ", and its power and toughness",
-            );
+            // And a condition on one is set off after the "and": "and, if it's a creature, ...".
+            let excepted = (excepted.join(" and "))
+                .replace(
+                    " and its power and toughness",
+                    ", and its power and toughness",
+                )
+                .replace(" and if it's a creature", " and, if it's a creature");
             format!("{clause}, except {excepted}")
         }
     }

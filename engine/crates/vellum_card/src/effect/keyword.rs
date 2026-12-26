@@ -427,7 +427,9 @@ impl KeywordEffect {
         match self {
             KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(super::ExtraTurn { player, .. })
-            | KeywordEffect::NextTime(NextTime::SkipUntapStep(player))
+            | KeywordEffect::NextTime(
+                NextTime::SkipUntapStep(player) | NextTime::KeepTapped(player, _),
+            )
             | KeywordEffect::NextSpellCantBeCountered(player)
             | KeywordEffect::NextSpellHas(player, _)
             | KeywordEffect::NextSpellCostsLess(player, _)
@@ -685,7 +687,8 @@ impl KeywordEffect {
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::NextTime(NextTime::AdaptAsBare(_)) => None,
+            // Its permanents are the subject of the sentence, not the player.
+            | KeywordEffect::NextTime(NextTime::AdaptAsBare(_) | NextTime::KeepTapped(..)) => None,
         }
     }
 

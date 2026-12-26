@@ -8518,5 +8518,23 @@
       "{g}",
       "{g}"
     ]
+  },
+  "Ascent of the Worthy": {
+    "reason": "wording",
+    "note": "The renderer names Angel and Warrior separately, and both are added to the returned creature without removing its other types.",
+    "missing": [],
+    "extra": [
+      "become"
+    ]
+  },
+  "Kaya the Inexorable": {
+    "reason": "wording",
+    "note": "Only the zone the creature entered can supply the card, so the two return instructions together return it once to its owner's hand before the Spirit is created.",
+    "missing": [],
+    "extra": [
+      "graveyard",
+      "your"
+    ],
+    "order": "exile, create -> exile, exile, create"
   }
 }

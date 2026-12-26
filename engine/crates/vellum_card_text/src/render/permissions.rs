@@ -711,9 +711,7 @@ impl Ctx {
         });
         let mut clauses = vec![format!("{before}{cast}")];
         clauses.extend(self.costs_more(terms));
-        if terms.lands_tapped {
-            clauses.push("each land played this way enters tapped".to_owned());
-        }
+        clauses.extend(super::cast_offer::entering_tapped(terms, several));
         if terms.any_mana {
             super::top_cards::spend_any_mana(&mut clauses, several);
         }

@@ -83,6 +83,8 @@ pub(super) fn exile_face_down_with_source<L: Layout>(
     cards: Bitboard<L::Slot>,
 ) -> Result<(), Stop> {
     zones::exile_face_down_by(game, player, cards, Reason::Effect)?;
+    game.state
+        .allow_exile_look(cards, vellum_kernel::PlayerSet::only(player))?;
     link_exiled(game, resolution, cards)
 }
 

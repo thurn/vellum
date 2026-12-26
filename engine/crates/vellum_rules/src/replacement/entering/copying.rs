@@ -3,7 +3,7 @@
 //! Implements: none. Asks the choices whose rules the parent module applies.
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Amount, CounterKind, Filter, Prompt};
+use vellum_card::{Amount, CopyChange, CounterKind, Filter, Prompt, Types};
 use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::event::LinkedCopy;
 use vellum_kernel::query::Copiable;
@@ -82,10 +82,10 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
         }
         // "Enter tapped as a copy": tapped only if it copies something.
         proposal.entry.tapped |= chosen.tapped;
-        // It enters with the counter, so what replaces the counters a permanent enters with, which
-        // is applied after this, applies to it (see CR 707.9e).
-        if let Some(kind) = chosen.counter {
-            (proposal.entry).enters_with(kind, vellum_kernel::Number::ONE)?;
+        // It enters with the counters, so what replaces the counters a permanent enters with,
+        // which is applied after this, applies to them (see CR 707.9e).
+        if let Some((kind, n)) = chosen.counters {
+            (proposal.entry).enters_with(kind, L::Count::from(n))?;
         }
         taken = Some(chosen.values);
         if !named {
@@ -318,7 +318,7 @@ fn copy_to_enter<L: Layout>(
         return Ok(None);
     };
     crate::coverage::hit(offer.ability);
-    let (values, x) = offer.values_of(s, t, copied)?;
+    let (values, x, if_creature) = offer.values_of(s, t, slot, entry, copied)?;
     // A choice made again, as when the move paused to ask, takes the earlier one's place.
     if applied.is_none() {
         sink.linked.retain(|linked| linked.copier != slot);
@@ -340,7 +340,9 @@ fn copy_to_enter<L: Layout>(
         copied,
         ability: offer.ability,
         tapped: offer.tapped,
-        counter: offer.counter_with(s, t, copied, d.player),
+        counters: (offer.counter_with(s, t, copied, d.player))
+            .map(|kind| (kind, 1))
+            .or(if_creature),
     }))
 }
 
@@ -384,7 +386,7 @@ pub(crate) fn values_copied<L: Layout>(
     let Some(offer) = Offer::of(s, t, slot, entry, None)? else {
         return Ok(None);
     };
-    Ok(Some(offer.values_of(s, t, copied)?.0))
+    Ok(Some(offer.values_of(s, t, slot, entry, copied)?.0))
 }
 
 /// The replacement that may have an object enter as a copy ([`Rewrite::EnterAsCopy`]), with
@@ -511,27 +513,59 @@ impl<L: Layout> Offer<L> {
         (if_copied.matches(s, t, copied, player, &crate::card::Words::NONE)).then_some(kind)
     }
 
-    /// The values of a copy of the object in `copied` with the replacement's exception, and the
-    /// X an X/X token's copy takes with them.
+    /// The values of a copy of the object in `copied` with the replacement's exception, the
+    /// X an X/X token's copy takes with them, and the counters the object in `slot`, entering as
+    /// `entry` says, enters with if it would be a creature as that copy
+    /// ([`CopyChange::IfCreature`]), whose exception the values then have too.
     fn values_of(
         &self,
         s: &State<L>,
         t: &GameTable,
+        slot: L::Slot,
+        entry: Entry<L>,
         copied: L::Slot,
-    ) -> Result<(Copiable<L>, L::Count), Full> {
+    ) -> Result<Copied<L>, Full> {
         let mut copy = s
             .copiable(copied)
             .recorded(t)
             .with_flipped_status(t, false)
             .as_entering(t);
         let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
+        let mut counters = None;
         if let Some(except) = self.except {
             let (card, face) = self.own.record(t);
-            copy = copy.with_addition(Addition::listed(t, card, face, except))?;
+            let addition = Addition::listed(t, card, face, except);
+            copy = copy.with_addition(addition)?;
+            if let Some(&CopyChange::IfCreature {
+                except: then,
+                counter: kind,
+                count,
+            }) = addition
+                .changes(t)
+                .iter()
+                .find(|change| matches!(change, CopyChange::IfCreature { .. }))
+            {
+                let mut entry = Entry {
+                    controller: Some(entering_player(s, slot, entry.controller)),
+                    ..entry
+                };
+                if !vellum_kernel::Number::is_zero(x) {
+                    entry.x = x;
+                }
+                let would_be = layers::entering::as_it_would_exist(s, t, slot, entry, Some(copy))?;
+                if would_be.types.intersects(Types::CREATURE) {
+                    copy = copy.with_addition(Addition::listed(t, card, face, then))?;
+                    counters = Some((kind, count));
+                }
+            }
         }
-        Ok((copy, x))
+        Ok((copy, x, counters))
     }
 }
+
+/// What [`Offer::values_of`] finds: the copiable values, their X, and the counters a creature
+/// enters with.
+type Copied<L> = (Copiable<L>, <L as Layout>::Count, Option<(CounterKind, u8)>);
 
 /// The objects of `zone`, the battlefield or every graveyard, that the filter `of` lets the
 /// object in `slot` enter as a copy of, read for `player`, who chooses: never itself.
@@ -574,8 +608,9 @@ struct ChosenCopy<L: Layout> {
     ability: &'static Ability,
     /// Whether the copy enters tapped, as "enter tapped as a copy" says.
     tapped: bool,
-    /// The counter it enters with, as an exception to the copy ([`Offer::counter_with`]).
-    counter: Option<CounterKind>,
+    /// The counters it enters with and how many, as an exception to the copy
+    /// ([`Offer::counter_with`], [`CopyChange::IfCreature`]).
+    counters: Option<(CounterKind, u8)>,
 }
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])

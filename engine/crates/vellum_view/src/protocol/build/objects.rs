@@ -423,6 +423,10 @@ pub(super) fn skips_next_untap<L: Layout>(
         return false;
     }
     let controller = obs.controller(slot);
+    let kept = obs.shown().kept_tapped(controller);
+    if !kept.is_empty() && obs.shown().types(t, slot).intersects(kept) {
+        return true;
+    }
     let marked = |memo: Memo<L>| {
         matches!(memo, Memo::Marks(m)
             if m.intersects(ObjectMarks::SKIPS_NEXT_UNTAP) || m.exerter() == Some(controller))

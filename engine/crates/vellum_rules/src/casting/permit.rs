@@ -95,7 +95,9 @@ fn permission_on<L: Layout>(
             terms.instead.map(|cost| Instead::pay(cost.generic))
         },
         during_your_turn: terms.during_your_turn,
-        plays: if terms.played {
+        plays: if terms.permanents_tapped {
+            Plays::PermanentsTapped(None)
+        } else if terms.played {
             Plays::Lands {
                 tapped: terms.lands_tapped,
                 limit: None,

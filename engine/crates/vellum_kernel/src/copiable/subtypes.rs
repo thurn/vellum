@@ -106,6 +106,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
+                | CopyChange::IfCreature { .. }
                 | CopyChange::AddKeywords(_) => subtypes,
             })
     }

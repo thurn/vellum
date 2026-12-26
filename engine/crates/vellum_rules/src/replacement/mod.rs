@@ -443,8 +443,10 @@ fn effect_destination<S>(r: MoveReplacement, to: Zone) -> Option<Destination<S>>
             return (to == Zone::Graveyard).then_some(Destination::BOTTOM_OF_LIBRARY);
         }
         MoveReplacement::Flashback | MoveReplacement::ExileInsteadOfLeaving => to != Zone::Exile,
-        // Read only as the spell resolves (`crate::casting::finish_resolving`).
-        MoveReplacement::Rebound | MoveReplacement::PlotAsResolves => false,
+        // These apply only as the spell resolves.
+        MoveReplacement::Rebound
+        | MoveReplacement::PlotAsResolves
+        | MoveReplacement::EntersTapped => false,
     };
     applies.then_some(Zone::Exile.into())
 }

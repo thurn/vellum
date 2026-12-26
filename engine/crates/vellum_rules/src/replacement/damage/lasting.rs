@@ -4,10 +4,13 @@
 //!
 //! Implements: none. The damage module applies them with the other replacements of damage.
 
-use vellum_card::{DamageMatch, Filter, Players, Recipients, Rewrite, Words};
+use vellum_card::{
+    ColorChanges, DamageMatch, Filter, Objects, Players, Recipients, Rewrite, Words,
+};
 
 use vellum_kernel::filter::Evaluate as _;
 
+use super::modifiers::redirected_to;
 use super::{Candidate, Change, Damage, Key, ability_of, accepts_source, shown};
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
@@ -33,6 +36,9 @@ pub(crate) fn instruction<L: Layout>(
     rewrite: Rewrite,
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
+    if let Rewrite::DealtTo(to) = rewrite {
+        return redirection(run, matching, to, duration);
+    }
     let players = match matching.to {
         _ if matching.players_and_kind().is_some() => Players::You,
         Some(Recipients::Players(players) | Recipients::Both(players, _)) => players,
@@ -52,22 +58,12 @@ pub(crate) fn instruction<L: Layout>(
     } else {
         0
     };
-    let entry = &run.resolution().entry;
-    let (controller, card) = (entry.controller(), entry.card());
-    let (face, ability) = (entry.face(), entry.ability());
-    let duration = continuous::lasting(duration, controller);
-    let part = ability_of(run.game().table, card, face, ability)
-        .and_then(|ability| ability.damage_change_part(matching))
-        .expect("the instruction is in the ability it came from");
+    let (stored, duration) = stored(run, matching, duration, plus);
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let effect = DamageEffect {
-            face,
-            ability,
-            part,
-            plus,
-            controller,
             colors: resolution.words(game).color_changes(),
+            ..stored
         };
         continuous::start(
             game,
@@ -76,6 +72,62 @@ pub(crate) fn instruction<L: Layout>(
             duration,
         )?;
     }
+    Outcome::of(Bitboard::EMPTY, 1)
+}
+
+/// What the store keeps of the resolving instruction about `matching`, its color words aside,
+/// and how long it lasts.
+fn stored<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    matching: &'static DamageMatch,
+    duration: vellum_card::Duration,
+    plus: u16,
+) -> (DamageEffect, crate::state::Duration) {
+    let entry = &run.resolution().entry;
+    let (controller, card) = (entry.controller(), entry.card());
+    let (face, ability) = (entry.face(), entry.ability());
+    let part = ability_of(run.game().table, card, face, ability)
+        .and_then(|ability| ability.damage_change_part(matching))
+        .expect("the instruction is in the ability it came from");
+    let effect = DamageEffect {
+        face,
+        ability,
+        part,
+        plus,
+        controller,
+        colors: ColorChanges::NONE,
+    };
+    (effect, continuous::lasting(duration, controller))
+}
+
+/// The instruction that deals damage to a permanent instead ([`Rewrite::DealtTo`]): that
+/// permanent is the one `to` names now, chosen earlier in the resolution. With none on the
+/// battlefield, nothing starts.
+fn redirection<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    matching: &'static DamageMatch,
+    to: vellum_card::Objects,
+    duration: vellum_card::Duration,
+) -> Result<Outcome<L>, Full> {
+    let Some(chosen) = run.scene().objects(to).sole() else {
+        return Ok(Outcome::NOTHING);
+    };
+    if !run.game().state.object(chosen).on_battlefield() {
+        return Ok(Outcome::NOTHING);
+    }
+    let (stored, duration) = stored(run, matching, duration, 0);
+    let (game, resolution) = run.resolving();
+    let effect = DamageEffect {
+        colors: resolution.words(game).color_changes(),
+        ..stored
+    };
+    let chosen = game.state.object_ref(chosen);
+    continuous::start(
+        game,
+        resolution,
+        Continuous::DamageTo(chosen, effect),
+        duration,
+    )?;
     Outcome::of(Bitboard::EMPTY, 1)
 }
 
@@ -103,14 +155,34 @@ pub(super) fn candidates<L: Layout>(
             Rewrite::Multiply(n) => Change::Multiply(n),
             Rewrite::Plus(n) => Change::Plus(u32::from(n)),
             Rewrite::PlusAmount(_) => Change::Plus(u32::from(at.effect.plus)),
+            Rewrite::DealtTo(_) => Change::RedirectToChosen,
             _ => continue,
+        };
+        // See CR 614.9. A permanent that left or can't be dealt damage gets none.
+        // Damage already going to it needs no redirection.
+        let chosen = if change == Change::RedirectToChosen {
+            let Some(chosen) = (at.to)
+                .filter(|&r| s.is_current(r))
+                .and_then(|r| redirected_to(s, r.slot, true))
+            else {
+                continue;
+            };
+            if matches!(p.to, Recipient::Permanent(r) if r.slot == chosen) {
+                continue;
+            }
+            Some(chosen)
+        } else {
+            None
         };
         if accepts(s, t, &at, matching, p) {
             add(Candidate {
-                key: Key::Shield(at.timestamp),
+                key: match chosen {
+                    Some(slot) => Key::Redirect(at.timestamp, slot),
+                    None => Key::Shield(at.timestamp),
+                },
                 change,
                 at: 0,
-                shown: shown(s, t, at.source)?,
+                shown: shown(s, t, at.source)?.or(chosen),
             })?;
         }
     }
@@ -129,6 +201,15 @@ fn accepts<L: Layout>(
 ) -> bool {
     let words = || Words::of_color_changes(at.effect.colors);
     let to = match p.to {
+        // "All damage that would be dealt to creatures you control": whichever are creatures
+        // its controller controls as they would be dealt it.
+        to if at.to.is_some() => match (to, matching.to) {
+            (
+                Recipient::Permanent(r),
+                Some(Recipients::Permanents(Objects::All { filter, .. })),
+            ) => s.is_current(r) && filter.matches(s, t, r.slot, at.effect.controller, &words()),
+            _ => false,
+        },
         _ if matching.to.is_none() => true,
         to if let Some(kind) = matching.players_and_kind() => match to {
             Recipient::Player(_) => true,

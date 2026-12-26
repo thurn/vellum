@@ -321,6 +321,12 @@ bitset! {
         /// [CR 105.2b]: https://yawgatog.com/resources/magic-rules/#R1052b
         /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
         HEXPROOF_FROM_MULTICOLORED = 51,
+        /// Hexproof from sources that are planeswalkers ([CR 702.11d]): "This permanent can’t
+        /// be the target of [quality] spells your opponents control or abilities your
+        /// opponents control from [quality] sources." Eradicator Valkyrie has it.
+        ///
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        HEXPROOF_FROM_PLANESWALKERS = 55,
         /// [CR 702.25a](https://yawgatog.com/resources/magic-rules/#R70225a): "'Flanking'
         /// means 'Whenever this creature becomes blocked by a creature without flanking, the
         /// blocking creature gets -1/-1 until end of turn.'" The bit answers "a creature
@@ -422,18 +428,19 @@ impl Keywords {
 
     /// Every "hexproof from [quality]": from each color ([`Keywords::HEXPROOF_FROM_WHITE`] to
     /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), from monocolored, from instants,
-    /// from activated and triggered abilities, and from multicolored.
+    /// from activated and triggered abilities, from multicolored, and from planeswalkers.
     const HEXPROOF_FROM: Keywords = Keywords::hexproof_from(Colors(0x1f))
         .union(Keywords::HEXPROOF_FROM_MONOCOLORED)
         .union(Keywords::HEXPROOF_FROM_INSTANTS)
         .union(Keywords::HEXPROOF_FROM_ABILITIES)
-        .union(Keywords::HEXPROOF_FROM_MULTICOLORED);
+        .union(Keywords::HEXPROOF_FROM_MULTICOLORED)
+        .union(Keywords::HEXPROOF_FROM_PLANESWALKERS);
 
     /// Hexproof and every "hexproof from [quality]".
     pub const HEXPROOF_FAMILY: Keywords = Keywords::HEXPROOF.union(Keywords::HEXPROOF_FROM);
 
     /// Whether it has a "hexproof from [quality]": of a color, monocolored, instants, activated
-    /// and triggered abilities, or multicolored.
+    /// and triggered abilities, multicolored, or planeswalkers.
     pub const fn hexproof_from_quality(self) -> bool {
         self.0 & Keywords::HEXPROOF_FROM.0 != 0
     }
@@ -450,6 +457,8 @@ impl Keywords {
             || (self.0 & Keywords::HEXPROOF_FROM_MONOCOLORED.0 != 0 && colors.0.is_power_of_two())
             || (self.0 & Keywords::HEXPROOF_FROM_INSTANTS.0 != 0 && types.contains(Types::INSTANT))
             || (self.0 & Keywords::HEXPROOF_FROM_MULTICOLORED.0 != 0 && colors.is_multicolored())
+            || (self.0 & Keywords::HEXPROOF_FROM_PLANESWALKERS.0 != 0
+                && types.contains(Types::PLANESWALKER))
     }
 
     /// The keywords an effect that removes `self` takes away: `self`, and with hexproof every

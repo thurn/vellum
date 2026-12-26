@@ -268,3 +268,19 @@ fn copying_each_exiled_card_renders_as_the_card_says() {
          create a token that's a copy of it."
     );
 }
+
+#[test]
+fn a_permanent_played_this_way_entering_tapped_renders() {
+    static CARD: TargetSpec = TargetSpec::one(TargetKind::GraveyardCard, Filter::Any);
+    static PERMIT: Effect = permit_cast(
+        you(),
+        target(),
+        Duration::EndOfTurn,
+        CastTerms::PLAIN.played().permanents_entering_tapped(),
+    );
+    let text = render_ability(&Ability::spell().target(&CARD).effect(&PERMIT));
+    assert!(
+        text.ends_with(" this turn. If you do, it enters tapped."),
+        "{text}"
+    );
+}

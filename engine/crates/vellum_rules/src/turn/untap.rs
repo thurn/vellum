@@ -36,6 +36,10 @@ pub(super) fn untap<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<bool, Full> {
     phasing::untap_step(s, t, sink)?;
+    // Which permanents an effect keeps tapped is asked of their types as they are now.
+    if t.can(Capability::SkipsUntap) && !s.kept_tapped(s.turn().active()).is_empty() {
+        layers::refresh(s, t, sink)?;
+    }
     if !t.rules_of(RuleKind::MayStayTapped).is_empty() && untap_choice::ask(s, t) {
         return Ok(true);
     }
@@ -181,6 +185,7 @@ fn untap_restricted<L: Layout>(
         // An exerted permanent skips the untap step of the player who exerted it
         // (see CR 701.43a).
         skipped |= combat::attack_choices::skip_exerted_untaps(s);
+        skipped |= skip_kept_untaps(s);
     }
     let stays_tapped = !t.rules_of(RuleKind::StaysTapped).is_empty();
     if stays_tapped {
@@ -336,6 +341,35 @@ fn skip_marked_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
         i += 1;
     }
     skipped
+}
+
+/// The active player's permanents that "artifacts and creatures target opponent controls don't
+/// untap during that player's next untap step" keeps tapped in this one
+/// ([CR 502.3](https://yawgatog.com/resources/magic-rules/#R5023)): "effects can keep one or
+/// more of a player's permanents from untapping." The effect is on the player, so it reaches
+/// whatever they control now, of the types they have now. This step uses up every such effect.
+/// Called only in a game with [`Capability::SkipsUntap`].
+fn skip_kept_untaps<L: Layout>(s: &mut State<L>) -> Bitboard<L::Slot> {
+    let kept = kept_untaps(s);
+    s.use_up_kept_tapped();
+    kept
+}
+
+/// The active player's permanents of the types effects keep tapped through this untap step
+/// ([`State::kept_tapped`]).
+pub(super) fn kept_untaps<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
+    let active = s.turn().active();
+    let types = s.kept_tapped(active);
+    let mut kept = Bitboard::EMPTY;
+    if types.is_empty() {
+        return kept;
+    }
+    for &slot in s.battlefield() {
+        if s.controller(slot) == active && s.derived(slot).types.intersects(types) {
+            kept.insert(slot);
+        }
+    }
+    kept
 }
 
 /// [`untap`], inside the group it opens. With `RESTRICTED`, the permanents in `skipped` stay

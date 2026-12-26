@@ -237,6 +237,7 @@ fn exile_face_down_seen_by<L: Layout>(
         exile_face_down(run, objects)?
     };
     let exiled = cards & run.state().in_zone(Zone::Exile);
+    run.game().state.allow_exile_look(exiled, viewers)?;
     for player in viewers.in_seat_order() {
         zones::look_at(run.game(), player, exiled);
     }

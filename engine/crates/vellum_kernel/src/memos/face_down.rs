@@ -3,11 +3,48 @@
 //! Implements: none. Reads the memos of a face-down spell and the permanent it becomes.
 
 use super::{Kinds, Layout, Memo, State};
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::player_set::PlayerSet;
 use crate::reference::Permanent;
+use crate::state::Zone;
 use vellum_card::FaceIx;
 
 impl<L: Layout> State<L> {
+    /// Records who can examine the cards just exiled face down. See [CR 406.3]: "once a
+    /// player is allowed to look at a card exiled face down, that player may continue to look
+    /// at that card until it leaves the exile zone or is part of a pile of cards that are
+    /// shuffled". A replacement may have moved some cards elsewhere.
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    pub fn allow_exile_look(
+        &mut self,
+        cards: Bitboard<L::Slot>,
+        viewers: PlayerSet,
+    ) -> Result<(), Full> {
+        if viewers.is_empty() {
+            return Ok(());
+        }
+        for slot in (cards & self.in_zone(Zone::Exile)).iter() {
+            self.remember(slot, Memo::ExileViewers(viewers))?;
+        }
+        Ok(())
+    }
+
+    /// Whether the player may examine this face-down card in exile. Foretell grants this
+    /// permission itself (see [CR 702.143a]): "That player may look at that card as long as
+    /// it remains in exile."
+    ///
+    /// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
+    pub fn may_look_in_exile(&self, player: Seat, slot: L::Slot) -> bool {
+        (self.object(slot).owner() == Some(player) && self.is_foretold(slot))
+            || self
+                .memos(slot)
+                .iter()
+                .any(|memo| matches!(memo, Memo::ExileViewers(viewers) if viewers.contains(player)))
+    }
+
     /// Whether the face-down spell or permanent in `slot` is turned face up as it is used
     /// ([`Memo::TurnsUpWhenUsed`]). With nothing in the game that remembers it, one AND.
     #[inline]

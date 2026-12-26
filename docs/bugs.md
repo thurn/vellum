@@ -51,6 +51,18 @@ was not found and fixed in the same session. Newest first.
   with two creatures and with three.
   [Fix](https://github.com/thurn/vellum/commit/6c052ba410a45a75d578dcd6a5917ba1af874b26).
 
+- A player could be offered a spell of a particular kind from a face-down card
+  in exile they were not allowed to examine. The offer checked the spell's face
+  without checking permission to look. The engine now records that permission
+  separately from knowledge of the card. A test in `gained_in_exile.rs` checks
+  the offer with two known cards and permission to look at only one.
+
+- A player could be offered a spell of a particular kind from a face-down card
+  in exile they were not allowed to examine. The offer checked the spell's face
+  without checking permission to look. The engine now records that permission
+  separately from knowledge of the card. A test in `gained_in_exile.rs` checks
+  the offer with two known cards and permission to look at only one.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

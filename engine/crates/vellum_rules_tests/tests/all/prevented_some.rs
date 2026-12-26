@@ -2,14 +2,17 @@
 //! of that damage" ([`vellum_card::Rewrite::Prevent`]), and two effects that each have the next
 //! creature to enter do so as a copy of another ([`vellum_card::Rewrite::EnterAsCopyOf`]), whose
 //! order its controller chooses. No implemented card says the first, and the second needs two spells
-//! whose cards tell the effects apart.
+//! whose cards tell the effects apart. Also a resolved spell that deals the damage to your creatures
+//! to a chosen one instead ([`vellum_card::Rewrite::DealtTo`]).
 
-use vellum_card::effect::build::{creature as a_creature, replace_until, target};
+use vellum_card::effect::build::{
+    choose, creature as a_creature, permanents, replace_until, sequence, target, those, you, yours,
+};
 use vellum_card::phrases::damage_times;
 use vellum_card::prelude::card;
 use vellum_card::{
-    Ability, CardDef, DamageMatch, Duration, Face, Filter, ManaCost, Objects, Players, Recipients,
-    Replacement, TargetSpec, Types, Zone as CardZone,
+    Ability, CardDef, DamageMatch, Duration, Effect, Face, Filter, ManaCost, Objects, Players,
+    Prompt, Purpose, Recipients, Replacement, Rewrite, TargetSpec, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -68,10 +71,38 @@ static MIRROR: CardDef = card(
         .effect(&replace_until(&COPIES, Duration::EndOfTurn))])],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &BUCKLER, &DOUBLER, &SMALL, &BIG, &PLAIN, &MIRROR]);
+static TO_YOUR_CREATURES: DamageMatch = DamageMatch {
+    source: Filter::Any,
+    to: Some(Recipients::Permanents(permanents(Filter::All(&[
+        a_creature(),
+        yours(),
+    ])))),
+    combat: None,
+};
+static STANDARD: CardDef = card(
+    "Test Standard",
+    &[FREE
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            choose(
+                you(),
+                permanents(Filter::All(&[a_creature(), yours()])),
+                Prompt::new(Purpose::Choose).most(1),
+            ),
+            Effect::ReplaceDamage {
+                matching: &TO_YOUR_CREATURES,
+                rewrite: Rewrite::DealtTo(those()),
+                duration: Duration::UntilYourNextTurn,
+            },
+        ]))])],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BUCKLER, &DOUBLER, &SMALL, &BIG, &PLAIN, &MIRROR, &STANDARD,
+]);
 const DECK: &Decklist = &[
     (30, LAND.name),
+    (1, STANDARD.name),
     (3, BUCKLER.name),
     (1, DOUBLER.name),
     (2, SMALL.name),
@@ -148,4 +179,127 @@ fn the_controller_orders_two_copies_and_both_are_used_up() {
     let second = cast_one(&mut g, plains);
     g.pass_both();
     assert_eq!(g.s.power(&g.t, second), 1);
+}
+
+#[test]
+fn damage_to_your_creatures_is_dealt_to_the_chosen_one_until_it_leaves() {
+    let mut g = game();
+    let theirs = g.give(g.them, BIG.name, Zone::Battlefield);
+    let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+    let chosen = g.give(g.me, BIG.name, Zone::Battlefield);
+    let spell = g.give(g.me, STANDARD.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    g.pick_object(chosen);
+    let to_small = Recipient::Permanent(g.s.object_ref(small));
+    let to_chosen = Recipient::Permanent(g.s.object_ref(chosen));
+    let to_theirs = Recipient::Permanent(g.s.object_ref(theirs));
+    deal(&mut g, theirs, to_small, 2);
+    assert_eq!(g.s.object(small).damage(), 0);
+    assert_eq!(g.s.object(chosen).damage(), 2);
+    deal(&mut g, theirs, to_chosen, 1);
+    assert_eq!(
+        g.s.object(chosen).damage(),
+        3,
+        "its own damage is dealt once"
+    );
+    deal(&mut g, small, to_theirs, 1);
+    assert_eq!(g.s.object(theirs).damage(), 1, "not a creature you control");
+    let me = Recipient::Player(g.me);
+    deal(&mut g, theirs, me, 1);
+    assert_eq!(g.s.object(chosen).damage(), 3, "nor you");
+    let later = g.give(g.me, PLAIN.name, Zone::Battlefield);
+    let to_later = Recipient::Permanent(g.s.object_ref(later));
+    deal(&mut g, theirs, to_later, 1);
+    assert_eq!(g.s.object(chosen).damage(), 4, "one that came later");
+    g.s.move_object(
+        &mut crate::facade::replacement::event::Sink::off(),
+        chosen,
+        Zone::Graveyard,
+        crate::facade::zone::Place::Top,
+    )
+    .unwrap();
+    deal(&mut g, theirs, to_small, 2);
+    assert_eq!(g.s.object(small).damage(), 2, "the chosen one has left");
+}
+
+static BOLT: CardDef = card(
+    "Test Damage",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::any_target())
+        .effect(&vellum_card::effect::build::deal_damage_to_any_target(2))])],
+);
+
+/// The creature chosen as the new recipient also doubles damage. Its ability and the
+/// resolved spell must be distinct choices even though both refer to that creature.
+#[test]
+fn a_chosen_creatures_own_replacement_is_offered_separately() {
+    static GUARD: CardDef = card(
+        "Test Guard",
+        &[FREE
+            .types(Types::CREATURE)
+            .power_toughness(2, 9)
+            .abilities(&[Ability::replacing(&damage_times(&DamageMatch::ANY, 2))])],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &SMALL, &STANDARD, &GUARD, &BOLT]);
+    let mut g = Game::with(
+        &TABLE,
+        &[
+            (30, LAND.name),
+            (1, SMALL.name),
+            (1, STANDARD.name),
+            (1, GUARD.name),
+            (1, BOLT.name),
+        ],
+        Profile::EXACT,
+    );
+    let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+    let guard = g.give(g.me, GUARD.name, Zone::Battlefield);
+    let spell = g.give(g.me, STANDARD.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    g.pick_object(guard);
+    let bolt = g.give(g.me, BOLT.name, Zone::Hand);
+    g.pick(cast(bolt));
+    g.pick(Opt::Object(small));
+    g.pass_both();
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::ChooseObject);
+    assert!(super::cast::index_of(&d, Opt::Object(guard)).is_some());
+    assert!(super::cast::index_of(&d, Opt::Object(spell)).is_some());
+    g.pick(Opt::Object(spell));
+    assert_eq!(g.s.object(guard).damage(), 4);
+    assert_eq!(g.s.object(small).damage(), 0);
+}
+
+#[test]
+fn two_redirections_to_the_same_creature_need_no_choice() {
+    static AGAIN: CardDef = card("Test Again", STANDARD.faces);
+    static TABLE: CardTable = CardTable::new(&[&LAND, &SMALL, &BIG, &STANDARD, &AGAIN, &BOLT]);
+    let mut g = Game::with(
+        &TABLE,
+        &[
+            (30, LAND.name),
+            (1, SMALL.name),
+            (1, BIG.name),
+            (1, STANDARD.name),
+            (1, AGAIN.name),
+            (1, BOLT.name),
+        ],
+        Profile::EXACT,
+    );
+    let small = g.give(g.me, SMALL.name, Zone::Battlefield);
+    let big = g.give(g.me, BIG.name, Zone::Battlefield);
+    for name in [STANDARD.name, AGAIN.name] {
+        let spell = g.give(g.me, name, Zone::Hand);
+        g.pick(cast(spell));
+        g.pass_both();
+        g.pick_object(big);
+    }
+    let bolt = g.give(g.me, BOLT.name, Zone::Hand);
+    g.pick(cast(bolt));
+    g.pick(Opt::Object(small));
+    g.pass_both();
+    assert_eq!(g.s.object(big).damage(), 2);
+    assert_eq!(g.s.object(small).damage(), 0);
 }

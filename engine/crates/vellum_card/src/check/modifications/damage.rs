@@ -1,0 +1,81 @@
+//! Checks lasting changes to damage and the recipients they can name.
+
+use super::{
+    Checked, Duration, Malformed, Objects, Recipients, Scope, Zone, about_that_player,
+    about_the_object,
+};
+#[cfg(doc)]
+use crate::{Effect, Players};
+
+impl Scope<'_> {
+    /// An [`Effect::ReplaceDamage`], "[duration], if a source would deal damage to that player or
+    /// a permanent that player controls, it deals double that damage instead": a replacement
+    /// effect (see CR 614.1a) about one player, fixed as the instruction resolves.
+    /// [`crate::DamageMatch::to`] is [`Players::ThatPlayer`] ([`about_that_player`]), with or
+    /// without the permanents that player controls when damage would be dealt, or `None` for any
+    /// permanent or player, or every player and the permanents of a kind
+    /// ([`crate::DamageMatch::players_and_kind`]), and the end is one that no object bounds. An amount
+    /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d). Or it deals
+    /// the damage to permanents of a kind to the one chosen just before instead
+    /// ([`crate::Rewrite::DealtTo`] of [`Objects::Those`]; see CR 614.9).
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other rewrite changes something else than how much damage is dealt"
+    )]
+    pub(in crate::check) const fn lasting_damage(
+        self,
+        matching: &crate::DamageMatch,
+        rewrite: &crate::Rewrite,
+        duration: Duration,
+    ) -> Checked {
+        if !matches!(
+            duration,
+            Duration::EndOfTurn
+                | Duration::UntilYourNextTurn
+                | Duration::UntilYourNextEndStep
+                | Duration::EndOfYourNextTurn
+                | Duration::Indefinite
+        ) {
+            return Err(Malformed::WhileSource);
+        }
+        // "All damage that would be dealt to creatures you control is dealt to that creature
+        // instead": the creature chosen earlier in the resolution.
+        if let crate::Rewrite::DealtTo(to) = rewrite {
+            return if matches!(to, Objects::Those) && to_permanents_of_a_kind(matching) {
+                Ok(())
+            } else {
+                Err(Malformed::NotYet(
+                    "a lasting redirection of damage other than of permanents of a kind to those chosen",
+                ))
+            };
+        }
+        let of_a_kind = match matching.players_and_kind() {
+            Some(filter) => about_the_object(&filter, false),
+            None => false,
+        };
+        if matching.to.is_some() && !about_that_player(matching) && !of_a_kind {
+            return Err(Malformed::NotYet(
+                "a lasting change of damage to anything but that player, any permanent or player, or a player or a permanent of a kind",
+            ));
+        }
+        match rewrite {
+            crate::Rewrite::Multiply(2..) | crate::Rewrite::Plus(1..) => Ok(()),
+            crate::Rewrite::PlusAmount(amount) => self.amount(amount),
+            _ => Err(Malformed::NotYet(
+                "a lasting change of damage other than more damage",
+            )),
+        }
+    }
+}
+
+/// Whether `matching` is damage to the permanents of a kind that asks only what they are and
+/// whether you control them, which the damage rules read as the damage would be dealt.
+const fn to_permanents_of_a_kind(matching: &crate::DamageMatch) -> bool {
+    match &matching.to {
+        Some(Recipients::Permanents(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })) => about_the_object(filter, true),
+        _ => false,
+    }
+}

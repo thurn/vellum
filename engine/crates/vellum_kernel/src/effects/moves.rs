@@ -38,6 +38,10 @@ pub enum MoveReplacement {
     /// (`vellum_card`'s `StackEffect::PlotAsResolves`). As [`MoveReplacement::Rebound`] does, it
     /// replaces only where the spell goes as it resolves, and the rules read it there.
     PlotAsResolves,
+    /// "If you do, it enters tapped", of a spell cast under a casting permission: the permanent it
+    /// becomes enters tapped (see CR 614.1c). It moves the spell nowhere else, and the rules read
+    /// it as the permanent spell resolves.
+    EntersTapped,
 }
 
 impl<L: Layout> State<L> {

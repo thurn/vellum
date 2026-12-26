@@ -53,6 +53,7 @@ impl<L: Layout> State<L> {
                 | Memo::PhasedOutUntil(_)
                 | Memo::ControlledBy(_)
                 | Memo::PartOf(_)
+                | Memo::ExileViewers(_)
                 | Memo::FaceDownUnder(_)
                 | Memo::Morphed
                 | Memo::TurnsUpWhenUsed

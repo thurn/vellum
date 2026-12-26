@@ -289,6 +289,8 @@ impl<L: Layout> Copiable<L> {
     ///   wherever the first one is among the exceptions.
     /// - [`CopyChange::AddSubtype`], [`CopyChange::AddCardTypes`] and [`CopyChange::AddKeywords`]
     ///   add values already present.
+    /// - [`CopyChange::IfCreature`] changes no value itself: the exception it names is its own
+    ///   addition.
     /// - [`CopyChange::WithoutSupertypes`] and [`CopyChange::WithSupertypes`] say nothing new
     ///   unless a later exception changed supertypes.
     /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`], [`CopyChange::CreatureType`],
@@ -317,6 +319,7 @@ impl<L: Layout> Copiable<L> {
             | CopyChange::WithoutManaCost
             // The number is the object's X, whichever exception says so.
             | CopyChange::StartingLoyaltyOfSacrificed
+            | CopyChange::IfCreature { .. }
             | CopyChange::AddKeywords(_) => true,
             CopyChange::PowerToughness(..)
             | CopyChange::SourcePowerToughness
@@ -443,6 +446,7 @@ impl<L: Layout> Copiable<L> {
                             | CopyChange::SetCardTypes(_)
                             | CopyChange::Name(_)
                             | CopyChange::WithoutManaCost
+                            | CopyChange::IfCreature { .. }
                             | CopyChange::AddKeywords(_) => None,
                         })
                 }),
@@ -703,6 +707,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
+                | CopyChange::IfCreature { .. }
                 | CopyChange::AddKeywords(_) => pt,
             })
     }

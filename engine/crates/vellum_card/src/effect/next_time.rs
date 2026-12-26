@@ -1,6 +1,7 @@
 //! [`NextTime`]: instructions about the next time something would happen.
 
 use super::{Objects, Players};
+use crate::Types;
 
 /// An effect that waits for the next time something happens to a player or a permanent, and ends
 /// with it ([`crate::KeywordEffect::NextTime`]).
@@ -17,4 +18,11 @@ pub enum NextTime {
     ///
     /// [CR 701.46a]: https://yawgatog.com/resources/magic-rules/#R70146a
     AdaptAsBare(Objects),
+    /// "[Permanents of these types] [player] controls don't untap during that player's next untap
+    /// step" (see [CR 502.3]). Unlike [`crate::Effect::SkipNextUntap`], it names no objects: a
+    /// permanent that arrives or changes controller before the step stays tapped too. One step
+    /// uses it up, and it waits past a skipped one. Icebreaker Kraken.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    KeepTapped(Players, Types),
 }

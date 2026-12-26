@@ -122,3 +122,37 @@ fn cards_put_into_exile_together_are_carried() {
     assert_eq!(checked(&COPIES_EITHER), Ok(()));
     assert!(checked(&FROM_HAND).is_err());
 }
+
+#[test]
+fn copies_outside_entry_cannot_use_an_as_it_enters_exception() {
+    use crate::{
+        CardDef, CopyChange, CopyException, CounterKind, ExceptIx, Face, Keywords, Malformed,
+    };
+    const COPY: Effect =
+        crate::effect::build::create_copy_except(you(), Objects::This, ExceptIx::new(0));
+    static FACE: Face = Face::EMPTY
+        .abilities(&[Ability::spell().effect(&COPY)])
+        .excepts(&[
+            CopyException(&[CopyChange::IfCreature {
+                except: ExceptIx::new(1),
+                counter: CounterKind::PlusOne,
+                count: 2,
+            }]),
+            CopyException(&[CopyChange::AddKeywords(Keywords::CHANGELING)]),
+        ]);
+    static TRANSFORM: Face = FACE.abilities(&[Ability::replacing(
+        &crate::Replacement::this_transforms(crate::Rewrite::BecomeCopyOf {
+            of: Objects::This,
+            except: ExceptIx::new(0),
+        }),
+    )]);
+    for face in [&FACE, &TRANSFORM] {
+        let def = CardDef {
+            name: "Test",
+            shape: crate::definition::Shape::Single,
+            faces: std::slice::from_ref(face),
+            tokens: &[],
+        };
+        assert_eq!(def.check(), Err(Malformed::Copy));
+    }
+}

@@ -192,6 +192,8 @@ enum Key<S> {
     ShieldCounter,
     /// A shield of the Effects store, by its timestamp.
     Shield(u16),
+    /// A redirection by its timestamp and the permanent chosen as it resolved.
+    Redirect(u16, S),
     /// A static ability of a permanent, which may be one of a card under it.
     Ability(S, ObjectAbility),
 }
@@ -226,6 +228,8 @@ enum Change {
     ///
     /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
     RedirectTo { to_this: bool },
+    /// Deals the damage to the permanent chosen as the effect began (see CR 614.9).
+    RedirectToChosen,
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to
     /// this permanent, prevent that damage and remove a shield counter from it." It removes
     /// one counter however many the permanent has, unless [`Damage::shielded`] says one was
@@ -404,16 +408,8 @@ fn replaced<L: Layout>(
                 }
                 left(prevents)
             }
-            Change::RedirectTo { to_this } => {
-                if let Key::Ability(source, _) = c.key
-                    && let Some(host) = modifiers::redirected_to(game.state(), source, to_this)
-                {
-                    p.to = Recipient::Permanent(game.state().object_ref(host));
-                    p.shielded = counters.shielded(p.to);
-                    if game.table().can(Capability::Morph) {
-                        turn_up_before_damage(game, &p)?;
-                    }
-                }
+            Change::RedirectTo { .. } | Change::RedirectToChosen => {
+                modifiers::redirect(game, &mut p, c, counters)?;
                 p.amount
             }
             Change::ShieldCounter { prevents } => {

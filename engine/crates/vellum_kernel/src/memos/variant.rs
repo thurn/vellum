@@ -108,7 +108,7 @@ impl<L: Layout> Memo<L> {
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
             // Somebody knew the face-down card: at least its controller (see CR 708.5).
-            Memo::FaceDownUnder(knew) => !knew.is_empty(),
+            Memo::FaceDownUnder(knew) | Memo::ExileViewers(knew) => !knew.is_empty(),
             Memo::CombatDamaged(players) | Memo::Met(players, _) => !players.is_empty(),
             // The card of the permanent it was under left a card or a token in its slot.
             Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
@@ -238,6 +238,7 @@ impl<L: Layout> Memo<L> {
             Memo::PartOf(of) => Memo::PartOf(slot(of)),
             Memo::ExiledFromPileOf(by) => Memo::ExiledFromPileOf(by.relayout()),
             Memo::FaceDownUnder(knew) => Memo::FaceDownUnder(knew),
+            Memo::ExileViewers(viewers) => Memo::ExileViewers(viewers),
             Memo::Morphed => Memo::Morphed,
             Memo::TurnsUpWhenUsed => Memo::TurnsUpWhenUsed,
             Memo::Cast => Memo::Cast,

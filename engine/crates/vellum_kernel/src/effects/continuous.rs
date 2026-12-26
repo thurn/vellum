@@ -23,6 +23,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Cast(object, _)
             | Continuous::Copy(object, _)
             | Continuous::Text(object, _)
+            | Continuous::DamageTo(object, _)
             | Continuous::CardAbility(object, _)
             | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _)
@@ -36,6 +37,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::ReplacingAbout(player, ..)
             | Continuous::NextDraw(player, _)
             | Continuous::SkipNextStep(player, _)
+            | Continuous::KeepTapped(player, _)
             | Continuous::DamageToPlayer(player, ..)
             | Continuous::DamageSource(player, _) => Affects::Player(player),
             Continuous::Mana(_) => Affects::Game,
@@ -63,7 +65,9 @@ impl<L: Layout> Continuous<L> {
             Continuous::Mana(effect) => Payload::Mana(effect),
             Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
             Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),
-            Continuous::Damage(_, effect) => Payload::Damage(effect),
+            Continuous::Damage(_, effect) | Continuous::DamageTo(_, effect) => {
+                Payload::Damage(effect)
+            }
             Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
             Continuous::Replacing(_, effect) => Payload::Replacing(effect),
             Continuous::ReplacingAbout(_, effect, about, x) => {
@@ -75,6 +79,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
             Continuous::EntryChoice(_, values) => Payload::EntryChoice(values),
             Continuous::SkipNextStep(_, step) => Payload::OneTime(OneTime::SkipStep(step)),
+            Continuous::KeepTapped(_, types) => Payload::OneTime(OneTime::KeepTapped(types)),
             Continuous::NextAdaptAsBare(_) => Payload::OneTime(OneTime::AdaptAsBare),
         }
     }

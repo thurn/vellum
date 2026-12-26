@@ -277,10 +277,47 @@ impl Ctx {
         })]
     }
 
+    /// A single spell may come from any of several zones. Keep the restrictions on the spell
+    /// separate from those on the cards, such as who owns a card in exile.
+    fn spell_sources(&mut self, cards: Objects, sources: &mut Vec<String>) -> bool {
+        match cards {
+            Objects::And(first, second) => {
+                self.spell_sources(*first, sources) && self.spell_sources(*second, sources)
+            }
+            Objects::InZoneOf {
+                zone,
+                players,
+                filter: Filter::Any,
+            } => {
+                let owner = self.possessive(*players);
+                sources.push(format!("from {owner} {}", zone_name(zone)));
+                true
+            }
+            Objects::All {
+                zone: Zone::Exile,
+                filter,
+            } => {
+                let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+                sources.push(format!("from among {cards} in exile"));
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// What is cast: one card by its name in the text, or of a group of cards one spell, "a
     /// noncreature spell from your hand", "an Ally spell from among cards you own exiled with
     /// this creature" (see CR 601.2a). `kind` is what the spell must be ([`CastTerms::spell`]).
     fn spell_offered(&mut self, card: Objects, kind: Option<Filter>) -> String {
+        if matches!(card, Objects::And(..))
+            && let Some(kind) = kind
+        {
+            let mut sources = Vec::new();
+            if self.spell_sources(card, &mut sources) {
+                let spell = self.spell_of(vec![kind]);
+                return format!("{spell} {}", super::words::list(&sources, "or"));
+            }
+        }
         if card == Objects::ExceptThose(&Objects::ExiledWithThis) {
             return format!("a spell from among {}", self.objects(card));
         }
@@ -727,5 +764,15 @@ impl Ctx {
         } else {
             None
         }
+    }
+}
+
+/// Whether the permission changes how a land or a permanent spell enters.
+pub(super) fn entering_tapped(terms: CastTerms, several: bool) -> Option<String> {
+    match (terms.permanents_tapped, terms.lands_tapped, several) {
+        (true, _, false) => Some("if you do, it enters tapped".to_owned()),
+        (true, _, true) => Some("each permanent played this way enters tapped".to_owned()),
+        (false, true, _) => Some("each land played this way enters tapped".to_owned()),
+        (false, false, _) => None,
     }
 }

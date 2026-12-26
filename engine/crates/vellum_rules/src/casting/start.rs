@@ -228,7 +228,7 @@ fn offer_spell<L: Layout>(
         }
     };
     if let Some(kind) = terms.spell {
-        kind::retain_kind(game.state, game.table, &mut options, *kind, shared);
+        kind::retain_kind(game.state, game.table, player, &mut options, *kind, shared);
     }
     if let Some(kind) = terms.counters_for_mana_value {
         let (s, t) = (&*game.state, game.table);
@@ -614,6 +614,12 @@ pub(crate) fn begin_on_spell<L: Layout>(
     if bends > 0 {
         let cost = Continuous::Cost(spell, CostChange::Waterbend(bends));
         s.start_effect(source, cost, Duration::Indefinite)?;
+    }
+    // "If you do, it enters tapped" (see CR 614.1c): the permanent the spell becomes reads this as
+    // it enters. A copy of the spell was not cast this way and has no such entry.
+    if terms.permanents_tapped() {
+        let tapped = Continuous::Move(spell.into(), MoveReplacement::EntersTapped);
+        s.start_effect(source, tapped, Duration::Indefinite)?;
     }
     begin_stated(s, spell, source, terms.spends, terms.replacement)
 }

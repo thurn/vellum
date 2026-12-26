@@ -258,6 +258,10 @@ pub(super) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
 /// Whether the cost a permission has its caster pay rather than the mana cost is generic mana
 /// alone, and the cast has one such cost and is not free too ([`Malformed::CastInstead`]).
 pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
+    // Only a permission to play the card stores how the resulting permanent enters.
+    if terms.permanents_tapped && !terms.played {
+        return Err(Malformed::Permitted);
+    }
     // A condition is kept as the permission's status, which holds one thing.
     if terms.only_if.is_some() && !matches!(terms.status, PermitStatus::None) {
         return Err(Malformed::Permitted);
@@ -343,6 +347,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         costs_more_unless,
         costs_less,
         lands_tapped,
+        permanents_tapped,
         played,
         later_turns,
         instead,
@@ -363,6 +368,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         || any_color
         || pay_life_mana_value
         || lands_tapped
+        || permanents_tapped
         || played
         || later_turns
         || waterbends_mana_value

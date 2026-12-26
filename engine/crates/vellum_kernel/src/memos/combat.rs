@@ -160,6 +160,7 @@ impl<L: Layout> State<L> {
                 | Memo::PhasedOutUnder(_)
                 | Memo::PhasedOutUntil(_)
                 | Memo::PartOf(_)
+                | Memo::ExileViewers(_)
                 | Memo::FaceDownUnder(_)
                 | Memo::ExiledFromPileOf(_)
                 | Memo::Morphed

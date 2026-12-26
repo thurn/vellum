@@ -334,6 +334,7 @@ fn store_bits() {
         (Keywords::READ_AHEAD, 52),
         (Keywords::UNTARGETABLE_BY_NONGREEN, 53),
         (Keywords::TRAMPLE_OVER_PLANESWALKERS, 54),
+        (Keywords::HEXPROOF_FROM_PLANESWALKERS, 55),
     ];
     for (keyword, bit) in keywords {
         assert_eq!(keyword.0, 1 << bit, "{keyword:?}");

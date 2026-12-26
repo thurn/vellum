@@ -1,14 +1,16 @@
 //! Effects that wait for the next time something happens and end with it, in the Effects store:
-//! "that player skips their next untap step" (see [CR 614.10a]) and "the next time target creature
-//! adapts this turn, it adapts as though it had no +1/+1 counters on it" (see CR 701.46a).
+//! "that player skips their next untap step" (see [CR 614.10a]), "don't untap during that player's
+//! next untap step" (see CR 502.3) and "the next time target creature adapts this turn, it adapts
+//! as though it had no +1/+1 counters on it" (see CR 701.46a).
 //!
 //! [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
 //!
 //! Implements: none. Stores, finds and ends the effects, which the rules apply.
 
-use vellum_card::TurnStep;
+use vellum_card::{TurnStep, Types};
 
 use super::{Affects, Kinds, Payload};
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 
@@ -17,6 +19,9 @@ use crate::state::State;
 pub enum OneTime {
     /// The affected player skips the next such step of theirs.
     SkipStep(TurnStep),
+    /// The affected player's permanents of these types stay tapped through their next untap
+    /// step.
+    KeepTapped(Types),
     /// The affected permanent adapts as though it had no +1/+1 counters.
     AdaptAsBare,
 }
@@ -37,6 +42,39 @@ impl<L: Layout> State<L> {
                 OneTime::SkipStep(step),
                 false,
             )
+    }
+
+    /// The card types of the permanents `player` controls that effects keep tapped through their
+    /// next untap step (see CR 502.3), none if no effect does. With no such effect in the game,
+    /// one AND.
+    #[inline]
+    pub fn kept_tapped(&self, player: Seat) -> Types {
+        if self.effects.kinds.0 & Kinds::ONE_TIME == 0 {
+            return Types::NONE;
+        }
+        let affected = Affects::<L>::Player(player);
+        (self.effects.entries.iter())
+            .filter(|e| e.affected == affected)
+            .fold(Types::NONE, |all, e| {
+                if let Payload::OneTime(OneTime::KeepTapped(types)) = e.payload {
+                    all.union(types)
+                } else {
+                    all
+                }
+            })
+    }
+
+    /// Ends every effect that keeps the active player's permanents tapped in this untap step:
+    /// they were all about their next one.
+    pub fn use_up_kept_tapped(&mut self) {
+        if self.kept_tapped(self.turn.active).is_empty() {
+            return;
+        }
+        let affected = Affects::<L>::Player(self.turn.active);
+        let done = self.effects.end(|e| {
+            e.affected != affected || !matches!(e.payload, Payload::OneTime(OneTime::KeepTapped(_)))
+        });
+        self.settle_ended(done);
     }
 
     /// Whether the permanent in `slot`, which adapts now, does so as though it had no +1/+1

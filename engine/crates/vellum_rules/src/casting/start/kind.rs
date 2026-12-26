@@ -43,12 +43,23 @@ pub(super) fn compared_with<L: Layout>(run: &Run<'_, '_, L>, kind: &Filter) -> R
 pub(super) fn retain_kind<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: crate::ids::Seat,
     options: &mut L::Queue<Opt<L>, OPTIONS>,
     kind: Filter,
     x: u64,
 ) {
     options.retain(|option| {
         if let Opt::Cast { slot, face, .. } = *option {
+            // See CR 406.3b: "A player may cast such a spell only if they are allowed to
+            // look at the face-down card in exile and if the resulting spell has the
+            // specified qualities."
+            let object = s.object(slot);
+            if object.zone() == crate::state::Zone::Exile
+                && object.face().is_face_down()
+                && !s.may_look_in_exile(player, slot)
+            {
+                return false;
+            }
             s.card_def(t, slot)
                 .is_some_and(|def| is_kind(s, t, slot, def.face(face), kind, x))
         } else {

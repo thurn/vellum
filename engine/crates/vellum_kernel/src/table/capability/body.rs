@@ -229,8 +229,26 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             // "Shares a color with this planeswalker", whose cost may have taken its last loyalty
             // counter (see CR 608.2h).
             walked.set(walked.get() | Capability::ReadsSourceStats.bit());
-        } else if let Effect::SkipNextUntap(_) = instruction {
+        } else if matches!(
+            instruction,
+            Effect::SkipNextUntap(_)
+                | Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+                    vellum_card::effect::NextTime::KeepTapped(..)
+                ))
+        ) {
             walked.set(walked.get() | Capability::SkipsUntap.bit());
+        } else if let Effect::ReplaceDamage {
+            rewrite: vellum_card::Rewrite::DealtTo(_),
+            ..
+        } = instruction
+        {
+            // See CR 616.1. The player chooses the order even with no static replacement
+            // in the game. One source may deal its damage to several creatures at once.
+            walked.set(
+                walked.get()
+                    | Capability::GrantsDamageReplacement.bit()
+                    | Capability::GatherDamage.bit(),
+            );
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Pair { .. }) = instruction {
             walked.set(walked.get() | Capability::Soulbond.bit());
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Endure { objects, .. }) =

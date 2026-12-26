@@ -204,6 +204,9 @@ pub enum Plays {
         tapped: bool,
         limit: Option<CastLimit>,
     },
+    /// "If you do, it enters tapped." The player can play lands and cast spells. Both lands
+    /// and the permanents those spells become enter tapped.
+    PermanentsTapped(Option<CastLimit>),
 }
 
 impl Plays {
@@ -226,6 +229,7 @@ impl Plays {
         match self {
             Plays::Spells(_) => Plays::Spells(limit),
             Plays::Lands { tapped, .. } => Plays::Lands { tapped, limit },
+            Plays::PermanentsTapped(_) => Plays::PermanentsTapped(limit),
         }
     }
 }
@@ -305,6 +309,9 @@ impl std::hash::Hash for Permission {
         if self.lands_tapped() {
             "lands tapped".hash(h);
         }
+        if self.permanents_tapped() {
+            "permanents tapped".hash(h);
+        }
         if self.during_your_turn {
             "during your turn".hash(h);
         }
@@ -366,13 +373,19 @@ impl Permission {
     /// Whether a land card may be played under it as well as a spell cast.
     #[inline]
     pub fn plays_land(self) -> bool {
-        matches!(self.plays, Plays::Lands { .. })
+        matches!(self.plays, Plays::Lands { .. } | Plays::PermanentsTapped(_))
     }
 
     /// Whether a land played under it enters tapped.
     #[inline]
     pub fn lands_tapped(self) -> bool {
-        matches!(self.plays, Plays::Lands { tapped: true, .. })
+        matches!(self.plays, Plays::Lands { tapped: true, .. }) || self.permanents_tapped()
+    }
+
+    /// Whether every permanent played under it enters tapped, a land or a permanent spell's.
+    #[inline]
+    pub fn permanents_tapped(self) -> bool {
+        matches!(self.plays, Plays::PermanentsTapped(_))
     }
 
     /// The limit on the cards played under it and the permissions given with it, if they say one
@@ -380,7 +393,9 @@ impl Permission {
     #[inline]
     pub fn limit(self) -> Option<CastLimit> {
         match self.plays {
-            Plays::Spells(limit) | Plays::Lands { limit, .. } => limit,
+            Plays::Spells(limit) | Plays::Lands { limit, .. } | Plays::PermanentsTapped(limit) => {
+                limit
+            }
         }
     }
 

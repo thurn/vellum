@@ -540,6 +540,11 @@ pub enum Memo<L: Layout = Small> {
     EmblemOf(Link<L>),
     /// This object attacked or blocked by declaration this combat. A zone change ends the memo.
     DeclaredThisCombat,
+    /// The players allowed to examine this card in exile (see [CR 406.3]). A player who
+    /// remembers its identity from a previous zone need not have that permission.
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    ExileViewers(PlayerSet),
 }
 
 impl<L: Layout> Memo<L> {
@@ -566,7 +571,7 @@ impl<L: Layout> Memo<L> {
             Memo::PhasedOutUnder(_) => Kinds::PHASED_OUT_UNDER,
             Memo::PartOf(_) => Kinds::PART_OF,
             Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,
-            Memo::FaceDownUnder(_) => Kinds::FACE_DOWN_UNDER,
+            Memo::FaceDownUnder(_) | Memo::ExileViewers(_) => Kinds::FACE_DOWN_UNDER,
             Memo::Morphed | Memo::Manifested | Memo::TurnedFaceDown => Kinds::MORPHED,
             Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
             Memo::Cast
@@ -717,6 +722,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFor(_)
             | Memo::ExiledUntil(_)
             | Memo::ExiledFromPileOf(_)
+            | Memo::ExileViewers(_)
             | Memo::CraftMaterial => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
             Memo::EmblemOf(_) => Zone::Command,
@@ -772,6 +778,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PhasedOutUnder(_)
             | Memo::PhasedOutUntil(_)
             | Memo::PartOf(_)
+            | Memo::ExileViewers(_)
             | Memo::FaceDownUnder(_)
             | Memo::ExiledFromPileOf(_)
             | Memo::Morphed

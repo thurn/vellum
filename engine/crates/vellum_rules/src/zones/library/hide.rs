@@ -52,6 +52,8 @@ pub(super) fn hide<L: Layout>(
         return Ok(cards);
     }
     zones::exile_face_down_by(game, player, cards, Reason::Effect)?;
+    game.state
+        .allow_exile_look(cards, vellum_kernel::PlayerSet::only(player))?;
     let exiled = cards & game.state.in_zone(Zone::Exile);
     if let Some(source) = resolution.source() {
         crate::objects::linked::link(game, exiled, source, LinkKind::ExiledWith)?;

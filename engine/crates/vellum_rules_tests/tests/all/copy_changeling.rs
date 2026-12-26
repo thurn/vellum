@@ -7,12 +7,12 @@
 
 use vellum_card::effect::build::{create_copy_except, target, you};
 use vellum_card::{
-    Ability, AbilityIx, CardDef, CopyChange, CopyException, Cost, ExceptIx, Face, Keywords,
-    ObjectAbility, TargetSpec, Types,
+    Ability, AbilityIx, CardDef, CopyChange, CopyException, Cost, CounterKind, ExceptIx, Face,
+    Filter, Keywords, ObjectAbility, Players, Replacement, Supertypes, TargetSpec, Types,
 };
 
 use super::LAND;
-use super::cast::{BEAR, Game};
+use super::cast::{BEAR, Game, cast};
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Opt, Profile};
 
@@ -57,4 +57,76 @@ fn a_copy_that_gains_changeling_is_every_creature_type() {
             .expect("a token copy");
     assert!(g.s.derived(token).subtypes.every_creature_type());
     assert!(!g.s.derived(bear).subtypes.every_creature_type());
+}
+
+/// A 0/0 that may enter as a copy of a permanent you control, legendary and snow, and as a
+/// creature with two +1/+1 counters and changeling.
+static FROST_MIMIC: CardDef = vellum_card::definition::card(
+    "Test Frost Mimic",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(0),
+        has_mana_cost: true,
+        excepts: &[
+            CopyException(&[
+                CopyChange::WithSupertypes(Supertypes::LEGENDARY.union(Supertypes::SNOW)),
+                CopyChange::IfCreature {
+                    except: ExceptIx::new(1),
+                    counter: CounterKind::PlusOne,
+                    count: 2,
+                },
+            ]),
+            CopyException(&[CopyChange::AddKeywords(Keywords::CHANGELING)]),
+        ],
+        abilities: &[Ability::replacing(&Replacement::enter_as_copy(
+            &Filter::Whose(&Players::You),
+            Some(ExceptIx::new(0)),
+        ))],
+        ..Face::EMPTY
+    }],
+);
+
+static TRINKET: CardDef = vellum_card::definition::card(
+    "Test Trinket",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// What the copy would be decides what a creature's exception gives it (see CR 614.12): a copy
+/// of a creature has the counters and changeling, and a copy of an artifact neither.
+#[test]
+fn only_a_copy_that_is_a_creature_has_the_creature_exception() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &TRINKET, &FROST_MIMIC]);
+    for creature in [true, false] {
+        let mut g = Game::with(
+            &CARDS,
+            &[
+                (30, "Test Land"),
+                (5, "Test Bear"),
+                (1, "Test Trinket"),
+                (1, "Test Frost Mimic"),
+            ],
+            Profile::EXACT,
+        );
+        let original = if creature { BEAR.name } else { TRINKET.name };
+        let original = g.give(g.me, original, Zone::Battlefield);
+        let mimic = g.give(g.me, FROST_MIMIC.name, Zone::Hand);
+        g.pick(cast(mimic));
+        g.pass_both();
+        g.pick(Opt::Object(original));
+        let _ = g.current();
+
+        let copy = *g.s.derived(mimic);
+        assert!(copy.supertypes.contains(Supertypes::LEGENDARY));
+        assert!(copy.supertypes.contains(Supertypes::SNOW));
+        assert_eq!(copy.subtypes.every_creature_type(), creature);
+        assert_eq!(
+            g.s.counters_of(mimic, CounterKind::PlusOne),
+            if creature { 2 } else { 0 }
+        );
+    }
 }

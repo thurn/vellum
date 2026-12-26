@@ -182,6 +182,10 @@ pub struct CastTerms {
     /// tapped ([CR 614.1c](https://yawgatog.com/resources/magic-rules/#R6141c)): "Effects
     /// that read ... are replacement effects."
     pub lands_tapped: bool,
+    /// "If you do, it enters tapped": a land played under the permission enters tapped, and so
+    /// does the permanent that a spell cast under it becomes
+    /// ([`CastTerms::permanents_entering_tapped`]).
+    pub permanents_tapped: bool,
     /// "If that spell would be put into your graveyard, exile it instead": a replacement effect on
     /// the spell ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that
     /// use the word 'instead' are replacement effects."
@@ -297,6 +301,7 @@ impl CastTerms {
         costs_more_unless: None,
         costs_less: 0,
         lands_tapped: false,
+        permanents_tapped: false,
         exiled_instead: false,
         bottomed_instead: false,
         played: false,
@@ -373,6 +378,18 @@ impl CastTerms {
     pub const fn during_your_turn(self) -> CastTerms {
         CastTerms {
             during_your_turn: true,
+            ..self
+        }
+    }
+
+    /// These terms, with "if you do, it enters tapped" of a permanent card, whether it is played
+    /// as a land or cast as a permanent spell
+    /// ([CR 614.1c](https://yawgatog.com/resources/magic-rules/#R6141c)): "Effects that read
+    /// ... are replacement effects." Said only with [`CastTerms::played`].
+    #[must_use]
+    pub const fn permanents_entering_tapped(self) -> CastTerms {
+        CastTerms {
+            permanents_tapped: true,
             ..self
         }
     }

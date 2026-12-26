@@ -1,6 +1,7 @@
 //! Damage replacements that a resolved spell or ability started, in the Effects store (see
 //! [CR 614.1a]): "Effects that use the word 'instead' are replacement effects." Each is one
-//! entry on the player it is about.
+//! entry on the player it is about, or, for one that deals damage to a chosen permanent
+//! instead, on that permanent, so that it ends as the permanent leaves.
 //!
 //! [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
 //!
@@ -10,7 +11,7 @@ use vellum_card::{ColorChanges, FaceAbility, FaceIx};
 
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
-use crate::state::State;
+use crate::state::{ObjectRef, State};
 
 use super::{Affects, Kinds, Payload};
 
@@ -43,6 +44,9 @@ pub struct DamageEffectAt<L: Layout = Small> {
     /// The player it is about, "that player", or the controller of the spell or ability for one
     /// about damage to any permanent or player.
     pub player: Seat,
+    /// The permanent chosen to be dealt the damage instead, if the effect redirects it. Then
+    /// `player` is the controller of the spell or ability.
+    pub to: Option<ObjectRef<L>>,
     pub effect: DamageEffect,
 }
 
@@ -58,14 +62,24 @@ impl<L: Layout> State<L> {
     /// order they began. With none, one AND.
     #[inline]
     pub fn damage_effects(&self) -> impl Iterator<Item = DamageEffectAt<L>> + '_ {
-        (self.effects.of(Kinds::DAMAGE).iter()).filter_map(|e| match (e.affected, e.payload) {
-            (Affects::Player(player), Payload::Damage(effect)) => Some(DamageEffectAt {
+        (self.effects.of(Kinds::DAMAGE).iter()).filter_map(|e| {
+            let Payload::Damage(effect) = e.payload else {
+                return None;
+            };
+            let (player, to) = match e.affected {
+                Affects::Player(player) => (player, None),
+                Affects::Object { slot, incarnation } => {
+                    (effect.controller, Some(ObjectRef { slot, incarnation }))
+                }
+                Affects::Set(_) | Affects::Game => return None,
+            };
+            Some(DamageEffectAt {
                 source: e.source,
                 timestamp: e.timestamp,
                 player,
+                to,
                 effect,
-            }),
-            _ => None,
+            })
         })
     }
 }

@@ -61,6 +61,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::CreatureType(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
+                | CopyChange::IfCreature { .. }
                 | CopyChange::AddKeywords(_) => name,
             })
     }

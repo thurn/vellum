@@ -171,6 +171,9 @@ pub enum Continuous<L: Layout = Small> {
     /// Replaces damage that would be dealt to the player, or to them and the permanents they
     /// control ([`damage`]).
     Damage(Seat, DamageEffect),
+    /// Deals damage to this permanent instead of what it would be dealt to ([`damage`]). It ends
+    /// as the permanent leaves.
+    DamageTo(ObjectRef<L>, DamageEffect),
     /// The permanent the spell becomes enters with this many additional counters
     /// ([`State::entry_counters`]).
     EntersWith(Spell<L>, CounterKind, L::Count),
@@ -195,6 +198,9 @@ pub enum Continuous<L: Layout = Small> {
     EntryChoice(Permanent<L>, Copiable<L>),
     /// The player skips their next such step ([`State::skip_next_step`]).
     SkipNextStep(Seat, TurnStep),
+    /// Permanents of these types the player controls during their next untap step stay tapped
+    /// (see CR 502.3). The effect names the player because control can change before the step.
+    KeepTapped(Seat, vellum_card::Types),
     /// The next time the permanent adapts, it does so as though it had no +1/+1 counters
     /// ([`State::adapts_as_bare`]).
     NextAdaptAsBare(Permanent<L>),
@@ -687,11 +693,13 @@ impl<L: Layout> State<L> {
                 | Continuous::Control { .. }
                 | Continuous::InPhase(..)
                 | Continuous::Damage(..)
+                | Continuous::DamageTo(..)
                 | Continuous::EntersWith(..)
                 | Continuous::Replacing(..)
                 | Continuous::ReplacingAbout(..)
                 | Continuous::NextDraw(..)
                 | Continuous::SkipNextStep(..)
+                | Continuous::KeepTapped(..)
                 | Continuous::NextAdaptAsBare(_)
                 | Continuous::DamageSource(..)
                 | Continuous::DamageToPlayer(..)

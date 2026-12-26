@@ -5,16 +5,21 @@ use crate::effect::{NextTime, Players};
 use crate::index::SpecIx;
 use crate::target::TargetTone;
 
-/// Skipping an untap step harms the player, and adapting again helps the creature.
+/// Skipping an untap step or keeping permanents tapped through one harms the player, and
+/// adapting again helps the creature.
 pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
     match next {
-        NextTime::SkipUntapStep(player) if is_target_player(player, target) => {
+        NextTime::SkipUntapStep(player) | NextTime::KeepTapped(player, _)
+            if is_target_player(player, target) =>
+        {
             ToneAcc::One(TargetTone::Harmful)
         }
         NextTime::AdaptAsBare(objects) if is_target_obj(objects, target) => {
             ToneAcc::One(TargetTone::Beneficial)
         }
-        NextTime::SkipUntapStep(_) | NextTime::AdaptAsBare(_) => ToneAcc::None,
+        NextTime::SkipUntapStep(_) | NextTime::AdaptAsBare(_) | NextTime::KeepTapped(..) => {
+            ToneAcc::None
+        }
     }
 }
 

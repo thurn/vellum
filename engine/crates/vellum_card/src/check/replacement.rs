@@ -35,7 +35,7 @@ impl Scope<'_> {
                 Rewrite::EnterAsCopyWithCounter { if_copied, .. } => self.filter(if_copied),
                 Rewrite::EntersAsForm(forms) => self.forms(forms),
                 Rewrite::BecomeCopyOf { except, .. } => {
-                    self.enters_as_copy(Some(except), Zone::Battlefield, Duration::Indefinite)
+                    if plain_exception(self.face, except) { Ok(()) } else { Err(Malformed::Copy) }
                 }
                 Rewrite::None
                 | Rewrite::ToZone(_)
@@ -246,10 +246,23 @@ impl Scope<'_> {
         zone: Zone,
         duration: Duration,
     ) -> Checked {
-        if let Some(ix) = except
-            && ix.index() >= self.face.excepts.len()
-        {
-            return Err(Malformed::Copy);
+        if let Some(ix) = except {
+            if ix.index() >= self.face.excepts.len() {
+                return Err(Malformed::Copy);
+            }
+            // A creature's exception is another of the face's, with no condition of its own.
+            let changes = self.face.excepts[ix.index()].0;
+            let mut conditional = false;
+            let mut i = 0;
+            while i < changes.len() {
+                if let CopyChange::IfCreature { except, count, .. } = changes[i] {
+                    if conditional || count == 0 || !plain_exception(self.face, except) {
+                        return Err(Malformed::Copy);
+                    }
+                    conditional = true;
+                }
+                i += 1;
+            }
         }
         // The engine ends a copy effect a permanent entered with at cleanup.
         if !matches!(zone, Zone::Battlefield | Zone::Graveyard)
@@ -280,6 +293,22 @@ impl Scope<'_> {
         }
         Ok(())
     }
+}
+
+/// Copies made outside entry cannot evaluate an as-this-enters condition.
+pub(super) const fn plain_exception(face: &crate::Face, ix: ExceptIx) -> bool {
+    if ix.index() >= face.excepts.len() {
+        return false;
+    }
+    let changes = face.excepts[ix.index()].0;
+    let mut i = 0;
+    while i < changes.len() {
+        if matches!(changes[i], CopyChange::IfCreature { .. }) {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
 
 /// Whether `rewrite` is something a permanent can do as it is turned face up. It is on the

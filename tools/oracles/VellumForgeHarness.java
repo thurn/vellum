@@ -2874,6 +2874,10 @@ public final class VellumForgeHarness {
                     keywords.add("HEXPROOF_FROM_INSTANTS");
                     continue;
                 }
+                if (original.startsWith("Hexproof:Planeswalker")) {
+                    keywords.add("HEXPROOF_FROM_PLANESWALKERS");
+                    continue;
+                }
                 // Forge scripts "from activated and triggered abilities" as one keyword for each.
                 if (original.startsWith("Hexproof:Activated")
                         || original.startsWith("Hexproof:Triggered")) {

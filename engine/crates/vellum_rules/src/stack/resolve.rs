@@ -30,7 +30,7 @@ use crate::replacement::event::{self, Entry, Event, Reason, Sink, Tagged};
 use crate::resolution::Resolution;
 use crate::scratch::Scratch;
 use crate::stack::{batch, trigger};
-use crate::state::{Pending, Shares, StackEntry, State, TargetPlaces, Zone};
+use crate::state::{MoveReplacement, Pending, Shares, StackEntry, State, TargetPlaces, Zone};
 use crate::table::{Capability, GameTable};
 use crate::{interpret, replacement};
 use vellum_kernel::memos::Memo;
@@ -702,6 +702,9 @@ pub(super) fn enter_battlefield<L: Layout>(
     if t.can(Capability::SneakWindow) && how.paid.contains(CastingKind::Sneak) {
         crate::zones::sneak_entry(s, spell, entry.controller(), &mut how);
     }
+    // Cast under a permission that says it enters tapped (see CR 614.1c), read while it is still
+    // the spell. With no replacement live on any object, one AND.
+    how.tapped |= (s.move_replacements(spell)).any(|r| r == MoveReplacement::EntersTapped);
     let entered = Bitboard::single(spell.slot);
     event::move_batch(s, t, sink, entered, Zone::Battlefield, Reason::Resolve, how)?;
     if how.attacking.is_some() {

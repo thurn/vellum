@@ -85,6 +85,30 @@ fn a_cast_from_a_group_of_cards_is_of_one_spell() {
 }
 
 #[test]
+fn one_spell_can_come_from_several_zones() {
+    const CARDS: Objects = Objects::And(
+        &cards_in(Zone::Hand, &you(), Filter::Any),
+        &Objects::And(
+            &cards_in(Zone::Graveyard, &you(), Filter::Any),
+            &Objects::All {
+                zone: Zone::Exile,
+                filter: Filter::Owned(&you()),
+            },
+        ),
+    );
+    const CAST: Effect = crate::effect::build::may_cast_on(
+        you(),
+        CARDS,
+        &crate::CastTerms::FREE.spells(&Filter::Supertypes(crate::Supertypes::LEGENDARY)),
+    );
+    assert_eq!(
+        spell(&CAST),
+        "You may cast a legendary spell from your hand, from your graveyard, or from among cards \
+         you own in exile without paying its mana cost."
+    );
+}
+
+#[test]
 fn an_exile_until_a_card_names_that_card() {
     const LANDS: Amount = Amount::Count(&Objects::All {
         zone: Zone::Battlefield,

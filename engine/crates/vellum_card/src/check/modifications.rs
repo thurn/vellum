@@ -648,53 +648,7 @@ impl Scope<'_> {
     }
 }
 
-impl Scope<'_> {
-    /// An [`Effect::ReplaceDamage`], "[duration], if a source would deal damage to that player or
-    /// a permanent that player controls, it deals double that damage instead": a replacement
-    /// effect (see CR 614.1a) about one player, fixed as the instruction resolves.
-    /// [`crate::DamageMatch::to`] is [`Players::ThatPlayer`] ([`about_that_player`]), with or
-    /// without the permanents that player controls when damage would be dealt, or `None` for any
-    /// permanent or player, or every player and the permanents of a kind
-    /// ([`crate::DamageMatch::players_and_kind`]), and the end is one that no object bounds. An amount
-    /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d).
-    #[expect(
-        clippy::wildcard_enum_match_arm,
-        reason = "every other rewrite changes something else than how much damage is dealt"
-    )]
-    pub(super) const fn lasting_damage(
-        self,
-        matching: &crate::DamageMatch,
-        rewrite: &crate::Rewrite,
-        duration: Duration,
-    ) -> Checked {
-        if !matches!(
-            duration,
-            Duration::EndOfTurn
-                | Duration::UntilYourNextTurn
-                | Duration::UntilYourNextEndStep
-                | Duration::EndOfYourNextTurn
-                | Duration::Indefinite
-        ) {
-            return Err(Malformed::WhileSource);
-        }
-        let of_a_kind = match matching.players_and_kind() {
-            Some(filter) => about_the_object(&filter, false),
-            None => false,
-        };
-        if matching.to.is_some() && !about_that_player(matching) && !of_a_kind {
-            return Err(Malformed::NotYet(
-                "a lasting change of damage to anything but that player, any permanent or player, or a player or a permanent of a kind",
-            ));
-        }
-        match rewrite {
-            crate::Rewrite::Multiply(2..) | crate::Rewrite::Plus(1..) => Ok(()),
-            crate::Rewrite::PlusAmount(amount) => self.amount(amount),
-            _ => Err(Malformed::NotYet(
-                "a lasting change of damage other than more damage",
-            )),
-        }
-    }
-}
+mod damage;
 
 /// Whether `filter` is of permanents, "a creature an opponent controls would die": every part of it
 /// must hold, one is that the object is on the battlefield, where it has a controller, and the

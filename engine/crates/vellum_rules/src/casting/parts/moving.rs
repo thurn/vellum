@@ -545,7 +545,8 @@ pub(crate) fn pay_with_all<L: Layout>(
     player: Seat,
     objects: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    if action == CostAction::Choose {
+    // A card revealed as a cost stays in its owner's hand, shown to every player.
+    if matches!(action, CostAction::Choose | CostAction::Reveal) {
         super::choose::reveal_chosen(s, sink, player, objects);
         return Ok(());
     }

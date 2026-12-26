@@ -108,6 +108,9 @@ impl Capability {
             if let vellum_card::CopyChange::AddKeywords(keywords) = *change {
                 found |= keyword_capabilities(keywords);
             }
+            if let vellum_card::CopyChange::IfCreature { counter, .. } = *change {
+                found |= counter_capabilities(counter);
+            }
             // A copy that is no permanent has the card types an exception adds as well.
             found |= Capabilities::when(
                 matches!(change, vellum_card::CopyChange::AddCardTypes(_)),

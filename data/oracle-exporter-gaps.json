@@ -7553,5 +7553,12 @@
     "card": "Syr Gwyn, Hero of Ashvale",
     "scenario": "generated 4: attack on the battlefield with an equipped creature",
     "gap": "Forge offers both the Equipment's own equip and the granted equip Knight {0}, and the script cannot tell them apart by the word Equip."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surtland Elementalist",
+    "scenario": "generated 30: attack a player with less life",
+    "failure": "Life amounts are not equal for player PlayerA expected:<23> but was:<20>",
+    "gap": "XMage asks whether to use the attack trigger and then whether to cast Oust. The exporter supplies one yes for the single cast offer, so the test player declines the second question. Forge casts Oust on the attacker and its controller gains 3 life."
   }
 ]

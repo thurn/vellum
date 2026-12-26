@@ -1,7 +1,8 @@
 //! What a copy exception changes ([`CopyChange`]).
 
+use crate::CounterKind;
 use crate::characteristics::{Subtype, Supertypes, Types};
-use crate::index::GrantIx;
+use crate::index::{ExceptIx, GrantIx};
 use crate::words::ColorWords;
 
 /// One change a [`CopyException`](super::CopyException) makes to the values a copy takes.
@@ -90,4 +91,19 @@ pub enum CopyChange {
     ///
     /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
     StartingLoyaltyOfSacrificed,
+    /// "If it's a creature, it enters with [count] additional [counter] counters on it and has
+    /// [abilities]": the exception at `except` of the face's list, which says the abilities,
+    /// applies only if the permanent entering as the copy would be a creature, and then it also
+    /// enters with the counters. What it would be is read as it would exist on the battlefield
+    /// ([CR 614.12]), not from the permanent copied. The abilities are copiable values; the
+    /// counters are not ([CR 707.9e]). Only a permanent entering as a copy
+    /// ([`crate::Rewrite::EnterAsCopy`]) reads it. Moritte of the Frost.
+    ///
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    /// [CR 707.9e]: https://yawgatog.com/resources/magic-rules/#R7079e
+    IfCreature {
+        except: ExceptIx,
+        counter: CounterKind,
+        count: u8,
+    },
 }

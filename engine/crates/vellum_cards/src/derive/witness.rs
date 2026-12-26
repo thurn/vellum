@@ -350,7 +350,13 @@ pub(super) fn skips_untap(def: &CardDef) -> bool {
         .flat_map(|face| face.abilities.iter().chain(face.grants)))
     .any(|a| {
         matches!(a.body(), Behavior::Data(effect)
-            if effect.any(&|e| matches!(e, Effect::SkipNextUntap(_)) || stuns(e)))
+            if effect.any(&|e| matches!(
+                e,
+                Effect::SkipNextUntap(_)
+                    | Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+                        vellum_card::NextTime::KeepTapped(..)
+                    ))
+            ) || stuns(e)))
     })
 }
 

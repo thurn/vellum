@@ -70,6 +70,23 @@ static MARCH: CardDef = card(
         ]))])],
 );
 
+/// "{0}: Exile the top two cards of your library. You may play those cards this turn. If you do,
+/// it enters tapped."
+static RIMESTAFF: CardDef = card(
+    "Test Rimestaff",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            exile(top_of_library(&you(), 2)),
+            permit_cast(
+                you(),
+                those(),
+                Duration::EndOfTurn,
+                CastTerms::PLAIN.played().permanents_entering_tapped(),
+            ),
+        ]))])],
+);
+
 /// "{0}: Search your hand and library for any number of instant and artifact cards and exile them. You
 /// may play one of the exiled cards this turn."
 static FINDER: CardDef = card(
@@ -126,6 +143,12 @@ static X_ARTIFACT: CardDef = card(
     &[Face::EMPTY.cost(mana("{X}{U}")).types(Types::ARTIFACT)],
 );
 
+/// A {0} artifact.
+static TRINKET: CardDef = card(
+    "Test Trinket",
+    &[Face::EMPTY.cost(mana("{0}")).types(Types::ARTIFACT)],
+);
+
 /// A {0} instant that does nothing.
 static SPARK: CardDef = card(
     "Test Spark",
@@ -140,11 +163,13 @@ static CARDS: CardTable = CardTable::new(&[
     &SPIDER,
     &MARCH,
     &FINDER,
+    &RIMESTAFF,
     &WASTES,
     &DEAR,
     &ODD,
     &X_ARTIFACT,
     &SPARK,
+    &TRINKET,
     &LAND,
 ]);
 
@@ -153,11 +178,13 @@ const DECK: &Decklist = &[
     (2, SPIDER.name),
     (2, MARCH.name),
     (2, FINDER.name),
+    (2, RIMESTAFF.name),
     (4, WASTES.name),
     (4, DEAR.name),
     (4, ODD.name),
     (4, X_ARTIFACT.name),
     (4, SPARK.name),
+    (2, TRINKET.name),
     (20, LAND.name),
 ];
 
@@ -278,6 +305,25 @@ fn a_land_and_a_spell_are_two_cards() {
             "{names:?}"
         );
         assert_eq!(g.s.cast_permissions().count(), 0);
+    }
+}
+
+/// A land and a permanent spell played under the permission both enter tapped. The same card
+/// cast from hand does not.
+#[test]
+fn a_permanent_played_this_way_enters_tapped() {
+    let mut g = game();
+    let me = g.me;
+    let staff = g.give(me, RIMESTAFF.name, Zone::Battlefield);
+    let [trinket, land] = exiles(&mut g, staff, [TRINKET.name, LAND.name]);
+    g.pick(Opt::PlayLand(land));
+    assert!(g.s.object(land).is_tapped());
+    let in_hand = g.give(me, TRINKET.name, Zone::Hand);
+    for (card, tapped) in [(trinket, true), (in_hand, false)] {
+        g.pick(cast(card, Castings::NONE));
+        g.pass_both();
+        assert_eq!(g.s.object(card).zone(), Zone::Battlefield);
+        assert_eq!(g.s.object(card).is_tapped(), tapped);
     }
 }
 

@@ -59,6 +59,21 @@ static SKIP: CardDef = card(
     }],
 );
 
+/// "Creatures each opponent controls don't untap during that player's next untap step."
+static KEEP: CardDef = card(
+    "Test Keep",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextTime(
+                NextTime::KeepTapped(each_opponent(), Types::CREATURE),
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "Flash. When this creature enters, if you cast it during your main phase, you gain 3 life."
 static MARK: CardDef = card(
     "Test Mark",
@@ -87,12 +102,13 @@ static CLONE: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &ADAPTER, &BARE, &SKIP, &MARK, &CLONE]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &ADAPTER, &BARE, &SKIP, &KEEP, &MARK, &CLONE]);
 const DECK: &Decklist = &[
     (12, "Test Land"),
     (1, "Test Adapter"),
     (2, "Test Bare"),
     (2, "Test Skip"),
+    (1, "Test Keep"),
     (2, "Test Mark"),
     (1, "Test Clone"),
 ];
@@ -199,6 +215,50 @@ fn two_effects_skip_the_next_two_untap_steps_of_that_player_alone() {
     }
     advance(&mut g, them);
     assert!(!g.s.object(theirs).is_tapped(), "the third is played");
+}
+
+/// The permanents are those the player controls as their untap step comes, of the types named,
+/// and one step uses the effect up.
+#[test]
+fn permanents_kept_tapped_include_later_arrivals_for_one_untap_step() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, ADAPTER.name, Zone::Battlefield);
+    let theirs = g.give(them, ADAPTER.name, Zone::Battlefield);
+    let land = g.give(them, LAND.name, Zone::Battlefield);
+    cast_named(&mut g, KEEP.name, None);
+    let later = g.give(them, MARK.name, Zone::Battlefield);
+    for slot in [mine, theirs, land, later] {
+        g.s.board().set_tapped(slot, true);
+    }
+    advance(&mut g, them);
+    assert!(g.s.object(theirs).is_tapped());
+    assert!(g.s.object(later).is_tapped(), "it arrived after the effect");
+    assert!(!g.s.object(land).is_tapped(), "a land is not named");
+    assert!(g.s.effects().is_empty());
+    advance(&mut g, me);
+    assert!(!g.s.object(mine).is_tapped());
+    advance(&mut g, them);
+    assert!(!g.s.object(theirs).is_tapped());
+    assert!(!g.s.object(later).is_tapped());
+}
+
+#[test]
+fn permanents_kept_tapped_wait_past_a_skipped_untap_step() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let theirs = g.give(them, ADAPTER.name, Zone::Battlefield);
+    cast_named(&mut g, KEEP.name, None);
+    cast_named(&mut g, SKIP.name, None);
+    g.s.board().set_tapped(theirs, true);
+    for left in [1, 0] {
+        advance(&mut g, them);
+        assert!(g.s.object(theirs).is_tapped());
+        assert_eq!(g.s.effects().len(), left);
+        advance(&mut g, me);
+    }
+    advance(&mut g, them);
+    assert!(!g.s.object(theirs).is_tapped());
 }
 
 /// The life `me` gains from casting `name` in their own turn or the other player's, at `step`, with a

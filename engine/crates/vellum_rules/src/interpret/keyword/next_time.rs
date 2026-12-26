@@ -12,8 +12,9 @@ use crate::state::{Continuous, Duration, TurnStep};
 /// Starts the effect `next` says on each player or permanent it names. A skipped untap step lasts
 /// until such a step comes (see [CR 614.10a]): "Anything scheduled for the “next” occurrence of
 /// something waits for the first occurrence that isn’t skipped." Adapting as though with no +1/+1
-/// counters ends with the turn ([`crate::actions::adapt`]). The outcome is how many players it is
-/// on, or the permanents.
+/// counters ends with the turn ([`crate::actions::adapt`]). Permanents kept tapped are read as
+/// the player's untap step comes, so the effect is on the player. The outcome is how many players
+/// it is on, or the permanents.
 ///
 /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
 pub(super) fn instruction<L: Layout>(
@@ -28,6 +29,17 @@ pub(super) fn instruction<L: Layout>(
             for player in game.state.players_in_turn_order(named) {
                 let skip = Continuous::SkipNextStep(player, TurnStep::Untap);
                 start(game, resolution, skip, Duration::Indefinite)?;
+                count += 1;
+            }
+            Outcome::of(Bitboard::EMPTY, count)
+        }
+        NextTime::KeepTapped(players, types) => {
+            let named = run.scene().players(players);
+            let (game, resolution) = run.resolving();
+            let mut count = 0;
+            for player in game.state.players_in_turn_order(named) {
+                let keep = Continuous::KeepTapped(player, types);
+                start(game, resolution, keep, Duration::Indefinite)?;
                 count += 1;
             }
             Outcome::of(Bitboard::EMPTY, count)

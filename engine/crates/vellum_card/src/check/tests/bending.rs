@@ -129,3 +129,10 @@ fn a_cost_that_chooses_names_the_objects_of_zones() {
     assert_eq!(check(&GOOD), Ok(()));
     assert_eq!(check(&BAD), Err(Malformed::Choose));
 }
+
+#[test]
+fn entering_tapped_needs_permission_to_play_the_card() {
+    const TERMS: CastTerms = CastTerms::PLAIN.permanents_entering_tapped();
+    assert_eq!(super::super::cast_terms(&TERMS), Err(Malformed::Permitted));
+    assert_eq!(super::super::cast_terms(&TERMS.played()), Ok(()));
+}
