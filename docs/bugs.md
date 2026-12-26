@@ -35,6 +35,7 @@ was not found and fixed in the same session. Newest first.
   because a creature with banding blocks. Guard: `trample_over_planeswalkers` in
   the rules tests covers banding. Nothing in the types says that a share is per
   token, so the comment on `spill` does.
+
 - With "Lethal damage dealt to creatures you control is determined by their
   power rather than their toughness", ten copies of an ability that each deal 1
   damage resolved five at a time against a 2/5, though it dies after two. The
