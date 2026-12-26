@@ -112,6 +112,19 @@ impl<L: Layout> Scene<'_, L> {
         Some(now.owner().unwrap_or_else(|| self.taker()))
     }
 
+    /// The row kept of the permanent the ability triggered on as it left the battlefield
+    /// (see CR 608.2h): "if it’s no longer in that zone ... the effect uses the object’s last
+    /// known information." An ability that carries a group names no one permanent.
+    #[cold]
+    #[inline(never)]
+    fn departed_triggering(&self) -> Option<&LastKnown<L>> {
+        let object = self.subject.info.object?;
+        if self.s.is_current(object) || self.subject.info.carries_group() {
+            return None;
+        }
+        self.s.last_known(object)
+    }
+
     /// The players `players` names.
     pub(crate) fn players(&self, players: Players) -> PlayerSet {
         match players {
@@ -160,6 +173,13 @@ impl<L: Layout> Scene<'_, L> {
             // effect moved is known as it last was, and so is one of `Those` the instruction
             // moved ([`Scene::controller`]). What any other name names is read where it is.
             Players::ControllerOf(objects) => {
+                // An Aura's "enchanted creature dies" also names the new card in the graveyard,
+                // which has no controller but its owner, so the dead permanent is read first.
+                if objects == Objects::TriggeredOn
+                    && let Some(row) = self.departed_triggering()
+                {
+                    return PlayerSet::only(row.derived.controller);
+                }
                 let moved = objects == Objects::Those;
                 let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
                     who.insert(if objects == Objects::Each {
