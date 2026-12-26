@@ -1,8 +1,7 @@
 use std::collections::BTreeSet;
 
 use kit_base::data::profiles::SizeClass;
-use vellum_inspect::recordings;
-use vellum_protocol::Seat;
+use vellum_inspect::{pages, recordings};
 use vellum_protocol::prompt::{Purpose, shape_name};
 use vellum_protocol::protocol::{Side, Status};
 
@@ -61,19 +60,20 @@ fn the_screens_file_names_a_fixture_for_every_prompt_shape() {
         shapes,
         "prompt_shapes must name every native prompt shape"
     );
-    for (shape, fixture) in listed {
-        let fixture = fixture.as_str().expect("each shape names a fixture");
-        let messages = recordings::messages(fixture, Seat::P0);
+    for (shape, recording) in listed {
+        let recording = recording.as_str().expect("each shape names a recording");
+        let messages =
+            pages::shared_recording(recording, Side::YOU).unwrap_or_else(|why| panic!("{why}"));
         let views = messages
             .views()
-            .unwrap_or_else(|why| panic!("{fixture}: {why}"));
+            .unwrap_or_else(|why| panic!("{recording}: {why}"));
         assert!(
             views.iter().any(|update| matches!(
                 &update.view.status,
                 Status::Deciding { decision }
                     if decision.prompt.body.shape().map(shape_name) == Some(shape.as_str())
             )),
-            "{fixture:?} contains no {shape:?} prompt for the first seat"
+            "{recording:?} contains no {shape:?} prompt for the first seat"
         );
     }
 }

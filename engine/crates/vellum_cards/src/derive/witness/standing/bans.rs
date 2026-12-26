@@ -38,6 +38,9 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
                     opening.stimuli.push(Stimulus::Aim(
                         ME.answers(DecisionKind::Mode, Pick::Number { n: mode_idx as u64 }),
                     ));
+                    // Only the opponent's untapped creature could block the coming attack.
+                    // Choosing the mode alone can leave the ban on the attacker instead.
+                    opening.aim(P0, props::FLIER.card);
                 }
                 opening.permanent(P0, props::GREEN_CREATURE.card);
                 attack(&mut opening);
