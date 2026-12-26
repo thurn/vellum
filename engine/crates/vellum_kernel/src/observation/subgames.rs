@@ -36,6 +36,12 @@ impl<L: Layout> Observation<'_, L> {
         }
         games.reverse();
 
+        // A card that changed owner in one of the games is in another player's deck there than in
+        // the others, so no one deck is dealt to all of them.
+        if games.iter().any(|game| game.owners_changed()) {
+            return false;
+        }
+
         // A hidden pick has additional filter constraints and is handled by the same
         // redeal that normally samples a paused resolution.
         if games.iter().any(|game| {

@@ -130,7 +130,9 @@ pub(crate) fn enter<L: Layout>(
 
 /// Returns to the suspended resolution. Under [CR 730.5], each player "puts [the cards]
 /// into their main-game library, then shuffles them", which happens when the effect reads
-/// the result. An engine stall stops the whole game.
+/// the result. A card that changed owner in the subgame, such as the winner's ante, is its new
+/// owner's in the main game ([`State::keep_subgame_owners`]). An engine stall stops the whole
+/// game.
 ///
 /// [CR 730.5]: https://yawgatog.com/resources/magic-rules/#R7305
 pub(crate) fn resume<L: Layout>(
@@ -140,6 +142,15 @@ pub(crate) fn resume<L: Layout>(
     answers: &mut dyn Answers<L>,
     outcome: Outcome,
 ) {
+    let winner = match outcome {
+        Outcome::Win(seat) => Some(seat),
+        Outcome::Draw | Outcome::Stalled(_) => None,
+    };
+    let kept = if State::<L>::KEEPS_ANTE {
+        state.keep_subgame_owners(winner)
+    } else {
+        Ok(())
+    };
     state.leave_subgame();
     let result = match outcome {
         Outcome::Stalled(_) => {
@@ -149,7 +160,8 @@ pub(crate) fn resume<L: Layout>(
         Outcome::Draw => 0,
         Outcome::Win(seat) => usize::from(seat.get()) + 1,
     };
-    if state.record_answer(index::<L>(result)).is_err()
+    if kept.is_err()
+        || state.record_answer(index::<L>(result)).is_err()
         || resolve::resolve(state, table, scratch, answers).is_err()
     {
         state.end_game(Outcome::Stalled(StallReason::Capacity));

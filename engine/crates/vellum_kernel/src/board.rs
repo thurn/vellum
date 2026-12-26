@@ -397,6 +397,7 @@ impl<L: Layout> Board<'_, L> {
         let (card_a, card_b) = (self.0.object(a).card, self.0.object(b).card);
         self.0.object_mut(a).card = card_b;
         self.0.object_mut(b).card = card_a;
+        self.0.swap_first_owners(a, b);
     }
 
     /// Makes the object in `slot` the game-table card `card`, a card of another name and text

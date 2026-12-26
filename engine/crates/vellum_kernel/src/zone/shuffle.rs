@@ -44,8 +44,20 @@ impl<L: Layout> State<L> {
         }
 
         let mut rng = self.rng.shuffle;
+        // The slots in the order `cards` holds their cards.
+        let from: Vec<L::Slot> = if self.owners_changed() {
+            let (above, under): (Vec<_>, Vec<_>) =
+                slots.iter().partition(|&&slot| on_top.contains(slot));
+            under.into_iter().chain(above).collect()
+        } else {
+            Vec::new()
+        };
+        let before = rng;
         rng.shuffle(&mut cards.as_mut_slice()[..below]);
         rng.shuffle(slots);
+        if !from.is_empty() {
+            self.deal_first_owners(&from, slots, below, before);
+        }
         for (&slot, &card) in slots.iter().zip(cards.iter()) {
             let object = self.object_mut(slot);
             object.card = card;

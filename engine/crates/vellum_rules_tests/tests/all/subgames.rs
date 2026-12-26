@@ -41,7 +41,7 @@ impl CustomBody for PlaySubgame {
     }
 }
 
-static SUBGAME: CardDef = CardDef {
+pub(super) static SUBGAME: CardDef = CardDef {
     name: "Test Subgame Sorcery",
     shape: vellum_card::definition::Shape::Single,
     tokens: &[],
@@ -90,7 +90,7 @@ fn cast<L: Layout>(
     apply_decided(state, table, scratch, answers, decision, choice);
 }
 
-fn cast_from_position<L: crate::facade::ConcreteLayout>(
+pub(super) fn cast_from_position<L: crate::facade::ConcreteLayout>(
     state: &mut State<L>,
     table: &GameTable,
     scratch: &mut Scratch<L>,
@@ -101,7 +101,7 @@ fn cast_from_position<L: crate::facade::ConcreteLayout>(
     cast(state, table, scratch, &mut Replay, &decision);
 }
 
-fn play_until_depth(
+pub(super) fn play_until_depth(
     state: &mut State<Large>,
     table: &GameTable,
     scratch: &mut Scratch<Large>,

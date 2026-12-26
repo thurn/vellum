@@ -3130,7 +3130,11 @@ Loops that no entry describes are played by hand.
 - **Ante.** `GameTable::play_for_ante` deals a game for ante, only in `Large`.
   All players share one ante zone (`Zone::Ante`, `vellum_kernel::ante`), in
   which each card keeps its own owner, and each player's first card goes there
-  before the opening hands. Cards that mention ante are not written.
+  before the opening hands. `State::set_card_owner` changes a card's owner for
+  good, through restarts and out of subgames, and `State::settlement` reports
+  the cards that a finished game gave another owner. A card's first owner is
+  kept with its identity, so it moves to another slot when a shuffle moves the
+  card. Cards that mention ante are not written.
 - **A third seat.** §12.4 says what breaks.
 - **A card from outside the game in a subgame.** The subgame's table holds no
   sideboard.

@@ -50,6 +50,12 @@ impl<L: Layout> State<L> {
             tokens |= object.is_token();
             cards.push_bounded(object.card);
         }
+        if self.owners_changed() {
+            let cards: Vec<_> = (slots.iter().copied())
+                .filter(|&slot| !self.object(slot).is_token())
+                .collect();
+            self.deal_first_owners(&cards, &cards, cards.len(), *rng);
+        }
         if tokens {
             self.rebind_around_tokens(slots, rng);
         } else {

@@ -416,7 +416,14 @@ impl<'a, L: Layout> Observation<'a, L> {
             );
             let mut remainder: L::Queue<L::Card, IN_GAME> = Default::default();
             let slots = || self.root.in_game_card_slots(t, player);
-            if self.root.in_subgame() {
+            let owned = (self.root.owners_changed()).then(|| self.root.owned_card_slots(t, player));
+            if let Some(owned) = &owned {
+                // Some of the cards that the player owns now began the game in another deck. A
+                // card changes owner in public, so they say no more than the decks' lists do.
+                for &slot in owned {
+                    remainder.push_bounded(self.root.card_really_is(slot));
+                }
+            } else if self.root.in_subgame() {
                 // This deck contains only cards carried into the subgame.
                 for slot in slots() {
                     remainder.push_bounded(self.root.card_really_is(slot));
@@ -436,7 +443,7 @@ impl<'a, L: Layout> Observation<'a, L> {
             // Deal that card into its `Memo::Really`, separately from the slots that
             // can trade their card fields to satisfy a hidden pick.
             let mut hidden_originals: L::Queue<L::Slot, IN_GAME> = Default::default();
-            for slot in slots() {
+            let mut sort = |slot| {
                 if (show_hands && self.root.object(slot).zone == Zone::Hand)
                     || self.root.knows_card_really_is(self.viewer, slot)
                 {
@@ -450,6 +457,10 @@ impl<'a, L: Layout> Observation<'a, L> {
                 } else {
                     unknown.push_bounded(slot);
                 }
+            };
+            match owned {
+                Some(owned) => owned.into_iter().for_each(&mut sort),
+                None => slots().for_each(&mut sort),
             }
             rng.shuffle(remainder.as_mut_slice());
             // How a card was cast face down is public evidence of what card it is: one cast
@@ -480,6 +491,11 @@ impl<'a, L: Layout> Observation<'a, L> {
             }
             if let Some(picks) = &picks {
                 picks.deal(s, t, unknown.as_slice());
+            }
+            if self.root.owners_changed() {
+                let slots: Vec<_> =
+                    (unknown.iter().chain(hidden_originals.iter()).copied()).collect();
+                s.redeal_first_owners(self.root, &slots, rng);
             }
         }
         if t.can(Capability::SecretChoices) {
