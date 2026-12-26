@@ -40,7 +40,8 @@ mod limit;
 /// total is greater than or equal to the amount of the payment."
 ///
 /// The land is in its owner's hand, in exile under a permission to play it
-/// ([`permitted_lands`], [`super::exiled::lands`]), in a graveyard or on top of a library under a
+/// ([`permitted_lands`], [`super::exiled::lands`]), which one for a single card each turn uses up
+/// ([`super::exiled::use_for_land`]), in a graveyard or on top of a library under a
 /// rule change ([`rule_lands`]), or in a graveyard under its own permission
 /// ([`self_permitted_lands`]) or a permanent's, which it uses as it enters
 /// ([`use_permanents_permission`]).
@@ -71,6 +72,9 @@ pub(crate) fn play_land<L: Layout>(
         limit::use_up(s, t, player, slot);
     }
     s.count_land_played(player);
+    if t.can(Capability::CastsExiled) && s.object(slot).zone() == Zone::Exile {
+        super::exiled::use_for_land(s, t, player, slot)?;
+    }
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
         super::note_played(s, t, player, slot, s.object(slot).zone());
     }

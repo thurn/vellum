@@ -254,6 +254,7 @@ impl Ctx {
                 spells,
                 enters_with,
             } => return self.cast_owned_exiled(&who, spells, enters_with),
+            Governed::PlayExiledFreeOnceOnYourTurn => return self.exiled_free(&who, rule.players),
             Governed::BlockAnyNumber(objects) => {
                 return format!(
                     "{} can block any number of creatures",
@@ -709,6 +710,7 @@ impl Ctx {
             | Governed::VentureCap(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
+            | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromLibraryTopWithParts { .. }

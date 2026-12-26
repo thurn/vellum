@@ -295,6 +295,23 @@ was not found and fixed in the same session. Newest first.
   `allocations:vellum_search` check; no type says which code is on the hot path.
   Introduced by 4ad2ea7b04.
 
+- The token that Kinzu of the Bleak Coven makes, "except it's 1/1 and has toxic
+  1", gave no poison counters. `State::copy_grants` listed only the activated
+  abilities that a copy exception gives, so readers of a permanent's abilities
+  never saw a static one. It now lists toxic and the abilities whose continuous
+  effects the layers apply. Guard: the scenario "Kinzu of the Bleak Coven's
+  token gives a poison counter"; no type says which readers a kind of ability
+  has.
+
+- A state trigger, such as Dandân's "When you control no Islands, sacrifice this
+  creature", triggered a second time while the first was still on the stack if
+  another player gained control of the creature in response. The check for an
+  ability that is already waiting compared its controller too, which only a card
+  in a zone the players share needs. It now ignores the controller of a
+  permanent's ability. Guard: the scenario "Olivia, Crimson Bride's exile
+  triggers once though the creature changes control"; no type separates whose
+  instance of an ability it is from who controls it.
+
 - After a player was told they may activate Kaito, Dancing Shadow's loyalty
   abilities twice this turn, an opponent who gained control of Kaito and could
   activate at instant speed was offered the second activation. The effect was

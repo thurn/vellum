@@ -113,7 +113,8 @@ pub(in crate::casting) fn keeps_paid<L: Layout>(
 }
 
 /// Records on the spell or ability being cast or activated the one object its cost chose,
-/// before the cost does its action to it (see [CR 608.2k]): "If an ability's effect refers to a specific
+/// before the cost does its action to it, or, for a card the cost exiles, once it is in exile as a
+/// new object (see [CR 608.2k]): "If an ability's effect refers to a specific
 /// untargeted object that has been previously referred to by that ability's cost or trigger
 /// condition, it still affects that object even if the object has changed characteristics."
 /// A permanent about to be sacrificed or returned to a hand keeps its last-known information,

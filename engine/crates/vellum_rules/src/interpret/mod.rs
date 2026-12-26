@@ -770,5 +770,17 @@ pub(crate) fn holds<L: Layout>(
     subject: &PendingTrigger<L>,
     condition: &Condition,
 ) -> bool {
-    without_resolution(s, t, subject, None, |scene| scene.holds(condition))
+    holds_through(s, t, subject, condition, None)
+}
+
+/// [`holds`] with the condition read through `words`, those of the text that granted the ability,
+/// or through its source's if there are none.
+pub(crate) fn holds_through<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    subject: &PendingTrigger<L>,
+    condition: &Condition,
+    words: Option<Words>,
+) -> bool {
+    without_resolution(s, t, subject, words, |scene| scene.holds(condition))
 }

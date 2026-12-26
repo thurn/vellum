@@ -14,6 +14,10 @@ impl Ctx {
     /// as Surgical Extraction and Maelstrom Pulse word it.
     pub(in crate::render) fn same_name_as(&mut self, objects: Objects) -> String {
         let Objects::Target(n) = objects else {
+            // One name in common is enough: "the same name as a card exiled with this enchantment".
+            if objects == Objects::ExiledWithThis {
+                return format!("a card exiled with {}", self.this);
+            }
             return self.objects(objects);
         };
         if let Some(phrase) = self.target(n) {

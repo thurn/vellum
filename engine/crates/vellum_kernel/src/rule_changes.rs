@@ -107,7 +107,9 @@ fn plays_lands(rule: &RuleChange, kind: RuleKind) -> bool {
         RuleKind::ExtraLandPlays | RuleKind::PlayLandsFrom | RuleKind::PlayFromExile
     ) || matches!(
         rule.what,
-        Governed::CastExiledWithThis { lands: true, .. } | Governed::PlayFromZone { .. }
+        Governed::CastExiledWithThis { lands: true, .. }
+            | Governed::PlayExiledFreeOnceOnYourTurn
+            | Governed::PlayFromZone { .. }
     )
 }
 

@@ -105,11 +105,20 @@ pub(crate) fn unused_this_turn<L: Layout>(
 ) -> Option<(L::Slot, AbilityKey<L>)> {
     makers(s, t, kind)
         .filter(|&(_, made, controller)| made == id && controller == player)
-        .find_map(|(maker, ..)| {
-            let (ability, _) = maker_of(s, t, maker, id)?;
-            let ability = s.ability_key(t, ability);
-            (!s.ability_used_this_turn(maker, ability)).then_some((maker, ability))
-        })
+        .find_map(|(maker, ..)| unused_ability(s, t, maker, id).map(|ability| (maker, ability)))
+}
+
+/// The key of the ability by which the permanent in `maker` makes the rule change `id`, if it has not
+/// been used this turn ([`State::mark_ability_used`]).
+pub(crate) fn unused_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    maker: L::Slot,
+    id: RuleId,
+) -> Option<AbilityKey<L>> {
+    let (ability, _) = maker_of(s, t, maker, id)?;
+    let key = s.ability_key(t, ability);
+    (!s.ability_used_this_turn(maker, key)).then_some(key)
 }
 
 /// The first permanent that makes the rule change `id`, a permission for one cast each turn from
@@ -127,9 +136,5 @@ pub(crate) fn unused_library_maker<L: Layout>(
         .filter(|&(_, made, controller)| {
             made == id && filter::is_for(&t.rule(id).players, player, controller)
         })
-        .find_map(|(maker, ..)| {
-            let (ability, _) = maker_of(s, t, maker, id)?;
-            let key = s.ability_key(t, ability);
-            (!s.ability_used_this_turn(maker, key)).then_some((maker, key))
-        })
+        .find_map(|(maker, ..)| unused_ability(s, t, maker, id).map(|key| (maker, key)))
 }

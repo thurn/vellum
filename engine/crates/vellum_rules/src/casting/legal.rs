@@ -38,7 +38,7 @@ mod cast_condition;
 mod castable;
 mod copies;
 mod costed;
-mod free;
+pub(super) mod free;
 pub(super) mod granted;
 mod kicked;
 mod library_top;

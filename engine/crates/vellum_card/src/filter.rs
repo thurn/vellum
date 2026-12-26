@@ -150,8 +150,8 @@ pub enum Filter {
     /// at least one name in common, even if one or more of those objects have additional names."
     /// Names are copiable values, which no text-changing effect touches, and a split card off
     /// the stack has both its names. An object with no name, such as a face-down permanent,
-    /// shares none. Only a resolution names the objects, so only the interpreter reads it
-    /// ([`Filter::compares_names`]).
+    /// shares none. Only the interpreter of a resolution reads it ([`Filter::compares_names`]), or
+    /// the matcher of a cast ([`Filter::reads_exiled_names`]).
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     SameNameAs(&'static crate::Objects),

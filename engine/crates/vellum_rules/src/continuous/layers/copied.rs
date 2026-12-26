@@ -61,7 +61,8 @@ pub(super) fn list<L: Layout>(
     (omitted, false, listed)
 }
 
-/// Adds a row of the table of grants for each activated ability the exceptions of the copy
+/// Adds a row of the table of grants for each activated ability, and each with a continuous effect
+/// that the layers apply, that the exceptions of the copy
 /// effect on the permanent at `at` give it ([`vellum_kernel::State::copy_grants`]), as though
 /// it had been granted them first of all, and gives the permanent each row's bit. [`Full`] if
 /// the table has no place for one.

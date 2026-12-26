@@ -678,12 +678,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             spells,
             another,
         } => triggers_again(sources, cause, spells, another),
-        G::CastExiledWithThis {
-            flash,
-            any_mana,
-            lands,
-            pay_life,
-        } => exiled::neighbours(flash, any_mana, lands, pay_life),
+        G::CastExiledWithThis { .. } | G::PlayExiledFreeOnceOnYourTurn => exiled::neighbours(what),
         G::CastOwnedExiledWithThis {
             spells,
             enters_with,

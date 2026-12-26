@@ -249,7 +249,9 @@ impl<L: Layout> State<L> {
 
     /// The abilities layer 1 gives the object in `slot`, a copy ([`Flag::Copy`]), that its
     /// exceptions give and that are activated, such as Thespian's Stage's "except it has
-    /// this ability" (see [CR 707.9a]): "This ability becomes part of the copiable values for the
+    /// this ability", or whose continuous effect the layers apply, such as Dollhouse of Horrors'
+    /// "it has 'This token gets +1/+1 for each Construct you control.'", or that are toxic, which
+    /// combat damage reads among a creature's abilities (see [CR 707.9a]): "This ability becomes part of the copiable values for the
     /// copy, along with any other abilities that were copied." The layers keep them with the
     /// abilities granted to it, as rows of the table of grants ([`State::grant_rows`]) written
     /// in layer 1, which every reader of its abilities asks ([`State::abilities`]), as they
@@ -270,6 +272,8 @@ impl<L: Layout> State<L> {
             .filter(|&(card, face, grant)| {
                 let ability = &t.def(card).face(face).grants[grant.index()];
                 matches!(ability.kind(), AbilityKind::Activated | AbilityKind::Mana)
+                    || ability.layer().is_some()
+                    || ability.toxic_value().is_some()
                     || crate::listener::changes_ability_costs(ability)
             })
             .map(|(card, face, grant)| GrantRef::<L>::on_face(t, card, face, grant))

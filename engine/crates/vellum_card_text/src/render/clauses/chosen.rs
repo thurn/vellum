@@ -474,6 +474,9 @@ impl Ctx {
 
     /// A player chooses a card from their own hand to exile.
     pub(super) fn chosen_exile(&mut self, choose: &Effect, exile: &Effect) -> Option<String> {
+        if let Effect::Keyword(exile) = exile {
+            return self.chosen_exile_face_down(choose, exile);
+        }
         let Effect::Choose {
             player,
             among:

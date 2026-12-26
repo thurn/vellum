@@ -361,9 +361,10 @@ impl RuleKind {
             }
             (Governed::GetCounters(_), When::Never) => for_players(RuleKind::CantGetCounters),
             (Governed::VentureCap(_), When::Never) => for_players(RuleKind::VentureCap),
-            (Governed::CastExiledWithThis { .. }, When::AsUsual) => {
-                for_controller(RuleKind::CastExiledWithThis)
-            }
+            (
+                Governed::CastExiledWithThis { .. } | Governed::PlayExiledFreeOnceOnYourTurn,
+                When::AsUsual,
+            ) => for_controller(RuleKind::CastExiledWithThis),
             // Of the face being cast, so of what a spell is alone.
             (Governed::CastOwnedExiledWithThis { spells, .. }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
@@ -695,6 +696,7 @@ impl RuleKind {
                 | Governed::VentureCap(_)
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
+                | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }

@@ -666,6 +666,25 @@ static RECKONER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Creatures have 'This creature gets +1/+1 for each artifact you control.'", and an artifact
+/// itself.
+static ARMORY: CardDef = CardDef {
+    name: "Test Armory",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        ..granter(
+            &[Ability::static_ability(&grants_to(Filter::Types(
+                Types::CREATURE,
+            )))],
+            &[Ability::static_ability(&its_own(&[
+                Modification::plus_pt_by(&ARTIFACTS, &ARTIFACTS),
+            ]))],
+        )
+    }],
+    tokens: &[],
+};
+
 /// "Creatures have 'As long as this creature has a time counter on it, it's an artifact in
 /// addition to its other types.'"
 static HOURGLASS: CardDef = CardDef {
@@ -688,8 +707,9 @@ static HOURGLASS: CardDef = CardDef {
     tokens: &[],
 };
 
-static GRANT_CARDS: CardTable =
-    CardTable::new(&[&LAND, &SMITH, &FOUNDRY, &PARADOX, &RECKONER, &HOURGLASS]);
+static GRANT_CARDS: CardTable = CardTable::new(&[
+    &LAND, &SMITH, &FOUNDRY, &PARADOX, &RECKONER, &ARMORY, &HOURGLASS,
+]);
 
 /// A game in the first player's main phase with Test Smith, a 0/3 creature, and then
 /// `granter` on the battlefield under their control. Returns the Smith.
@@ -759,10 +779,20 @@ fn a_counter_that_a_granted_ability_reads_makes_the_layer_results_stale() {
     assert!(s.derived(smith).types.contains(Types::ARTIFACT));
 }
 
-/// The card table refuses a granted ability whose amount the layers read as they apply: they
-/// read such an amount by its ability's place on its permanent's face.
+/// A granted ability whose amount the layers read is on no face of its permanent, so they find it by
+/// its place among the abilities its card grants.
 #[test]
-fn a_table_refuses_a_granted_ability_that_reads_an_amount() {
+fn a_granted_ability_reads_an_amount_as_its_layer_applies() {
+    let (s, _, smith) = granted_by("Test Armory");
+    // Its own ability makes it 2/3 with one artifact, and the granted one adds +1/+1.
+    assert_eq!(s.derived(smith).power, 3);
+    assert_eq!(s.derived(smith).toughness, 4);
+}
+
+/// The card table refuses a granted ability that defines a power, as only a characteristic-defining
+/// ability does.
+#[test]
+fn a_table_refuses_a_granted_ability_that_defines_a_power() {
     let card = "Test Reckoner";
     let table = GameTable::new(
         Format::CONSTRUCTED,

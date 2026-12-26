@@ -22,7 +22,6 @@ pub use mana_change::{Added, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
 pub use protection::{Protection, SparedAuras};
 pub use pt_signs::PtSigns;
-pub use rule_change::combat_docs;
 pub use rule_change::payment_keyword;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, CrewPower,
@@ -30,6 +29,7 @@ pub use rule_change::{
     NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, Named, PermanentRule, RuleChange, SpellCost,
     TriggerCause, TriggerSources, When,
 };
+pub use rule_change::{combat_docs, exile_docs};
 pub(crate) use rule_change::{next_spell_costs_less_rule, next_spell_has_rule};
 
 mod replacement;

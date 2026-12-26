@@ -133,8 +133,8 @@ pub(super) fn list_static<L: Layout>(
         // A static ability that changes control names `you` here, its permanent's base
         // controller, and is read again as layer 2 applies (`apply::settle`).
         // A chosen value is the one chosen for this permanent. An amount read as its
-        // layer applies is named by the ability that says it. The card table refuses a
-        // granted ability with one (`Unapplied::GrantedAmount`).
+        // layer applies is named by the ability that says it, a granted one by its place among
+        // its card's grants (`granted::read_by`).
         Ok(
             match LayerChange::resolve(modification, t, you, &words, &|| s.chosen(slot))? {
                 vellum_kernel::effects::Resolved::Apply(LayerChange::Grant(index, words)) => {
@@ -150,8 +150,11 @@ pub(super) fn list_static<L: Layout>(
                 }
                 vellum_kernel::effects::Resolved::Apply(change) => Some(change),
                 vellum_kernel::effects::Resolved::ReadInLayers => {
-                    debug_assert_eq!(on.order & GRANTED, 0);
-                    let ability = AbilityIx::new(on.order & !merged::MERGED);
+                    let ability = AbilityIx::new(if on.order & GRANTED == 0 {
+                        on.order & !merged::MERGED
+                    } else {
+                        on.order
+                    });
                     Some(granted::unresolved_static_change(
                         modification,
                         on.face,

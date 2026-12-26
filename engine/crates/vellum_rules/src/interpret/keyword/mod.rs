@@ -75,7 +75,10 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ExileFaceDown(objects) => Ok(exile_face_down(run, objects)?),
         KeywordEffect::ExileFaceDownLinked(objects) => Ok(exile_face_down_linked(run, objects)?),
         KeywordEffect::ExileFaceDownSeenBy { cards, viewer } => {
-            Ok(exile_face_down_seen_by(run, cards, viewer)?)
+            Ok(exile_face_down_seen_by(run, cards, viewer, false)?)
+        }
+        KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => {
+            Ok(exile_face_down_seen_by(run, cards, viewer, true)?)
         }
         KeywordEffect::CloakShuffled(objects) => {
             crate::actions::cloak_pile::instruction(run, objects, false)
@@ -205,15 +208,21 @@ fn exile_face_down_linked<L: Layout>(
 }
 
 /// [`KeywordEffect::ExileFaceDownSeenBy`]: [`exile_face_down`], after which each of `viewer` may
-/// look at the cards while they stay exiled (see CR 406.3).
+/// look at the cards while they stay exiled (see CR 406.3). With `linked`, they are also linked as
+/// [`exile_face_down_linked`] says ([`KeywordEffect::ExileFaceDownLinkedSeenBy`]).
 fn exile_face_down_seen_by<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
     viewer: Players,
+    linked: bool,
 ) -> Result<Outcome<L>, Full> {
     let cards = run.elsewhere_than(objects, Zone::Exile);
     let viewers = run.scene().players(viewer);
-    let outcome = exile_face_down(run, objects)?;
+    let outcome = if linked {
+        exile_face_down_linked(run, objects)?
+    } else {
+        exile_face_down(run, objects)?
+    };
     let exiled = cards & run.state().in_zone(Zone::Exile);
     for player in viewers.in_seat_order() {
         zones::look_at(run.game(), player, exiled);

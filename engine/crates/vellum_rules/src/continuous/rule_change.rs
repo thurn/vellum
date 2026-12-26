@@ -68,7 +68,9 @@ pub(crate) use hexproof::ignores_hexproof;
 pub use hexproof::ward_never_triggers;
 pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
-pub(crate) use makers::{each_maker, makers, permissions, unused_library_maker, unused_this_turn};
+pub(crate) use makers::{
+    each_maker, makers, permissions, unused_ability, unused_library_maker, unused_this_turn,
+};
 pub(crate) use permanent_rules::{
     attackers_allowed, cant_get_counters, loyalty_again, too_new_to_tap,
 };
@@ -319,6 +321,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
+        | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }

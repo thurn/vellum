@@ -659,6 +659,7 @@ impl crate::RuleChange {
             }
             | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
+            | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::Player(_)
             | Governed::LoyaltyCosts(_)
             | Governed::CounterAny

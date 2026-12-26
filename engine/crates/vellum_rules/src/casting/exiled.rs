@@ -10,7 +10,8 @@
 //! stays, its condition holds and the card stays in exile. It may let its controller play land
 //! cards too, and may ask for life rather than a spell's mana cost
 //! ([`super::life_for_mana`]). One may be for only some spells among the cards its controller owns,
-//! and give the permanents they become counters. "Exiled with" links two abilities (see CR 607.2a), so such a
+//! and give the permanents they become counters. One may be for a single card on each of the
+//! player's turns, a spell among them cast only without paying its mana cost. "Exiled with" links two abilities (see CR 607.2a), so such a
 //! permanent finds only the cards that it exiled itself.
 //!
 //! One more lets its controller play one card each turn, among those with a counter that an ability
@@ -26,7 +27,7 @@ use vellum_kernel::memos::{AbilityKey, LinkKind};
 use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Face, FaceIx};
+use crate::card::{Castings, Face, FaceIx};
 use crate::continuous::rule_change;
 use crate::engine::land_face;
 use crate::filter::Evaluate;
@@ -61,7 +62,9 @@ fn permitted<L: Layout>(
 /// casting them: those it exiled itself, or those its filter accepts, read for its controller ("cards
 /// you don't own").
 /// A permission for only some spells ([`ExiledCasts::owned`]) lets a card be cast as those of its
-/// faces that it accepts: as `face`, or as any of them if none is given.
+/// faces that it accepts: as `face`, or as any of them if none is given. One for a single card on
+/// each of the player's turns ([`ExiledCasts::once_on_your_turn`]) allows none on another player's
+/// turn, and none once its permanent has been used this turn.
 #[cold]
 #[inline(never)]
 fn any_number<L: Layout>(
@@ -72,9 +75,15 @@ fn any_number<L: Layout>(
 ) -> impl Iterator<Item = (Bitboard<L::Slot>, ExiledCasts)> {
     let linked = rule_change::makers(s, t, RuleKind::CastExiledWithThis)
         .filter(move |&(_, _, you)| you == player)
-        .map(move |(maker, id, _)| {
+        .filter_map(move |(maker, id, _)| {
             let terms = (t.rule(id).what.exiled_casts())
                 .expect("a rule change of the kind that lets exiled cards be cast");
+            if terms.once_on_your_turn
+                && (s.turn().active() != player
+                    || rule_change::unused_ability(s, t, maker, id).is_none())
+            {
+                return None;
+            }
             let mut cards = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
             if let Some(spells) = terms.owned {
                 cards = cards.filter(|slot| {
@@ -88,7 +97,7 @@ fn any_number<L: Layout>(
                         )
                 });
             }
-            (cards, terms)
+            Some((cards, terms))
         });
     OneAtATime(linked.chain(playable(s, t, player)))
 }
@@ -150,14 +159,8 @@ fn playable<L: Layout>(
 
 /// A permission to play cards, lands too, for their own costs.
 const PLAYABLE: ExiledCasts = ExiledCasts {
-    flash: false,
-    any_mana: false,
-    any_color: false,
-    snow_as_any_color: false,
     lands: true,
-    pay_life: false,
-    owned: None,
-    enters_with: None,
+    ..ExiledCasts::PLAIN
 };
 
 /// The cards in exile that `cards` accepts, read for `you`, who controls the permanent in `maker`.
@@ -245,7 +248,7 @@ fn use_permitter<L: Layout>(
     let face = face.map(|face| s.copiable(slot).turned(t, face).face(t));
     let unlimited = |terms: &ExiledCasts| {
         if face.is_some() {
-            !terms.pay_life && (terms.any_mana || terms.any_color || !any_color)
+            !terms.pay_life && !terms.free && (terms.any_mana || terms.any_color || !any_color)
         } else {
             terms.lands
         }
@@ -300,6 +303,10 @@ fn best_permission<L: Layout>(
             owned: a.owned.and(b.owned),
             // The player would choose the permission that gives no counters.
             enters_with: a.enters_with.and(b.enters_with),
+            // Only a permission that lets the spell be cast for its costs lets it be cast for them,
+            // whatever else one that lets it be cast for nothing says (see [`gives_free`]).
+            free: a.free && b.free,
+            once_on_your_turn: a.once_on_your_turn && b.once_on_your_turn,
         })
 }
 
@@ -332,8 +339,87 @@ pub(super) fn asks_face<L: Layout>(
         && super::start::permission(s, t, player, slot, FaceIx::FRONT).is_none()
 }
 
-/// Whether a permanent lets `player` cast the card in `slot`, in exile, as `face` for its mana
-/// cost. A permission for some spells is asked of the spell the card would be ([CR 601.3e]):
+/// Whether the permissions for the card in `slot`, in exile, let it be cast only without paying its
+/// mana cost, where no other effect lets it be cast: each cast then asks [`permits`]. One test in a
+/// game with no permanent that lets the cards it exiled be cast.
+#[inline]
+pub(super) fn asks_free<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> bool {
+    permission(s, t, player, slot).is_some_and(|terms| terms.free)
+        && super::start::permission(s, t, player, slot, FaceIx::FRONT).is_none()
+}
+
+/// Whether a permanent lets `player` cast the card in `slot`, in exile, as `face` now without paying
+/// its mana cost ([`ExiledCasts::free`]).
+#[cold]
+#[inline(never)]
+pub(super) fn gives_free<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    s.object(slot).zone() == Zone::Exile
+        && permitted(s, t, player, Some(face))
+            .any(|(cards, terms)| terms.free && cards.contains(slot))
+}
+
+/// Uses up, for this turn, the permission under which `player` plays the card in `slot`, still in
+/// exile, if a permanent gives it for one card on each of their turns
+/// ([`ExiledCasts::once_on_your_turn`]). It is used as the card is played, so a spell that is
+/// countered has used it too. The caller has found that no other permission allows the play.
+#[cold]
+#[inline(never)]
+pub(super) fn use_once<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    let used =
+        rule_change::makers(s, t, RuleKind::CastExiledWithThis).find_map(|(maker, id, you)| {
+            let once =
+                (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.once_on_your_turn);
+            let exiled = s.linked(LinkKind::ExiledWith, s.object_ref(maker));
+            (once && you == player && exiled.contains(slot))
+                .then(|| rule_change::unused_ability(s, t, maker, id))
+                .flatten()
+                .map(|ability| (maker, ability))
+        });
+    match used {
+        Some((maker, ability)) => s.mark_ability_used(maker, ability),
+        None => Ok(()),
+    }
+}
+
+/// [`use_once`] for the land card in `slot` that `player` plays from exile, unless a permission that
+/// lets them play any number of cards allows it.
+#[cold]
+#[inline(never)]
+pub(super) fn use_for_land<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    let freely = super::land::permitted_lands(s, t, player).contains(slot)
+        || permitted(s, t, player, None)
+            .any(|(cards, terms)| terms.lands && !terms.once_on_your_turn && cards.contains(slot));
+    if freely {
+        Ok(())
+    } else {
+        use_once(s, t, player, slot)
+    }
+}
+
+/// Whether a permanent lets `player` cast the card in `slot`, in exile, as `face` with `costs`: for
+/// its mana cost, or without paying it where the permission says so ([`ExiledCasts::free`]). A
+/// permission for some spells is asked of the spell the card would be ([CR 601.3e]):
 /// "These alternative characteristics replace the object’s characteristics for this
 /// determination."
 ///
@@ -344,8 +430,10 @@ pub(super) fn permits<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: &Face,
+    costs: Castings,
 ) -> bool {
-    best_permission(s, t, player, slot, Some(face)).is_some_and(|terms| !terms.pay_life)
+    best_permission(s, t, player, slot, Some(face))
+        .is_some_and(|terms| !terms.pay_life && (!terms.free || costs.is_free()))
 }
 
 /// The counters that the permanent enters with if `player` casts the card in `slot` as `face` now

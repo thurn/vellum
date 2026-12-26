@@ -486,12 +486,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     // Only the matcher of a cast reads the amount a spell's mana value is compared with
     // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]) and passes the
     // source a spell's targets are compared with ([`vellum_card::Filter::Targets`]), which the
-    // matcher of an activated ability passes too.
+    // matcher of an activated ability passes too. It alone finds the cards exiled with the source,
+    // whose names a spell's is compared with ([`vellum_card::Filter::reads_exiled_names`]).
     if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
         && kind != EventKind::Cast
         && (filter.reads_amount().is_some()
             // It compares a spell with the name its source chose too.
             || filter == Filter::Chosen(ChosenKind::CardName)
+            || filter.reads_exiled_names()
             || filter.reads_spell_targets() && kind != EventKind::Acted)
     {
         return Err(Unmatched::Subject);

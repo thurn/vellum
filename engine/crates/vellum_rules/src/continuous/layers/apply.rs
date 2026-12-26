@@ -174,10 +174,6 @@ fn grant<L: Layout>(
 
 /// Whether `change` is a part of a static ability whose amounts read each permanent it
 /// changes ([`static_ability::reads_each`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads a static ability by the card, face and place its layer change recorded"
-)]
 fn reads_each<L: Layout>(t: &GameTable, source: L::Card, change: LayerChange<L>) -> bool {
     let LayerChange::Read {
         face,
@@ -188,7 +184,7 @@ fn reads_each<L: Layout>(t: &GameTable, source: L::Card, change: LayerChange<L>)
     else {
         return false;
     };
-    t.def(source).face(face).abilities[ability.index()]
+    super::granted::read_by::<L>(t, source, face, ability)
         .layer()
         .is_some_and(|spec| static_ability::reads_each(spec, part))
 }
@@ -273,10 +269,6 @@ pub(super) fn settle<L: Layout>(
 /// [CR 613.4b]: https://yawgatog.com/resources/magic-rules/#R6134b
 #[inline(never)]
 #[allow(clippy::too_many_lines, reason = "one arm per modification")]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads a static ability by the card, face and place its layer change recorded"
-)]
 fn read<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -294,7 +286,7 @@ fn read<L: Layout>(
     else {
         unreachable!("only a part whose amounts the layers read is read");
     };
-    let said_by = &t.def(source).face(face).abilities[ability.index()];
+    let said_by = super::granted::read_by::<L>(t, source, face, ability);
     let (Some(spec), Some(by)) = (said_by.layer(), by) else {
         unreachable!("a static ability's part names its ability and its controller");
     };

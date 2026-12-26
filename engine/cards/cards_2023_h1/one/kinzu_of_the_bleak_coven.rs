@@ -7,7 +7,7 @@
 //! create a token that's a copy of that creature, except it's 1/1 and has toxic 1. (Players dealt
 //! combat damage by it also get a poison counter.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -36,3 +36,39 @@ pub static CARD: CardDef = Printed::KinzuOfTheBleakCoven
         CopyChange::Has(GrantIx::new(0)),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const KINZU: &str = Card::KinzuOfTheBleakCoven;
+    const BEAR: &str = Prop::GreenCreature;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The Bear and its blocker kill each other, and the copy attacks on the next turn.
+        Scenario::new("Kinzu of the Bleak Coven's token gives a poison counter")
+            .battlefield(P0, &[KINZU, BEAR])
+            .battlefield(P1, &[Prop::Flier])
+            .library(P0, &[Card::Island, Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island, Card::Island])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BEAR),
+                ME.done_attacking(),
+                THEM.chooses(DecisionKind::Blocker, Prop::Flier),
+                advance_to(1, TurnStep::CombatDamage),
+                Resolve,
+                ME.yes(),
+                ME.life(18),
+                ME.token_pt(BEAR, 1, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(BEAR),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::EndOfCombat),
+                THEM.life(19),
+                THEM.player_counters(CounterKind::Poison, 1),
+            ]),
+    ];
+}

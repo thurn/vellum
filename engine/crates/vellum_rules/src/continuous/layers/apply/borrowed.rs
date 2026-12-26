@@ -76,10 +76,6 @@ pub(super) fn borrow_keywords<L: Layout>(
 /// The cards that `change`, a part of a static ability of `source`, borrows protection from, if it
 /// is a [`Modification::BorrowProtection`].
 #[inline]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads a static ability by the card, face and place its layer change recorded"
-)]
 pub(in crate::continuous::layers) fn borrows_protection<L: Layout>(
     t: &GameTable,
     source: L::Card,
@@ -94,7 +90,7 @@ pub(in crate::continuous::layers) fn borrows_protection<L: Layout>(
     else {
         return None;
     };
-    let spec = t.def(source).face(face).abilities[ability.index()].layer()?;
+    let spec = super::super::granted::read_by::<L>(t, source, face, ability).layer()?;
     if let Modification::BorrowProtection(from) = spec.modifications[usize::from(part)] {
         Some(from)
     } else {

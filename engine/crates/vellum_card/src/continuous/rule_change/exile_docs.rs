@@ -1,0 +1,48 @@
+//! The full rules of the variants of [`Governed`](super::Governed) that let a player play cards
+//! from exile, one section for each variant. The module holds no code: the variants' doc comments
+//! link here so that the enum stays short.
+//!
+//! # `PlayExiledFreeOnceOnYourTurn`
+//!
+//! "Once during each of your turns, you may play a land or cast a spell from among the cards
+//! exiled with this permanent without paying its mana cost.": as
+//! [`Governed::CastExiledWithThis`], but its controller plays one card for each permanent that
+//! says it on each of their turns, and casts a spell only for nothing ([CR 118.9]): "An
+//! alternative cost is a cost listed in a spell's text, or applied to it from another effect,
+//! that its controller may pay rather than paying the spell's mana cost." So X is 0 (see
+//! CR 107.3b), and additional costs are still paid. The card is played with its normal timing.
+//! The permanent remembers the use for the turn, whatever becomes of the spell. Made with
+//! [`When::AsUsual`] for "you". Hauken's Insight.
+//!
+//! # `PlayFromExile`
+//!
+//! "You may play cards you don't own with stash counters on them from exile": a permission to
+//! play each exiled card that the filter accepts, whoever exiled it, for as long as this
+//! permanent stays on the battlefield and the static ability's condition holds ([CR 601.3]):
+//! "A player can begin to cast a spell only if a rule or effect allows that player to cast it
+//! and no rule or effect prohibits that player from casting it." To play a card is to play it
+//! as a land or cast it ([CR 701.18a]). The filter is read for the permanent's controller.
+//! With `any_mana`, "mana of any type can be spent to cast those spells". Made with
+//! [`When::AsUsual`] for "you", as Tinybones, Bauble Burglar says it during your turn.
+//!
+//! # `PlayFromExileOnceEachTurn`
+//!
+//! "Once each turn, you may play a card from exile with a collection counter on it if it was
+//! exiled by an ability you controlled": as [`Governed::PlayFromExile`], for the cards the filter
+//! accepts that an ability exiled while the permanent's controller controlled it
+//! ([CR 109.5]: "The words “you” and “your” on an object refer to the object’s controller"),
+//! whichever object the ability was of. Each permanent that says it lets its controller play one
+//! such card each turn, a land or a spell, whoever's turn it is, as
+//! [`Governed::CastFromLibraryTopOnceEachTurn`] does. With `any_color`, "you may spend mana as
+//! though it were mana of any color to cast it" ([CR 609.4b]), which pays no `{C}`. Only a static
+//! ability says it. Evelyn, the Covetous.
+//!
+//! [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
+//! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+//! [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+//! [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+//! [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a
+
+// The names that the sections link to.
+#[cfg(doc)]
+use super::{Governed, When};

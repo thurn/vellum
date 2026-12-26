@@ -69,7 +69,8 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         }
         KeywordEffect::ExileFaceDown(_)
         | KeywordEffect::ExileFaceDownLinked(_)
-        | KeywordEffect::ExileFaceDownSeenBy { .. } => exiles_face_down(effect, add),
+        | KeywordEffect::ExileFaceDownSeenBy { .. }
+        | KeywordEffect::ExileFaceDownLinkedSeenBy { .. } => exiles_face_down(effect, add),
         KeywordEffect::CloakShuffled(objects) => {
             // Cloaked with no shuffle, so that every player still knows which is which.
             let cloak = vellum_card::Manifest {
@@ -285,6 +286,24 @@ fn exiles_face_down(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, S
         let down = |cards| KeywordEffect::ExileFaceDownSeenBy { cards, viewer };
         exile_face_down(cards, down, Effect::Exile, add);
         let seen_by = |viewer| KeywordEffect::ExileFaceDownSeenBy { cards, viewer };
+        other_players(viewer, seen_by, add);
+    } else if let KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } = *effect {
+        for (name, changed) in [
+            (
+                "not linked",
+                KeywordEffect::ExileFaceDownSeenBy { cards, viewer },
+            ),
+            ("seen by no one", KeywordEffect::ExileFaceDownLinked(cards)),
+        ] {
+            add(
+                Kind::Keyword,
+                name.to_owned(),
+                Effect::Keyword(leak(changed)),
+            );
+        }
+        let down = |cards| KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer };
+        exile_face_down(cards, down, Effect::ExileLinked, add);
+        let seen_by = |viewer| KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer };
         other_players(viewer, seen_by, add);
     }
 }

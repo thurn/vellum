@@ -19,6 +19,7 @@ mod cause;
 pub mod combat_docs;
 mod crew_power;
 mod equip;
+pub mod exile_docs;
 mod exiled;
 mod hand_size;
 mod named;
@@ -743,17 +744,10 @@ pub enum Governed {
         spells: Filter,
         enters_with: Option<(CounterKind, u8)>,
     },
-    /// "You may play cards you don't own with stash counters on them from exile": a permission to
-    /// play each exiled card that the filter accepts, whoever exiled it, for as long as this
-    /// permanent stays on the battlefield and the static ability's condition holds ([CR 601.3]):
-    /// "A player can begin to cast a spell only if a rule or effect allows that player to cast it
-    /// and no rule or effect prohibits that player from casting it." To play a card is to play it
-    /// as a land or cast it ([CR 701.18a]). The filter is read for the permanent's controller.
-    /// With `any_mana`, "mana of any type can be spent to cast those spells". Made with
-    /// [`When::AsUsual`] for "you", as Tinybones, Bauble Burglar says it during your turn.
-    ///
-    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
-    /// [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a
+    /// "Once during each of your turns, you may play a land or cast a spell from among the cards
+    /// exiled with this permanent without paying its mana cost." [Rules](exile_docs#playexiledfreeonceonyourturn).
+    PlayExiledFreeOnceOnYourTurn,
+    /// "You may play cards you don't own with stash counters on them from exile". [Rules](exile_docs#playfromexile).
     PlayFromExile { cards: Filter, any_mana: bool },
     /// "You may cast spells from among cards in exile your opponents own with ice counters on
     /// them": as [`Governed::PlayFromExile`], for spells alone, so no land card is played under it.
@@ -768,17 +762,7 @@ pub enum Governed {
         snow_as_any_color: bool,
     },
     /// "Once each turn, you may play a card from exile with a collection counter on it if it was
-    /// exiled by an ability you controlled": as [`Governed::PlayFromExile`], for the cards the filter
-    /// accepts that an ability exiled while the permanent's controller controlled it
-    /// ([CR 109.5]: "The words “you” and “your” on an object refer to the object’s controller"),
-    /// whichever object the ability was of. Each permanent that says it lets its controller play one
-    /// such card each turn, a land or a spell, whoever's turn it is, as
-    /// [`Governed::CastFromLibraryTopOnceEachTurn`] does. With `any_color`, "you may spend mana as
-    /// though it were mana of any color to cast it" ([CR 609.4b]), which pays no `{C}`. Only a static
-    /// ability says it. Evelyn, the Covetous.
-    ///
-    /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
-    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    /// exiled by an ability you controlled". [Rules](exile_docs#playfromexileonceeachturn).
     PlayFromExileOnceEachTurn { cards: Filter, any_color: bool },
     /// Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be
     /// destroyed, instead remove all damage marked on it and destroy this Aura.”" It is asked

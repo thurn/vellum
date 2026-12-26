@@ -1,7 +1,7 @@
 //! Neighbours of a permission to cast the cards a permanent exiled
-//! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`]) or to play cards from
-//! exile whatever exiled them ([`Governed::PlayFromExile`],
-//! [`Governed::PlayFromExileOnceEachTurn`]).
+//! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`],
+//! [`Governed::PlayExiledFreeOnceOnYourTurn`]) or to play cards from exile whatever exiled them
+//! ([`Governed::PlayFromExile`], [`Governed::PlayFromExileOnceEachTurn`]).
 
 use vellum_card::{CounterKind, Filter, Governed};
 
@@ -9,17 +9,26 @@ use super::{Neighbours, filters, graveyard};
 
 /// The permission with one of its terms the other way round. One that names no life to pay has no
 /// neighbour that does, and one that asks for life has none about the mana that may be spent, as
-/// it asks for the mana cost of no spell.
-#[expect(
-    clippy::fn_params_excessive_bools,
-    reason = "the four terms of the permission, each a sentence it may say"
-)]
-pub(super) fn neighbours(
-    flash: bool,
-    any_mana: bool,
-    lands: bool,
-    pay_life: bool,
-) -> Vec<(String, Governed)> {
+/// it asks for the mana cost of no spell. One that plays a card for nothing once each turn plays
+/// every card for its cost instead.
+pub(super) fn neighbours(what: Governed) -> Vec<(String, Governed)> {
+    let Governed::CastExiledWithThis {
+        flash,
+        any_mana,
+        lands,
+        pay_life,
+    } = what
+    else {
+        return vec![(
+            "every card, for its mana cost".to_owned(),
+            Governed::CastExiledWithThis {
+                flash: false,
+                any_mana: false,
+                lands: true,
+                pay_life: false,
+            },
+        )];
+    };
     let with = |flash, any_mana, lands, pay_life| Governed::CastExiledWithThis {
         flash,
         any_mana,
