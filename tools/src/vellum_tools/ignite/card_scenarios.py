@@ -181,7 +181,9 @@ def result_for(
             check, "fail", f"{check}: the card store has no card for this file"
         )
     if entry is None:
-        return Result(check, "fail", f"vellum_scenario check printed nothing for {name}")
+        return Result(
+            check, "fail", f"vellum_scenario check printed nothing for {name}"
+        )
     failures = entry.get("failures", [])
     assert isinstance(failures, list)
     unproven = entry.get("unproven", [])
