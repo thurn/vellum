@@ -104,12 +104,11 @@ Each of these checks explains itself when it fails.
 
 `vellum_engine` compiles the generic code of `vellum_kernel` and `vellum_rules`
 for the `Small` layout and `vellum_engine_large` for `Large`, and they are the
-slowest crates to build. A function that takes
-`impl Fn` or `impl FnMut` is compiled again for every closure passed to it, with
-everything it passes that closure to. Take `&dyn Fn` or `&mut dyn FnMut` unless
-the count gate shows that the call is on the search's main path. Sort with
-`vellum_kernel::sorting`, which compiles much less code than the standard
-library's sorts do.
+slowest crates to build. A function that takes `impl Fn` or `impl FnMut` is
+compiled again for every closure passed to it, with everything it passes that
+closure to. Take `&dyn Fn` or `&mut dyn FnMut` unless the count gate shows that
+the call is on the search's main path. Sort with `vellum_kernel::sorting`, which
+compiles much less code than the standard library's sorts do.
 
 A function that returns `impl Iterator` made of several adapters is compiled
 again, whole, for each `filter` or `any` a caller adds: wrap what it returns in
