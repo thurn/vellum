@@ -101,11 +101,17 @@ exec 9>"{VM_LOCK}"
 {script}"""
     take = f"""waited=""
 while :; do
-  flock -x 8
-  if flock -n 9; then flock -u 8; break; fi
-  flock -u 8
-  [ -n "$waited" ] || {progress("VM queue: the VM is busy or a waited-for run goes first")}
-  waited=1
+  if flock -n -x 8; then
+    if flock -n 9; then flock -u 8; break; fi
+    flock -u 8
+  fi
+  if [ -z "$waited" ]; then
+    {progress("VM queue: the VM is busy or a waited-for run goes first")}
+    waited=$SECONDS
+  elif (( SECONDS - waited >= 300 )); then
+    echo "bench: still waiting for the VM lock" >&2
+    waited=$SECONDS
+  fi
   sleep 5
 done"""
     return f"""exec 8>"{VM_TURN}"

@@ -6,6 +6,8 @@ import os
 import subprocess
 import sys
 import tomllib
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -596,6 +598,89 @@ def test_codex_installs_the_locked_tools_only_when_missing(
     ):
         cloud_count_setup.provision(tmp_path, cloud_profile)
     assert commands == []
+
+
+def test_a_retry_collects_the_running_count_for_only_its_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The guest cannot finish until the adapter sees the retry join it.
+    # Buffering until exit or starting two guests would leave both without a verdict.
+    release: Path = tmp_path / "joined"
+    calls = tmp_path / "guests"
+    script = f"""
+import sys, time
+from pathlib import Path
+from vellum_tools import bench, calibration, count_gate
+
+setup = count_gate.CalibratedGate(
+    calibration.Profile("verifier", "rev", "fixture", {{}}, {{}}),
+    count_gate.Gate("lucca_counts::decide::*", 1000, 1.0),
+)
+count_gate.load_gate = lambda root: setup
+count_gate.measured_commit = lambda root: sys.argv[1]
+count_gate.base_share = lambda *_: None
+
+def guest(*args, key, **kwargs):
+    with Path("guests").open("a") as log:
+        print(key, file=log)
+    print("bench-progress: VM queue: next in line", file=sys.stderr)
+    deadline = time.monotonic() + 20
+    while not Path("joined").exists():
+        if time.monotonic() > deadline:
+            return 2, ""
+        time.sleep(0.01)
+    print("bench-progress: VM turn: this run holds the VM", file=sys.stderr)
+    print("   Compiling vellum_bench", file=sys.stderr)
+    return 0, {run_output(999)!r} if sys.argv[1].endswith("a") else {run_output(1100)!r}
+
+bench.run_count = guest
+sys.exit(count_gate.main(["count-gate", *sys.argv[2:]]))
+"""
+    head = "a" * 40
+    monkeypatch.setattr(
+        rest,
+        "count_gate_command",
+        lambda *args: [sys.executable, "-c", script, head, *args],
+    )
+    monkeypatch.setattr(rest, "trend", lambda *_: None)
+    relay: Callable[[progress.CountProgress, str], bool] = progress.CountProgress.relay
+
+    def observe(watch: progress.CountProgress, line: str) -> bool:
+        show = relay(watch, line)
+        if show and "waiting for count" in line:
+            release.touch()
+        return show
+
+    monkeypatch.setattr(progress.CountProgress, "relay", observe)
+
+    def verify(name: str, expected: str = "pass") -> None:
+        results = tmp_path / name
+        rest.run_counts([rest.ROLLOUTS], tmp_path, results)
+        verdict = json.loads(results.read_text())
+        assert (verdict["check"], verdict["outcome"]) == ("counts:champion", expected)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(verify, ["first", "retry"]))
+    assert release.exists()
+    assert len(calls.read_text().splitlines()) == 1
+    verify("collected")
+    assert len(calls.read_text().splitlines()) == 1
+    head = "a" * 39 + "b"
+    verify("different", "fail")
+    assert len(set(calls.read_text().splitlines())) == 2
+
+
+def test_a_failed_guest_cannot_publish_partial_output(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    setup = count_gate.CalibratedGate(
+        calibration.Profile("verifier", "rev", "fixture", {}, {}), GATE
+    )
+    monkeypatch.setattr(count_gate, "measured_commit", lambda _: "a" * 40)
+    replies = iter([(2, run_output(999)), (0, run_output(1002))])
+    monkeypatch.setattr(bench, "run_count", lambda *args, **kwargs: next(replies))
+    assert count_gate.measure(setup, "a" * 40)[0] == 2
+    assert count_gate.measure(setup, "a" * 40) == (0, run_output(1002), True)
 
 
 def test_each_finished_benchmark_is_an_advance(

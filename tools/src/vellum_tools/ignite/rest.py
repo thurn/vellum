@@ -530,15 +530,9 @@ def count_gate_command(*args: str) -> list[str]:
 
 
 def run_gate(args: Sequence[str], root: Path) -> tuple[int, str]:
-    done = subprocess.run(
-        count_gate_command(*args),
-        cwd=root,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    return done.returncode, done.stdout + done.stderr
+    from ..progress import watch_count
+
+    return watch_count(count_gate_command(*args), root)
 
 
 def trend(root: Path, found: dict[str, Any]) -> None:

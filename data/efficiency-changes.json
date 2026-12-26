@@ -1,5 +1,10 @@
 [
   {
+    "label": "Champion count checks report queue and build progress to Ignite and collect matching runs on the verifier without starting another guest count.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Landing rechecks reuse discovery history for families with unchanged listing inputs.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
@@ -4372,17 +4377,17 @@
     "expect": "down"
   },
   {
-    "label": "A landing replay that changes only client tuning reuses the corpus validation result. The recorder discovers names without loading tuning, and Ignite keys the tuning and corpus results by the files each one reads. A two-pass fixture with a tuning edit calls the verified recorder once, down from twice, and runs tuning validation on both passes.",
-    "metric": "ignite.gate-wait-seconds",
-    "expect": "down"
-  },
-  {
     "label": "A landing keeps the listing of a check family whose `list_inputs` decide it (`list_inputs_complete`) when only files its checks read have changed, instead of listing the family again on its next pass.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   },
   {
     "label": "A nextest check whose products are current shares the directory of compiled crates with other checks instead of holding it alone while its tests run. The engine's tests and the client's tests of one landing no longer take turns after both are built. Builds that write the crates still wait for both.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
+    "label": "A landing replay that changes only client tuning reuses the corpus validation result. The recorder discovers names without loading tuning, and Ignite keys the tuning and corpus results by the files each one reads. A two-pass fixture with a tuning edit calls the verified recorder once, down from twice, and runs tuning validation on both passes.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
   }

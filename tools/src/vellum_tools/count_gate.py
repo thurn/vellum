@@ -16,13 +16,16 @@ import shlex
 import shutil
 import subprocess
 import sys
+import time
 import tomllib
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import bench, calibration, champion_counts, paths, system, vm_host
 from .deps import CANNOT_RUN
-from .vm_lock import progress
+from .progress import MARK
+from .vm_lock import COUNT_DAYS, progress
 
 # The instruction-count gate. Its bar, and when to move it, are in
 # GATE_FILE's comments.
@@ -418,6 +421,76 @@ def parallel_gate_body(rollout: Gate, jobs: int) -> str:
     return "\n".join(lines)
 
 
+def measure(setup: CalibratedGate, commit: str | None) -> tuple[int, str, bool]:
+    """Collect the raw output on this verifier before judging it for this checkout.
+    The guest also stores it, but asking the guest again starts another connection,
+    sends the sources and can take another place in the queue before the first finishes.
+    """
+    cargo = gate_cargo(setup.rollout)
+    if commit is None:
+        code, out = bench.run_count(
+            cargo, bench.GATE_NAME, then=tracked_cargo(), key=None
+        )
+        return code, out, False
+
+    key = count_key(commit, setup)
+    folder = paths.cache_root() / "champion-counts"
+    folder.mkdir(exist_ok=True)
+    result = folder / f"{key}.out"
+    with ExitStack() as stack:
+        wait = 0
+        while True:
+            try:
+                stack.enter_context(
+                    system.file_lock(folder / f"{key}.lock", timeout=wait)
+                )
+                break
+            except system.LockHeld:
+                if not wait:
+                    print(f"{MARK}VM queue: waiting for count {key}", file=sys.stderr)
+                else:
+                    bench.log(f"still waiting for count {key}")
+                wait = 300
+
+        if wait:
+            print(f"{MARK}collecting count {key}", file=sys.stderr)
+            if measured_commit(paths.REPO) != commit:
+                bench.log("checkout changed while waiting for the count")
+                return CANNOT_RUN, "", False
+        cutoff = time.time() - COUNT_DAYS * 86400
+        try:
+            out = (
+                result.read_text(encoding="utf-8")
+                if result.stat().st_mtime >= cutoff
+                else ""
+            )
+        except FileNotFoundError:
+            out = ""
+        if out:
+            bench.log(f"collected count {key} on this verifier")
+            return 0, out, True
+
+        code, out = bench.run_count(
+            cargo, bench.GATE_NAME, then=tracked_cargo(), key=key
+        )
+        if code != 0:
+            return code, out, False
+        if measured_commit(paths.REPO) != commit or champion_total(out) is None:
+            bench.forget_stored(key)
+            return 0, out, False
+        # Publish only complete output. The OS releases the lock if the owner dies.
+        partial = folder / f"{key}.new"
+        partial.write_text(out, encoding="utf-8")
+        partial.replace(result)
+        for old in folder.glob("*.out"):
+            try:
+                if old.stat().st_mtime < cutoff:
+                    old.unlink()
+            except FileNotFoundError:
+                pass
+        return 0, out, True
+
+
 def count_gate(args: argparse.Namespace) -> int:
     # Imported here: `count_relative` builds on this module's helpers.
     from . import count_relative
@@ -459,16 +532,9 @@ def count_gate(args: argparse.Namespace) -> int:
     bench.log(f"{sharing} at {setup.profile.revision[:12]}")
     gate = setup.rollout
     commit = measured_commit(paths.REPO)
-    key = count_key(commit, setup) if commit is not None else None
-    code, out = bench.run_count(
-        gate_cargo(gate), bench.GATE_NAME, then=tracked_cargo(), key=key
-    )
+    code, out, recorded = measure(setup, commit)
     if code != 0:
-        return vm_host.vm_failed(code, bench.VM)
-    if key is not None and measured_commit(paths.REPO) != commit:
-        # A file edited while the run waited may be in the count.
-        bench.forget_stored(key)
-        key = None
+        return code if code == CANNOT_RUN else vm_host.vm_failed(code, bench.VM)
     measured = champion_total(out)
     tracked = {
         series: n
@@ -478,6 +544,9 @@ def count_gate(args: argparse.Namespace) -> int:
     if measured is None:
         bench.log(f"Gungraun reported no count for {gate.benchmark}")
         return 2
+    if args.measure and commit is not None and not recorded:
+        bench.log("checkout changed during the count")
+        return CANNOT_RUN
     ok, message = judge(gate, measured)
     bench.log(f"{gate.benchmark}: {message}")
     if not ok and (share := base_share(setup, commit, measured)) is not None:
@@ -498,7 +567,7 @@ def count_gate(args: argparse.Namespace) -> int:
                     "ok": ok,
                     "message": message,
                     # Counting this commit again would print the stored output.
-                    "recorded": key is not None,
+                    "recorded": recorded,
                     "verifier": setup.profile.verifier,
                     "calibration": setup.profile.digest,
                     "tracked": tracked,

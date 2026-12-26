@@ -443,7 +443,9 @@ def test_a_run_someone_waits_for_goes_before_a_background_run() -> None:
     swept = vm_lock.locked("work", background=True)
     loop = swept[swept.index("while :") : swept.rindex("done")]
     assert (
-        loop.index("flock -x 8") < loop.index("flock -n 9") < loop.index("flock -u 8")
+        loop.index("flock -n -x 8")
+        < loop.index("flock -n 9")
+        < loop.index("flock -u 8")
     )
     assert "flock -s" not in swept and swept.endswith("work")
 
@@ -578,6 +580,50 @@ def test_only_an_advance_is_progress() -> None:
     assert progress.step("   Compiling vellum_rules v0.1.0\n") == (
         "cargo: Compiling vellum_rules v0.1.0"
     )
+
+
+def test_the_check_watchdog_sees_a_long_queue_then_a_build(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The host resets the idle deadline whenever the adapter writes to its log.
+    now = 0
+    monkeypatch.setattr(progress.time, "monotonic", lambda: now)
+    watch = progress.CountProgress()
+    waiting = "bench: still waiting for the VM lock"
+    assert watch.relay(progress.MARK + "VM queue: next in line")
+    for now in range(300, 3601, 300):
+        assert watch.relay(waiting)
+    assert watch.relay(progress.MARK + "VM turn: this run holds the VM")
+    now += 600
+    assert watch.relay("   Compiling vellum_rules")
+    now += 600
+    assert watch.relay("   Compiling vellum_bench")
+    assert watch.timing() == "bench: queue 3600.0 s, running 1200.0 s"
+
+    # A stuck guest sends probes forever. None extends the check's idle deadline.
+    last_write = now
+    for now in range(now + 30, now + 2500, 30):
+        for line in (
+            "bench: count request still active",
+            "   Compiling vellum_bench",
+            waiting,
+        ):
+            if watch.relay(line):
+                last_write = now
+        if now - last_write >= 40 * 60:
+            break
+    assert now == 3600 + 1200 + 40 * 60
+
+
+def test_a_queue_that_never_moves_stops_extending_the_check(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = 0
+    monkeypatch.setattr(progress.time, "monotonic", lambda: now)
+    watch = progress.CountProgress()
+    assert watch.relay(progress.MARK + "VM queue: waiting")
+    now = progress.QUEUE_REPORT_SECONDS
+    assert not watch.relay("bench: still waiting behind an earlier run")
 
 
 def test_a_commands_advances_reach_the_progress_file(
