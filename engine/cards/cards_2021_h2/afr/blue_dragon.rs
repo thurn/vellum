@@ -19,10 +19,8 @@ pub static CARD: CardDef = Printed::BlueDragon
                 Filter::Types(Types::CREATURE),
                 Filter::Whose(&Players::EachOpponent),
             ])),
-            TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE))
-                .distinct(),
-            TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE))
-                .distinct(),
+            TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE)).distinct(),
+            TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE)).distinct(),
         ])
         .effect(&sequence(&[
             modify(

@@ -17,10 +17,7 @@ pub static CARD: CardDef = Printed::BagOfHolding
             .effect(&exile_linked(that_card_from_your_graveyard())),
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
             .effect(&sequence(&[draw(you(), 1), discard(you(), 1)])),
-        Ability::activated(Cost::of(
-            mana("{4}"),
-            &[CostPart::TAP, CostPart::SACRIFICE],
-        ))
-        .effect(&return_to_hand(exiled_with_this())),
+        Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP, CostPart::SACRIFICE]))
+            .effect(&return_to_hand(exiled_with_this())),
     ])
     .card();
