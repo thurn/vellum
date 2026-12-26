@@ -7,14 +7,14 @@ use vellum_card::{
     TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_engine::DecisionKind;
-use vellum_scenario::{Action, Permanent, Pick, P0, P1};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick};
 
 use super::super::combat;
 use super::events::{add_mana_for, has_subtype, repeated_casts, with_targets};
 use crate::derive::play::Stimulus;
-use crate::derive::position::{partners, Place, LAST_TURN, OPPONENT_PERMANENTS, TURN};
-use crate::derive::recipe::{self, players, source_name, Opening};
-use crate::{names, props, CARDS};
+use crate::derive::position::{LAST_TURN, OPPONENT_PERMANENTS, Place, TURN, partners};
+use crate::derive::recipe::{self, Opening, players, source_name};
+use crate::{CARDS, names, props};
 
 pub(in crate::derive) fn additional_trigger_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
