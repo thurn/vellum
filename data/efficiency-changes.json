@@ -4415,5 +4415,10 @@
     "label": "A cloud container does not look again for outputs to delete at the same free space after a cleanup left none, so the builds and check commands of a gate no longer each measure every build directory or wait for a busy tree that has nothing to delete.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Card text checks save the render of every card under a digest of the renderer binary. Later commands of the same build compare against it instead of rendering all cards again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

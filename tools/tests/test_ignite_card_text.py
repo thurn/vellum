@@ -8,7 +8,14 @@ from unittest.mock import patch
 
 import pytest
 
-from vellum_tools import card_files, card_header, card_store, card_text, render_diff
+from vellum_tools import (
+    card_files,
+    card_header,
+    card_store,
+    card_text,
+    paths,
+    render_diff,
+)
 from vellum_tools.ignite import card_text as card_text_checks
 from vellum_tools.ignite import rust
 
@@ -60,6 +67,10 @@ def test_card_text_narrow_and_full_runs_agree(
     monkeypatch.setattr(card_store, "STORE", store)
     monkeypatch.setattr(card_text, "ALLOWLIST", allowlist)
     monkeypatch.setattr(card_text, "ESCALATIONS", tmp_path / "no-escalations.json")
+    binary = tmp_path / "vellum_scenario"
+    binary.write_bytes(b"first build")
+    monkeypatch.setattr(paths, "built_program", lambda *_args: binary)
+    monkeypatch.setattr(card_text_checks, "RENDER_CACHE", tmp_path / "renders.json")
 
     def unexpected_scan(*_args: object) -> None:
         pytest.fail("the runner scanned the card filenames or the card store's names")
@@ -122,8 +133,24 @@ def test_card_text_narrow_and_full_runs_agree(
     assert rust.card_text_run([beta, gamma, deleted, allow]) == narrow
     assert commands == [(["render", "--json"], [])]
 
+    # Later commands on the same renderer reuse its full render, and still fail Beta.
+    commands.clear()
+    assert rust.card_text_run([beta, gamma, deleted, allow]) == narrow
+    assert [r.outcome for r in rust.card_text_run([alpha, gamma])] == ["pass", "fail"]
+    assert commands == []
+
+    # A changed face changes the renderer, so it is rendered again.
+    binary.write_bytes(b"second build")
+    rendered["Beta"]["faces"] = [{"name": "Beta", "text": "Draw a card."}]
+    rendered["Gamma // Delta"]["faces"][1]["text"] = "Vigilance."
+    outcomes = rust.card_text_run([beta, gamma])
+    assert [r.outcome for r in outcomes] == ["pass", "fail"]
+    assert "{+vigilance+}" in outcomes[1].message
+    assert commands == [(["render", "--json"], [])]
+
     del rendered["Beta"]
     commands.clear()
+    monkeypatch.setattr(card_text_checks, "RENDER_ALL_LIMIT", 100)
     assert rust.card_text_run([beta])[0].message == "Beta did not render"
     assert commands == [(["render", "--json", "--written"], ["Beta"])]
 
