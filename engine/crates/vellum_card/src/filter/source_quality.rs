@@ -36,7 +36,9 @@ impl Filter {
                 | Filter::Multicolored
                 | Filter::InZone(Zone::Stack)
                 | Filter::Whose(Players::EachOpponent | Players::Chosen)
-                | Filter::Chosen(ChosenKind::CardType | ChosenKind::CreatureType)
+                | Filter::Chosen(
+                    ChosenKind::CardType | ChosenKind::CreatureType | ChosenKind::Parity
+                )
                 | Filter::ChosenNumberIs([Stat::ManaValue])
                 | Filter::Stat {
                     stat: Stat::ManaValue,

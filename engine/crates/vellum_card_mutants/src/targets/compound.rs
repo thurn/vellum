@@ -106,6 +106,8 @@ pub(super) fn not_parts(
                 | Filter::HasWarp
                 | Filter::HasForetell
                 | Filter::HasKicker
+                | Filter::HasCycling
+                | Filter::HasMutate
                 | Filter::HasAdventure
                 | Filter::DoubleFaced
                 | Filter::WasKicked

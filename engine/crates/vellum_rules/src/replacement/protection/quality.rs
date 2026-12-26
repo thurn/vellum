@@ -11,10 +11,12 @@ use vellum_card::{
 use super::Source;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
+use crate::interpret::known_mana_value;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::filter::parity_holds;
 use vellum_kernel::query::face_mana_value;
 use vellum_kernel::subtypes::GameSubtypes;
 
@@ -96,7 +98,8 @@ impl<L: Layout> Qualities<L> {
                 supertypes: row.supertypes,
                 subtypes: row.subtypes,
                 colors: row.colors,
-                mana_value: s.mana_value(t, slot),
+                // As it last was: a copy has the mana value of what it copied, whatever its card.
+                mana_value: u64::try_from(known_mana_value(t, known)).unwrap_or(0),
                 player: source.player.or(Some(row.controller)),
                 is_spell: false,
                 cast_this_turn,
@@ -169,6 +172,11 @@ impl<L: Layout> Qualities<L> {
             Filter::Whose(players) => self.is_of(players, reader),
             Filter::Chosen(ChosenKind::CardType | ChosenKind::CreatureType) => (reader.chosen)
                 .is_some_and(|value| value.is_of(t, self.types, self.colors, self.subtypes)),
+            // "Protection from each mana value of the chosen quality": zero is even.
+            Filter::Chosen(ChosenKind::Parity) => {
+                matches!(reader.chosen, Some(ChosenValue::Parity(parity))
+                    if self.mana_value.is_multiple_of(2) == (parity == 1))
+            }
             Filter::Stat {
                 stat: Stat::ManaValue,
                 cmp,
@@ -176,6 +184,14 @@ impl<L: Layout> Qualities<L> {
             } => {
                 let have = i64::try_from(self.mana_value).unwrap_or(i64::MAX);
                 cmp.holds_wide(have, n.into())
+            }
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp,
+                value: value @ (StatValue::Odd | StatValue::Even),
+            } => {
+                let have = i64::try_from(self.mana_value % 2).expect("0 or 1");
+                parity_holds(have, cmp, value)
             }
             Filter::Not(Filter::ChosenNumberIs(stats)) => {
                 let Some(ChosenValue::Number(chosen)) = reader.chosen else {

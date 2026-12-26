@@ -657,6 +657,8 @@ pub(in crate::derive) fn printed(
         Filter::CouldProduceColorless => vellum_kernel::filter::prints_colorless_mana(face),
         Filter::HasDisturb => face.has_disturb(),
         Filter::HasKicker => vellum_kernel::filter::prints_kicker(face),
+        Filter::HasMutate => face.has_mutate(),
+        Filter::HasCycling => vellum_kernel::filter::prints_cycling(face),
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
         | Filter::GreatestOfController(..)

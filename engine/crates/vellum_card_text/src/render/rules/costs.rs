@@ -72,15 +72,22 @@ impl Ctx {
         let cast = cast.join(" ");
         if nth.is_some() || matches!(change, SpellCost::NextLessBy(_)) {
             // "The first creature spell with flying you cast": after what the spell is.
-            noun.suffix(cast);
+            noun.suffix(cast.clone());
         } else if !cast.is_empty() {
-            noun.prepend_suffix(cast);
+            noun.prepend_suffix(cast.clone());
         }
         if let Some(nth) = nth {
             return self.nth_spell_cost_change(nth, &noun.singular(Kind::Spell), change);
         }
         if let SpellCost::NextLessBy(amount) = change {
             return self.next_spell_costs_less(&noun.singular(Kind::Spell), *amount);
+        }
+        // "Each creature spell you cast costs {1} less to cast if it has mutate."
+        if let (Filter::All(&[kind, Filter::HasMutate]), SpellCost::Less(n)) = (spells, change) {
+            let mut noun = self.noun(kind, Kind::Spell);
+            noun.prepend_suffix(cast);
+            let spell = noun.singular(Kind::Spell);
+            return format!("each {spell} costs {{{n}}} less to cast if it has mutate");
         }
         let plural = self.kinds_of_spells(&spells, &noun.every(Kind::Spell, true));
         match change {

@@ -5,7 +5,7 @@
 //! 702.16f).
 
 use vellum_card::effect::build::{modify, permanents, target, this};
-use vellum_card::filter::stat::mana_value_at_least;
+use vellum_card::filter::stat::{mana_value_at_least, mana_value_odd};
 use vellum_card::{
     Ability, Amount, CardDef, Colors, Cost, Duration, Effect, Face, LayerSpec, Modification,
     ObjectAbility, Objects, Players, Protection, Recipients, SparedAuras, Subtype, SubtypeWords,
@@ -93,6 +93,20 @@ static HUMBLE: CardDef = card(
             this(),
             &[Modification::AddProtection(Protection::From(
                 &mana_value_at_least(3),
+            ))],
+        ))],
+    )],
+);
+
+/// "Protection from odd mana values."
+static EVEN_HANDED: CardDef = card(
+    "Test Even-Handed",
+    &[creature(
+        Colors::NONE,
+        &[Ability::static_ability(&gives(
+            this(),
+            &[Modification::AddProtection(Protection::From(
+                &mana_value_odd(),
             ))],
         ))],
     )],
@@ -242,8 +256,23 @@ static HUSH: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &WARY, &HUMBLE, &SHRINE, &PLAIN, &TWO, &THREE, &WHITE, &GILDED, &GOLD_AURA, &GOLD_GEAR,
-    &WARD, &BANNER, &RESCUE, &HUSH, &BLAZE,
+    &LAND,
+    &WARY,
+    &HUMBLE,
+    &EVEN_HANDED,
+    &SHRINE,
+    &PLAIN,
+    &TWO,
+    &THREE,
+    &WHITE,
+    &GILDED,
+    &GOLD_AURA,
+    &GOLD_GEAR,
+    &WARD,
+    &BANNER,
+    &RESCUE,
+    &HUSH,
+    &BLAZE,
 ]);
 
 fn game() -> Game {
@@ -253,6 +282,7 @@ fn game() -> Game {
             (6, LAND.name),
             (1, WARY.name),
             (1, HUMBLE.name),
+            (1, EVEN_HANDED.name),
             (1, SHRINE.name),
             (2, PLAIN.name),
             (1, TWO.name),
@@ -434,6 +464,34 @@ fn an_x_that_gives_the_spell_the_mana_value_has_no_target() {
     choose_target(&mut g, humble);
     g.pass_both();
     assert_eq!(g.s.object(humble).damage(), 2);
+}
+
+/// Zero is even, so protection from odd mana values lets a spell with {X} for its cost target the
+/// creature with every second X, and the values between them can't be announced.
+#[test]
+fn protection_from_odd_mana_values_leaves_every_second_x() {
+    let mut g = game();
+    let even = g.give(g.me, EVEN_HANDED.name, Zone::Battlefield);
+    let two = g.give(g.them, TWO.name, Zone::Battlefield);
+    let three = g.give(g.them, THREE.name, Zone::Battlefield);
+    assert!(blockable(&mut g, even, two));
+    assert!(!blockable(&mut g, even, three));
+
+    let mut g = game();
+    let even = g.give(g.them, EVEN_HANDED.name, Zone::Battlefield);
+    for _ in 0..5 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    let blaze = g.give(g.me, BLAZE.name, Zone::Hand);
+    refresh(&mut g);
+    g.pick(cast(blaze));
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::X);
+    assert_eq!(d.len(), 3, "X is 0, 2 or 4");
+    g.choose(Choice(2));
+    choose_target(&mut g, even);
+    g.pass_both();
+    assert_eq!(g.s.object(even).damage(), 4);
 }
 
 /// The colors are those of the permanents as they are now.

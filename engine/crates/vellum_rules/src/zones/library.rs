@@ -292,6 +292,7 @@ pub fn dig<L: Layout>(
         LibraryRest::Top => prompt::Place::Top,
         LibraryRest::Graveyard => prompt::Place::Graveyard,
         LibraryRest::Exile => prompt::Place::Exile,
+        LibraryRest::Hand => prompt::Place::Hand,
         // They stay where they are.
         LibraryRest::Shuffled => prompt::Place::None,
     };

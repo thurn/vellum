@@ -368,8 +368,10 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasKicker
+        | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced

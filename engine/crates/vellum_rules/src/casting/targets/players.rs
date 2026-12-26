@@ -91,8 +91,10 @@ pub(crate) fn player_matches(
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMutate
             | Filter::HasDisturb
             | Filter::HasKicker
+            | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced

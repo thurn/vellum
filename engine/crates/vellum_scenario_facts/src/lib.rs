@@ -709,12 +709,10 @@ fn instruction(kind: &str, shape: &Shape) -> Instruction {
 
 /// Where the cards a look leaves go, as the oracles' harnesses name it.
 fn rest_name(rest: vellum_card::LibraryRest) -> String {
-    match rest {
-        vellum_card::LibraryRest::Bottom(order) => variant(&order),
-        vellum_card::LibraryRest::Top => "Top".to_owned(),
-        vellum_card::LibraryRest::Graveyard => "Graveyard".to_owned(),
-        vellum_card::LibraryRest::Exile => "Exile".to_owned(),
-        vellum_card::LibraryRest::Shuffled => "Shuffled".to_owned(),
+    if let vellum_card::LibraryRest::Bottom(order) = rest {
+        variant(&order)
+    } else {
+        variant(&rest)
     }
 }
 

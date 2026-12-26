@@ -3,6 +3,7 @@
 //! Who chooses the color of mana "of any one color" that an effect adds, and what that mana may
 //! be spent on ([`OneColorTerms`]).
 
+use crate::characteristics::Colors;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Objects, Players};
 use crate::mana::ManaRestriction;
@@ -11,6 +12,9 @@ use crate::mana::ManaRestriction;
 #[derive(Clone, Copy, Debug)]
 pub struct OneColorTerms {
     pub chooser: ColorChooser,
+    /// The colors the choice is among: "add {U}, {R}, or {W}" (Narset of the Ancient Way), or all
+    /// five for "any one color". Never none.
+    pub colors: Colors,
     /// "Spend this mana only to activate abilities." (Boommobile), if the mana is restricted
     /// ([CR 106.6]): "Some spells or abilities that produce mana restrict how that mana can be
     /// spent".
@@ -80,9 +84,25 @@ impl OneColorTerms {
     /// Mana its own player chooses the color of and may spend on anything.
     pub const PLAIN: OneColorTerms = OneColorTerms {
         chooser: ColorChooser::Recipient,
+        colors: Colors::ALL,
         spent_only: None,
         kept: None,
     };
+
+    /// These terms with the color chosen among `colors` alone: "add {U}, {R}, or {W}".
+    #[must_use]
+    pub const fn among(self, colors: Colors) -> OneColorTerms {
+        OneColorTerms { colors, ..self }
+    }
+
+    /// These terms with mana that may be spent only as `restriction` says.
+    #[must_use]
+    pub const fn spent_only_on(self, restriction: &'static ManaRestriction) -> OneColorTerms {
+        OneColorTerms {
+            spent_only: Some(restriction),
+            ..self
+        }
+    }
 }
 
 /// "[Player] adds [count] mana in any combination of its colors"

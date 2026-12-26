@@ -61,6 +61,19 @@ pub(super) fn rest_to_exile<L: Layout>(
     zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect)
 }
 
+/// Puts the remaining cards into the hand together. Only their owner sees them
+/// (see [CR 402.3](https://yawgatog.com/resources/magic-rules/#R4023)): "A player can’t look at
+/// the cards in another player’s hand".
+#[cold]
+#[inline(never)]
+pub(super) fn rest_to_hand<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
+}
+
 /// Reveals the cards of this look to every player
 /// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a
 /// card, show that card to all players for a brief time."

@@ -139,6 +139,9 @@ impl Ctx {
             Filter::Whose(Players::Chosen) => super::chosen::PLAYER.to_owned(),
             Filter::Chosen(ChosenKind::CardType) => "the chosen card type".to_owned(),
             Filter::Chosen(ChosenKind::CreatureType) => "the chosen type".to_owned(),
+            Filter::Chosen(ChosenKind::Parity) => {
+                "each mana value of the chosen quality".to_owned()
+            }
             Filter::Not(Filter::ChosenNumberIs([Stat::ManaValue])) => {
                 "each mana value other than the chosen number".to_owned()
             }

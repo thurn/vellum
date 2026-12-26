@@ -4,6 +4,7 @@
 
 use vellum_scenario::Scenario;
 
+mod abilities_asked_for;
 pub mod ability_costs;
 pub mod actions;
 pub mod adventures;
@@ -277,6 +278,7 @@ mod zones_colors_and_counters;
 /// in [`keywords::MODULES`]. A module whose `BY_CARD` is missing here fails the
 /// `dead_code` lint.
 static MODULES: &[&[(&str, &[Scenario])]] = &[
+    abilities_asked_for::BY_CARD,
     ability_costs::BY_CARD,
     opponent_rules::BY_CARD,
     once_names_and_searches::BY_CARD,

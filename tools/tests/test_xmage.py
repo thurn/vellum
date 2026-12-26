@@ -1950,6 +1950,40 @@ def test_an_anchor_word_and_a_beheld_card_are_queued_as_choices(
     assert export.body == [f"setChoice(playerA, {answer});" for answer in queued]
 
 
+@pytest.mark.parametrize(
+    ("names_the_word", "queued"), [(False, "false"), (True, '"even"')]
+)
+def test_odd_or_even_is_a_yes_or_no_or_the_word_itself(
+    monkeypatch: pytest.MonkeyPatch, names_the_word: bool, queued: str
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda *_: names_the_word)
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    source = "Osseous Exhale"
+    export = xmage_java.Export(card=source, scenario="choice", method="choice")
+    writer = xmage.Exporter(
+        entry, xmage_java.Faces.load(card_store.STORE, [source]), export
+    )
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "ChooseObject",
+            "purpose": "parity",
+            "stack": [{"name": source, "spell": True}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    pick: card_facts.Json = {"pick": "Named", "name": "Even"}
+    writer.answer({"player": 0, "kind": "ChooseObject", "pick": pick}, position)
+    assert export.body == [f"setChoice(playerA, {queued});"]
+
+
 def test_a_waterbend_that_ends_unasked_still_declines_more_permanents() -> None:
     # XMage counts North Pole Patrol itself, its {T} unpaid, and so asks for a permanent
     # more than Vellum offers. The decline is optional, as XMage may not ask at all.

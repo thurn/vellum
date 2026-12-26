@@ -633,10 +633,12 @@ def queue_answer(
         other = "PlayerB" if who == "playerA" else "PlayerA"
         exporter.emit(f"setChoice({who}, {java_string(other)});")
     elif purpose_of(action, p) == "parity" and what == "Named":
-        # XMage asks "Odd or even?" (`chooseUse`), yes for odd.
-        exporter.emit(
-            f"setChoice({who}, {'true' if pick['name'] == 'Odd' else 'false'});"
-        )
+        # XMage asks "Odd or even?" (`chooseUse`), yes for odd, except as a permanent enters,
+        # where the word itself is chosen (`ChooseModeEffect`).
+        said = "true" if pick["name"] == "Odd" else "false"
+        if xmage_classes.uses(resolving, "ModeChoice.ODD"):
+            said = java_string(cast(str, pick["name"]).lower())
+        exporter.emit(f"setChoice({who}, {said});")
     elif purpose_of(action, p) in ("basic-land-type", "card-type") and what == "Named":
         xmage_commander.queue_looked_at_opponent(exporter, who, source)
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")

@@ -267,16 +267,18 @@ pub fn catalog_among<L: Layout>(
     }
 }
 
-/// Asks for a mana color or lets the player decline in the same catalog.
+/// Asks for a mana color among `colors` or lets the player decline in the same catalog.
 pub(crate) fn optional_mana_color<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     prompt: Prompt,
     about: Bitboard<L::Slot>,
+    colors: vellum_card::Colors,
 ) -> Result<Option<ChosenValue<L>>, Stop> {
     let kind = ChosenKind::Color;
     let options = ChosenValue::<L>::candidates(game.table, kind)
+        .filter(|number| colors.0 & (1 << number) != 0)
         .map(|number| Opt::Number(L::Count::from(number)))
         .chain([Opt::Done]);
     let answer = option(

@@ -7,7 +7,7 @@
 
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::card::{Ability, AbilityKind, Cost, CostAction, CostPart, Face, Measure};
+use crate::card::{Ability, Cost, CostAction, CostPart, Face, Measure};
 use crate::continuous::spell_cost::{Raise, SpellCosts};
 use crate::continuous::{ability_cost, rule_change};
 use crate::decision::{OPTIONS, Opt};
@@ -17,6 +17,8 @@ use crate::layout::{Layout, Queue};
 use crate::mana;
 use crate::state::{Casting, CounterKind, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
+
+mod protected;
 
 use super::costs::{
     Payability, spent_by_entry, total_cost, total_cost_raised, within_x_max, x_range_start,
@@ -197,12 +199,6 @@ pub(super) fn x_options<L: Layout>(
     }
     // An X that leaves too little for what every legal target adds can't be announced.
     let can_pay = |x| {
-        if s.may_protect()
-            && t.can(Capability::ClassProtection)
-            && !targets_beside_protection(s, t, c.player, entry, x)
-        {
-            return Ok(false);
-        }
         if target_costs::priced(t)
             && let StackItem::Spell { card, face, .. } = entry.item
         {
@@ -213,43 +209,20 @@ pub(super) fn x_options<L: Layout>(
         }
         pay_at(x, Raise::NONE)
     };
+    let beside_protection = |found| {
+        if s.may_protect() && t.can(Capability::ClassProtection) {
+            protected::without_protected(s, t, c.player, entry, found)
+        } else {
+            Ok(found)
+        }
+    };
     if t.rules_can_change_x_options()
         && let StackItem::Spell { card, face, .. } = entry.item
     {
-        return x_options_under_rules(s, t, c, t.def(card).face(face), least, can_pay);
+        let face = t.def(card).face(face);
+        return beside_protection(x_options_under_rules(s, t, c, face, least, can_pay)?);
     }
-    affordable_x_options::<L>(least, can_pay)
-}
-
-/// Whether the spell `entry` still has its required targets with this X. Its X is part of its mana
-/// value (see [CR 202.3e]): "X is treated as the number chosen for it while the object is on the
-/// stack", and a permanent can have protection from a mana value, as Mistmeadow Skulk has.
-///
-/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
-fn targets_beside_protection<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    entry: &StackEntry<L>,
-    x: u64,
-) -> bool {
-    let (StackItem::Spell { card, face, .. }, Some(count)) =
-        (entry.item, L::Count::try_from_u64(x))
-    else {
-        return true;
-    };
-    let mut probe = s.clone();
-    probe.announce_x(count);
-    let itself = Itself::top(top(&probe));
-    (t.def(card).face(face).abilities.iter())
-        .filter(|ability| ability.kind() == AbilityKind::Spell)
-        .all(|ability| targetable(&probe, t, Some(ability), player, itself, x, None))
+    beside_protection(affordable_x_options::<L>(least, can_pay)?)
 }
 
 /// The cost of the activated ability `entry` where a part of it pays X of its player's own

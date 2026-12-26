@@ -73,6 +73,8 @@ pub(super) fn accepts_composed(
         }
         // "Spells that have foretell": what the face prints, wherever it is cast from.
         Filter::HasForetell => crate::filter::prints_foretell(face),
+        // "Creature spell you cast ... if it has mutate": what the face prints, whatever is paid.
+        Filter::HasMutate => face.has_mutate(),
         // "Face-down spells you cast": the face the spell is cast with says it (see CR 708.4).
         Filter::FaceDown => vellum_card::is_face_down_face(face),
         // What was paid says it, not the face: a spell that was not kicked has no [`Spelled`] for it.
@@ -129,6 +131,7 @@ pub(super) fn accepts_composed(
         | Filter::HasDisguise
         | Filter::HasDisturb
         | Filter::HasKicker
+        | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand

@@ -83,6 +83,28 @@ was not found and fixed in the same session. Newest first.
   graveyard's cards now leave first. No type orders two moves of one exchange,
   and no scenario can see the moment between them.
 
+- A spell with {X} in its mana cost could not be cast with a legal X above the
+  first illegal one. The values offered for X were counted up until one was
+  refused, and one was refused where protection from the spell's mana value left
+  it no target. Protection from odd mana values leaves every second X legal, and
+  protection from every mana value but one leaves a single X. The payable values
+  are now found first, and `without_protected` in
+  `engine/crates/vellum_rules/src/casting/x_options/protected.rs` then takes out
+  each illegal one. Guard:
+  `protection_from_odd_mana_values_leaves_every_second_x` in
+  `engine/crates/vellum_rules_tests/tests/all/quality_protection.rs`.
+
+- Protection from a mana value read a source that had left the battlefield by
+  its card, not as it last was (CR 608.2h). A Clone that had copied a creature
+  with mana value 1 counted as mana value 4 for the ability that triggered as it
+  died. `Qualities::of` in
+  `engine/crates/vellum_rules/src/replacement/protection/quality.rs` now reads
+  the last known mana value. The card table also accepted "odd" and "even" as
+  the mana value of a protection, which the same file then ignored; it now reads
+  them. Guard: the scenario "Lavabrink Venturer reads a dead Clone by the mana
+  value of what it copied". The match in `Qualities::pass` keeps its wildcard
+  arm, so no type stops a quality that the table accepts and the match lacks.
+
 - The engine panicked with "derived read while dirty" when a player committed a
   crime while a permanent with "whenever you commit a crime" (Rattleback
   Apothecary) was on the battlefield, in a game with a static ability that reads
