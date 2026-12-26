@@ -192,25 +192,31 @@ impl Ctx {
         }
     }
 
-    /// "Whenever you cast an instant spell during your main phase": when in the turn a
-    /// trigger event counts, said after the event (`Ability::triggers_while`).
+    /// "Whenever you cast an instant spell during your main phase": `lead`, the trigger event
+    /// as said, followed by when in the turn it counts (`Ability::triggers_while`).
     pub(super) fn during_event(
         &mut self,
         ability: &Ability,
         condition: Condition,
+        lead: &str,
     ) -> Option<String> {
-        if ability.condition_at_trigger_only() {
-            // "Whenever a Mutant you control dies during your turn".
-            if condition == Condition::TurnOf(Players::You) {
-                return Some(" during your turn".to_owned());
-            }
-            if condition == Condition::TurnOf(Players::EachOpponent) {
-                return Some(" during an opponent's turn".to_owned());
-            }
-            self.turn_point(condition).map(|when| format!(" {when}"))
-        } else {
-            None
+        if !ability.condition_at_trigger_only() {
+            return None;
         }
+        // "Whenever a Mutant you control dies during your turn".
+        if condition == Condition::TurnOf(Players::You) {
+            return Some(format!("{lead} during your turn"));
+        }
+        if condition == Condition::TurnOf(Players::EachOpponent) {
+            // "Whenever you cast your first spell during each opponent's turn": a count kept
+            // for each turn, taken only on the opponents' turns.
+            return Some(match lead.strip_suffix(" each turn") {
+                Some(counted) => format!("{counted} during each opponent's turn"),
+                None => format!("{lead} during an opponent's turn"),
+            });
+        }
+        self.turn_point(condition)
+            .map(|when| format!("{lead} {when}"))
     }
 
     /// "During your upkeep", "during combat", "before attackers are declared".

@@ -76,8 +76,8 @@ impl Ctx {
             {
                 return lead + " during your turn other than your first spell that turn";
             }
-            if let Some(when) = self.during_event(ability, condition) {
-                return lead + &when;
+            if let Some(said) = self.during_event(ability, condition, &lead) {
+                return said;
             }
             self.this_is_it = matches!(trigger.subject, Subject::This);
             let condition = self.intervening_condition(trigger, condition);

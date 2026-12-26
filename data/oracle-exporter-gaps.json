@@ -7505,5 +7505,11 @@
     "card": "Leyline Tyrant",
     "scenario": "generated 10: attack on the battlefield with a shield counter",
     "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aphemia, the Cacophony",
+    "scenario": "generated 16: cast from hand with filter partners",
+    "gap": "The scenario exiles an enchantment card from the graveyard as the end step ability resolves, and XMage, driven by the exported script, leaves it there. The likely cause is that the exporter does not answer XMage's optional exile cost; this has not been confirmed."
   }
 ]

@@ -226,6 +226,37 @@ impl Ctx {
         }))
     }
 
+    /// "You may exile a creature card from your graveyard": an optional choice of one of your
+    /// own cards as the ability resolves, which is then exiled.
+    pub(super) fn own_graveyard_card_may_be_exiled(
+        &mut self,
+        choose: &Effect,
+        exile: &Effect,
+    ) -> Option<String> {
+        let Effect::Choose {
+            player: Players::You,
+            among:
+                Objects::InZoneOf {
+                    zone: crate::Zone::Graveyard,
+                    players: Players::You,
+                    filter,
+                },
+            optional: true,
+            hidden: false,
+            prompt,
+        } = choose
+        else {
+            return None;
+        };
+        if prompt.most != 1 || !matches!(exile, Effect::Exile(Objects::Those)) {
+            return None;
+        }
+        self.plural = false;
+        let kind = Kind::Card(Some(crate::Zone::Graveyard));
+        let card = self.noun(*filter, kind).indefinite(kind);
+        Some(format!("you may exile {card} from your graveyard"))
+    }
+
     /// "Exile cards until one shares a type with that spell, then put all cards exiled
     /// this way on the bottom of the library in a random order".
     pub(super) fn exile_until_then_bottom(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
