@@ -518,6 +518,7 @@
       "tools/src/vellum_tools/ignite/rust.py"
     ],
     "tools/tests/test_ignite_rust.py": [
+      "data/catalogs.json",
       "ignite/checks/rust.toml",
       "tools/src/vellum_tools/card_text.py"
     ],
@@ -1220,6 +1221,10 @@
     "tools/tests/test_phase_bridge_b16_combat.py": [
       "tools/tests/fixtures/phase-bridge-b16-combat.json"
     ],
+    "tools/tests/test_phase_bridge_b16_quantities.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b16-quantities.json"
+    ],
     "tools/tests/test_phase_bridge_b16_replacements.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b16-replacements.json"
@@ -1505,6 +1510,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-draft-compose.json"
     ],
+    "tools/tests/test_phase_draft_control_life.py": [
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-draft-control-life.json"
+    ],
     "tools/tests/test_phase_draft_costs.py": [
       "tools/tests/fixtures/phase-draft-costs.json"
     ],
@@ -1755,14 +1764,6 @@
     ],
     "tools/tests/test_xmage_rooms.py": [
       "data/oracle-token-names.json"
-    ],
-    "tools/tests/test_phase_draft_control_life.py": [
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-draft-control-life.json"
-    ],
-    "tools/tests/test_phase_bridge_b16_quantities.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b16-quantities.json"
     ]
   }
 }

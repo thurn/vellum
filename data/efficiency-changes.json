@@ -4150,5 +4150,10 @@
     "label": "The landing gate checks which cards every hand-written scenario names through `vellum_scenario`, which the other checks of a card file already need, instead of a unit test in `vellum_cards_tests`. For an edit to one card file the check now asks for `engine-bins` and for no package of `rust-tests`; the unit test asked for `vellum_cards_tests`. Measured on December 26, 2026 in a cloud container, median of three edits to one card with everything else built: linking `vellum_cards_tests` again took 6.2 CPU-seconds and `engine-bins`, which the gate builds either way, 15.4. The check itself takes 0.3. Baseline: in the day to 10:35 PM Pacific on December 25, 2026, 54 landing sessions that built `engine-bins` also rebuilt `vellum_cards_tests`, and spent 12.9 CPU-hours on `rust-tests`. Part of that is other tests, so judge it by the number of card-only landings that build `vellum_cards_tests`.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A small `card-text` replay now resolves, renders, compares and reads `exact_names` only for the requested card checks instead of scanning every card file, rendering and comparing all 19,075 cards, and reading every file twice. When `card-text:allowlist` runs, it still performs a full render to check every allowlist entry (resolving split and double-faced cards through the store), but skips `render_diff.compare`, `card_files.files()`, and `exact_names` for unrequested cards. A single-card replay fell from 12.56 CPU-seconds (13.97 s wall) to 0.23 CPU-seconds (0.26 s wall) on this machine; `card-text:allowlist` took 1.09 CPU-seconds (1.44 s wall).",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

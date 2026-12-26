@@ -632,6 +632,39 @@ def card_text_list() -> list[Listed]:
     return [*checks, Listed(ALLOWLIST_CHECK)]
 
 
+# Maximum number of named cards to pass to `vellum_scenario render --json`. Above this (or when
+# `ALLOWLIST_CHECK` is requested), one full render avoids long command lines and checks every
+# allowlist entry.
+RENDER_ALL_LIMIT = 100
+
+
+def card_path(check: str) -> Path:
+    """The card file for a `card-text:<crate>/<set>/<card>` check."""
+    from .. import card_files
+
+    return card_files.CARDS / f"{check.removeprefix('card-text:')}.rs"
+
+
+def _rendered_faces(
+    canonical: str,
+    record: card_store.Json,
+    rendered_by_name: dict[str, list[render_diff.Face]],
+    store: card_store.Store,
+) -> list[render_diff.Face] | None:
+    """The rendered faces for `canonical` in `rendered_by_name`, resolving front-face names for
+    split and double-faced cards through `store`."""
+    if canonical in rendered_by_name:
+        return rendered_by_name[canonical]
+    faces = cast("list[card_store.Json]", record.get("faces", []))
+    if faces:
+        front = str(faces[0]["name"])
+        if front in rendered_by_name:
+            found = store.card(front)
+            if found and str(found["name"]) == canonical:
+                return rendered_by_name[front]
+    return None
+
+
 def card_text_results(
     named: dict[str, str],
     diffs: dict[str, render_diff.Diff],
@@ -639,17 +672,21 @@ def card_text_results(
     escalations: card_store.Json,
     exact: set[str],
     wanted: list[str],
+    present: set[str] | None = None,
 ) -> list[Result]:
     """Each wanted check's result, where `named` maps each card file's check to its card's name,
-    `diffs` holds each rendered card's comparison with its Oracle text, and the allowlist and
-    escalations are `card_text`'s, as are the names in `exact`. A file whose card the store lacks or that did not render
-    fails; `ALLOWLIST_CHECK` fails on entries naming no card file."""
+    `diffs` holds each rendered card's comparison with its Oracle text, `present` holds every
+    rendered card's canonical name when `ALLOWLIST_CHECK` is checked without comparing every card
+    (defaulting to `diffs`), and the allowlist and escalations are `card_text`'s, as are the
+    names in `exact`. A file whose card the store lacks or that did not render fails;
+    `ALLOWLIST_CHECK` fails on entries naming no card file."""
     from .. import card_text
 
+    known = diffs if present is None else present
     results: list[Result] = []
     for check in wanted:
         if check == ALLOWLIST_CHECK:
-            stale = {n: e for n, e in allowlist.items() if n not in diffs}
+            stale = {n: e for n, e in allowlist.items() if n not in known}
             found = card_text.problems({}, stale, escalations, exact)
         elif check not in named:
             found = [f"{check}: the card store has no card for this file"]
@@ -669,32 +706,66 @@ def card_text_run(checks: list[str]) -> list[Result]:
     wanted = [c for c in checks if c.startswith("card-text:")]
     if not wanted:
         return []
-    texts = render_diff.rendered([], paths.built_program(paths.REPO, SCENARIO_PROGRAM))
-    if isinstance(texts, str):
-        print(f"card-text: {texts}", file=sys.stderr)
-        return []
-    diffs: dict[str, render_diff.Diff] = {}
+    check_allowlist = ALLOWLIST_CHECK in wanted
+    wanted_cards = list(dict.fromkeys(c for c in wanted if c != ALLOWLIST_CHECK))
     named: dict[str, str] = {}
+    records: dict[str, card_store.Json] = {}
     files_of: list[tuple[str, Path]] = []
     with card_store.Store(card_store.STORE) as store:
-        for name, faces in texts:
-            record = cast(card_store.Json, store.card(name))
-            canonical = str(record["name"])
-            diffs[canonical] = render_diff.compare(
-                canonical, render_diff.oracle_faces(record), faces
-            )
-        for path in card_files.files():
+        for check in wanted_cards:
+            path = card_path(check)
+            if not path.is_file():
+                continue
             # A file is named for its card's front face; the store's record has the full name
-            # ("Front // Back") that the comparison above is keyed by.
+            # ("Front // Back") that comparisons and the allowlist are keyed by.
             card = card_files.name_of(path, store)
             record = store.card(card) if card is not None else None
             if record:
-                named[card_check(path)] = str(record["name"])
-                files_of.append((str(record["name"]), path))
-    allowlist = card_text.load(card_text.ALLOWLIST)
+                canonical = str(record["name"])
+                named[check] = canonical
+                records[canonical] = record
+                files_of.append((canonical, path))
+        binary = paths.built_program(paths.REPO, SCENARIO_PROGRAM)
+        requested = list(records)
+        if check_allowlist or len(requested) > RENDER_ALL_LIMIT:
+            texts = render_diff.rendered([], binary)
+        elif requested:
+            texts = render_diff.rendered(requested, binary)
+            # `vellum_scenario render <names>` exits 1 if any named card is absent from the
+            # registry. Fall back to a full render so missing cards report "did not render".
+            if isinstance(texts, str):
+                texts = render_diff.rendered([], binary)
+        else:
+            texts = []
+        if isinstance(texts, str):
+            print(f"card-text: {texts}", file=sys.stderr)
+            return []
+        rendered_by_name = dict(texts)
+        diffs: dict[str, render_diff.Diff] = {}
+        for canonical, record in records.items():
+            faces = _rendered_faces(canonical, record, rendered_by_name, store)
+            if faces is not None:
+                diffs[canonical] = render_diff.compare(
+                    canonical, render_diff.oracle_faces(record), faces
+                )
+        allowlist = card_text.load(card_text.ALLOWLIST)
+        present: set[str] | None = None
+        if check_allowlist:
+            present = set()
+            for name in allowlist:
+                if name in rendered_by_name:
+                    present.add(name)
+                elif " // " in name:
+                    front = name.split(" // ", 1)[0]
+                    if front in rendered_by_name:
+                        found = store.card(front)
+                        if found and str(found["name"]) == name:
+                            present.add(name)
     escalations = card_text.load(card_text.ESCALATIONS)
     exact = card_text.exact_names(files_of)
-    return card_text_results(named, diffs, allowlist, escalations, exact, wanted)
+    return card_text_results(
+        named, diffs, allowlist, escalations, exact, wanted, present
+    )
 
 
 # Card scenarios, whose module is imported when the family is listed or run, as card-text's

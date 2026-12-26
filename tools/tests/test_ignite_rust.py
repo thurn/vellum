@@ -219,6 +219,193 @@ def test_card_text_reports_each_card_file() -> None:
     assert "Gone has an entry but no card file" in results[-1].message
 
 
+def test_card_text_run_bounds_reads_for_small_replays_and_allowlist(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from vellum_tools import card_store, card_text, render_diff
+    from vellum_tools.render_diff import Face
+
+    cards_root = tmp_path / "cards"
+    set_dir = cards_root / "c" / "m20"
+    set_dir.mkdir(parents=True)
+    alpha_file = set_dir / "alpha.rs"
+    beta_file = set_dir / "beta.rs"
+    gamma_file = set_dir / "gamma.rs"
+    for f in (alpha_file, beta_file, gamma_file):
+        f.write_text("// End of the generated card header.\n", encoding="utf-8")
+
+    def card_rec(name: str, sid: str, faces: list[dict[str, str]]) -> card_store.Json:
+        return {
+            "name": name,
+            "scryfall_id": sid,
+            "first_set": "m20",
+            "faces": faces,
+        }
+
+    alpha_rec = card_rec(
+        "Alpha", "id-a", [{"name": "Alpha", "oracle_text": "Draw a card."}]
+    )
+    beta_rec = card_rec(
+        "Beta", "id-b", [{"name": "Beta", "oracle_text": "Draw a card."}]
+    )
+    gamma_rec = card_rec(
+        "Gamma // Delta",
+        "id-g",
+        [
+            {"name": "Gamma", "oracle_text": "Flying."},
+            {"name": "Delta", "oracle_text": "Trample."},
+        ],
+    )
+    store_path = tmp_path / "card-store.tsv"
+    card_store.write(
+        store_path,
+        [
+            card_store.line("card", "Alpha", alpha_rec),
+            card_store.line("card", "Beta", beta_rec),
+            card_store.line(
+                "card", "Gamma", {"alias": "Gamma // Delta", "scryfall_id": "id-g"}
+            ),
+            card_store.line("card", "Gamma // Delta", gamma_rec),
+        ],
+    )
+
+    allowlist_path = tmp_path / "allowlist.json"
+    allowlist_path.write_text(
+        json.dumps(
+            {
+                "Gone": {"reason": "wording", "note": "n", "diff": []},
+                "Gamma // Delta": {"reason": "wording", "note": "n", "diff": []},
+            }
+        ),
+        encoding="utf-8",
+    )
+    escalations_path = tmp_path / "escalations.json"
+    escalations_path.write_text("{}", encoding="utf-8")
+
+    monkeypatch.setattr(card_files, "CARDS", cards_root)
+    monkeypatch.setattr(card_store, "STORE", store_path)
+    monkeypatch.setattr(card_text, "ALLOWLIST", allowlist_path)
+    monkeypatch.setattr(card_text, "ESCALATIONS", escalations_path)
+    monkeypatch.setattr(
+        paths, "built_program", lambda _repo, _name: tmp_path / "vellum_scenario"
+    )
+    card_files.spelled.cache_clear()
+
+    rendered_all = [
+        ("Alpha", [Face("Alpha", "Draw a card.")]),
+        ("Beta", [Face("Beta", "Draw one card.")]),
+        ("Gamma", [Face("Gamma", "Flying."), Face("Delta", "Trample.")]),
+    ]
+    render_calls: list[list[str]] = []
+    compare_calls: list[str] = []
+    exact_calls: list[list[str]] = []
+
+    def fake_rendered(
+        names: list[str], binary: Path | None = None
+    ) -> render_diff.Rendered | str:
+        del binary
+        render_calls.append(list(names))
+        if not names:
+            return rendered_all
+        by_req = {
+            "Alpha": rendered_all[0],
+            "Beta": rendered_all[1],
+            "Gamma // Delta": rendered_all[2],
+        }
+        return [by_req[n] for n in names]
+
+    real_compare = render_diff.compare
+
+    def spy_compare(
+        name: str, oracle: list[Face], rendered: list[Face]
+    ) -> render_diff.Diff:
+        compare_calls.append(name)
+        return real_compare(name, oracle, rendered)
+
+    real_exact = card_text.exact_names
+
+    def spy_exact(files: list[tuple[str, Path]] | object) -> set[str]:
+        items = list(files)  # type: ignore[arg-type]
+        exact_calls.append([n for n, _ in items])
+        return real_exact(items)
+
+    def fail_files(*_args: object, **_kwargs: object) -> list[Path]:
+        raise AssertionError("card_files.files() should not be called")
+
+    monkeypatch.setattr(render_diff, "rendered", fake_rendered)
+    monkeypatch.setattr(render_diff, "compare", spy_compare)
+    monkeypatch.setattr(card_text, "exact_names", spy_exact)
+    monkeypatch.setattr(card_files, "files", fail_files)
+
+    # 1. Single matching card: only that card rendered, compared, and scanned.
+    res = rust.card_text_run(["card-text:c/m20/alpha"])
+    assert [(r.check, r.outcome) for r in res] == [("card-text:c/m20/alpha", "pass")]
+    assert render_calls == [["Alpha"]]
+    assert compare_calls == ["Alpha"]
+    assert exact_calls == [["Alpha"]]
+
+    # 2. Single mismatched card: fails with Oracle diff, still bounded to 1 card.
+    render_calls.clear()
+    compare_calls.clear()
+    exact_calls.clear()
+    res = rust.card_text_run(["card-text:c/m20/beta"])
+    assert res[0].outcome == "fail"
+    assert "Beta differs from its Oracle text" in res[0].message
+    assert render_calls == [["Beta"]]
+    assert compare_calls == ["Beta"]
+    assert exact_calls == [["Beta"]]
+
+    # 3. Split/DFC card: resolved through alias and matched against front-face render.
+    render_calls.clear()
+    compare_calls.clear()
+    exact_calls.clear()
+    res = rust.card_text_run(["card-text:c/m20/gamma"])
+    assert res[0].outcome == "fail"
+    assert "Gamma // Delta now matches its Oracle text: drop its entry" in res[0].message
+    assert render_calls == [["Gamma // Delta"]]
+    assert compare_calls == ["Gamma // Delta"]
+    assert exact_calls == [["Gamma // Delta"]]
+
+    # 4. Deleted card file: fails without launching renderer.
+    render_calls.clear()
+    compare_calls.clear()
+    res = rust.card_text_run(["card-text:c/m20/deleted"])
+    assert res[0].outcome == "fail"
+    assert "the card store has no card for this file" in res[0].message
+    assert render_calls == []
+    assert compare_calls == []
+
+    # 5. Allowlist check: renders all cards, skips compare/files(), reports only Gone as stale.
+    render_calls.clear()
+    compare_calls.clear()
+    exact_calls.clear()
+    res = rust.card_text_run([rust.ALLOWLIST_CHECK])
+    assert res[0].outcome == "fail"
+    assert "Gone has an entry but no card file" in res[0].message
+    assert "Gamma // Delta has an entry" not in res[0].message
+    assert render_calls == [[]]
+    assert compare_calls == []
+    assert exact_calls == [[]]
+
+    # 6. Targeted render error falls back to full render and reports "did not render".
+    render_calls.clear()
+
+    def missing_beta(
+        names: list[str], binary: Path | None = None
+    ) -> render_diff.Rendered | str:
+        del binary
+        render_calls.append(list(names))
+        if names:
+            return 'vellum_scenario: no card named "Beta"'
+        return [rendered_all[0], rendered_all[2]]
+
+    monkeypatch.setattr(render_diff, "rendered", missing_beta)
+    res = rust.card_text_run(["card-text:c/m20/beta"])
+    assert res[0].outcome == "fail"
+    assert res[0].message == "Beta did not render"
+    assert render_calls == [["Beta"], []]
+
+
 def test_report_appends_to_the_results_file(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
