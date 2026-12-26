@@ -5,6 +5,7 @@ mod bestow;
 mod face;
 mod face_down;
 mod flavor_word;
+mod loyalty;
 mod room;
 mod wording;
 pub use bestow::BESTOW_ENCHANT;

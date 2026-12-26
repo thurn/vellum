@@ -58,6 +58,15 @@ pub enum CostedAbilities {
     /// sources are the artifacts on the battlefield, the one kind the game counts activations of
     /// ([`AbilityCost::OF_ARTIFACTS`]).
     FirstEachTurn,
+    /// Cycling abilities, typecycling included ([CR 702.29f]), for which {0} may be paid rather
+    /// than the cycling cost: "you may pay {0} rather than pay cycling costs". The card is
+    /// discarded all the same, since that is no part of the cycling cost. The engine pays {0}
+    /// without asking. A cycling cost with {X} in it is left as printed. The change has no
+    /// number of its own, its sources are [`AbilitySources::Any`], and it targets nothing. New
+    /// Perspectives.
+    ///
+    /// [CR 702.29f]: https://yawgatog.com/resources/magic-rules/#R70229f
+    FreeCycling,
 }
 
 /// "[Sources'] activated abilities cost {N} less to activate", or more: a cost reduction of
@@ -172,6 +181,15 @@ impl AbilityCost {
     /// none of them targets anything. One to the first ability of a turn is of artifacts.
     pub(crate) const fn is_one_change(&self, by_amount: bool) -> bool {
         let targets = self.targeting.is_some();
+        if matches!(self.only, CostedAbilities::FreeCycling) {
+            return !by_amount
+                && !targets
+                && matches!(self.sources, AbilitySources::Any)
+                && self.less == 0
+                && self.more == 0
+                && self.min_mana == 0
+                && !self.mana_abilities;
+        }
         if matches!(
             self.only,
             CostedAbilities::Plot | CostedAbilities::Foretell | CostedAbilities::Ninjutsu

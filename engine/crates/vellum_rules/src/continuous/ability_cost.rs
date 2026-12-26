@@ -214,6 +214,8 @@ pub(crate) struct Reductions {
     pub(crate) less: u32,
     pub(crate) floored: u32,
     pub(crate) min_mana: u8,
+    /// {0} may be paid rather than the whole cost ([`CostedAbilities::FreeCycling`]).
+    pub(crate) free: bool,
 }
 
 impl Reductions {
@@ -222,6 +224,7 @@ impl Reductions {
         less: 0,
         floored: 0,
         min_mana: 0,
+        free: false,
     };
 
     /// `mana` with the increases added, before any reduction (see [CR 601.2f]): "The total cost
@@ -283,6 +286,13 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Plot => plots,
                     CostedAbilities::Foretell => foretells,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
+                    // X is 0 where {0} is paid instead (see CR 107.3b), so a cost with X is
+                    // left to be paid as printed.
+                    CostedAbilities::FreeCycling => {
+                        ability.is_cycling()
+                            && !ability.cost().announces_x()
+                            && ability.cost().mana.x == 0
+                    }
                     CostedAbilities::FirstEachTurn => {
                         let before =
                             || s.counted(t, Count::ArtifactActivations, Span::ThisTurn, player);
@@ -346,6 +356,7 @@ fn reductions_in_force<L: Layout>(
                 let less = less.saturating_mul(makers);
                 let more = u32::from(cost.more).saturating_mul(makers);
                 out.more = out.more.saturating_add(more);
+                out.free |= cost.only == CostedAbilities::FreeCycling;
                 if cost.min_mana > 0 {
                     out.floored = out.floored.saturating_add(less);
                     out.min_mana = out.min_mana.max(cost.min_mana);

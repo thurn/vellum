@@ -61,6 +61,22 @@ fn free_each_turn<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool 
     })
 }
 
+/// Whether `player` pays {0} rather than the cost of `ability` of the object in `source`: a
+/// first equip ability ([`first_equip_is_free`]), or a cycling ability that a permanent offers
+/// for {0} (see CR 118.9).
+#[inline]
+pub(crate) fn pays_nothing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    ability: &Ability,
+) -> bool {
+    first_equip_is_free(s, t, player, ability)
+        || (ability.is_cycling()
+            && crate::continuous::ability_cost::reductions(s, t, player, source, ability).free)
+}
+
 #[inline]
 fn in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, kind: RuleKind) -> bool {
     let rules = t.rules_of(kind);

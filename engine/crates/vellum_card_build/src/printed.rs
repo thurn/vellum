@@ -360,7 +360,9 @@ pub fn face_source(face: &Face, index: usize, subtypes: &Subtypes) -> Result<Str
         };
         write!(out, "\n    .power_toughness({p}, {t})").unwrap();
     }
-    if let Some(loyalty) = &face.loyalty {
+    if face.loyalty.as_deref() == Some("X") {
+        out.push_str("\n    .loyalty_x()");
+    } else if let Some(loyalty) = &face.loyalty {
         let value: u8 = loyalty
             .parse()
             .map_err(|_| format!("{name}: no loyalty the engine can hold in {loyalty}"))?;

@@ -3463,3 +3463,9 @@ def test_forge_plays_land_from_library_past_graveyard_copy(
     }
     result = played_in_forge(scenario, tmp_path, monkeypatch)
     assert result["status"] == "pass", result
+
+
+def test_a_printed_loyalty_of_x_is_none_to_place() -> None:
+    """Exporting a set with Nissa, Steward of Elements failed on her printed "X"."""
+    name = "Nissa, Steward of Elements"
+    assert forge.card_faces(card_store.STORE, [name])[name].loyalty is None

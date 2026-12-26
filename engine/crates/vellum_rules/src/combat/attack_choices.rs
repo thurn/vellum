@@ -188,8 +188,10 @@ pub(crate) fn mark_exerted<L: Layout>(
 /// removed (see CR 603.3d).
 fn exert<L: Layout>(s: &mut State<L>, t: &GameTable, attacker: L::Slot) -> Result<(), Full> {
     let player = s.controller(attacker);
+    // Found before the mark, which hides an ability offered only to one not yet exerted.
+    let offered = exert_ability(s, t, attacker);
     mark_exerted(s, t, attacker, player)?;
-    let Some((at, ability, linked)) = exert_ability(s, t, attacker) else {
+    let Some((at, ability, linked)) = offered else {
         return Ok(());
     };
     // The exert ability did what it says: the permanent was exerted.
@@ -238,7 +240,12 @@ fn exert_ability<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<(ObjectAbility, &'static Ability, Option<AbilityIx>)> {
-    (s.abilities(t, slot)).find_map(|(at, ability)| Some((at, ability, ability.exert_linked()?)))
+    // "If this creature hasn't been exerted this turn": the mark of the active player's exert
+    // stays until their next untap step, so it says this turn (see CR 701.43a).
+    let exerted = s.marks(slot).exerter() == Some(s.turn().active());
+    (s.abilities(t, slot))
+        .filter(|(_, ability)| !(exerted && ability.limit() == vellum_card::Limit::OnceEachTurn))
+        .find_map(|(at, ability)| Some((at, ability, ability.exert_linked()?)))
 }
 
 /// The question of [`Pending::Enlist`]: which eligible creature to tap for `attacker`'s

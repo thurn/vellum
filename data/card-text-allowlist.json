@@ -9404,5 +9404,34 @@
       "not"
     ],
     "order": "draw, discard, exile -> draw, exile, discard"
+  },
+  "As Foretold": {
+    "reason": "wording",
+    "note": "\"a spell with mana value less than or equal to the number of time counters you cast\" is the same limit on the same spells as \"mana value X or less, where X is\" that number.",
+    "missing": [
+      "less"
+    ],
+    "extra": [
+      "most"
+    ]
+  },
+  "Nissa, Steward of Elements": {
+    "reason": "wording",
+    "note": "Looking at one card, putting a matching one onto the battlefield from among them and leaving the rest on top is the printed look-and-put; \"creatures in addition to their other types\" is how the renderer says the lands are still lands.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "among",
+      "any",
+      "base",
+      "order",
+      "other",
+      "power",
+      "rest",
+      "toughness",
+      "type"
+    ]
   }
 }

@@ -30,6 +30,10 @@ impl Ctx {
         who: &str,
     ) -> String {
         use std::fmt::Write as _;
+        if cost.only == CostedAbilities::FreeCycling {
+            let pays = if who == "you" { "you may" } else { "they may" };
+            return format!("{pays} pay {{0}} rather than pay cycling costs");
+        }
         if matches!(cost.only, CostedAbilities::Plot | CostedAbilities::Foretell) {
             let whose = if who == "you" {
                 "your hand"
@@ -74,7 +78,8 @@ impl Ctx {
             CostedAbilities::Any
             | CostedAbilities::Plot
             | CostedAbilities::Foretell
-            | CostedAbilities::FirstEachTurn => None,
+            | CostedAbilities::FirstEachTurn
+            | CostedAbilities::FreeCycling => None,
             CostedAbilities::Equip => Some("equip abilities"),
             CostedAbilities::Exhaust => Some("exhaust abilities"),
             CostedAbilities::Ninjutsu => Some("ninjutsu abilities"),

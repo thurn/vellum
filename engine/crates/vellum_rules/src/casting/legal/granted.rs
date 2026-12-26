@@ -9,7 +9,7 @@
 //! Implements: none. Offers the casts whose rules `casting::keyed` and `casting::reduced` hold.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Face, FaceIx, Governed, GrantedKeyword, Types};
+use crate::card::{Amount, Castings, Face, FaceIx, Filter, Governed, GrantedKeyword, Types};
 use crate::continuous::rule_change::{self, Spelled};
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
@@ -25,7 +25,7 @@ use super::free::free_by_permission;
 use super::refusal::{checked, refused_apart};
 use super::ways::free_by_rule;
 use super::{Situation, Ways, cast_condition_holds, copies, keep_furthest};
-use vellum_card::{KeyedGrant, When};
+use vellum_card::{Comparison, KeyedGrant, Stat, StatValue, When};
 use vellum_kernel::memos::AbilityKey;
 
 /// The costs of mana, with a keyword or without, that the rule changes in force give `face` as the
@@ -50,7 +50,7 @@ fn numbers<L: Layout, const TARGETS: bool>(
         let given = in_force.iter().any(|id| {
             let what = t.rule(id).what;
             what.keyed_grant() == Some(grant)
-                && accepts(t, id, face, spelled.as_ref())
+                && accepts(s, t, now.player, id, face, spelled.as_ref())
                 && if let Governed::AlternativeCost {
                     from,
                     once_each_turn,
@@ -86,18 +86,96 @@ fn is_top<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> bool {
     s.library_cards_from_top(player).next() == Some(slot)
 }
 
-/// Whether the rule change `id`, of the kind that gives spells a cost of mana, gives it to the spell
-/// of `face`, whose types are `spelled` where an effect may make them others.
-fn accepts(t: &GameTable, id: RuleId, face: &Face, spelled: Option<&Spelled>) -> bool {
+/// Whether the rule change `id`, of the kind that gives spells a cost of mana, gives `player`'s
+/// spell of `face` that cost, where its types are `spelled` if an effect may make them others. A
+/// limit counted on the permanent that offers the cost is met if one of them with an offer left
+/// meets it.
+fn accepts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    id: RuleId,
+    face: &Face,
+    spelled: Option<&Spelled>,
+) -> bool {
+    let what = t.rule(id).what;
+    if let Some((limit, once)) = counted_limit(what) {
+        return offering(s, t, player, id, face, limit, once)
+            .next()
+            .is_some();
+    }
     let (Governed::KeyedCost { spells, .. }
     | Governed::GrantWarp { cards: spells, .. }
     | Governed::CastFreeOnceEachTurn { spells, .. }
     | Governed::CollectEvidenceInstead { spells, .. }
-    | Governed::AlternativeCost { spells, .. }) = t.rule(id).what
+    | Governed::AlternativeCost { spells, .. }) = what
     else {
         unreachable!("a rule of kind KeyedCost")
     };
     rule_change::accepts_spelled(spells, face, spelled, 0)
+}
+
+/// The amount that limits the mana value of the spells `what` gives a cost to, counted on the
+/// permanent that says it, and whether it offers the cost once each turn.
+fn counted_limit(what: Governed) -> Option<(&'static Amount, bool)> {
+    let Governed::AlternativeCost {
+        spells:
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp: Comparison::AtMost,
+                value: StatValue::Amount(limit),
+            },
+        once_each_turn,
+        ..
+    } = what
+    else {
+        return None;
+    };
+    Some((limit, once_each_turn))
+}
+
+/// The permanents of `player` that offer the cost of the rule change `id` to the spell of
+/// `face`, whose mana value is at most the `limit` counted on each, with that number. Where the
+/// cost is offered `once` each turn, only those whose offer is unused.
+#[cold]
+#[inline(never)]
+fn offering<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    id: RuleId,
+    face: &Face,
+    limit: &'static Amount,
+    once: bool,
+) -> impl Iterator<Item = (L::Slot, u32)> {
+    // X is 0 in a spell cast for a cost without it (see CR 107.3b).
+    let value = face.cost.mana_value_with_x(0);
+    rule_change::makers(s, t, RuleKind::KeyedCost).filter_map(move |(maker, made, controller)| {
+        let count = crate::interpret::amount_for(s, t, maker, controller, *limit).unwrap_or(0);
+        (made == id
+            && controller == player
+            && value <= u64::from(count)
+            && (!once || rule_change::unused_ability(s, t, maker, id).is_some()))
+        .then_some((maker, count))
+    })
+}
+
+/// The permanent whose once-a-turn offer of the rule change `id` a spell of `face` uses up, and
+/// the key of its ability: of those with a counted limit, the one with the least that suffices,
+/// which keeps the larger ones for larger spells.
+fn offer_used<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    id: RuleId,
+    face: &Face,
+) -> Option<(L::Slot, AbilityKey<L>)> {
+    let Some((limit, once)) = counted_limit(t.rule(id).what) else {
+        return unused(s, t, player, id);
+    };
+    let (maker, _) =
+        offering(s, t, player, id, face, limit, once).min_by_key(|&(_, count)| count)?;
+    rule_change::unused_ability(s, t, maker, id).map(|key| (maker, key))
 }
 
 /// Whether a rule change that gives `face` of the card in `slot` the cost `costs` pays also lets it
@@ -140,7 +218,7 @@ fn gives_instant<L: Layout>(
             && wanted(rule.what.keyed_grant())
             && matches!(rule.what, Governed::AlternativeCost { from, .. }
                 if from.is_none_or(|from| from == s.object(slot).zone()))
-            && accepts(t, id, face, spelled.as_ref())
+            && accepts(s, t, player, id, face, spelled.as_ref())
     })
 }
 
@@ -258,13 +336,15 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
     let spelled = Spelled::of(s, t, player, object.slot, face, costs);
     let giving = s.rules_for(player).common(t.rules_of(RuleKind::KeyedCost));
     let gives = |&id: &RuleId| {
-        t.rule(id).what.keyed_grant() == Some(grant) && accepts(t, id, face, spelled.as_ref())
+        t.rule(id).what.keyed_grant() == Some(grant)
+            && accepts(s, t, player, id, face, spelled.as_ref())
     };
     if giving.iter().filter(gives).any(|id| !once(id)) {
         return Ok(());
     }
     let mut offers = giving.iter().filter(gives);
-    let Some((permanent, ability)) = offers.find_map(|id| unused(s, t, player, id)) else {
+    let Some((permanent, ability)) = offers.find_map(|id| offer_used(s, t, player, id, face))
+    else {
         return Ok(());
     };
     // One of a stack of like tokens is used, and the rest still offer it.

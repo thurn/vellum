@@ -72,7 +72,25 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
             ..
         }
     ) && spells.is_mana_value_at_most_casters_lands();
-    if !free_by_lands && !of_spell_characteristics(spells, values) {
+    // "You may pay {0} rather than pay the mana cost for a spell you cast with mana value X or
+    // less, where X is the number of time counters on this": the reader of the cost counts them
+    // on the permanent that offers it (`vellum_rules`' `granted`).
+    let up_to_counted = matches!(
+        what,
+        Governed::AlternativeCost {
+            cost: Some(_),
+            nth: None,
+            ..
+        }
+    ) && matches!(
+        spells,
+        Filter::Stat {
+            stat: Stat::ManaValue,
+            cmp: Comparison::AtMost,
+            value: StatValue::Amount(_),
+        }
+    );
+    if !free_by_lands && !up_to_counted && !of_spell_characteristics(spells, values) {
         return Err(Unchecked::Filter);
     }
     if let Governed::AlternativeCost {
