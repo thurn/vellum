@@ -8,6 +8,7 @@ import subprocess
 import threading
 from collections.abc import Callable
 from contextlib import ExitStack
+from itertools import groupby
 from pathlib import Path
 from typing import cast
 
@@ -299,7 +300,8 @@ def test_scenario_steps_run_the_binary_the_build_compiled(
     args: argparse.Namespace, sources: card.Sources, commands: Commands
 ) -> None:
     def ran() -> list[str]:
-        """The builds and `vellum_scenario` runs, in order."""
+        """The builds and `vellum_scenario` runs, in order, each repeat once: a broken
+        card repeats the build and a crashing one repeats `generated`."""
         found: list[str] = []
         for argv in commands.ran:
             assert argv[:2] != ["cargo", "run"]
@@ -307,11 +309,11 @@ def test_scenario_steps_run_the_binary_the_build_compiled(
                 found.append("build")
             elif argv[0] == build.COMMAND_RUN[0]:
                 found.append(argv[1])
-        return found
+        return [name for name, _ in groupby(found)]
 
     args.measure = True
     first = comparable(run(args, sources))
-    assert ran()[-3:] == ["build", "render", "generated"]
+    assert ran() == ["build", "render", "generated"]
     # A resumed run has the build's saved result but maybe not its binary.
     commands.ran.clear()
     (cache() / "render.json").unlink()
