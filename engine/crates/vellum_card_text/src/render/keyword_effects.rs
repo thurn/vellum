@@ -221,9 +221,7 @@ impl Ctx {
                 };
                 vec![
                     tap,
-                    format!(
-                        "those creatures don't untap during {possessive} next untap step"
-                    ),
+                    format!("those creatures don't untap during {possessive} next untap step"),
                 ]
             }
             KeywordEffect::NextTime(NextTime::AdaptAsBare(objects)) => {

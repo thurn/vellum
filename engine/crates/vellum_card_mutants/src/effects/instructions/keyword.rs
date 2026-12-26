@@ -153,9 +153,8 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             }
         }
         KeywordEffect::NextTime(NextTime::TapAndSkipUntapOf { objects, player }) => {
-            let taps = |player| {
-                KeywordEffect::NextTime(NextTime::TapAndSkipUntapOf { objects, player })
-            };
+            let taps =
+                |player| KeywordEffect::NextTime(NextTime::TapAndSkipUntapOf { objects, player });
             other_players(player, taps, add);
             add(
                 Kind::Keyword,

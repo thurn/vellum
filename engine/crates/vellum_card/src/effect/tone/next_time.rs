@@ -26,9 +26,7 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
         NextTime::SkipUntapStep(_)
         | NextTime::AdaptAsBare(_)
         | NextTime::KeepTapped(..)
-        | NextTime::TapAndSkipUntapOf { .. } => {
-            ToneAcc::None
-        }
+        | NextTime::TapAndSkipUntapOf { .. } => ToneAcc::None,
     }
 }
 

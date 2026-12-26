@@ -425,39 +425,37 @@ pub const THE_OTHER_WORD: &[Scenario] = &[
 
 /// "Whenever equipped creature attacks, create a 2/2 white Knight creature token with
 /// vigilance that's attacking."
-pub const AN_UNTAPPED_ATTACKING_TOKEN: &[Scenario] = &[
-    Scenario::new("the Knight enters untapped and attacking and was never declared")
-        .interaction(&[CAUSE])
-        .battlefield(P0, &[SWORD, BEARS, CAUSE, PLAINS, PLAINS, PLAINS])
-        .actions(&[
-            // The one creature is the only target.
-            ME.activates(SWORD, 2),
-            Resolve,
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            // With no other creature to declare, the attack is complete.
-            ME.attacks_with(BEARS),
-            ME.chooses(DecisionKind::TriggerOrder, SWORD),
-            Resolve,
-            Resolve,
-            ME.attacking(KNIGHT, 1),
-            ME.tapped(KNIGHT, 0),
-            // Only the declared Bears triggered it.
-            ME.life(21),
-            advance_to(1, TurnStep::PostcombatMain),
-            THEM.life(14),
-        ]),
-];
+pub const AN_UNTAPPED_ATTACKING_TOKEN: &[Scenario] =
+    &[
+        Scenario::new("the Knight enters untapped and attacking and was never declared")
+            .interaction(&[CAUSE])
+            .battlefield(P0, &[SWORD, BEARS, CAUSE, PLAINS, PLAINS, PLAINS])
+            .actions(&[
+                // The one creature is the only target.
+                ME.activates(SWORD, 2),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                // With no other creature to declare, the attack is complete.
+                ME.attacks_with(BEARS),
+                ME.chooses(DecisionKind::TriggerOrder, SWORD),
+                Resolve,
+                Resolve,
+                ME.attacking(KNIGHT, 1),
+                ME.tapped(KNIGHT, 0),
+                // Only the declared Bears triggered it.
+                ME.life(21),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(14),
+            ]),
+    ];
 
 /// "Tap all creatures target player controls. Those creatures don't untap during that
 /// player's next untap step."
 pub const KEPT_TAPPED_FOR_THAT_PLAYER: &[Scenario] = &[
     Scenario::new("a creature tapped already is kept tapped, for one untap step")
         .interaction(&[WARDEN])
-        .permanents(
-            P1,
-            &[Permanent::new(BEARS).tapped(), Permanent::new(GIANT)],
-        )
+        .permanents(P1, &[Permanent::new(BEARS).tapped(), Permanent::new(GIANT)])
         .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, WARDEN])
         .hand(P0, &[SLEEP])
         .library(P0, &[FOREST, FOREST])
@@ -486,7 +484,9 @@ pub const KEPT_TAPPED_FOR_THAT_PLAYER: &[Scenario] = &[
         .battlefield(P1, &[GIANT])
         .battlefield(
             P0,
-            &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
+            &[
+                ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
         )
         .hand(P0, &[SLEEP, CONTROL_MAGIC])
         .library(P0, &[FOREST, FOREST])

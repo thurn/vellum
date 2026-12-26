@@ -10,8 +10,7 @@
 use crate::prelude::*;
 
 /// "All creatures target player controls".
-const THEIRS: Objects =
-    permanents_controlled_by(&target_player(), Filter::Types(Types::CREATURE));
+const THEIRS: Objects = permanents_controlled_by(&target_player(), Filter::Types(Types::CREATURE));
 
 pub static CARD: CardDef = Printed::Sleep
     .abilities(&[Ability::spell()
