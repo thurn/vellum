@@ -65,6 +65,16 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
                 out.push(opening);
             }
         }
+        if makes_toxic(def, ability) {
+            for mut opening in resolving(def, place, ability, index) {
+                opening.label = format!("{} and attack with the toxic token", opening.label);
+                opening.stimuli.extend([
+                    Stimulus::PassUntil(TURN + 2, TurnStep::EndOfCombat),
+                    Stimulus::Keep,
+                ]);
+                out.push(opening);
+            }
+        }
     }
     if let Place::Battlefield(_) = place {
         for ability in face.abilities {
@@ -130,6 +140,23 @@ fn makes(
         let rules = token.front().abilities.iter().filter_map(Ability::rule);
         let has_rule = rules.map(|rule| rule.what).any(wanted);
         has_rule
+            && effect.any(&|e| {
+                matches!(e, Effect::CreateTokens { token: made, .. } if std::ptr::eq(*made, token))
+            })
+    })
+}
+
+/// Whether `ability` creates a token with a toxic ability.
+fn makes_toxic(def: &'static CardDef, ability: &Ability) -> bool {
+    let Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    def.tokens.iter().any(|&token| {
+        token
+            .front()
+            .abilities
+            .iter()
+            .any(|a| a.toxic_value().is_some())
             && effect.any(&|e| {
                 matches!(e, Effect::CreateTokens { token: made, .. } if std::ptr::eq(*made, token))
             })

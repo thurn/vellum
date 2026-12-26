@@ -155,8 +155,14 @@ pub(super) fn pile<T: Clone + PartialEq + std::fmt::Debug + 'static>(
         .height(tall)
         .children(picks.enumerate().map(|(i, (choice, take_back))| {
             // Each button is only the part of its card that the next one leaves in view, so the
-            // buttons stand side by side and each is pressed where its card shows.
-            let shown = if i + 1 == count { wide } else { step.min(wide) };
+            // buttons stand side by side and each is pressed where its card shows. Whole-point
+            // widths keep the centered row on an exact binary fraction so adjacent buttons never
+            // overlap by a rounding ULP.
+            let shown = if i + 1 == count {
+                wide.floor()
+            } else {
+                step.min(wide).floor()
+            };
             let mut card = picked_card(choice, wide, tall, i + 1);
             let edge = Element::new(Role::Button)
                 .name(&card.name)

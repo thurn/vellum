@@ -218,7 +218,9 @@ fn a_pick_of_cards_for_any_purpose_is_answered_by_clicks() {
         // A priority, targets, a division of combat damage and a chosen player are answered in
         // forms of their own, from candidates of their own (a player is picked on the avatar,
         // not among cards). The cost of foraging takes three cards or one Food, never two of
-        // whatever is offered; `foraging.rs` answers it by clicks.
+        // whatever is offered; `foraging.rs` answers it by clicks. `TakeByCastType` and
+        // `SearchDifferentPowers` restrict picks by cast spell types or creature powers that
+        // `CARDS_TO_PICK` does not supply, and are tested separately.
         let own_form = matches!(
             purpose,
             Purpose::Priority
@@ -228,6 +230,8 @@ fn a_pick_of_cards_for_any_purpose_is_answered_by_clicks() {
                 | Purpose::CombatDamage
                 | Purpose::ChoosePlayer
                 | Purpose::ForageCost
+                | Purpose::TakeByCastType
+                | Purpose::SearchDifferentPowers
         );
         if purpose.shape() != Shape::Pick || own_form {
             continue;

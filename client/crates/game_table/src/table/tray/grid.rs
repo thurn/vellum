@@ -2,7 +2,7 @@
 
 use glam::Vec2;
 use kit_base::geometry::Rect;
-use kit_base::pose::Pose;
+use kit_base::pose::{Pose, between};
 use kit_frame::frame::{
     ElementId, FrameBuilder, NameRef, Place, Resolved, Role, StateBits, TRAY_CARD_BOX_IDS,
     TRAY_GRID_IDS,
@@ -243,6 +243,22 @@ impl Table {
         kit_scene::hit::corner_bounds(self.camera().card_corners(pose.transform()))
     }
 
+    /// Whether `slot` is flying toward a clipped tray box and has not entered the viewport yet.
+    /// While `tray_look` clips such a card out of the frame, its card box has nothing to show.
+    fn tray_hidden_in_flight(&self, slot: usize, rest: Pose, clip: Option<Rect>) -> bool {
+        let Some(clip) = clip else {
+            return false;
+        };
+        let Some((share, from)) = self.tray.share(self.tray.now).zip(self.tray.from(slot)) else {
+            return false;
+        };
+        if self.objects.cards.get(slot).copied().flatten().is_none() {
+            return false;
+        }
+        !clip.encloses(self.grid_box(rest), Rect::ROUNDING)
+            && intersection(self.grid_box(between(&from, &rest, share)), clip).is_none()
+    }
+
     /// Declares which part of each grid shows each scene object. The table draws and
     /// animates the object itself, so these boxes take no pointer input.
     pub(in crate::table) fn write_tray_grids(&self, builder: &mut FrameBuilder) {
@@ -255,8 +271,9 @@ impl Table {
             for (index, (&(slot, pose), label)) in
                 (self.tray.poses[grid.cards.clone()].iter().zip(&grid.labels)).enumerate()
             {
+                let slot_index = usize::from(slot.0);
                 // A screen viewer owns the picture while it also lists a card held in a tray.
-                if self.in_box(usize::from(slot.0)) {
+                if self.in_box(slot_index) {
                     continue;
                 }
                 let pose = grid.pose_of(self.camera(), index, pose);
@@ -264,11 +281,13 @@ impl Table {
                 let id = ElementId(u32::from(slot.0));
                 // A card buried at the end of a scrolling fan keeps its box in the grid,
                 // but no part of that box shows until the player scrolls it into view.
-                let clip = if grid.buried(index) {
-                    Some(Rect::default())
-                } else {
-                    clip
-                };
+                // A card still flying toward a clipped box has not entered the viewport yet.
+                let clip =
+                    if grid.buried(index) || self.tray_hidden_in_flight(slot_index, pose, clip) {
+                        Some(Rect::default())
+                    } else {
+                        clip
+                    };
                 let shown = builder.resolved(
                     label,
                     region(ElementId(TRAY_CARD_BOX_IDS + id.0), parent, rect, clip),

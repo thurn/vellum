@@ -66,13 +66,14 @@ fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Op
         };
         let mut found = blockers(def, *from);
         // Every creature of some qualities, such as Dragons, has abilities. A second attacker
-        // without the protection then shows that the blocker could block.
-        let mut companion = None;
+        // without the protection shows that the blocker could block, and tells `this()` apart
+        // from `all creatures`.
+        let mut companion = props::VANILLA.card;
         if found.is_empty()
             && let Protection::From(filter) = from
         {
             found.extend(keyword_creature(def, filter));
-            companion = Some(names::WIND_DRAKE);
+            companion = names::WIND_DRAKE;
         }
         for blocker in found {
             let mut opening = Opening::new(
@@ -80,10 +81,8 @@ fn printed_protection(def: &'static CardDef, ability: &Ability, out: &mut Vec<Op
                 Place::Battlefield(FaceIx::FRONT),
                 format!("attack past {blocker} with its own protection"),
             );
-            if let Some(companion) = companion {
-                opening.permanent(P0, companion);
-                opening.admit(def, companion);
-            }
+            opening.permanent(P0, companion);
+            opening.admit(def, companion);
             only_untapped_blocker(def, &mut opening, Permanent::new(blocker));
             opening.stimuli.extend([
                 Stimulus::PassUntil(TURN, TurnStep::EndOfCombat),

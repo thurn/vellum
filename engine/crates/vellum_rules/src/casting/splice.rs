@@ -356,6 +356,7 @@ pub(crate) fn resolve<'a, L: Layout>(
         resolution.ability = text;
         resolution.mode_specs = Some(text.targets());
         resolution.text_of = Some((card, crate::card::FaceIx::FRONT));
+        crate::coverage::hit(text);
         let flow = crate::interpret::resolve_own(game, resolution);
         resolution.ability = main;
         resolution.text_of = None;
