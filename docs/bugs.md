@@ -24,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   mana abilities from taking a permanent that the cost exiles or sacrifices, and
   did not name the new cost. It now keeps both the Equipment and the creature.
   Guard: `an_equipment_that_a_cost_unattaches_is_not_sacrificed_for_its_mana`.
+
 - A token that takes the triggered abilities of the cards exiled to create it
   (Vecna) was first linked to them after it had entered, so an "enters" ability
   among them never triggered, and the second link to a card already exiled with
@@ -31,6 +32,7 @@ was not found and fixed in the same session. Newest first.
   shares the links as it arrives, and a card may be exiled with two sources.
   Guard: `vecna_has_the_triggered_abilities_of_the_exiled_cards` in
   `engine/crates/vellum_cards/tests/vecna.rs`.
+
 - Players could name Bonecrusher Giant but could not name Stomp. The card name
   catalog omitted the alternative names of adventurer, omen and flip cards. It
   now includes those names. A Runed Halo scenario chooses Stomp and checks the
@@ -8973,3 +8975,13 @@ was not found and fixed in the same session. Newest first.
   token and with a creature that its controller does not own. No lint can find
   the class, because whether a name that finds nothing should look back depends
   on the card's words.
+
+- A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
+  Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
+  `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents
+  itself rather than through `casting::parts::candidates`, and it had no test
+  for "can't be sacrificed". It now asks `cant_sacrifice_to_pay`, as every other
+  cost of a spell or an activated ability does. Guard: the scenario "Yasharn
+  leaves Nahiri's Sacrifice no creature to give it an X" in
+  `engine/crates/vellum_cards/src/library/paying_life.rs`. No lint can find the
+  class, because a list of permanents doesn't say that it is for a sacrifice.

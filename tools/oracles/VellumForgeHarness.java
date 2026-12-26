@@ -1073,7 +1073,13 @@ public final class VellumForgeHarness {
                 }
                 JsonObject pick = step.getAsJsonObject("pick");
                 if (!pick.has("card")) {
-                    return first == null;
+                    if (first == null) {
+                        return true;
+                    }
+                    // Vellum found the other kind and stopped. Finding none of this kind
+                    // here is that stop, which Forge does not ask about again.
+                    steps.remove(i);
+                    return false;
                 }
                 String name = pick.get("card").getAsString();
                 if (options.stream().anyMatch(option -> option instanceof Card card && named(card, name))) {

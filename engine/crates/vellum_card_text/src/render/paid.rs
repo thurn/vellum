@@ -423,6 +423,11 @@ impl super::Ctx {
             } else {
                 who
             };
+            if matches!(rule.what, Governed::ForbidManaLifeAndNonlandSacrifice) {
+                return format!(
+                    "{who} can't pay life or sacrifice nonland permanents to cast spells or activate abilities"
+                );
+            }
             format!(
                 "{who} can't pay life to cast spells or to activate abilities that aren't mana \
                  abilities"

@@ -461,6 +461,8 @@ fn permanent<L: Layout>(
     for (ability, a) in s.abilities(t, slot) {
         let words = s.ability_words(t, slot, ability);
         if a.kind() != AbilityKind::Mana
+            || (a.cost().does(CostAction::Sacrifice)
+                && crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot))
             || is_graveyard_mana(a)
             || a.timing() == Timing::AsInstant
             || crate::reference::limits::used_up(s, t, slot, ability, a)

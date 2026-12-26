@@ -86,6 +86,8 @@ pub(crate) fn can_pay_added<L: Layout>(
     life_pays(s, t, player, mana_life_added(s, t, slot).into())
 }
 
-fn life_pays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, life: u16) -> bool {
-    crate::game::life::can_pay(s, t, player, u8::try_from(life).unwrap_or(u8::MAX))
+pub(super) fn life_pays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, life: u16) -> bool {
+    life == 0
+        || (crate::game::life::pays_for_mana(s, t, player)
+            && s.has_life_to_pay(player, u8::try_from(life).unwrap_or(u8::MAX)))
 }

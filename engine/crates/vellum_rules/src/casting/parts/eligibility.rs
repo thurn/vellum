@@ -48,6 +48,30 @@ pub(crate) fn candidates_through<L: Layout>(
     chosen: &Chosen,
     words: Words,
 ) -> Bitboard<L::Slot> {
+    eligible::<L, true>(s, t, player, itself, action, chosen, words)
+}
+
+/// An entry cost or a special action is neither casting nor activation (see CR 116.1).
+pub(crate) fn outside_casting<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    itself: L::Slot,
+    action: CostAction,
+    chosen: &Chosen,
+) -> Bitboard<L::Slot> {
+    eligible::<L, false>(s, t, player, itself, action, chosen, s.words_of(itself))
+}
+
+fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    itself: L::Slot,
+    action: CostAction,
+    chosen: &Chosen,
+    words: Words,
+) -> Bitboard<L::Slot> {
     let x = this_colors(s, t, itself, chosen);
     match chosen.zone {
         Zone::Battlefield => s
@@ -60,7 +84,11 @@ pub(crate) fn candidates_through<L: Layout>(
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
                     && (action != CostAction::Untap || s.object(slot).is_tapped())
-                    && !(action == CostAction::Sacrifice && cant_be_sacrificed(s, t, slot))
+                    && !(action == CostAction::Sacrifice && if CAST_OR_ACTIVATE {
+                        crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot)
+                    } else {
+                        cant_be_sacrificed(s, t, slot)
+                    })
                     && !matches!(action, CostAction::PutCounters(kind, _)
                         if crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind))
                     && super::among::removes(action)

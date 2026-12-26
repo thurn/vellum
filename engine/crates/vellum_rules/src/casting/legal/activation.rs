@@ -171,7 +171,8 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     if a.cost().untaps() && !can_untap(s, t, slot) {
         return Some(Failure::Cost);
     }
-    if (rule_change::cant_be_sacrificed(s, t, slot) && a.cost().does(CostAction::Sacrifice))
+    if (a.cost().does(CostAction::Sacrifice)
+        && rule_change::cant_sacrifice_to_pay(s, t, player, slot))
         || (t.can(Capability::SecretChoices) && nothing_to_reveal(s, player, slot, a))
     {
         return Some(Failure::Cost);

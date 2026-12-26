@@ -47,6 +47,7 @@ impl RuleKind {
                 | RuleKind::CastFromGraveyard
                 | RuleKind::PayLife
                 | RuleKind::CantPayLifeToCast
+                | RuleKind::ForbidManaLifeAndNonlandSacrifice
                 | RuleKind::CantBeAttackedWithPlaneswalkers
                 | RuleKind::EquipAsInstant
                 | RuleKind::FirstEquipIsFree

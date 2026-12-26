@@ -43,7 +43,8 @@ pub(super) fn granter_payable<L: Layout>(
                 return false;
             }
             !does(CostAction::Sacrifice)
-                || (s.controller(slot) == player && !rule_change::cant_be_sacrificed(s, t, slot))
+                || (s.controller(slot) == player
+                    && !rule_change::cant_sacrifice_to_pay(s, t, player, slot))
         })
 }
 

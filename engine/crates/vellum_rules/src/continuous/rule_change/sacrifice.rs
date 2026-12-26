@@ -25,6 +25,36 @@ pub(crate) fn cant_be_sacrificed<L: Layout>(s: &State<L>, t: &GameTable, slot: L
     !of_kind.is_empty() && says_of_itself(s, t, slot, of_kind)
 }
 
+/// The restriction on both positive life payments and nonland sacrifices for casting and
+/// activation, including mana abilities. See CR 101.2: "the "can't" effect takes precedence."
+/// See CR 602.2b: "The remainder of the process for activating an ability is identical to
+/// the process for casting a spell listed in rules 601.2b-i." The rule applies to the total
+/// cost (see CR 601.2f), not to a resolving effect.
+#[inline]
+pub(crate) fn payment_restricted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: crate::ids::Seat,
+) -> bool {
+    let rules = t.rules_of(RuleKind::ForbidManaLifeAndNonlandSacrifice);
+    !rules.is_empty() && !s.rules_for(player).common(rules).is_empty()
+}
+
+/// Whether the payer is barred from sacrificing this permanent as a cost (see CR 118.3:
+/// "A player can't pay a cost without having the necessary resources to pay it fully.").
+/// Read its current types so a land creature can still pay.
+#[inline]
+pub(crate) fn cant_sacrifice_to_pay<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: crate::ids::Seat,
+    slot: L::Slot,
+) -> bool {
+    cant_be_sacrificed(s, t, slot)
+        || (payment_restricted(s, t, player)
+            && !s.types(t, slot).intersects(vellum_card::Types::LAND))
+}
+
 /// Those of `objects` that can be sacrificed as far as their own abilities say
 /// ([`cant_be_sacrificed`]).
 #[inline]

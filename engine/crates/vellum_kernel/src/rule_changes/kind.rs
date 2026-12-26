@@ -478,6 +478,9 @@ pub enum RuleKind {
     /// The players this applies to can't pay life to cast spells or to activate abilities that
     /// aren't mana abilities (see CR 118.3). Asked as a cost that takes life is checked.
     CantPayLifeToCast,
+    /// The players can't pay life or sacrifice nonlands for spells or abilities, including
+    /// mana abilities (see CR 118.3). Other payments are unaffected.
+    ForbidManaLifeAndNonlandSacrifice,
     /// The mana abilities of the permanent with the ability take more life (see CR 601.2f). Asked
     /// as the mana that a player can make is found, and as one of those abilities is paid for.
     ManaAbilitiesCostLife,

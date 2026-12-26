@@ -174,7 +174,7 @@ pub(crate) fn parts_payable<L: Layout>(
             crate::zones::counters::any::on(s, itself, *kind) >= u64::from(*n)
         }
         CostPart::This(CostAction::Sacrifice) => {
-            !crate::continuous::rule_change::cant_be_sacrificed(s, t, itself)
+            !crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, itself)
         }
         CostPart::This(CostAction::PutCounters(kind, _)) => {
             !crate::continuous::rule_change::permanent_cant_get_counters(s, t, itself, *kind)

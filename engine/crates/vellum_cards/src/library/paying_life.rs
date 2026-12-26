@@ -1,7 +1,7 @@
 //! Rules about paying life for spells and abilities: life paid for a spell to cost fewer symbols of
 //! a color, as each Defiler of Dominaria United says, life that can't be paid for spells and
-//! abilities, as Karn's Sylex says, and life that mana abilities cost beside {T}, as Thran Portal
-//! says.
+//! abilities, as Karn's Sylex says, nor nonland permanents sacrificed for them, as Yasharn,
+//! Implacable Earth says, and life that mana abilities cost beside {T}, as Thran Portal says.
 //!
 //! See [CR 118.8]: "Some spells and abilities have additional costs." See [CR 601.2f]: "The total
 //! cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all additional
@@ -12,11 +12,13 @@
 //! [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 
+use vellum_card::{Colors, ManaColor};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Assertion, ME, Resolve, THEM, advance_to};
 
 use crate::names;
+use crate::tokens::TREASURE_TOKEN;
 
 const DREAMS: &str = names::DEFILER_OF_DREAMS;
 const FAITH: &str = names::DEFILER_OF_FAITH;
@@ -361,6 +363,184 @@ const PORTALS: &[Scenario] = &[
         ]),
 ];
 
+const YASHARN: &str = names::YASHARN_IMPLACABLE_EARTH;
+const HEATH: &str = names::FETID_HEATH;
+const RITES: &str = names::VILLAGE_RITES;
+const ARBOR: &str = names::DRYAD_ARBOR;
+const ELDER: &str = names::SAKURA_TRIBE_ELDER;
+const ALTAR: &str = names::PHYREXIAN_ALTAR;
+const BLOOD: &str = names::INNOCENT_BLOOD;
+const SQUELCHER: &str = names::HEXING_SQUELCHER;
+const BOUNCE: &str = names::UNSUMMON;
+
+/// A cost to cast or activate includes a mana ability's cost. Ward and instructions to
+/// sacrifice during resolution are outside the prohibition.
+const RESTRICTED: &[Scenario] = &[
+    Scenario::new("Yasharn stops an opponent from paying life for Mana Confluence")
+        .interaction(&[CONFLUENCE, MERFOLK])
+        .battlefield(P1, &[YASHARN])
+        .battlefield(P0, &[CONFLUENCE])
+        .hand(P0, &[MERFOLK, ISLAND])
+        .actions(&[can_cast(MERFOLK, false)]),
+    Scenario::new("Yasharn stops the life Thran Portal adds to its Island ability")
+        .interaction(&[PORTAL, MERFOLK, RANGER])
+        .battlefield(P0, &[YASHARN, FOREST])
+        .hand(P0, &[PORTAL, MERFOLK, RANGER])
+        .actions(&[
+            ME.plays(PORTAL),
+            ME.chooses_named("Island"),
+            can_cast(MERFOLK, false),
+        ]),
+    Scenario::new("Yasharn prevents sacrificing a Treasure for mana")
+        .interaction(&[names::HULLBREACHER, MERFOLK])
+        .battlefield(P1, &[YASHARN])
+        .permanents(P0, &[Permanent::token(TREASURE_TOKEN)])
+        .hand(P0, &[MERFOLK, ISLAND])
+        .hand(P1, &[names::HULLBREACHER])
+        .actions(&[can_cast(MERFOLK, false), ME.controls(TREASURE_TOKEN, 1)]),
+    Scenario::new("Yasharn leaves Phyrexian Altar without a creature it can sacrifice")
+        .interaction(&[ALTAR, MERFOLK])
+        .battlefield(P0, &[YASHARN, ALTAR, BEARS])
+        .hand(P0, &[MERFOLK, ISLAND])
+        .actions(&[can_cast(MERFOLK, false)]),
+    Scenario::new("Yasharn stops Greed and Sakura-Tribe Elder")
+        .interaction(&[GREED, ELDER])
+        .battlefield(P0, &[GREED, ELDER, SWAMP])
+        .battlefield(P1, &[YASHARN])
+        .hand(P0, &[ISLAND])
+        .actions(&[ME.can_activate(GREED, false), ME.can_activate(ELDER, false)]),
+    Scenario::new("Yasharn stops Polluted Delta, whose cost takes 1 life")
+        .interaction(&[names::POLLUTED_DELTA])
+        .battlefield(P0, &[YASHARN, names::POLLUTED_DELTA])
+        .library(P0, &[ISLAND])
+        .hand(P0, &[ISLAND])
+        .actions(&[ME.can_activate(names::POLLUTED_DELTA, false)]),
+    Scenario::new("Yasharn lets Crystal Vein be sacrificed for mana")
+        .interaction(&[names::CRYSTAL_VEIN, names::MIND_STONE])
+        .battlefield(P0, &[YASHARN, names::CRYSTAL_VEIN])
+        .hand(P0, &[names::MIND_STONE])
+        .actions(&[
+            ME.casts(names::MIND_STONE),
+            ME.has(Zone::Graveyard, names::CRYSTAL_VEIN, 1),
+        ]),
+    // K'rrik would let 2 life pay the {W/B}, so without Yasharn the activation asks how to pay.
+    Scenario::new("Yasharn leaves the price of Fetid Heath's mana ability to a Swamp under K'rrik")
+        .interaction(&[KRRIK, HEATH])
+        .battlefield(P1, &[YASHARN])
+        .battlefield(P0, &[KRRIK, HEATH, SWAMP])
+        .actions(&[
+            ME.activates(HEATH, 1),
+            ME.tapped(SWAMP, 1),
+            ME.life(20),
+            ME.chooses_color(Colors::BLACK),
+            ME.chooses_color(Colors::BLACK),
+            ME.mana(ManaColor::Black, 2),
+        ]),
+    Scenario::new("Yasharn keeps Dismember from being cast for life")
+        .interaction(&[DISMEMBER])
+        .battlefield(P0, &[SWAMP])
+        .battlefield(P1, &[YASHARN])
+        .hand(P0, &[DISMEMBER, ISLAND])
+        .actions(&[can_cast(DISMEMBER, false)]),
+    Scenario::new("Yasharn lets mana pay both Phyrexian symbols of Dismember")
+        .interaction(&[DISMEMBER])
+        .battlefield(P0, &[SWAMP; 3])
+        .battlefield(P1, &[YASHARN])
+        .hand(P0, &[DISMEMBER])
+        .actions(&[ME.casts(DISMEMBER), ME.life(20), ME.tapped(SWAMP, 3)]),
+    Scenario::new("Yasharn stops Force of Will's alternative cost on the opponent's turn")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .interaction(&[FORCE, MERFOLK])
+        .battlefield(P0, &[YASHARN])
+        .battlefield(P1, &[FOREST, FOREST])
+        .hand(P0, &[FORCE, MERFOLK])
+        .hand(P1, &[BEARS])
+        .actions(&[THEM.casts(BEARS), can_cast(FORCE, false)]),
+    Scenario::new("Yasharn allows Toxic Deluge for zero life")
+        .interaction(&[names::TOXIC_DELUGE])
+        .battlefield(P0, &[SWAMP; 3])
+        .battlefield(P1, &[YASHARN])
+        .hand(P0, &[names::TOXIC_DELUGE])
+        .actions(&[
+            ME.casts(names::TOXIC_DELUGE),
+            ME.life(20),
+            Resolve,
+            THEM.pt(YASHARN, 4, 4),
+        ]),
+    Scenario::new("Yasharn cannot pay the additional cost of Village Rites")
+        .interaction(&[RITES])
+        .battlefield(P0, &[YASHARN, SWAMP])
+        .hand(P0, &[RITES, ISLAND])
+        .actions(&[can_cast(RITES, false)]),
+    Scenario::new("Yasharn leaves Nahiri's Sacrifice no creature to give it an X")
+        .interaction(&[names::NAHIRIS_SACRIFICE])
+        .battlefield(P0, &[YASHARN, BEARS, names::MOUNTAIN, names::MOUNTAIN])
+        .battlefield(P1, &[MERFOLK])
+        .hand(P0, &[names::NAHIRIS_SACRIFICE, ISLAND])
+        .actions(&[can_cast(names::NAHIRIS_SACRIFICE, false)]),
+    Scenario::new("With Yasharn only Dryad Arbor can pay for Village Rites")
+        .interaction(&[RITES, ARBOR])
+        .battlefield(P0, &[YASHARN, ARBOR, SWAMP])
+        .hand(P0, &[RITES])
+        .library(P0, &[FOREST; 3])
+        .actions(&[
+            ME.casts(RITES),
+            ME.has(Zone::Graveyard, ARBOR, 1),
+            ME.controls(YASHARN, 1),
+            Resolve,
+            ME.has(Zone::Hand, FOREST, 2),
+        ]),
+    Scenario::new("Yasharn can be sacrificed as Innocent Blood resolves")
+        .interaction(&[BLOOD])
+        .battlefield(P0, &[YASHARN, SWAMP])
+        .hand(P0, &[BLOOD])
+        .actions(&[
+            ME.casts(BLOOD),
+            Resolve,
+            ME.has(Zone::Graveyard, YASHARN, 1),
+        ]),
+    Scenario::new("Yasharn allows life to be paid as ward resolves")
+        .interaction(&[SQUELCHER, BOUNCE])
+        .battlefield(P1, &[YASHARN, SQUELCHER])
+        .battlefield(P0, &[ISLAND])
+        .hand(P0, &[BOUNCE])
+        .actions(&[
+            ME.casts(BOUNCE),
+            ME.targets(YASHARN),
+            Resolve,
+            ME.yes(),
+            ME.life(18),
+            Resolve,
+            THEM.has(Zone::Hand, YASHARN, 1),
+        ]),
+    Scenario::new("Yasharn finds a basic Forest and a basic Plains")
+        .battlefield(P0, &[FOREST, FOREST, PLAINS, PLAINS])
+        .hand(P0, &[YASHARN])
+        .library(P0, &[FOREST, FOREST, PLAINS])
+        .actions(&[
+            ME.casts(YASHARN),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(FOREST),
+            ME.picks_up_to(PLAINS),
+            ME.has(Zone::Hand, FOREST, 1),
+            ME.has(Zone::Hand, PLAINS, 1),
+        ]),
+    Scenario::new("Yasharn can stop after finding a basic Plains")
+        .battlefield(P0, &[FOREST, FOREST, PLAINS, PLAINS])
+        .hand(P0, &[YASHARN])
+        .library(P0, &[FOREST, PLAINS])
+        .actions(&[
+            ME.casts(YASHARN),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(PLAINS),
+            ME.done_picking(),
+            ME.has(Zone::Hand, FOREST, 0),
+            ME.has(Zone::Hand, PLAINS, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the rule, which the oracles play as that card's
 /// ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -371,4 +551,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SYLEX, BARRED),
     (SYLEX, NOT_BARRED),
     (PORTAL, PORTALS),
+    (YASHARN, RESTRICTED),
 ];

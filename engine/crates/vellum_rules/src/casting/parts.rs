@@ -73,7 +73,9 @@ mod removal;
 mod source;
 
 pub(in crate::casting) use eligibility::payable_through;
-pub(crate) use eligibility::{beside_source, candidates, candidates_through, payable, purpose};
+pub(crate) use eligibility::{
+    beside_source, candidates, candidates_through, outside_casting, payable, purpose,
+};
 pub(super) use eligibility::{tap_beside_mana, untap_payable};
 pub use materials::choosing_materials;
 pub(in crate::casting) use materials::link_activation;

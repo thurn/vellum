@@ -376,7 +376,15 @@ pub(crate) fn can_pay_total<L: Layout>(
 #[inline]
 pub(crate) fn pays_to_cast<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     let of_kind = t.rules_of(RuleKind::CantPayLifeToCast);
-    of_kind.is_empty() || s.rules_for(player).common(of_kind).is_empty()
+    (of_kind.is_empty() || s.rules_for(player).common(of_kind).is_empty())
+        && !rule_change::payment_restricted(s, t, player)
+}
+
+/// Whether any positive life payment is allowed for a mana ability. A prohibition limited to
+/// nonmana abilities leaves this alone (see CR 605.3a). Paying zero is always legal (see CR 119.4b).
+#[inline]
+pub(crate) fn pays_for_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    rule_change::life_can_change(s, t, player) && !rule_change::payment_restricted(s, t, player)
 }
 
 /// [`can_pay`] for the cost of a spell or of an activated ability that isn't a mana ability. 0 life

@@ -6465,5 +6465,17 @@
     "card": "Chandra, Dressed to Kill",
     "scenario": "generated 27: activate ability 0 on the battlefield with filter partners",
     "gap": "Chandra's first two abilities have the same cost, \"+1\", and the exporter picks XMage's ability by its cost, so with this target XMage exiles the top card of the library instead of adding {R} and dealing 1 damage. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Yasharn, Implacable Earth",
+    "scenario": "Yasharn leaves Nahiri's Sacrifice no creature to give it an X",
+    "gap": "Forge's test of a sacrifice cost whose type names X (CostSacrifice.getMaxAmountX) counts every permanent the player may sacrifice, the two Mountains here, without the artifact or creature filter. The harness reads that test, so it calls the spell castable although no permanent can pay for it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Yasharn, Implacable Earth",
+    "scenario": "Yasharn leaves the price of Fetid Heath's mana ability to a Swamp under K'rrik",
+    "gap": "The harness activates a filter land's mana ability without asking for its two colors, so the answers that choose them are left over."
   }
 ]

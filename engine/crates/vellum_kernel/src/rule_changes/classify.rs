@@ -131,6 +131,9 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::LifeForLess)
             }
+            (Governed::ForbidManaLifeAndNonlandSacrifice, When::Never) => {
+                for_players(RuleKind::ForbidManaLifeAndNonlandSacrifice)
+            }
             (Governed::PayLifeToCastOrActivate, When::Never) => {
                 for_players(RuleKind::CantPayLifeToCast)
             }
@@ -681,6 +684,7 @@ impl RuleKind {
                 | Governed::LifeForMana(_)
                 | Governed::LifeForLess { .. }
                 | Governed::PayLifeToCastOrActivate
+                | Governed::ForbidManaLifeAndNonlandSacrifice
                 | Governed::ManaAbilitiesCostLife { .. }
                 | Governed::GrantEmerge { .. }
                 | Governed::Player(_)

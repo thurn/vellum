@@ -280,7 +280,7 @@ impl<L: Layout> Paying<L> {
     #[cold]
     #[inline(never)]
     pub(super) fn life_for_mana(self, s: &State<L>, t: &GameTable, player: Seat) -> u64 {
-        if !rule_change::life_can_change(s, t, player) {
+        if !crate::game::life::pays_for_mana(s, t, player) {
             return 0;
         }
         let life = vellum_kernel::Number::to_i64(s.player(player).life());

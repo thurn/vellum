@@ -685,6 +685,7 @@ impl crate::RuleChange {
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::LifeForMana(_)
             | Governed::PayLifeToCastOrActivate
+            | Governed::ForbidManaLifeAndNonlandSacrifice
             | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)
             | Governed::Goaded
