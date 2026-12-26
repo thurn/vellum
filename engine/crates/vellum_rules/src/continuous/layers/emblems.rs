@@ -154,8 +154,7 @@ pub(super) fn player_rules<L: Layout>(
                     continue;
                 }
                 // See CR 611.3a: it "applies at any given moment to whatever its text indicates."
-                if (ability.condition())
-                    .is_some_and(|c| !apply::holds_for_player(s, t, holder, c))
+                if (ability.condition()).is_some_and(|c| !apply::holds_for_player(s, t, holder, c))
                 {
                     continue;
                 }

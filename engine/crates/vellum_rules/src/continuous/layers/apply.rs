@@ -31,7 +31,9 @@ pub(super) use borrowed::borrows_protection;
 use positions::Positions;
 
 pub(crate) use filtering::filter_reads;
-pub(super) use members::{holds_after_layers, holds_for_player, holds_from_base, members_for_player, static_members};
+pub(super) use members::{
+    holds_after_layers, holds_for_player, holds_from_base, members_for_player, static_members,
+};
 pub(super) use reads::{amount_reads, existence_reads};
 
 /// Who reads a static ability as its layer applies: the controller of its permanent as the
