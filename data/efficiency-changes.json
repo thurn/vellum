@@ -1,5 +1,10 @@
 [
   {
+    "label": "The corpus name check discovers current card moments without playing a recording from every seat. A daily check compares the full recordings pack with that manifest.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Cloud landings reuse the fleet's answer to the same staging comparison after the tip advances, so they can retry without waiting for another verification.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
@@ -4237,11 +4242,6 @@
     "expect": "down"
   },
   {
-    "label": "A cold `client-completion` listing (`vellum --completion-list`) read every message twice, once with a byte scan that found where it ended and once with serde to see whether it decides. serde now does both in one pass. On a pack of 19,609 listed rows in a 2-core cloud container it fell from 69-73 to 44 CPU-seconds and from 35-37 to 22 s wall, with byte-identical output.",
-    "metric": "ignite.cpu-per-work",
-    "expect": "down"
-  },
-  {
     "label": "Landing gates reuse a current nextest build when the checks run in smaller groups that the listing already compiled with the workspace's features.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
@@ -4269,6 +4269,11 @@
   {
     "label": "Later landing passes skip scoring reads that already spent a request timeout on the same family and areas or on product fixes.",
     "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
+    "label": "A cold `client-completion` listing (`vellum --completion-list`) read every message twice, once with a byte scan that found where it ended and once with serde to see whether it decides. serde now does both in one pass. On a pack of 19,609 listed rows in a 2-core cloud container it fell from 69-73 to 44 CPU-seconds and from 35-37 to 22 s wall, with byte-identical output.",
+    "metric": "ignite.cpu-per-work",
     "expect": "down"
   }
 ]

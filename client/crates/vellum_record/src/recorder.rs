@@ -98,11 +98,7 @@ impl Selection {
         match self {
             Self::All => true,
             Self::Corpus(names) | Self::Groups(names, _) | Self::Recordings(names) => {
-                let prefix = format!("{}/", spec.slug);
-                names
-                    .range(prefix.clone()..)
-                    .next()
-                    .is_some_and(|name| name.starts_with(&prefix))
+                lists_card(names, &spec.slug)
             }
             Self::Prefix(prefix) => {
                 spec.slug.starts_with(prefix.as_str())
@@ -127,22 +123,33 @@ impl Selection {
     }
 }
 
-/// Prints each full-pack recording's `(name, seat, players)` as tab-separated lines, sorted by
-/// `(name, seat)`, without playing any games.
-pub fn manifest(root: &Path) -> Result<String, String> {
+/// Lists full-pack entries by name and seat. Verification discovers the current card moments
+/// without playing each viewer's recording.
+pub fn manifest(root: &Path, verify: bool) -> Result<String, String> {
     let source = root.join(FIXTURE_DEFINITIONS);
     let definitions = fixture::definitions(&source)?;
+    let mut names = full_pack::names(root)?;
+    if verify {
+        let cards: Vec<_> = specs::cards(&CATALOG)
+            .iter()
+            .filter(|spec| lists_card(&names, &spec.slug))
+            .collect();
+        names = selected_moments(&names, &cards);
+    }
     let mut entries: BTreeMap<(String, u8), usize> = BTreeMap::new();
     let mut fixture_names: BTreeSet<String> = BTreeSet::new();
     for def in &definitions {
         fixture_names.insert(def.name().to_owned());
         let players = def.player_count().unwrap_or(2);
-        let seats = def.seats().unwrap_or_else(|_| vec![Seat::P0]);
+        let seats = match def.seats() {
+            Err(why) if verify => return Err(format!("fixture {}: {why}", def.name())),
+            seats => seats.unwrap_or_else(|_| vec![Seat::P0]),
+        };
         for seat in seats {
             entries.insert((def.name().to_owned(), seat.get()), players);
         }
     }
-    for name in full_pack::names(root)? {
+    for name in names {
         if !fixture_names.contains(&name) {
             for view in View::ALL {
                 entries.insert((name.clone(), view.seat().get()), 2);
@@ -154,6 +161,40 @@ pub fn manifest(root: &Path) -> Result<String, String> {
         let _ = writeln!(out, "{name}\t{seat}\t{players}");
     }
     Ok(out)
+}
+
+fn lists_card(names: &BTreeSet<String>, slug: &str) -> bool {
+    let prefix = format!("{slug}/");
+    names
+        .range(prefix.clone()..)
+        .next()
+        .is_some_and(|name| name.starts_with(&prefix))
+}
+
+fn generate_moments(cards: &[&specs::Spec]) {
+    let next = AtomicUsize::new(0);
+    vellum_inspect::runner::spread(cards.len(), &next, || {
+        while let Some(spec) = cards.get(next.fetch_add(1, Ordering::Relaxed)) {
+            spec.moments();
+        }
+    });
+}
+
+/// A generated name that the card no longer makes selects its current generated moments.
+fn selected_moments(names: &BTreeSet<String>, cards: &[&specs::Spec]) -> BTreeSet<String> {
+    generate_moments(cards);
+    let played: Vec<(&str, Vec<String>)> = cards
+        .iter()
+        .map(|spec| {
+            let moments = spec.moments().iter().map(|m| m.name.to_string()).collect();
+            (spec.slug.as_str(), moments)
+        })
+        .collect();
+    let selected = corpus::stand_ins_for_played(names, &played);
+    if let Some(warning) = corpus::stale_warning(&selected.stale) {
+        eprintln!("{warning}");
+    }
+    selected.names
 }
 
 /// The card a name belongs to: its first part.
@@ -213,7 +254,7 @@ impl Recorder for Cli {
                 Vec::new()
             }
         };
-        let mut cards: Vec<&specs::Spec> = specs::cards(&CATALOG)
+        let mut cards: Vec<_> = specs::cards(&CATALOG)
             .iter()
             .filter(|spec| self.selection.card(spec))
             .collect();
@@ -235,32 +276,14 @@ impl Recorder for Cli {
                 .filter_map(|slug| specs::spec(&CATALOG, slug)),
         );
         cards.retain(|spec| !copies.copy_all(&format!("{}/", spec.slug)));
-        // Play only the selected cards' candidates to discover their available moments.
-        let next = AtomicUsize::new(0);
-        vellum_inspect::runner::spread(cards.len(), &next, || {
-            while let Some(spec) = cards.get(next.fetch_add(1, Ordering::Relaxed)) {
-                spec.moments();
-            }
-        });
-        // A listed generated name that no card makes any more is stood in for.
         let listed = match &self.selection {
             Selection::Corpus(names)
             | Selection::Groups(names, _)
-            | Selection::Recordings(names) => {
-                let played: Vec<(&str, Vec<String>)> = cards
-                    .iter()
-                    .map(|spec| {
-                        let moments = spec.moments().iter().map(|m| m.name.to_string()).collect();
-                        (spec.slug.as_str(), moments)
-                    })
-                    .collect();
-                let selected = corpus::stand_ins_for_played(names, &played);
-                if let Some(warning) = corpus::stale_warning(&selected.stale) {
-                    eprintln!("{warning}");
-                }
-                Some(selected.names)
+            | Selection::Recordings(names) => Some(selected_moments(names, &cards)),
+            _ => {
+                generate_moments(&cards);
+                None
             }
-            _ => None,
         };
         let mut jobs = Vec::new();
         for def in definitions

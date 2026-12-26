@@ -785,6 +785,7 @@ def test_binary_build_and_tuning_leave_the_recorder_idle(
 
 def test_a_corpus_edit_reruns_the_corpus_check_alone(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """Ignite leaves a family's `digest_inputs` out of the input hash of a check that prints a
     digest. This fixture keys the two checks that way and counts the commands they run.
@@ -824,12 +825,14 @@ def test_a_corpus_edit_reruns_the_corpus_check_alone(
         error = "card.json: width must be positive" if bad else ""
         return subprocess.CompletedProcess[str](command, int(bad), "", error)
 
-    def corpus(_data: Path, _current: Path) -> list[str]:
-        return ["unknown recording"] if tree[corpus_only[0]] == "bad" else []
-
+    (tmp_path / "corpus.txt").write_text("fixture\n")
+    monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
     monkeypatch.setattr(subprocess, "run", run)
-    monkeypatch.setattr(client_validation, "recordings", lambda _debug: Path("pack"))
-    monkeypatch.setattr(pack, "check_corpus", corpus)
+    monkeypatch.setattr(
+        client_validation,
+        "recording_manifest",
+        lambda _: set() if tree[corpus_only[0]] == "bad" else {("fixture", 0)},
+    )
     cache: dict[tuple[object, ...], Result] = {}
 
     def gate_once() -> tuple[dict[str, str], int]:
@@ -860,9 +863,10 @@ def test_a_corpus_edit_reruns_the_corpus_check_alone(
 
 def test_a_landing_retry_reads_unchanged_card_references_once(
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """A second landing pass after `staging` moved an engine crate reruns the corpus check
-    against the new pack, but not the card and fixture references, which did not change.
+    against the new manifest, while the card and fixture references still match their inputs.
     """
     source: str = "client-source:corpus-references"
     corpus: str = "client-validation:corpus"
@@ -879,12 +883,14 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
         scans.append(tree[card])
         return ["unknown card"] if tree[card] == "gone" else []
 
-    def recorded(_data: Path, _current: Path) -> list[str]:
-        return ["no recording"] if tree[crate] == "broken" else []
-
+    (tmp_path / "corpus.txt").write_text("card/cast\n")
+    monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
     monkeypatch.setattr(recording_references, "static_problems", references)
-    monkeypatch.setattr(client_validation, "recordings", lambda _debug: Path("pack"))
-    monkeypatch.setattr(pack, "check_corpus", recorded)
+    monkeypatch.setattr(
+        client_validation,
+        "recording_manifest",
+        lambda _: set() if tree[crate] == "broken" else {("card/cast", 0)},
+    )
     cache: dict[tuple[object, ...], str] = {}
 
     def landing_pass() -> dict[str, str]:
@@ -913,6 +919,63 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
     assert landing_pass() == {source: "pass", corpus: "fail"}
     tree[card] = "gone"
     assert landing_pass()[source] == "fail"
+
+
+def test_corpus_names_use_one_verified_manifest_and_zero_full_packs(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "corpus.txt").write_text("fixture\ncard/cast\ncard/generated-1-old\n")
+    monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
+    commands: list[list[str]] = []
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        return subprocess.CompletedProcess[str](
+            command,
+            0,
+            "fixture\t0\t2\ncard/cast\t0\t2\ncard/generated-2-current\t0\t2\n",
+        )
+
+    monkeypatch.setattr(subprocess, "run", run)
+    checks = ["client-validation:corpus"]
+    assert client_validation.run(adapter.DEBUG, checks)[0].outcome == "pass"
+    (tmp_path / "corpus.txt").write_text("fixture\ncard/removed\n")
+    assert client_validation.run(adapter.DEBUG, checks)[0].message == (
+        pack.stale_corpus_error(2, "card/removed")
+    )
+    record = str(adapter.exe(adapter.DEBUG / "record"))
+    assert commands == [[record, pack.MANIFEST, "--verify"]] * 2
+
+
+def test_the_daily_pack_check_requires_a_generated_pack(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    family = manifest()["family"]["client-recording-pack"]
+    assert (family["stage"], family["native_tier"], family["schedule_hours"]) == (
+        "nightly",
+        "scheduled",
+        24,
+    )
+    expected: set[tuple[str, int]] = {("cast", 0)}
+    monkeypatch.setattr(client_validation, "recording_manifest", lambda _: expected)
+    monkeypatch.setattr(client_validation, "recordings", lambda _: Path("full.pack"))
+
+    def inspect(path: Path, entries: set[tuple[str, int]]) -> list[str]:
+        assert path == Path("full.pack") and entries == expected
+        return ["Failed recording: 'cast', seat 0"]
+
+    monkeypatch.setattr(pack, "check_recordings", inspect)
+    results = tmp_path / "results.jsonl"
+    monkeypatch.setenv(RESULTS_ENV, str(results))
+    check = "client-recording-pack:corpus"
+    assert client_validation.main(["run", check]) == 1
+    assert json.loads(results.read_text(encoding="utf-8")) == {
+        "check": check,
+        "outcome": "fail",
+        "message": "Failed recording: 'cast', seat 0",
+    }
 
 
 @pytest.mark.parametrize("verb", ["list", "next"])

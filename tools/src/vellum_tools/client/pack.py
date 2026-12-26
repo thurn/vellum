@@ -53,10 +53,10 @@ def record(binary: Path, *selection: str) -> Path:
     return Path(done.stdout.strip().splitlines()[-1])
 
 
-def manifest(binary: Path) -> str:
-    """Print each full-pack recording's name, seat and player count without playing any games."""
+def manifest(binary: Path, *, verify: bool = False) -> str:
+    """Read the declared entries or discover the current card moments when verifying."""
     done = subprocess.run(
-        [str(binary), MANIFEST],
+        [str(binary), MANIFEST, *(["--verify"] if verify else [])],
         cwd=paths.WORKSPACE,
         stdout=subprocess.PIPE,
         encoding="utf-8",
@@ -65,6 +65,26 @@ def manifest(binary: Path) -> str:
     if done.returncode:
         raise subprocess.CalledProcessError(done.returncode, done.args)
     return done.stdout
+
+
+def manifest_entries(text: str) -> set[tuple[str, int]]:
+    """Read the recording name and seat from each row of the recorder's manifest."""
+    entries: set[tuple[str, int]] = set()
+    for line, row in enumerate(text.splitlines(), 1):
+        name, *fields = row.split("\t")
+        if (
+            not name
+            or len(fields) != 2
+            or not all(field.isdecimal() for field in fields)
+        ):
+            raise ValueError(
+                f"recording manifest line {line}: expected name, seat and player count"
+            )
+        entry = (name, int(fields[0]))
+        if entry in entries:
+            raise ValueError(f"recording manifest line {line}: duplicate {entry!r}")
+        entries.add(entry)
+    return entries
 
 
 def _prune() -> None:
@@ -298,7 +318,7 @@ def names_seen(
 
 
 # Spec moments are derived by playing the card scenarios, so the corpus check
-# reads the pack index rather than trying to predict their names from source.
+# reads the verified manifest's index.
 CORPUS_INPUTS: list[str] = [
     "engine/cards/**",
     "engine/crates/**",
@@ -339,7 +359,7 @@ def generated_name(name: str) -> bool:
 
 
 def corpus_errors(text: str, names: set[str]) -> list[str]:
-    """Reject any line that does not name an entry in the current recordings pack, other than a
+    """Reject any line that does not name a current recording, other than a
     stale generated name."""
     return [
         stale_corpus_error(line, name)
@@ -348,10 +368,25 @@ def corpus_errors(text: str, names: set[str]) -> list[str]:
     ]
 
 
-def check_corpus(data: Path, current: Path) -> list[str]:
-    """Check the corpus against the current pack, including derived spec names."""
-    text = (data / "corpus.txt").read_text(encoding="utf-8")
-    return corpus_errors(text, {entry.name for entry in read(current.read_bytes())})
+def check_recordings(current: Path, expected: set[tuple[str, int]]) -> list[str]:
+    """Compare the full pack with the verified manifest and report failed recordings."""
+    entries = read(current.read_bytes())
+    actual = {(entry.name, entry.seat) for entry in entries}
+    return [
+        *(
+            f"No recording in pack: {name!r}, seat {seat}"
+            for name, seat in sorted(expected - actual)
+        ),
+        *(
+            f"Unexpected recording in pack: {name!r}, seat {seat}"
+            for name, seat in sorted(actual - expected)
+        ),
+        *(
+            f"Failed recording: {entry.name!r}, seat {entry.seat}"
+            for entry in entries
+            if entry.deflated is None
+        ),
+    ]
 
 
 # The valued options may precede the recording in the native CLI.

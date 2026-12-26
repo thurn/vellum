@@ -943,8 +943,8 @@ inputs = [
   "tools/src/vellum_tools/xmage_classes.py",
 ]
 
-# The inspector validates the checkout's tuning files, and the recordings pack shows which
-# corpus names the recorder found. Both use the shared build so a cold Cargo build
+# The inspector validates tuning files and the recorder verifies corpus names from current
+# card moments. Both use the shared build so a cold Cargo build
 # cannot hold up the source checks.
 #
 # Portable: the inspector parses JSON tuning files and the recorder names corpus entries, and
@@ -965,7 +965,7 @@ list_inputs = [
 ]
 # The source adapter checks card and fixture references without compiling, and the corpus check
 # leaves that to it.
-# Tuning and the generated pack remain mandatory for edits to tuning data,
+# Tuning and corpus names remain mandatory for edits to tuning data,
 # the crates that parse tuning or record the corpus, and the validation tools.
 # Edits to unrelated UI crates (such as `game_hud` inspector views added by
 # engine tickets) do not force a full `client-headless` build in the gate;
@@ -1029,6 +1029,36 @@ inputs = [
   "tools/src/vellum_tools/workspace.py",
   "tools/src/vellum_tools/set_groups.py",
   "tools/src/vellum_tools/system.py",
+]
+
+# Once a day, check every name and seat in the generated pack against the verified
+# manifest and fail on recording errors. The landing check only discovers moments.
+[family.client-recording-pack]
+stage = "nightly"
+legacy_stage = "after-master"
+native_tier = "scheduled"
+schedule_hours = 24
+cpu_minutes = 30.0
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env", "client-headless"]
+list_needs = ["python-env"]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.client_validation list"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.client_validation run {checks}"
+inputs = [
+  "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/cache_prune.py",
+  "tools/src/vellum_tools/client/__init__.py",
+  "tools/src/vellum_tools/client/pack.py",
+  "tools/src/vellum_tools/client/paths.py",
+  "tools/src/vellum_tools/ignite/__init__.py",
+  "tools/src/vellum_tools/ignite/client_build.py",
+  "tools/src/vellum_tools/ignite/client_validation.py",
+  "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/system.py",
+  "tools/src/vellum_tools/workspace.py",
 ]
 
 # Every test of the workspace that cargo-nextest runs, each hashed over the package that holds

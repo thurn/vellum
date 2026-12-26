@@ -105,3 +105,31 @@ def test_a_stale_generated_name_is_not_a_missing_recording() -> None:
     assert pack.corpus_errors("card/generated-3-old-words\n", set()) == []
     for name in ("card/generated-by-hand", "generated-3", "story/card/generated-3"):
         assert pack.corpus_errors(f"{name}\n", set()), name
+
+
+def test_verified_manifest_and_pack_agree_on_current_corpus_names(
+    tmp_path: Path,
+) -> None:
+    manifest = pack.manifest_entries(
+        "fixture\t1\t3\ncard/cast\t0\t2\ncard/generated-4-current\t1\t2\n"
+    )
+    current = tmp_path / "pack"
+    recordings: list[tuple[str, int, str | None]] = [
+        ("fixture", 1, "[]"),
+        ("card/cast", 0, "[]"),
+        ("card/generated-4-current", 1, "[]"),
+    ]
+    current.write_bytes(encode(recordings))
+    assert pack.check_recordings(current, manifest) == []
+    corpus = "fixture\ncard/cast\ncard/generated-3-old\ncard/removed\n"
+    from_manifest = pack.corpus_errors(corpus, {name for name, _ in manifest})
+    assert from_manifest == pack.corpus_errors(
+        corpus, {entry.name for entry in pack.read(current.read_bytes())}
+    )
+    assert from_manifest == [pack.stale_corpus_error(4, "card/removed")]
+
+    current.write_bytes(encode([("fixture", 1, None), recordings[1]]))
+    assert pack.check_recordings(current, manifest) == [
+        "No recording in pack: 'card/generated-4-current', seat 1",
+        "Failed recording: 'fixture', seat 1",
+    ]

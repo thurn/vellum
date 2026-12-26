@@ -1,18 +1,21 @@
-"""Validate the client’s tuning files, and its corpus against the recordings pack."""
+"""Validate the client's tuning files, corpus names and generated recordings."""
 
 from __future__ import annotations
 
 import os
 import subprocess
+import sys
 from pathlib import Path
 
+from .. import paths as repo_paths
 from ..client import pack, paths
 from ..system import exe
-from .client_build import recordings
-from . import Listed, Result
+from .client_build import recording_manifest, recordings
+from . import Listed, Result, listed, report
 from .rust import asked
 
 FAMILY = "client-validation"
+PACK_CHECK = "client-recording-pack:corpus"
 # `client data`, which the tuning check runs, opens only the tuning files, profiles and effects
 # of `data/client`. It reads none of the family's `digest_inputs` (ignite/checks/client.toml),
 # so its digest of them never changes and Ignite leaves them out of its input hash.
@@ -51,7 +54,10 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
             elif name == "corpus":
                 # `client-source:corpus-references` checks the card and fixture
                 # names without the pack, on narrower inputs, so this does not.
-                found = pack.check_corpus(paths.DATA, recordings(debug))
+                text = (paths.DATA / "corpus.txt").read_text(encoding="utf-8")
+                found = pack.corpus_errors(
+                    text, {name for name, _ in recording_manifest(debug)}
+                )
             else:
                 continue
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
@@ -60,6 +66,31 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
             Result(f"{FAMILY}:{name}", "fail" if found else "pass", "\n".join(found))
         )
     return results
+
+
+def pack_result(debug: Path) -> Result:
+    try:
+        expected = recording_manifest(debug)
+        problems = pack.check_recordings(recordings(debug), expected)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        problems = [str(error)]
+    return Result(PACK_CHECK, "fail" if problems else "pass", "\n".join(problems))
+
+
+def main(args: list[str]) -> int:
+    match args:
+        case ["list"]:
+            listed([Listed(PACK_CHECK, pack.CORPUS_INPUTS)])
+            return 0
+        case ["run", check] if check == PACK_CHECK:
+            debug = repo_paths.built_program(
+                repo_paths.REPO, "client/target/debug/record"
+            ).parent
+            result = pack_result(debug)
+            report([result])
+            return int(result.outcome == "fail")
+        case _:
+            return 1
 
 
 def lockfile_problems(repo: Path) -> list[str]:
@@ -84,3 +115,7 @@ def lockfile_problems(repo: Path) -> list[str]:
     return [
         f"Could not resolve Cargo.lock with --locked; update Cargo.lock if it is stale.\n{detail}"
     ]
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

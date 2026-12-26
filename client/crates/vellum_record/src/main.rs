@@ -14,11 +14,12 @@ fn main() -> ExitCode {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     if arguments == ["--help"] || arguments == ["-h"] {
         println!(
-            "just client record [--all | --manifest | --groups <group>... | --recordings <name>... \
+            "just client record [--all | --manifest [--verify] | --groups <group>... | --recordings <name>... \
              | --prefix <recording> | --cards <card>... | --names <prefix>...]"
         );
         println!("With no arguments, record the checked-in corpus and every fixture.");
         println!("--manifest prints each full-pack recording's name, seat and player count.");
+        println!("--manifest --verify discovers the current card moments before listing them.");
         println!("--groups records the part of that whose names start with a group.");
         println!("--recordings records only the exact recordings named.");
         return ExitCode::SUCCESS;
@@ -28,8 +29,8 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let root = vellum_inspect::recordings::root();
-    if arguments.len() == 1 && arguments[0] == MANIFEST {
-        return match recorder::manifest(&root) {
+    if arguments == [MANIFEST] || arguments == [MANIFEST, "--verify"] {
+        return match recorder::manifest(&root, arguments.len() == 2) {
             Ok(text) => {
                 print!("{text}");
                 ExitCode::SUCCESS

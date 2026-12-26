@@ -9,7 +9,6 @@ import pytest
 from vellum_tools.ignite import client
 from vellum_tools.ignite import recording_references as refs
 from vellum_tools.ignite import script
-from .test_client_pack import encode
 
 CORPUS = "alpha/cast\nalpha/gone\nbeta/cast\nopening-hand\n"
 
@@ -95,10 +94,10 @@ def test_broken_card_and_fixture_references_fail_before_recording(
         for n, name in enumerate(["unknown/cast", "alpha/", "unknown-fixture"], 1)
     ]
     assert client.SOURCE_RULES["corpus-references"](root) == expected
-    # The pack holds no recording for any of them, so the corpus check fails them too.
-    recorded = root / "recordings.bin"
-    recorded.write_bytes(encode([("opening-hand", 0, "[]")]))
-    monkeypatch.setattr(client_validation, "recordings", lambda _: recorded)
+    # None appears in the verified manifest, so the corpus check fails them too.
+    monkeypatch.setattr(
+        client_validation, "recording_manifest", lambda _: {("opening-hand", 0)}
+    )
     results = client_validation.run(tmp_path, ["client-validation:corpus"])
     assert len(results) == 1 and results[0].outcome == "fail"
     assert [line.split(";")[0] for line in results[0].message.splitlines()] == expected
@@ -114,9 +113,11 @@ def test_only_a_stale_generated_name_passes_both_validators(
     (data / "fixtures.json").write_text('{"fixtures":[{"name":"opening-hand"}]}')
     monkeypatch.setattr(refs.paths, "DATA", data)
     current: str = "alpha/generated-2-new-words"
-    recorded: Path = root / "recordings.bin"
-    recorded.write_bytes(encode([(current, 0, "[]"), ("opening-hand", 0, "[]")]))
-    monkeypatch.setattr(client_validation, "recordings", lambda _: recorded)
+    monkeypatch.setattr(
+        client_validation,
+        "recording_manifest",
+        lambda _: {(current, 0), ("opening-hand", 0)},
+    )
     monkeypatch.setattr(refs, "generated_names", lambda *_: {current, "opening-hand"})
 
     def outcomes(line: str) -> tuple[str, str]:

@@ -90,6 +90,12 @@ def recordings(debug: Path, *groups: str) -> Path:
     return recordings_selection(debug, *([pack.GROUPS, *groups] if groups else []))
 
 
+def recording_manifest(debug: Path) -> set[tuple[str, int]]:
+    """Discover the full pack's entry names and seats without recording their views."""
+    with timed("verified recording manifest"):
+        return pack.manifest_entries(pack.manifest(exe(debug / "record"), verify=True))
+
+
 def nextest(debug: Path, command: list[str]) -> int:
     """Ignite supplies a workspace or explicit packages and appends its exact test filter."""
     selected = {
