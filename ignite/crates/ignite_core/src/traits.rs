@@ -191,6 +191,14 @@ pub trait Builds: Send + Sync {
         let _ = tree;
     }
 
+    /// Runs `release`, which deletes files on the volume at `volume` and may do so while
+    /// builds run. An implementation that reserves disk room for running builds keeps the
+    /// space this frees from counting as room those builds have yet to write.
+    fn releasing(&self, volume: &Path, release: &mut dyn FnMut()) {
+        let _ = volume;
+        release();
+    }
+
     /// A seed donor reports products whose output directories are all under `dirs`.
     fn held_in(&self, tree: &TreeId, dirs: &[String]) -> BTreeSet<String> {
         let _ = (tree, dirs);

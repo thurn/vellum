@@ -790,6 +790,9 @@ fn cloud_rust_tests_reclaim_an_idle_clippy_cache_but_preserve_outputs_in_use() {
     assert!(live.is_file());
 }
 
+#[path = "room_release_tests.rs"]
+mod release;
+
 #[path = "room_cause_tests.rs"]
 mod cause;
 

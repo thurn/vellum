@@ -19,6 +19,7 @@ pub struct FakeBuilds {
     never_built: Mutex<Vec<(TreeId, String)>>,
     forgotten: Mutex<Vec<TreeId>>,
     held: Mutex<Vec<(TreeId, String)>>,
+    releases: Mutex<usize>,
     selections: Mutex<HashMap<(TreeId, String), Vec<String>>>,
 }
 
@@ -26,6 +27,11 @@ impl FakeBuilds {
     /// The trees whose builds the caller said were deleted, in order.
     pub fn forgotten(&self) -> Vec<TreeId> {
         lock(&self.forgotten).clone()
+    }
+
+    /// How many deletions of build outputs ran through [`Builds::releasing`].
+    pub fn releases(&self) -> usize {
+        *lock(&self.releases)
     }
 
     /// Makes `tree` report that it has never built `product`, until it is asked to build it.
@@ -72,6 +78,11 @@ impl FakeBuilds {
 }
 
 impl Builds for FakeBuilds {
+    fn releasing(&self, _: &std::path::Path, release: &mut dyn FnMut()) {
+        *lock(&self.releases) += 1;
+        release();
+    }
+
     fn forget(&self, tree: &TreeId) {
         lock(&self.forgotten).push(tree.clone());
         lock(&self.held).retain(|(t, _)| t != tree);

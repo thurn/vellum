@@ -735,6 +735,10 @@ impl Builds for BuildManager {
         }) && self.outputs_present(tree, product)
     }
 
+    fn releasing(&self, volume: &Path, release: &mut dyn FnMut()) {
+        self.release_beside_builds(volume, release);
+    }
+
     fn held_in(&self, tree: &TreeId, dirs: &[String]) -> BTreeSet<String> {
         self.held_products(tree, dirs)
     }

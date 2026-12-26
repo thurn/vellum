@@ -211,27 +211,30 @@ impl Trees {
         };
         let mut passes = Vec::new();
         let mut released = 0_u64;
-        let result = disk::clean(
-            &dirs,
-            limit,
-            &measured.fingerprints,
-            size,
-            mode,
-            || self.invalidate_outputs(tree, &mut guard),
-            |stage, bytes| {
-                passes.push(stage);
-                released = released.saturating_add(bytes);
-                self.report_cleanup(format!(
-                    "cleaned {stage} in {tree} {reason} ({bytes} bytes)"
-                ));
-            },
-        );
+        let mut result = None;
+        self.releasing_outputs(&mut || {
+            result = Some(disk::clean(
+                &dirs,
+                limit,
+                &measured.fingerprints,
+                size,
+                mode,
+                || self.invalidate_outputs(tree, &mut guard),
+                |stage, bytes| {
+                    passes.push(stage);
+                    released = released.saturating_add(bytes);
+                    self.report_cleanup(format!(
+                        "cleaned {stage} in {tree} {reason} ({bytes} bytes)"
+                    ));
+                },
+            ));
+        });
         let family = (!passes.is_empty()).then(|| passes.join(","));
         // A tree that keeps its builds can have nothing left to trim at each of a round's builds.
         if family.is_some() || !keep_builds {
             self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
         }
-        result?;
+        result.transpose()?;
         Ok(())
     }
 
@@ -303,17 +306,27 @@ impl Trees {
         let dirs = self.directories(&self.lock(), row);
         let _step = crate::steps::during(format!("trimming unused caches in {tree}"));
         let mut passes = Vec::new();
-        let released = disk::reclaim_unused_caches(&dirs, needed, |stage, bytes| {
-            passes.push(stage);
-            self.report_cleanup(format!(
-                "cleaned {stage} in {tree} beside a running command ({bytes} bytes)"
-            ));
-        })?;
+        let mut result = None;
+        self.releasing_outputs(&mut || {
+            result = Some(disk::reclaim_unused_caches(&dirs, needed, |stage, bytes| {
+                passes.push(stage);
+                self.report_cleanup(format!(
+                    "cleaned {stage} in {tree} beside a running command ({bytes} bytes)"
+                ));
+            }));
+        });
+        let released = result.transpose()?.unwrap_or_default();
         if released > 0 {
             let family = Some(passes.join(","));
             self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
         }
         Ok(released)
+    }
+
+    /// Runs a deletion of build outputs so that running builds' reservations allow for it.
+    fn releasing_outputs(&self, delete: &mut dyn FnMut()) {
+        let (volume, _) = self.build_volume();
+        self.inner.builds.releasing(&volume, delete);
     }
 
     /// Makes cached builds check their outputs again before any deletion can take effect.

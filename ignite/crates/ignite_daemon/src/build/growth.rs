@@ -16,7 +16,7 @@
 //! crates it reuses (a cold build) is estimated only from other cold builds, since an
 //! incremental build adds far less.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Condvar, Mutex, PoisonError};
 
 use ignite_core::capacity::BYTES_PER_GB;
@@ -179,6 +179,19 @@ impl State {
         self.reservations.insert(key.clone(), reservation);
     }
 
+    /// Moves the readings of the reservations in `running` up by `freed` bytes that were
+    /// deleted while they ran. Without this, deleted files hide what those builds have
+    /// written, and they hold room a second time for bytes already on the disk.
+    fn credit_freed(&mut self, running: &[FlightKey], freed: u64) {
+        for key in running {
+            if let Some(reservation) = self.reservations.get_mut(key) {
+                let shifted = |free: u64| free.saturating_add(freed);
+                reservation.start_free = reservation.start_free.map(shifted);
+                reservation.low_free = reservation.low_free.map(shifted);
+            }
+        }
+    }
+
     /// Ends `key`'s claim on the volume, returning the growth to remember when `built`.
     pub(super) fn release_room(&mut self, key: &FlightKey, built: bool) -> Option<Sample> {
         self.waiting_for_room.remove(key);
@@ -223,6 +236,21 @@ impl BuildManager {
             .get(&request.product)
             .map_or(0, Vec::len);
         (measured < MIN_SAMPLES).then(|| self.outputs_bytes(&request.tree, &request.product))?
+    }
+
+    /// Runs `release`, which deletes files on the volume at `volume`, and credits what the
+    /// volume gained to the builds that held a reservation before it began. A build that
+    /// writes meanwhile only makes the gain look smaller, which keeps more room in reserve.
+    pub(super) fn release_beside_builds(&self, volume: &Path, release: &mut dyn FnMut()) {
+        let running: Vec<FlightKey> = lock(&self.state).reservations.keys().cloned().collect();
+        if running.is_empty() {
+            return release();
+        }
+        let before = self.probe().available(volume);
+        release();
+        if let (Some(before), Some(after)) = (before, self.probe().available(volume)) {
+            lock(&self.state).credit_freed(&running, after.saturating_sub(before));
+        }
     }
 
     /// Runs `build` while a thread reads the free space under `key`'s reservation every

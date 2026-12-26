@@ -520,6 +520,10 @@ impl Builds for MeteredBuilds {
         self.inner.forget(tree);
     }
 
+    fn releasing(&self, volume: &std::path::Path, release: &mut dyn FnMut()) {
+        self.inner.releasing(volume, release);
+    }
+
     fn held_in(&self, tree: &TreeId, dirs: &[String]) -> std::collections::BTreeSet<String> {
         self.inner.held_in(tree, dirs)
     }

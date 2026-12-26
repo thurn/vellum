@@ -100,6 +100,7 @@ fn cloud_checkout_under_severe_disk_pressure_escalates_and_invalidates_built_com
         .unwrap();
     assert!(!profile.exists());
     assert_eq!(f.trees.row(&lease.tree).unwrap().built_commit, None);
+    assert_eq!(f.builds.releases(), 1);
 }
 
 #[test]
@@ -147,6 +148,8 @@ fn a_build_beside_a_running_check_trims_unused_caches_without_waiting() {
         .unwrap();
     let caches = fs::read_dir(profile.join("incremental")).unwrap().count();
     assert_eq!(caches, 1);
+    // Running builds' disk reservations hear of the deletion.
+    assert_eq!(f.builds.releases(), 1);
     assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
     assert_eq!(
         f.trees.row(&lease.tree).unwrap().built_commit.as_deref(),
