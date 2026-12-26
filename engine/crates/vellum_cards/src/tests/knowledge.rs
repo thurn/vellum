@@ -11,7 +11,7 @@ use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
     CardIx, DecisionKind, GameTable, Observation, Seat, Slot, State, TurnStep, Zone, ZoneKey,
 };
-use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, ME, P0, P1, Permanent, Pick, Resolve, Scenario, advance_to};
 
 use crate::{CARDS, names};
 
