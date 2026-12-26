@@ -62,6 +62,19 @@ was not found and fixed in the same session. Newest first.
   "another creature type", so a changeling stayed in the graveyard. A bare `u32`
   let the two be confused. Guard: the changeling scenario in
   `engine/cards/cards_2002/ons/patriarchs_bidding.rs`.
+  legal targets when the opponent casts the Adventure.
+- A creature that has the activated abilities of another permanent did not have
+  those that the other one had only from a third. A Scheming Fence that chose a
+  Scheming Fence that chose Llanowar Elves could not make mana. Every lent
+  ability was left out of what a permanent lends, which kept two that lend to
+  each other from asking each other forever. Effects that lend abilities now
+  wait for the ones they depend on in layer 6 (CR 613.8), and each lends what
+  the effects before it lent. Two that lend to each other apply in timestamp
+  order, so the walk always ends. An activation limit is kept for each way that
+  an ability came. Guard: `engine/crates/vellum_rules/src/reference/lending.rs`
+  orders the effects a second time without the engine's table of grants, and the
+  fuzzers compare the two. The chain and loop tests are in
+  `engine/crates/vellum_rules_tests/tests/all/lent_by_permanents.rs`.
 
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale
@@ -2268,12 +2281,12 @@ was not found and fixed in the same session. Newest first.
   "Activate only once each turn". The use was remembered by the ability's place
   in the list of borrowed abilities, so when a card left the graveyard the use
   moved to another card's ability. It is now remembered by the card that lends
-  the ability and by which of its abilities it is (`State::ability_key` in
-  `vellum_kernel/src/abilities/lent.rs`). Guard:
+  the ability and by which of its abilities it is (`State::used_this_turn` in
+  `vellum_kernel/src/abilities/uses.rs`). Guard:
   `a_use_stays_with_its_donor_as_others_come_and_go` in
   `vellum_rules_tests/tests/all/lent_by_permanents.rs`. Rules code asks
-  `State::ability_key`, but no type yet stops it from calling `AbilityKey::of`
-  for a borrowed ability.
+  `State::mark_limited_use`, but no type yet stops it from calling
+  `AbilityKey::of` for a borrowed ability.
 
 - **A creature that deals damage to each other creature damaged only one.**
   Nibelheim Aflame's "It deals damage equal to its power to each other creature"

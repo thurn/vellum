@@ -3,18 +3,17 @@
 //!
 //! Implements: none. Checks the layers' table of grants against a reference calculation.
 
-use vellum_card::{Lends, LentFrom, Words, Zone};
+use vellum_card::{LayerSpec, Words};
 
-use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityKind, Modification, ObjectAbility, Objects};
+use crate::card::{Ability, Modification, ObjectAbility, Objects};
 use crate::filter::Evaluate;
-use crate::ids::{CardId, SlotId};
+use crate::ids::SlotId;
 use crate::invariants::{At, Violation};
-use crate::layout::{Layout, Queue};
-use crate::state::{Characteristics, Flag, GrantRef, LayerChange, LinkKind, Permanents, State};
+use crate::layout::Layout;
+use crate::state::{Characteristics, Flag, GrantRef, LayerChange, Permanents, State};
 use crate::table::{Capability, GameTable};
 
-use super::check;
+use super::{check, lending};
 
 /// The grants and wording each permanent has, against those [`reference_grants`] finds for it.
 /// A removal makes the order of layer 6 matter, which a multiset does not see. Text changes
@@ -30,26 +29,17 @@ pub(super) fn check_grants<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(),
     {
         return Ok(());
     }
+    lending::check_loans(s, t)?;
     for &slot in s.battlefield() {
-        let Some((mut expected, mut expected_lent)) = reference_grants(s, t, slot) else {
+        let Some(mut expected) = reference_grants(s, t, slot) else {
             continue;
         };
         let mut found = Vec::new();
-        let mut found_lent: Vec<LentKey> = Vec::new();
         for (ability, _) in s.abilities(t, slot) {
-            match ability {
-                ObjectAbility::Granted(k) => {
-                    if let Some(g) = s.granted_ability(slot, k) {
-                        found.push((g, s.ability_words(t, slot, ability)));
-                    }
-                }
-                ObjectAbility::Lent(..) => {
-                    if let Some((card, face, index, _)) = s.lent_ability(t, slot, ability) {
-                        found_lent.push((card.index(), face.get(), index.number()));
-                    }
-                }
-                ObjectAbility::Own(_) | ObjectAbility::Merged(..) | ObjectAbility::CardGrant(_) => {
-                }
+            if let ObjectAbility::Granted(k) = ability
+                && let Some(g) = s.granted_ability(slot, k)
+            {
+                found.push((g, s.ability_words(t, slot, ability)));
             }
         }
         let grants_match = found.len() == expected.len()
@@ -66,20 +56,9 @@ pub(super) fn check_grants<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(),
             "granted abilities or their wording differ from the effects that grant them",
             Some(At::Slot(slot.index())),
         )?;
-        vellum_kernel::sorting::sort(&mut expected_lent);
-        vellum_kernel::sorting::sort(&mut found_lent);
-        check(
-            found_lent == expected_lent,
-            "lent abilities differ from the static abilities that lend them",
-            Some(At::Slot(slot.index())),
-        )?;
     }
     Ok(())
 }
-
-/// One lent ability's identity: the index of the card that prints it, its face's index and the
-/// ability's number on that face ([`vellum_card::FaceAbility::number`]).
-type LentKey = (usize, u8, u8);
 
 /// Identical grants can have different text when their sources have different wording.
 type Grants<L> = Vec<(GrantRef<L>, Words)>;
@@ -93,29 +72,20 @@ fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
         .collect()
 }
 
-/// The abilities granted and lent to the permanent in `slot`, in no order: those the exceptions
+/// The abilities granted to the permanent in `slot`, in no order: those the exceptions
 /// of a copy effect give it, those of each static ability of a permanent on the battlefield that
 /// affects it, those of each player's emblems, and those of each effect of a resolved spell or
 /// ability on it. `None` where
 /// the reference cannot say: a static ability with a condition, one that affects permanents
 /// in a way it does not read, or one whose filter reads power, toughness or abilities, which
 /// the layers read as layer 6 applies and not as they finally are.
-#[allow(clippy::too_many_lines, reason = "one arm for each way to affect")]
-fn reference_grants<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-) -> Option<(Grants<L>, Vec<LentKey>)> {
+fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Grants<L>> {
     let mut grants = granted_by_counters(s, t, slot);
     if s.object(slot).flags().has(Flag::Copy) {
         for grant in s.copy_grants(t, slot) {
             grants.push((grant, s.words_of(slot)));
         }
     }
-    let mut lent: Vec<LentKey> = Vec::new();
-    let late = Characteristics::PT
-        .union(Characteristics::ADDS_ABILITIES)
-        .union(Characteristics::REMOVES_ABILITIES);
     for &from in s.battlefield() {
         let (card, face) = s.definition(from).record(t);
         for (_, ability) in s.abilities(t, from) {
@@ -125,76 +95,18 @@ fn reference_grants<L: Layout>(
             }) else {
                 continue;
             };
-            let has_grant_or_lend = spec
+            let grants_any = spec
                 .modifications
                 .iter()
-                .any(|m| matches!(m, Modification::Grant(_) | Modification::Lend(_)));
-            if !has_grant_or_lend {
+                .any(|m| matches!(m, Modification::Grant(_)));
+            if !grants_any {
                 continue;
             }
-            if spec.condition.is_some() {
-                return None;
-            }
-            let you = s.controller(from);
             let words = s.words_of(from);
-            let affects = match spec.affected {
-                Objects::This => from == slot,
-                Objects::AttachedTo => s.object(from).attached_to() == Some(slot),
-                Objects::All { filter, .. } | Objects::Everywhere(filter) => {
-                    if crate::continuous::layers::filter_reads(filter).intersects(late) {
-                        return None;
-                    }
-                    filter.matches(s, t, slot, you, &words)
-                }
-                Objects::Other(&Objects::All { filter, .. }) => {
-                    if crate::continuous::layers::filter_reads(filter).intersects(late) {
-                        return None;
-                    }
-                    from != slot && filter.matches(s, t, slot, you, &words)
-                }
-                Objects::Target(_)
-                | Objects::Those
-                | Objects::Each
-                | Objects::LastOfThose
-                | Objects::Sacrificed
-                | Objects::DestroyedBySpell
-                | Objects::CounteredSources
-                | Objects::Tapped
-                | Objects::Milled
-                | Objects::Discarded
-                | Objects::ExiledThisWay
-                | Objects::TriggeredOn
-                | Objects::TriggeredOnIn(_)
-                | Objects::TriggeringSpellTarget
-                | Objects::ThisIn(_)
-                | Objects::Granter
-                | Objects::ExiledWithThis
-                | Objects::ChosenPermanent
-                | Objects::Pair
-                | Objects::And(..)
-                | Objects::LibraryTop { .. }
-                | Objects::LibraryBottom { .. }
-                | Objects::Matching(..)
-                | Objects::ExceptThose(_)
-                | Objects::ExceptThoseOf(..)
-                | Objects::PutOntoBattlefieldWithThis
-                | Objects::Convoked
-                | Objects::WasAttachedToThis(_)
-                | Objects::RevealedBy(_)
-                | Objects::DrawnThisTurn(_)
-                | Objects::Carried
-                | Objects::CarriedYouControl
-                | Objects::InZoneOf { .. }
-                | Objects::CardsIn { .. }
-                | Objects::Paid(_)
-                | Objects::Other(_) => return None,
-            };
-            if affects {
+            if affects(s, t, from, spec, slot)? {
                 for &m in spec.modifications {
                     if let Modification::Grant(grant) = m {
                         grants.push((GrantRef::<L>::on_face(t, card, face, grant), words));
-                    } else if let Modification::Lend(spec) = m {
-                        collect_lent(s, t, from, you, &words, spec, &mut lent)?;
                     }
                 }
             }
@@ -219,7 +131,7 @@ fn reference_grants<L: Layout>(
             grants.push((grant, words));
         }
     }
-    Some((grants, lent))
+    Some(grants)
 }
 
 /// Appends each ability that the static abilities of the players' emblems grant the permanent in
@@ -268,133 +180,73 @@ fn granted_by_emblems<L: Layout>(
     Some(())
 }
 
-/// Appends each ability lent by `spec` from `from` to `out`.
-fn collect_lent<L: Layout>(
+/// Whether `spec`, the effect of a static ability of the permanent in `from`, affects the
+/// permanent in `slot`. `None` where the reference cannot say, as [`reference_grants`] says.
+pub(super) fn affects<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     from: L::Slot,
-    you: crate::ids::Seat,
-    words: &vellum_card::Words,
-    spec: &vellum_card::Lent,
-    out: &mut Vec<LentKey>,
-) -> Option<()> {
-    if matches!(
-        spec.from,
-        LentFrom::Battlefield(_) | LentFrom::ChosenPermanent
-    ) {
-        return lent_by_permanents(s, t, from, you, words, (spec.from, spec.which), out);
+    spec: &LayerSpec,
+    slot: L::Slot,
+) -> Option<bool> {
+    if spec.condition.is_some() {
+        return None;
     }
-    let (pool, filter) = match spec.from {
-        LentFrom::ExiledWithThis(f) => {
-            let source = s.object_ref(from);
-            let linked = s.linked(LinkKind::ExiledWith, source);
-            let (card, _) = s.definition(from).record(t);
-            (s.referred_to(t, card, linked), f)
-        }
-        LentFrom::Graveyards(f) => (s.in_zone(Zone::Graveyard), f),
-        LentFrom::ChosenPermanent | LentFrom::Battlefield(_) => {
-            unreachable!("permanents are read by the abilities they have")
-        }
-        LentFrom::LastChosen => (
-            s.linked(LinkKind::LastChosen, s.object_ref(from)),
-            vellum_card::Filter::Any,
-        ),
-        LentFrom::LibraryTop(f) => {
-            let top = (s.library_cards_from_top(you).next())
-                .filter(|&top| s.known_to_all(top) && !s.is_casting_from_library_of(you));
-            (top.map_or(Bitboard::EMPTY, Bitboard::single), f)
-        }
-    };
-    let matching = pool.filter(|c| filter.matches(s, t, c, you, words));
-    let ordered = s.in_game_order(t, matching).ok()?;
-    for &c in ordered.as_slice() {
-        let (l_card, l_face) = s.definition(c).record(t);
-        for (ability, a) in s.abilities(t, c) {
-            let ObjectAbility::Own(i) = ability else {
-                continue;
-            };
-            if is_lent(spec.which, a) {
-                out.push((l_card.index(), l_face.get(), i.get()));
+    let you = s.controller(from);
+    let words = s.words_of(from);
+    let late = Characteristics::PT
+        .union(Characteristics::ADDS_ABILITIES)
+        .union(Characteristics::REMOVES_ABILITIES);
+    Some(match spec.affected {
+        Objects::This => from == slot,
+        Objects::AttachedTo => s.object(from).attached_to() == Some(slot),
+        Objects::All { filter, .. } | Objects::Everywhere(filter) => {
+            if crate::continuous::layers::filter_reads(filter).intersects(late) {
+                return None;
             }
+            filter.matches(s, t, slot, you, &words)
         }
-    }
-    Some(())
-}
-
-/// Whether a lending effect of `which` gives `a`.
-fn is_lent(which: Lends, a: &crate::card::Ability) -> bool {
-    match which {
-        Lends::NonloyaltyAnyColor => {
-            matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana) && !a.is_loyalty()
-        }
-        Lends::ActivatedNonMana => a.kind() == AbilityKind::Activated,
-        Lends::Activated | Lends::ActivatedOnceEachTurn | Lends::ActivatedAnyColor => {
-            matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana)
-        }
-        Lends::ActivatedAndTriggered => matches!(
-            a.kind(),
-            AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered
-        ),
-        Lends::Triggered => a.kind() == AbilityKind::Triggered,
-    }
-}
-
-/// Appends each ability that the permanents on the battlefield lend to `from`: the abilities of
-/// its own and the granted ones that each has, and none that it was lent. `None` for a filter
-/// that compares anything but the lender's name, in a list of filters, with another object.
-fn lent_by_permanents<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    from: L::Slot,
-    you: crate::ids::Seat,
-    words: &vellum_card::Words,
-    (source, which): (LentFrom, Lends),
-    out: &mut Vec<LentKey>,
-) -> Option<()> {
-    use vellum_card::Filter;
-    const NOT_ITS_NAME: Filter = Filter::Not(&Filter::SameNameAs(&Objects::This));
-    let parts = match source {
-        LentFrom::Battlefield(Filter::All(parts)) => parts,
-        LentFrom::ChosenPermanent => &[],
-        LentFrom::ExiledWithThis(_)
-        | LentFrom::Graveyards(_)
-        | LentFrom::Battlefield(_)
-        | LentFrom::LibraryTop(_)
-        | LentFrom::LastChosen => return None,
-    };
-    for &donor in s.battlefield() {
-        if source == LentFrom::ChosenPermanent && !s.chosen_as_entered(from).contains(donor) {
-            continue;
-        }
-        let accepted = parts.iter().all(|part| {
-            if *part == NOT_ITS_NAME {
-                s.permanent_name(t, donor).is_empty()
-                    || s.permanent_name(t, donor) != s.permanent_name(t, from)
-            } else {
-                part.matches(s, t, donor, you, words)
+        Objects::Other(&Objects::All { filter, .. }) => {
+            if crate::continuous::layers::filter_reads(filter).intersects(late) {
+                return None;
             }
-        });
-        if !accepted {
-            continue;
+            from != slot && filter.matches(s, t, slot, you, &words)
         }
-        let (card, face) = s.definition(donor).record(t);
-        for (ability, a) in s.abilities(t, donor) {
-            if !is_lent(which, a) {
-                continue;
-            }
-            match ability {
-                ObjectAbility::Own(i) => out.push((card.index(), face.get(), i.get())),
-                ObjectAbility::Granted(k) => {
-                    let grant = s.granted_ability(donor, k)?;
-                    let (face, index) = grant.printed(t);
-                    let number = vellum_card::FaceAbility::Grant(index).number();
-                    out.push((grant.card.index(), face.get(), number));
-                }
-                ObjectAbility::Merged(..)
-                | ObjectAbility::Lent(..)
-                | ObjectAbility::CardGrant(_) => {}
-            }
-        }
-    }
-    Some(())
+        Objects::Target(_)
+        | Objects::Those
+        | Objects::Each
+        | Objects::LastOfThose
+        | Objects::Sacrificed
+        | Objects::DestroyedBySpell
+        | Objects::CounteredSources
+        | Objects::Tapped
+        | Objects::Milled
+        | Objects::Discarded
+        | Objects::ExiledThisWay
+        | Objects::TriggeredOn
+        | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
+        | Objects::ThisIn(_)
+        | Objects::Granter
+        | Objects::ExiledWithThis
+        | Objects::ChosenPermanent
+        | Objects::Pair
+        | Objects::And(..)
+        | Objects::LibraryTop { .. }
+        | Objects::LibraryBottom { .. }
+        | Objects::Matching(..)
+        | Objects::ExceptThose(_)
+        | Objects::ExceptThoseOf(..)
+        | Objects::PutOntoBattlefieldWithThis
+        | Objects::Convoked
+        | Objects::WasAttachedToThis(_)
+        | Objects::RevealedBy(_)
+        | Objects::DrawnThisTurn(_)
+        | Objects::Carried
+        | Objects::CarriedYouControl
+        | Objects::InZoneOf { .. }
+        | Objects::CardsIn { .. }
+        | Objects::Paid(_)
+        | Objects::Other(_) => return None,
+    })
 }

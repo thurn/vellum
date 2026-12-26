@@ -91,13 +91,12 @@ pub(super) fn used_up<L: Layout>(
     if limit == Limit::None {
         return false;
     }
-    let key = s.ability_key(t, ability);
     if limit == Limit::Exhaust {
-        s.ability_used_once(slot, key) && !again(s, t, slot)
+        s.used_once(t, slot, ability) && !again(s, t, slot)
     } else if limit.is_once() {
-        s.ability_used_once(slot, key)
+        s.used_once(t, slot, ability)
     } else {
-        s.ability_used_this_turn(slot, key)
+        s.used_this_turn(t, slot, ability)
     }
 }
 
@@ -175,7 +174,7 @@ impl ExhaustUse {
     ) -> ExhaustUse {
         if a.limit() != Limit::Exhaust {
             ExhaustUse::None
-        } else if s.ability_used_once(slot, s.ability_key(t, ability)) {
+        } else if s.used_once(t, slot, ability) {
             ExhaustUse::Again
         } else {
             ExhaustUse::First
@@ -223,8 +222,7 @@ pub(super) fn mark_used<L: Layout>(
     if limit == Limit::None {
         return Ok(());
     }
-    let key = s.ability_key(t, ability);
-    s.mark_limited_use(slot, limit, key)?;
+    s.mark_limited_use(t, slot, limit, ability)?;
     if limit == Limit::Exhaust
         && let Some(player) = s.controller_or_owner(slot)
     {

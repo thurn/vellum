@@ -203,6 +203,22 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
     }
     let part = match change {
         LayerChange::Read { part, .. } => part,
+        // What a permanent has to lend may be lent to it. A card away from the battlefield lends
+        // what it prints.
+        LayerChange::Lend { part, .. } => {
+            let permanents = if let vellum_card::Modification::Lend(lent) =
+                spec.modifications[usize::from(part)]
+            {
+                lent.from.takes_from_permanents()
+            } else {
+                false
+            };
+            return if permanents {
+                Characteristics::LENDS_ABILITIES
+            } else {
+                Characteristics::NONE
+            };
+        }
         // A static "you control" reads its own permanent's controller ([`settle`]).
         LayerChange::Control(_) => return Characteristics::CONTROLLER,
         LayerChange::AddTypes(_)
@@ -245,8 +261,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::GrantFlashback
         | LayerChange::GrantToCards
         | LayerChange::AddEveryCreatureType
-        | LayerChange::SetName(_)
-        | LayerChange::Lend { .. } => return Characteristics::NONE,
+        | LayerChange::SetName(_) => return Characteristics::NONE,
     };
     if let vellum_card::Modification::BorrowKeywords { from, .. }
     | vellum_card::Modification::BorrowProtection(from) = spec.modifications[usize::from(part)]

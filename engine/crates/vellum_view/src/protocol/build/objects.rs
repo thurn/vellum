@@ -238,9 +238,7 @@ fn exhausts_left<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slo
     }
     let s = obs.shown();
     let left = (s.abilities(t, slot))
-        .filter(|(at, ability)| {
-            ability.limit() == Limit::Exhaust && !s.ability_used_once(slot, s.ability_key(t, *at))
-        })
+        .filter(|(at, ability)| ability.limit() == Limit::Exhaust && !s.used_once(t, slot, *at))
         .count();
     u8::try_from(left).unwrap_or(u8::MAX)
 }

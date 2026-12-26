@@ -117,7 +117,8 @@ pub(crate) fn unused_ability<L: Layout>(
     id: RuleId,
 ) -> Option<AbilityKey<L>> {
     let (ability, _) = maker_of(s, t, maker, id)?;
-    let key = s.ability_key(t, ability);
+    // A static ability, which no effect lends.
+    let key = AbilityKey::of(ability);
     (!s.ability_used_this_turn(maker, key)).then_some(key)
 }
 

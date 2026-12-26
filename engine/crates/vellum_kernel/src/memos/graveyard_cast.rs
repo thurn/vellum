@@ -28,7 +28,7 @@ use crate::player_set::PlayerSet;
 /// layouts, so the key belongs to one layout and [`AbilityKey::relayout`] takes it to another.
 ///
 /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct AbilityKey<L: Layout = Small> {
     kind: u8,
     index: L::Index,
@@ -42,6 +42,11 @@ impl<L: Layout> AbilityKey<L> {
     /// The kind byte of a lent ability named by its place among those lent now, whose donor is
     /// not known ([`AbilityKey::of`]).
     const LENT_NOW: u8 = 3;
+    /// The kind byte of a step of a lent ability's way to its borrower, which its slot is the
+    /// index of ([`AbilityKey::step`]).
+    const STEP: u8 = 4;
+    /// The kind byte that ends such a way ([`AbilityKey::end`]).
+    const END: u8 = 5;
     /// The kind bit of an ability of a card under a merged permanent; its place in the pile
     /// takes the low six bits.
     const MERGED: u8 = 0x40;
@@ -82,7 +87,36 @@ impl<L: Layout> AbilityKey<L> {
     /// kind: a granted one above the 64 own abilities a face may have, and one of a card under a
     /// merged permanent 16 places above those of the card over it. The slot is the index.
     pub(crate) fn lent_by(donor: L::Slot, ability: ObjectAbility) -> Self {
-        let number = match ability {
+        Self::new(Self::LENT | Self::of_donor(ability), donor.index())
+    }
+
+    /// The key of one object on the way of an ability that was lent on by a permanent that was
+    /// lent it: first the donor whose ability it is, then each permanent that lent it on. Keys of
+    /// this kind name an ability only together, with [`AbilityKey::end`] after them.
+    pub(crate) fn step(slot: L::Slot) -> Self {
+        Self::new(Self::STEP, slot.index())
+    }
+
+    /// The key after the steps of a lent ability's way: which of the first step's abilities it
+    /// is, as [`AbilityKey::lent_by`] numbers them.
+    pub(crate) fn end(ability: ObjectAbility) -> Self {
+        Self::new(Self::END, usize::from(Self::of_donor(ability)))
+    }
+
+    /// Whether another key follows this one in the name of an ability ([`AbilityKey::step`]).
+    pub(super) fn is_step(self) -> bool {
+        self.kind == Self::STEP
+    }
+
+    /// Whether the key names an ability only with those beside it, so that an object may
+    /// remember it more than once.
+    pub(super) fn is_part(self) -> bool {
+        matches!(self.kind, Self::STEP | Self::END)
+    }
+
+    /// Which of a donor's abilities `ability` is, in seven bits.
+    fn of_donor(ability: ObjectAbility) -> u8 {
+        match ability {
             ObjectAbility::Own(i) => i.get() & 0x3f,
             ObjectAbility::Merged(place, i) => {
                 (place.wrapping_add(1).wrapping_mul(16)).wrapping_add(i.get()) & 0x3f
@@ -92,12 +126,11 @@ impl<L: Layout> AbilityKey<L> {
             ObjectAbility::Granted(k) | ObjectAbility::Lent(_, k) | ObjectAbility::CardGrant(k) => {
                 0x40 | (k & 0x3f)
             }
-        };
-        Self::new(Self::LENT | number, donor.index())
+        }
     }
 
     /// The key of an ability of an object, as a decision to activate it names it. The rules ask
-    /// [`State::ability_key`], which names a lent ability by its donor.
+    /// [`State::used_this_turn`], which names a lent ability by its donor.
     #[inline]
     pub fn of(ability: ObjectAbility) -> Self {
         let (kind, index) = match ability {
@@ -113,9 +146,10 @@ impl<L: Layout> AbilityKey<L> {
         Self::new(kind, usize::from(index))
     }
 
-    /// The slot of the object that lends the ability, for a lent one.
+    /// The slot of the object that lends the ability, for a lent one, or the object a step names.
     fn donor(self) -> Option<L::Slot> {
-        (self.kind & Self::LENT != 0).then(|| L::Slot::from_index(self.index.into()))
+        (self.kind & Self::LENT != 0 || self.is_step())
+            .then(|| L::Slot::from_index(self.index.into()))
     }
 
     /// Whether layout `M` has a slot for the object that lends the ability. That object may have
@@ -177,16 +211,6 @@ impl<L: Layout> State<L> {
             slot,
             Memo::AbilityUsedThisTurn(ability),
         )
-    }
-
-    /// How many times this turn the permanent used the ability: 0 or 1, or 2 for a boast ability
-    /// that an effect let its creature activate again ([`vellum_card::PermanentRule::BoastTwice`]).
-    #[cold]
-    #[inline(never)]
-    pub fn ability_uses_this_turn(&self, slot: L::Slot, ability: AbilityKey<L>) -> u64 {
-        (self.memos.of(Kinds::USED_THIS_TURN).iter())
-            .filter(|e| e.slot == slot && e.memo == Memo::AbilityUsedThisTurn(ability))
-            .fold(0, |n, _| n + 1)
     }
 
     /// Records that the permanent used the ability this turn, for the first time.
@@ -264,34 +288,37 @@ impl<L: Layout> State<L> {
         self.remember(slot, Memo::AbilityUsedOnce(ability))
     }
 
-    /// Records the use of an ability with an activation limit as its activation begins, so
-    /// that a second activation is not offered while the first is on the stack: for the turn,
-    /// or for the object's life for an exhaust or power-up ability (see [CR 702.177b]): "Such
-    /// an effect allows that action only if you haven't begun to activate an exhaust ability
-    /// this turn."
-    ///
-    /// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
-    #[cold]
-    #[inline(never)]
-    pub fn mark_limited_use(
-        &mut self,
-        slot: L::Slot,
-        limit: vellum_card::Limit,
-        ability: AbilityKey<L>,
-    ) -> Result<(), crate::fixed::Full> {
-        if limit.is_once() {
-            // One activated again, as an effect may allow (see CR 702.177b), has its memo.
-            if self.ability_used_once(slot, ability) {
-                return Ok(());
+    /// How many uses that `name` names the memos of the object in `slot` hold: one key, or
+    /// the steps and the end of a loan that came through other permanents, which lie one after
+    /// another ([`State::mark_limited_use`]). `once` asks for a use since the object came to be
+    /// ([`Memo::AbilityUsedOnce`]), and otherwise for one this turn.
+    pub(crate) fn memos_name_uses(&self, slot: L::Slot, once: bool, name: &[AbilityKey<L>]) -> u64 {
+        let used = (self.memos.of(Kinds::USED_THIS_TURN).iter())
+            .filter(|e| e.slot == slot)
+            .filter_map(|e| {
+                if let Memo::AbilityUsedOnce(key) = e.memo {
+                    once.then_some(key)
+                } else if let Memo::AbilityUsedThisTurn(key) = e.memo {
+                    (!once).then_some(key)
+                } else {
+                    None
+                }
+            });
+        // How many keys of the name now read agree with `name`, or none once one doesn't.
+        let mut agreed = Some(0);
+        let mut count = 0;
+        for key in used {
+            agreed = agreed
+                .filter(|&at| name.get(at) == Some(&key))
+                .map(|at| at + 1);
+            if !key.is_step() {
+                if agreed == Some(name.len()) {
+                    count += 1;
+                }
+                agreed = Some(0);
             }
-            self.mark_ability_used_once(slot, ability)
-        } else if limit == vellum_card::Limit::Boast && self.ability_used_this_turn(slot, ability) {
-            // A second boast, as an effect may allow, has a memo of its own
-            // ([`State::ability_uses_this_turn`]).
-            self.remember(slot, Memo::AbilityUsedThisTurn(ability))
-        } else {
-            self.mark_ability_used(slot, ability)
         }
+        count
     }
 
     /// Whether this permanent was dealt damage since the turn began.

@@ -220,17 +220,18 @@ fn depends<L: Layout>(
 }
 
 /// The permanents an effect applies to and the settled change of each of its parts in this
-/// layer (or `Full` on overflow).
+/// layer (or `Full` on overflow), how many there are, and a hash of the abilities they lend.
 type EffectAction<L> = (
     Option<Bitboard<<L as Layout>::Slot>>,
     [Result<LayerChange<L>, crate::fixed::Full>; MODIFY_PARTS],
     usize,
+    u64,
 );
 
 /// What the effect at `rep` does now: the permanents it applies to, none if it does not
-/// exist, and the settled change of each of its parts in this layer.
+/// exist, the settled change of each of its parts in this layer, and the abilities it lends.
 fn what_it_does<L: Layout>(
-    s: &Rederive<'_, L>,
+    s: &mut Rederive<'_, L>,
     t: &GameTable,
     segment: &[Apply<L>],
     rep: usize,
@@ -239,6 +240,7 @@ fn what_it_does<L: Layout>(
     let members = members(s, t, &segment[rep], begun);
     let mut changes = [Ok(LayerChange::SwitchPt); MODIFY_PARTS];
     let mut count = 0;
+    let mut lends = 0u64;
     for a in parts_of(segment, rep) {
         // An effect that applies to nothing settles no amount.
         changes[count] = if members.is_some() {
@@ -247,8 +249,15 @@ fn what_it_does<L: Layout>(
             Ok(a.change)
         };
         count += 1;
+        lends = lends.rotate_left(1);
+        if members.is_some()
+            && reads(s, t, a).intersects(Characteristics::LENDS_ABILITIES)
+            && let Some(row) = super::granted::lending_row(s, t, a)
+        {
+            lends ^= s.lending_so_far(t, row);
+        }
     }
-    (members, changes, count)
+    (members, changes, count, lends)
 }
 
 /// All parts in `segment` of the continuous effect represented by `segment[rep]`, in their
