@@ -71,34 +71,33 @@ impl Ctx {
     /// takes the abilities and sets the color, creature type and base stats. If it also sets
     /// card types, name them after the subtype (CR 205.1a).
     pub(super) fn attached_becomes(&mut self, layer: &LayerSpec) -> Option<String> {
-        let [
-            Modification::LoseAllAbilities,
-            Modification::SetColorWords(colors),
-            identity @ ..,
-        ] = layer.modifications
-        else {
+        let [Modification::LoseAllAbilities, parts @ ..] = layer.modifications else {
             return None;
         };
-        let (set, identity) = match identity {
-            [Modification::SetTypes(set), rest @ ..] => (Some(*set), rest),
-            _ => (None, identity),
-        };
-        let [
-            Modification::SetSubtypeWord(word),
-            Modification::SetBasePt(power, toughness),
-            rest @ ..,
-        ] = identity
-        else {
+        // The parts apply in their own layers, so the definition may list them in any order.
+        let (mut colors, mut set, mut word, mut base, mut name) = (None, None, None, None, None);
+        for &part in parts {
+            let repeated = match part {
+                Modification::SetColorWords(said) => colors.replace(said).is_some(),
+                Modification::SetTypes(said) => set.replace(said).is_some(),
+                Modification::SetSubtypeWord(said) => word.replace(said).is_some(),
+                Modification::SetBasePt(power, toughness) => {
+                    base.replace((power, toughness)).is_some()
+                }
+                Modification::SetName(said) => name.replace(said).is_some(),
+                _ => return None,
+            };
+            if repeated {
+                return None;
+            }
+        }
+        let (Some(colors), Some(word), Some((power, toughness))) = (colors, word, base) else {
             return None;
         };
         if layer.affected != Objects::AttachedTo || layer.condition.is_some() {
             return None;
         }
-        let named = match rest {
-            [] => String::new(),
-            [Modification::SetName(name)] => format!(" named {name}"),
-            _ => return None,
-        };
+        let named = name.map_or_else(String::new, |name| format!(" named {name}"));
         let colors = match colors.read(&self.words) {
             Colors::NONE => "colorless".to_owned(),
             set => list(&colors_in_pair_order(set), "and"),
@@ -113,7 +112,7 @@ impl Ctx {
             None => return None,
         };
         let who = self.modified_objects(layer.affected);
-        let base = self.base_pt(**power, **toughness);
+        let base = self.base_pt(*power, *toughness);
         Some(format!(
             "{who} loses all abilities and is {} with {base}{named}",
             with_article(&form)

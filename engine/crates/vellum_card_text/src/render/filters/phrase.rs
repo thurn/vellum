@@ -203,16 +203,23 @@ impl Noun {
 }
 
 impl crate::render::Ctx {
-    /// "Other black creatures get", as the subject of a static ability and of what an enters
-    /// or activated ability does. A trigger on anything else keeps "each other attacking
-    /// creature gets", as does a noun with a phrase that speaks of "it".
+    /// "Other black creatures get", as the subject of a static ability and of what an enters,
+    /// attacks or activated ability does. An attack trigger that names the other attackers
+    /// keeps "each other attacking creature gets", as do the remaining triggers and a noun
+    /// with a phrase that speaks of "it".
     pub(in crate::render) fn others_together(&mut self, objects: Objects) -> Option<String> {
         if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,
         }) = objects
             && filter.reads_amount().is_none()
-            && (self.trigger).is_none_or(|t| t.event == crate::TriggerEvent::Enters)
+            && (self.trigger).is_none_or(|t| match t.event {
+                crate::TriggerEvent::Enters => true,
+                crate::TriggerEvent::Attacks => {
+                    !matches!(filter, Filter::All(all) if all.contains(&Filter::Attacking))
+                }
+                _ => false,
+            })
         {
             let noun = self.noun(filter, Kind::Permanent);
             if !noun.speaks_of_it() {
