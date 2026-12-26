@@ -65,6 +65,10 @@ impl Ctx {
             Governed::BlocksAnyIfAble(objects) => self.blocks_any_if_able(objects, "each combat"),
             what @ Governed::BlocksIfAble { .. } => self.blocks_if_able(what),
             Governed::AttacksPlayerIfAble(objects) => self.attacks_players(objects, who),
+            Governed::AttacksPermanentIfAble(objects, attacked) => {
+                let attacked = self.objects(attacked);
+                self.attacks_if_able(objects, &attacked)
+            }
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
             // Only "goad [objects]" starts it, which says it so ([`Self::goad`]).

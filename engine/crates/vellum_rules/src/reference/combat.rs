@@ -130,13 +130,15 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
 /// see CR 701.15c), the same two for each effect that makes them of every creature, and each
 /// to attack some players this turn (see CR 508.1d). Attacking a
 /// player it costs nothing to attack, and that the creature may attack, obeys those that name
-/// that player. It attacks one of the players of `attacking`, or nobody.
+/// that player. It attacks one of the players of `attacking`, or nobody, or a permanent of theirs
+/// that it must attack ([`attacks_permanent`]).
 fn goad_requirements<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     on: crate::state::Rules,
     attacking: PlayerSet,
+    whose: PlayerSet,
 ) -> usize {
     let goaders = (on.common(t.rules_of(RuleKind::Goaded)).iter().next())
         .map_or_else(Default::default, |id| s.goaders(s.object_ref(slot), id));
@@ -153,8 +155,42 @@ fn goad_requirements<L: Layout>(
         })
         .max()
         .unwrap_or(0);
+    let permanent = attacks_permanent(s, t, slot, whose);
     let others = crate::combat::attacks_others::count(s, t, slot);
-    (goaders.count() + others + obeyed - toward) as usize
+    (goaders.count() + others + obeyed.max(permanent) - toward) as usize
+}
+
+/// The most requirements to attack one permanent ([`RuleKind::AttacksPermanent`]) that the creature
+/// in `slot` obeys by attacking for free a planeswalker of one of the players in `whose`, read of
+/// the effects that started them.
+fn attacks_permanent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    whose: PlayerSet,
+) -> u32 {
+    let barred = combat::attackable::barred(s, t, slot);
+    let creature = s.object_ref(slot);
+    (s.permanents_with_derived())
+        .filter(|(walker, d)| {
+            whose.contains(d.controller)
+                && s.defending_players().contains(d.controller)
+                && !barred.players.contains(d.controller)
+                && d.types.contains(Types::PLANESWALKER)
+                && !d.types.contains(Types::BATTLE)
+                && !combat::cant_be_attacked(s, t, *walker)
+                && attack_cost_of(s, t, AttackTarget::Planeswalker(*walker))
+                    .is_ok_and(ManaCost::is_zero)
+        })
+        .map(|(walker, _)| {
+            let walker = s.object_ref(walker);
+            (t.rules_of(RuleKind::AttacksPermanent).iter())
+                .flat_map(|id| s.rule_partners(creature, id))
+                .map(|partner| u32::from(partner == walker))
+                .sum()
+        })
+        .max()
+        .unwrap_or(0)
 }
 
 /// Enumerates all subsets of `eligible` (as bitmasks) that form a legal attack declaration
@@ -202,7 +238,7 @@ fn enumerate_attacks<L: Layout>(
         let on = combat_rules_on(s, t, slot);
         on.common(t.rules_of(RuleKind::MustAttack)).iter().count()
             + rule_change::groups::count(s, t, slot, RuleKind::MustAttack) as usize
-            + goad_requirements(s, t, slot, on, s.defending_players())
+            + goad_requirements(s, t, slot, on, s.defending_players(), s.defending_players())
     };
 
     // Whether the creatures of `mask` can be paid for to attack something, and whether they can with

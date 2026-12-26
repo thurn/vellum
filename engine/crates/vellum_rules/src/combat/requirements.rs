@@ -15,12 +15,12 @@
 //! Implements: CR 702.111b
 
 use super::attack_cost::{self, AttackCosts, AttackSource};
-use super::unattackable::{limits_possible, room};
-use super::{attackable, attacks_others, attacks_player, block_cost};
+use super::unattackable::limits_possible;
+use super::{attackable, attacks_others, attacks_permanent, attacks_player, block_cost};
 use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
-use crate::continuous::combat_rules::{attack_cost_of, combat_rules_for, combat_rules_on};
+use crate::continuous::combat_rules::{combat_rules_for, combat_rules_on};
 use crate::continuous::rule_change::groups;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::{collapse, interchangeable};
@@ -34,9 +34,12 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 mod blocks;
 mod hosts;
+mod places;
 use blocks::BlockBoard;
 pub(super) use hosts::keep_targets;
 use hosts::{Hosts, Joining};
+use places::free_places;
+pub(super) use places::leaves_a_requirement;
 
 /// Populates the legal attacker picks (including `Opt::Done` and banding options) when
 /// [`Capability::CombatRequirements`] is set ([CR 508.1c], [CR 508.1d]).
@@ -90,6 +93,7 @@ pub(super) fn attack_options<L: Layout>(
             || !(t.rules_of(RuleKind::MustAttack))
                 .union(t.rules_of(RuleKind::Goaded))
                 .union(t.rules_of(RuleKind::AttacksOthers))
+                .union(t.rules_of(RuleKind::AttacksPermanent))
                 .union(t.rules_of(RuleKind::AttacksHostsController))
                 .is_empty());
     let mut joining = None;
@@ -179,7 +183,7 @@ pub(super) fn attack_options<L: Layout>(
                 kept.insert(slot);
             }
         }
-        if !hosts.is_empty() {
+        if !hosts.is_empty() || !t.rules_of(RuleKind::AttacksPermanent).is_empty() {
             joining = Some(Joining { hosts, board, goal });
         }
         (done, kept)
@@ -394,7 +398,8 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
 /// of each group it is in ([`groups`]), if it is goaded those of each player who goaded it, those an effect makes of every creature
 /// ([`attacks_others`]), and of its requirements to attack some players ([`attacks_player`]) those that attacking the
 /// best of the defending players obeys
-/// ([`goad::obeyed_by_attacking`]). None for a creature that owes a cost wherever it may attack
+/// ([`goad::obeyed_by_attacking`]), or if they are more those that attacking the best permanent
+/// obeys ([`attacks_permanent`]). None for a creature that owes a cost wherever it may attack
 /// ([`attackable::always_pays`]).
 #[cold]
 #[inline(never)]
@@ -404,13 +409,15 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
 
 /// What a creature whose requirements are counted attacks ([`must_attack_count_at`]).
 #[derive(Clone, Copy)]
-enum Aim {
-    /// The defending player attacking whom obeys the most of them.
+enum Aim<S> {
+    /// The defending player or the permanent attacking whom obeys the most of them.
     Best,
     /// This defending player.
     Player(Seat),
-    /// A planeswalker or a battle, which obeys none of the requirements to attack a player.
-    NoPlayer,
+    /// This planeswalker or battle, which obeys none of the requirements to attack a player.
+    Permanent(S),
+    /// What it attacked has left.
+    Nothing,
 }
 
 /// [`must_attack_count`] of the creature in `slot` attacking `aim`, which costs it nothing.
@@ -420,7 +427,7 @@ fn must_attack_count_at<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    aim: Aim,
+    aim: Aim<L::Slot>,
 ) -> Result<u8, Full> {
     if attackable::always_pays(s, t, slot)? {
         return Ok(0);
@@ -432,7 +439,11 @@ fn must_attack_count_at<L: Layout>(
     let goaded = !on.common(t.rules_of(RuleKind::Goaded)).is_empty();
     let toward_players = attacks_player::count(t, on);
     let others = attacks_others::count(s, t, slot);
-    if goaded || toward_players > 0 || others > 0 || attacks_player::of_hosts(s, t, slot, None) > 0
+    if goaded
+        || toward_players > 0
+        || others > 0
+        || attacks_player::of_hosts(s, t, slot, None) > 0
+        || !t.rules_of(RuleKind::AttacksPermanent).is_empty()
     {
         count = count - toward_players + others;
         let goaders = if goaded {
@@ -446,62 +457,18 @@ fn must_attack_count_at<L: Layout>(
                 + attacks_others::obeyed_by(s, t, slot, player)
         };
         count += match aim {
-            Aim::Best => goad::obeyed_by_attacking(s, t, slot, goaders, toward)?,
+            Aim::Best => goad::obeyed_by_attacking(s, t, slot, goaders, toward)?
+                .max(goaders.count() + attacks_permanent::best(s, t, slot)?),
             Aim::Player(player) => {
                 goaders.count() + goad::of_a_player(s, t, goaders, player, &toward)?
             }
-            Aim::NoPlayer => goaders.count(),
+            Aim::Nothing => goaders.count(),
+            Aim::Permanent(attacked) => {
+                goaders.count() + attacks_permanent::obeyed_by(s, t, slot, attacked)
+            }
         };
     }
     Ok(u8::try_from(count).unwrap_or(u8::MAX))
-}
-
-/// How many more creatures can attack for free, while each place to attack that costs nothing is a
-/// planeswalker with room for only so many ([`room`]). `None` if another place is free.
-#[cold]
-#[inline(never)]
-fn free_places<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Option<usize>, Full> {
-    let mut places = 0u64;
-    for &opt in super::unattackable::declared_targets(s, t)?.as_slice() {
-        let place = attack_cost::target_of(s, opt);
-        if !attack_cost_of(s, t, place)?.is_zero() {
-            continue;
-        }
-        let AttackTarget::Planeswalker(walker) = place else {
-            return Ok(None);
-        };
-        let Some(room) = room(s, t, walker) else {
-            return Ok(None);
-        };
-        places = places.saturating_add(room);
-    }
-    Ok(Some(usize::try_from(places).unwrap_or(usize::MAX)))
-}
-
-/// Whether `chosen` attacking `target` would take a free place to attack from a creature that obeys
-/// more requirements by attacking: there are only so many ([`free_places`]), and as many other
-/// creatures obey more. The declaration would obey fewer requirements than it could without paying
-/// (see CR 508.1d). Asked only while attacking costs something.
-#[cold]
-#[inline(never)]
-pub(super) fn leaves_a_requirement<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    chosen: L::Slot,
-    target: AttackTarget<L>,
-) -> Result<bool, Full> {
-    if !attack_cost_of(s, t, target)?.is_zero() {
-        return Ok(false);
-    }
-    let Some(places) = free_places(s, t)? else {
-        return Ok(false);
-    };
-    let own = must_attack_count(s, t, chosen)?;
-    let mut more = 0;
-    for other in eligible_attackers::<L, false>(s, t).filter(|&slot| slot != chosen) {
-        more += usize::from(must_attack_count(s, t, other)? > own);
-    }
-    Ok(more >= places)
 }
 
 /// Whether `slot` cannot attack alone ([CR 508.1c]).

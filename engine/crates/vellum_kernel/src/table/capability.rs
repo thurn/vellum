@@ -398,7 +398,8 @@ with_first_capabilities! {
     /// its own waits keeps the modes chosen for it ([`crate::LastKnown::modes_chosen`]).
     RemembersModes = 202,
     /// A card asks whether a permanent was declared as an attacker in the combat in progress
-    /// ([`vellum_card::Filter::AttackedThisCombat`]), so each attacker declared is marked until
+    /// ([`vellum_card::Filter::AttackedThisCombat`],
+    /// [`vellum_card::Condition::AttackedAlongside`]), so each attacker declared is marked until
     /// the combat phase ends ([`crate::memos::ObjectMarks::ATTACKED_THIS_COMBAT`]).
     AttackedThisCombat = 203,
     /// [`vellum_card::Filter::Suspected`]: a suspected source that leaves is remembered.

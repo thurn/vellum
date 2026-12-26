@@ -197,6 +197,7 @@ impl Ctx {
             Condition::AttackedOrBlockedThisCombat(objects) => {
                 self.combat_declaration(objects, true)
             }
+            Condition::AttackedAlongside(what, n) => self.attacked_alongside(what, n, true),
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, true),
             Condition::DealtCombatDamageToCreatureThisTurn(objects) => {
                 self.damaged_a_creature(objects, true)
@@ -523,6 +524,7 @@ impl Ctx {
             Condition::AttackedOrBlockedThisCombat(objects) => {
                 self.combat_declaration(objects, false)
             }
+            Condition::AttackedAlongside(what, n) => self.attacked_alongside(what, n, false),
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, false),
             Condition::DealtCombatDamageToCreatureThisTurn(objects) => {
                 self.damaged_a_creature(objects, false)

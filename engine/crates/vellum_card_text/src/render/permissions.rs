@@ -285,12 +285,8 @@ impl Ctx {
     /// "Target creature can't attack or block this turn" and "target creature attacks this
     /// turn if able".
     fn combat_this_turn(&mut self, rule: &RuleChange, duration: Duration) -> Option<String> {
-        if let (Governed::MustAttack(objects), Duration::ControllersNextCombat) =
-            (rule.what, duration)
-        {
-            return Some(
-                self.attacks_if_able(objects, "during its controller's next combat phase"),
-            );
+        if let Some(clause) = self.attacks_during(rule.what, duration) {
+            return Some(clause);
         }
         if duration != Duration::EndOfTurn {
             return self.block_ban_this_combat(rule, duration);
@@ -302,7 +298,6 @@ impl Ctx {
                 | Governed::BlockAdditional(..),
                 When::Never | When::AsUsual,
             ) => Some(format!("{} this turn", self.rule_change(rule))),
-            (Governed::MustAttack(objects), _) => Some(self.attacks_if_able(objects, "this turn")),
             _ => None,
         }
     }

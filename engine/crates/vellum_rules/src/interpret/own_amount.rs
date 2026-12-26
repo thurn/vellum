@@ -175,6 +175,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AttackingBattle(_)
         | Condition::AttackingAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
+        | Condition::AttackedAlongside(..)
         | Condition::AttackedBattleThisTurn(_)
         | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)

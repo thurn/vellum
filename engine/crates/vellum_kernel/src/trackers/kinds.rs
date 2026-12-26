@@ -436,6 +436,11 @@ kinds! {
         ///
         /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
         Surveils = "times they surveilled this turn" => None,
+        /// The attackers the player declared this combat, whatever became of them since
+        /// (`vellum_card`'s `Condition::AttackedAlongside`). A creature put onto the battlefield
+        /// attacking is never counted (see CR 508.4). The end of combat clears it
+        /// ([`State::forget_combat_attackers`]).
+        AttackersDeclaredThisCombat = "creatures declared as attackers this combat" => None,
     }
 }
 

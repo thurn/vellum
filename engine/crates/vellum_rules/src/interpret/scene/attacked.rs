@@ -1,5 +1,6 @@
 //! Whom the creature that an ability is about attacks, as "deals 1 damage to the player or
-//! planeswalker it's attacking" asks ([`vellum_card::Recipients::AttackedBy`]).
+//! planeswalker it's attacking" asks ([`vellum_card::Recipients::AttackedBy`]), and whether it
+//! attacked with others this combat ([`vellum_card::Condition::AttackedAlongside`]).
 //!
 //! Implements: none. The combat module declares the rules of attacking (see CR 508.1b).
 
@@ -10,6 +11,23 @@ use crate::layout::Layout;
 use crate::state::AttackTarget;
 
 impl<L: Layout> Scene<'_, L> {
+    /// Whether what `names` names was declared as an attacker this combat, with at least `others`
+    /// other creatures, whatever became of any of them. The source of an ability that has left is
+    /// asked as it last existed when the condition is checked again (see CR 603.4, see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn attacked_alongside(&self, names: Objects, others: u8) -> bool {
+        let attacked = if names == Objects::This && self.source().is_none() {
+            (self.subject.of.source)
+                .and_then(|source| self.s.last_known(source))
+                .is_some_and(crate::state::LastKnown::attacked_this_combat)
+        } else {
+            let objects = self.objects(names);
+            !objects.is_empty() && objects.all(|slot| self.s.attacked_this_combat(slot))
+        };
+        attacked && self.s.attacked_with_others(self.t, others)
+    }
+
     /// The player or planeswalker that the creature `attacker` names attacks, `None` for a battle
     /// and once the planeswalker is gone. While the creature attacks, that is what it attacks now.
     /// Once it has left combat it is what the ability recorded as it triggered

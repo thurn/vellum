@@ -3,7 +3,7 @@
 //! and night.
 
 use super::super::filters::Kind;
-use super::super::words::with_article;
+use super::super::words::{number, with_article};
 use super::{Ctx, be};
 use crate::PlayerDesignation;
 use crate::Types;
@@ -26,6 +26,18 @@ impl Ctx {
             "didn't attack or block"
         };
         format!("{what} {action} this combat")
+    }
+
+    /// "This creature and at least two other creatures attacked this combat", or with `did` false,
+    /// "didn't attack".
+    pub(super) fn attacked_alongside(&mut self, objects: Objects, least: u8, did: bool) -> String {
+        let what = self.objects(objects);
+        let creatures = if least == 1 { "creature" } else { "creatures" };
+        let attacked = if did { "attacked" } else { "didn't attack" };
+        format!(
+            "{what} and at least {} other {creatures} {attacked} this combat",
+            number(least)
+        )
     }
 
     /// "It attacked a battle this turn", or with `did` false, "it didn't attack a battle this turn".

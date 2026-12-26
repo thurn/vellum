@@ -278,6 +278,7 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.declared_this_combat(slot))
             }
+            Condition::AttackedAlongside(names, others) => self.attacked_alongside(names, others),
             Condition::AttackedBattleThisTurn(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.attacked_battle_this_turn(slot))

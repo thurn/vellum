@@ -88,9 +88,15 @@ pub enum Duration {
     /// a spell or ability lasts as long as stated by the spell or ability creating it". Each player
     /// the [`crate::RuleChange`] names has a next turn of their own, counted from when the effect
     /// begins, and nothing changes for them before it. A turn they skip is not taken, so the rule
-    /// waits for the one after it, and an extra turn is a turn they take. Only an
-    /// [`crate::Effect::ChangeRule`] with [`crate::Governed::CastSpells`] and
-    /// [`crate::When::Never`] takes it. Sphinx's Decree; Azor, the Lawbringer.
+    /// waits for the one after it, and an extra turn is a turn they take.
+    ///
+    /// Of a requirement on a creature it is "during its controller's next turn": the next turn to
+    /// begin of whoever controls that creature as the turn begins, and each combat of that turn.
+    ///
+    /// Only an [`crate::Effect::ChangeRule`] takes it: with [`crate::Governed::CastSpells`] and
+    /// [`crate::When::Never`] (Sphinx's Decree; Azor, the Lawbringer), or with
+    /// [`crate::Governed::AttacksPermanentIfAble`] or [`crate::Governed::MustAttack`] of what an
+    /// instruction names (Gideon, Battle-Forged).
     ///
     /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
     DuringTheirNextTurn,

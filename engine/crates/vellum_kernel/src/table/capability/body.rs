@@ -429,6 +429,13 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         {
             walked.set(walked.get() | duration_capabilities(*duration));
         }
+        // A requirement on a creature waits for its controller's next turn to begin.
+        if let Effect::ChangeRule { rule, duration } = instruction
+            && *duration == vellum_card::Duration::DuringTheirNextTurn
+            && rule.what.awaits_controllers_turn()
+        {
+            walked.set(walked.get() | Capability::BoundDurations.bit());
+        }
         false
     });
     walked.get()

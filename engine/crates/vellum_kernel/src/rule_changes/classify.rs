@@ -601,6 +601,7 @@ impl RuleKind {
                 | Governed::MustAttack(_)
                 | Governed::BlocksAnyIfAble(_)
                 | Governed::AttacksPlayerIfAble(_)
+                | Governed::AttacksPermanentIfAble(..)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::MustAttackYouOrPlaneswalkers
                 | Governed::Goaded

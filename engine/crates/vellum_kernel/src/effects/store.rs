@@ -426,20 +426,45 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Has every rule change that waited for a turn of whoever controls the permanent it is on
+    /// apply until the turn that is beginning ends ([`Duration::ControllersNextTurn`], and see
+    /// CR 611.2a): those on the permanents the active player controls now, once the layers have
+    /// settled who controls each.
+    #[cold]
+    #[inline(never)]
+    pub fn begin_controllers_turn(&mut self) {
+        self.shorten_controlled(
+            self.turn.active(),
+            Duration::ControllersNextTurn,
+            Duration::EndOfTurn,
+        );
+    }
+
     /// Has every rule change that waited for this combat phase apply until it ends, as a combat
     /// phase of the active player's turn begins ([`Duration::ControllersNextCombat`]): those on
     /// the permanents that player controls now (see CR 611.2a).
     #[cold]
     #[inline(never)]
     pub fn begin_awaited_combat(&mut self) {
-        let active = self.turn.active();
+        self.shorten_controlled(
+            self.turn.active(),
+            Duration::ControllersNextCombat,
+            Duration::EndOfCombat,
+        );
+    }
+
+    /// Makes every effect that lasts for `from`, on a permanent `player` controls now, last for
+    /// `to` instead ([`State::shorten`]).
+    #[cold]
+    #[inline(never)]
+    fn shorten_controlled(&mut self, player: Seat, from: Duration, to: Duration) {
         for index in 0..self.effects.entries.len() {
             let entry = self.effects.entries.as_slice()[index];
-            if entry.duration == Duration::ControllersNextCombat
+            if entry.duration == from
                 && let Affects::Object { slot, .. } = entry.affected
-                && self.controller(slot) == active
+                && self.controller(slot) == player
             {
-                self.effects.entries.as_mut_slice()[index].duration = Duration::EndOfCombat;
+                self.effects.entries.as_mut_slice()[index].duration = to;
             }
         }
     }

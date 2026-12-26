@@ -800,6 +800,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::PlayFromZone { .. }
         | Governed::EnterFromZone { .. }
         | Governed::AttacksPlayerIfAble(_)
+        | Governed::AttacksPermanentIfAble(..)
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)

@@ -503,6 +503,7 @@ fn turn_trackers() {
         Count::PlusOnePutOnOwnCreatures,
         Count::Investigations,
         Count::Surveils,
+        Count::AttackersDeclaredThisCombat,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");
@@ -542,6 +543,7 @@ fn durations() {
         (Duration::UntilCastFromExile, 14),
         (Duration::ControllersNextCombat, 15),
         (Duration::WhileStaticApplies, 16),
+        (Duration::ControllersNextTurn, 17),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

@@ -191,6 +191,17 @@
 //! says it of the creatures a filter accepts and of the controller of what its permanent is
 //! attached to: "All creatures attack enchanted creature's controller each combat if able."
 //!
+//! # `AttacksPermanentIfAble`
+//!
+//! "[Objects] attacks [permanent] during its controller's next turn if able": for each pair these
+//! name, a requirement that the creature attack that planeswalker or battle ([CR 508.1d]): "If the
+//! number of requirements that are being obeyed is fewer than the maximum possible number of
+//! requirements that could be obeyed without disobeying any restrictions, the declaration of
+//! attackers is illegal." A creature that can't attack that permanent, or only by paying, can
+//! attack anything or nothing. Only a resolving effect starts it, which settles both sides as it
+//! resolves, so a permanent that leaves and returns is not the one to attack (see CR 400.7). Made
+//! with [`When::AsUsual`] for "you". Gideon, Battle-Forged.
+//!
 //! # `AttacksOthersIfAble`
 //!
 //! "Each creature attacks each combat if able and attacks a player other than you if

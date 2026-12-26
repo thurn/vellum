@@ -9414,5 +9414,14 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Kytheon, Hero of Akros // Gideon, Battle-Forged": {
+    "reason": "wording",
+    "note": "Adding the creature type keeps him a planeswalker, which the renderer says as \"in addition to its other types\".",
+    "missing": [
+      "planeswalker",
+      "still"
+    ],
+    "extra": []
   }
 }

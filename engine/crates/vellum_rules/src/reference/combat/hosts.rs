@@ -102,6 +102,6 @@ fn at_host<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, host: Seat) ->
     Some(
         on.common(t.rules_of(RuleKind::MustAttack)).iter().count()
             + groups::count(s, t, slot, RuleKind::MustAttack) as usize
-            + goad_requirements(s, t, slot, on, attacking),
+            + goad_requirements(s, t, slot, on, attacking, PlayerSet::only(host)),
     )
 }

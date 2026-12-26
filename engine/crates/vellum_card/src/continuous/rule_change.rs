@@ -488,6 +488,8 @@ pub enum Governed {
     /// "[Objects] attacks [player] this turn if able": a requirement of each of these creatures.
     /// [Rules](combat_docs#attacksplayerifable).
     AttacksPlayerIfAble(Objects),
+    /// The first objects must attack the second if able. [Rules](combat_docs#attackspermanentifable).
+    AttacksPermanentIfAble(Objects, Objects),
     /// "Each creature attacks each combat if able and attacks a player other than you if
     /// able": two requirements of each creature a filter accepts, whoever controls it.
     /// [Rules](combat_docs#attacksothersifable).

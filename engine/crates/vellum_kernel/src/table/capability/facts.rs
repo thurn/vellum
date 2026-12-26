@@ -368,7 +368,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Filter(Filter::ActivatedThisTurn) => Capability::ReadsActivated.bit(),
-        Node::Filter(Filter::AttackedThisCombat) => Capability::AttackedThisCombat.bit(),
+        Node::Filter(Filter::AttackedThisCombat)
+        | Node::Condition(Condition::AttackedAlongside(..)) => Capability::AttackedThisCombat.bit(),
         Node::Condition(Condition::AttackedOrBlockedThisCombat(_)) => {
             Capability::CombatDeclarations.bit() | Capability::BlockDeclarationRules.bit()
         }

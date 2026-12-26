@@ -49,6 +49,8 @@ pub(super) fn tally_reader<'a>(
             read_this_turn(reads, Count::AttackerKindsThisCombat);
         } else if let Node::Condition(Condition::AttackedWithTotalPower(..)) = node {
             read_this_turn(reads, Count::AttackedPowerThisCombat);
+        } else if let Node::Condition(Condition::AttackedAlongside(..)) = node {
+            read_this_turn(reads, Count::AttackersDeclaredThisCombat);
         } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
             read_this_turn(reads, Count::SacrificedKinds);
         } else if let Node::Condition(Condition::DealtExcessDamage(_)) = node {

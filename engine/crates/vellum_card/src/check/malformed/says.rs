@@ -174,7 +174,7 @@ impl Malformed {
                 "`Duration::EndOfTheirNextTurn` is only for `Effect::PermitCast` to one player, who is \"they\": say `Duration::EndOfYourNextTurn` where the ability's controller is meant"
             }
             Malformed::DuringTheirNextTurn => {
-                "`Duration::DuringTheirNextTurn` is only for `Effect::ChangeRule` with `Governed::CastSpells` and `When::Never`: nothing else waits for a player's next turn to begin"
+                "`Duration::DuringTheirNextTurn` is only for `Effect::ChangeRule` with `Governed::CastSpells` and `When::Never`, or of a requirement to attack about a target or `Objects::Those`: nothing else waits for a player's next turn to begin"
             }
             Malformed::LookedAt => "Objects::LookedAt needs a preceding Effect::LookAt",
             Malformed::LastKnown => {
