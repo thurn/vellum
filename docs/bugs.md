@@ -16,6 +16,7 @@ was not found and fixed in the same session. Newest first.
   finds the class, and every test in
   `engine/crates/vellum_rules_tests/tests/all/crimes.rs` now plays with such a
   static ability in the game. No type stops the class.
+
 - An ability that costs "Unattach [this Equipment]" was offered when its mana
   could come only from sacrificing that Equipment or the creature it was on. The
   mana was paid first, nothing was left to unattach, and the ability resolved
