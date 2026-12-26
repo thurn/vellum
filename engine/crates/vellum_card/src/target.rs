@@ -1,5 +1,7 @@
 //! Targets: what one instance of the word "target" may choose.
 
+mod scaled;
+
 use crate::characteristics::Types;
 use crate::cost::{CastingKind, CastingKinds};
 use crate::effect::{Amount, Players, Quality};
@@ -245,6 +247,9 @@ pub struct TargetSpec {
     /// "Up to X target": at most the X announced for the spell or ability, in place of
     /// `count` ([`TargetSpec::up_to_x`]).
     pub up_to_x: bool,
+    /// How many targets each point of X allows where `up_to_x`: 1, or 2 for "up to twice X
+    /// target" ([`TargetSpec::up_to_scaled_x`]).
+    pub x_times: u8,
     /// "Up to that many target": at most the number its triggered ability carries, in place of
     /// `count` ([`TargetSpec::up_to_carried`]).
     pub up_to_carried: bool,
@@ -311,6 +316,7 @@ impl TargetSpec {
             distinct: false,
             with_this: false,
             up_to_x: false,
+            x_times: 1,
             up_to_carried: false,
             single_target: false,
             whose_carried: false,
@@ -566,7 +572,9 @@ impl TargetSpec {
     /// The most targets it may choose, with `x` the X announced for its spell or ability and
     /// `carried` the number its triggered ability carries.
     pub const fn most(self, x: u8, carried: u8) -> u8 {
-        if self.up_to_x || self.exactly_x {
+        if self.up_to_x {
+            x.saturating_mul(self.x_times)
+        } else if self.exactly_x {
             x
         } else if self.up_to_carried {
             carried

@@ -428,6 +428,7 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
 /// "up to two " or "X ". One target says nothing.
 fn how_many(spec: TargetSpec) -> String {
     match (spec.optional, spec.count) {
+        (true, _) if spec.up_to_x && spec.x_times == 2 => "up to twice X ".to_owned(),
         (true, _) if spec.up_to_x => "up to X ".to_owned(),
         (true, _) if spec.up_to_carried => "up to that many ".to_owned(),
         // "Any number of target artifacts": none to as many as there are.

@@ -2,6 +2,7 @@
 
 use super::super::Ctx;
 use crate::effect::{Objects, Players};
+use crate::Types;
 use crate::filter::Filter;
 use crate::index::SpecIx;
 use crate::trigger::{Subject, TriggerEvent};
@@ -39,6 +40,14 @@ impl Ctx {
                 Some(who) => who.clone(),
                 None => "each player who didn't".to_owned(),
             },
+            Players::DidntDiscard(filter) => format!(
+                "each opponent who didn't discard {} this way",
+                if *filter == Filter::Not(&Filter::Types(Types::LAND)) {
+                    "a nonland card"
+                } else {
+                    "such a card"
+                }
+            ),
             Players::DealtCombatDamageByThisThisTurn => {
                 format!(
                     "each player dealt combat damage by {} this turn",
@@ -92,6 +101,7 @@ impl Ctx {
                 | Players::Unable
                 | Players::OpponentsUnable
                 | Players::Unpaid
+                | Players::DidntDiscard(_)
                 | Players::DealtCombatDamageByThisThisTurn
                 | Players::AttackedByThisTurn(_)
                 | Players::OpponentsWhoAttackedYou
@@ -136,6 +146,7 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::Unpaid
+            | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou

@@ -56,6 +56,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::GainsRebound(_)
             | crate::StackEffect::PlotAsResolves(_)
             | crate::StackEffect::DoubleX(_)
+            | crate::StackEffect::CounterOpponentsUnlessPaid(_)
             | crate::StackEffect::CopyTargeting { .. },
         )
         | Effect::Sequence(_)

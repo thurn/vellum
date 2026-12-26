@@ -129,6 +129,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::Unable
         | Players::OpponentsUnable
         | Players::Unpaid
+        | Players::DidntDiscard(_)
         | Players::DealtCombatDamageByThisThisTurn
         | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou

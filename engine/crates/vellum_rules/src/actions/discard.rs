@@ -328,6 +328,7 @@ fn move_cards<L: Layout>(
             | Players::Unable
             | Players::OpponentsUnable
             | Players::Unpaid
+            | Players::DidntDiscard(_)
     ) && run.in_turn_order(players).nth(1).is_some()
     {
         return together(run, players, count);

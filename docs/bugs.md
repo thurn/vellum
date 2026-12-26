@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Kroxa, Titan of Death's Hunger would have drained an opponent who discarded
+  Obstinate Baloth, because a discard that a replacement effect put onto the
+  battlefield was read through `Objects::Discarded`, which keeps only cards now
+  in a graveyard or in exile. `Players::DidntDiscard` now reads every card the
+  discard moved (CR 701.9c). Guard: the scenario "A discard that puts Obstinate
+  Baloth onto the battlefield is a nonland discard". No type can find the class,
+  because both readings are lists of the same cards.
+
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
   it (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The

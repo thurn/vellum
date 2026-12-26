@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 109.5
 
-use vellum_card::{Objects, Players, TriggerEvent};
+use vellum_card::{Filter, Objects, Players, TriggerEvent};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -242,12 +242,37 @@ impl<L: Layout> Scene<'_, L> {
             // Of those after "each player", the controller is no opponent.
             Players::OpponentsUnable => self.registers.unable.without(self.you()),
             Players::Unpaid => self.registers.unpaid,
+            Players::DidntDiscard(filter) => self.didnt_discard(*filter),
             // An instruction under "each player" uses that player. Otherwise a cast
             // trigger refers to the player who cast the spell (see CR 601.2a), a discard trigger
             // to the player who discarded the card, and a combat damage trigger to the recipient
             // player or the controller of the recipient planeswalker.
             Players::ThatPlayer => PlayerSet::only(self.that_player()),
         }
+    }
+
+    /// The opponents who own none of the cards the last discard discarded that pass `filter`,
+    /// wherever a replacement effect put them (see CR 701.9c): a player who had no card is one
+    /// of them (see CR 609.3).
+    #[cold]
+    #[inline(never)]
+    fn didnt_discard(&self, filter: Filter) -> PlayerSet {
+        let mut cards = Bitboard::EMPTY;
+        for card in &self.registers.discarded {
+            if self.s.is_current(*card) {
+                cards.insert(card.slot);
+            }
+        }
+        let discarded = self.passing(cards, filter);
+        let opponents = self.s.opponents_of(self.you());
+        let mut who = opponents;
+        for player in self.s.players_in_turn_order(opponents) {
+            let theirs = discarded.filter(|slot| self.s.object(slot).owner() == Some(player));
+            if !theirs.is_empty() {
+                who = who.without(player);
+            }
+        }
+        who
     }
 
     /// The players the ability's source dealt combat damage to this turn. See CR 608.2h: the

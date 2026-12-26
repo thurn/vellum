@@ -237,6 +237,7 @@ impl Players {
             | Players::OwnerOf(objects)
             | Players::AttackedByThisTurn(objects) => objects.walk(visit),
             Players::EachOther(players) => players.walk(visit),
+            Players::DidntDiscard(filter) => filter.walk(visit),
         }
     }
 }

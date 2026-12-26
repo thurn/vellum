@@ -160,6 +160,17 @@
     ],
     "extra": []
   },
+  "Kroxa, Titan of Death's Hunger": {
+    "reason": "wording",
+    "note": "\"Sacrifice it if it didn't escape\" is \"sacrifice it unless it escaped\", and the discard and the loss of life are two instructions in the same order whether joined by \"then\" or by a period.",
+    "missing": [
+      "escaped",
+      "unless"
+    ],
+    "extra": [
+      "escape"
+    ]
+  },
   "Kyoshi Island Plaza": {
     "reason": "wording",
     "note": "Oracle names the upper bound as X and defines X as the number of Shrines you control. The renderer describes that count directly. The definition makes one search that can find up to that many basic land cards, puts them onto the battlefield tapped, then shuffles.",
