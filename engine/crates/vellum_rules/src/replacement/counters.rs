@@ -36,6 +36,9 @@ pub(crate) struct Counters<L: Layout> {
     pub by_effect: bool,
     /// The player who puts them, which "if you would put one or more counters" asks.
     pub by: Seat,
+    /// True when a modular triggered ability puts them (see CR 702.43a), which "if a modular
+    /// triggered ability would put" asks.
+    pub modular: bool,
 }
 
 /// The object entering the battlefield that a proposal of [`entering_counters`] is about,
@@ -164,6 +167,12 @@ fn counted<L: Layout>(
     r: &Replacement,
     p: &Counters<L>,
 ) -> Option<(&'static Filter, Option<Players>, Change)> {
+    if let Replaced::ModularCounters(objects) = r.replaces {
+        if !p.modular || p.kind != CounterKind::PlusOne {
+            return None;
+        }
+        return Some((objects, None, Change::of(r.rewrite)?));
+    }
     let Replaced::Counters {
         objects,
         kind,

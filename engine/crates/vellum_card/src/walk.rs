@@ -164,11 +164,22 @@ impl CardDef {
                 for ability in abilities.clone() {
                     if let Some(crate::Replacement {
                         rewrite:
-                            crate::Rewrite::PlusToken(token) | crate::Rewrite::PlusTokenTo(_, token),
+                            crate::Rewrite::PlusToken(token)
+                            | crate::Rewrite::PlusTokenTo(_, token)
+                            | crate::Rewrite::PlusTokenEach(token),
                         ..
                     }) = ability.replacement()
                     {
                         (visit.borrow_mut())(token.0);
+                    }
+                    if let Some(crate::Replacement {
+                        rewrite: crate::Rewrite::ReplaceWithTokens(tokens),
+                        ..
+                    }) = ability.replacement()
+                    {
+                        for token in *tokens {
+                            (visit.borrow_mut())(token.0);
+                        }
                     }
                     for token in ability.tokens_instead() {
                         (visit.borrow_mut())(token.0);

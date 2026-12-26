@@ -774,7 +774,8 @@ fn escapes_with(ability: &Ability) -> bool {
         && matches!(
             ability.replacement(),
             Some(crate::Replacement {
-                rewrite: crate::Rewrite::EntersWithCounters(..),
+                rewrite: crate::Rewrite::EntersWithCounters(..)
+                    | crate::Rewrite::EntersWithChoiceOfCounters(_),
                 ..
             })
         )

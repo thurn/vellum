@@ -98,6 +98,33 @@ impl Ctx {
                 self.token_beside(players, subtype.name(), token.0)
             }
             (_, Rewrite::MayCreateInstead(tokens)) => self.tokens_instead(tokens),
+            (Replaced::Tokens { players, .. }, Rewrite::PlusTokenEach(token)) => {
+                let under = if players == Players::You {
+                    "your".to_owned()
+                } else {
+                    format!("{}'s", self.would_draw(players))
+                };
+                let token = self.tokens(token.0, Amount::ThatMany);
+                format!(
+                    "if one or more tokens would be created under {under} control, those tokens \
+                     plus {token} are created instead"
+                )
+            }
+            // "If you would create a Clue, Food, or Treasure token, instead create one of each."
+            (Replaced::TokensOfSubtypes(subtypes), Rewrite::ReplaceWithTokens(_)) => {
+                let names: Vec<String> = subtypes.iter().map(|s| s.name().to_owned()).collect();
+                let kinds = list(&names, "or");
+                format!("if you would create a {kinds} token, instead create one of each")
+            }
+            (Replaced::ModularCounters(objects), Rewrite::Plus(n)) => {
+                let kind = Kind::Permanent;
+                let what = self.noun(*objects, kind).indefinite(kind);
+                format!(
+                    "if a modular triggered ability would put one or more +1/+1 counters on {what}, \
+                     that many plus {} +1/+1 counters are put on it instead",
+                    number(n)
+                )
+            }
             (Replaced::Enters { objects, .. }, Rewrite::EntersUntapped) => {
                 let kind = Kind::Permanent;
                 format!("{} enter untapped", self.noun(*objects, kind).plural(kind))

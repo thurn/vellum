@@ -102,6 +102,9 @@ impl Ctx {
                 Rewrite::PlusToken(_) | Rewrite::PlusTokenTo(..) | Rewrite::MayCreateInstead(_),
             )
             | (Replaced::TokensOfSubtype { .. }, Rewrite::PlusToken(_))
+            | (Replaced::Tokens { .. }, Rewrite::PlusTokenEach(_))
+            | (Replaced::TokensOfSubtypes(_), Rewrite::ReplaceWithTokens(_))
+            | (Replaced::ModularCounters(_), Rewrite::Plus(_))
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
             | (Replaced::Explore(_), Rewrite::ScryFirst(_)) => {
@@ -152,6 +155,13 @@ impl Ctx {
             }
             (_, Rewrite::MayAddCounter { kind, otherwise }) => {
                 super::abilities::may_add_counter_clauses(&this, kind, otherwise)
+            }
+            (_, Rewrite::EntersWithChoiceOfCounters(kinds)) => {
+                let counters: Vec<String> = (kinds.iter())
+                    .map(|kind| super::words::with_article(&format!("{} counter", kind.name())))
+                    .collect();
+                let choice = super::words::list(&counters, "or");
+                vec![format!("{this} enters with your choice of {choice} on it")]
             }
             (_, Rewrite::EntersTappedUnlessFewLands(n)) => vec![format!(
                 "{this} enters tapped unless you control {} or fewer other lands",
@@ -487,6 +497,8 @@ impl Ctx {
                 | Replaced::AllLoyaltyFromDamage(_)
                 | Replaced::Tokens { .. }
                 | Replaced::TokensOfSubtype { .. }
+                | Replaced::TokensOfSubtypes(_)
+                | Replaced::ModularCounters(_)
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
                 | Replaced::LifeReducedToZeroOrLess
@@ -513,6 +525,8 @@ impl Ctx {
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
+                | Rewrite::PlusTokenEach(_)
+                | Rewrite::ReplaceWithTokens(_)
                 | Rewrite::EntersUntapped
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
@@ -620,9 +634,10 @@ impl Ctx {
             {
                 Some(format!("{first} unless {}", self.condition(inner)))
             }
-            (Rewrite::EntersWithCounters(..), crate::Condition::Paid(CastingKind::Escape)) => {
-                Some(first.replacen(" enters with ", " escapes with ", 1))
-            }
+            (
+                Rewrite::EntersWithCounters(..) | Rewrite::EntersWithChoiceOfCounters(_),
+                crate::Condition::Paid(CastingKind::Escape),
+            ) => Some(first.replacen(" enters with ", " escapes with ", 1)),
             (Rewrite::EntersWithCounters(..), crate::Condition::Paid(_)) => {
                 let test = self.condition(condition);
                 let first = first.replacen(&self.this, "it", 1);
@@ -670,6 +685,8 @@ impl Ctx {
             } => self.replaced_counters(objects, kind, only_effects, [by, players], count),
             Replaced::None
             | Replaced::TokensOfSubtype { .. }
+            | Replaced::TokensOfSubtypes(_)
+            | Replaced::ModularCounters(_)
             | Replaced::ThisEnters
             | Replaced::ThisTransforms
             | Replaced::ThisTurnedFaceUp
@@ -771,6 +788,9 @@ impl Count {
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)
+            | Rewrite::PlusTokenEach(_)
+            | Rewrite::ReplaceWithTokens(_)
+            | Rewrite::EntersWithChoiceOfCounters(_)
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer

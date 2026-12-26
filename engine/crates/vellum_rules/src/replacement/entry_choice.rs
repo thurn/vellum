@@ -105,6 +105,7 @@ fn add_entering<L: Layout>(
         amount,
         by_effect: true,
         by: player,
+        modular: false,
     };
     if crate::continuous::rule_change::entering_cant_get_counters(s, t, m.slot, kind, entering)? {
         return Ok(());
@@ -571,6 +572,32 @@ pub(crate) fn tribute<L: Layout>(
     add_entering(s, t, sink, &mut m, player, CounterKind::PlusOne, count)?;
     m.entry.tribute = Tribute::Paid;
     Ok(m)
+}
+
+/// The kind of counter among `kinds` that the permanent in `slot` enters with, which `player`,
+/// who will control it, chooses before it enters (see CR 614.12a). Tizerus Charger escapes with
+/// it (see CR 702.138c).
+#[cold]
+#[inline(never)]
+pub(super) fn chosen_counter<L: Layout>(
+    s: &State<L>,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    kinds: &'static [CounterKind],
+) -> Result<CounterKind, Full> {
+    let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();
+    for &kind in kinds {
+        list.push(Opt::Number(L::Count::from(kind as u8)))?;
+    }
+    let prompt = Prompt::new(Purpose::AddCounterKind);
+    let d =
+        Decision::options(player, DecisionKind::Mode, list, prompt).about(Bitboard::single(slot));
+    let chosen = d.candidates.option(answer(s, sink, &d)?);
+    let Some(Opt::Number(n)) = chosen else {
+        unreachable!("a mode is answered with one of its numbers")
+    };
+    Ok(CounterKind::ALL[usize::from(n.to_u8_saturating())])
 }
 
 /// The question whether the permanent in `slot` enters with an additional counter of `kind`,

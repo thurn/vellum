@@ -85,7 +85,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         ],
         // Damage to a planeswalker of its controller's: the opponent attacks it.
         Replaced::AllLoyaltyFromDamage(_) => vec![Recipe::Attack(P1)],
-        Replaced::Tokens { .. } | Replaced::TokensOfSubtype { .. } => {
+        Replaced::Tokens { .. }
+        | Replaced::TokensOfSubtype { .. }
+        | Replaced::TokensOfSubtypes(_) => {
             vec![Recipe::CreateTokens(P0), Recipe::CreateTokens(P1)]
         }
         // A spell of the player's has them mill, or gain life.
@@ -115,6 +117,8 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             .collect(),
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],
+        // Only a modular creature dying makes these, which no recipe of the card's own does.
+        Replaced::ModularCounters(_) => Vec::new(),
     }
 }
 

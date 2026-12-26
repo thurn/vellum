@@ -224,6 +224,43 @@ impl Replacement {
         Replacement::tokens_created(players, Rewrite::PlusToken(AddedToken(token)))
     }
 
+    /// "If one or more tokens would be created under [players'] control, those tokens plus that
+    /// many [token]s are created instead." (Chatterfang, Squirrel General). "That many" counts
+    /// every token the event creates as the effect applies, those another effect added among
+    /// them.
+    pub const fn plus_token_each(players: Players, token: &'static CardDef) -> Replacement {
+        Replacement::tokens_created(players, Rewrite::PlusTokenEach(AddedToken(token)))
+    }
+
+    /// "If you would create a [subtype] token, instead create one of each." (Academy
+    /// Manufactor). Each token with one of the `subtypes` becomes one of each of `tokens`.
+    pub const fn tokens_become_one_of_each(
+        subtypes: &'static [Subtype],
+        tokens: &'static [AddedToken],
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::TokensOfSubtypes(subtypes),
+            rewrite: Rewrite::ReplaceWithTokens(tokens),
+        }
+    }
+
+    /// "If a modular triggered ability would put one or more +1/+1 counters on [objects], that
+    /// many plus N +1/+1 counters are put on it instead." (Zabaz, the Glimmerwasp). Modular's
+    /// triggered ability is [`crate::Ability::modular_dies`] (see CR 702.43a).
+    pub const fn plus_modular_counters(objects: &'static Filter, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::ModularCounters(objects),
+            rewrite: Rewrite::Plus(n),
+        }
+    }
+
+    /// "[This permanent] enters with your choice of a [kind] counter or a [kind] counter on
+    /// it" (Tizerus Charger, "escapes with": see CR 702.138c). Its controller chooses as it
+    /// enters (see CR 614.12a).
+    pub const fn enters_with_choice_of_counters(kinds: &'static [CounterKind]) -> Replacement {
+        Replacement::this_enters(Rewrite::EntersWithChoiceOfCounters(kinds))
+    }
+
     /// "If [players] would create one or more [types] tokens, instead create those tokens plus an
     /// additional [token]." (Worldwalker Helm). One token of one of the types among those created
     /// together is enough, and the replacement adds one token however many there are. The added

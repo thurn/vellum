@@ -227,6 +227,7 @@ pub fn advance<L: Layout>(
                 amount: L::Count::from(1),
                 by_effect: false,
                 by,
+                modular: false,
             },
         )?;
         befores.push(Some((s.counters_of(slot, CounterKind::Lore), amount)))?;

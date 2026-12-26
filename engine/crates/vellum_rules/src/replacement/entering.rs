@@ -331,6 +331,11 @@ pub(super) fn entering<L: Layout>(
             Rewrite::PutCounterOnControlled { among, .. } => {
                 choose::controlled(s, t, sink, slot, controller, among)?;
             }
+            Rewrite::EntersWithChoiceOfCounters(kinds) => {
+                let kind =
+                    super::entry_choice::chosen_counter(s, sink, slot, controller, kinds)?;
+                entry.enters_with(kind, L::Count::from(1u8))?;
+            }
             Rewrite::Also => {
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
                 as_enters::also(s, t, sink, slot, controller, (ability, kicks))?;
@@ -350,6 +355,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)
+            | Rewrite::PlusTokenEach(_)
+            | Rewrite::ReplaceWithTokens(_)
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
@@ -697,6 +704,9 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)
+            | Rewrite::PlusTokenEach(_)
+            | Rewrite::ReplaceWithTokens(_)
+            | Rewrite::EntersWithChoiceOfCounters(_)
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer

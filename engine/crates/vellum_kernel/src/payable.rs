@@ -195,8 +195,9 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Sacrifice,
             Chosen {
                 zone: Zone::Battlefield,
-                // Or "three artifact tokens with different names".
-                measure: Measure::AtLeast(1..) | Measure::DifferentNames(2..),
+                // Or "three artifact tokens with different names", or "Sacrifice X
+                // Squirrels", with the X announced for the ability (see CR 107.3a).
+                measure: Measure::ExactlyX | Measure::AtLeast(1..) | Measure::DifferentNames(2..),
                 ..
             },
         ) => context == CostContext::Activation,

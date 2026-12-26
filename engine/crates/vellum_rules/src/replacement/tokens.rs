@@ -201,7 +201,10 @@ pub(crate) fn tokens_of_kinds<L: Layout>(
 pub(crate) fn only_multiplied<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     let pick = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
-            replaces: Replaced::Tokens { .. } | Replaced::TokensOfSubtype { .. },
+            replaces:
+                Replaced::Tokens { .. }
+                | Replaced::TokensOfSubtype { .. }
+                | Replaced::TokensOfSubtypes(_),
             rewrite,
         } if a.kind() == AbilityKind::Replacement => Some(Change::of(rewrite)),
         _ => None,
@@ -231,6 +234,12 @@ pub(super) enum Change {
     /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
     /// [`Rewrite::PlusTokenTo`]).
     PlusToken(AddedToken),
+    /// Adds that many of a token of another kind beside every token counted
+    /// ([`Rewrite::PlusTokenEach`]).
+    PlusEach(AddedToken),
+    /// Makes that many of each of these tokens instead of the tokens with one of these
+    /// subtypes ([`Rewrite::ReplaceWithTokens`]).
+    Replace(&'static [Subtype], &'static [AddedToken]),
     /// Offers that many of one of these tokens instead of all of them
     /// ([`Rewrite::MayCreateInstead`]).
     Instead(&'static [AddedToken]),
@@ -246,7 +255,11 @@ impl Change {
             Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
             Change::Minus(m) => Ok(n.saturating_sub(m.into())),
             Change::One => Ok(N::ONE),
-            Change::TransformAndSetLife(_) | Change::PlusToken(_) | Change::Instead(_) => Ok(n),
+            Change::TransformAndSetLife(_)
+            | Change::PlusToken(_)
+            | Change::PlusEach(_)
+            | Change::Replace(..)
+            | Change::Instead(_) => Ok(n),
         }
     }
 
@@ -260,6 +273,7 @@ impl Change {
                 Some(Change::PlusToken(token))
             }
             Rewrite::MayCreateInstead(tokens) => Some(Change::Instead(tokens)),
+            Rewrite::PlusTokenEach(token) => Some(Change::PlusEach(token)),
             Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::None
@@ -272,6 +286,9 @@ impl Change {
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
+            // Read with the subtypes it replaces ([`counted`]).
+            | Rewrite::ReplaceWithTokens(_)
+            | Rewrite::EntersWithChoiceOfCounters(_)
             | Rewrite::ScryFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::TransformAndSetLifeOrLose(_)
@@ -392,10 +409,10 @@ fn replaced<L: Layout>(
         |t: &GameTable, token: AddedToken| TokenKind::of(t, &predefined::<L>(t, token.0));
     let mut applied = Applied::<L>::default();
     let mut instead = None;
-    while kinds.first().is_some_and(|(first, _)| !first.is_zero()) {
+    while !added.is_empty() || kinds.iter().any(|(n, _)| !n.is_zero()) {
         let t = game.table();
         let creates = |of: Asked| {
-            (kinds.iter()).any(|(_, kind)| kind.is(t, of))
+            (kinds.iter()).any(|(n, kind)| !n.is_zero() && kind.is(t, of))
                 || (added.iter()).any(|&(token, _)| kind_added(t, token).is(t, of))
         };
         let found = candidates(game.state(), t, controller, &creates, applied.as_slice())?;
@@ -431,6 +448,36 @@ fn replaced<L: Layout>(
                 }
             }
             Change::PlusToken(token) => added.push((token, L::Count::ONE)),
+            Change::PlusEach(token) => {
+                let counts = kinds.iter().map(|&(n, _)| n);
+                let total = sum::<L>(counts.chain(added.iter().map(|&(_, n)| n)))?;
+                add::<L>(added, token, total)?;
+            }
+            // "Instead create one of each": each token with one of the subtypes, those another
+            // effect added among them, becomes one of each of the tokens.
+            Change::Replace(subtypes, tokens) => {
+                let t = game.table;
+                let replaced =
+                    |kind: TokenKind| (subtypes.iter()).any(|&s| kind.is(t, Asked::Subtype(s)));
+                let mut total = L::Count::ZERO;
+                for (count, kind) in kinds.iter_mut() {
+                    if replaced(*kind) {
+                        total = total.checked_add(*count).ok_or(Full::here())?;
+                        *count = L::Count::ZERO;
+                    }
+                }
+                let beside = std::mem::take(added);
+                for (token, count) in beside {
+                    if replaced(kind_added(t, token)) {
+                        total = total.checked_add(count).ok_or(Full::here())?;
+                    } else {
+                        add::<L>(added, token, count)?;
+                    }
+                }
+                for &token in tokens {
+                    add::<L>(added, token, total)?;
+                }
+            }
             Change::Instead(offered) => {
                 let Some(token) = chosen_instead(game, controller, offered, shown)? else {
                     continue;
@@ -457,6 +504,27 @@ fn replaced<L: Layout>(
         }
     }
     Ok(instead)
+}
+
+/// The sum of `counts`.
+fn sum<L: Layout>(counts: impl Iterator<Item = L::Count>) -> Result<L::Count, Full> {
+    let mut counts = counts;
+    counts.try_fold(L::Count::ZERO, |total, n| {
+        total.checked_add(n).ok_or(Full::here())
+    })
+}
+
+/// Adds `count` of `token` to the tokens that effects add, with those of it already there.
+fn add<L: Layout>(
+    added: &mut AddedTokens<L>,
+    token: AddedToken,
+    count: L::Count,
+) -> Result<(), Full> {
+    match added.iter_mut().find(|(t, _)| *t == token) {
+        Some((_, n)) => *n = n.checked_add(count).ok_or(Full::here())?,
+        None => added.push((token, count)),
+    }
+    Ok(())
 }
 
 /// The token of `offered` that `player` creates instead of those an effect would create, or none
@@ -501,6 +569,13 @@ fn counted(r: &Replacement, creates: &dyn Fn(Asked) -> bool) -> Option<(Players,
             .then(|| Change::of(r.rewrite))
             .flatten()
             .map(|change| (players, change));
+    }
+    // "If you would create a Clue, Food, or Treasure token": "you" are its controller.
+    if let (Replaced::TokensOfSubtypes(subtypes), Rewrite::ReplaceWithTokens(tokens)) =
+        (r.replaces, r.rewrite)
+    {
+        return (subtypes.iter().any(|&s| creates(Asked::Subtype(s))))
+            .then_some((Players::You, Change::Replace(subtypes, tokens)));
     }
     let Replaced::Tokens { players, of, .. } = r.replaces else {
         return None;
@@ -591,8 +666,17 @@ pub(super) fn choose<L: Layout>(
 ) -> Result<Option<CandidateIn<L>>, Full> {
     let found = || found.iter().flatten().copied();
     let other_tokens = found().find(|c| matches!(c.change, Change::Instead(_)));
-    let by_kind =
-        |c: CandidateIn<L>| matches!(c.change, Change::PlusToken(_) | Change::MultiplyOf(..));
+    // Tokens added or replaced "that many" times give another count beside any change but
+    // themselves and a multiplier of every token.
+    let by_count =
+        |c: CandidateIn<L>| matches!(c.change, Change::PlusEach(_) | Change::Replace(..));
+    let reordered = found().any(|a| {
+        by_count(a)
+            && found().any(|b| b.change != a.change && !matches!(b.change, Change::Multiply(_)))
+    });
+    let by_kind = |c: CandidateIn<L>| {
+        by_count(c) || matches!(c.change, Change::PlusToken(_) | Change::MultiplyOf(..))
+    };
     let ordered = other_tokens.is_some() && found().any(by_kind);
     if other_tokens.is_some() && !ordered {
         return Ok(other_tokens);
@@ -606,7 +690,11 @@ pub(super) fn choose<L: Layout>(
     });
     let ones = found().filter(|c| c.change == Change::One).count();
     let transforms = found().any(|c| matches!(c.change, Change::TransformAndSetLife(_)));
-    if !ordered && !transforms && (!has_mul || !has_plus) && (ones == 0 || ones == found().count())
+    if !ordered
+        && !reordered
+        && !transforms
+        && (!has_mul || !has_plus)
+        && (ones == 0 || ones == found().count())
     {
         return Ok(found().next());
     }

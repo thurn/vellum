@@ -499,6 +499,12 @@ pub enum Replaced {
     ThisUntapsInUntapStep,
     /// `players` rolling one or more dice ([`Replacement::roll_die_advantage`], CR 706.6).
     RollDie(Players),
+    /// One or more tokens with any of these subtypes that would be created under the control of
+    /// the permanent's controller ([`Replacement::tokens_become_one_of_each`]).
+    TokensOfSubtypes(&'static [Subtype]),
+    /// One or more +1/+1 counters that a modular triggered ability would put on a permanent the
+    /// filter accepts ([`Replacement::plus_modular_counters`]).
+    ModularCounters(&'static Filter),
 }
 
 /// What a replacement effect has happen instead of the event it replaces.
@@ -829,4 +835,13 @@ pub enum Rewrite {
     /// Choose a number in `min..=max` at random as this enters (see CR 614.1c), stored as
     /// [`ChosenKind::Number`] with no player decision.
     ChooseRandomNumber { min: u32, max: u32 },
+    /// Creates that many of this token beside the tokens an effect would create
+    /// ([`Replacement::plus_token_each`]).
+    PlusTokenEach(AddedToken),
+    /// Creates that many of each of these tokens instead of the tokens of the replaced subtypes
+    /// ([`Replaced::TokensOfSubtypes`]).
+    ReplaceWithTokens(&'static [AddedToken]),
+    /// It enters with one counter of the kind its controller chooses among these
+    /// ([`Replacement::enters_with_choice_of_counters`]).
+    EntersWithChoiceOfCounters(&'static [CounterKind]),
 }

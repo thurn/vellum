@@ -29,49 +29,13 @@ pub(crate) mod each_kind;
 pub(crate) mod moved;
 mod noted;
 mod picked;
+mod putter;
 mod together;
 pub(crate) mod up_to;
 pub(crate) use noted::note_put;
 pub(crate) use picked::{add_picked, add_to_both};
+pub use putter::Putter;
 pub(crate) use together::{Together, listened};
-
-/// Who puts counters on a permanent, and whether an effect has them do it, rather than a cost or
-/// a rule, which some replacement effects of counters ask.
-#[derive(Clone, Copy, Debug)]
-pub struct Putter {
-    player: Seat,
-    effect: bool,
-}
-
-impl Putter {
-    /// `player`, as an effect's instruction to them says: the controller of a spell or ability
-    /// that says only "put" (see CR 109.5), or the player a keyword action names.
-    #[inline]
-    pub const fn effect(player: Seat) -> Putter {
-        Putter {
-            player,
-            effect: true,
-        }
-    }
-
-    /// `player`, to pay a cost or because a rule says so.
-    #[inline]
-    pub const fn other(player: Seat) -> Putter {
-        Putter {
-            player,
-            effect: false,
-        }
-    }
-
-    /// The event `e` of counters added, saying this player put them.
-    #[inline]
-    fn put<L: Layout>(self, mut e: Event<L>) -> Event<L> {
-        if let Event::CountersAdded { by, .. } = &mut e {
-            *by = Some(self.player);
-        }
-        e
-    }
-}
 
 /// Puts `amount` counters of a kind on a permanent
 /// ([CR 122.6](https://yawgatog.com/resources/magic-rules/#R1226)), as many as the
@@ -130,6 +94,7 @@ fn add_with_cause<L: Layout>(
             amount,
             by_effect: by.effect,
             by: by.player,
+            modular: by.modular,
         },
     )?;
     if kind == CounterKind::Lore {
@@ -179,6 +144,7 @@ fn place<L: Layout>(
             amount,
             by_effect: by.effect,
             by: by.player,
+            modular: by.modular,
         },
     )?;
     if kind == CounterKind::Lore {
@@ -345,7 +311,7 @@ pub(crate) fn add_instruction<L: Layout>(
     let outcome = if together::listened(run.game().table) {
         together::add_instruction(run, objects, kind, count, CounterAction::Plain)?
     } else {
-        let by = Putter::effect(run.you());
+        let by = Putter::resolving(run);
         change(run, objects, kind, count, |game, object, kind, n| {
             add(game, object, kind, n, by)
         })?

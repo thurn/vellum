@@ -576,6 +576,20 @@ impl CostPart {
         )
     }
 
+    /// "Sacrifice X [filter]s", X announced as the ability is activated
+    /// ([`Measure::ExactlyX`]). X may be 0.
+    pub const fn sacrifice_x(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
     /// "Sacrifice N [filter]s", sacrificed together as the cost is paid, as Dread Return's
     /// flashback cost "Sacrifice three creatures". [`CostPart::sacrifice`] is one.
     pub const fn sacrifice_n(filter: Filter, n: u8) -> CostPart {

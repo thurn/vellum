@@ -6550,5 +6550,47 @@
     "scenario": "A countered copy of a creature spell is no creature card",
     "failure": "Can't find ability to activate command: Cast Wash Away$target=NO_TARGET$spellOnStack=Grizzly Bears",
     "gap": "The XMage script waits for Grizzly Bears by name. The original spell cast from hand already has that name, so it tries to cast Wash Away before Double Major makes the only legal target. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zabaz, the Glimmerwasp",
+    "scenario": "generated 127: activate ability 4 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage's setup puts Zabaz onto the battlefield with its modular 1 counter and the script then adds the counter the scenario states, so XMage's Zabaz has two."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zabaz, the Glimmerwasp",
+    "scenario": "generated 131: activate ability 4 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage's setup puts Zabaz onto the battlefield with its modular 1 counter and the script then adds the counter the scenario states, so XMage's Zabaz has two."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zabaz, the Glimmerwasp",
+    "scenario": "generated 161: activate ability 3 on the battlefield with a regeneration shield on a filter partner",
+    "gap": "XMage's setup puts Zabaz onto the battlefield with its modular 1 counter and the script then adds the counter the scenario states, so XMage's Zabaz has two."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tizerus Charger",
+    "scenario": "Tizerus Charger escapes with the +1/+1 counter chosen",
+    "gap": "XMage asks \"+1/+1 or Flying\" as a yes-or-no question and the exporter answers with the counter's name, so the choice is never the scenario's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tizerus Charger",
+    "scenario": "Tizerus Charger escapes with the flying counter chosen",
+    "gap": "XMage asks \"+1/+1 or Flying\" as a yes-or-no question and the exporter answers with the counter's name, so the choice is never the scenario's."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tizerus Charger",
+    "scenario": "generated 10: cast graveyard option 0 from the graveyard",
+    "gap": "XMage asks \"+1/+1 or Flying\" as a yes-or-no question and the exporter answers with the counter's name, so the choice is never the scenario's."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tizerus Charger",
+    "scenario": "generated 10: cast graveyard option 0 from the graveyard",
+    "gap": "Vellum asks for the counter while the spell resolves and the generated script resolves once more after the answer, when Forge's stack is already empty."
   }
 ]

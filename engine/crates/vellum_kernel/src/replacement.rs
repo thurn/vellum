@@ -328,6 +328,7 @@ fn kinds(
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
+                | Rewrite::EntersWithChoiceOfCounters([_, _, ..])
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::EntersAsForm(_),
@@ -594,16 +595,21 @@ fn kinds(
                     first_each_turn: false,
                 },
                 Rewrite::MayCreateInstead([_, ..]),
-            ) => {
+            )
+            | (Replaced::TokensOfSubtypes(_), Rewrite::ReplaceWithTokens([_, ..])) => {
                 mask = mask | ReplacementKind::Tokens;
             }
             (
                 Replaced::Tokens { players, of: None, .. }
                 | Replaced::TokensOfSubtype { players, .. },
                 Rewrite::PlusToken(_),
-            ) => {
+            )
+            | (Replaced::Tokens { players, of: None, .. }, Rewrite::PlusTokenEach(_)) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Tokens;
+            }
+            (Replaced::ModularCounters(_), Rewrite::Plus(n)) if n > 0 => {
+                mask = mask | ReplacementKind::Counters;
             }
             (Replaced::Tokens { players, of: None, .. }, Rewrite::Plus(n)) if n > 0 => {
                 if !reads(&players) {
@@ -672,6 +678,8 @@ fn kinds(
                 | Replaced::AllLoyaltyFromDamage(_)
                 | Replaced::Tokens { .. }
                 | Replaced::TokensOfSubtype { .. }
+                | Replaced::TokensOfSubtypes(_)
+                | Replaced::ModularCounters(_)
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
                 | Replaced::LifeReducedToZeroOrLess
@@ -719,6 +727,9 @@ fn kinds(
                 | Rewrite::AtLeast(_)
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
+                | Rewrite::PlusTokenEach(_)
+                | Rewrite::ReplaceWithTokens(_)
+                | Rewrite::EntersWithChoiceOfCounters(_)
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::ScryFirst(_)

@@ -145,7 +145,7 @@ pub(super) fn add_instruction<L: Layout>(
     count: Amount,
     action: CounterAction,
 ) -> Result<Outcome<L>, Full> {
-    let mut together = Together::new(super::Putter::effect(run.you()));
+    let mut together = Together::new(super::Putter::resolving(run));
     let outcome = super::change(run, objects, kind, count, |game, object, kind, n| {
         together.add(game, object, kind, n, action)
     })?;

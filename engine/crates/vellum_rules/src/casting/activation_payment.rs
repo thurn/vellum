@@ -456,6 +456,14 @@ impl<L: Layout> ActivationPayment<L> {
     fn other_costs_available(&self, s: &State<L>, t: &GameTable) -> bool {
         (!self.needs_source || s.permanent(self.source).is_some())
             && self.removal.is_none_or(|(part, words)| match part {
+                // X was announced, so a mana ability may not sacrifice one of the last X.
+                ChosenRemoval::Sacrifice(chosen) if chosen.measure == Measure::ExactlyX => {
+                    let (player, source) = (self.player, self.source.slot);
+                    let sacrifice = CostAction::Sacrifice;
+                    let able =
+                        parts::candidates_through(s, t, player, source, sacrifice, chosen, words);
+                    s.count_objects(able) >= self.x
+                }
                 ChosenRemoval::Sacrifice(chosen) => {
                     let chosen = Chosen {
                         other: chosen.other || self.excludes_source,

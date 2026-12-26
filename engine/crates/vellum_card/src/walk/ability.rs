@@ -195,6 +195,12 @@ impl Ability {
                 Filter::Subtype(*subtype).walk(visit);
             }
             Some(Replaced::Destroyed(objects)) => objects.walk(visit),
+            Some(Replaced::TokensOfSubtypes(subtypes)) => {
+                for &subtype in *subtypes {
+                    Filter::Subtype(subtype).walk(visit);
+                }
+            }
+            Some(Replaced::ModularCounters(filter)) => filter.walk(visit),
             Some(Replaced::Counters {
                 objects,
                 by,
@@ -289,6 +295,11 @@ impl Ability {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
                     visit(Node::PlacedCounter(CounterKind::Charge));
                 }
+                Rewrite::EntersWithChoiceOfCounters(kinds) => {
+                    for &kind in *kinds {
+                        visit(Node::PlacedCounter(kind));
+                    }
+                }
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
@@ -312,6 +323,8 @@ impl Ability {
                 | Rewrite::OneThenChangeRule
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
+                | Rewrite::PlusTokenEach(_)
+                | Rewrite::ReplaceWithTokens(_)
                 | Rewrite::MayCreateInstead(_)
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest

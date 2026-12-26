@@ -306,6 +306,9 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
             | Rewrite::PlusTokenTo(..)
+            | Rewrite::PlusTokenEach(_)
+            | Rewrite::ReplaceWithTokens(_)
+            | Rewrite::EntersWithChoiceOfCounters(_)
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::AttachToChosenPlayer

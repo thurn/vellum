@@ -131,6 +131,9 @@ impl Scope<'_> {
                 | Rewrite::OneThenChangeRule
                 | Rewrite::PlusToken(_)
                 | Rewrite::PlusTokenTo(..)
+                | Rewrite::PlusTokenEach(_)
+                | Rewrite::ReplaceWithTokens(_)
+                | Rewrite::EntersWithChoiceOfCounters(_)
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
@@ -297,6 +300,7 @@ const fn damaged_by_this(replaces: Replaced) -> Checked {
         | Replaced::Counters {
             objects: filter, ..
         }
+        | Replaced::ModularCounters(filter)
         | Replaced::Explore(filter)
         | Replaced::AllLoyaltyFromDamage(filter)
         | Replaced::NextEnter(filter) => (filter, false),

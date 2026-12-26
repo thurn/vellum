@@ -111,6 +111,8 @@ fn gained<L: Layout>(
             Change::Minus(_)
             | Change::One
             | Change::PlusToken(_)
+            | Change::PlusEach(_)
+            | Change::Replace(..)
             | Change::Instead(_)
             | Change::TransformAndSetLife(_) => Some(life),
         }
@@ -147,6 +149,8 @@ pub(crate) fn life_to_gain<L: Layout>(
             Change::Minus(_)
             | Change::One
             | Change::PlusToken(_)
+            | Change::PlusEach(_)
+            | Change::Replace(..)
             | Change::Instead(_)
             | Change::TransformAndSetLife(_) => {}
         }

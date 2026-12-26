@@ -207,6 +207,7 @@ impl Rewrite {
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::LookAtHand(_)
+                | Rewrite::EntersWithChoiceOfCounters(_)
         )
     }
 }

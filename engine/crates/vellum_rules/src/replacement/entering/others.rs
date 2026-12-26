@@ -277,6 +277,7 @@ pub(super) fn counters_entering<L: Layout>(
                 amount,
                 by_effect: true,
                 by: controller,
+                modular: false,
             };
             super::super::entering_counters(s, t, sink, proposal, entering)?
         };
@@ -298,6 +299,7 @@ pub(super) fn counters_entering<L: Layout>(
                 amount: entry.saga_lore,
                 by_effect: true,
                 by: controller,
+                modular: false,
             };
             super::super::entering_counters(s, t, sink, proposal, entering)?
         };
@@ -317,6 +319,7 @@ pub(super) fn counters_entering<L: Layout>(
                 amount,
                 by_effect: true,
                 by: controller,
+                modular: false,
             };
             super::super::entering_counters(s, t, sink, proposal, entering)?
         };

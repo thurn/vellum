@@ -282,7 +282,10 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
         (
             CostAction::Sacrifice,
-            Measure::Count(_) | Measure::AtLeast(_) | Measure::DifferentNames(_),
+            Measure::Count(_)
+            | Measure::ExactlyX
+            | Measure::AtLeast(_)
+            | Measure::DifferentNames(_),
         ) => Purpose::Sacrifice,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::Untap, Measure::Count(_)) => Purpose::UntapCost,
