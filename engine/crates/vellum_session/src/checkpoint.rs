@@ -675,12 +675,13 @@ fn name<L: Layout>(t: &GameTable, s: &State<L>, slot: L::Slot) -> String {
 
 /// The zones a spell can be cast from, by whose names a checkpoint records one
 /// ([`Permanent::cast_from`]).
-const CAST_ZONES: [Zone; 5] = [
+const CAST_ZONES: [Zone; 6] = [
     Zone::Hand,
     Zone::Graveyard,
     Zone::Library,
     Zone::Exile,
     Zone::Command,
+    Zone::Outside,
 ];
 
 /// Player `p`'s cards off the battlefield and their life; `place` finds a permanent's place

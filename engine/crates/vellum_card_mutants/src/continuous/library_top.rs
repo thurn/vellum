@@ -69,7 +69,7 @@ pub(super) fn with_parts(
 }
 
 /// Casting the same cards from there instead of plotting them.
-pub(super) fn plot_neighbours() -> Vec<(String, Governed)> {
+fn plot_neighbours() -> Vec<(String, Governed)> {
     vec![(
         "casting them from there instead".to_owned(),
         Governed::CastFromLibraryTop {
@@ -77,4 +77,22 @@ pub(super) fn plot_neighbours() -> Vec<(String, Governed)> {
             pay_life: false,
         },
     )]
+}
+
+/// The neighbours of a permission to plot from there, and of one to play the top card of an
+/// opponent's library: that one with the other choice of mana.
+pub(super) fn others(what: Governed) -> Vec<(String, Governed)> {
+    let Governed::PlayOpponentLibraryTop {
+        opponent,
+        any_color,
+    } = what
+    else {
+        return plot_neighbours();
+    };
+    let any_color = !any_color;
+    let changed = Governed::PlayOpponentLibraryTop {
+        opponent,
+        any_color,
+    };
+    vec![(format!("any color {any_color}"), changed)]
 }

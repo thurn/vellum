@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Resolves wishes using the kernel’s sideboard store.
 
-use vellum_card::{Filter, Prompt, Purpose};
+use vellum_card::{CastTerms, Filter, Prompt, Purpose};
 
 use crate::actions::reveal;
 use crate::card::Stop;
@@ -97,6 +97,29 @@ pub(crate) fn wish_for<L: Layout>(
         game.state,
         std::iter::once(slot).collect(),
     ))
+}
+
+/// "You may play a card you own from outside the game this turn" (see [CR 400.11b]). Each card the
+/// player owns outside the game may be played until the turn ends, and one of them alone: the
+/// permissions share one use. The card is chosen as it is played, for its costs and at the time it
+/// could be played from a hand, so nothing is asked now. The objects of the others go as it is played,
+/// or as the turn ends.
+///
+/// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
+pub(crate) fn play_this_turn<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
+    let player = run.you();
+    let (game, _) = run.resolving();
+    let cards = game.state.offer_sideboard(game.table, player)?;
+    if cards.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let terms = CastTerms {
+        max_casts: Some(1),
+        ..CastTerms::PLAIN.played()
+    };
+    let until = crate::state::Duration::EndOfTurn;
+    crate::casting::start::permit_cards(run, Some(player), cards, until, terms, false)?;
+    Ok(Outcome::acted_on(run.state(), cards))
 }
 
 /// Whether `player` owns a card outside the game, in their sideboard, that passes `filter`, as

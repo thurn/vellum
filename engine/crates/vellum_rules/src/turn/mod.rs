@@ -702,6 +702,9 @@ fn finish_cleanup<L: Layout>(
         clear_damage_not_kept(s, t, sink)?;
     }
     s.expire(Duration::EndOfTurn);
+    if t.can(Capability::OffersSideboard) {
+        s.withdraw_offered()?;
+    }
     if !s.delayed().is_empty() {
         crate::stack::delayed_triggers::expire(s, t, Duration::EndOfTurn);
     }

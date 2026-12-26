@@ -362,7 +362,9 @@ impl RuleKind {
             (Governed::GetCounters(_), When::Never) => for_players(RuleKind::CantGetCounters),
             (Governed::VentureCap(_), When::Never) => for_players(RuleKind::VentureCap),
             (
-                Governed::CastExiledWithThis { .. } | Governed::PlayExiledFreeOnceOnYourTurn,
+                Governed::CastExiledWithThis { .. }
+                | Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayExiledWithThis,
                 When::AsUsual,
             ) => for_controller(RuleKind::CastExiledWithThis),
             // Of the face being cast, so of what a spell is alone.
@@ -616,6 +618,9 @@ impl RuleKind {
             (Governed::PlotFromLibraryTop, When::AsUsual) => {
                 for_players(RuleKind::PlotFromLibraryTop)
             }
+            (Governed::PlayOpponentLibraryTop { .. }, When::AsUsual) => {
+                for_players(RuleKind::PlayOpponentLibraryTop)
+            }
             // Life is paid as the spell becomes cast, and forage with the spell's other parts.
             (Governed::CastFromGraveyard { spells, parts, .. }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
@@ -697,10 +702,12 @@ impl RuleKind {
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayExiledWithThis
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromLibraryTopWithParts { .. }
                 | Governed::PlotFromLibraryTop
+                | Governed::PlayOpponentLibraryTop { .. }
                 | Governed::CastFromGraveyard { .. }
                 | Governed::CastOnceFromGraveyard { .. }
                 | Governed::CastFromAnyGraveyard { .. }

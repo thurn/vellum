@@ -95,6 +95,7 @@ impl Ctx {
             | Zone::Stack
             | Zone::Nowhere
             | Zone::Merged
+            | Zone::Outside
             | Zone::Command) => with_article(zone_name(zone)),
         };
         let instead = match (instead, counter) {

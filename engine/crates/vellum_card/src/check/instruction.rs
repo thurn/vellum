@@ -234,6 +234,7 @@ impl Scope<'_> {
                 | Zone::Stack
                 | Zone::Nowhere
                 | Zone::Merged
+                | Zone::Outside
                 | Zone::Command => Err(Malformed::Countered),
             },
             Effect::CreateCopies {

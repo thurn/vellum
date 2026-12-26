@@ -4979,5 +4979,14 @@
     "extra": [
       "not"
     ]
+  },
+  "Mordenkainen": {
+    "reason": "wording",
+    "note": "The renderer says the +2 ability's second instruction as a choice of a card in your hand and then its move to the bottom of its owner's library, which for a card in your hand is your library.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
   }
 }

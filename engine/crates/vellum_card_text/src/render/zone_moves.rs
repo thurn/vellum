@@ -216,7 +216,7 @@ pub(super) fn put_there(filter: Filter, several: bool) -> Option<String> {
 /// "Anywhere", "the battlefield", "a library": where a card put into a graveyard came from.
 pub(super) const fn from_where(from: Option<Zone>) -> &'static str {
     match from {
-        None | Some(Zone::Nowhere | Zone::Merged) => "anywhere",
+        None | Some(Zone::Nowhere | Zone::Merged | Zone::Outside) => "anywhere",
         Some(Zone::Battlefield) => "the battlefield",
         Some(Zone::Stack) => "the stack",
         Some(Zone::Library) => "a library",

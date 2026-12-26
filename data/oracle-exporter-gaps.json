@@ -5761,5 +5761,59 @@
     "card": "Endless Detour",
     "scenario": "Endless Detour moves a spell to the bottom of its owner's library",
     "gap": "XMage's test player does not use the target command for a spell chosen by the target that takes a spell, a permanent or a card in a graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mordenkainen",
+    "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
+    "gap": "XMage asks for the card to put on the bottom of the library as a target. The exporter answers with a choice, so XMage's test player finds no target to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rogue Class",
+    "scenario": "play a card that the Class exiled, for mana of any color",
+    "gap": "XMage applies \"as though it were mana of any color\" only once the card is on the stack. Its test player looks for the spell among those it could pay for while the card is still in exile, so it is never listed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wish",
+    "scenario": "two Wishes in a turn let you play two cards",
+    "gap": "XMage asks which of the two Wishes lets the player play the card. Vellum uses either without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wish",
+    "scenario": "cast one card from outside the game and no other",
+    "gap": "Forge offers a card from outside the game only from the player's sideboard zone, which the harness does not search when it looks for a card to play, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wish",
+    "scenario": "play a land from outside the game as the turn's land",
+    "gap": "Forge offers a card from outside the game only from the player's sideboard zone, which the harness does not search when it looks for a card to play, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wish",
+    "scenario": "the permission ends with the turn, and the card can be wished for again",
+    "gap": "Forge offers a card from outside the game only from the player's sideboard zone, which the harness does not search when it looks for a card to play, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wish",
+    "scenario": "two Wishes in a turn let you play two cards",
+    "gap": "Forge offers a card from outside the game only from the player's sideboard zone, which the harness does not search when it looks for a card to play, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Xanathar, Guild Kingpin",
+    "scenario": "a permission for one cast each turn from your own library is still unused",
+    "gap": "Forge lets the player play this card from the opponent's library, which the harness does not search when it looks for a card to play, so it finds none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Xanathar, Guild Kingpin",
+    "scenario": "play a land and cast a spell from the top of an opponent's library, for mana of any color",
+    "gap": "Forge lets the player play this card from the opponent's library, which the harness does not search when it looks for a card to play, so it finds none."
   }
 ]

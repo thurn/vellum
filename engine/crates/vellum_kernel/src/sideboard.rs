@@ -10,8 +10,10 @@ use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::invariants::{At, Violation, check};
 use crate::layout::{Layout, Small, Table};
-use crate::state::{Object, State, Zone};
+use crate::state::{State, Zone};
 use crate::table::GameTable;
+
+mod offered;
 
 /// One bit for each occurrence in each player's original list. A card may later
 /// exchange its slot with an indistinguishable card in a hidden zone, so the record
@@ -271,6 +273,7 @@ impl<L: Layout> State<L> {
     fn is_pool_card(&self, player: Seat, slot: L::Slot) -> bool {
         let object = self.object(slot);
         object.zone != Zone::Nowhere
+            && (object.zone != Zone::Outside || self.enters_from_outside(slot))
             && !object.is_token()
             && object.owner == Some(player)
             && !self.is_emblem(slot)
@@ -305,20 +308,10 @@ impl<L: Layout> State<L> {
         if self.sideboard_taken.has(player, index) {
             return Ok(None);
         }
-        let slot = L::Slot::pool()
-            .find(|&slot| {
-                let object = self.object(slot);
-                object.zone == Zone::Nowhere && object.incarnation < u16::MAX
-            })
-            .ok_or(Full::here())?;
-        let incarnation = self.object(slot).incarnation;
-        *self.object_mut(slot) = Object {
-            card,
-            owner: Some(player),
-            base_controller: player,
-            incarnation,
-            ..Object::EMPTY
-        };
+        if table.can(crate::table::Capability::OffersSideboard) {
+            self.withdraw_one(player, card)?;
+        }
+        let slot = self.new_sideboard_object(card, player, Zone::Nowhere)?;
         self.sideboard_taken.taken[player.index()] |= 1 << index;
         Ok(Some(slot))
     }

@@ -410,7 +410,8 @@ impl<L: Layout> State<L> {
             match o.zone {
                 Zone::Stack => stack.insert(slot),
                 // The command zone keeps its own set (`crate::command_zone`).
-                Zone::Nowhere | Zone::Command => {}
+                // Nor is a sideboard card that may be played in any zone (`crate::sideboard`).
+                Zone::Nowhere | Zone::Command | Zone::Outside => {}
                 // A phased-out permanent is on the battlefield by its zone and in the set of
                 // phased-out permanents instead of its owner's zone set (`crate::phasing`).
                 Zone::Battlefield if o.flags.has(Flag::PhasedOut) => phased_out.insert(slot),

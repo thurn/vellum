@@ -30,6 +30,19 @@ pub enum Bring {
     /// "Exile [objects] until [anchor] leaves the battlefield", for an anchor other than the
     /// ability's source ([`super::build::exile_until_leaves`]).
     ExileUntilLeaves { objects: Objects, anchor: Objects },
+    /// "You may play a card you own from outside the game this turn." The card is chosen as it is
+    /// played, at the time and for the costs it could be played with from a hand, and stays outside
+    /// the game until then ([CR 400.11b]): "Some effects bring cards into a game from outside the
+    /// game." A land uses one of the player's land plays (see CR 305.2). Wish.
+    ///
+    /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
+    PlayFromOutsideThisTurn,
+    /// "Exchange your hand and library": the cards of each become the cards of the other, though one
+    /// of them holds none ([CR 701.12f]). No card is drawn, and the shuffle is an instruction of its
+    /// own. Mordenkainen.
+    ///
+    /// [CR 701.12f]: https://yawgatog.com/resources/magic-rules/#R70112f
+    ExchangeHandAndLibrary(Players),
 }
 
 impl Bring {
@@ -42,6 +55,8 @@ impl Bring {
             Bring::ExileUntilCastOne { player, filter, .. } => {
                 Operands::of_players(player).filter(Some(filter))
             }
+            Bring::PlayFromOutsideThisTurn => Operands::of_players(&Players::You),
+            Bring::ExchangeHandAndLibrary(player) => Operands::of_players(player),
             Bring::SizedTokensArriving(sized, _) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)

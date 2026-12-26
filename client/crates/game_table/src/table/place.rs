@@ -531,7 +531,9 @@ impl<'a> Zones<'a> {
     fn in_zone(&self, side: Option<Side>, zone: ZoneName) -> Vec<&'a ObjectView> {
         let mut found: Vec<&'a ObjectView> = if let Some(order) = self.object_order {
             let group = match (zone, side) {
-                (ZoneName::Hand | ZoneName::Command, Some(side)) => Group::Hand(side),
+                (ZoneName::Hand | ZoneName::Command | ZoneName::Sideboard, Some(side)) => {
+                    Group::Hand(side)
+                }
                 _ => Group::Pile { side, zone },
             };
             // The hand's group also orders the graveyard and command zone cards it shows
@@ -603,6 +605,7 @@ pub(crate) fn members<'a>(zones: &Zones<'a>, group: Group) -> Vec<&'a ObjectView
             }
             hand.extend(exile_fan(zones, side));
             hand.extend(zones.in_zone(Some(side), ZoneName::Command));
+            hand.extend(zones.in_zone(Some(side), ZoneName::Sideboard));
             hand
         }
         Group::Row { side, row } => {
@@ -624,6 +627,8 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
     let mut castable: [Vec<&'a ObjectView>; MAX_SIDES] = Default::default();
     // Each side's command zone, which its hand lists last (`in_hand_fan`).
     let mut command: [Vec<&'a ObjectView>; MAX_SIDES] = Default::default();
+    // The cards the viewer may play from outside the game, after those.
+    let mut outside: [Vec<&'a ObjectView>; MAX_SIDES] = Default::default();
     let sides: &[Option<Side>] = if zones.shared {
         &[None]
     } else {
@@ -659,6 +664,8 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
             castable_exile[side_index(exile_fan_side(object))].push(object);
         } else if object.zone == ZoneName::Command {
             command[side_index(side_of(object))].push(object);
+        } else if object.zone == ZoneName::Sideboard {
+            outside[side_index(side_of(object))].push(object);
         } else if matches!(object.zone, ZoneName::Hand | ZoneName::Exile)
             && let Some(group) = Group::of_in(object, zones.shared)
         {
@@ -698,11 +705,12 @@ pub fn zone_members<'a>(zones: &Zones<'a>) -> Vec<Vec<&'a ObjectView>> {
             all[Group::Hand(side).index()].extend(fan.into_iter().chain(exile));
         }
     }
-    for (index, mut zone) in command.into_iter().enumerate() {
-        if !zone.is_empty() {
+    for (index, (mut zone, mut outside)) in command.into_iter().zip(outside).enumerate() {
+        if !(zone.is_empty() && outside.is_empty()) {
             let side = Side::new(u8::try_from(index).expect("at most `MAX_SIDES` sides"));
             zones.in_arrival_order(&mut zone);
-            all[Group::Hand(side).index()].extend(zone);
+            zones.in_arrival_order(&mut outside);
+            all[Group::Hand(side).index()].extend(zone.into_iter().chain(outside));
         }
     }
     all[Group::Stack.index()] = zones.listed(&spells(&zones.stack));

@@ -241,11 +241,8 @@ impl Effects {
             }
             Effect::ManifestDread(Players::You)
             | Effect::Wish { .. }
-            | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_))
-            | Effect::Bring(Bring::SearchZonesOrOutside { .. } | Bring::ExileUntilCastOne { .. }) =>
-            {
-                e.cards = 1;
-            }
+            | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_)) => e.cards = 1,
+            Effect::Bring(bring) if brings_a_card(bring) => e.cards = 1,
             Effect::CreateTokens {
                 player: Players::You,
                 token,
@@ -457,4 +454,15 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::ChooseThen(..)
         | Taken::ChooseThenRevealed(..) => 0,
     }
+}
+
+/// Whether `bring` gives its player one card more to play: into their hand, or to cast or play from
+/// where it is.
+const fn brings_a_card(bring: Bring) -> bool {
+    matches!(
+        bring,
+        Bring::SearchZonesOrOutside { .. }
+            | Bring::ExileUntilCastOne { .. }
+            | Bring::PlayFromOutsideThisTurn
+    )
 }

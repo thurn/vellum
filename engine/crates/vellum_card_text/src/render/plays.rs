@@ -439,4 +439,32 @@ impl Ctx {
         let clause = self.under_condition(ability, text);
         Some(sentences(&[clause]))
     }
+
+    /// "You may play cards exiled with this Class, and you may spend mana as though it were mana of
+    /// any color to cast those spells.", and "you may look at the top card of their library any
+    /// time, you may play the top card of their library, and you may spend mana as though it were
+    /// mana of any color to cast spells this way."
+    pub(super) fn plays_for_any_color(&mut self, who: &str, what: Governed) -> String {
+        const ANY_COLOR: &str = "may spend mana as though it were mana of any color to cast";
+        let Governed::PlayOpponentLibraryTop {
+            opponent,
+            any_color,
+        } = what
+        else {
+            return format!(
+                "{who} may play cards exiled with {}, and {who} {ANY_COLOR} those spells",
+                self.this
+            );
+        };
+        let whose = self.possessive(opponent);
+        let mana = if any_color {
+            format!(", and {who} {ANY_COLOR} spells this way")
+        } else {
+            String::new()
+        };
+        format!(
+            "{who} may look at the top card of {whose} library any time, {who} may play the top \
+             card of their library{mana}"
+        )
+    }
 }

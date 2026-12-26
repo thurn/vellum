@@ -88,6 +88,9 @@ pub(crate) use exiled::{lands as exiled_lands, snow_as_any_color_from_exile, spe
 pub(crate) use graveyard::counter_entering;
 pub use graveyard::graveyard_life_cost;
 pub(crate) use graveyard::types_to_come;
+pub(crate) use legal::their_library::{
+    lands as their_library_lands, opponents as opponents_whose_library_plays,
+};
 pub use legal::{
     Action, Failure, castable_from_graveyard, life_cost_for_mana, miracle_payable,
     payable_responses, phyrexian_least_life, pointless, why,

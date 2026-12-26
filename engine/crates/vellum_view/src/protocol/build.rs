@@ -9,6 +9,7 @@ use vellum_engine::chosen::ChosenValue;
 use vellum_engine::event::{Event, LossCause};
 use vellum_engine::layout::Queue;
 use vellum_engine::state::{CounterKind, Memo, ObjectMarks, ObjectRef, Pending, StackEntry};
+use vellum_engine::table::Capability;
 use vellum_engine::{
     Decision, GameTable, Layout, Observation, Outcome, Seat, SlotId, Small, State, Zone, ZoneKey,
 };
@@ -140,7 +141,7 @@ pub fn player_view_after<L: Layout>(
 ) -> PlayerView {
     let turn = obs.turn();
     let drawing = Drawing::new(t, obs, before);
-    let mut objects = offered_copy(&drawing, moment);
+    let mut objects = outside_the_game(&drawing, moment);
     let piles =
         |objects: &mut Vec<ObjectView>, lists: [&[ObjectId]; 3]| {
             objects.extend(lists.into_iter().flatten().map(|&slot| {
@@ -252,6 +253,25 @@ pub fn player_view_after<L: Layout>(
         undone: false,
         script: None,
     }
+}
+
+/// The objects of the view that are outside the game: a copy the viewer is asked to cast
+/// ([`offered_copy`]) and the cards they may play from there ([`playable_from_outside`]).
+fn outside_the_game<L: Layout>(drawing: &Drawing<'_, L>, moment: Moment<'_, L>) -> Vec<ObjectView> {
+    let mut objects = offered_copy(drawing, moment);
+    objects.extend(playable_from_outside(drawing));
+    objects
+}
+
+/// The cards the viewer may play from outside the game now, which the table shows beside their hand.
+/// No opponent is shown those that another player may play.
+fn playable_from_outside<L: Layout>(drawing: &Drawing<'_, L>) -> Vec<ObjectView> {
+    let Drawing { t, obs, .. } = *drawing;
+    if !t.can(Capability::OffersSideboard) {
+        return Vec::new();
+    }
+    let offered = slots_by_id(obs.shown().offered_sideboard(obs.viewer()));
+    offered.map(|slot| drawing.object(slot)).collect()
 }
 
 /// The copy an open offer asks the viewer to cast, if it was made outside the game (see CR

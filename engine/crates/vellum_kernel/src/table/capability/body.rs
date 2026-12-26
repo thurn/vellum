@@ -77,6 +77,16 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             if effect.any(&exiles_face_down) {
                 found |= Capability::OtherZoneCharacteristics.bit();
             }
+            // An offered sideboard card has an object only while it may be played, so cleanup and
+            // each play look for those to withdraw.
+            if effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::Bring(vellum_card::Bring::PlayFromOutsideThisTurn)
+                )
+            }) {
+                found |= Capability::OffersSideboard.bit();
+            }
             if effect.any(&|instruction| {
                 matches!(
                     instruction,
@@ -504,6 +514,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayExiledFreeOnceOnYourTurn
+                | Governed::PlayExiledWithThis
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
@@ -523,6 +534,11 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::SpendAsAnyColorToCast(_)
                 | Governed::PlayFromExile { any_mana: true, .. }
                 | Governed::PlayFromExileOnceEachTurn {
+                    any_color: true,
+                    ..
+                }
+                | Governed::PlayExiledWithThis
+                | Governed::PlayOpponentLibraryTop {
                     any_color: true,
                     ..
                 }

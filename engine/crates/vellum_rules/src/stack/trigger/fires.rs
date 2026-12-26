@@ -490,7 +490,8 @@ pub(super) fn fires<L: Layout>(
                 | Zone::Exile
                 | Zone::Command
                 | Zone::Nowhere
-                | Zone::Merged => false,
+                | Zone::Merged
+                | Zone::Outside => false,
             };
             if !named || !whose(controller) || !subject.matches(object, words) {
                 return Ok(None);

@@ -72,7 +72,12 @@ pub(super) fn payable<L: Layout>(
         Zone::Library | Zone::Exile | Zone::Graveyard => {
             super::legal::face_costs_life(s, t, player, slot, face)
         }
-        Zone::Hand | Zone::Battlefield | Zone::Nowhere | Zone::Merged | Zone::Command => false,
+        Zone::Hand
+        | Zone::Battlefield
+        | Zone::Nowhere
+        | Zone::Merged
+        | Zone::Outside
+        | Zone::Command => false,
     };
     if !owed {
         return true;

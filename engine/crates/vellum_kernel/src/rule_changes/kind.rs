@@ -246,6 +246,10 @@ pub enum RuleKind {
     ///
     /// [CR 702.170f]: https://yawgatog.com/resources/magic-rules/#R702170f
     PlotFromLibraryTop,
+    /// The players this applies to may look at the top card of one opponent's library any time and
+    /// play it (see CR 601.3). Only a resolved effect starts it, with that opponent's seat as its
+    /// number ([`crate::state::Continuous::RuleBy`]).
+    PlayOpponentLibraryTop,
     /// The creature this is about can't be blocked (see [CR 509.1b]): "The defending player
     /// checks each creature they control to see whether it's affected by any restrictions".
     ///

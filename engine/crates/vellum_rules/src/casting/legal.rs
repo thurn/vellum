@@ -52,6 +52,7 @@ pub(super) mod special;
 mod spell_costs;
 mod spent;
 pub(crate) mod split_second;
+pub(crate) mod their_library;
 mod ways;
 mod why;
 mod window;

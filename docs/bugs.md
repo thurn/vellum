@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   the last known information of what granted the ability, and nothing recorded
   it. The rules now record it in both cases. Guard: the rules library's two Hold
   for Ransom scenarios.
+
 - A spell whose filter compares a permanent with the one its cost sacrificed
   ("shares a card type with the sacrificed permanent") made no opponent
   sacrifice anything. The spell records what its cost took only when its effect
@@ -27,6 +28,22 @@ was not found and fixed in the same session. Newest first.
   scenario "a three-color morph card is not cast face down" in
   `engine/cards/cards_2022_h1/snc/meeting_of_the_five.rs`. No type stops the
   class.
+
+- Sideboard cards that an effect let a player play from outside the game counted
+  as cards already in the game, so a search that dealt the hidden cards again
+  would have failed on them and a restarted game would have shuffled them into a
+  library. `is_pool_card` in `engine/crates/vellum_kernel/src/sideboard.rs` now
+  leaves them out until one is played, and every player knows them. Guard:
+  `check_objects` and `check_sideboard` in the kernel's invariants, which every
+  scenario of Wish runs under.
+
+- Casting the top card of an opponent's library used up the player's own "once
+  each turn" permission to cast from the top of their library, and in the
+  shared-deck format only lands could be played from there. The permission for
+  an opponent's library is now read first (`their_library::permission` in
+  `engine/crates/vellum_rules/src/casting/legal/library_top.rs`). Guard: two
+  scenarios of Xanathar, Guild Kingpin, one beside Assemble the Players and one
+  with a shared library.
 
 - The card check of Evermind reported that no scenario exercised "Draw a card",
   although its splice scenario drew that card. Splicing a card marked only its

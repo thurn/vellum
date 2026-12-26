@@ -322,6 +322,8 @@ pub enum ZoneName {
     Merged,
     /// The command zone (CR 903.6).
     Command,
+    /// Outside the game, while an effect lets the card be played from there (CR 400.11).
+    Outside,
 }
 
 impl From<Zone> for ZoneName {
@@ -336,6 +338,7 @@ impl From<Zone> for ZoneName {
             Zone::Nowhere => ZoneName::Nowhere,
             Zone::Merged => ZoneName::Merged,
             Zone::Command => ZoneName::Command,
+            Zone::Outside => ZoneName::Outside,
         }
     }
 }
@@ -352,6 +355,7 @@ impl From<ZoneName> for Zone {
             ZoneName::Nowhere => Zone::Nowhere,
             ZoneName::Merged => Zone::Merged,
             ZoneName::Command => Zone::Command,
+            ZoneName::Outside => Zone::Outside,
         }
     }
 }

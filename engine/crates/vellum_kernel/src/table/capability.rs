@@ -468,4 +468,8 @@ with_first_capabilities! {
     /// An ability asks whether its source exploited the creature that died
     /// ([`Condition::ExploitedByThis`]), so exploit notes it ([`crate::State::note_exploited`]).
     AsksExploited = 236,
+    /// An effect lets a player play a card they own from outside the game
+    /// ([`vellum_card::Bring::PlayFromOutsideThisTurn`]), which then has an object
+    /// ([`crate::State::offer_sideboard`]).
+    OffersSideboard = 237,
 }

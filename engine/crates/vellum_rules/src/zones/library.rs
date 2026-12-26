@@ -83,6 +83,7 @@ pub fn put_into<L: Layout>(
         | Zone::Exile
         | Zone::Nowhere
         | Zone::Merged
+        | Zone::Outside
         | Zone::Command => {}
     }
     let (cards, to) = (Bitboard::single(object.slot), Zone::Library);

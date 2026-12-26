@@ -22,6 +22,8 @@ pub(super) fn neighbours(bring: Bring, add: &mut impl FnMut(Kind, String, Effect
         }
         Bring::SearchZonesOrOutside { .. }
         | Bring::ExileUntilCastOne { .. }
-        | Bring::SizedTokensArriving(..) => {}
+        | Bring::SizedTokensArriving(..)
+        | Bring::PlayFromOutsideThisTurn
+        | Bring::ExchangeHandAndLibrary(_) => {}
     }
 }

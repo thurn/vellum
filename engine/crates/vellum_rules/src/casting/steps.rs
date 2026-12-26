@@ -186,7 +186,17 @@ pub(crate) fn begin_cast<L: Layout>(
     // CR 702.37c: "Put it onto the stack (as a face-down spell with the same characteristics)".
     // CR 708.4: "Objects that are cast face down are turned face down before they are put
     // onto the stack". The stack record carries only the public characteristics.
-    let down = face.is_face_down().then(|| s.who_knows(slot));
+    // The players know which cards may be played from outside the game, but not which of them this is.
+    let down = face.is_face_down().then(|| {
+        if from == Zone::Outside {
+            PlayerSet::default()
+        } else {
+            s.who_knows(slot)
+        }
+    });
+    if from == Zone::Outside {
+        s.admit_offered(t, slot);
+    }
     // The player who casts a card from a shared library or graveyard takes it.
     event::move_one_by(s, t, sink, player, slot, Zone::Stack, Reason::Cast)?;
     let card = if let Some(knew) = down {
@@ -216,6 +226,9 @@ pub(crate) fn begin_cast<L: Layout>(
     super::stack::remember_cast_from(s, t, spell, face, card, from)?;
     if let Some(permission) = permission {
         start::begin_on_spell(s, spell, permission)?;
+    }
+    if from == Zone::Outside {
+        s.withdraw_offered()?;
     }
     if let Some(offered) = resolving {
         offered.begin_on_spell(s, spell)?;

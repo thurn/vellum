@@ -55,7 +55,7 @@ impl Kind {
     /// ([CR 609.2](https://yawgatog.com/resources/magic-rules/#R6092)).
     pub(super) fn of_zone(zone: Zone) -> Kind {
         match zone {
-            Zone::Battlefield | Zone::Nowhere | Zone::Merged => Kind::Permanent,
+            Zone::Battlefield | Zone::Nowhere | Zone::Merged | Zone::Outside => Kind::Permanent,
             Zone::Stack => Kind::Spell,
             Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Exile | Zone::Command => {
                 Kind::Card(Some(zone))

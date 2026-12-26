@@ -65,6 +65,7 @@ pub fn target_takes<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
         | Zone::Exile
         | Zone::Nowhere
         | Zone::Merged
+        | Zone::Outside
         | Zone::Command => return false,
     };
     announcing

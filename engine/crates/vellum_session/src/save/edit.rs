@@ -113,7 +113,7 @@ impl EditObject {
                     .position(|&(_, _, s)| s == slot)
                     .ok_or(EditError::NoSuchObject)?
             }
-            Zone::Command | Zone::Merged => {
+            Zone::Command | Zone::Merged | Zone::Outside => {
                 let mut slots: Vec<L::Slot> = L::Slot::all()
                     .filter(|&s| {
                         let o = state.object(s);
@@ -176,7 +176,7 @@ impl EditObject {
                     .sorted(|s| (state.definition_name(table, s), s.index(), s));
                 slots.get(index).map(|&(_, _, s)| s)
             }
-            Zone::Command | Zone::Merged => {
+            Zone::Command | Zone::Merged | Zone::Outside => {
                 let mut slots: Vec<L::Slot> = L::Slot::all()
                     .filter(|&s| {
                         let o = state.object(s);

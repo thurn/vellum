@@ -66,6 +66,9 @@ pub enum ExileMatch {
     /// types if it already left the stack. The original spell joins the instruction's outcome
     /// if still in exile.
     SharesTypeWithTriggeringSpell,
+    /// Stop once the cards exiled have this total mana value or more: "until that player has exiled
+    /// cards with total mana value 20 or greater". The last of them is the card that matched.
+    TotalManaValue(u8),
 }
 
 /// What ends an [`Effect::Repeat`] after each pass of its process. A pass that brings a player to 0
