@@ -16,6 +16,15 @@ use crate::replacement::event::{EventKind, MatchedEvent, Recipient};
 use crate::state::{AbilityRef, State, TriggeredAbility};
 use crate::table::GameTable;
 
+/// One source's combat damage to one recipient. Only unused slots in the fixed queue
+/// have no recipient.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct CombatAmount<L: Layout> {
+    pub to: Option<Recipient<L>>,
+    pub source: L::Slot,
+    pub amount: L::Count,
+}
+
 /// Matches every listener and delayed trigger for a batch of combat damage dealt by `sources`
 /// (controlled by `controller`) to `player` (or with `battle`, to a battle `player` protects),
 /// setting each matching trigger's carried amount to the total combat damage dealt by the
@@ -30,7 +39,7 @@ pub(crate) fn match_combat_damage_batch<L: Layout>(
     (controller, player, battle): (Seat, Seat, bool),
     sources: Bitboard<L::Slot>,
     recipient: Recipient<L>,
-    amounts: &[(Recipient<L>, L::Slot, L::Count)],
+    amounts: &[CombatAmount<L>],
 ) -> Result<(), Full> {
     let matched = MatchedEvent::CombatDamageBatch {
         controller,
@@ -65,7 +74,7 @@ fn fire_combat_batch<L: Layout>(
     e: &MatchedEvent<L>,
     sources: Bitboard<L::Slot>,
     recipient: Recipient<L>,
-    amounts: &[(Recipient<L>, L::Slot, L::Count)],
+    amounts: &[CombatAmount<L>],
     words: Option<Words>,
 ) -> Result<(), Full> {
     let Some(mut info) = fires(s, t, trigger, &mut of, e, words)? else {
@@ -86,12 +95,14 @@ fn fire_combat_batch<L: Layout>(
             controller: of.controller.seat(),
         };
         let mut total = 0_i64;
-        for &(to, slot, amount) in amounts {
-            if to == recipient
-                && sources.contains(slot)
-                && subject.matches_source(s.object_ref(slot), || resolved_words)
+        for entry in amounts {
+            if entry.to == Some(recipient)
+                && sources.contains(entry.source)
+                && subject.matches_source(s.object_ref(entry.source), || resolved_words)
             {
-                total = total.checked_add(amount.to_i64()).ok_or_else(Full::here)?;
+                total = total
+                    .checked_add(entry.amount.to_i64())
+                    .ok_or_else(Full::here)?;
             }
         }
         info.amount = L::Count::try_from_i64(total).ok_or_else(Full::here)?;

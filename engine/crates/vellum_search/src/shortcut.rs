@@ -390,7 +390,7 @@ fn play<L: Layout>(
     count: Option<u32>,
     counts: &mut Counts,
 ) -> Option<Trial> {
-    let mut own = Scratch::new();
+    let mut own = Scratch::for_trial();
     // The trial's own chance, so the game's record of what chance produced is left alone.
     own.events.set_chance(Some(Chance::default()));
     let reached = play_on(t, s, d, me, seen, shortcut, count, &mut own);

@@ -13,8 +13,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Queue, Table};
 use crate::replacement::event::{Recipient, Sink};
-use crate::stack::trigger;
 use crate::stack::trigger::damage::battle_protector;
+use crate::stack::trigger::{self, CombatAmount};
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 
@@ -29,8 +29,10 @@ pub(super) struct Batches<L: Layout> {
     /// for them. A game with more of them at once than `Small` holds goes on in `Large`.
     dealt: Option<Battles<L>>,
     /// Combat damage dealt by each source to each player or battle in this step, kept only when
-    /// `note` is called (a game with a `CombatDamageBatch` listener).
-    amounts: Vec<(Recipient<L>, L::Slot, L::Count)>,
+    /// `note` is called (a game with a `CombatDamageBatch` listener). Match the capacity
+    /// of combat assignments in `Small`. If redirection splits damage into more entries,
+    /// the game continues in `Large`.
+    amounts: L::Queue<CombatAmount<L>, 128>,
 }
 
 type Battles<L> = <L as Layout>::Queue<(ObjectRef<L>, Bitboard<<L as Layout>::Slot>), 8>;
@@ -47,7 +49,7 @@ impl<L: Layout> Batches<L> {
                 Bitboard::EMPTY
             },
             dealt: None,
-            amounts: Vec::new(),
+            amounts: Default::default(),
         }
     }
 
@@ -80,21 +82,25 @@ impl<L: Layout> Batches<L> {
         slot: L::Slot,
         amount: L::Count,
     ) -> Result<(), Full> {
-        if let Some((_, _, total)) = self
+        if let Some(entry) = self
             .amounts
+            .as_mut_slice()
             .iter_mut()
-            .find(|(recipient, source, _)| *recipient == to && *source == slot)
+            .find(|entry| entry.to == Some(to) && entry.source == slot)
         {
-            let sum = total
+            entry.amount = entry
+                .amount
                 .to_i64()
                 .checked_add(amount.to_i64())
                 .and_then(L::Count::try_from_i64)
                 .ok_or_else(Full::here)?;
-            *total = sum;
             return Ok(());
         }
-        self.amounts.push((to, slot, amount));
-        Ok(())
+        self.amounts.push(CombatAmount {
+            to: Some(to),
+            source: slot,
+            amount,
+        })
     }
 
     #[cold]
@@ -143,7 +149,7 @@ pub(super) fn announce<L: Layout>(
             (player, false),
             dealt.players[player.index()],
             Recipient::Player(player),
-            &dealt.amounts,
+            dealt.amounts.as_slice(),
         )?;
     }
     for &(battle, sources) in dealt.dealt.iter().flat_map(|battles| battles.iter()) {
@@ -154,7 +160,7 @@ pub(super) fn announce<L: Layout>(
                 (protector, true),
                 sources,
                 Recipient::Permanent(battle),
-                &dealt.amounts,
+                dealt.amounts.as_slice(),
             )?;
         }
     }
@@ -169,7 +175,7 @@ fn announce_to<L: Layout>(
     (player, battle): (Seat, bool),
     sources: Bitboard<L::Slot>,
     recipient: Recipient<L>,
-    all_amounts: &[(Recipient<L>, L::Slot, L::Count)],
+    all_amounts: &[CombatAmount<L>],
 ) -> Result<(), Full> {
     if sources.is_empty() {
         return Ok(());

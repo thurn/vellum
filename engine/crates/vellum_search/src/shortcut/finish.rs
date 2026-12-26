@@ -80,7 +80,7 @@ pub(crate) fn winning_count<L: Layout>(
     let mut copy = s.clone();
     counts.copied();
     lift_limits(&mut copy);
-    let mut own = Scratch::new();
+    let mut own = Scratch::for_trial();
     // The trial's own chance, so the game's record of what chance produced is left alone.
     own.events.set_chance(Some(Chance::default()));
     let found = counted(

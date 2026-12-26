@@ -7,6 +7,7 @@
 use crate::decision::{Outcome, StallReason};
 use crate::fixed::Full;
 use crate::layout::{Layout, Small};
+use crate::profile::Profile;
 #[cfg(debug_assertions)]
 use crate::reference::check_references;
 use crate::replacement::event::Sink;
@@ -16,8 +17,7 @@ use crate::table::GameTable;
 
 /// Per-thread working memory, never copied with the state: the event sink, the counts, and
 /// the spare state transactional replay runs bodies on (§7.3), allocated once so the hot
-/// path never allocates. Search makes a scratch for each short trial it plays, and most trials
-/// run no body on a copy, so the first run that does allocates the spare state.
+/// path never allocates. Short trials can defer that allocation with [`Scratch::for_trial`].
 #[derive(Debug)]
 pub struct Scratch<L: Layout = Small> {
     pub counts: Counts,
@@ -37,6 +37,18 @@ pub struct Scratch<L: Layout = Small> {
 impl<L: Layout> Default for Scratch<L> {
     fn default() -> Self {
         Self {
+            spare: Some(Box::new(State::empty(Profile::EXACT))),
+            ..Self::for_trial()
+        }
+    }
+}
+
+impl<L: Layout> Scratch<L> {
+    /// A short search trial usually ends before a replay needs a copy of the state.
+    /// Allocate the spare on first use. Games and rollouts use [`Scratch::new`] or
+    /// [`Scratch::unchecked`] to allocate it before play begins.
+    pub fn for_trial() -> Self {
+        Self {
             counts: Counts::default(),
             events: Sink::default(),
             spare: None,
@@ -47,9 +59,7 @@ impl<L: Layout> Default for Scratch<L> {
             checks: 0,
         }
     }
-}
 
-impl<L: Layout> Scratch<L> {
     /// Working memory whose sink drops events, as search wants.
     pub fn new() -> Self {
         Self::default()

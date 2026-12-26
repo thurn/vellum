@@ -186,7 +186,7 @@ fn winning_after<L: Layout>(
     let me = d.player;
     let mut copy = ahead(s, counts);
     let seen = s.step_position();
-    let mut own = Scratch::new();
+    let mut own = Scratch::for_trial();
     own.events.set_chance(Some(Chance::default()));
     let reached = (|| {
         if !at_decision(t, &mut copy, &mut own, d, seen)? {
@@ -326,7 +326,7 @@ fn opponent_wins_after<L: Layout>(
     let me = d.player;
     let mut copy = ahead(s, counts);
     let seen = s.step_position();
-    let mut own = Scratch::new();
+    let mut own = Scratch::for_trial();
     own.events.set_chance(Some(Chance::default()));
     let reached = (|| {
         if !at_decision(t, &mut copy, &mut own, d, seen)? {
