@@ -135,10 +135,11 @@ mod tests {
         static PARTY: Amount = Amount::Party(Players::You);
         static PARTY_PRICE: Amount = Amount::Plus(1, &PARTY);
         static PARTY_PART: CostPart = CostPart::GenericFor(&PARTY_PRICE);
-        assert!(!asks_for_x(&Cost::part(&PARTY_PART)));
         static COUNT: Amount = Amount::Count(&Objects::This);
         static PRICE: Amount = Amount::Plus(2, &COUNT);
         static PART: CostPart = CostPart::GenericFor(&PRICE);
+
+        assert!(!asks_for_x(&Cost::part(&PARTY_PART)));
         assert!(!asks_for_x(&Cost::part(&PART)));
     }
 }
