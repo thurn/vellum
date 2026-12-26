@@ -11,6 +11,7 @@ was not found and fixed in the same session. Newest first.
   the last known information of what granted the ability, and nothing recorded
   it. The rules now record it in both cases. Guard: the rules library's two Hold
   for Ransom scenarios.
+
 - A spell whose filter compares a permanent with the one its cost sacrificed
   ("shares a card type with the sacrificed permanent") made no opponent
   sacrifice anything. The spell records what its cost took only when its effect
@@ -27,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   scenario "a three-color morph card is not cast face down" in
   `engine/cards/cards_2022_h1/snc/meeting_of_the_five.rs`. No type stops the
   class.
+
 - With Tezzeret, Betrayer of Flesh on the battlefield ("The first activated
   ability of an artifact you activate each turn costs {2} less to activate"),
   Dimir Signet's "{1}, {T}: Add {U}{B}" cost its full {1} as the first
