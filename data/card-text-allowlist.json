@@ -8392,5 +8392,49 @@
       "spell"
     ],
     "extra": []
+  },
+  "Bartered Cow": {
+    "reason": "wording",
+    "note": "The renderer prints the dies and discard triggers as two sentences, each creating one Food token; only one of the two events happens at a time.",
+    "missing": [],
+    "extra": [],
+    "order": "discard, create, food -> create, food, discard, create, food"
+  },
+  "Insatiable Appetite": {
+    "reason": "wording",
+    "note": "The renderer states the +3/+3 first and then says +5/+5 applies instead if you do, which gives the target the same bonus in each case.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "instead"
+    ]
+  },
+  "Mysterious Pathlighter": {
+    "reason": "wording",
+    "note": "The renderer says \"each other creature\", and Mysterious Pathlighter has no Adventure, so it is never among the creatures either wording counts.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
+  },
+  "Wildwood Tracker": {
+    "reason": "wording",
+    "note": "The renderer prints the attack and block triggers separately, each with the same condition and effect.",
+    "missing": [],
+    "extra": [
+      "+1/+1"
+    ]
+  },
+  "Witch's Oven": {
+    "reason": "wording",
+    "note": "The renderer says two Food tokens for toughness 4 or greater and otherwise one, which is the same as one token replaced by two.",
+    "missing": [
+      "instead",
+      "was"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }

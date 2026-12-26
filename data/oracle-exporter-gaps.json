@@ -7445,5 +7445,35 @@
     "card": "Silhana Wayfinder",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage picks the revealed card in a card-picking dialog that the script's choice command does not answer, so the command for Geist of the Moors is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fae of Wishes",
+    "scenario": "generated 11: cast back face from hand with filter partners",
+    "gap": "XMage does not ask a yes-or-no question before Granted's wish, so the script's answer to Vellum's \"may\" is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Redcap Raiders",
+    "scenario": "generated 31: attack and on to the next upkeep on the battlefield with filter partners",
+    "gap": "Forge never asks which creature to tap for the optional cost here, so the script's tap-cost answer is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Redcap Raiders",
+    "scenario": "generated 41: attack a player with less life",
+    "gap": "Forge never asks which creature to tap for the optional cost here, so the script's tap-cost answer is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Trail of Crumbs",
+    "scenario": "generated 10: create Food Token and spend one mana after ability 0 from hand",
+    "gap": "XMage does not ask the yes-or-no question that the script answers with no, so that answer is left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wicked Guardian",
+    "scenario": "generated 2: cast from hand with creatures to fight",
+    "gap": "XMage asks yes or no for the enters trigger and then which creature, while Vellum asks only for an optional creature, so the script does not answer the first and XMage draws no card."
   }
 ]
