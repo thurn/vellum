@@ -9,8 +9,9 @@
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use crate::generate::{camels_used, relative};
+use crate::generate::camels_used;
 use crate::names::constant_of_camel;
+use crate::relocate::relative;
 
 /// The source `vellum_cards` includes for its shortcuts, read from the `.rs` files of `dir` and
 /// written to be included from `out_dir`. A missing or empty directory makes an empty table.
