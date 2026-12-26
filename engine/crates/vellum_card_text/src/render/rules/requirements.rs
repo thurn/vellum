@@ -3,6 +3,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
+use super::super::words::number;
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Governed, Group, RuleChange, When};
 use crate::effect::{Effect, Objects};
@@ -177,6 +178,20 @@ impl Ctx {
         }
         (objects == Objects::Those && self.is_plural(objects))
             .then(|| "those creatures attack this turn if able".to_owned())
+    }
+
+    /// "This creature can block an additional creature each combat.", or with no number "This
+    /// creature can block any number of creatures."
+    pub(super) fn blocks_more(&mut self, blockers: Objects, more: Option<u8>) -> String {
+        let blockers = self.objects(blockers);
+        match more {
+            None => format!("{blockers} can block any number of creatures"),
+            Some(1) => format!("{blockers} can block an additional creature each combat"),
+            Some(more) => {
+                let more = number(more);
+                format!("{blockers} can block an additional {more} creatures each combat")
+            }
+        }
     }
 
     /// "It can't be blocked this turn." and "Target creature can't block this turn."

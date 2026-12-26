@@ -258,12 +258,8 @@ impl Ctx {
                 enters_with,
             } => return self.cast_owned_exiled(&who, spells, enters_with),
             Governed::PlayExiledFreeOnceOnYourTurn => return self.exiled_free(&who, rule.players),
-            Governed::BlockAnyNumber(objects) => {
-                return format!(
-                    "{} can block any number of creatures",
-                    self.objects(objects)
-                );
-            }
+            Governed::BlockAnyNumber(who) => return self.blocks_more(who, None),
+            Governed::BlockAdditional(who, more) => return self.blocks_more(who, Some(more)),
             // "This creature can't attack": of the creatures, not of who declares attacks.
             Governed::Attack(attackers) => return self.attack_restriction(attackers, rule.when),
             // Of the abilities, not of who would activate them.
@@ -673,6 +669,7 @@ impl Ctx {
             | Governed::Block(_)
             | Governed::UntapInUntapStep(_)
             | Governed::BlockAnyNumber(_)
+            | Governed::BlockAdditional(..)
             | Governed::Attack(_)
             | Governed::AttackOrBlock(_)
             | Governed::AttackYouOrYourPlaneswalkers(_)

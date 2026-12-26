@@ -8,8 +8,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
-use vellum_kernel::event::{Event, EventKind};
-use vellum_kernel::fired_together::FiredTogether;
+use vellum_kernel::event::{Event, EventKind, Listens};
+use vellum_kernel::fired_together::{FiredTogether, Taps};
 use vellum_kernel::reference::Permanent;
 
 /// Taps or untaps a permanent.
@@ -83,11 +83,33 @@ pub(crate) fn tap_together_by<L: Layout>(
 ) -> Result<(), Full> {
     let heard = t.listens_anywhere().hears(EventKind::TappedTogether);
     if heard {
-        s.set_taps_together(true);
+        s.set_taps(Taps::Together);
     }
     set_tapped_by(s, t, sink, permanent, true, by)?;
     if heard {
-        s.set_taps_together(false);
+        s.set_taps(Taps::Alone);
+    }
+    Ok(())
+}
+
+/// Taps a creature declared as an attacker, together with the others ([`tap_together`]). An
+/// ability that triggers when a creature becomes tapped "if it isn't being declared as an
+/// attacker" ([`crate::card::TriggerEvent::BecomesTappedNotAttacking`]) passes this tap over.
+#[inline]
+pub(crate) fn tap_attacker<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+) -> Result<(), Full> {
+    let either = Listens::event(EventKind::TappedTogether).union(Listens::event(EventKind::Tapped));
+    let heard = t.listens_anywhere().intersects(either);
+    if heard {
+        s.set_taps(Taps::Attacking);
+    }
+    set_tapped(s, t, sink, permanent, true)?;
+    if heard {
+        s.set_taps(Taps::Alone);
     }
     Ok(())
 }

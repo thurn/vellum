@@ -181,8 +181,8 @@ impl Scope<'_> {
                     Recipients::Players(_)
                     | Recipients::Permanents(_)
                     | Recipients::Both(..)
-                    | Recipients::PlayersWho(..)
-                    | Recipients::AttackedByThis => {
+                    | Recipients::AttackedBy(_)
+                    | Recipients::PlayersWho(..) => {
                         return Err(Malformed::Target);
                     }
                 };
@@ -198,7 +198,7 @@ impl Scope<'_> {
                 }
                 self.divided_target(*spec, *total, false)
             }
-            _ if super::players_who::unread(effect) => Err(Malformed::PlayersWho),
+            _ if let Some(no) = super::attacked_by::refused(effect, self.ability) => Err(no),
             Effect::PreventDamage {
                 to,
                 side,

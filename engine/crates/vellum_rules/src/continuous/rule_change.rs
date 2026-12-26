@@ -41,6 +41,7 @@ mod legends;
 mod lethal;
 mod locks;
 mod makers;
+mod more_blocks;
 mod named;
 mod permanent_rules;
 mod player;
@@ -74,6 +75,7 @@ pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unpro
 pub(crate) use makers::{
     each_maker, makers, permissions, unused_ability, unused_library_maker, unused_this_turn,
 };
+pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
 pub(crate) use permanent_rules::{
     attackers_allowed, cant_get_counters, entering_cant_get_counters, loyalty_again,
     permanent_cant_get_counters, too_new_to_tap,
@@ -254,6 +256,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)
+        | Governed::BlockAdditional(..)
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
@@ -497,12 +500,6 @@ pub(crate) fn cant_block<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
     }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
         || restricted_by_an_effect(s, slot, of_kind)
         || groups::includes(s, t, slot, RuleKind::CantBlock)
-}
-
-/// Whether a card of this game allows a blocker to choose more than one attacker (see CR 509.1a).
-#[inline]
-pub(crate) fn multiple_blocks_possible(t: &GameTable) -> bool {
-    !t.rules_of(RuleKind::BlockAnyNumber).is_empty()
 }
 
 /// Whether the creature's static ability lets it block more than one attacker (see CR 509.1a).

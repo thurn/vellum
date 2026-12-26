@@ -679,7 +679,9 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         Governed::BeBlocked(objects) if restricting && matches_obj(objects) => {
             ToneAcc::One(TargetTone::Beneficial)
         }
-        Governed::BlockAnyNumber(objects) | Governed::AttackDespiteDefender(objects)
+        Governed::BlockAnyNumber(objects)
+        | Governed::BlockAdditional(objects, _)
+        | Governed::AttackDespiteDefender(objects)
             if matches_obj(objects) =>
         {
             ToneAcc::One(TargetTone::Beneficial)
@@ -696,6 +698,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::ActivateAbilitiesOf(_)
         | Governed::BeBlocked(_)
         | Governed::BlockAnyNumber(_)
+        | Governed::BlockAdditional(..)
         | Governed::AttackDespiteDefender(_)
         | Governed::TakeStep(_)
         | Governed::LegendRule(_)
@@ -848,8 +851,7 @@ const fn is_target_player(players: Players, target: SpecIx) -> bool {
 const fn is_target_recipient(to: Recipients, target: SpecIx) -> bool {
     match to {
         Recipients::Players(p) | Recipients::PlayersWho(p, _) => is_target_player(p, target),
-        Recipients::Permanents(o) => is_target_obj(o, target),
+        Recipients::Permanents(o) | Recipients::AttackedBy(o) => is_target_obj(o, target),
         Recipients::Both(p, o) => is_target_player(p, target) || is_target_obj(o, target),
-        Recipients::AttackedByThis => false,
     }
 }

@@ -259,9 +259,17 @@ crate::bit_kinds! {
         ///
         /// [CR 309.7]: https://yawgatog.com/resources/magic-rules/#R3097
         CompletesDungeon,
+        /// A player pays life, for a cost or as an effect lets them ([CR 119.4]): "If a player pays
+        /// life, the payment is subtracted from their life total; in other words, the player loses
+        /// that much life." Life lost to damage or to an effect is not paid, and paying 0 life is
+        /// no payment. Raised once for each payment, with the life paid
+        /// ([`crate::Amount::Carried`]). Font of Agonies's.
+        ///
+        /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+        PaysLife,
     }
     /// The act's bit in an [`Acts`] set.
-    const fn bit(self) -> u32;
+    const fn bit(self) -> u64;
 }
 
 impl Act {
@@ -300,7 +308,8 @@ impl Act {
             | Act::Enlists
             | Act::ActivatesNinjutsu
             | Act::ActivatesLoyalty
-            | Act::CompletesDungeon => None,
+            | Act::CompletesDungeon
+            | Act::PaysLife => None,
         }
     }
 
@@ -313,7 +322,7 @@ impl Act {
 /// players ([`Acts::PLAYERS`]), acts of permanents ([`Acts::OBJECTS`]) or day and night
 /// changing, never [`Act::Expend`] (the card check refuses the others).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Acts(u32);
+pub struct Acts(u64);
 
 impl Acts {
     /// The acts a player performs, which no object does.
@@ -334,6 +343,7 @@ impl Acts {
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::of(Act::CompletesDungeon))
+        .or(Acts::of(Act::PaysLife))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -438,6 +448,12 @@ impl Trigger {
     /// you complete a dungeon, you may return this card from your graveyard to your hand".
     pub const fn completes_dungeon(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::CompletesDungeon))
+    }
+
+    /// "Whenever [whose] pay life" ([`Act::PaysLife`]): Font of Agonies's. The life paid is
+    /// [`crate::Amount::Carried`].
+    pub const fn pays_life(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::PaysLife))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

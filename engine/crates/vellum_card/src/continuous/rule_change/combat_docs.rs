@@ -15,6 +15,15 @@
 //! [CR 509.1a], which says "For each of the chosen creatures, the defending player chooses one
 //! creature for it to block". Use with [`When::AsUsual`] and read it during declaration.
 //!
+//! # `BlockAdditional`
+//!
+//! The creature may block this many attackers besides the first, as "This creature can block
+//! an additional creature each combat." says with 1. It raises the limit of one in
+//! [CR 509.1a], "For each of the chosen creatures, the defending player chooses one creature
+//! for it to block", and two abilities that say it add up. Use with [`When::AsUsual`]. Each
+//! blocked attacker is blocked on its own: the creature divides its combat damage among them.
+//! Knight of Sorrows.
+//!
 //! # `Attack`
 //!
 //! Attacking with these creatures, as "This creature can't attack." says ([CR 508.1c]):

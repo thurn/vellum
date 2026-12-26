@@ -567,6 +567,9 @@ pub enum TriggerEvent {
     /// that become tapped together, by a declaration of attackers, one instruction or the
     /// payment of one cost.
     BecomesTapped,
+    /// [`TriggerEvent::BecomesTapped`], "if it isn't being declared as an attacker"
+    /// ([`Trigger::becomes_tapped_not_attacking`]). Verity Circle's.
+    BecomesTappedNotAttacking,
     /// "Whenever [whose] tap(s) an untapped [subject]" ([`Trigger::taps`]): the player is the one
     /// who tapped it, for the effect of a spell or ability its controller ([CR 608.2c]): "The
     /// controller of the spell or ability follows its instructions in the order written." Its own

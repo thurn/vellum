@@ -208,7 +208,10 @@ impl Ability {
                 matching.source.walk(visit);
                 match matching.to {
                     Some(crate::Recipients::Players(players)) => players.walk(visit),
-                    Some(crate::Recipients::Permanents(objects)) => objects.walk(visit),
+                    Some(
+                        crate::Recipients::Permanents(objects)
+                        | crate::Recipients::AttackedBy(objects),
+                    ) => objects.walk(visit),
                     Some(crate::Recipients::PlayersWho(players, condition)) => {
                         players.walk(visit);
                         condition.walk(visit);
@@ -217,7 +220,7 @@ impl Ability {
                         players.walk(visit);
                         objects.walk(visit);
                     }
-                    Some(crate::Recipients::AttackedByThis) | None => {}
+                    None => {}
                 }
             }
             Some(
@@ -585,6 +588,7 @@ impl crate::RuleChange {
                 creatures: objects, ..
             }
             | Governed::BlockAnyNumber(objects)
+            | Governed::BlockAdditional(objects, _)
             | Governed::SpendAnyTypeToActivate(objects)
             | Governed::Counter(objects)
             | Governed::MustBlock(objects)

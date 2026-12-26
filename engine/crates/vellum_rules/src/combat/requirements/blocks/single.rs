@@ -18,6 +18,8 @@ pub(super) struct SingleAttacker<S: SlotId> {
     declared: Bitboard<S>,
     available: Bitboard<S>,
     multiple: Bitboard<S>,
+    /// The declared blockers of `multiple` that can block only one attacker more.
+    last: Bitboard<S>,
     limit: u32,
     declared_count: u32,
     available_count: u32,
@@ -44,6 +46,7 @@ impl<S: SlotId> SingleAttacker<S> {
         let multiple_possible = rule_change::multiple_blocks_possible(t);
         let mut available = Bitboard::EMPTY;
         let mut multiple = Bitboard::EMPTY;
+        let mut last = Bitboard::EMPTY;
         for (blocker, derived) in s.permanents_with_derived() {
             let o = s.object(blocker);
             if o.is_tapped()
@@ -55,14 +58,22 @@ impl<S: SlotId> SingleAttacker<S> {
             {
                 continue;
             }
-            let can_block_more =
-                multiple_possible && rule_change::can_block_any_number(s, t, blocker);
+            // An undeclared blocker of several has blocks left after its first.
+            let more = if multiple_possible {
+                rule_change::more_blocks(s, t, blocker)
+            } else {
+                0
+            };
+            let can_block_more = more > 0;
             if (!o.is_blocking() || can_block_more) && can_block_restricted(s, t, blocker, slot) {
                 if !o.is_blocking() {
                     available.insert(blocker);
                 }
                 if can_block_more {
                     multiple.insert(blocker);
+                }
+                if more == 1 && o.is_blocking() {
+                    last.insert(blocker);
                 }
             }
         }
@@ -73,6 +84,7 @@ impl<S: SlotId> SingleAttacker<S> {
             declared,
             available,
             multiple,
+            last,
             limit: u32::from(board.limit),
             declared_count: declared.count(),
             available_count: available.count(),
@@ -105,6 +117,9 @@ impl<S: SlotId> SingleAttacker<S> {
             if attacker == self.slot {
                 forced += 1;
                 free -= u32::from(self.multiple.contains(blocker));
+            } else {
+                // That block was the last it could add, so it can't block the tracked one too.
+                free -= u32::from(self.last.contains(blocker));
             }
         }
         let remaining = self.limit.checked_sub(declared)?;

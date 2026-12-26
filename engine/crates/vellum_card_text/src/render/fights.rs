@@ -11,6 +11,16 @@ use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::index::SpecIx;
 
 impl Ctx {
+    /// "The player or planeswalker it's attacking", of the creature `attacker` names.
+    pub(super) fn attacked_by(&mut self, attacker: Objects) -> String {
+        let attacker = self.objects(attacker);
+        if attacker == "it" {
+            "the player or planeswalker it's attacking".to_owned()
+        } else {
+            format!("the player or planeswalker {attacker} is attacking")
+        }
+    }
+
     /// The clauses of such a fight, or of such a bite ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a):
     /// "A spell or ability may instruct a creature to fight another creature").
     pub(super) fn fight_named_before(&mut self, effects: &[Effect]) -> Option<Vec<String>> {

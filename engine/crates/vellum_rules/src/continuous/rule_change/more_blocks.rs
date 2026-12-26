@@ -1,0 +1,67 @@
+//! How many attackers one creature may block: one, unless an ability of the creature raises the
+//! limit (see [CR 509.1a]): "For each of the chosen creatures, the defending player chooses one
+//! creature for it to block that's attacking that player, a planeswalker they control, or a battle
+//! they protect." Each ability that says "can block an additional creature each combat" adds its
+//! own number.
+//!
+//! Every function here but [`multiple_blocks_possible`] is out of line, and is reached only in a game with a card that raises the
+//! limit.
+//!
+//! Implements: none. The combat module declares the rules of declaring blockers.
+//!
+//! [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
+
+use vellum_card::Governed;
+
+use super::{can_block_any_number, maker_of, object_rules, own_condition_holds};
+use crate::layout::Layout;
+use crate::state::{RuleKind, State};
+use crate::table::GameTable;
+
+/// Whether a card of this game allows a blocker to choose more than one attacker (see CR 509.1a).
+#[inline]
+pub(crate) fn multiple_blocks_possible(t: &GameTable) -> bool {
+    let several = t.rules_of(RuleKind::BlockAnyNumber);
+    !several
+        .union(t.rules_of(RuleKind::BlockAdditional))
+        .is_empty()
+}
+
+/// How many more attackers the creature in `slot` may be declared to block, past those it blocks
+/// already, if an ability lets it block more than one: `usize::MAX` for "any number of creatures".
+/// 0 for a creature that no such ability is about, whether or not it blocks yet.
+#[cold]
+#[inline(never)]
+pub(crate) fn more_blocks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
+    if can_block_any_number(s, t, slot) {
+        return usize::MAX;
+    }
+    let additional = additional(s, t, slot);
+    if additional == 0 {
+        return 0;
+    }
+    let declared = s.object(slot).blocked_attackers().iter().count();
+    (1 + additional).saturating_sub(declared)
+}
+
+/// How many attackers the abilities of the creature in `slot` let it block besides the first
+/// ([`Governed::BlockAdditional`]).
+fn additional<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
+    let of_kind = t.rules_of(RuleKind::BlockAdditional);
+    if of_kind.is_empty() {
+        return 0;
+    }
+    (object_rules(s, t, slot).common(of_kind).iter())
+        .filter(|&id| {
+            (!s.abilities_may_be_lost() || maker_of(s, t, slot, id).is_some())
+                && own_condition_holds(s, t, slot, id)
+        })
+        .map(|id| {
+            if let Governed::BlockAdditional(_, more) = t.rule(id).what {
+                usize::from(more)
+            } else {
+                0
+            }
+        })
+        .sum()
+}

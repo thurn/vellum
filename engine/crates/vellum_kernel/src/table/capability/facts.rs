@@ -92,6 +92,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::RemembersModes.bit();
     }
+    found |= Capabilities::when(ability.names_attacked(), Capability::NamesAttacked);
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }

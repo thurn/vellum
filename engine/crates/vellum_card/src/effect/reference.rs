@@ -535,27 +535,36 @@ pub enum Recipients {
     ///
     /// [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e
     PlayersWho(Players, &'static crate::Condition),
-    /// "The player or planeswalker it's attacking" ([CR 508.1b], [CR 508.5]): in an attack
-    /// trigger of this creature, the defending player when attacking a player or the attacked
-    /// planeswalker when attacking a planeswalker (and nothing if attacking a battle or if the
-    /// planeswalker has left the battlefield). Scorch Spitter.
+    /// "The player or planeswalker it's attacking", of the one attacking creature that these
+    /// name: the creature the ability triggered on ([`Objects::TriggeredOn`]) or its source
+    /// ([`Objects::This`]). Attackers are declared one by one with what each attacks (see
+    /// [CR 508.1b]): "the active player announces which player, planeswalker, or battle each of
+    /// the chosen creatures is attacking." A creature that has left combat is read as it last was
+    /// attacking. A battle is neither a player nor a planeswalker, so a creature that attacks one
+    /// names nobody. Only an [`crate::Effect::DealDamage`] of an ability that triggers on one
+    /// creature's attack or block reads it. Cavalcade of Calamity and Rakdos Roustabout.
     ///
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
-    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
-    AttackedByThis,
+    AttackedBy(Objects),
 }
 
 impl Recipients {
+    /// "The player or planeswalker it's attacking" of this creature: [`Recipients::AttackedBy`] of
+    /// [`Objects::This`]. Scorch Spitter.
+    #[allow(non_upper_case_globals, reason = "card files name it as a variant")]
+    pub const AttackedByThis: Recipients = Recipients::AttackedBy(Objects::This);
+
     /// Whether it reads what a cost took ([`Objects::Paid`]).
     pub const fn names_paid(&self) -> bool {
         match self {
             Recipients::Players(players) => players.names_paid(),
-            Recipients::Permanents(objects) => objects.names_paid(),
+            Recipients::Permanents(objects) | Recipients::AttackedBy(objects) => {
+                objects.names_paid()
+            }
             Recipients::Both(players, objects) => players.names_paid() || objects.names_paid(),
             Recipients::PlayersWho(players, condition) => {
                 players.names_paid() || condition.names_paid()
             }
-            Recipients::AttackedByThis => false,
         }
     }
 

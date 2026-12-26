@@ -19,6 +19,7 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
 
+mod additional;
 mod search;
 mod single;
 use search::best_block;

@@ -103,7 +103,7 @@ fn tap_attackers<L: Layout>(
         let Some(permanent) = s.permanent_at(slot) else {
             return Ok(());
         };
-        event::tap_together(s, t, sink, permanent)
+        event::tap_attacker(s, t, sink, permanent)
     };
     let mut untapped = attackers;
     if attackers.count() > 1 {

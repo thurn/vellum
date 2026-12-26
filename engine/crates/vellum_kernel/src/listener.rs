@@ -155,6 +155,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped | EntersTrigger::EntersTransformed | EntersTrigger::EntersAttacking)
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
+        | ClassifiedTrigger::TappedNotAttacking
         | ClassifiedTrigger::Untapped
         // The creature that trained.
         | ClassifiedTrigger::Trains

@@ -595,7 +595,7 @@ fn eligible_blockers_with<'a, L: Layout>(
 #[cold]
 #[inline(never)]
 fn can_block_again<L: Layout>(s: &State<L>, t: &GameTable, blocker: L::Slot) -> bool {
-    rule_change::can_block_any_number(s, t, blocker) && !rule_change::cant_block(s, t, blocker)
+    rule_change::more_blocks(s, t, blocker) > 0 && !rule_change::cant_block(s, t, blocker)
 }
 
 /// Whether some defending player has a creature that can block now, so that declaring

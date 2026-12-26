@@ -20,7 +20,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::Prevented;
 use crate::replacement::event::Recipient;
-use crate::state::{CounterKind, ObjectRef, State};
+use crate::state::{AttackTarget, CounterKind, ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use crate::{continuous::rule_change, replacement};
 
@@ -652,7 +652,20 @@ pub(crate) fn instruction<L: Layout>(
     if let Amount::Divided { spec, total } = amount {
         return divided(run, spec, total);
     }
-    let (players, permanents) = parts(run, to)?;
+    let (mut players, permanents) = parts(run, to)?;
+    let mut attacked = None;
+    if let Recipients::AttackedBy(attacker) = to {
+        match run.scene().attacked_by(attacker) {
+            Some(AttackTarget::Player(player)) => players = Some(PlayerSet::only(player)),
+            Some(AttackTarget::Planeswalker(walker)) => attacked = Some(Bitboard::single(walker)),
+            Some(
+                AttackTarget::Battle(_)
+                | AttackTarget::Removed
+                | AttackTarget::RemovedPlaneswalker(_),
+            )
+            | None => {}
+        }
+    }
     let amount = run.scene().amount(amount)?;
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
@@ -671,8 +684,9 @@ pub(crate) fn instruction<L: Layout>(
         }
     }
     let mut excess = excess::Excess::new(run.game().table);
-    if let Some(objects) = permanents {
-        let mut left = run.permanents(objects);
+    let left = (attacked.map(|walker| run.state().permanents_in(walker)))
+        .or_else(|| permanents.map(|objects| run.permanents(objects)));
+    if let Some(mut left) = left {
         while let Some(permanent) = run.state().next_permanent(&mut left) {
             let to = Recipient::Permanent(permanent.into());
             let game = run.game();
@@ -718,18 +732,10 @@ fn parts<L: Layout>(
         Recipients::Players(players) => (Some(run.scene().players(players)), None),
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(run.scene().players(players)), Some(objects)),
+        // Only [`instruction`] deals damage to them.
+        Recipients::AttackedBy(_) => (None, None),
         Recipients::PlayersWho(players, condition) => {
             (Some(run.scene().players_who(players, condition)?), None)
-        }
-        Recipients::AttackedByThis => {
-            let Some(&info) = run.resolution().entry.info() else {
-                return Ok((None, None));
-            };
-            if info.amount.is_zero() {
-                (Some(PlayerSet::only(info.player())), None)
-            } else {
-                (None, Some(Objects::TriggeredOn))
-            }
         }
     })
 }

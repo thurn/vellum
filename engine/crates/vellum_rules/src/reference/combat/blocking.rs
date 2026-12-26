@@ -155,12 +155,14 @@ impl<L: Layout> BlockEnv<L> {
                 .common(t.rules_of(RuleKind::Alone))
                 .iter()
                 .any(|id| matches!(t.rule(id).what, Governed::Alone { block: true, .. }));
-            let can_add = !o.is_tapped()
-                && !rule_change::cant_block(s, t, slot)
-                && (!already_blocking
-                    || chosen == Some(slot)
-                    || (multiple && rule_change::can_block_any_number(s, t, slot)));
-            let any_number = multiple && rule_change::can_block_any_number(s, t, slot);
+            let more = if multiple {
+                rule_change::more_blocks(s, t, slot)
+            } else {
+                0
+            };
+            let first = !already_blocking || chosen == Some(slot);
+            let left = more.max(usize::from(first));
+            let can_add = !o.is_tapped() && !rule_change::cant_block(s, t, slot) && left > 0;
             let mut legal_mask = 0u8;
             if can_add {
                 for (a_idx, atk) in attackers.iter().enumerate() {
@@ -190,17 +192,9 @@ impl<L: Layout> BlockEnv<L> {
                 .iter()
                 .count();
             let mut options = vec![0u8];
-            if any_number {
-                for mask in 1u8..(1u8 << attackers.len()) {
-                    if (mask & !legal_mask) == 0 {
-                        options.push(mask);
-                    }
-                }
-            } else {
-                for a_idx in 0..attackers.len() {
-                    if (legal_mask & (1 << a_idx)) != 0 {
-                        options.push(1 << a_idx);
-                    }
+            for mask in 1u8..(1u8 << attackers.len()) {
+                if (mask & !legal_mask) == 0 && mask.count_ones() as usize <= left {
+                    options.push(mask);
                 }
             }
             blockers.push(RefBlocker {

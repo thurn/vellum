@@ -3,8 +3,8 @@
 //! Implements: CR 109.5
 
 use vellum_card::{Objects, Players, TriggerEvent};
-use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::Scene;
 use crate::PlayerSet;
@@ -53,7 +53,7 @@ impl<L: Layout> Scene<'_, L> {
     /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
     fn defending_player(&self) -> PlayerSet {
         if self.subject.info.object.is_some() {
-            return PlayerSet::only(self.subject.info.player());
+            return PlayerSet::only(self.event_player());
         }
         self.source()
             .and_then(|source| self.s.defending_player(source.slot))
@@ -276,30 +276,37 @@ impl<L: Layout> Scene<'_, L> {
     /// "That player": the player an instruction is being done for, or the player the
     /// ability's event was about.
     pub(crate) fn that_player(&self) -> Seat {
-        self.registers.that_player.unwrap_or_else(|| {
-            if self.subject.info.carries_group() {
-                self.player_of_group()
-            } else {
-                self.subject.info.player()
-            }
-        })
+        (self.registers.that_player).unwrap_or_else(|| self.event_player())
+    }
+
+    /// The player the ability's event was about.
+    pub(super) fn event_player(&self) -> Seat {
+        if self.subject.info.carries_group() {
+            self.player_of_group()
+        } else {
+            self.subject.info.player()
+        }
     }
 
     /// "That player" of an ability that carries a group of objects, whose handle takes the place
     /// of the event's player: the attacking player of a trigger on a declaration of attackers,
     /// which resolves in the same turn (see [CR 508.1a]): "The active player chooses which
-    /// creatures that they control, if any, will attack." No other event of such an ability
-    /// involves a player.
+    /// creatures that they control, if any, will attack." An ability that carries the planeswalker
+    /// a creature attacks keeps the defending player as its amount
+    /// ([`State::carry_attacked`](crate::state::State::carry_attacked)). No other event of such an
+    /// ability involves a player.
     ///
     /// [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
     #[cold]
     #[inline(never)]
     fn player_of_group(&self) -> Seat {
-        let declared = crate::stack::trigger::ability(self.t, &self.subject.of)
-            .trigger()
-            .is_some_and(|trigger| {
-                matches!(trigger.event, vellum_card::TriggerEvent::PlayerAttacks(_))
-            });
+        let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
+        if ability.names_attacked() {
+            return Seat::ALL[self.subject.info.amount.to_usize()];
+        }
+        let declared = ability.trigger().is_some_and(|trigger| {
+            matches!(trigger.event, vellum_card::TriggerEvent::PlayerAttacks(_))
+        });
         if declared {
             self.s.turn().active()
         } else {

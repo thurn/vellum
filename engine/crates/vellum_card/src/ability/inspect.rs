@@ -102,6 +102,20 @@ impl Ability {
         }))
     }
 
+    /// Whether the effect deals damage to "the player or planeswalker it's attacking"
+    /// ([`Recipients::AttackedBy`](crate::Recipients::AttackedBy)).
+    pub fn names_attacked(&self) -> bool {
+        matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::DealDamage {
+                    to: crate::Recipients::AttackedBy(_),
+                    ..
+                }
+            )
+        }))
+    }
+
     /// Whether the effect creates a token copy of the object this ability triggered on
     /// ([`Objects::TriggeredOn`]).
     pub fn copies_triggered_on(&self) -> bool {

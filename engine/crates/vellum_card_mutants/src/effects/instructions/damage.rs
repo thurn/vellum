@@ -179,12 +179,11 @@ fn recipients(
     let mut out = recipient_players(to, alternatives);
     match to {
         Recipients::Players(_) => {}
-        Recipients::AttackedByThis => {
-            out.push((
-                "defending player only".to_owned(),
-                Recipients::Players(Players::DefendingPlayer),
-            ));
-        }
+        // The player whose planeswalker is attacked, rather than that planeswalker.
+        Recipients::AttackedBy(_) => out.push((
+            "the defending player".to_owned(),
+            Recipients::Players(Players::DefendingPlayer),
+        )),
         Recipients::Permanents(o) => out.extend(
             objects_in(o, &|o| build(Recipients::Permanents(o)))
                 .into_iter()

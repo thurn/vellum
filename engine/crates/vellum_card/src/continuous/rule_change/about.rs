@@ -104,6 +104,7 @@ impl Governed {
             | Governed::UntapInUntapStep(objects)
             | Governed::UntapDuringUntapStepOf { objects, .. }
             | Governed::BlockAnyNumber(objects)
+            | Governed::BlockAdditional(objects, _)
             | Governed::Attack(objects)
             | Governed::SpendAnyTypeToActivate(objects)
             | Governed::Counter(objects)

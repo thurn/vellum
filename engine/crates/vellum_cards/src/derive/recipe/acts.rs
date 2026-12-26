@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 22] = [
+pub(super) const ALL: [Act; 23] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -37,6 +37,7 @@ pub(super) const ALL: [Act; 22] = [
     Act::ShuffleLibrary,
     Act::ActivatesNinjutsu,
     Act::ActivatesLoyalty,
+    Act::PaysLife,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -131,6 +132,13 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
                 names::CHANDRA_NOVICE_PYROMANCER,
                 0,
             ),
+        )),
+        // Griselbrand's ability costs 7 life and no mana.
+        Act::PaysLife => Some(activate_other(
+            def,
+            place,
+            player,
+            ("pay life", names::GRISELBRAND, 0),
         )),
         // Case of the Crimson Pulse is solved at the end of a turn its controller ends with no
         // cards in hand.

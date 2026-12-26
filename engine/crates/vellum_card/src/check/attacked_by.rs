@@ -1,0 +1,71 @@
+//! Whom a creature attacks ([`Recipients::AttackedBy`]), which only an instruction that deals one
+//! amount of damage reads, in an ability with no targets that
+//! triggers on that creature's attack or block.
+
+use super::Malformed;
+use crate::effect::{Amount, Effect, Objects, Recipients};
+use crate::{Ability, Subject};
+
+/// What [`unread`] refuses.
+const UNREAD: Malformed = Malformed::NotYet(
+    "Recipients::AttackedBy outside Effect::DealDamage of an ability with no targets that triggers on the attack or block of one creature, Objects::This or Objects::TriggeredOn",
+);
+
+/// Why the check refuses the recipients `effect` names, if nothing reads them there: a
+/// [`Recipients::AttackedBy`], or a [`Recipients::PlayersWho`] ([`super::players_who::unread`]).
+pub(super) const fn refused(effect: &Effect, ability: &Ability) -> Option<Malformed> {
+    if super::players_who::unread(effect) {
+        Some(Malformed::PlayersWho)
+    } else if unread(effect, ability) {
+        Some(UNREAD)
+    } else {
+        None
+    }
+}
+
+/// Whether `effect`, an instruction of `ability`, names a [`Recipients::AttackedBy`] that nothing
+/// reads.
+const fn unread(effect: &Effect, ability: &Ability) -> bool {
+    if let Effect::DealDamage {
+        to: Recipients::AttackedBy(attacker),
+        amount,
+    } = effect
+    {
+        return !matches!(attacker, Objects::This | Objects::TriggeredOn)
+            || matches!(amount, Amount::Divided { .. })
+            // A planeswalker the trigger carries takes the place of the player its targets read.
+            || !ability.targets().is_empty()
+            || match ability.trigger() {
+                Some(trigger) => {
+                    !trigger.records_defending_player()
+                        || matches!(attacker, Objects::This)
+                            && !matches!(trigger.subject, Subject::This)
+                }
+                None => true,
+            };
+    }
+    if let Effect::DealDamageSplit { parts, .. } = effect {
+        return in_parts(parts);
+    }
+    matches!(
+        effect,
+        Effect::DealDamageFrom {
+            to: Recipients::AttackedBy(_),
+            ..
+        } | Effect::PreventDamage {
+            to: Recipients::AttackedBy(_),
+            ..
+        }
+    )
+}
+
+const fn in_parts(parts: &[(Recipients, Amount)]) -> bool {
+    let mut i = 0;
+    while i < parts.len() {
+        if matches!(parts[i].0, Recipients::AttackedBy(_)) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}

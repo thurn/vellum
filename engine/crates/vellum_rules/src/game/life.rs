@@ -4,7 +4,7 @@
 
 use vellum_kernel::Number as _;
 
-use vellum_card::{Amount, Players, Span};
+use vellum_card::{Act, Amount, Players, Span};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
@@ -178,7 +178,41 @@ pub(crate) fn pay<L: Layout>(
             return exile_as_payment(game, player, amount);
         }
     }
-    lose_alone(game, player, amount)
+    lose_alone(game, player, amount)?;
+    paid(game, player, amount)
+}
+
+/// Has the abilities that trigger whenever a player pays life see that `player` just paid
+/// `amount` ([`Act::PaysLife`]). Paying 0 life is none. Every game without such a card pays one
+/// test of its capabilities.
+#[inline]
+pub(crate) fn paid<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+) -> Result<(), Full> {
+    if game.table.can(Capability::WatchesLifePaid) && !amount.is_zero() {
+        return raise_paid(game, player, amount);
+    }
+    Ok(())
+}
+
+/// [`paid`] in a game with an ability that triggers on it.
+#[cold]
+#[inline(never)]
+fn raise_paid<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+) -> Result<(), Full> {
+    let amount = L::Count::try_from_i64(amount.to_i64()).ok_or(Full::here())?;
+    crate::stack::trigger::player_acted_amount(
+        game.state,
+        game.table,
+        player,
+        Act::PaysLife,
+        amount,
+    )
 }
 
 /// [`lose`] for a payment, which is an event of its own whatever else happens as the cost is paid

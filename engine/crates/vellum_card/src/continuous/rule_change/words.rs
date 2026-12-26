@@ -196,6 +196,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Block(_)
         | Governed::UntapInUntapStep(_)
         | Governed::BlockAnyNumber(_)
+        | Governed::BlockAdditional(..)
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)
@@ -503,8 +504,8 @@ impl RuleChange {
                     "with creatures that saddle and crew using their toughness".to_owned()
                 }
             },
-            (Governed::BlockAnyNumber(_), _) => {
-                "with creatures that can block any number of creatures".to_owned()
+            (Governed::BlockAnyNumber(_) | Governed::BlockAdditional(..), _) => {
+                "with creatures that can block more than one creature".to_owned()
             }
             (Governed::Block(_), When::Never) => "with creatures that can't block".to_owned(),
             (Governed::Block(_), When::OnlyAsSorcery | When::AsInstant) => {

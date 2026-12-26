@@ -5,6 +5,20 @@ use crate::ability::Behavior;
 use crate::effect::{Effect, Objects, Players};
 use crate::trigger::{DealtTo, Subject, Trigger, TriggerEvent};
 
+/// What happens to the permanents of a trigger on tapping or on excess damage: "becomes tapped",
+/// or "become tapped" of "one or more" of them.
+pub(super) const fn becomes(trigger: &Trigger) -> &'static str {
+    match (trigger.event, trigger.batched) {
+        (TriggerEvent::BecomesTappedNotAttacking, _) => {
+            "becomes tapped, if it isn't being declared as an attacker"
+        }
+        (TriggerEvent::BecomesTapped, true) => "become tapped",
+        (TriggerEvent::BecomesTapped, false) => "becomes tapped",
+        (_, true) => "are dealt excess noncombat damage",
+        (_, false) => "is dealt excess noncombat damage",
+    }
+}
+
 impl Ctx {
     /// "When an exiled card enters under your control this way" ([`TriggerEvent::ReturnedByThis`]).
     pub(super) fn returned_by_this_text(&mut self, trigger: &Trigger) -> String {

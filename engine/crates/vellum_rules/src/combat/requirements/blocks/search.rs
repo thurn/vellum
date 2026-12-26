@@ -8,6 +8,7 @@
 //!
 //! Implements: none. Blocker search helper for `combat::requirements`.
 
+use super::additional::{Few, FewBlocks, Placed};
 use super::{BlockBoard, BlockPair, TrackedAttacker, can_block_restricted, cant_block_alone};
 use crate::card::Types;
 use crate::continuous::rule_change;
@@ -29,7 +30,8 @@ struct NormalClass {
     max_mb: u16,
 }
 
-/// A class of interchangeable undeclared blockers with `can_block_any_number`.
+/// A class of interchangeable undeclared blockers that can block every tracked attacker they
+/// could: any number of them, or as many as there are.
 struct AnyClass {
     unrestricted: Vec<usize>,
     restricted: Vec<usize>,
@@ -49,14 +51,14 @@ struct AnyClass {
 }
 
 /// Branch-and-bound state for the blocker requirements search.
-struct BlockSearch {
-    attackers: Vec<TrackedAttacker>,
+pub(super) struct BlockSearch {
+    pub(super) attackers: Vec<TrackedAttacker>,
     normal: Vec<NormalClass>,
     any: Vec<AnyClass>,
-    limit: u16,
-    has_any_alone: bool,
-    goal: Option<u16>,
-    best: Option<u16>,
+    pub(super) limit: u16,
+    pub(super) has_any_alone: bool,
+    pub(super) goal: Option<u16>,
+    pub(super) best: Option<u16>,
     /// Upper bound on total `MustBlock` gain from normal classes `idx..`.
     normal_suffix_max: Vec<u16>,
     /// Upper bound on total `MustBlock` gain from any-number classes `idx..`.
@@ -64,7 +66,7 @@ struct BlockSearch {
     /// The requirements to block one attacker obeyed whatever else is declared, and those
     /// the blockers chosen so far obey.
     pairs_fixed: u16,
-    pairs_chosen: u16,
+    pub(super) pairs_chosen: u16,
     /// For each requirement to block an attacker with a minimum number of blockers that a
     /// blocker blocking any number of attackers has, that attacker: obeyed only when it ends
     /// with its minimum.
@@ -109,6 +111,7 @@ pub(super) fn best_block<L: Layout>(
     let mut base_any_restricted = vec![0u16; tracked_attackers.len()];
     let mut normal: Vec<NormalClass> = Vec::new();
     let mut any: Vec<AnyClass> = Vec::new();
+    let mut few: Vec<FewBlocks> = Vec::new();
 
     let multiple = rule_change::multiple_blocks_possible(t);
     // The requirements of `slot` to block each tracked attacker.
@@ -148,12 +151,48 @@ pub(super) fn best_block<L: Layout>(
             } else {
                 pairs_of(slot)
             };
-            // An already-blocking creature with `can_block_any_number` can still add blocks
-            // without increasing `total_blockers`.
-            let adds = multiple
-                && !o.is_tapped()
-                && rule_change::can_block_any_number(s, t, slot)
-                && !rule_change::cant_block(s, t, slot);
+            // An already-blocking creature that can block several can still add blocks without
+            // increasing `total_blockers`, as many as it has left past the proposed one.
+            let mut left = if multiple && !o.is_tapped() && !rule_change::cant_block(s, t, slot) {
+                rule_change::more_blocks(s, t, slot)
+            } else {
+                0
+            };
+            if left > 0
+                && extra_block.is_some_and(|(blocker, atk)| blocker == slot && !o.blocks(atk))
+            {
+                left -= 1;
+            }
+            let adds = left > 0;
+            if adds && left < board.tracked.len() {
+                let open: Vec<usize> = (board.tracked.iter().enumerate())
+                    .filter(|&(_, &(atk, _))| {
+                        !o.blocks(atk)
+                            && extra_block != Some((slot, atk))
+                            && can_block_restricted(s, t, slot, atk)
+                    })
+                    .map(|(i, _)| i)
+                    .collect();
+                if left < open.len() {
+                    for (i, &(atk, _)) in board.tracked.iter().enumerate() {
+                        if o.blocks(atk) || extra_block == Some((slot, atk)) {
+                            pairs_fixed += pairs.get(i).copied().unwrap_or(0);
+                        }
+                    }
+                    few.push(FewBlocks {
+                        pairs: (open.iter())
+                            .map(|&i| pairs.get(i).copied().unwrap_or(0))
+                            .collect(),
+                        tracked: open,
+                        required: 0,
+                        can_block_plain: false,
+                        alone,
+                        declared: true,
+                        left,
+                    });
+                    continue;
+                }
+            }
             for (i, &(atk, _)) in board.tracked.iter().enumerate() {
                 let already_blocks = o.blocks(atk) || extra_block == Some((slot, atk));
                 let pair = pairs.get(i).copied().unwrap_or(0);
@@ -198,8 +237,22 @@ pub(super) fn best_block<L: Layout>(
             pairs_of(slot)
         };
         let required = board.any_required(slot);
-        let any_number = multiple && rule_change::can_block_any_number(s, t, slot);
-        if any_number {
+        let left = if multiple {
+            rule_change::more_blocks(s, t, slot)
+        } else {
+            0
+        };
+        if left > 0 && left < tracked.len() {
+            few.push(FewBlocks {
+                pairs: tracked.iter().map(|&i| pairs[i]).collect(),
+                tracked,
+                required,
+                can_block_plain,
+                alone,
+                declared: false,
+                left,
+            });
+        } else if left > 0 {
             let mut unrestricted = Vec::new();
             let mut restricted = Vec::new();
             let mut unrestricted_pairs = 0u16;
@@ -294,6 +347,7 @@ pub(super) fn best_block<L: Layout>(
                     + restricted_pairs);
     }
 
+    let few = Few::of(few, |attacker| tracked_attackers[attacker].mb);
     let mut counts: Vec<u16> = tracked_attackers.iter().map(|a| a.already).collect();
     let mut any_restricted = base_any_restricted;
     let mut any_chosen_restricted_only: Vec<usize> = Vec::new();
@@ -312,15 +366,16 @@ pub(super) fn best_block<L: Layout>(
         pairs_at_minimum,
     };
 
-    search.search_normal(
+    search.search_few(
+        &few,
         0,
-        0,
-        0,
-        already_blockers_count,
-        already_alone,
-        &mut counts,
-        &mut any_restricted,
-        &mut any_chosen_restricted_only,
+        &[],
+        (already_blockers_count, already_alone),
+        &mut Placed {
+            counts: &mut counts,
+            any_restricted: &mut any_restricted,
+            any_chosen_restricted_only: &mut any_chosen_restricted_only,
+        },
     );
 
     search.best.map(|v| u8::try_from(v).unwrap_or(u8::MAX))
@@ -330,7 +385,7 @@ impl BlockSearch {
     /// Sound upper bound on the maximum requirements achievable from the current partial state.
     #[cold]
     #[inline(never)]
-    fn upper_bound(
+    pub(super) fn upper_bound(
         &self,
         normal_idx: usize,
         any_idx: usize,
@@ -352,7 +407,7 @@ impl BlockSearch {
     /// Whether the search has already found a legal completion reaching the goal.
     #[cold]
     #[inline(never)]
-    fn hit_goal(&self) -> bool {
+    pub(super) fn hit_goal(&self) -> bool {
         self.goal.is_some_and(|g| self.best.is_some_and(|b| b >= g))
     }
 
@@ -360,7 +415,7 @@ impl BlockSearch {
     #[cold]
     #[inline(never)]
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
-    fn search_normal(
+    pub(super) fn search_normal(
         &mut self,
         class_idx: usize,
         opt_idx: usize,
@@ -497,7 +552,7 @@ impl BlockSearch {
         }
     }
 
-    /// Branch over undeclared `can_block_any_number` classes, choosing how many of each class
+    /// Branch over the undeclared classes of [`AnyClass`], choosing how many of each class
     /// participate in blocking.
     #[cold]
     #[inline(never)]

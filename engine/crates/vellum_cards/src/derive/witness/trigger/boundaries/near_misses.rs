@@ -104,7 +104,9 @@ pub(super) fn subjects(
         (TriggerEvent::BecomesTapped, Subject::A(filter)) => {
             becomes_tapped(def, place, t, filter, out);
         }
-        (TriggerEvent::Taps, Subject::A(_)) => taps(def, place, out),
+        (TriggerEvent::Taps | TriggerEvent::BecomesTappedNotAttacking, Subject::A(_)) => {
+            taps(def, place, out);
+        }
         (TriggerEvent::TurnedFaceUp, Subject::A(Filter::Any)) => turn_land_up(def, place, out),
         (
             TriggerEvent::DealsDamage {

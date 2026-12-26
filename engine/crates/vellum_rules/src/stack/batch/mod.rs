@@ -295,7 +295,7 @@ fn resolve_linear<L: Layout>(
         Effect::DealDamage { to, amount } => {
             if !amount_is_invariant(&amount)
                 // Each copy reads the condition again as it resolves.
-                || matches!(to, Recipients::PlayersWho(..) | Recipients::AttackedByThis)
+                || matches!(to, Recipients::PlayersWho(..) | Recipients::AttackedBy(_))
                 || s.has_damage_effects()
                 || replaces.replaces(ReplacementKind::Damage)
                 || replaces.protects()
@@ -315,7 +315,7 @@ fn resolve_linear<L: Layout>(
                 Recipients::Players(p) => (Some(p), None),
                 Recipients::Permanents(o) => (None, Some(o)),
                 Recipients::Both(p, o) => (Some(p), Some(o)),
-                Recipients::PlayersWho(..) | Recipients::AttackedByThis => {
+                Recipients::PlayersWho(..) | Recipients::AttackedBy(_) => {
                     return Ok(BatchOutcome::PeelOne);
                 }
             };

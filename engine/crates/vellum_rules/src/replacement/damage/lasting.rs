@@ -38,7 +38,7 @@ pub(crate) fn instruction<L: Layout>(
         Some(Recipients::Players(players) | Recipients::Both(players, _)) => players,
         None => Players::You,
         Some(
-            Recipients::Permanents(_) | Recipients::PlayersWho(..) | Recipients::AttackedByThis,
+            Recipients::Permanents(_) | Recipients::AttackedBy(_) | Recipients::PlayersWho(..),
         ) => {
             return Ok(Outcome::NOTHING);
         }

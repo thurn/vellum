@@ -64,6 +64,23 @@ pub(super) fn banned_blocker(objects: Objects, is_static: bool) -> Neighbours<Go
     found.map(|(name, o)| (name, Governed::Block(o))).collect()
 }
 
+/// The neighbours of "can block an additional creature each combat": one creature more, any number
+/// of them, and the other creature.
+pub(super) fn blocks_more(objects: Objects, more: u8) -> Neighbours<Governed> {
+    let mut out = objects_of(objects, |objects| Governed::BlockAdditional(objects, more));
+    out.extend([
+        (
+            format!("{} additional creatures", more + 1),
+            Governed::BlockAdditional(objects, more + 1),
+        ),
+        (
+            "any number of creatures".to_owned(),
+            Governed::BlockAnyNumber(objects),
+        ),
+    ]);
+    out
+}
+
 /// The neighbours of "can't attack or block": only one of the two bans, and the other creature.
 pub(super) fn either_ban(objects: Objects) -> Neighbours<Governed> {
     let mut out = vec![

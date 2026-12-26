@@ -242,7 +242,8 @@ pub(super) fn acted<L: Layout>(
         | Act::Discovers
         | Act::Proliferates
         | Act::ShuffleLibrary
-        | Act::CompletesDungeon => true,
+        | Act::CompletesDungeon
+        | Act::PaysLife => true,
         Act::ExploresLand | Act::ExploresNonland | Act::ExploresNoCard => {
             object.is_some_and(|object| subject.matches_explorer(object, player, words))
         }

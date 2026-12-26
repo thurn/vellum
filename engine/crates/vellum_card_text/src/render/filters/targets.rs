@@ -77,8 +77,8 @@ impl Ctx {
             // The definition check refuses any other.
             Recipients::Players(_)
             | Recipients::Permanents(_)
-            | Recipients::PlayersWho(..)
-            | Recipients::AttackedByThis => "it".to_owned(),
+            | Recipients::AttackedBy(_)
+            | Recipients::PlayersWho(..) => "it".to_owned(),
         };
         if only { format!("only {named}") } else { named }
     }

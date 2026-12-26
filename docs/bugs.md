@@ -43,6 +43,15 @@ was not found and fixed in the same session. Newest first.
   because a creature with banding blocks. Guard: `trample_over_planeswalkers` in
   the rules tests covers banding. Nothing in the types says that a share is per
   token, so the comment on `spill` does.
+- In a draft of Cavalcade of Calamity, two like creatures that attacked the same
+  planeswalker made their controller choose an order for two identical triggers.
+  The planeswalker was also dealt the damage after another player had gained
+  control of it and the attacker had died. Each trigger carried the planeswalker
+  in a group of its own, and nothing recorded who had controlled it. Triggers
+  now share the group, and the group keeps the defending player
+  (`State::carry_attacked`). Guard:
+  `like_attackers_of_one_planeswalker_ask_for_no_order` in
+  `engine/crates/vellum_rules_tests/tests/all/combat/attacked_damage.rs`.
 
 - With "Lethal damage dealt to creatures you control is determined by their
   power rather than their toughness", ten copies of an ability that each deal 1

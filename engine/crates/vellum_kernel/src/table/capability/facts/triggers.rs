@@ -68,6 +68,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
         matches!(event, TriggerEvent::AbilityTriggers { .. }),
         Capability::AbilityTriggers,
     ) | Capabilities::when(activations, Capability::WatchesActivations)
+        | Capabilities::when(
+            matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::PaysLife)),
+            Capability::WatchesLifePaid,
+        )
 }
 
 /// What a trigger on casting a spell reads: the number of the cast this turn, and the name its

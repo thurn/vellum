@@ -231,7 +231,9 @@ fn pay_with_life<L: Layout>(
     life: u8,
 ) -> Result<(), Full> {
     if life > 0 {
-        life::lose_alone(&mut Game::new(s, t, sink), player, L::Life::from(2 * life))?;
+        let amount = L::Life::from(2 * life);
+        life::lose_alone(&mut Game::new(s, t, sink), player, amount)?;
+        life::paid(&mut Game::new(s, t, sink), player, amount)?;
     }
     let mut remaining = cost.paying_life(life);
     if remaining.is_zero() {

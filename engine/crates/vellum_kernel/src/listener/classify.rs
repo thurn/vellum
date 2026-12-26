@@ -223,6 +223,9 @@ pub enum ClassifiedTrigger {
     /// A permanent becomes tapped ([`TriggerEvent::BecomesTapped`]), classified from a tap by
     /// [`crate::event::Event::matched_secondary`].
     Tapped,
+    /// A permanent becomes tapped, but not by being declared as an attacker
+    /// ([`TriggerEvent::BecomesTappedNotAttacking`]). It is indexed as [`Self::Tapped`] is.
+    TappedNotAttacking,
     /// A player taps a permanent ([`TriggerEvent::Taps`]), "one or more" of them or each. It is
     /// indexed as [`Self::Tapped`] is: the same tap makes both trigger.
     Taps,
@@ -422,6 +425,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Exploits => Self::Exploits,
             TriggerEvent::Trains => Self::Trains,
             TriggerEvent::BecomesTapped => Self::Tapped,
+            TriggerEvent::BecomesTappedNotAttacking => Self::TappedNotAttacking,
             TriggerEvent::Taps => Self::Taps,
             TriggerEvent::DealtExcessNoncombatDamage => Self::ExcessDamage,
             TriggerEvent::BecomesUntapped => Self::Untapped,
@@ -511,7 +515,7 @@ impl ClassifiedTrigger {
             Self::CountersRemoved(_) => EventKind::CountersRemoved,
             Self::DealtDamage { .. } | Self::DealtDamageAtLeast(_) => EventKind::DealtDamage,
             Self::Exploits | Self::Sacrificed => EventKind::Sacrificed,
-            Self::Tapped | Self::Taps => EventKind::Tapped,
+            Self::Tapped | Self::TappedNotAttacking | Self::Taps => EventKind::Tapped,
             Self::TappedTogether => EventKind::TappedTogether,
             Self::ExcessDamage => EventKind::ExcessDamage,
             Self::Untapped => EventKind::Untapped,

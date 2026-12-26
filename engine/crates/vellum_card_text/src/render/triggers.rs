@@ -169,6 +169,7 @@ impl Ctx {
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::BecomesTapped
+            | TriggerEvent::BecomesTappedNotAttacking
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::BecomesAttached { .. }
@@ -552,6 +553,7 @@ impl Ctx {
             | TriggerEvent::ExiledToCraft
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTapped
+            | TriggerEvent::BecomesTappedNotAttacking
             | TriggerEvent::Taps
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::UntapsInUntapStep
@@ -757,14 +759,9 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility => Self::becomes_target(trigger),
             TriggerEvent::Mutates => "mutates".to_owned(),
-            TriggerEvent::DealtExcessNoncombatDamage if trigger.batched => {
-                "are dealt excess noncombat damage".to_owned()
-            }
-            TriggerEvent::DealtExcessNoncombatDamage => {
-                "is dealt excess noncombat damage".to_owned()
-            }
-            TriggerEvent::BecomesTapped if trigger.batched => "become tapped".to_owned(),
-            TriggerEvent::BecomesTapped => "becomes tapped".to_owned(),
+            TriggerEvent::DealtExcessNoncombatDamage
+            | TriggerEvent::BecomesTapped
+            | TriggerEvent::BecomesTappedNotAttacking => objects::becomes(trigger).to_owned(),
             TriggerEvent::BecomesAttached {
                 to,
                 no_greater_mana_value,

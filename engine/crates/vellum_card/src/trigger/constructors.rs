@@ -424,6 +424,19 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesTapped, subject)
     }
 
+    /// "Whenever [subject] becomes tapped, if it isn't being declared as an attacker"
+    /// ([`TriggerEvent::BecomesTappedNotAttacking`]), as on Verity Circle: every tap but the one
+    /// that declaring a creature as an attacker makes ([CR 508.1f]): "The active player taps the
+    /// chosen creatures. Tapping a creature when it's declared as an attacker isn't a cost;
+    /// attacking simply causes creatures to become tapped." A creature that attacks already and is
+    /// tapped by something else counts. The "if" is part of the event, because nothing later
+    /// changes why the creature became tapped.
+    ///
+    /// [CR 508.1f]: https://yawgatog.com/resources/magic-rules/#R5081f
+    pub const fn becomes_tapped_not_attacking(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesTappedNotAttacking, subject)
+    }
+
     /// "Whenever [whose] tap(s) an untapped [subject]" ([`TriggerEvent::Taps`]), as on Icewrought
     /// Sentry and Solitary Sanctuary. The subject leaves "untapped" out, because it is matched just
     /// after the permanent turned ([CR 701.26a]): "Only untapped permanents can be tapped."

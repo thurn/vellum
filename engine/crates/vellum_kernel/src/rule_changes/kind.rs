@@ -508,6 +508,9 @@ pub enum RuleKind {
     /// toughness (see CR 704.5g). Asked of the permanents that say it, wherever damage is compared
     /// with what is lethal.
     LethalByPower,
+    /// The creature with this ability can block a number of attackers besides the first (see
+    /// CR 509.1a). Asked of the creature as it blocks, since two such abilities add up.
+    BlockAdditional,
 }
 
 impl RuleKind {
@@ -515,5 +518,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::LethalByPower as usize + 1;
+    pub(super) const COUNT: usize = Self::BlockAdditional as usize + 1;
 }

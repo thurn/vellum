@@ -464,6 +464,12 @@ fn check_block_decision<L: Layout>(
     Ok(())
 }
 
+/// `items` in order.
+fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
+    vellum_kernel::sorting::sort(&mut items);
+    items
+}
+
 /// Test helper: starting from the beginning of a `DeclareAttackers` or `DeclareBlockers` step,
 /// verifies that every sequence of offered picks ends in a declaration the enumerating
 /// reference calls legal and maximal, and that every such declaration (modulo `collapse`
@@ -588,7 +594,8 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
             let mut pairs = Vec::new();
             for (b_i, &mask) in ext.iter().enumerate() {
                 for (a_i, &a_class) in a_classes.iter().enumerate() {
-                    if (mask & (1 << a_i)) != 0 {
+                    // A forced block may be declared already, and the reference adds to it.
+                    if (mask & (1 << a_i)) != 0 || s.object(b_slots[b_i]).blocks(a_slots[a_i]) {
                         pairs.push((b_classes[b_i], a_class));
                     }
                 }
@@ -599,7 +606,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
 
         let mut reached: BTreeSet<Vec<(usize, usize)>> = BTreeSet::new();
         let mut stack: Vec<State<L>> = vec![s.clone()];
-        let mut visited: BTreeSet<Vec<(usize, usize)>> = BTreeSet::new();
+        let mut visited = BTreeSet::new();
         while let Some(cur) = stack.pop() {
             check_combat(&cur, t).expect("check_combat failed mid-block");
             let dec = combat::block_decision(&cur, t, None).expect("block_decision");
@@ -647,15 +654,20 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                         let mut next = picked.clone();
                         combat::block_attacker(&mut next, t, &mut sink, a_slot)
                             .expect("block attacker");
-                        let mut key = Vec::new();
-                        for (b_i, &bs) in b_slots.iter().enumerate() {
-                            for (a_i, &aslot) in a_slots.iter().enumerate() {
-                                if next.object(bs).blocks(aslot) {
-                                    key.push((b_classes[b_i], a_classes[a_i]));
-                                }
-                            }
+                        // One creature that blocks two attackers is not two that block one
+                        // each: what each blocker blocks, and what blocks each attacker.
+                        let (mut blocks, mut blocked) = (Vec::new(), Vec::new());
+                        for (&bs, &class) in b_slots.iter().zip(&b_classes) {
+                            let of_attackers = a_slots.iter().zip(&a_classes);
+                            let row = of_attackers.filter(|&(&a, _)| next.object(bs).blocks(a));
+                            blocks.push((class, sorted(row.map(|(_, &class)| class).collect())));
                         }
-                        vellum_kernel::sorting::sort(&mut key);
+                        for (&a, &class) in a_slots.iter().zip(&a_classes) {
+                            let of_blockers = b_slots.iter().zip(&b_classes);
+                            let row = of_blockers.filter(|&(&bs, _)| next.object(bs).blocks(a));
+                            blocked.push((class, sorted(row.map(|(_, &class)| class).collect())));
+                        }
+                        let key = (sorted(blocks), sorted(blocked));
                         if visited.insert(key) {
                             stack.push(next);
                         }

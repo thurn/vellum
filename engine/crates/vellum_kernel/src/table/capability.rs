@@ -505,4 +505,11 @@ with_first_capabilities! {
     /// Damage may reduce a player's life total only to a number
     /// ([`vellum_card::Rewrite::DamageLifeFloor`]).
     DamageLifeFloor = 247,
+    /// An ability deals damage to the player or planeswalker that a creature attacks
+    /// ([`vellum_card::Recipients::AttackedBy`]), so a trigger on one creature's attack or block
+    /// records which planeswalker it was.
+    NamesAttacked = 249,
+    /// An ability triggers on a player paying life ([`vellum_card::Act::PaysLife`]), so each
+    /// payment of life is matched against the game's act triggers.
+    WatchesLifePaid = 248,
 }

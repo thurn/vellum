@@ -286,7 +286,9 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::AttacksWith(_)
         | TriggerEvent::AttacksWithOther(_)
         | TriggerEvent::AttacksAndIsntBlocked
-        | TriggerEvent::BecomesTapped => on(event, Recipe::Attack),
+        | TriggerEvent::BecomesTapped
+        // The tap that its "if" leaves out. The witnesses tap a creature another way.
+        | TriggerEvent::BecomesTappedNotAttacking => on(event, Recipe::Attack),
         // An attack on the opponent or on a battle, which the branches choose between.
         TriggerEvent::AttacksBattle => vec![Recipe::AttackBattle],
         TriggerEvent::BecomesUntapped | TriggerEvent::UntapsInUntapStep => {
@@ -659,7 +661,10 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             }
             // Blocking rules need an attacker. A rule allowing multiple blocks is
             // checked after the first block, even with no other attacker to block.
-            Governed::Block(_) | Governed::BlockAnyNumber(_) | Governed::BlocksOnly { .. } => {
+            Governed::Block(_)
+            | Governed::BlockAnyNumber(_)
+            | Governed::BlockAdditional(..)
+            | Governed::BlocksOnly { .. } => {
                 recipes.push(Recipe::Attack(P1));
             }
             Governed::Attack(_) if let Some(filter) = needed_of_the_defender(ability) => {

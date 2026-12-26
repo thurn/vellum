@@ -23,6 +23,7 @@ use crate::table::{Capability, GameTable};
 mod acts;
 mod attached;
 mod attack;
+mod attacked;
 mod batches;
 mod blocked;
 mod cast_number;
@@ -532,6 +533,8 @@ fn holds_carrying<L: Layout>(
             TriggerEvent::CombatDamageBatch | TriggerEvent::CombatDamageBatchOrBattle
         ) {
             attack::carry_dealers(s, t, trigger, pending, e, words)?;
+        } else if t.can(Capability::NamesAttacked) && trigger.records_defending_player() {
+            attacked::carry(s, a, pending)?;
         } else if trigger.batched {
             if trigger.event == TriggerEvent::Discards {
                 batches::carry_discarded(s, t, trigger, pending, e, words)?;

@@ -9,13 +9,14 @@ impl Recipients {
     pub const fn operands(&self) -> Operands<'_> {
         match self {
             Recipients::Players(players) => Operands::of_players(players),
-            Recipients::Permanents(objects) => Operands::of_objects(objects),
+            Recipients::Permanents(objects) | Recipients::AttackedBy(objects) => {
+                Operands::of_objects(objects)
+            }
             Recipients::Both(players, objects) => Operands::of_players(players).objects(objects),
             Recipients::PlayersWho(players, condition) => Operands {
                 condition: Some(condition),
                 ..Operands::of_players(players)
             },
-            Recipients::AttackedByThis => Operands::NONE,
         }
     }
 }

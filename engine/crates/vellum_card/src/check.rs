@@ -43,6 +43,7 @@ mod doors;
 mod durations;
 mod elsewhere;
 pub use distinct::MOST_LINKED;
+mod attacked_by;
 mod everywhere;
 mod exile_grants;
 mod expressions;

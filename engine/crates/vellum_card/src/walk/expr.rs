@@ -107,7 +107,9 @@ impl Filter {
             }
             Filter::Targets { what, .. } => match what {
                 crate::Recipients::Players(players) => players.walk(visit),
-                crate::Recipients::Permanents(objects) => objects.walk(visit),
+                crate::Recipients::Permanents(objects) | crate::Recipients::AttackedBy(objects) => {
+                    objects.walk(visit);
+                }
                 crate::Recipients::Both(players, objects) => {
                     players.walk(visit);
                     objects.walk(visit);
@@ -116,7 +118,6 @@ impl Filter {
                     players.walk(visit);
                     condition.walk(visit);
                 }
-                crate::Recipients::AttackedByThis => {}
             },
             Filter::Not(filter)
             | Filter::SharesNameWithAnother(filter)

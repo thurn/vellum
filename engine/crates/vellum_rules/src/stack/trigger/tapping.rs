@@ -36,6 +36,11 @@ pub(super) fn turned<L: Layout>(
     let player = match (classified, e) {
         (ClassifiedTrigger::Tapped, MatchedEvent::Tapped { .. })
         | (ClassifiedTrigger::Untapped, MatchedEvent::Untapped { .. }) => controller,
+        (ClassifiedTrigger::TappedNotAttacking, MatchedEvent::Tapped { .. })
+            if !subject.state.taps_attackers() =>
+        {
+            controller
+        }
         (ClassifiedTrigger::Taps, MatchedEvent::Tapped { by, .. }) => {
             let tapper = by.unwrap_or(controller);
             if !whose(tapper) {

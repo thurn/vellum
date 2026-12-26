@@ -469,7 +469,7 @@ fn targeted_is<L: Layout>(
         Recipients::Players(players) => (Some(players), None),
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(players), Some(objects)),
-        Recipients::PlayersWho(..) | Recipients::AttackedByThis => (None, None),
+        Recipients::AttackedBy(_) | Recipients::PlayersWho(..) => (None, None),
     };
     if let Some(object) = target.as_object() {
         if !s.is_current(object) {

@@ -32,9 +32,9 @@ type Fired<L> = AbilityRef<L, TriggeredAbility>;
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FiredTogether<L: Layout> {
     rows: L::Queue<Fired<L>, ROWS>,
-    /// Whether the permanent being tapped now becomes tapped together with others
-    /// ([`State::set_taps_together`]). Never set between decisions.
-    taps: bool,
+    /// How the permanent being tapped now becomes tapped ([`State::set_taps`]).
+    /// [`Taps::Alone`] between decisions.
+    taps: Taps,
     /// Whether the event goes on through the instructions carried out now, as each player's part
     /// of one simultaneous action does. Never set between decisions.
     held: bool,
@@ -44,6 +44,18 @@ pub struct FiredTogether<L: Layout> {
 }
 
 impl Copy for FiredTogether<Small> {}
+
+/// How a permanent becomes tapped.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Taps {
+    /// By itself, as an event of its own.
+    #[default]
+    Alone,
+    /// Together with others, as part of the event in progress.
+    Together,
+    /// As a creature declared as an attacker (see CR 508.1f), together with the others.
+    Attacking,
+}
 
 /// Nothing while no ability is kept, as in every game with no such ability.
 impl<L: Layout> Hash for FiredTogether<L> {
@@ -152,12 +164,17 @@ impl<L: Layout> State<L> {
 
     /// Whether the permanent being tapped becomes tapped together with others.
     pub fn taps_together(&self) -> bool {
-        self.fired_together.taps
+        self.fired_together.taps != Taps::Alone
     }
 
-    /// Says whether the permanents tapped from here on are part of the event in progress. One
-    /// tapped alone is an event of its own.
-    pub fn set_taps_together(&mut self, together: bool) {
-        self.fired_together.taps = together;
+    /// Whether the permanent being tapped becomes tapped because it is declared as an attacker.
+    pub fn taps_attackers(&self) -> bool {
+        self.fired_together.taps == Taps::Attacking
+    }
+
+    /// Says how the permanents tapped from here on become tapped. One tapped alone is an event of
+    /// its own, and the others are part of the event in progress.
+    pub fn set_taps(&mut self, taps: Taps) {
+        self.fired_together.taps = taps;
     }
 }

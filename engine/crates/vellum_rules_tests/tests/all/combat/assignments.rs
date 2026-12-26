@@ -17,6 +17,31 @@ static ANY_NUMBER: RuleChange = RuleChange {
     when: When::AsUsual,
 };
 
+static ONE_MORE: RuleChange = RuleChange {
+    what: Governed::BlockAdditional(Objects::This, 1),
+    ..ANY_NUMBER
+};
+static ANOTHER_MORE: RuleChange = RuleChange {
+    what: Governed::BlockAdditional(Objects::This, 1),
+    ..ANY_NUMBER
+};
+
+/// A 2/6 creature that can block an additional creature, and by another ability one more.
+static LOOKOUT: CardDef = vellum_card::definition::card(
+    "Test Lookout",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(6),
+        abilities: &[
+            Ability::rule_change(&ONE_MORE),
+            Ability::rule_change(&ANOTHER_MORE),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static GUARD: CardDef = CardDef {
     name: "Test Guard",
     shape: vellum_card::definition::Shape::Single,
@@ -44,7 +69,7 @@ static WEAK: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&BEAR, &GUARD, &WEAK]);
+static CARDS: CardTable = CardTable::new(&[&BEAR, &GUARD, &LOOKOUT, &WEAK]);
 
 fn guard_game() -> Game {
     let deck = &[(14, "Bear"), (4, "Test Guard"), (2, "Test Weak")];
@@ -182,4 +207,27 @@ fn double_strike_trampler_tramples_for_full_power_after_killing_blocker_in_first
     g.finish_combat();
     assert_eq!(g.life(d), 12);
     assert!(g.on_battlefield(wurm));
+}
+
+/// Two abilities that each let a creature block an additional creature add up (see CR 509.1a): it
+/// may block three attackers of four, and once it does the declaration is over.
+#[test]
+fn additional_blocks_add_up() {
+    let deck = &[(14, "Bear"), (6, "Test Lookout")];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    let mut g = Game::with_table(t, 1);
+    let (a, d) = (g.attacker, g.defender());
+    let bears: Vec<_> = (0..4).map(|_| g.put(a, "Bear")).collect();
+    let lookout = g.put(d, "Test Lookout");
+    g.pass_to_combat();
+    for &bear in &bears {
+        g.pick(DecisionKind::Attacker, Opt::attack(bear));
+    }
+    // The attackers are alike, so nobody is asked which of them it blocks.
+    for _ in 0..3 {
+        g.pick(DecisionKind::Blocker, Opt::Block(lookout));
+    }
+    assert_ne!(g.decide().kind, DecisionKind::Blocker);
+    let blocked = |&&slot: &&Slot| g.s.object(lookout).blocks(slot);
+    assert_eq!(bears.iter().filter(blocked).count(), 3);
 }

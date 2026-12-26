@@ -216,8 +216,8 @@ impl Ctx {
                 Recipients::Players(_)
                 | Recipients::Permanents(_)
                 | Recipients::Both(..)
-                | Recipients::PlayersWho(..)
-                | Recipients::AttackedByThis => self.recipients(to),
+                | Recipients::AttackedBy(_)
+                | Recipients::PlayersWho(..) => self.recipients(to),
             };
             let damage = if let Amount::Fixed(_) | Amount::X = amount {
                 self.quantity(amount, "damage")
@@ -240,6 +240,7 @@ impl Ctx {
         match to {
             Recipients::Players(players) => self.player(players),
             Recipients::Permanents(objects) => self.objects(objects),
+            Recipients::AttackedBy(attacker) => self.attacked_by(attacker),
             // "Any target": the one target, said once.
             Recipients::Both(Players::Target(a), Objects::Target(b)) if a == b => {
                 self.objects(Objects::Target(b))
@@ -252,7 +253,6 @@ impl Ctx {
                 let (one, _) = self.players_who(players, *condition);
                 format!("each {one}")
             }
-            Recipients::AttackedByThis => "the player or planeswalker it's attacking".to_owned(),
         }
     }
 
@@ -762,13 +762,12 @@ impl Ctx {
             Some(Recipients::Players(players) | Recipients::PlayersWho(players, _)) => {
                 self.player(players)
             }
-            Some(Recipients::Permanents(objects)) => self.counted_objects(objects),
+            Some(Recipients::Permanents(objects) | Recipients::AttackedBy(objects)) => {
+                self.counted_objects(objects)
+            }
             Some(Recipients::Both(players, objects)) => {
                 let permanents = self.counted_objects(objects);
                 format!("{} and {permanents}", self.player(players))
-            }
-            Some(Recipients::AttackedByThis) => {
-                "the player or planeswalker it's attacking".to_owned()
             }
         };
         let source = if matching.source == Filter::Any {
@@ -823,7 +822,7 @@ impl Ctx {
         };
         match to {
             Recipients::Players(players) | Recipients::PlayersWho(players, _) => player(players),
-            Recipients::Permanents(objects) => permanent(objects),
+            Recipients::Permanents(objects) | Recipients::AttackedBy(objects) => permanent(objects),
             Recipients::Both(players, objects) => {
                 let permanents = permanent(objects);
                 // "A player or battle", of any battle.
@@ -834,7 +833,6 @@ impl Ctx {
                 };
                 format!("{} or {permanents}", player(players))
             }
-            Recipients::AttackedByThis => "the player or planeswalker it's attacking".to_owned(),
         }
     }
 }

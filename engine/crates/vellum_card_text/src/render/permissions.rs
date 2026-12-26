@@ -296,7 +296,9 @@ impl Ctx {
         }
         match (rule.what, rule.when) {
             (
-                Governed::AttackOrBlock(_) | Governed::BlockAnyNumber(_),
+                Governed::AttackOrBlock(_)
+                | Governed::BlockAnyNumber(_)
+                | Governed::BlockAdditional(..),
                 When::Never | When::AsUsual,
             ) => Some(format!("{} this turn", self.rule_change(rule))),
             (Governed::MustAttack(objects), _) => Some(self.attacks_if_able(objects, "this turn")),

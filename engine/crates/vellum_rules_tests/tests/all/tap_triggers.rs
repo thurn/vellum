@@ -105,6 +105,12 @@ static UNTAP_WATCH: CardDef = listener!(
     "Test Untap Watch",
     &const { Trigger::becomes_untapped(Subject::A(CREATURE)) },
 );
+/// "Whenever a creature becomes tapped, if it isn't being declared as an attacker, you gain 10
+/// life."
+static STILL_WATCH: CardDef = listener!(
+    "Test Still Watch",
+    &const { Trigger::becomes_tapped_not_attacking(Subject::A(CREATURE)) },
+);
 static BEAR_TOKEN: CardDef = vellum_card::definition::card(
     "Bear Token",
     &[Face {
@@ -185,6 +191,7 @@ static CARDS: CardTable = CardTable::new(&[
     &MARKED_WATCH,
     &TAP_WATCH,
     &UNTAP_WATCH,
+    &STILL_WATCH,
     &BEAR_TOKEN,
     &SPROUT,
     &PING,
@@ -217,6 +224,14 @@ const EXTRA_DECK: &Decklist = &[
     (1, TAPLAND.name),
     (1, CHORUS.name),
     (1, LAND_WATCH.name),
+    (4, BEAR.name),
+];
+
+/// The deck for the tests of a trigger that passes over attackers.
+const STILL_DECK: &Decklist = &[
+    (20, LAND.name),
+    (1, WARDEN.name),
+    (1, STILL_WATCH.name),
     (4, BEAR.name),
 ];
 
@@ -506,4 +521,41 @@ fn tapping_a_creature_to_pay_convoke_triggers_becomes_tapped() {
     assert_eq!(g.s.object(chorus).zone(), Zone::Stack);
     resolve(&mut g);
     assert_eq!(life(&g), 30);
+}
+
+/// See CR 508.1f: declaring a creature as an attacker taps it, which this trigger passes over, and
+/// an effect that taps a creature makes it trigger.
+#[test]
+fn a_trigger_on_taps_passes_over_only_those_of_declared_attackers() {
+    let mut g = Game::with(&CARDS, STILL_DECK, Profile::EXACT);
+    mine(&mut g, STILL_WATCH.name);
+    let (attacker, home) = (mine(&mut g, BEAR.name), mine(&mut g, BEAR.name));
+    attack(&mut g, &[attacker]);
+    assert!(g.s.object(attacker).is_tapped());
+    assert_eq!(life(&g), 20);
+    tap(&mut g, home);
+    resolve(&mut g);
+    assert_eq!(life(&g), 30);
+}
+
+/// A creature with vigilance is not tapped by attacking, so an effect that taps it while it
+/// attacks taps no creature that is being declared as an attacker.
+#[test]
+fn an_attacking_creature_tapped_by_an_effect_makes_the_trigger_happen() {
+    let mut g = Game::with(&CARDS, STILL_DECK, Profile::EXACT);
+    mine(&mut g, STILL_WATCH.name);
+    let warden = mine(&mut g, WARDEN.name);
+    g.at(g.me, TurnStep::BeginningOfCombat);
+    while g.decide().kind != DecisionKind::Attacker {
+        g.choose(Choice(0));
+    }
+    g.pick(Opt::attack(warden));
+    assert!(g.s.object(warden).is_attacking() && !g.s.object(warden).is_tapped());
+    let before = g.s.triggers().len();
+    tap(&mut g, warden);
+    assert_eq!(
+        g.s.triggers().len(),
+        before + 2,
+        "its own ability and the enchantment's"
+    );
 }

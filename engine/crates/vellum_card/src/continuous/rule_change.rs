@@ -108,6 +108,8 @@ pub enum Governed {
     TargetGraveyardCards,
     /// The creature may block any number of attackers. [Rules](combat_docs#blockanynumber).
     BlockAnyNumber(Objects),
+    /// Each may block this many attackers more. [Rules](combat_docs#blockadditional).
+    BlockAdditional(Objects, u8),
     /// Attacking with these creatures, as "This creature can't attack." says.
     /// [Rules](combat_docs#attack).
     Attack(Objects),

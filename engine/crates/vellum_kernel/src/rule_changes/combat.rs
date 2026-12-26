@@ -178,6 +178,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::Block(_)
         | Governed::UntapInUntapStep(_)
         | Governed::BlockAnyNumber(_)
+        | Governed::BlockAdditional(..)
         | Governed::Attack(_)
         | Governed::AttackOrBlock(_)
         | Governed::AttackYouOrYourPlaneswalkers(_)

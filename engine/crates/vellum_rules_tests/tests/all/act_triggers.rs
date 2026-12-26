@@ -5,14 +5,17 @@
 //! gains its controller 100 life for each search an opponent makes of their own library, so a
 //! life total counts the acts.
 
-use vellum_card::effect::build::{scry, search, search_zones, surveil, you};
-use vellum_card::{Ability, CardDef, Face, Filter, Found, Players, Trigger, Types};
+use vellum_card::effect::build::{lose_life, scry, search, search_zones, surveil, you};
+use vellum_card::{
+    Ability, Amount, CardDef, Cost, CostPart, CounterKind, Effect, Face, Filter, Found,
+    ObjectAbility, Objects, Players, Trigger, Types,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::{Zone, ZoneKey};
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 const fn card(name: &'static str, face: &'static Face) -> CardDef {
     vellum_card::prelude::card(name, std::slice::from_ref(face))
@@ -48,6 +51,34 @@ static ARCHIVIST: CardDef = card(
         .abilities(&[
             Ability::triggered(&Trigger::searches_library(Players::EachOpponent))
                 .effect(&vellum_card::effect::build::gain_life(you(), 100)),
+        ]),
+);
+
+/// Font of Agonies's shape: "Whenever you pay life, put that many charge counters on this."
+static FONT: CardDef = card(
+    "Test Font",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::triggered(&Trigger::pays_life(Players::You)).effect(&Effect::AddCounters {
+                objects: Objects::This,
+                kind: CounterKind::Charge,
+                count: Amount::Carried,
+            }),
+        ]),
+);
+/// "Pay 3 life: You lose 2 life." and "Pay 0 life: You lose 2 life."
+static PACT: CardDef = card(
+    "Test Pact",
+    &Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::activated(Cost::of(vellum_card::ManaCost::NONE, &[CostPart::Life(3)]))
+                .effect(&lose_life(you(), 2)),
+            Ability::activated(Cost::of(vellum_card::ManaCost::NONE, &[CostPart::Life(0)]))
+                .effect(&lose_life(you(), 2)),
         ]),
 );
 
@@ -88,6 +119,8 @@ static RIFLE: CardDef = card(
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &SEER, &ARCHIVIST, &SCRY_0, &SCRY_2, &SURVEIL_0, &SURVEIL_2, &TUTOR, &RIFLE,
 ]);
+
+static LIFE_CARDS: CardTable = CardTable::new(&[&LAND, &FONT, &PACT]);
 
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -236,4 +269,29 @@ fn a_search_that_finds_nothing_triggers() {
     let before = life(&g, them);
     resolve_from_hand(&mut g, tutor);
     assert_eq!(life(&g, them), before + 100);
+}
+
+/// Each payment triggers once with the life paid (see CR 119.4). Life lost to the effect is not
+/// paid, 0 life is no payment, and another player's payment is not "you".
+#[test]
+fn paying_life_carries_how_much_was_paid() {
+    let deck: &Decklist = &[(36, "Test Land"), (2, "Test Font"), (2, "Test Pact")];
+    let mut g = Game::with(&LIFE_CARDS, deck, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, FONT.name, Zone::Battlefield);
+    let theirs = g.give(them, FONT.name, Zone::Battlefield);
+    let pact = g.give(me, PACT.name, Zone::Battlefield);
+    g.main(me);
+    for (ability, life_left, counters) in [(0, 15, 3), (1, 13, 3), (0, 8, 6)] {
+        g.pick(Opt::Activate {
+            slot: pact,
+            ability: ObjectAbility::own(ability),
+        });
+        while !g.s.stack().is_empty() {
+            g.pass_both();
+        }
+        assert_eq!(life(&g, me), life_left);
+        assert_eq!(g.s.counters_of(mine, CounterKind::Charge), counters);
+        assert_eq!(g.s.counters_of(theirs, CounterKind::Charge), 0);
+    }
 }

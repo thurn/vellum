@@ -362,9 +362,7 @@ impl Effect {
                     players: Some(players),
                     ..Operands::NONE
                 },
-                Some(Recipients::Permanents(_) | Recipients::AttackedByThis) | None => {
-                    Operands::NONE
-                }
+                Some(Recipients::Permanents(_) | Recipients::AttackedBy(_)) | None => Operands::NONE,
             }
             .filter(Some(&matching.source)),
             Effect::ReplaceUntil { replacement, .. } => {
@@ -383,18 +381,16 @@ impl Effect {
             },
             Effect::DealDamageFrom { from, to, amount } => Operands {
                 to: match *to {
-                    Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
-                        Some(objects)
-                    }
-                    Recipients::Players(_)
-                    | Recipients::PlayersWho(..)
-                    | Recipients::AttackedByThis => None,
+                    Recipients::Permanents(objects)
+                    | Recipients::AttackedBy(objects)
+                    | Recipients::Both(_, objects) => Some(objects),
+                    Recipients::Players(_) | Recipients::PlayersWho(..) => None,
                 },
                 players: match *to {
                     Recipients::Players(players)
                     | Recipients::Both(players, _)
                     | Recipients::PlayersWho(players, _) => Some(players),
-                    Recipients::Permanents(_) | Recipients::AttackedByThis => None,
+                    Recipients::Permanents(_) | Recipients::AttackedBy(_) => None,
                 },
                 ..Operands::of_objects(from).amount(amount)
             },

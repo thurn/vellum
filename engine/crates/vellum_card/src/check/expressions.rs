@@ -258,11 +258,11 @@ impl Scope<'_> {
             }
             Amount::Carried => match self.ability.trigger() {
                 Some(trigger) if trigger.delayed => Ok(()),
-                // The value discovered (see CR 701.57a).
+                // The value discovered (see CR 701.57a), and the life paid (see CR 119.4).
                 Some(Trigger {
                     event: TriggerEvent::Acts(acts),
                     ..
-                }) if acts.within(Acts::of(Act::Discovers)) => Ok(()),
+                }) if acts.within(Acts::of(Act::Discovers).or(Acts::of(Act::PaysLife))) => Ok(()),
                 Some(
                     Trigger {
                         event:

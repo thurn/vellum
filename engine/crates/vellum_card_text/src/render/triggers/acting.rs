@@ -233,6 +233,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::IsDealtDamage { .. }
             | TriggerEvent::IsDealtDamageAtLeast(_)
             | TriggerEvent::BecomesTapped
+            | TriggerEvent::BecomesTappedNotAttacking
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::Transforms

@@ -458,6 +458,40 @@ impl<L: Layout> State<L> {
         added.map(|()| info)
     }
 
+    /// `info` naming `object` beside the object it triggered on, as a group of its own even when
+    /// it is alone: the planeswalker that the attacking creature it triggered on attacks. The
+    /// handle of the group takes the place of the event's player, whose seat number becomes the
+    /// amount. Abilities that carry the same object share its group, so that nothing tells two
+    /// triggers of like attackers of one planeswalker apart.
+    #[cold]
+    #[inline(never)]
+    pub fn carry_attacked(
+        &mut self,
+        mut info: TriggerInfo<L>,
+        object: L::Slot,
+    ) -> Result<TriggerInfo<L>, Full> {
+        let alone = |group| CarriedObject {
+            group,
+            what: Cargo::Object(self.object_ref(object)),
+            ..CarriedObject::default()
+        };
+        let rows = self.carried_objects.as_slice();
+        let shared = rows.iter().map(|row| row.group).find(|&group| {
+            (rows.iter().filter(|row| row.group == group)).eq(std::iter::once(&alone(group)))
+        });
+        let group = if let Some(group) = shared {
+            group
+        } else {
+            let group = self.free_group()?;
+            let row = alone(group);
+            self.carried_objects.push(row)?;
+            group
+        };
+        info.amount = L::Count::saturating_from_usize(info.player().index());
+        info.subject = group;
+        Ok(info)
+    }
+
     /// `info`, of a "one or more permanents enter" ability, naming `entrants`, all the permanents
     /// it triggered on, as a group of their own even when there is one. Each keeps its X beside
     /// it, and its last known information from the moment it leaves or phases out

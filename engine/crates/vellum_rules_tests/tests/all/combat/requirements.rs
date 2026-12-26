@@ -104,6 +104,10 @@ static BLOCK_ANY: RuleChange = RuleChange {
     what: Governed::BlockAnyNumber(Objects::This),
     when: When::AsUsual,
 };
+static BLOCK_TWO: RuleChange = RuleChange {
+    what: Governed::BlockAdditional(Objects::This, 1),
+    ..BLOCK_ANY
+};
 static CANT_BLOCK_RULE: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::Block(Objects::This),
@@ -271,6 +275,21 @@ rule_card!(
     &[Ability::rule_change(&BLOCKS_IF_ABLE)]
 );
 rule_card!(
+    PAIR,
+    "Pair",
+    Keywords::NONE,
+    &[Ability::rule_change(&BLOCK_TWO)]
+);
+rule_card!(
+    KEEN_PAIR,
+    "KeenPair",
+    Keywords::NONE,
+    &[
+        Ability::rule_change(&BLOCKS_IF_ABLE),
+        Ability::rule_change(&BLOCK_TWO)
+    ]
+);
+rule_card!(
     EAGER_SHY,
     "EagerShy",
     Keywords::NONE,
@@ -368,6 +387,8 @@ const POOL: &[&CardDef] = &[
     &EAGER,
     &EAGER_SHY,
     &EAGER_GUARD,
+    &PAIR,
+    &KEEN_PAIR,
     &NARROW,
     &NO_BLOCK,
     &NO_ATTACK,
@@ -413,6 +434,12 @@ const BLOCKERS_IF_ABLE: &[&str] = &[
     "Eager",
     "EagerShy",
     "EagerGuard",
+];
+
+/// Creatures that can block two attackers beside those whose requirements and restrictions compete.
+const BLOCKERS_OF_TWO: &[&str] = &[
+    "Vanilla", "Flier", "Menace", "Three", "Narrow", "Lured", "Prey", "Shy", "Eager", "Pair",
+    "KeenPair", "Pair",
 ];
 
 /// Creatures whose rules are of every creature a filter accepts, beside those whose own
@@ -499,6 +526,11 @@ fn creatures_that_block_if_able_match_the_enumerating_reference() {
     // The small layout records three attackers for one blocker, which a creature that can block
     // any number of them reaches here.
     check_seeded_boards(BLOCKERS_IF_ABLE, 3);
+}
+
+#[test]
+fn creatures_that_block_two_attackers_match_the_enumerating_reference() {
+    check_seeded_boards(BLOCKERS_OF_TWO, 4);
 }
 
 #[test]
