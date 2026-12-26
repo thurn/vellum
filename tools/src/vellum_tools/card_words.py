@@ -178,6 +178,39 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     # A permanent remembers only that it was cast, whoever cast it, and Oracle text says so
     # either way of the permanent that just entered.
     (r"\bif it was cast\b", "if you cast it"),
+    # A connive's own "when it connives this way" is the "when you do" of the trigger.
+    (r"\bwhen it connives this way\b", "when you do"),
+    # A creature that an instruction just targeted to exile was exiled if "you do".
+    (
+        r"(\bexile [^.]*?target (?:other )?creature\b[^.]*\. )if a creature is put into "
+        r"exile this way\b",
+        r"\1if you do",
+    ),
+    # A card that "is put into exile this way" is at least one that "was exiled this way".
+    (
+        r"\bif an? ((?:\w+ )?card) is put into exile this way\b",
+        r"if at least one \1 was exiled this way",
+    ),
+    # One of the cards looked at is a card from among them.
+    (r"\bone of those cards\b", "a card from among them"),
+    # A choice of one untapped permanent other than this one, then a tap of it.
+    (
+        r"\bchoose an? (untapped [\w ]+?) you control other than ~ ?\. tap it\b",
+        r"tap another \1 you control",
+    ),
+    # A loop over the players who control one, said as a condition and then every player.
+    (
+        r"\bif there are one or more ([^,.]+?)s each player controls ?, each player\b",
+        r"each player who controls a \1",
+    ),
+    # A creature that attacks while there is exactly one attacking creature attacks alone
+    # (CR 506.5).
+    (
+        r"(\bis attacking) and there (?:are|is) exactly one attacking creatures?(?= ?(?:[.,]|$))",
+        r"\1 alone",
+    ),
+    # Mana values that are counted, not the objects that have them, are the different ones.
+    (r"\bthe number of different mana values\b", "the number of mana values"),
     # A condition made of filler alone: without it, what follows always happens.
     (
         r"\b(if|when) (?:you|they|(?:that|the|a) player|its controller) do(?:es)?\b",

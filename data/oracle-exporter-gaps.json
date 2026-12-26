@@ -5285,5 +5285,35 @@
     "card": "Jinnie Fay, Jetmir's Second",
     "scenario": "the token another effect adds first becomes a Cat too",
     "gap": "Both effects replace the same tokens. The harness can't script which of the two replacements Forge applies first, so the game goes on past the scripted choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sanctuary Warden",
+    "scenario": "generated 10: attack with your creatures on the battlefield",
+    "gap": "Forge's script for Sanctuary Warden takes the counter removal as a cost, which the Forge harness does not answer for a cost paid from another choice of permanent: Forge declines to give up a shield counter, so it draws no card and creates no Citizen."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sanctuary Warden",
+    "scenario": "generated 16: attack a player with less life",
+    "gap": "Forge's script for Sanctuary Warden takes the counter removal as a cost, which the Forge harness does not answer for a cost paid from another choice of permanent: Forge declines to give up a shield counter, so it draws no card and creates no Citizen."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sanctuary Warden",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge's script for Sanctuary Warden takes the counter removal as a cost, which the Forge harness does not answer for a cost paid from another choice of permanent: Forge declines to give up a shield counter, so it draws no card and creates no Citizen."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sanctuary Warden",
+    "scenario": "generated 16: attack a player with less life",
+    "gap": "XMage asks a choice as attackers are declared that the exporter has no answer to ('Missing CHOICE def for turn 1, step DECLARE_ATTACKERS, PlayerA')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ballroom Brawlers",
+    "scenario": "generated 35: attack with a legal trigger target on the battlefield",
+    "gap": "With no second target chosen, Forge has nothing left on the stack after the choice of keyword, so the script's next resolve finds an empty stack ('Resolve with an empty stack at step 8')."
   }
 ]
