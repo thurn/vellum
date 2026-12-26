@@ -3,7 +3,7 @@
 use std::fmt::Debug;
 
 use serde_json::Value;
-use vellum_card::{Amount, Governed, Objects, Players};
+use vellum_card::{Amount, Comparison, Condition, Governed, Objects, Players};
 
 use super::Shape;
 
@@ -72,4 +72,18 @@ pub(crate) fn variant(value: &impl Debug) -> String {
         .find(|c: char| !c.is_alphanumeric() && c != '_')
         .unwrap_or(debug.len());
     debug[..end].to_owned()
+}
+
+/// An amount divided as it is announced: X, times a number once X reaches another, which an
+/// oracle can work out from the announced X; else only that it is some amount.
+pub(super) fn announced_amount(total: &Amount) -> Value {
+    if let Amount::If {
+        condition: &Condition::Compare(Amount::X, Comparison::AtLeast, Amount::Fixed(from)),
+        then: &Amount::Times(times, &Amount::X),
+        otherwise: &Amount::X,
+    } = *total
+    {
+        return serde_json::json!({ "from": from, "times": times });
+    }
+    Value::from("an amount")
 }

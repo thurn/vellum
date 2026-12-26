@@ -18,7 +18,7 @@ mod costs;
 mod names;
 mod parts;
 mod targets;
-use names::{amount_value, objects_name, players_name, rule_fact, variant};
+use names::{amount_value, announced_amount, objects_name, players_name, rule_fact, variant};
 use parts::{
     KeyedFacts, casting_facts, keyed_facts, mana_facts, mana_text, mode_targets, take_fact,
     target_facts,
@@ -808,7 +808,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
                 out.divided = Some(match total {
                     vellum_card::DividedTotal::Fixed(total) => Value::from(total),
                     vellum_card::DividedTotal::X => Value::from("X"),
-                    vellum_card::DividedTotal::Of(_) => Value::from("an amount"),
+                    vellum_card::DividedTotal::Of(total) => announced_amount(total),
                 });
             }
         }

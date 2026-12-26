@@ -400,6 +400,22 @@ impl Noun {
             .unwrap_or(self.suffixes.len());
         self.suffixes.insert(at, Suffix::Fixed(text));
     }
+
+    /// "With different mana values", or where the cards are also bounded, "that each have a
+    /// different mana value X or less".
+    fn different_mana_values(&mut self) {
+        let bounded = self.suffixes.iter_mut().find_map(|suffix| {
+            let text = suffix.text(false);
+            let bound = text.strip_prefix("with mana value ")?.to_owned();
+            Some((suffix, bound))
+        });
+        match bounded {
+            Some((suffix, bound)) => {
+                *suffix = Suffix::Fixed(format!("that each have a different mana value {bound}"));
+            }
+            None => self.before_zone("with different mana values".to_owned()),
+        }
+    }
 }
 
 /// "Creature cards with different names from your graveyard" ([`TargetSpec::different`]).
@@ -407,7 +423,7 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
     match spec.different {
         Some(Quality::Name) => noun.before_zone("with different names".to_owned()),
         Some(Quality::Power) => noun.before_zone("with different powers".to_owned()),
-        Some(Quality::ManaValue) => noun.before_zone("with different mana values".to_owned()),
+        Some(Quality::ManaValue) => noun.different_mana_values(),
         Some(Quality::Controller) => {
             noun.before_zone("controlled by different players".to_owned());
         }

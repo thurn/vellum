@@ -184,6 +184,13 @@ was not found and fixed in the same session. Newest first.
   definition a word of its own. Guard:
   `copies_of_differently_face_down_permanents_survive_checkpoint_recovery` in
   `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
+- A modal instant or sorcery whose extra modes depend on a cost ("If this spell
+  was kicked, choose …") would have been offered only its printed count, because
+  `mode_bounds` read `Condition::Paid` as an ability does, and what the spell
+  being cast pays is only on its stack entry. No card had the clause on a spell
+  until Inscription of Ruin. It now reads the casting options of the stack
+  entry. Guard: the kicked scenarios of
+  `engine/cards/cards_2020_h2/znr/inscription_of_ruin.rs`.
 
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in

@@ -116,6 +116,16 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
             && count.up_to.is_none()
             && !count.unchosen;
     }
+    if modal.any_number_if_kicked() {
+        // [`crate::Modal::any_if_kicked`]: one mode, or with the extra cost any of them.
+        return count.min == 1
+            && count.max == 1
+            && matches!(
+                modal.extra,
+                Some(extra) if extra.optional && extra.max as usize == modes
+            )
+            && !(modal.repeat || modal.tiered || count.unchosen || count.or_none);
+    }
     if count.up_to.is_some() {
         return count.min == 0
             && count.max as usize == modes

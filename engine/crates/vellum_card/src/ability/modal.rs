@@ -142,6 +142,20 @@ impl ModeCount {
     }
 }
 
+/// The extra picks of [`Modal::any_if_kicked`] with `max` modes.
+const fn any_number_of(max: u8) -> ExtraModes {
+    ExtraModes {
+        condition: Condition::Paid(crate::CastingKind::Kicker),
+        max,
+        optional: true,
+    }
+}
+
+static KICKED_ANY_OF_TWO: ExtraModes = any_number_of(2);
+static KICKED_ANY_OF_THREE: ExtraModes = any_number_of(3);
+static KICKED_ANY_OF_FOUR: ExtraModes = any_number_of(4);
+static KICKED_ANY_OF_FIVE: ExtraModes = any_number_of(5);
+
 /// The instructions for choosing from the bulleted modes of a spell or ability.
 #[derive(Clone, Copy, Debug)]
 pub struct Modal {
@@ -461,6 +475,35 @@ impl Modal {
             extra: Some(extra),
             ..self
         }
+    }
+
+    /// "Choose one. If this spell was kicked, choose any number instead.": exactly one mode
+    /// unless the spell was kicked, and then any number of them, none included
+    /// ([CR 107.1c]): "If a rule or ability instructs a player to choose “any number,” that
+    /// player may choose any positive number or zero". Inscription of Ruin.
+    ///
+    /// Its count is one mode "up to" a number, with optional extra picks: no other modal has
+    /// both ([`Modal::any_number_if_kicked`]).
+    ///
+    /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
+    pub const fn any_if_kicked(modes: &'static [Mode]) -> Self {
+        let extra: &'static ExtraModes = match modes.len() {
+            2 => &KICKED_ANY_OF_TWO,
+            3 => &KICKED_ANY_OF_THREE,
+            4 => &KICKED_ANY_OF_FOUR,
+            5 => &KICKED_ANY_OF_FIVE,
+            _ => panic!("from two to five modes, each chosen at most once"),
+        };
+        let choose = ModeCount {
+            up_to: Some(&Amount::Fixed(1)),
+            ..ModeCount::ONE
+        };
+        Self::choose(choose, modes).with_extra(extra)
+    }
+
+    /// Whether it is [`Modal::any_if_kicked`].
+    pub const fn any_number_if_kicked(&self) -> bool {
+        self.choose.up_to.is_some() && self.extra.is_some()
     }
 
     /// "Tiered": a spell with it chooses and pays for exactly one mode, even if its cost is {0}.

@@ -395,6 +395,14 @@ fn separated_permanents<L: Layout>(
     separated.into_iter()
 }
 
+/// Whether `d` offers to submit the modes chosen so far.
+fn offers_pass<L: Layout>(d: &Decision<L>) -> bool {
+    (0..d.len()).any(|i| {
+        let index = u16::try_from(i).expect("a spell has at most eight modes");
+        matches!(d.candidates.option(Choice(index)), Some(Opt::Pass))
+    })
+}
+
 /// Unavailable modes keep their rules text, but have no decision index to answer with.
 fn show_modes<L: Layout>(
     view: &mut PromptView,
@@ -443,6 +451,9 @@ fn show_modes<L: Layout>(
         view.subtitle = Msg::prompt_modes_single();
     } else if range {
         (view.title, view.subtitle) = range_words(modal.choose.up_to.map(|_| holes.count));
+    } else if modal.any_number_if_kicked() && d.prompt.count > 1 {
+        // Kicked, it takes any number: "up to" all of them, as other such choices say.
+        (view.title, view.subtitle) = range_words(Some(d.prompt.count));
     } else {
         view.subtitle = mode_subtitle(holes.count > 1, modal.repeat, holes.most);
     }
@@ -481,7 +492,10 @@ fn show_modes<L: Layout>(
             spree,
             shared: None,
             range: range && !single,
-            optional: modal.choose.up_to.is_some() || budget.is_some(),
+            // A spell that may choose any number may submit none once it was kicked.
+            optional: (modal.choose.up_to.is_some() && !modal.any_number_if_kicked())
+                || budget.is_some()
+                || (modal.any_number_if_kicked() && picks.is_empty() && offers_pass(d)),
             budget,
         }),
         displays: Vec::new(),

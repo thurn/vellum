@@ -68,10 +68,20 @@ def queue(
         if value is None:
             raise Unsupported("divided effect without an announced X")
         divided = value
+    elif isinstance(divided, dict):
+        # "X damage", times a number once the announced X reaches another.
+        value = next((number(a) for a in answers if a["kind"] == "X"), None)
+        if value is None:
+            raise Unsupported("divided effect without an announced X")
+        rule = cast(Json, divided)
+        times = cast(int, rule["times"]) if value >= cast(int, rule["from"]) else 1
+        divided = value * times
+    if not isinstance(divided, int):
+        raise Unsupported("a divided total the export cannot work out")
 
     targets = [a for a in answers if a["kind"] == "Target"]
     shares = iter(number(a) for a in answers if a["kind"] == "ChooseObject")
-    remaining = cast(int, divided)
+    remaining = divided
     for index, answer in enumerate(targets):
         if exporter.player(answer["player"]) != who:
             raise Unsupported("another player chooses a divided effect's target")

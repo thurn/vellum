@@ -775,7 +775,9 @@ impl Scope<'_> {
         let total_ok = match total {
             DividedTotal::Fixed(n) => n > 0 && target.shares_fixed(n),
             DividedTotal::X => target.up_to_x,
-            DividedTotal::Of(_) => target.optional && !target.up_to_x && target.count == u8::MAX,
+            // "Up to two" as well as "any number of": the targets are limited to as many as
+            // the total gives one each.
+            DividedTotal::Of(_) => target.optional && !target.up_to_x && target.count > 1,
         };
         let kind_ok = if allow_players {
             matches!(

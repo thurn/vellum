@@ -607,6 +607,28 @@ pub(crate) fn amount_for<L: Layout>(
     without_resolution(s, t, &subject, None, |scene| scene.count_amount(amount))
 }
 
+/// [`amount_for`] for a spell being cast whose announced X is `x`, which no stack entry has
+/// been read for yet: "twice X damage" divided as the targets are chosen.
+#[cold]
+#[inline(never)]
+pub(crate) fn amount_for_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    amount: Amount,
+    x: L::Count,
+) -> Result<u32, Full> {
+    let subject = of_player(s, t, slot, player);
+    let registers = Registers {
+        paid_x: Some(x),
+        ..Registers::default()
+    };
+    with_registers(s, t, &subject, &registers, None, |scene| {
+        scene.count_amount(amount)
+    })
+}
+
 /// The card types that one or more of `objects` have, as [`Scene::types_among`] gives them, read
 /// as [`amount_for`] reads an amount.
 #[cold]
