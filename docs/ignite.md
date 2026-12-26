@@ -6123,13 +6123,13 @@ generation it has passed.
   verdict. When the hub did not answer for a family's records at all (for
   example after a timeout on a large family), the sweep falls back to the hub's
   measured verdict age for that family rather than 12 hours, so an overdue
-  family still runs first. Families and
-  their batches run in the order of their oldest check. A family that has waited
-  more than half the bound runs first, then every family keyed to a platform,
-  then the portable ones. Until December 24 the platform families ran first even
-  when their verdicts were a few hours old. Only machines of that platform can
-  run those, and a train often cuts a sweep short after a few minutes, which
-  large portable families with new checks used to fill.
+  family still runs first. Families and their batches run in the order of their
+  oldest check. A family that has waited more than half the bound runs first,
+  then every family keyed to a platform, then the portable ones. Until December
+  24 the platform families ran first even when their verdicts were a few hours
+  old. Only machines of that platform can run those, and a train often cuts a
+  sweep short after a few minutes, which large portable families with new checks
+  used to fill.
 - It runs in the `tip` class on the cores train verification leaves free. Before
   each family and batch, once its listing is made, and each minute while a batch
   runs, it asks the hub whether a train needs its platform: a new cut, a
