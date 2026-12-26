@@ -12,7 +12,7 @@ from .card_facts import Cards, Json, Unsupported
 from .xmage_automatic import AutomaticTake
 from .xmage_guards import is_random
 from .payment_trace import TAPPED_AS_COST
-from .xmage_java import java_string
+from .xmage_java import java_string, permanent_target
 from .xmage_trace import Position, cast_targets
 
 if TYPE_CHECKING:
@@ -479,13 +479,11 @@ def take_targets(exporter: Exporter, seat: object) -> list[str]:
             raise Unsupported("a target in the cast command that is not a card")
         if answer["kind"] == "Target":
             ref = target.target_ref
-            if ref is None:
-                names.append(cast(str, pick["card"]))
-            else:
-                controller = exporter.player(ref["player"])
-                names.append(
-                    f"permanent\t{controller}\t{ref['index']}\t{ref['name'] or ''}"
-                )
+            names.append(
+                cast(str, pick["card"])
+                if ref is None
+                else permanent_target(ref, exporter.player)
+            )
         exporter.taken.add(id(answer))
     if not names:
         raise Unsupported("a cast command without its targets")
@@ -506,4 +504,6 @@ def take_leading_permanent(exporter: Exporter, seat: object) -> str | None:
     if cast(Json, second["pick"])["pick"] != "Player":
         return None
     exporter.taken.add(id(first))
+    if (ref := found[0].target_ref) is not None:
+        return permanent_target(ref, exporter.player)
     return cast(str, pick["card"])

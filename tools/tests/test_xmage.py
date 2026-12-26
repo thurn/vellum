@@ -1231,22 +1231,39 @@ def test_a_payment_xmage_chose_onto_a_stack_makes_later_taps_by_name_unsupported
 
 
 @pytest.mark.parametrize("forced", [False, True])
-def test_cast_targets_the_recorded_copy_of_a_permanent(forced: bool) -> None:
-    # Seat 1 starts, so the two Swamps of seat 0 belong to XMage's playerB.
-    spell = "Purelace"
-    ability = {"kind": "Spell", "targets": [{"kind": "SpellOrPermanent", "count": 1}]}
+@pytest.mark.parametrize(
+    ("spell", "kind"),
+    [
+        ("Purelace", "SpellOrPermanent"),
+        ("Lightning Bolt", "PermanentOrPlayer"),
+        ("Unsummon", "Permanent"),
+    ],
+)
+def test_cast_targets_the_recorded_copy_of_a_permanent(
+    forced: bool, spell: str, kind: str
+) -> None:
+    # Seat 1 starts, so the two creatures of seat 0 belong to XMage's playerB.
+    ability = {"kind": "Spell", "targets": [{"kind": kind, "count": 1}]}
     entry: card_facts.Json = {
         "setup": {
             "turn": 1,
             "active": 1,
             "step": "PrecombatMain",
-            "players": [{"battlefield": [{"card": "Swamp"}, {"card": "Swamp"}]}, {}],
+            "players": [
+                {
+                    "battlefield": [
+                        {"card": "Colossal Dreadmaw"},
+                        {"card": "Colossal Dreadmaw"},
+                    ]
+                },
+                {},
+            ],
         },
         "actions": [],
         "cards": {spell: {"faces": [{"name": spell, "abilities": [ability]}]}},
     }
     export = xmage_java.Export(card=spell, scenario="two copies", method="copies")
-    faces = xmage_java.Faces.load(card_store.STORE, [spell, "Swamp"])
+    faces = xmage_java.Faces.load(card_store.STORE, [spell, "Colossal Dreadmaw"])
     writer = xmage.Exporter(entry, faces, export)
     command: card_facts.Json = {
         "action": "Cast",
@@ -1259,9 +1276,9 @@ def test_cast_targets_the_recorded_copy_of_a_permanent(forced: bool) -> None:
         "action": "Answer",
         "player": 1,
         "kind": "Target",
-        "pick": {"pick": "Card", "card": "Swamp"},
+        "pick": {"pick": "Card", "card": "Colossal Dreadmaw"},
     }
-    ref = {"zone": "Battlefield", "player": 0, "name": "Swamp", "index": 1}
+    ref = {"zone": "Battlefield", "player": 0, "name": "Colossal Dreadmaw", "index": 1}
     start: card_facts.Json = {
         "turn": 1,
         "step": "PrecombatMain",
@@ -1273,16 +1290,39 @@ def test_cast_targets_the_recorded_copy_of_a_permanent(forced: bool) -> None:
         "forced": [],
     }
     before = xmage.Position.of(start)
+    prompt = {
+        **start,
+        "stack": [{"name": spell, "spell": True, "controller": 1}],
+        "kind": "Target",
+        "purpose": "target",
+    }
     if forced:
         writer.actions = [command, {"action": "Resolve"}]
-        after = xmage.Position.of({**start, "forced": [{**answer, "target_ref": ref}]})
+        # A forced pick belongs to the preceding prompt. Do not borrow the
+        # index of the decision that is now open.
+        forced_answer = {**answer, "purpose": "target", "target_ref": ref}
+        after = xmage.Position.of(
+            {**prompt, "forced": [forced_answer], "target_ref": {**ref, "index": 0}}
+        )
     else:
         writer.actions = [command, answer]
-        after = xmage.Position.of({**start, "kind": "Target", "target_ref": ref})
+        after = xmage.Position.of({**prompt, "target_ref": ref})
     writer.trace = [before, after]
     writer.cast(command, before)
+    if kind != "SpellOrPermanent":
+        writer.index = 1
+        if forced:
+            writer.forced(after.forced[0], after)
+        else:
+            writer.answer(answer, after)
+        # Both creatures are legal. The selector must reject the first one
+        # even when XMage visits it first in its set of possible targets.
+        assert export.body[-1] == (
+            r'addTarget(playerA, "permanent\tplayerB\t1\tColossal Dreadmaw");'
+        )
+        return
     assert export.body[-1] == (
-        r'castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Purelace", "permanent\tplayerB\t1\tSwamp");'
+        r'castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, "Purelace", "permanent\tplayerB\t1\tColossal Dreadmaw");'
     )
     assert id(after.forced[0] if forced else answer) in writer.taken
 

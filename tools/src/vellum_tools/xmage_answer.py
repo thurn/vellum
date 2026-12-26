@@ -12,11 +12,7 @@ from .card_facts import (
     Json,
     Unsupported,
 )
-from .trigger_facts import (
-    is_batched_trigger,
-    trigger_selector,
-    xmage_trigger_text,
-)
+from .trigger_facts import is_batched_trigger, trigger_selector, xmage_trigger_text
 from . import (
     xmage_arrange,
     oracle_choices,
@@ -69,6 +65,7 @@ from .xmage_java import (
     creature_type,
     planeswalker_type,
     java_string,
+    permanent_target,
     return_cost_choice,
     trigger_order_choice,
 )
@@ -93,10 +90,7 @@ from .xmage_take import (
     looks_else,
     taking_card,
 )
-from .xmage_trace import (
-    TAPPED_FOR_A_SPELL,
-    Position,
-)
+from .xmage_trace import TAPPED_FOR_A_SPELL, Position
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -573,7 +567,10 @@ def queue_answer(
             exporter.payments.resolve_at = (p.turn, p.step, len(exporter.lines))
             exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     elif kind == "Target" and card is not None:
-        name = ability_target(exporter, p, source, card)
+        if p.target_ref is not None:
+            name = permanent_target(p.target_ref, exporter.player)
+        else:
+            name = ability_target(exporter, p, source, card)
         exporter.emit(f"addTarget({who}, {java_string(name)});")
         stop_short_of_most(exporter, who, action, p, source)
     elif kind == "Target" and what == "Player":

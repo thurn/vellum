@@ -104,6 +104,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         )
         return
     kind = answer["kind"]
+    if kind == "Target":
+        # The open decision at p may target a different copy after this forced pick.
+        p = replace(p, target_ref=cast(Json | None, answer.get("target_ref")))
     if damage_split := cast(Json | None, answer.get("damage_split")):
         exporter.answer(
             answer,

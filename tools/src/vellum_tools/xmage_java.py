@@ -285,6 +285,11 @@ def java_string(text: str) -> str:
     )
 
 
+def permanent_target(ref: Json, player: Callable[[object], str]) -> str:
+    """Select by index among all copies the player controls, even if only some are legal."""
+    return f"permanent\t{player(ref['player'])}\t{ref['index']}\t{ref['name'] or ''}"
+
+
 def class_name(card: str) -> str:
     """The generated test's class for `card`. A Java identifier can't start with a digit, so
     "70,000 Light-Years from Home" takes a `Card` prefix."""
