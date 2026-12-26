@@ -5172,14 +5172,6 @@
       "x"
     ]
   },
-  "Serpentine Curve": {
-    "reason": "wording",
-    "note": "The two counts the renderer adds are the instant and sorcery cards you own in exile and in your graveyard, so their sum is the total.",
-    "missing": [
-      "total"
-    ],
-    "extra": []
-  },
   "Tanazir Quandrix": {
     "reason": "wording",
     "note": "Setting each other creature's base power and toughness to this creature's power and toughness is what \"become equal to\" says.",
