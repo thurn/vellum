@@ -61,7 +61,7 @@ pub static CARD: CardDef = card_with_shape(
                     .effect(&sequence(&[
                         destroy(target()),
                         exile(this()),
-                        return_to_battlefield(those()),
+                        put_onto_battlefield(&onto_battlefield_under(those(), you())),
                     ])),
             ])
             .flavor_words(&[

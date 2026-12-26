@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A player who controlled a Saga that an opponent owned saw its creature come
+  back under the opponent's control after the last chapter exiled and returned it
+  (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The
+  Grand Evolution), and so did a Galian Beast that died under another player's
+  control. The definitions used `return_to_battlefield`, which means "under its
+  owner's control", for text that names no controller (CR 110.2a). They now put
+  the card onto the battlefield under the ability's controller. Guard: the
+  scenario "Shiva returns as Jill to the player who controlled chapter III". No
+  check catches the class, because the card text renders the same whether or not
+  Oracle text names the owner.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

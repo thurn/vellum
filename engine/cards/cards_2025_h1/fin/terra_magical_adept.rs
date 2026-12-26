@@ -81,7 +81,7 @@ pub static CARD: CardDef = card_with_shape(
                 add_mana_of_kind(you(), ManaColor::Red, Amount::Fixed(2)),
                 add_mana_of_kind(you(), ManaColor::Green, Amount::Fixed(2)),
                 exile(this()),
-                Effect::ReturnToBattlefield(those()),
+                put_onto_battlefield(&onto_battlefield_under(those(), you())),
             ])),
             Ability::triggered(&Trigger::step(TurnStep::End, Players::You).next())
                 .effect(&sacrifice(carried_objects_you_control())),

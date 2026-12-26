@@ -47,7 +47,7 @@ pub static CARD: CardDef = card_with_shape(
                         Filter::Whose(&Players::EachOpponent),
                     ]))),
                     exile(this()),
-                    return_to_battlefield(those()),
+                    put_onto_battlefield(&onto_battlefield_under(those(), you())),
                 ])),
             ])
             .flavor_words(&[
@@ -56,3 +56,38 @@ pub static CARD: CardDef = card_with_shape(
             ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SAGA: &str = "Shiva, Warden of Ice";
+    const STEAL: &str = Card::StealEnchantment;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Shiva returns as Jill to the player who controlled chapter III")
+                .interaction(&[STEAL])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .hand(P0, &[STEAL])
+                .battlefield(P0, &[Card::Island; 2])
+                .permanents(
+                    P1,
+                    &[Permanent::new(Card::JillShivasDominant)
+                        .transformed()
+                        .counters(CounterKind::Lore, 2)],
+                )
+                .library(P0, &[Card::Island; 2])
+                .library(P1, &[Card::Island; 2])
+                .actions(&[
+                    ME.casts(STEAL),
+                    Resolve,
+                    ME.controls(SAGA, 1),
+                    advance_to(3, TurnStep::PrecombatMain),
+                    Resolve,
+                    ME.controls(SAGA, 0),
+                    ME.controls(Card::JillShivasDominant, 1),
+                    THEM.controls(Card::JillShivasDominant, 0),
+                ]),
+        ];
+}

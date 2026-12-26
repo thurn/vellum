@@ -41,7 +41,7 @@ pub static CARD: CardDef = card_with_shape(
             .abilities(&[
                 Ability::triggered(&Trigger::DIES).effect(&put_onto_battlefield(&PutOnto {
                     objects: Objects::TriggeredOnIn(Zone::Graveyard),
-                    under: None,
+                    under: Some(Players::You),
                     tapped: true,
                     linked: false,
                     attacking: None,

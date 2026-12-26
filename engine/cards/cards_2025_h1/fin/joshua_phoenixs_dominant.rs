@@ -51,7 +51,7 @@ pub static CARD: CardDef = card_with_shape(
                 Ability::chapter(3).target(&REBIRTH).effect(&sequence(&[
                     return_to_battlefield(target()),
                     exile(this()),
-                    return_to_battlefield(those()),
+                    put_onto_battlefield(&onto_battlefield_under(those(), you())),
                 ])),
             ])
             .flavor_words(&[

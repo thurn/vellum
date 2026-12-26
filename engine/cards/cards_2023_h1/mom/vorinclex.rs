@@ -83,7 +83,7 @@ pub static CARD: CardDef = card_with_shape(
                         Duration::EndOfTurn,
                     ),
                     exile(this()),
-                    put_onto_battlefield(&onto_battlefield(those())),
+                    put_onto_battlefield(&onto_battlefield_under(those(), you())),
                 ])),
             ])
             .grants(&[FIGHT]),

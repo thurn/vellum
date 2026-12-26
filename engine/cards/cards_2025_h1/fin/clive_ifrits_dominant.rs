@@ -57,7 +57,10 @@ pub static CARD: CardDef = card_with_shape(
                             Comparison::AtLeast,
                             Amount::Fixed(3),
                         ),
-                        &sequence(&[exile(this()), return_to_battlefield(those())]),
+                        &sequence(&[
+                            exile(this()),
+                            put_onto_battlefield(&onto_battlefield_under(those(), you())),
+                        ]),
                     ),
                 ])),
             ])
