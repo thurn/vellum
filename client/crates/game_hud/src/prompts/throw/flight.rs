@@ -144,9 +144,12 @@ impl Card<'_> {
 
     /// The speed meter, where the card waited before it was picked up.
     pub(super) fn meter(&self, layout: Layout, level: f32, builder: &mut FrameBuilder) {
-        let full = Vec2::new(layout.tuning.meter_width_points, size::ORDER_ITEM_RADIUS * 2.0);
-        let track = bounds(layout.home, full);
-        let filled = Vec2::new(full.x * level, full.y);
+        let extent = Vec2::new(
+            layout.tuning.meter_width_points,
+            size::ORDER_ITEM_RADIUS * 2.0,
+        );
+        let track = bounds(layout.home, extent);
+        let filled = Vec2::new(extent.x * level, extent.y);
         let fill = bounds(Vec2::new(track.x + filled.x / 2.0, layout.home.y), filled);
         for (rect, color, border) in [
             (track, color::TRAY_SHADE, size::ORDER_ITEM_RING),
