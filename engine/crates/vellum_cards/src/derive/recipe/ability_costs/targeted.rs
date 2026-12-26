@@ -50,6 +50,24 @@ pub(super) fn append_targeted_and_self_cost_openings(
     }
 }
 
+/// Give the source an unblocked attack before trying its restricted player target.
+fn after_combat_damage(
+    def: &'static CardDef,
+    place: Place,
+    source: &'static str,
+    index: u8,
+    lands: &[Permanent],
+) -> Opening {
+    let mut opening = Opening::new(def, place, "activate after dealing combat damage");
+    opening.fund(def, lands);
+    opening.start.setup.players[P1.index()].permanents = &[];
+    opening.stimuli = vec![
+        Stimulus::PassUntil(TURN, TurnStep::PostcombatMain),
+        Stimulus::Try(Action::activate(P0, source, index)),
+    ];
+    opening
+}
+
 #[allow(clippy::too_many_arguments)]
 fn append_for_ability(
     def: &'static CardDef,
@@ -73,14 +91,7 @@ fn append_for_ability(
             .targets()
             .contains(&vellum_card::TargetSpec::player_damaged_by_this())
     {
-        let mut opening = Opening::new(def, place, "activate after dealing combat damage");
-        opening.fund(def, &lands);
-        opening.start.setup.players[P1.index()].permanents = &[];
-        opening.stimuli = vec![
-            Stimulus::PassUntil(TURN, TurnStep::PostcombatMain),
-            Stimulus::Try(Action::activate(P0, source, index)),
-        ];
-        openings.push(opening);
+        openings.push(after_combat_damage(def, place, source, index, &lands));
         return;
     }
     let self_sac = ability.cost().does(CostAction::Sacrifice);
