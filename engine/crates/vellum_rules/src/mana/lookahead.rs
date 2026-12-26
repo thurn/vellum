@@ -116,6 +116,7 @@ fn activations<'s, L: Layout>(
                 // An ability with {Q} only while its source is tapped (see CR 107.6).
                 let untaps = a.cost().untaps() && !s.object(slot).is_tapped();
                 (a.kind() == AbilityKind::Activated
+                    && !a.is_for_opponents()
                     && !a.is_loyalty()
                     && (tappable || !taps)
                     && !untaps)

@@ -81,6 +81,9 @@ impl Scope<'_> {
                 super::created::sized_token(token)
             }
             Effect::Keyword(crate::KeywordEffect::ExtraTurn(extra)) => self.turn_with_rule(extra),
+            Effect::Keyword(crate::KeywordEffect::GainInExile(given)) => {
+                self.gained_in_exile(given)
+            }
             Effect::Keyword(keyword) => keyword.check(),
             Effect::PutOneOfEachTriggeredCounterKind(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)

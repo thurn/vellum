@@ -73,6 +73,12 @@ impl Ctx {
                 None => cast,
             }
         })];
+        if terms.costs_less > 0 {
+            clauses.push(format!(
+                "it costs {{{}}} less to cast this way",
+                terms.costs_less
+            ));
+        }
         if terms.exiled_instead {
             let graveyard = if self.is_in_your_graveyard(card) {
                 "your"

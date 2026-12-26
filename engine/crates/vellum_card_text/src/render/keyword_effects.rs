@@ -135,6 +135,18 @@ impl Ctx {
                      haste.)"
                 )]
             }
+            // "It gains "At the beginning of your upkeep, ...""
+            KeywordEffect::GainInExile(given) => {
+                let what = self.objects(given.cards);
+                let gain = if self.is_plural(given.cards) {
+                    "gain"
+                } else {
+                    "gains"
+                };
+                vec![format!("{what} {gain} {}", self.granted(given.grant))]
+            }
+            // The Oracle text leaves it to the rules of linked abilities.
+            KeywordEffect::LinkExiled { .. } => Vec::new(),
             KeywordEffect::NextSpellCantBeCountered(player) => {
                 vec![format!("{} can't be countered", self.next_spell(player))]
             }

@@ -14,11 +14,13 @@ mod detain;
 mod endure;
 mod exploit;
 mod fabricate;
+mod gain_in_exile;
 mod gain_suspend;
 mod harness;
 mod incubate;
 mod investigate;
 mod learn;
+mod link_exiled;
 mod next_spell;
 mod pair;
 mod populate;
@@ -103,6 +105,8 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
         KeywordEffect::Unsuspect(objects) => Ok(suspect::end(run, objects)?),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
+        KeywordEffect::GainInExile(given) => Ok(gain_in_exile::instruction(run, given)?),
+        KeywordEffect::LinkExiled { cards, to } => Ok(link_exiled::instruction(run, cards, to)?),
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),

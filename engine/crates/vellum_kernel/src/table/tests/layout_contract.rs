@@ -239,6 +239,7 @@ fn numbers() {
         (Memo::NotedLife(crate::memos::PackedLife(-1)), 86),
         (Memo::FaceUnderCopy(vellum_card::FaceIx::BACK), 87),
         (Memo::PhasedOutUntil(link), 88),
+        (Memo::ExiledFor(link), 89),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

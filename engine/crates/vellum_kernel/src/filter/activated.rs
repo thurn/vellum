@@ -66,7 +66,19 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub(super) fn has_activated_ability_so_far(&self, t: &GameTable, slot: L::Slot) -> bool {
         self.abilities(t, slot).any(|(_, a)| is_activated(a))
-            || self.card_grant(t, slot, 0).is_some()
+            || self.given_activations(t, slot).next().is_some()
+    }
+
+    /// The activated abilities among those effects give the card in `slot`. A card in exile may
+    /// have been given a triggered one ([`vellum_card::KeywordEffect::GainInExile`]).
+    fn given_activations<'s>(
+        &'s self,
+        t: &'s GameTable,
+        slot: L::Slot,
+    ) -> impl Iterator<Item = &'static Ability> + 's {
+        (self.card_grants(t, slot))
+            .map(|given| given.ability(t))
+            .filter(|a| is_activated(a))
     }
 
     /// Whether the object in `slot` has an activated ability now that isn't a mana ability: a
@@ -77,7 +89,7 @@ impl<L: Layout> State<L> {
     pub(super) fn has_non_mana_activated_ability(&self, t: &GameTable, slot: L::Slot) -> bool {
         self.abilities(t, slot)
             .any(|(_, a)| is_activated_beyond_mana(a))
-            || self.card_grant(t, slot, 0).is_some()
+            || self.given_activations(t, slot).next().is_some()
     }
 
     /// Whether the object in `slot` has a mana ability now: a permanent after the layers. What
@@ -103,7 +115,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn has_several_activated_abilities(&self, t: &GameTable, slot: L::Slot) -> bool {
         let intrinsic = self.intrinsic_mana(t, slot).count_ones() as usize;
-        let given = self.card_grants(t, slot).take(2).count();
+        let given = self.given_activations(t, slot).take(2).count();
         let written = self.abilities(t, slot).filter(|(_, a)| is_activated(a));
         intrinsic + given + written.take(2).count() >= 2
     }

@@ -17,6 +17,13 @@ impl Ctx {
         }
     }
 
+    /// Whether the face links the card it exiles to a token it creates
+    /// ([`crate::KeywordEffect::LinkExiled`]), whose own ability then names "the exiled card".
+    pub(in crate::render) fn links_what_it_exiles(&self) -> bool {
+        self.face
+            .is_some_and(|face| face.abilities.iter().any(crate::Ability::links_exiled))
+    }
+
     /// "If a card is exiled with Ugin's Labyrinth", or "if it's a creature card" of the one card
     /// that a search of this object exiles (The Creation of Avacyn).
     pub(in crate::render) fn one_is_exiled_with_this(

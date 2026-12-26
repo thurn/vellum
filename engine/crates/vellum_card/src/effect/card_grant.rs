@@ -1,6 +1,6 @@
 //! An ability an effect gives cards that are not permanents ([`CardGrant`]).
 
-use crate::effect::{Effect, Objects};
+use crate::effect::{Effect, KeywordEffect, Objects};
 use crate::index::GrantIx;
 
 /// "Target creature card in your graveyard gains embalm until end of turn"
@@ -10,6 +10,9 @@ use crate::index::GrantIx;
 /// ([CR 611.2c]): "the set of objects it affects is determined when that continuous effect
 /// begins. After that point, the set won't change." So it ends as the card changes zones (see
 /// CR 400.7), or as the turn ends. Cursecloth Wrappings has it.
+///
+/// Cards in exile gain a triggered ability in the same way, for as long as they stay there
+/// ([`KeywordEffect::GainInExile`]).
 ///
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,6 +25,15 @@ pub struct CardGrant {
 /// of turn".
 pub const fn grant_card_ability(cards: Objects, index: u8) -> Effect {
     Effect::GrantCardAbility(CardGrant {
+        cards,
+        grant: GrantIx::new(index),
+    })
+}
+
+/// [`KeywordEffect::GainInExile`]: the grant of the face's `index`th granted ability to `cards` in
+/// exile, for as long as each stays there.
+pub const fn gain_in_exile(cards: Objects, index: u8) -> KeywordEffect {
+    KeywordEffect::GainInExile(CardGrant {
         cards,
         grant: GrantIx::new(index),
     })

@@ -12,7 +12,7 @@ use crate::ids::SlotId;
 use crate::layout::{Layout, Number as _, Queue};
 use crate::object::ObjectRef;
 use crate::relayout::slot;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 use super::{Kinds, Memo};
 
@@ -122,6 +122,8 @@ pub enum LinkKind {
     Convoked,
     /// The card in exile last chosen for the source ([`Memo::LastChosenBy`]).
     LastChosen,
+    /// A token created for the card in exile ([`Memo::ExiledFor`]).
+    ExiledFor,
     /// A permanent was attached to the source as it left the battlefield
     /// ([`Memo::WasAttachedTo`]).
     WasAttachedTo,
@@ -145,7 +147,7 @@ impl LinkKind {
     #[inline]
     fn kinds(self) -> u32 {
         match self {
-            LinkKind::ExiledWith | LinkKind::LastChosen => Kinds::EXILED_WITH,
+            LinkKind::ExiledWith | LinkKind::LastChosen | LinkKind::ExiledFor => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
             LinkKind::Convoked
@@ -238,6 +240,7 @@ impl<L: Layout> Memo<L> {
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)
+            | Memo::ExiledFor(link)
             | Memo::PutOntoBattlefieldWith(link)
             | Memo::ExiledUntil(link)
             | Memo::PhasedOutUntil(link)
@@ -274,6 +277,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Damaged => Memo::DamagedBy(link),
             LinkKind::SoleTarget => Memo::SoleTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
+            LinkKind::ExiledFor => Memo::ExiledFor(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
             LinkKind::ChosenAsEntered => Memo::ChosenAsEntered(link),
         }
@@ -423,6 +427,11 @@ impl<L: Layout> crate::state::State<L> {
         card: L::Card,
         source: ObjectRef<L>,
     ) -> Bitboard<L::Slot> {
+        if t.can(Capability::LinksTokens)
+            && let Some(cards) = self.exiled_for_token(t, card, source)
+        {
+            return cards;
+        }
         self.referred_to(t, card, self.exiled_by_abilities_of(source))
     }
 
@@ -452,6 +461,30 @@ impl<L: Layout> crate::state::State<L> {
             !(self.memos.of(Kinds::EXILED_WITH).iter())
                 .any(|e| e.slot == slot && matches!(e.memo, Memo::ExiledWith(_)))
         })
+    }
+
+    /// The cards that `source`, a token, was created for ([`Memo::ExiledFor`]), where `card` is the
+    /// one whose effect created tokens so and gave them the ability that asks
+    /// ([`vellum_card::KeywordEffect::LinkExiled`]). That ability means those cards alone, and any
+    /// other ability of the token none of them (see [CR 607.5]): "If an object acquires a pair of
+    /// linked abilities as part of the same effect, the abilities will be similarly linked to one
+    /// another on that object".
+    ///
+    /// [CR 607.5]: https://yawgatog.com/resources/magic-rules/#R6075
+    #[cold]
+    #[inline(never)]
+    fn exiled_for_token(
+        &self,
+        t: &GameTable,
+        card: L::Card,
+        source: ObjectRef<L>,
+    ) -> Option<Bitboard<L::Slot>> {
+        let links = (t.def(card).faces.iter()).any(|face| {
+            face.abilities
+                .iter()
+                .any(vellum_card::Ability::links_exiled)
+        });
+        links.then(|| self.linked(LinkKind::ExiledFor, source))
     }
 
     /// Those of `linked`, cards exiled with an object, that an ability of `card` refers to.
@@ -544,6 +577,7 @@ impl<L: Layout> crate::state::State<L> {
         let done = self.memos.end(|e| match e.memo {
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)
+            | Memo::ExiledFor(link)
             | Memo::PutOntoBattlefieldWith(link)
             | Memo::ExiledUntil(link)
             | Memo::PhasedOutUntil(link)

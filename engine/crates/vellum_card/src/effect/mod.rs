@@ -71,7 +71,7 @@ mod traversal;
 pub use amount::{Amount, DividedTotal, Quality};
 pub use bring::Bring;
 pub use by_choice::ByChoice;
-pub use card_grant::{CardGrant, grant_card_ability};
+pub use card_grant::{CardGrant, gain_in_exile, grant_card_ability};
 pub use choices::ChoiceEffect;
 pub use condition::{Comparison, Condition, TurnPoint, during};
 pub use control_span::ControlSpan;

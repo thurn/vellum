@@ -84,6 +84,8 @@ impl Ctx {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)

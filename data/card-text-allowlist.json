@@ -4921,5 +4921,17 @@
     "extra": [
       "many"
     ]
+  },
+  "Uvilda, Dean of Perfection // Nassari, Dean of Expression": {
+    "reason": "wording",
+    "note": "The renderer says the choice of the card and its exile as two instructions, leaves out \"if this card is exiled\", which the abilities say by working only in exile, and names Nassari's exiled cards \"that card\", though the permission is for each of them.",
+    "missing": [
+      "among",
+      "exiled",
+      "spell"
+    ],
+    "extra": [
+      "if-done"
+    ]
   }
 }

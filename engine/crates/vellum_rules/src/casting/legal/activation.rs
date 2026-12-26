@@ -27,6 +27,7 @@ use super::super::parts;
 use super::super::targets::{Itself, targetable_through};
 use super::super::timing::{activated, sorcery_timing};
 use super::super::x_from_cost;
+use super::opponents;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
 use super::resources::{ability_payable, player_resources_payable};
 use super::{Failure, Situation, card_grants, split_second};
@@ -157,16 +158,8 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     if t.can(Capability::DesignatedAbilities) && !designation::available(s, t, slot, a) {
         return Some(Failure::Limit);
     }
-    // CR 602.5b: "the restriction continues to apply to that object even if its
-    // controller changes."
-    if CHECK_LIMIT
-        && (a.limit() != Limit::None
-            || a.condition().is_some()
-            || matches!(ability, ObjectAbility::Lent(..)))
-        && t.can(Capability::AbilityUsedThisTurn)
-        && !limit_allows(s, t, player, slot, ability, a)
-    {
-        return Some(Failure::Limit);
+    if CHECK_LIMIT && let Some(reason) = restricted(s, t, player, slot, ability, a) {
+        return Some(reason);
     }
     // {0} may be paid rather than the whole cost (see CR 118.9).
     let pays_nothing = rule_change::first_equip_is_free(s, t, player, a);
@@ -296,6 +289,30 @@ fn has_targets<L: Layout, const TARGETS: bool>(
         Some(s.object_ref(slot)),
         || s.ability_words(t, slot, ability),
     )
+}
+
+/// Why the ability's own instructions stop `player` from activating it now, if they do: it is for
+/// the opponents of its object's controller, or its limit or condition refuses it.
+#[inline]
+fn restricted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> Option<Failure> {
+    if t.can(Capability::OpponentsActivate) && opponents::refuses(s, player, slot, a) {
+        return Some(Failure::Controller);
+    }
+    // CR 602.5b: "the restriction continues to apply to that object even if its
+    // controller changes."
+    ((a.limit() != Limit::None
+        || a.condition().is_some()
+        || matches!(ability, ObjectAbility::Lent(..)))
+        && t.can(Capability::AbilityUsedThisTurn)
+        && !limit_allows(s, t, player, slot, ability, a))
+    .then_some(Failure::Limit)
 }
 
 /// Whether the ability's activation limit ([`Limit`]) and its "Activate only if" condition let
@@ -551,14 +568,15 @@ pub(super) fn activation_options<L: Layout, const TARGETS: bool>(
         Capability::Merges,
         Capability::AbilityUsedThisTurn,
         Capability::StackStatics,
+        Capability::OpponentsActivate,
     ]) {
         return special_activation_options(s, t, now, out);
     }
     activation_options_for::<L, TARGETS, false>(s, t, now, out)
 }
 
-/// Only games with acquired abilities, per-ability limits or split second need the extended
-/// scan. While a spell with split second is on the stack, it takes back the casts the options
+/// Only games with acquired abilities, per-ability limits, abilities that opponents activate or
+/// split second need the extended scan. While a spell with split second is on the stack, it takes back the casts the options
 /// hold and adds no activation ([`split_second`]); mana abilities and special actions are
 /// added to the decision after these.
 #[cold]
@@ -573,7 +591,11 @@ fn special_activation_options<L: Layout, const TARGETS: bool>(
         out.retain(|o| !matches!(o, Opt::Cast { .. }));
         return Ok(());
     }
-    activation_options_for::<L, TARGETS, true>(s, t, now, out)
+    activation_options_for::<L, TARGETS, true>(s, t, now, out)?;
+    if t.can(Capability::OpponentsActivate) {
+        opponents::options(s, t, now, out)?;
+    }
+    Ok(())
 }
 
 #[allow(

@@ -391,6 +391,10 @@ impl GameTable {
                 card: def.name,
                 unmatched,
             })?;
+            given |= listener::gained_in_exile(def).map_err(|unmatched| TableError::Trigger {
+                card: def.name,
+                unmatched,
+            })?;
             found_where_they_work(def)?;
             static_ability::check(def).map_err(|unapplied| TableError::Static {
                 card: def.name,
@@ -440,7 +444,10 @@ impl GameTable {
             granted.all |= here.all;
         }
         let listens_granted = granted.all;
-        let zones_away = away.zones.iter().fold(ZoneSet::NONE, |a, &b| a.union(b));
+        let mut zones_away = away.zones.iter().fold(ZoneSet::NONE, |a, &b| a.union(b));
+        if capabilities.contains(Capability::GivesExiledTriggers) {
+            zones_away = zones_away.union(ZoneSet::EXILE);
+        }
         let listens_away = away.all | given | granted.all;
         let listens_any = here.all;
         let listens_anywhere = listens_any | listens_away | delayed;

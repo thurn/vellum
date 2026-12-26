@@ -25,6 +25,9 @@ pub use classify::{
     AttackTrigger, BlockedTrigger, CastTrigger, ClassifiedTrigger, DamageTrigger, EntersTrigger,
     EventlessTrigger, StepTrigger, TargetedTrigger, Toward,
 };
+mod exile_grants;
+pub use exile_grants::exiled_kind;
+pub(crate) use exile_grants::{gained as gained_in_exile, given_in_exile};
 mod granted;
 pub use granted::granted_kind;
 mod when_granted;

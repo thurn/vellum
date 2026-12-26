@@ -41,6 +41,7 @@ impl<L: Layout> Memo<L> {
             // (see CR 113.7a).
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
+            | Memo::ExiledFor(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::Convoked(_)
             | Memo::ChosenAsEntered(_)
@@ -162,7 +163,9 @@ impl<L: Layout> Memo<L> {
     #[inline]
     pub(super) fn same_variant(self, other: Memo<L>) -> bool {
         match (self, other) {
-            (Memo::Convoked(a), Memo::Convoked(b))
+            // One effect may make several tokens for a card, each of which is linked to it.
+            (Memo::ExiledFor(a), Memo::ExiledFor(b))
+            | (Memo::Convoked(a), Memo::Convoked(b))
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::Mounted(a), Memo::Mounted(b))
             | (Memo::DamagedBy(a), Memo::DamagedBy(b))
@@ -211,6 +214,7 @@ impl<L: Layout> Memo<L> {
             Memo::X(x) => Memo::X(number(x)),
             Memo::ExiledWith(link) => Memo::ExiledWith(link.relayout()),
             Memo::LastChosenBy(link) => Memo::LastChosenBy(link.relayout()),
+            Memo::ExiledFor(link) => Memo::ExiledFor(link.relayout()),
             Memo::ExiledUntil(by) => Memo::ExiledUntil(by.relayout()),
             Memo::PhasedOutUntil(by) => Memo::PhasedOutUntil(by.relayout()),
             Memo::Chosen(value) => Memo::Chosen(value.relayout()),

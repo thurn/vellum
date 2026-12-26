@@ -103,6 +103,24 @@ impl<L: Layout> State<L> {
         Some(source)
     }
 
+    /// Ends the last effect to start that holds the rule change the game numbered `rule` for
+    /// `player`, if one lasts still: what an offer to cast a spell for less started, and the
+    /// spell did not end.
+    #[cold]
+    #[inline(never)]
+    pub fn end_latest_rule(&mut self, player: Seat, rule: RuleId) {
+        let held = |e: &ContinuousEffect<L>| {
+            e.affected == Affects::Player(player)
+                && matches!(e.payload, Payload::Rule(id) if id == rule)
+        };
+        let entries = self.effects.entries.as_slice();
+        let Some(latest) = entries.iter().rfind(|e| held(e)).map(|e| e.timestamp) else {
+            return;
+        };
+        let done = (self.effects).end(|e| !(held(e) && e.timestamp == latest));
+        self.settle_ended(done);
+    }
+
     /// The players who have goaded the creature `object` and whose goading lasts now
     /// (see [CR 701.15a]): "Until the next turn of the controller of that spell or ability,
     /// that creature is goaded." Each is the player of an effect on it that started `goaded`,

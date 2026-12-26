@@ -42,6 +42,7 @@ mod free;
 pub(super) mod granted;
 mod kicked;
 mod library_top;
+mod opponents;
 mod others;
 mod payment;
 mod preparation;

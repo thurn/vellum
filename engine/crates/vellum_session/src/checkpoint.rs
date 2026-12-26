@@ -112,6 +112,10 @@ pub struct Exiled {
     /// ([CR 702.167c](https://yawgatog.com/resources/magic-rules/#R702167c)).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub material: bool,
+    /// The tokens created for it as it was exiled, each of which returns it as it leaves
+    /// ([CR 607.5](https://yawgatog.com/resources/magic-rules/#R6075)).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tokens: Vec<u16>,
     /// Exiled until that permanent leaves the battlefield
     /// ([CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -555,6 +559,10 @@ impl Checkpoint {
                 if x.material {
                     (s.board().remember(slot, Memo::CraftMaterial)).map_err(full)?;
                 }
+                for &i in &x.tokens {
+                    let token = Memo::linked(LinkKind::ExiledFor, s.object_ref(permanent(i)?));
+                    s.board().remember(slot, token).map_err(full)?;
+                }
                 if let Some(i) = x.until {
                     let until = Memo::ExiledUntil(Link::to(s.object_ref(permanent(i)?)));
                     s.board().remember(slot, until).map_err(full)?;
@@ -704,6 +712,7 @@ fn side<L: Layout>(
             card: name(t, s, slot),
             with: memos.exiled_with().and_then(place),
             material: memos.iter().any(|m| matches!(m, Memo::CraftMaterial)),
+            tokens: memos.exiled_for().filter_map(place).collect(),
             until: memos.exiled_until().and_then(place),
             to_hand: s.marks(slot).contains(ObjectMarks::RETURNS_TO_HAND),
         }

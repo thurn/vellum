@@ -520,6 +520,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     {
         changed = changed.cant_be_copied();
     }
+    if ability.is_for_opponents() && changed.kind() == AbilityKind::Activated {
+        changed = changed.opponents_only();
+    }
     if ability.shares_paragraph() {
         changed = changed.in_paragraph_before();
     }

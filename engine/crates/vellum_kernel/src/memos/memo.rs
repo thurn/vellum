@@ -508,6 +508,13 @@ pub enum Memo<L: Layout = Small> {
     /// itself be phased out, and the permanent then waits on, since that is no leaving
     /// (see CR 702.26d). It names one object ([`Link`]), and may name the permanent itself.
     PhasedOutUntil(Link<L>),
+    /// The effect that exiled this card created this token for it, one memo for each token. The
+    /// ability that effect gave the token names the card "the exiled card", and an ability the
+    /// token copied, which would name what the token itself exiled, does not
+    /// (see [CR 607.5]). It names one object, as [`Memo::ExiledWith`] does.
+    ///
+    /// [CR 607.5]: https://yawgatog.com/resources/magic-rules/#R6075
+    ExiledFor(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -517,7 +524,10 @@ impl<L: Layout> Memo<L> {
         match self {
             Memo::Paid(paid) => Kinds::paid(paid),
             Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) => Kinds::X,
-            Memo::ExiledWith(_) | Memo::LastChosenBy(_) | Memo::CraftMaterial => Kinds::EXILED_WITH,
+            Memo::ExiledWith(_)
+            | Memo::LastChosenBy(_)
+            | Memo::ExiledFor(_)
+            | Memo::CraftMaterial => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) => Kinds::EXILED_UNTIL,
             Memo::Chosen(_)
             | Memo::ModeChosen { .. }
@@ -669,6 +679,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledWith(_)
             | Memo::ExiledBy(_)
             | Memo::LastChosenBy(_)
+            | Memo::ExiledFor(_)
             | Memo::ExiledUntil(_)
             | Memo::ExiledFromPileOf(_)
             | Memo::CraftMaterial => Zone::Exile,
@@ -711,6 +722,7 @@ impl<L: Layout> Memo<L> {
             Memo::X(_)
             | Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
+            | Memo::ExiledFor(_)
             | Memo::ExiledUntil(_)
             | Memo::Chosen(_)
             | Memo::SecretChoice { .. }

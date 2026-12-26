@@ -114,6 +114,9 @@ fn match_leaving_triggers<L: Layout>(
     let mask = Listens::LEAVING;
     if t.listens_away().intersects(mask) {
         other_zones::look_back_away(s, t, leaving.clone())?;
+        if t.can(Capability::GivesTriggers) {
+            other_zones::look_back_given(s, t, leaving.clone())?;
+        }
         if t.listens_granted().intersects(mask) && !s.grant_rows().is_empty() {
             other_zones::look_back_granted(s, t, leaving.clone())?;
         }

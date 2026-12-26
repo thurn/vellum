@@ -188,6 +188,14 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_))
     );
+    let gives_in_exile = matches!(
+        instruction,
+        Effect::Keyword(vellum_card::KeywordEffect::GainInExile(_))
+    );
+    let links_tokens = matches!(
+        instruction,
+        Effect::Keyword(vellum_card::KeywordEffect::LinkExiled { .. })
+    );
     let notes_for_source = matches!(
         instruction,
         Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
@@ -197,6 +205,8 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         | Capabilities::when(notes_for_source, Capability::NotesForSource)
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)
         | Capabilities::when(gives_suspend, Capability::GivesSuspend)
+        | Capabilities::when(links_tokens, Capability::LinksTokens)
+        | Capabilities::when(gives_in_exile, Capability::GivesExiledTriggers)
 }
 
 /// Mana changes, kept mana, skipped untaps, pairing, unattachments, day and night, speed, and
@@ -521,10 +531,11 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
     )
 }
 
-/// What a cast offered on `terms` while an effect resolves needs: mana of any type, or counters
-/// of its caster.
+/// What a cast offered on `terms` while an effect resolves needs: mana of any type, counters
+/// of its caster, or a lower cost, which is held as that of a player's next spell.
 fn offered(terms: &vellum_card::CastTerms) -> Capabilities {
     Capabilities::when(terms.any_mana, Capability::AnyTypeMana)
+        | Capabilities::when(terms.costs_less > 0, Capability::ProtectsNextSpell)
         | Capabilities::when(
             terms.counters_for_mana_value.is_some(),
             Capability::PlayerCounters,
