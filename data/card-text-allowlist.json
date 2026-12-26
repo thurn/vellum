@@ -6916,5 +6916,82 @@
       "trapped"
     ],
     "extra": []
+  },
+  "Egon, God of Death // Throne of Death": {
+    "reason": "wording",
+    "note": "The renderer says \"if you can't\" as the condition that there are two or more cards to exile, with the sacrifice and draw otherwise.",
+    "missing": [
+      "can't",
+      "you"
+    ],
+    "extra": [
+      "2",
+      "among",
+      "least",
+      "otherwise"
+    ]
+  },
+  "Fall of the Impostor": {
+    "reason": "wording",
+    "note": "The renderer says the card is chosen and then exiled, which is the same untargeted exile of one of that opponent's greatest creatures.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Invasion of the Giants": {
+    "reason": "wording",
+    "note": "The renderer writes the fixed {2} discount as {X} where X is 2, and the reveal as a choice that is then revealed.",
+    "missing": [
+      "{2}"
+    ],
+    "extra": [
+      "2",
+      "ability",
+      "resolve",
+      "{x}"
+    ]
+  },
+  "King Narfi's Betrayal": {
+    "reason": "wording",
+    "note": "The renderer says each graveyard as \"for each player\", and the permission until end of turn as \"this turn\".",
+    "missing": [
+      "among",
+      "end",
+      "spell",
+      "until"
+    ],
+    "extra": []
+  },
+  "The Three Seasons": {
+    "reason": "wording",
+    "note": "The renderer says each graveyard as \"for each player\", and each player is the owner of the cards in their graveyard.",
+    "missing": [
+      "owner"
+    ],
+    "extra": [
+      "among",
+      "player"
+    ]
+  },
+  "The Trickster-God's Heist": {
+    "reason": "wording",
+    "note": "The renderer spells out the second target of chapter II as another such permanent that shares a card type with the first.",
+    "missing": [
+      "2"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Waking the Trolls": {
+    "reason": "wording",
+    "note": "The renderer says \"fewer lands than you\" as a comparison of the two numbers of lands.",
+    "missing": [
+      "fewer"
+    ],
+    "extra": [
+      "less"
+    ]
   }
 }

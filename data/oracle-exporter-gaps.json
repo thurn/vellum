@@ -6809,5 +6809,29 @@
     "card": "Wizard's Spellbook",
     "scenario": "Wizard's Spellbook has a copy cast for {1} rather than its mana cost",
     "gap": "XMage picks the copy's spell ability before it marks the copy as playable from exile, so a sorcery has none that can be cast then. For a person it falls back on the card's own spell ability, and its test player stops there instead (\"Missing CHOICE def\"), whatever the script answers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fall of the Impostor",
+    "scenario": "generated 7: reach chapter 3 on the battlefield",
+    "gap": "XMage asks which creature to exile when the opponent controls several, even when only one has the greatest power. Vellum takes that one without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "King Narfi's Betrayal",
+    "scenario": "generated 3: cast from hand with a planeswalker in graveyard",
+    "gap": "XMage asks yes or no for each graveyard before it asks for the card to exile. The exporter's answers do not lead XMage to exile the card that Vellum exiles, so it stays in the graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Bears of Littjara",
+    "scenario": "generated 7: reach chapter 3 on the battlefield",
+    "gap": "The exporter queues a skipped target for chapter III that XMage never asks for, so the unused answer fails the test."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Three Seasons",
+    "scenario": "generated 7: reach chapter 3 on the battlefield",
+    "gap": "XMage asks for the cards to choose in a graveyard even when there is nothing to decide. Vellum does not ask, so the exporter has no answer to this extra choice."
   }
 ]
