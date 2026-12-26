@@ -682,6 +682,7 @@ impl Scope<'_> {
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
+            | Effect::AddManaTwoColors(_)
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
             | Effect::NoteLifeTotal(_)

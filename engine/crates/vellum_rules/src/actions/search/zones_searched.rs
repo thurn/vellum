@@ -104,6 +104,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ExileCounting { .. }
         | Found::ExileFaceDown => prompt::Place::Exile,
         Found::DifferentNamesOpponentSplit { .. }
+        | Found::DifferentNamesOpponentSplitToHand
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
         | Found::DifferentNamesRevealToHand
@@ -115,10 +116,10 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ByType(_)
         | Found::MayEnterElseHand(_)
         | Found::TappedWithCounters { .. }
-        | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldTappedWithoutShuffle
         | Found::KeepWithoutShuffle => unreachable!("library search only"),
         Found::DifferentNamesOpponentShuffle { .. }
+        | Found::OntoBattlefieldAttachedToThis
         | Found::ToHand
         | Found::ItToHand
         | Found::RevealToHand
@@ -160,6 +161,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         // Done above, before the library is shuffled below.
         Found::DifferentNamesOpponentShuffle { .. } => {}
         Found::DifferentNamesOpponentSplit { .. }
+        | Found::DifferentNamesOpponentSplitToHand
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesOntoBattlefield
         | Found::DifferentNamesRevealToHand
@@ -171,7 +173,6 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::ByType(_)
         | Found::MayEnterElseHand(_)
         | Found::TappedWithCounters { .. }
-        | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldTappedWithoutShuffle
         | Found::KeepWithoutShuffle => unreachable!("library search only"),
         Found::OneOfEach(to) => library::put_to(game, searcher, cards, to)?,
@@ -202,6 +203,9 @@ pub(crate) fn zones_instruction<L: Layout>(
             zones::put_onto_battlefield_by(game, searcher, cards)?;
         }
         Found::OntoBattlefieldTapped => zones::put_onto_battlefield_tapped(game, searcher, cards)?,
+        Found::OntoBattlefieldAttachedToThis => {
+            zones::put_onto_battlefield_attached_to_source(game, resolution, searcher, cards)?;
+        }
         Found::Split { first, rest } => {
             split(game, resolution, searcher, cards, 1, (first, rest))?;
         }

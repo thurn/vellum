@@ -23,6 +23,12 @@ pub enum Found {
     /// Reveal cards with different names. An opponent chooses the indicated number
     /// for the graveyard and the rest enter tapped before the shuffle.
     DifferentNamesOpponentSplit { to_graveyard: u8 },
+    /// "Search your library for exactly two [filter] cards that have different names. If you do,
+    /// reveal those cards. An opponent chooses one of them. Put the chosen card into your hand
+    /// and the other into your graveyard, then shuffle." The searcher finds two such cards or
+    /// none ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)). The count of the
+    /// search is 2. Burning-Rune Demon.
+    DifferentNamesOpponentSplitToHand,
     /// "Search your library and graveyard for up to [count] [filter] cards with different names
     /// and reveal them. An opponent chooses [`to_library`] of those cards. Shuffle the chosen
     /// cards into your library and put the rest onto the battlefield." With no more than

@@ -66,6 +66,10 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsTappedSource,
         Capability::ExploresAfterLeaving,
     ]) {
+        if t.can(Capability::SharingTargets) {
+            let cards = leaving_graveyards.clone().map(|(slot, ..)| slot);
+            kept::keep_sharing_cards(s, t, cards)?;
+        }
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
             if t.can(Capability::BatchedZoneTriggers) {

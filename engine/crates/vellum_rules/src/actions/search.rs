@@ -28,6 +28,7 @@ use described::Described;
 
 mod found;
 mod placed;
+mod two;
 mod zones_searched;
 
 use found::{exile_face_down_with_source, exile_with_source, purpose};
@@ -180,7 +181,10 @@ fn search_one_at_a_time<L: Layout>(
         let library = within(game.state.zone(ZoneKey::Of(player, Zone::Library)), portion);
         zones::look_at(game, player, library);
         let words = resolution.words(game);
-        let found = described.among(game, filter, library, player, &words);
+        let mut found = described.among(game, filter, library, player, &words);
+        if described.two {
+            found = two::pairable(game, found);
+        }
         let must_find = min > 0 && !found.is_empty();
         let pick = if game.table.can(Capability::CastWhileSearching) {
             choices::search_pick(game, resolution, player, found, library, must_find, prompt)?
@@ -277,6 +281,9 @@ fn search_one_at_a_time<L: Layout>(
                 chosen.insert(next);
             }
             return Ok(chosen);
+        }
+        if described.two {
+            return two::second(game, resolution, player, found, slot, prompt);
         }
         if prompt.purpose == Purpose::SearchDifferentNames {
             return with_different_names(game, resolution, player, found, first, n, prompt);
@@ -410,7 +417,8 @@ pub(crate) fn instruction<L: Layout>(
     let x = compared_with(run, filter)?;
     let mut all = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
-        let described = Described::of(run, player, filter, x);
+        let mut described = Described::of(run, player, filter, x);
+        described.two = found == Found::DifferentNamesOpponentSplitToHand;
         let (game, resolution) = run.resolving();
         let cards = library_picks(
             game,
@@ -430,6 +438,9 @@ pub(crate) fn instruction<L: Layout>(
             }
             Found::DifferentNamesOpponentSplit { to_graveyard } => {
                 opponent_split(run, player, cards, to_graveyard)?;
+            }
+            Found::DifferentNamesOpponentSplitToHand => {
+                two::opponent_splits(run, player, cards)?;
             }
             Found::DifferentQualityOpponentShuffles { shuffle, .. } => {
                 opponent_shuffles(run, player, cards, shuffle)?;

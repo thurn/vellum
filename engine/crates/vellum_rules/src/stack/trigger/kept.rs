@@ -416,6 +416,32 @@ fn keep_sharing_targets<L: Layout>(
     Ok(())
 }
 
+/// [`keep_sharing_targets`] for cards leaving a graveyard: of two target creature cards that
+/// share a creature type, the one that stays is legal while it has a type the other had as it
+/// left (see CR 608.2b).
+#[cold]
+#[inline(never)]
+pub(super) fn keep_sharing_cards<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = L::Slot>,
+) -> Result<(), Full> {
+    for slot in leaving {
+        let object = Some(s.object_ref(slot));
+        if s.stack().iter().any(|entry| {
+            entry.targets.iter().any(|target| {
+                target.as_object() == object
+                    && crate::casting::target_spec(s, t, entry, target.spec())
+                        .is_some_and(|spec| spec.sharing.is_some())
+            })
+        }) {
+            let keywords = s.keywords(t, slot);
+            s.record_source(t, slot, keywords)?;
+        }
+    }
+    Ok(())
+}
+
 /// Keeps the last-known information of each departing permanent that was tapped, saddled,
 /// suspected, crewed this turn
 /// or cast, attacked this combat, attacked a player this turn

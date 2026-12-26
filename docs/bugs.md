@@ -42,6 +42,13 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint can find the class, because whether one event can happen several times
   depends on the event and the subject together.
+- A modal spell whose targets must share a creature type or have different
+  controllers kept no record of one that had left, so the other was wrongly
+  illegal: Raise the Draugr returned neither card after one was exiled in
+  response. The capability scan read only an ability's own targets, and a modal
+  spell's targets are its modes'. It now reads both. Guard: the scenario "one of
+  the two leaves the graveyard and the other still returns". No type catches the
+  class, because `Ability::targets` is empty for a modal spell by design.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned

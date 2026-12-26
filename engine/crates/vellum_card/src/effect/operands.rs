@@ -520,6 +520,7 @@ impl Effect {
                 amount: count,
                 ..
             } => Operands::of_players(player).amount(count),
+            Effect::AddManaTwoColors(mana) => Operands::of_players(&mana.player),
             Effect::AddManaInAnyCombinationOf(mana) => Operands::of_players(&mana.player)
                 .objects(&mana.colors_of)
                 .amount(&mana.count),

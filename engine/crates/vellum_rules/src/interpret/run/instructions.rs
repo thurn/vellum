@@ -53,8 +53,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.carry_out_or_nothing(branch)?;
                 self.registers.outcome
             }
-            // See CR 608.2d: "If an effect of a spell or ability offers any choices ..., the
-            // player announces these while applying the effect."
+            // See CR 608.2d: "the player announces these while applying the effect."
             Effect::May { player, effect } => {
                 if self.optional_action_taken_already() {
                     Outcome::default()
@@ -555,6 +554,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 amount,
                 terms,
             } => mana::add_of_one_color_instruction(self, player, amount, terms, false)?,
+            Effect::AddManaTwoColors(mana) => mana::add_two_colors_instruction(self, *mana)?,
             Effect::AddManaKept {
                 player,
                 color,
@@ -728,8 +728,7 @@ impl<L: Layout> Run<'_, '_, L> {
         })
     }
 
-    /// The outcome of an optional action or cost, which a "Do this only once each turn"
-    /// ability records as taken when its controller did it ([`Run::took_optional_action`]).
+    /// An optional action's or cost's outcome, recorded if taken ([`Run::took_optional_action`]).
     #[inline]
     pub(crate) fn optional_taken(&mut self, outcome: Outcome<L>) -> Result<Outcome<L>, Full> {
         if outcome.did {
@@ -846,6 +845,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
             | Effect::AddManaOfOneColor { .. }
+            | Effect::AddManaTwoColors(_)
             | Effect::AddProduct { .. }
             | Effect::Untap(_)
             | Effect::UntapUpTo { .. }

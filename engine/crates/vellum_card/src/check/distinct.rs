@@ -136,7 +136,12 @@ const fn one_player(spec: &TargetSpec) -> bool {
 const fn together(spec: &TargetSpec) -> bool {
     let shares = match spec.sharing {
         None => true,
-        Some(Quality::CreatureType | Quality::Controller) => {
+        Some(Quality::CreatureType) => {
+            matches!(spec.kind, TargetKind::Permanent | TargetKind::GraveyardCard)
+                && spec.count > 1
+                && !spec.optional
+        }
+        Some(Quality::Controller) => {
             matches!(spec.kind, TargetKind::Permanent) && spec.count > 1 && !spec.optional
         }
         Some(

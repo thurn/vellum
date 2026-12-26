@@ -280,6 +280,7 @@ impl Effect {
             | Effect::AddManaInAnyCombination { player, .. }
             | Effect::AddManaInAnyCombinationOf(crate::ManaInColorsOf { player, .. })
             | Effect::AddManaOfOneColor { player, .. }
+            | Effect::AddManaTwoColors(&crate::TwoColorMana { player, .. })
             | Effect::AddProduct { player }
             | Effect::CreateTokens { player, .. }
             | Effect::ExtraTurn(player, _)

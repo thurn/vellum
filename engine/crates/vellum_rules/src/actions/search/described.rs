@@ -19,6 +19,8 @@ pub(super) struct Described<L: Layout> {
     /// For a filter that compares names with other objects ([`Filter::compares_names`]), which
     /// only the resolution can read: the cards it accepted as the search began.
     named: Option<Bitboard<L::Slot>>,
+    /// Whether the search finds exactly two cards with different names, or none.
+    pub(super) two: bool,
 }
 
 impl<L: Layout> Described<L> {
@@ -27,6 +29,7 @@ impl<L: Layout> Described<L> {
         Described {
             x: Some(x),
             named: None,
+            two: false,
         }
     }
 
@@ -36,7 +39,11 @@ impl<L: Layout> Described<L> {
             let library = run.state().zone(ZoneKey::Of(player, Zone::Library));
             run.scene().passing(library, filter)
         });
-        Described { x, named }
+        Described {
+            x,
+            named,
+            two: false,
+        }
     }
 
     /// The cards of `library` that the filter accepts, for `player`, who searches it.

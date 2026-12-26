@@ -668,6 +668,9 @@ impl Ctx {
                     let chosen = if to_library == 1 { "that card" } else { "those cards" };
                     return format!("{library} library for {cards} with different names and exile them. An opponent chooses {n} of those cards. {} {chosen} into {library} library", verb("shuffle", "shuffles"));
                 }
+                Found::DifferentNamesOpponentSplitToHand => {
+                    return format!("{library} library for exactly two {many} that have different names. If you do, reveal those cards. An opponent chooses one of them. Put the chosen card into {library} hand and the other into {library} graveyard, then {shuffle}");
+                }
                 Found::DifferentNamesOpponentShuffle { to_library } => {
                     let found = search::opponent_shuffle(&cards, &library, to_library);
                     return format!("{library} library for {found}");
