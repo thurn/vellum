@@ -1621,11 +1621,18 @@ Rules for trees:
   builds on that machine, plus a quarter, and at least 2 GB. Growth is the free
   space when the build started less the lowest free space read while it ran, so
   scratch space counts. Only builds that ran with no other build beside them are
-  measured, and a build that starts with its output directories empty is
-  estimated only from other such cold builds. A product with fewer than two
-  measurements uses half a tree ceiling. When its output directories already
-  hold outputs, as after a cloud checkout unpacks a build pack, it uses twice
-  what they hold, at least an eighth and at most a quarter of the ceiling. Until
+  measured, and a build that starts without the compiled crates it reuses (the
+  first directory of the product's `outputs`) is estimated only from other such
+  cold builds. A product with fewer than two measurements uses half a tree
+  ceiling. When the crates are there, as after a cloud checkout unpacks a build
+  pack, it uses twice what its output directories hold, at least an eighth and
+  at most a quarter of the ceiling. A product can state in `cold_gb` the most
+  that a cold build of it adds, and it then never reserves more than that
+  without measurements. On 2026-12-25 cloud landings waited 7.4 hours for disk
+  space. A build pack without `client/target` still held the crates that the
+  client's builds reuse, but those builds counted as cold because their own
+  programs were missing. Ignite's own test builds, which no pack holds, are cold
+  in every new container. Each of these reserved 20 GB of about 34 GB free. Until
   2026-12-23 it always used the quarter, so a landing's two Clippy builds needed
   20 GB free to run together, though they added 5.4 GB in all in a container
   where they compiled 214 crates. A cloud container starts with no measurements,

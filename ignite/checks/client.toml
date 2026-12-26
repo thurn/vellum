@@ -152,6 +152,8 @@ inputs = [
   "tools/src/vellum_tools/system.py",
 ]
 outputs = ["client/target/boundary"]
+# From nothing it added 5.1 GB in a cloud container on 2026-12-25; this is that plus a quarter.
+cold_gb = 7
 
 # Release trains run this check on every candidate. A landing runs it only when it changes the
 # protocol or message crates and no file under `client/`. `client-clippy` does not run for such a

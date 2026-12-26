@@ -331,7 +331,7 @@ impl BuildManager {
     ) -> Result<()> {
         let probe = self.probe();
         let product = own.map_or("the express build", |(request, _)| request.product.as_str());
-        let present = own.map(|(request, _)| self.outputs_present(&request.tree, product));
+        let (present, most) = self.build_basis(own);
         let (cold, warm) = (present == Some(false), present == Some(true));
         // Read once: the outputs do not change while their build waits.
         let held = self.held_for_fallback(own.filter(|_| warm));
@@ -348,7 +348,7 @@ impl BuildManager {
             let free = probe.available(&root);
             crate::steps::waited::observe_free_bytes(free);
             let mut state = super::lock(&self.state);
-            let estimate = Self::estimate(&state, own, present, held, fallback);
+            let estimate = Self::estimate(&state, own, present, held, (fallback, most));
             let admit = |state: &mut super::State| {
                 if let Some(own) = own {
                     state.reserve(own, estimate, root.clone(), free, cold);
@@ -620,7 +620,7 @@ fn estimate_source(estimate: Estimate, product: &str, warm: bool) -> String {
             if warm {
                 "by the size of the outputs already present".to_owned()
             } else {
-                "half the tree ceiling".to_owned()
+                "for a build from nothing".to_owned()
             }
         },
         |_| format!("what {product} has recently needed"),
