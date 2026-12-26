@@ -8,7 +8,7 @@ use crate::continuous::Draws;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Objects, Players, Span, Tally};
 use crate::ids::{TurnStep, Zone, ZoneSet};
-use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
+use crate::trigger::{DamageTaker, Dealing, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// "Whenever you play a land" ([`TriggerEvent::PlaysLand`]).
@@ -206,10 +206,10 @@ impl Ctx {
         &mut self,
         trigger: &Trigger,
         to: DamageTaker,
-        combat: bool,
+        dealing: Dealing,
     ) -> String {
         let (whom, third) = self.trigger_player(trigger.whose);
-        let damage = if combat { "combat damage" } else { "damage" };
+        let damage = super::damage::damage_phrase(dealing);
         if to == DamageTaker::PermanentBySource {
             let subject = self.damaged_permanent(trigger.subject);
             return format!("whenever a source deals {damage} to {subject}");

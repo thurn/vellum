@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Chandra's Spitfire and Wildfire Elemental triggered twice when two sources
+  dealt noncombat damage to one opponent at the same time. The definitions
+  counted each source. They now watch for noncombat damage dealt to each
+  opponent in one event. The scenario "Spitfire and Wildfire Elemental each
+  trigger once for Lukka's damage" checks simultaneous damage and ordinary
+  combat damage.
+
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
   it (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The

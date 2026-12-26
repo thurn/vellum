@@ -214,7 +214,7 @@ pub enum ClassifiedTrigger {
     /// the recipient ([`TriggerEvent::IsDealtDamage`]).
     DealtDamage {
         to: DamageTaker,
-        combat: bool,
+        dealing: Dealing,
     },
     /// A permanent is dealt at least this much damage at one time
     /// ([`TriggerEvent::IsDealtDamageAtLeast`]).
@@ -451,7 +451,7 @@ impl ClassifiedTrigger {
             TriggerEvent::AttacksAndIsntBlocked => Self::Blocked(BlockedTrigger::Unblocked),
             TriggerEvent::LastCounterRemoved(kind) => Self::LastCounterRemoved(kind),
             TriggerEvent::CountersRemoved(kind) => Self::CountersRemoved(kind),
-            TriggerEvent::IsDealtDamage { to, combat } => Self::DealtDamage { to, combat },
+            TriggerEvent::IsDealtDamage { to, dealing } => Self::DealtDamage { to, dealing },
             TriggerEvent::IsDealtDamageAtLeast(n) => Self::DealtDamageAtLeast(n),
             TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_) => Self::Exploits,
             TriggerEvent::PlaysExiledWithThis => Self::PlaysExiledWithThis,

@@ -202,11 +202,11 @@ pub(super) fn recipient_side<L: Layout>(
     subject: &MatchSubject<'_, L>,
     whose: impl Fn(Seat) -> bool,
     taker: DamageTaker,
-    combat_only: bool,
+    dealing: Dealing,
     dealt: Dealt<L>,
     words: impl Fn() -> Words,
 ) -> Option<TriggerInfo<L>> {
-    if combat_only && !dealt.combat {
+    if !counts(dealing, dealt.combat) {
         return None;
     }
     match (taker, dealt.to) {

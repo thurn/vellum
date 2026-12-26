@@ -7,9 +7,9 @@
 //! [CR 614.1]: https://yawgatog.com/resources/magic-rules/#R6141
 //! [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
 
-use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_engine::{DecisionKind, TurnStep, Zone, state::CounterKind};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
@@ -22,6 +22,8 @@ const GIANT: &str = names::HILL_GIANT;
 const DRAKE: &str = names::PENDRELL_DRAKE;
 const MEADOW: &str = names::DRIFTING_MEADOW;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const SPITFIRE: &str = names::CHANDRAS_SPITFIRE;
+const ELEMENTAL: &str = names::WILDFIRE_ELEMENTAL;
 
 const fn castable(zone: Zone, card: &'static str, available: bool) -> Action {
     Action::assert(Assertion::CastAvailable {
@@ -73,10 +75,37 @@ pub const VIVIEN_DELAYED_SEARCH: &[Scenario] = &[Scenario::new(
 
 /// Lukka, Coppercoat Outcast's +1 grants conditional exile-cast permission while controlling a
 /// Lukka planeswalker, and his -2 reveals until a creature card with greater mana value than
-/// the exiled creature's last-known mana value ([CR 608.2h]).
+/// the exiled creature's last-known mana value ([CR 608.2h]). His -7 has all of his
+/// controller's creatures deal damage at once.
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 pub const LUKKA_EXILE_AND_REVEAL: &[Scenario] = &[
+    Scenario::new("Spitfire and Wildfire Elemental each trigger once for Lukka's damage")
+        .interaction(&[SPITFIRE, ELEMENTAL])
+        .battlefield(P0, &[SPITFIRE, ELEMENTAL])
+        .permanents(
+            P0,
+            &[Permanent::new(LUKKA).counters(CounterKind::Loyalty, 7)],
+        )
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(ELEMENTAL),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(17),
+            ME.pt(SPITFIRE, 1, 3),
+            ME.pt(ELEMENTAL, 3, 3),
+            ME.activates(LUKKA, 2),
+            Resolve,
+            ME.chooses(DecisionKind::TriggerOrder, SPITFIRE),
+            stack(2),
+            THEM.life(13),
+            Resolve,
+            Resolve,
+            ME.pt(SPITFIRE, 5, 3),
+            ME.pt(ELEMENTAL, 4, 3),
+        ]),
     Scenario::new("Lukka +1 allows casting exiled creature cards only while controlling a Lukka")
         .interaction(&[ELVES, BOLT])
         .at(1, P0, TurnStep::PrecombatMain)

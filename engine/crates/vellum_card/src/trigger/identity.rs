@@ -129,9 +129,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::IsDealtDamageAtLeast(a) => {
                 matches!(other, TriggerEvent::IsDealtDamageAtLeast(b) if a == b)
             }
-            TriggerEvent::IsDealtDamage { to, combat } => matches!(
+            TriggerEvent::IsDealtDamage { to, dealing } => matches!(
                 other,
-                TriggerEvent::IsDealtDamage { to: b, combat: c } if to == b && combat == c
+                TriggerEvent::IsDealtDamage { to: b, dealing: c } if to == b && dealing == c
             ),
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
@@ -268,7 +268,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::IsDealtDamageAtLeast(n)
             | TriggerEvent::LosesExactLife(n)
             | TriggerEvent::RolledNatural(n) => n.hash(h),
-            TriggerEvent::IsDealtDamage { to, combat } => (to, combat).hash(h),
+            TriggerEvent::IsDealtDamage { to, dealing } => (to, dealing).hash(h),
             TriggerEvent::Enters
             | TriggerEvent::PlaysLand
             | TriggerEvent::EntersUntapped

@@ -272,7 +272,7 @@ fn a_delayed_ability_may_wait_for_a_creature_to_be_dealt_damage() {
     let by_source = Trigger {
         event: TriggerEvent::IsDealtDamage {
             to: vellum_card::DamageTaker::PermanentBySource,
-            combat: false,
+            dealing: vellum_card::Dealing::Any,
         },
         ..dealt
     };

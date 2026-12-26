@@ -121,9 +121,13 @@ pub(super) fn subjects(
                 out.push(opening);
             }
         }
-        (TriggerEvent::IsDealtDamage { combat: true, .. }, Subject::This)
-            if face.types.contains(Types::CREATURE) =>
-        {
+        (
+            TriggerEvent::IsDealtDamage {
+                dealing: vellum_card::Dealing::Combat,
+                ..
+            },
+            Subject::This,
+        ) if face.types.contains(Types::CREATURE) => {
             let host = props::GREEN_CREATURE.card;
             let mut opening = declare(
                 def,
