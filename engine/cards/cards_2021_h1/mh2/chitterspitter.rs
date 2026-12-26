@@ -46,17 +46,18 @@ pub mod scenarios {
 
     const SPITTER: &str = Card::Chitterspitter;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Chitterspitter trades a token for an acorn counter at upkeep",
-    )
-    .battlefield(P0, &[SPITTER, Card::Forest])
-    .actions(&[
-        ME.activates(SPITTER, 2),
-        Resolve,
-        ME.controls("Squirrel Token", 1),
-        advance_to(3, TurnStep::Upkeep),
-        Resolve,
-        ME.yes(),
-        ME.controls("Squirrel Token", 0),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Chitterspitter trades a token for an acorn counter at upkeep")
+                .battlefield(P0, &[SPITTER, Card::Forest])
+                .actions(&[
+                    ME.activates(SPITTER, 2),
+                    Resolve,
+                    ME.controls("Squirrel Token", 1),
+                    advance_to(3, TurnStep::Upkeep),
+                    Resolve,
+                    ME.yes(),
+                    ME.controls("Squirrel Token", 0),
+                ]),
+        ];
 }

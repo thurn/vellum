@@ -23,18 +23,19 @@ pub mod scenarios {
 
     const LION: &str = Card::DiamondLion;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Diamond Lion discards the hand for three mana of one color",
-    )
-    .battlefield(P0, &[LION, LION])
-    .hand(P0, &[Card::Island, Card::Plains])
-    .actions(&[
-        ME.activates(LION, 0),
-        ME.chooses_color(Colors::BLUE),
-        stack(0),
-        ME.mana(ManaColor::Blue, 3),
-        ME.has_cards(Zone::Hand, 0),
-        ME.has(Zone::Graveyard, LION, 1),
-        ME.controls(LION, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Diamond Lion discards the hand for three mana of one color")
+                .battlefield(P0, &[LION, LION])
+                .hand(P0, &[Card::Island, Card::Plains])
+                .actions(&[
+                    ME.activates(LION, 0),
+                    ME.chooses_color(Colors::BLUE),
+                    stack(0),
+                    ME.mana(ManaColor::Blue, 3),
+                    ME.has_cards(Zone::Hand, 0),
+                    ME.has(Zone::Graveyard, LION, 1),
+                    ME.controls(LION, 1),
+                ]),
+        ];
 }
