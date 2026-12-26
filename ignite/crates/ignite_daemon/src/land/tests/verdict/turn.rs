@@ -7,11 +7,11 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ignite_core::ids::TreeId;
+use ignite_core::ids::{Oid, TreeId};
 use ignite_core::protocol::client::Exit;
 use ignite_core::traits::Clock;
 
-use super::super::fakes::{LeaseHub, TestGit};
+use super::super::fakes::{LeaseHub, TestGit, hex};
 use super::super::watch::in_activity;
 use super::{World, base_of, in_verdict_mode, store_verdict, world};
 use crate::land::env::GateTree;
@@ -446,4 +446,123 @@ fn a_landings_turn_is_marked_for_the_scheduler_until_it_ends() {
         now,
         &ticket
     ));
+}
+
+/// The gate policy the world's daemon runs, as a committed `ignite.toml` states it.
+const POLICY: &str = r#"
+[repository]
+remote = "origin"
+staging = "staging"
+master = "master"
+trees = "trees"
+checks = "checks"
+[hub]
+url = "http://localhost:1"
+project = "test"
+[gate]
+threshold = 0.004
+cap = 400
+[machine.local]
+ticket_trees = 2
+landing_trees = 1
+"#;
+
+/// Another machine lands `text` as `ignite.toml`.
+fn commit_policy(git: &TestGit, text: &str) {
+    let blob = Oid::new(hex(text)).unwrap();
+    git.texts.lock().unwrap().insert(blob, text.to_owned());
+    git.land_other(&[("ignite.toml", text)]);
+}
+
+fn switched() -> String {
+    POLICY.replace("threshold = 0.004", "threshold = 0.005")
+}
+
+/// The times the gate ran.
+fn gates(world: &World) -> usize {
+    world.gate.judged.lock().unwrap().len()
+}
+
+fn refused_for_policy(world: &World, exit: Exit, text: &str) {
+    assert_eq!(exit, Exit::Conflict, "{text}");
+    assert!(text.contains("candidate policy changed"), "{text}");
+    assert!(world.git.pushes().is_empty());
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+#[test]
+fn a_policy_switch_during_the_gate_ends_it_before_any_replay() {
+    let world = in_verdict_mode(world());
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let git = world.git.clone();
+    let ended = Arc::new(AtomicBool::new(false));
+    let saw = ended.clone();
+    world.queue_hook(move || {
+        commit_policy(&git, &switched());
+        let activity = steps::current().expect("the landing's activity");
+        // Only a hang ends this wait without a stop.
+        let stopped = activity.wait_stop_requested(Duration::from_secs(120));
+        saw.store(stopped, Ordering::SeqCst);
+    });
+
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    refused_for_policy(&world, reply.exit, &reply.text);
+    assert!(ended.load(Ordering::SeqCst), "the gate was never stopped");
+    assert!(!activity.stop_requested());
+    assert_eq!(gates(&world), 1);
+    assert!(world.hub.acquired.lock().unwrap().is_empty());
+}
+
+/// Lands with the policy switched during the gate, outside an activity, so that no watcher ends
+/// the gate and only the next boundary can find the switch.
+fn switched_during_an_unwatched_gate(world: &World) {
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let git = world.git.clone();
+    world.queue_hook(move || commit_policy(&git, &switched()));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    refused_for_policy(world, reply.exit, &reply.text);
+    assert_eq!(gates(world), 1);
+}
+
+#[test]
+fn a_verdict_landing_that_knows_of_a_switch_takes_no_lease_for_its_push() {
+    let world = in_verdict_mode(world());
+    switched_during_an_unwatched_gate(&world);
+    assert!(world.hub.acquired.lock().unwrap().is_empty());
+}
+
+#[test]
+fn a_strict_landing_that_knows_of_a_switch_runs_no_second_gate() {
+    switched_during_an_unwatched_gate(&world());
+}
+
+#[test]
+fn a_policy_switch_during_the_recheck_still_prevents_the_push() {
+    let world = gated();
+    let git = world.git.clone();
+    world
+        .gate
+        .during_recheck(move || commit_policy(&git, &switched()));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    refused_for_policy(&world, reply.exit, &reply.text);
+    assert_eq!(rechecks(&world), [vec!["unit:both".to_owned()]]);
+}
+
+#[test]
+fn a_commit_that_keeps_the_policy_does_not_restart_the_gate() {
+    let world = in_verdict_mode(world());
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    let git = world.git.clone();
+    world.queue_hook(move || commit_policy(&git, POLICY));
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(gates(&world), 1);
+    assert_eq!(world.git.pushes().len(), 1);
 }

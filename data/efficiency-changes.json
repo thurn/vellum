@@ -4110,5 +4110,10 @@
     "label": "An edit to an oracle Java harness no longer makes the `oracle` listing dump and export every scenario again: the export cache is keyed by the two oracles' pins instead of their harness files. On December 26, 2026 a cloud container on 2 cores took 1,416 s wall and 2,719 CPU-seconds to list 44,783 scenarios with nothing saved and 3 s with everything saved. This does not shorten a release train's first round when the engine or an exporter module changed, which is the usual case: the engine changed in all 57 three-hour windows of the week before, and an exporter module or its data in 42.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing stops as soon as it sees that the committed gate policy changed during it, instead of finishing the gate, replay or wait for the staging lease and being held just before the push.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

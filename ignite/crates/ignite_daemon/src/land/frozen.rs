@@ -141,6 +141,18 @@ fn next_after_refusal(unknown: bool, wait: bool) -> &'static str {
 }
 
 impl Landing {
+    /// Refuses the landing once the fetched `staging` tip commits a gate policy other than the
+    /// one this daemon runs, because such a landing may not push. The landing asks before each
+    /// replay, gate and turn at the lease, so none is spent on a refusal that is already certain,
+    /// and [`Self::check_scope`] asks once more under the lease, just before the push. Each ask
+    /// reads one committed file and fetches nothing.
+    pub(super) fn refuse_if_policy_changed(ctx: &Context) -> Result<(), Stop> {
+        if crate::manifests::candidate_policy_changed(ctx) {
+            return Err(policy_changed());
+        }
+        Ok(())
+    }
+
     /// The exact post-rebase paths are known and staging is leased. A
     /// repair ticket may change its own failing inputs. Other disjoint
     /// changes must remain landable, even when the incident has no owner.
@@ -150,15 +162,7 @@ impl Landing {
         paths: &[String],
         lease: Option<&super::lease::HeldLease>,
     ) -> Result<(), Stop> {
-        if crate::manifests::candidate_policy_changed(ctx) {
-            return Err(super::stop(
-                Exit::Conflict,
-                &[line(
-                    "held",
-                    "The candidate policy changed during the gate. Retry the landing.",
-                )],
-            ));
-        }
+        Self::refuse_if_policy_changed(ctx)?;
         if !ctx.config.revert_first() {
             return Ok(());
         }
@@ -233,6 +237,18 @@ impl Landing {
         }
         Ok(())
     }
+}
+
+/// The reply of a landing whose gate policy is obsolete.
+#[allow(clippy::unnecessary_box_returns)]
+pub(super) fn policy_changed() -> Stop {
+    super::stop(
+        Exit::Conflict,
+        &[line(
+            "held",
+            "The candidate policy changed during the gate. Retry the landing.",
+        )],
+    )
 }
 
 fn overlaps(paths: &[String], input: &str) -> bool {

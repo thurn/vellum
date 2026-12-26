@@ -22,8 +22,9 @@
 //! - The replay conflicts: the landing answers with the conflict, as its own rebase would after
 //!   the gate.
 //!
-//! A replay that still holds changes or fails keeps the gate running, and a tip already replayed
-//! onto is not replayed again.
+//! A replay that still holds changes or fails keeps the gate running, unless the new tip commits
+//! another gate policy, which the landing may not push under (see [`super::frozen`]). A tip
+//! already replayed onto is not replayed or read again.
 //!
 //! Every [`FROZEN_EVERY`] reads (once a minute) the watcher also asks whether an emergency
 //! declared since the landing began refuses it, and ends the gate the same way when one does
@@ -39,6 +40,7 @@ use ignite_core::ids::Commit;
 use ignite_core::traits::Rebase;
 
 use super::Stop;
+use super::frozen::policy_changed;
 use super::replies::{conflict, nothing_to_land};
 use crate::server::Context;
 use crate::steps::{self, Activity};
@@ -69,6 +71,8 @@ pub(super) enum Settled {
     Holds,
     /// The landing's commits conflict with `tip` in `files`.
     Conflicts { tip: Commit, files: Vec<String> },
+    /// The new tip commits another gate policy.
+    PolicyChanged,
     /// An emergency declared while the gate ran refuses the landing; this is its reply.
     Frozen(Stop),
 }
@@ -81,6 +85,7 @@ impl Settled {
         match self {
             Settled::Holds => nothing_to_land(&ctx.config.repository.staging),
             Settled::Conflicts { tip, files } => conflict(ctx, &tip, &files),
+            Settled::PolicyChanged => policy_changed(),
             Settled::Frozen(refusal) => refusal,
         }
     }
@@ -89,7 +94,8 @@ impl Settled {
 /// Runs `gate` while watching `staging` for a tip that holds every change of `head`, the
 /// landing's commit in the repository at `repo`, or that `head` conflicts with; `tip` is the tip
 /// the landing already rebased onto. `frozen` is asked about once a minute whether an emergency
-/// refuses the landing. `Err` when the watcher found such a tip or emergency and ended the gate,
+/// refuses the landing. `Err` when the watcher found such a tip, a tip that commits another gate
+/// policy, or such an emergency and ended the gate,
 /// with what the gate returned, which says what it finished before that.
 /// Work that no activity runs, which cannot be stopped, runs `gate` unwatched.
 pub(super) fn unless_settled<T>(
@@ -148,7 +154,8 @@ struct Watcher<'a> {
 impl Watcher<'_> {
     /// Until `ended` says the gate is over, replays `head` onto each new tip and asks about an
     /// emergency every [`FROZEN_EVERY`] reads, and stops `activity` when a replay is empty or
-    /// conflicts or an emergency refuses the landing, recording why in `found`.
+    /// conflicts, a new tip changes the gate policy or an emergency refuses the landing,
+    /// recording why in `found`.
     fn watch(&self, mut seen: Commit, ended: &Receiver<()>) {
         let ctx = self.ctx;
         let staging = &ctx.config.repository.staging;
@@ -195,6 +202,11 @@ impl Watcher<'_> {
                     },
                     "conflicts with this change",
                 ),
+                Ok(Rebase::Clean { .. }) | Err(_)
+                    if crate::manifests::candidate_policy_changed(ctx) =>
+                {
+                    (Settled::PolicyChanged, "changes the gate policy")
+                }
                 Ok(Rebase::Clean { .. }) | Err(_) => continue,
             };
             let step = format!("ending the gate: {staging} {} {why}", super::short(&seen));

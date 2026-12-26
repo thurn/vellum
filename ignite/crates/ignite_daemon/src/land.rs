@@ -340,6 +340,10 @@ impl Landing {
                 (None, Some(_)) if turns.waited_before() => turns.limit(),
                 _ => turn::Limit::WholeGate,
             };
+            // Not before an interrupted push is looked for: it may already have landed.
+            if interrupted.is_none() {
+                Self::refuse_if_policy_changed(ctx)?;
+            }
             self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
                 .map_err(io)?;
             let tip = ctx.git.tip(&staging).map_err(io)?;
@@ -363,6 +367,7 @@ impl Landing {
                 Some(checks) => checks,
                 None => held_checks.insert(Self::off_checks(ctx, &ticket, args)?),
             };
+            Self::refuse_if_policy_changed(ctx)?;
             steps::step(format!("rebasing onto {staging} {}", short(&tip)));
             let mut rebased = Self::rebase(ctx, held, &tip)?;
             first_landed_since.get_or_insert(rebased.landed_since);

@@ -280,6 +280,7 @@ impl Landing {
         let mut gate_cause = String::new();
         let judged = loop {
             timeline.next_pass(ctx, &gate_cause);
+            Self::refuse_if_policy_changed(ctx)?;
             protection.cover(&held.path, &at.head);
             let key = VerdictKey {
                 tree: ctx.git.tree_id(&held.path).map_err(io)?,
@@ -452,6 +453,7 @@ impl Landing {
                         last_passed = Some(passed);
                     }
                     excused.clear();
+                    Self::refuse_if_policy_changed(ctx)?;
                     steps::step(format!("rebasing onto {staging} {}", short(&tip)));
                     at = Self::rebase(ctx, held, &tip)?;
                     if at.head == at.onto {
@@ -530,10 +532,13 @@ impl Landing {
                 return Err(gave_up);
             }
             passes += 1;
+            // Before the wait for a turn at the lease, and again once the tip is fetched.
+            Self::refuse_if_policy_changed(ctx)?;
             let limit = turns.recheck_limit();
             self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
                 .map_err(io)?;
             let tip = ctx.git.tip(&staging).map_err(io)?;
+            Self::refuse_if_policy_changed(ctx)?;
             let candidate = match replay_before_gate.take() {
                 Some((source, candidate)) if source == at.head && candidate.onto == tip => {
                     if steps::stop_requested() {

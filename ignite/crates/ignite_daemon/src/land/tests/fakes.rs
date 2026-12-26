@@ -3,7 +3,7 @@
 //! gate that keys each check by its inputs' object IDs and keeps results in the hub's cache
 //! ([`CacheGate`]), as the real gate does.
 
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -35,6 +35,9 @@ pub use trees::TestTrees;
 #[derive(Default)]
 pub struct TestGit {
     pub repo: Mutex<Repo>,
+    /// The text of each blob a test wants [`Git::read_file`] to answer, such as a committed
+    /// `ignite.toml`. The repository itself holds only object IDs.
+    pub texts: Mutex<HashMap<Oid, String>>,
     pub push_unreachable: AtomicBool,
     /// Makes the next push reach the remote and then fail as if the connection dropped
     /// before the remote's answer arrived.
@@ -133,6 +136,13 @@ impl TestGit {
 }
 
 impl Git for TestGit {
+    fn read_file(&self, commit: &Commit, path: &str) -> Result<Option<String>> {
+        let repo = self.repo.lock().unwrap();
+        let blob = repo.files.get(commit).and_then(|files| files.get(path));
+        let texts = self.texts.lock().unwrap();
+        Ok(blob.and_then(|oid| texts.get(oid).cloned()))
+    }
+
     fn object_ids(&self, tree: &Path, paths: &[String]) -> Result<Vec<(String, Oid)>> {
         let repo = self.repo.lock().unwrap();
         let files = &repo.files[&repo.checked_out[tree]];
