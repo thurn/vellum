@@ -213,27 +213,20 @@ impl Ctx {
         ))
     }
 
-    /// "Any opponent may sacrifice a creature of their choice. If a player does, ...": each
-    /// opponent may in turn, and what follows happens once if any did.
+    /// "Any opponent may sacrifice a creature of their choice. If a player does, ..." and "any
+    /// opponent may tap an untapped creature they control. If they do, ...": each opponent may in
+    /// turn, and what follows happens once if any did.
     fn any_opponent_may(&mut self, each: &crate::Effect, then: &crate::Effect) -> Option<String> {
+        use crate::cost::{CostAction, CostPart};
         use crate::effect::{Comparison, Effect};
         let (
             &Effect::ForEachPlayer {
                 players: Players::EachOpponent,
                 starting_with_you: false,
-                effect:
-                    &Effect::May {
-                        player: Players::ThatPlayer,
-                        effect: sacrifice @ &Effect::SacrificeChosen { .. },
-                    },
+                effect: offer,
             },
             &Effect::If {
-                condition:
-                    Condition::Compare(
-                        Amount::ThoseOf(Players::EachOpponent),
-                        Comparison::AtLeast,
-                        Amount::Fixed(1),
-                    ),
+                condition,
                 then,
                 otherwise: None,
             },
@@ -241,12 +234,36 @@ impl Ctx {
         else {
             return None;
         };
-        let offered = self.effect(sacrifice).join(", then ");
-        let offered = offered.strip_prefix("that player sacrifices ")?.to_owned();
+        let (offered, who_did) = if let &Effect::May {
+            player: Players::ThatPlayer,
+            effect: sacrifice @ &Effect::SacrificeChosen { .. },
+        } = offer
+            && let Condition::Compare(
+                Amount::ThoseOf(Players::EachOpponent),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ) = condition
+        {
+            let offered = self.effect(sacrifice).join(", then ");
+            let offered = offered.strip_prefix("that player sacrifices ")?;
+            (format!("sacrifice {offered}"), "a player does")
+        } else if let &Effect::MayPay {
+            player: Players::ThatPlayer,
+            cost,
+        } = offer
+            && let [CostPart::Chosen(CostAction::Tap, chosen)] = cost.parts()
+            && condition == Condition::Did
+        {
+            let things = self.untapped_things(*chosen);
+            let theirs = things.strip_suffix("you control")?;
+            (format!("tap {theirs}they control"), "they do")
+        } else {
+            return None;
+        };
         let outcome = self.effect(then).join(" and ");
         self.sacrificed = None;
         Some(format!(
-            "any opponent may sacrifice {offered}. If a player does, {outcome}"
+            "any opponent may {offered}. If {who_did}, {outcome}"
         ))
     }
 

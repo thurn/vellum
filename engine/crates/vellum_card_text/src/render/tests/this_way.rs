@@ -58,3 +58,39 @@ fn a_permanent_you_sacrificed() {
         "{text}"
     );
 }
+
+/// "Any opponent may tap an untapped creature they control. If they do, draw a card."
+#[test]
+fn any_opponent_may_tap_a_creature() {
+    use crate::cost::{Chosen, CostAction, CostPart, Measure};
+    static DARE: CardDef = one_face(
+        "Test Dare",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().effect(&sequence(&[
+                for_each_player(
+                    Players::EachOpponent,
+                    &may_pay_cost(
+                        that_player(),
+                        Cost::of_parts(&[CostPart::Chosen(
+                            CostAction::Tap,
+                            Chosen {
+                                zone: Zone::Battlefield,
+                                filter: creature(),
+                                other: false,
+                                measure: Measure::Count(1),
+                            },
+                        )]),
+                    ),
+                ),
+                if_then(Condition::Did, &draw(you(), 1)),
+            ]))])],
+    );
+    let text = render(&DARE);
+    assert!(
+        text.contains(
+            "Any opponent may tap an untapped creature they control. If they do, draw a card."
+        ),
+        "{text}"
+    );
+}

@@ -5483,5 +5483,23 @@
     "card": "Dokuchi Silencer",
     "scenario": "generated 34: attack on the battlefield with filter partners",
     "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reservoir Kraken",
+    "scenario": "generated 132: wait for a step on the battlefield and attack with the token",
+    "gap": "XMage asks the opponent yes or no and then takes the creature to tap from its target queue. The exporter answers a tap with two names in the choice queue, as for harmonize, so the pick is left without its answer and targets are read out of step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reservoir Kraken",
+    "scenario": "generated 38: opponent targets another permanent beside target trigger on the battlefield",
+    "gap": "XMage asks the opponent yes or no and then takes the creature to tap from its target queue. The exporter answers a tap with two names in the choice queue, as for harmonize, so the pick is left without its answer and targets are read out of step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reservoir Kraken",
+    "scenario": "generated 93: target the source with exactly the ward cost of ability 0 on the battlefield",
+    "gap": "XMage asks the opponent yes or no and then takes the creature to tap from its target queue. The exporter answers a tap with two names in the choice queue, as for harmonize, so the pick is left without its answer and targets are read out of step."
   }
 ]
