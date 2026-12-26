@@ -27,6 +27,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/payment/any_color.rs`. No type
   says which parts of a cost are paid already, but the random games that shrink
   found this and still look for its class.
+
 - Fuzzed games with Fountain of Cho and Damping Sphere stopped with "the
   payability prefilter disagrees with the sequence reference". The engine was
   right. The reference removed every storage counter, since more mana is
@@ -46,6 +47,7 @@ was not found and fixed in the same session. Newest first.
   Guard: `a_tapped_toad_is_sacrificed_for_two_kinds_of_mana` in
   `engine/crates/vellum_search/tests/all/payment_references.rs`, and the check
   of the cached funds against the reference that every fuzzed game makes.
+
 - When two creatures fought and an ability of the second prevented the damage to
   it and changed its counters, the counters changed before the second creature
   dealt its own damage, so it could lose or gain a keyword too early. The fight
