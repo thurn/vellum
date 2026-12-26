@@ -244,7 +244,10 @@ pub(in crate::derive) fn spliced(def: &'static CardDef) -> Option<Opening> {
     // A spliced card's targets must be legal for it to be spliced (see CR 702.47b).
     if let Some(spell) = def.front().spell_ability() {
         let targets = spell.targets();
-        if targets.iter().any(|spec| spec.kind == TargetKind::Permanent) {
+        if targets
+            .iter()
+            .any(|spec| spec.kind == TargetKind::Permanent)
+        {
             opening.permanent(P0, props::GREEN_CREATURE.card);
         }
         for target in targets {
