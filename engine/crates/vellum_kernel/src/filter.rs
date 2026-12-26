@@ -36,7 +36,7 @@ pub(crate) use self::amounts::reads_mana_value_of;
 pub use self::combined::{
     attacks_one_of, creature_types, subtypes_share_creature_type, targets_match,
 };
-use self::combined::{combined, on_either, unblocked};
+use self::combined::{combined, on_either};
 pub(crate) use self::combined::{passes_so_far, printed_flashback};
 pub use self::cycling::prints_cycling;
 pub use self::foretell::{foretold_you_own, prints_foretell};
@@ -239,7 +239,7 @@ impl Evaluate for Filter {
             // See CR 506.4: a creature removed from combat "stops being an attacking,
             // blocking, blocked, and/or unblocked creature."
             Filter::Attacking => o.is_attacking(),
-            Filter::Unblocked => unblocked(s, o),
+            Filter::Unblocked => s.is_unblocked(slot),
             // See CR 509.1g: a creature declared as a blocker "remains a blocking creature
             // until it's removed from combat or the combat phase ends".
             Filter::Blocking => o.is_blocking(),

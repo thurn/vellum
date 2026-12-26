@@ -38,6 +38,9 @@ pub(super) fn tally_reader<'a>(
                 reads.push(read);
             }
         } else if let Node::Condition(&Condition::EnteredThisTurnUnder { another, .. }) = node {
+            // A static ability's "as long as you had another creature enter" may begin to apply
+            // with the entry, which is noted only after the layers have applied to the arrivals.
+            *seen = true;
             read_this_turn(reads, Count::EnteredKinds);
             if another {
                 read_this_turn(reads, Count::EnteredKindsAgain);

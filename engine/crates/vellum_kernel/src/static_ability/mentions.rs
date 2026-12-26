@@ -239,9 +239,14 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
     }
 }
 
-/// Whether `filter` asks which creatures are in a block with one.
+/// Whether `filter` asks which creatures are in a block with one, or which attackers are
+/// unblocked.
 pub(super) fn mentions_block(filter: Filter) -> bool {
-    filter.reads_block()
+    let mut found = filter.reads_block();
+    filter.walk(&mut |node| {
+        found |= matches!(node, vellum_card::Node::Filter(Filter::Unblocked));
+    });
+    found
 }
 
 /// Whether `filter` asks if a permanent entered this turn.

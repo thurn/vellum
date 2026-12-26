@@ -244,6 +244,7 @@ pub mod speed;
 pub mod spell_control;
 pub mod standing_conditions;
 mod standing_counts;
+mod standing_reads;
 pub mod standing_rules;
 pub mod statics_reads;
 pub mod station;
@@ -545,6 +546,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exempted::BY_CARD,
     standing_conditions::BY_CARD,
     standing_counts::BY_CARD,
+    standing_reads::BY_CARD,
     shields::BY_CARD,
     silent_entries::BY_CARD,
     single_targets::BY_CARD,

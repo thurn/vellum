@@ -620,12 +620,24 @@ impl<L: Layout> State<L> {
     }
 
     /// Marks the layer results stale while a static ability on the battlefield asks which
-    /// creatures block which ([`Inputs::BLOCKS`]).
+    /// creatures block which, or which attackers are unblocked ([`Inputs::BLOCKS`]).
     #[inline]
     fn blocks_changed(&mut self) {
         if self.layer_inputs.contains(Inputs::BLOCKS) {
             self.flags.derived_dirty = true;
         }
+    }
+
+    /// Called as the declaration of blockers begins and as it ends, since which attackers are
+    /// unblocked depends on it (see [CR 509.1h]): "An attacking creature with one or more creatures
+    /// declared as blockers for it becomes a blocked creature; one with no creatures declared as
+    /// blockers for it becomes an unblocked creature." So the layer results are stale while a
+    /// static ability on the battlefield asks which are.
+    ///
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    #[inline]
+    pub fn unblocked_changed(&mut self) {
+        self.blocks_changed();
     }
 
     /// Sets the target that a creature attacks (see [CR 506.2]): "that player, planeswalkers

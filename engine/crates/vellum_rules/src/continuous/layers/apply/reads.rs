@@ -93,9 +93,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 Stat::ManaValue,
                 &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
             ) => filter_reads(filter),
-            Amount::Distinct(vellum_card::Quality::Color, &Objects::All { filter, .. }) => {
-                filter_reads(filter).union(Characteristics::COLORS)
-            }
+            Amount::Distinct(
+                vellum_card::Quality::Color,
+                &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
+            ) => filter_reads(filter).union(Characteristics::COLORS),
             Amount::CreatureTypesOf(Objects::Those) => Characteristics::SUBTYPES,
             // The creatures you control, by their creature types.
             Amount::Party(vellum_card::Players::You) => Characteristics::CONTROLLER

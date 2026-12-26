@@ -1,14 +1,16 @@
-//! Which creatures are in a block with one another ([`vellum_card::Filter::InCombatWith`]): by
+//! Which attackers are unblocked ([`vellum_card::Filter::Unblocked`]), and which creatures are
+//! in a block with one another ([`vellum_card::Filter::InCombatWith`]): by
 //! their combat roles while both are on the battlefield, and by what the one still there
 //! remembers once the other has left ([`Memo::WasBlocking`], [`Memo::WasBlockedBy`]).
 //!
 //! Implements: none. The rules' combat module declares the blocks.
 
-use vellum_card::CombatSide;
+use vellum_card::{CombatSide, TurnStep};
 
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::object::ObjectRef;
+use crate::pending::{ManaActionStart, Pending};
 use crate::state::State;
 
 use super::{Kinds, Link, Memo};
@@ -24,6 +26,36 @@ impl<L: Layout> State<L> {
     pub fn is_in_block_with(&self, slot: L::Slot, side: CombatSide, other: L::Slot) -> bool {
         side.blocks() && self.object(slot).blocks(other)
             || side.is_blocked() && self.object(other).blocks(slot)
+    }
+
+    /// Whether the permanent in `slot` is an unblocked attacking creature (see [CR 509.1h]): "one
+    /// with no creatures declared as blockers for it becomes an unblocked creature. This remains
+    /// unchanged until the creature is removed from combat, an effect says that it becomes
+    /// blocked or unblocked, or the combat phase ends". Before blockers are declared no attacker
+    /// is either, so only the steps from declare blockers to the end of combat have one, and the
+    /// first of them has one only once every defending player has declared.
+    ///
+    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
+    #[cold]
+    #[inline(never)]
+    pub fn is_unblocked(&self, slot: L::Slot) -> bool {
+        let o = self.object(slot);
+        // A mana ability that asks something pauses the payment of a cost to block.
+        let declaring = matches!(
+            self.pending(),
+            Pending::DeclareBlockers { .. } | Pending::PayingToBlock { .. }
+        ) || matches!(self.pending(), Pending::ManaAction(action)
+            if matches!(action.start, ManaActionStart::Blocking(..)));
+        o.is_attacking()
+            && !o.is_blocked()
+            && !declaring
+            && matches!(
+                self.turn().step(),
+                TurnStep::DeclareBlockers
+                    | TurnStep::FirstStrikeDamage
+                    | TurnStep::CombatDamage
+                    | TurnStep::EndOfCombat
+            )
     }
 
     /// Whether `this` is on `side` of a block with `other`. When one of the two has left the
