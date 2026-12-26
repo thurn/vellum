@@ -5966,5 +5966,70 @@
     "extra": [
       "amount"
     ]
+  },
+  "Demilich": {
+    "reason": "wording",
+    "note": "The renderer repeats the \"less to cast for each\" template and truncates \"this\"; the reduction is {U} for each instant or sorcery spell cast this turn.",
+    "missing": [],
+    "extra": [
+      "thi",
+      "{1}"
+    ]
+  },
+  "Dragon Turtle": {
+    "reason": "wording",
+    "note": "The renderer prints one tap and one untap restriction for Dragon Turtle and one for the target, where Oracle text says \"tap it and up to one target creature\" in one instruction.",
+    "missing": [],
+    "extra": [],
+    "order": "tap, untap, untap -> tap, tap, untap, untap, untap, untap"
+  },
+  "Flumph": {
+    "reason": "wording",
+    "note": "The renderer prints one draw for each player. You and the targeted opponent each draw one card as the same ability resolves.",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "draw -> draw, draw"
+  },
+  "Grim Wanderer": {
+    "reason": "wording",
+    "note": "\"Tragic Backstory\" is a flavor word on a casting restriction, which is not an ability that can carry it.",
+    "missing": [
+      "backstory",
+      "tragic"
+    ],
+    "extra": []
+  },
+  "Ochre Jelly": {
+    "reason": "wording",
+    "note": "The renderer cannot word counters that a token copy arrives with. The copy enters with half the carried number of +1/+1 counters, rounded down.",
+    "missing": [
+      "down",
+      "enter",
+      "had",
+      "many",
+      "rounded"
+    ],
+    "extra": [
+      "{ of: carried, round_up: false }"
+    ]
+  },
+  "Orcus, Prince of Undeath": {
+    "reason": "wording",
+    "note": "\"Put ... from a graveyard onto the battlefield under your control\" of targets limited to your graveyard is returning them from your graveyard.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
+  },
+  "Drizzt Do'Urden": {
+    "reason": "wording",
+    "note": "\"If it had power greater than Drizzt's power\" is the same comparison of the dead creature's last-known power, and the counters are the difference.",
+    "missing": [
+      "drizzt",
+      "had"
+    ],
+    "extra": []
   }
 }
