@@ -309,8 +309,7 @@ impl Scope<'_> {
             } => self.resolved_modifications(objects, modifications),
             // Two or more keywords, one each, for the controller to choose among.
             Effect::ModifyByChoice(by) => one_keyword_each(by.choices),
-            // One object, picked: the one run of picks the interpreter asks. A hidden pick may
-            // take up to `most`, one pick at a time.
+            // One object, picked: a hidden pick may take up to `most`, one pick at a time.
             Effect::Choose { prompt, hidden, .. }
                 if !(matches!(prompt.purpose.shape(), Shape::Pick)
                     && (prompt.most == 1 || (*hidden && prompt.most > 1))) =>

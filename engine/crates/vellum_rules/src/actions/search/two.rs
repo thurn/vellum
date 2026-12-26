@@ -18,7 +18,7 @@ use crate::state::Zone;
 use crate::zones;
 
 /// Whether `a` and `b` have no name in common, and each has one
-/// ([CR 201.2b](https://yawgatog.com/resources/magic-rules/#R2012b)).
+/// (see [CR 201.2b](https://yawgatog.com/resources/magic-rules/#R2012b)).
 fn differ<L: Layout>(game: &Game<'_, L>, a: L::Slot, b: L::Slot) -> bool {
     let names = game.state.copiable(a).names(game.table);
     a != b
