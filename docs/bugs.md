@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   as CR 110.2a requires. The scenario "The True Scriptures returns Sheoldred to
   the player who controlled chapter III" checks the result after Steal
   Enchantment changes who controls the Saga.
+
 - Demonic Torment, Muzzle, Temporal Isolation, Defang and Candletrap prevented
   none of the damage that the enchanted creature dealt. Their source is
   `Filter::OneOf(&Objects::AttachedTo)`, and a filter read without a resolution
@@ -133,6 +134,7 @@ was not found and fixed in the same session. Newest first.
   "Vesuvan Duplimancy copies a target that has left as it last existed"; no type
   ties a new `Objects` variant to the information it needs kept, because the
   scan matches the variants it cares about.
+
 - An ability that costs {1}{S} could not be activated with Sol Ring and one
   Snow-Covered Island. Sol Ring alone makes two mana, so the payment search left
   out every plan that also tapped the Island, as one that taps a source in vain.
