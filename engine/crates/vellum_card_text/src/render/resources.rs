@@ -196,6 +196,7 @@ impl Ctx {
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)
+            | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
@@ -278,6 +279,7 @@ impl Ctx {
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)
+            | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }
@@ -442,6 +444,7 @@ impl Ctx {
                         | Amount::ColorSpent(..)
                         | Amount::ManaSpent(_)
                         | Amount::PlayerCounters(..)
+                        | Amount::PlayersWithMore(..)
                         | Amount::PlayersWho(..)
                         | Amount::Devotion { .. }) => other,
                     };
@@ -695,6 +698,7 @@ impl Ctx {
                 | Amount::Life(_)
                 | Amount::Most(..)
                 | Amount::Fewest(..)
+                | Amount::PlayersWithMore(..)
                 | Amount::PlayersWho(..)
                 | Amount::Devotion { .. }
                 | Amount::If { .. }
@@ -810,6 +814,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)
+            | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. } => return None,

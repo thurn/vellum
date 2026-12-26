@@ -188,6 +188,7 @@ pub(crate) fn begin_cast<L: Layout>(
     // onto the stack". The stack record carries only the public characteristics.
     let down = face.is_face_down().then(|| s.who_knows(slot));
     // The player who casts a card from a shared library or graveyard takes it.
+    crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
     event::move_one_by(s, t, sink, player, slot, Zone::Stack, Reason::Cast)?;
     let card = if let Some(knew) = down {
         hide_face_down(s, sink, player, slot, from, knew);

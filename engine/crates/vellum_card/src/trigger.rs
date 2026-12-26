@@ -532,6 +532,11 @@ pub enum TriggerEvent {
     /// event matches it: [`crate::KeywordEffect::Exploit`] makes it trigger. Sidisi, Undead
     /// Vizier's and Colonel Autumn's "Whenever a creature you control exploits a creature".
     Exploits,
+    /// [`TriggerEvent::Exploits`] of a creature the filter accepts, as it last existed.
+    ExploitsMatching(&'static Filter),
+    /// "When [whose] play [subject]", a card exiled with the source (see CR 607.2a): a land
+    /// played or a spell cast. The player is who played it, and no object is recorded.
+    PlaysExiledWithThis,
     /// "Whenever [subject] trains" ([CR 702.149c]): "“When this creature trains” means “When a
     /// resolving training ability puts one or more +1/+1 counters on this creature.”" The object
     /// is the creature. No game event matches it: the training ability

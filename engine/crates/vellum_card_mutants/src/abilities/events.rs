@@ -117,6 +117,13 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Or attacking a player too.
         | Event::AttacksBattle
         | Event::AttacksAndIsntBlocked | Event::AttacksWithOther(_) => Event::Attacks,
+        // Any creature exploited, whatever it was.
+        Event::ExploitsMatching(_) => Event::Exploits,
+        // Any card played from exile, this one's or not.
+        Event::PlaysExiledWithThis => Event::PlaysFrom {
+            from: ZoneSet::of(vellum_card::Zone::Exile),
+            lands: true,
+        },
         // Once for each such attacker, or once for a block of any.
         Event::Blocks { what: Some(_) } => Event::Blocks { what: None },
         // Once per creature, or once for each opposing creature.
@@ -306,8 +313,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
 /// `trigger` with one part of the filter its event holds (`AttacksWithOther`, or what
 /// `BecomesAttached` attaches to) substituted at a time.
 pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Trigger> {
-    let (TriggerEvent::AttacksWithOther(filter) | TriggerEvent::BecomesAttached { to: filter, .. }) =
-        trigger.event
+    let (TriggerEvent::AttacksWithOther(filter)
+    | TriggerEvent::ExploitsMatching(filter)
+    | TriggerEvent::BecomesAttached { to: filter, .. }) = trigger.event
     else {
         return Vec::new();
     };
@@ -319,6 +327,7 @@ pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Tr
             to: changed,
             no_greater_mana_value,
         },
+        TriggerEvent::ExploitsMatching(_) => TriggerEvent::ExploitsMatching(changed),
         _ => TriggerEvent::AttacksWithOther(changed),
     };
     let event_node = format!("{node}, trigger event filter");

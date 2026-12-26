@@ -78,6 +78,7 @@ pub(crate) fn play_land<L: Layout>(
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
         super::note_played(s, t, player, slot, s.object(slot).zone());
     }
+    crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
     s.give_priority(player);
     let face = land_face(s, t, slot).expect("a land face");
     let entry = Entry {
@@ -791,6 +792,7 @@ pub(crate) fn play_during_resolution<L: Layout>(
     if t.can_either(Capability::PlayedFromElsewhere, Capability::PlayedFromExile) {
         super::note_played(s, t, player, slot, s.object(slot).zone());
     }
+    crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
     let objects = Bitboard::single(slot);
     if s.object(slot).owner() == Some(player) {
         entry.controller = None;

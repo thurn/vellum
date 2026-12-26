@@ -286,6 +286,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::Life(_)
         | Amount::Most(..)
         | Amount::Fewest(..)
+        | Amount::PlayersWithMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }

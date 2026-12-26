@@ -30,6 +30,7 @@ impl TriggerEvent {
                     // The player who cast or copied the spell.
                     | Self::CastsOrCopies
                     | Self::PlaysFrom { .. }
+                    | Self::PlaysExiledWithThis
                     | Self::DealsDamage {
                         to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
                         ..

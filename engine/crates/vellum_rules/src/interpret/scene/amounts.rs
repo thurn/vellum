@@ -166,6 +166,20 @@ impl<L: Layout> Scene<'_, L> {
         read(&theirs)
     }
 
+    /// How many of `players` have more of `amount` than you do.
+    #[cold]
+    #[inline(never)]
+    fn players_with_more(&self, players: Players, amount: Amount) -> Result<i64, Full> {
+        let yours = self.value(amount)?;
+        let mut more = 0;
+        for player in self.players(players).in_seat_order() {
+            if self.value_for(player, amount)? > yours {
+                more += 1;
+            }
+        }
+        Ok(more)
+    }
+
     /// Those of `players` for whom `condition` holds, read with each as "you": "each player who
     /// doesn't have max speed" ([`vellum_card::Recipients::PlayersWho`]).
     #[cold]
@@ -374,6 +388,8 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Most(players, amount) => self.extreme(players, *amount, i64::max)?,
             // The mirror of `Amount::Most`: the fewest any of the players has.
             Amount::Fewest(players, amount) => self.extreme(players, *amount, i64::min)?,
+            // Each is read in your place; yours is read as it stands.
+            Amount::PlayersWithMore(players, amount) => self.players_with_more(players, *amount)?,
             // The players the condition holds for, each read as "you", as `Amount::Most` reads
             // its amount.
             Amount::PlayersWho(players, condition) => {

@@ -344,6 +344,7 @@ impl Ctx {
             | Amount::SnowManaSpent
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
+            | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }

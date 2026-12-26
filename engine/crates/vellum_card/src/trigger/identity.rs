@@ -50,6 +50,9 @@ impl PartialEq for TriggerEvent {
                 matches!(other, TriggerEvent::PlayerAttacks(b) if a == b)
             }
             TriggerEvent::AttacksWith(a) => matches!(other, TriggerEvent::AttacksWith(b) if a == b),
+            TriggerEvent::ExploitsMatching(a) => {
+                matches!(other, TriggerEvent::ExploitsMatching(b) if a == b)
+            }
             TriggerEvent::AttacksWithOther(a) => {
                 matches!(other, TriggerEvent::AttacksWithOther(b) if a == b)
             }
@@ -152,6 +155,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::Reflexive
             | TriggerEvent::ReturnedByThis
             | TriggerEvent::Exploits
+            | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::Trains
             | TriggerEvent::BecomesTapped
             | TriggerEvent::Taps
@@ -200,7 +204,9 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::PlayerAttacks(declared) | TriggerEvent::AttacksWith(declared) => {
                 declared.hash(h);
             }
-            TriggerEvent::AttacksWithOther(filter) => filter.hash(h),
+            TriggerEvent::AttacksWithOther(filter) | TriggerEvent::ExploitsMatching(filter) => {
+                filter.hash(h);
+            }
             TriggerEvent::EntersFrom(zone)
             | TriggerEvent::EntersFromOrCastFrom(zone)
             | TriggerEvent::CastsFrom(zone) => zone.hash(h),
@@ -271,6 +277,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::Reflexive
             | TriggerEvent::ReturnedByThis
             | TriggerEvent::Exploits
+            | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::Trains
             | TriggerEvent::BecomesTapped
             | TriggerEvent::Taps

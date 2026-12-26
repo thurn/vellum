@@ -11,6 +11,31 @@ use crate::ids::{TurnStep, Zone, ZoneSet};
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
+    /// "Whenever you play a land" ([`TriggerEvent::PlaysLand`]).
+    pub(super) fn plays_land_text(&mut self, trigger: &Trigger, play: &str) -> String {
+        // "When you play another land" is City of Traitors' wording, whose ability
+        // sacrifices it; the others say "whenever".
+        let (word, land) = match trigger.subject {
+            Subject::Another(crate::Filter::Any) => ("when", "another land".to_owned()),
+            Subject::Another(filter) => {
+                let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+                ("when", format!("another {noun}"))
+            }
+            Subject::A(crate::Filter::Any)
+            | Subject::This
+            | Subject::AttachedTo
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::ThisOr(_) => ("whenever", "a land".to_owned()),
+            Subject::A(filter) => (
+                "whenever",
+                self.noun(filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent),
+            ),
+        };
+        format!("{word} {play} {land}")
+    }
+
     /// "Whenever you gain or lose life": the two life events of one player, in either order.
     pub(in crate::render) fn gains_or_loses_life(&mut self, trigger: &Trigger) -> Option<String> {
         let mut events = trigger.events();
@@ -358,6 +383,14 @@ impl Ctx {
             .noun(*what, Kind::Permanent)
             .indefinite(Kind::Permanent);
         format!("blocks {creature}")
+    }
+
+    /// "Exploits a nontoken creature" ([`TriggerEvent::ExploitsMatching`]).
+    pub(super) fn exploits_what(&mut self, what: &crate::Filter) -> String {
+        let creature = self
+            .noun(*what, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!("exploits {creature}")
     }
 
     /// "Whenever one or more cards are put into exile from graveyards and/or the battlefield"

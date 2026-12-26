@@ -433,6 +433,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Reflexive
         | TriggerEvent::ReturnedByThis
         | TriggerEvent::Exploits
+        | TriggerEvent::ExploitsMatching(_)
+        | TriggerEvent::PlaysExiledWithThis
         | TriggerEvent::Trains
         | TriggerEvent::Sacrifices
         | TriggerEvent::Takes(_)

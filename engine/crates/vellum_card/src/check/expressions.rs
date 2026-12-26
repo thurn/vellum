@@ -431,7 +431,9 @@ impl Scope<'_> {
                 self.players(players)
             }
             Amount::Tally(..) => Err(Malformed::Tally),
-            Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
+            Amount::Most(players, amount)
+            | Amount::Fewest(players, amount)
+            | Amount::PlayersWithMore(players, amount) => {
                 both(self.players(players), self.amount(amount))
             }
             Amount::PlayersWho(players, condition) => {

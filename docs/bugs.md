@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature that sacrificed itself to its own exploit ability was seen by no
+  "whenever a creature you control exploits a creature" ability, not even one on
+  another permanent: the code stopped once the exploiting creature had left the
+  battlefield. It now matches the creature as it last existed there. Guard: the
+  self-exploit scenario in `engine/cards/cards_2021_h2/vow/skull_skaab.rs`. No
+  type stops the class.
+
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
   choices for each tap and exceeded its limit on starting pools. It now keeps

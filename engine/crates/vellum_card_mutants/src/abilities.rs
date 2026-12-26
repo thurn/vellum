@@ -593,7 +593,12 @@ fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {
             Subject::Another(Filter::Any)
         }
         // A different creature exploiting something excludes the source even if it remains.
-        Subject::This if matches!(trigger.event, TriggerEvent::Exploits) => {
+        Subject::This
+            if matches!(
+                trigger.event,
+                TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_)
+            ) =>
+        {
             Subject::Another(Filter::Any)
         }
         // Attacks and blocks can refer to the creature the source is attached to.

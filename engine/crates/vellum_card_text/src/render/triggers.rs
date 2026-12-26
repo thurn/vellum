@@ -156,6 +156,7 @@ impl Ctx {
             | TriggerEvent::EntersTransformed
             | TriggerEvent::Mutates
             | TriggerEvent::Exploits
+            | TriggerEvent::ExploitsMatching(_)
             | TriggerEvent::Trains
             | TriggerEvent::DealsDamage { .. }
             | TriggerEvent::TurnedFaceUp
@@ -334,28 +335,13 @@ impl Ctx {
                 };
                 format!("whenever the final chapter ability of a Saga{owner} resolves")
             }
-            TriggerEvent::PlaysLand => {
-                // "When you play another land" is City of Traitors' wording, whose ability
-                // sacrifices it; the others say "whenever".
-                let (word, land) = match trigger.subject {
-                    Subject::Another(crate::Filter::Any) => ("when", "another land".to_owned()),
-                    Subject::Another(filter) => {
-                        let noun = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
-                        ("when", format!("another {noun}"))
-                    }
-                    Subject::A(crate::Filter::Any)
-                    | Subject::This
-                    | Subject::AttachedTo
-                    | Subject::Carried(_)
-                    | Subject::AttackingYouOrYourPlaneswalkers
-                    | Subject::ThisOr(_) => ("whenever", "a land".to_owned()),
-                    Subject::A(filter) => (
-                        "whenever",
-                        self.noun(filter, Kind::Permanent)
-                            .indefinite(Kind::Permanent),
-                    ),
-                };
-                format!("{word} {} {land}", player_verb("play"))
+            TriggerEvent::PlaysLand => self.plays_land_text(trigger, &player_verb("play")),
+            TriggerEvent::PlaysExiledWithThis => {
+                format!(
+                    "when {} a card exiled with {}",
+                    player_verb("play"),
+                    self.this
+                )
             }
             TriggerEvent::Casts => self.cast_trigger_text(trigger, &player_verb("cast"), None),
             TriggerEvent::CastsFrom(zone) => {
@@ -524,6 +510,7 @@ impl Ctx {
             | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::PermanentOrCardPutIntoExile { .. }
             | TriggerEvent::Cycles
+            | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::BecomesPlotted
             | TriggerEvent::PlaysFrom { lands: true, .. }
             | TriggerEvent::DiesOrExiled
@@ -537,7 +524,7 @@ impl Ctx {
             TriggerEvent::BecomesTargetOfSpellOrAbility => "that spell or ability",
             TriggerEvent::CreatesTokens => "those tokens",
             TriggerEvent::CreatesTokenEach => "that token",
-            TriggerEvent::Exploits => "the exploited creature",
+            TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_) => "the exploited creature",
             TriggerEvent::PlaysLand => "that land",
             TriggerEvent::BecomesAttached { to, .. }
                 if super::enchanted_type(*to) == Some(crate::Types::CREATURE) =>
@@ -774,6 +761,7 @@ impl Ctx {
             TriggerEvent::Cycles => "is cycled".to_owned(),
             TriggerEvent::Acts(acts) => super::acts::act_verb(acts),
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
+            TriggerEvent::ExploitsMatching(filter) => self.exploits_what(filter),
             TriggerEvent::Trains => "trains".to_owned(),
             TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),
@@ -808,6 +796,7 @@ impl Ctx {
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::PlaysFrom { .. }
+            | TriggerEvent::PlaysExiledWithThis
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::ChoosesRingBearer
