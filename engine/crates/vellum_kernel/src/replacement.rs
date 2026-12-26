@@ -512,7 +512,7 @@ fn kinds(
                 damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::Damage(matching), Rewrite::Plus(n)) if n > 0 => {
+            (Replaced::Damage(matching), Rewrite::Plus(n) | Rewrite::Prevent(n)) if n > 0 => {
                 damage_match(matching)?;
                 mask = mask | ReplacementKind::Damage;
             }
@@ -634,7 +634,10 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::Counters;
             }
-            (Replaced::Counters { by, players, .. }, Rewrite::Plus(n)) if n > 0 => {
+            (
+                Replaced::Counters { by, players, .. },
+                Rewrite::Plus(1..) | Rewrite::HalveRoundedDown,
+            ) => {
                 for named in [by, players].into_iter().flatten() {
                     reads_players(named)?;
                 }
@@ -749,6 +752,9 @@ fn kinds(
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::Prevent(_)
+                | Rewrite::HalveRoundedDown
+                | Rewrite::EnterAsCopyOf(_)
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EntersAsForm(_)

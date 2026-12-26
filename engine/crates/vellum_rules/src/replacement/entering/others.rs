@@ -358,3 +358,22 @@ pub(crate) fn enters_with_additional<L: Layout>(
     }
     Ok(Outcome::acted_on(run.state(), affected))
 }
+
+/// Sunburst's counters for the object in `slot` entering with `face` (see CR 702.44a): +1/+1
+/// counters if its face is a creature's, and charge counters otherwise, one for each color of
+/// mana spent on the spell still in that slot. `None` with no color spent.
+#[cold]
+#[inline(never)]
+pub(super) fn sunburst<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    face: &vellum_card::Face,
+) -> Option<(CounterKind, L::Count)> {
+    let kind = if face.types.contains(vellum_card::Types::CREATURE) {
+        CounterKind::PlusOne
+    } else {
+        CounterKind::Charge
+    };
+    let colors = u8::try_from(s.colors_spent(slot).count_ones()).ok()?;
+    (colors > 0).then(|| (kind, colors.into()))
+}

@@ -81,7 +81,9 @@ fn any_asks<L: Layout>(s: &State<L>, t: &GameTable, cards: Bitboard<L::Slot>) ->
         & !s.marked(ObjectMarks::RETURNS_TO_GRAVEYARD);
     let asks = |slot| replacement::face_enters_choosing_or_aura(s.copiable(slot).face(t));
     !onto_battlefield.is_empty()
-        && (t.can(Capability::GrantsEntryChoice) || !onto_battlefield.filter(asks).is_empty())
+        && (t.can(Capability::GrantsEntryChoice)
+            || replacement::next_enters_as_copy(s, t)
+            || !onto_battlefield.filter(asks).is_empty())
 }
 
 /// Returns `returning`, objects exiled until a permanent left the battlefield, each to the zone it was exiled from (see [CR 610.3]): "This second one-shot effect returns

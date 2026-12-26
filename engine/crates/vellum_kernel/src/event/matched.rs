@@ -314,11 +314,12 @@ pub enum MatchedEvent<L: Layout> {
     TappedTogether {
         object: ObjectRef<L>,
     },
-    /// The creature `object` was dealt `amount` excess noncombat damage, alone or as one of
-    /// several at once: only from the rules, in a game where something listens for it.
+    /// The permanent `object` was dealt `amount` excess damage, alone or as one of several at once,
+    /// `combat` damage or not: only from the rules, in a game where something listens for it.
     ExcessDamage {
         object: ObjectRef<L>,
         amount: L::Count,
+        combat: bool,
     },
     /// `player` untapped `permanents` together in their untap step (see CR 502.3): only from
     /// the rules, in a game where something listens for it.

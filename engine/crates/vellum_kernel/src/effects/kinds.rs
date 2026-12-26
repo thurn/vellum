@@ -55,7 +55,7 @@ impl<L: Layout> Payload<L> {
             Payload::InPhase(..) => Kinds::IN_PHASE,
             Payload::Damage(_) => Kinds::DAMAGE,
             Payload::EntersWith(..) => Kinds::ENTERS_WITH,
-            Payload::Replacing(_) => Kinds::REPLACING,
+            Payload::Replacing(_) | Payload::ReplacingAbout(..) => Kinds::REPLACING,
             Payload::DamageSource(_) | Payload::DamageToPlayer(..) => Kinds::DAMAGE_SOURCE,
             Payload::CardAbility(_) => Kinds::CARD_ABILITY,
             Payload::NextDraw(_) => Kinds::NEXT_DRAW,

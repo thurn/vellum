@@ -203,6 +203,14 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Mana(effect) => Payload::Mana(effect),
             Payload::Damage(effect) => Payload::Damage(effect),
             Payload::Replacing(effect) => Payload::Replacing(effect),
+            Payload::ReplacingAbout(effect, about, x) => Payload::ReplacingAbout(
+                effect,
+                ObjectRef {
+                    slot: slot(about.slot),
+                    incarnation: about.incarnation,
+                },
+                number(x),
+            ),
             Payload::NextDraw(next) => Payload::NextDraw(next.relayout()),
             Payload::OneTime(next) => Payload::OneTime(next),
             Payload::EntersWith(kind, count) => Payload::EntersWith(kind, number(count)),
@@ -376,6 +384,7 @@ impl<L: Layout> State<L> {
                 | Payload::Damage(_)
                 | Payload::EntersWith(..)
                 | Payload::Replacing(_)
+                | Payload::ReplacingAbout(..)
                 | Payload::NextDraw(_)
                 | Payload::OneTime(_)
                 | Payload::DamageSource(_)

@@ -489,7 +489,13 @@ impl Ctx {
                 {
                     "the number of cards looked at while scrying this way".to_owned()
                 }
-                Some(t) if t.event == crate::TriggerEvent::DealtExcessNoncombatDamage => {
+                Some(t)
+                    if matches!(
+                        t.event,
+                        crate::TriggerEvent::DealtExcessNoncombatDamage
+                            | crate::TriggerEvent::DealtExcessDamage
+                    ) =>
+                {
                     "that excess damage".to_owned()
                 }
                 Some(t) if t.event == crate::TriggerEvent::ManaAbilityResolves => {

@@ -229,6 +229,8 @@ pub(super) enum Change {
     /// Takes N from the count, which stops at zero: compleated's loyalty counters
     /// ([`Rewrite::Compleated`]).
     Minus(u8),
+    /// Halves the count, rounded down ([`Rewrite::HalveRoundedDown`]).
+    Halve,
     /// Makes the count one ([`Rewrite::OneThenChangeRule`]).
     One,
     /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`],
@@ -254,6 +256,7 @@ impl Change {
             }
             Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
             Change::Minus(m) => Ok(n.saturating_sub(m.into())),
+            Change::Halve => N::try_from_u64(n.to_u64() / 2).ok_or(Full::here()),
             Change::One => Ok(N::ONE),
             Change::TransformAndSetLife(_)
             | Change::PlusToken(_)
@@ -268,6 +271,7 @@ impl Change {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
+            Rewrite::HalveRoundedDown => Some(Change::Halve),
             Rewrite::OneThenChangeRule => Some(Change::One),
             Rewrite::PlusToken(token) | Rewrite::PlusTokenTo(_, token) => {
                 Some(Change::PlusToken(token))
@@ -329,6 +333,8 @@ impl Change {
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::Prevent(_)
+            | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsForm(_)
@@ -501,7 +507,7 @@ fn replaced<L: Layout>(
                 }
             }
             // No effect creates fewer tokens, or one in place of several.
-            Change::Minus(_) | Change::One | Change::TransformAndSetLife(_) => {}
+            Change::Minus(_) | Change::Halve | Change::One | Change::TransformAndSetLife(_) => {}
         }
     }
     Ok(instead)
@@ -649,7 +655,8 @@ fn candidates<L: Layout>(
 /// the order
 /// changes the final count, so `chooser` (the player who would control the tokens, or who
 /// controls the permanent the counters are put on) chooses among one representative of each
-/// distinct rewrite, and so where one counter replaces them all beside any other change, by the permanent with the ability or the card whose resolved ability started
+/// distinct rewrite, and so where one counter replaces them all, or half of them, rounded down, do,
+/// beside any other change, by the permanent with the ability or the card whose resolved ability started
 /// the effect. An effect whose card is in no public zone has nothing to be shown as. When that
 /// leaves one effect to show, nothing is asked and the addition applies first, which gives the
 /// larger number.
@@ -689,13 +696,16 @@ pub(super) fn choose<L: Layout>(
             Change::Plus(_) | Change::Minus(_) | Change::PlusToken(_)
         )
     });
-    let ones = found().filter(|c| c.change == Change::One).count();
+    let all = |change| found().filter(|c| c.change == change).count();
+    // Half of half is the same in any order, and half of anything else changed is not.
+    let alike = |n| n == 0 || n == found().count();
     let transforms = found().any(|c| matches!(c.change, Change::TransformAndSetLife(_)));
     if !ordered
         && !reordered
         && !transforms
         && (!has_mul || !has_plus)
-        && (ones == 0 || ones == found().count())
+        && alike(all(Change::One))
+        && alike(all(Change::Halve))
     {
         return Ok(found().next());
     }

@@ -109,6 +109,7 @@ fn gained<L: Layout>(
             Change::Plus(more) => (i64::from(more).checked_mul(events.to_i64()))
                 .and_then(|more| life.checked_add(more)),
             Change::Minus(_)
+            | Change::Halve
             | Change::One
             | Change::PlusToken(_)
             | Change::PlusEach(_)
@@ -147,6 +148,7 @@ pub(crate) fn life_to_gain<L: Layout>(
             }
             Change::Plus(n) => more += i64::from(n),
             Change::Minus(_)
+            | Change::Halve
             | Change::One
             | Change::PlusToken(_)
             | Change::PlusEach(_)

@@ -656,6 +656,8 @@ pub(super) enum Dealt {
     AtLeast(Amount),
     /// "Double (triple, N times) that damage."
     Times(u8),
+    /// "Prevent N of that damage."
+    Prevented(u8),
 }
 
 impl Ctx {
@@ -694,6 +696,11 @@ impl Ctx {
             );
         }
         let dealt = match dealt {
+            Dealt::Prevented(n) => {
+                return format!(
+                    "if {source} would deal {damage} to {to}, prevent {n} of that damage"
+                );
+            }
             // Said above.
             Dealt::AtLeast(_) => String::new(),
             Dealt::PlusAmount(Amount::X) => "that much damage plus X".to_owned(),

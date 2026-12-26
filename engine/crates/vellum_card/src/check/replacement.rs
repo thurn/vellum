@@ -151,6 +151,9 @@ impl Scope<'_> {
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf
                 | Rewrite::LeaveOneLoyalty
+                | Rewrite::Prevent(_)
+                | Rewrite::HalveRoundedDown
+                | Rewrite::EnterAsCopyOf(_)
                 | Rewrite::DamageLifeFloor(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }

@@ -397,9 +397,11 @@ impl Effect {
                 Some(Recipients::Permanents(_) | Recipients::AttackedBy(_)) | None => Operands::NONE,
             }
             .filter(Some(&matching.source)),
-            Effect::ReplaceUntil { replacement, .. } => {
-                Operands::NONE.filter(replacement.lasting_objects())
+            Effect::ReplaceUntil { replacement, .. } => Operands {
+                objects: replacement.lasting_original(),
+                ..Operands::NONE
             }
+            .filter(replacement.lasting_objects()),
             Effect::GrantTrigger {
                 player: Some(players),
                 ..

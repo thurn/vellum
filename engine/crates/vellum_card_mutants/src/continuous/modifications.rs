@@ -470,6 +470,7 @@ pub(super) fn other_rewrites(
             Rewrite::MayCreateInstead(&tokens[..1]),
         ),
         Rewrite::PreventAndBothDrawHalf => ("drawing nothing", Rewrite::PreventAll),
+        Rewrite::HalveRoundedDown => ("twice as many", Rewrite::Multiply(2)),
         _ => return,
     };
     out.push((

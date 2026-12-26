@@ -28,6 +28,7 @@ mod as_counters;
 mod by_color;
 mod dealer;
 pub(crate) mod excess;
+pub(crate) mod excess_in_combat;
 pub(crate) mod excess_this_turn;
 mod gathered;
 pub(crate) mod held_poison;

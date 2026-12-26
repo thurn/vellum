@@ -104,6 +104,7 @@ pub mod entering_ways;
 pub mod entry_choices;
 pub mod equip_costs;
 mod excepted_copies;
+pub mod excess_and_next_copies;
 pub mod exempted;
 pub mod exhaust;
 mod exile_for_life;
@@ -455,6 +456,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     locked_and_returned::BY_CARD,
     memory::BY_CARD,
     met_this_turn::BY_CARD,
+    excess_and_next_copies::BY_CARD,
     mana::BY_CARD,
     mana_priced_riders::BY_CARD,
     mana_riders::BY_CARD,

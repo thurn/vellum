@@ -98,7 +98,8 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }
-    found |= ability.trigger().map_or(Capabilities::NONE, cast_facts);
+    found |=
+        ability.trigger().map_or(Capabilities::NONE, cast_facts) | super::targets::excess(ability);
     found |= ability.trigger().map_or(Capabilities::NONE, draw_facts);
     // The life each player lost this turn is how the rules find what all the combat damage
     // of a step made a player lose, for "whenever an opponent loses life".

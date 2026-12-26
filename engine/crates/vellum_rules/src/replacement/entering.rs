@@ -18,11 +18,13 @@ mod as_enters;
 mod choose;
 mod control;
 mod copying;
+mod named_copies;
 mod others;
 pub(crate) use choose::player as choose_player;
 pub(super) use choose::remember_permanents;
 pub(super) use copying::entering_copy;
 pub(crate) use copying::{copy_question, shown_with_face, values_copied};
+pub(crate) use named_copies::next_enters_as_copy;
 pub(crate) use others::enters_with_additional;
 
 use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects};
@@ -151,7 +153,12 @@ pub(super) fn entering<L: Layout>(
     // A meld card enters as the combined back face the meld instruction gave it, which is no
     // choice of its own (see CR 713.6: "those cards enter the battlefield as a single permanent
     // with their back faces up"), so it gets that face's loyalty counters and replacements.
-    let copied = (taken.map(|(values, _)| values)).or_else(|| selected_copy(sink, slot));
+    // An object that enters face down has the characteristics of that, whatever it copies (see
+    // CR 708.10).
+    let face_down = entry.face.is_face_down();
+    let copied = (taken.map(|(values, _)| values))
+        .or_else(|| selected_copy(sink, slot))
+        .filter(|_| !face_down);
     let controller = entering_player(s, slot, entry.controller);
     if let Some(types) = entry.counters_if {
         entry = counters_if(s, t, slot, entry, copied, controller, types)?;
@@ -300,7 +307,7 @@ pub(super) fn entering<L: Layout>(
             // adds counters only if the object with sunburst is entering the battlefield from
             // the stack as a resolving spell").
             Rewrite::Sunburst => {
-                if let Some((kind, n)) = sunburst(s, slot, face) {
+                if let Some((kind, n)) = others::sunburst(s, slot, face) {
                     entry.enters_with(kind, n)?;
                 }
             }
@@ -388,6 +395,9 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::Prevent(_)
+            | Rewrite::HalveRoundedDown
+            | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
@@ -430,13 +440,17 @@ pub(super) fn entering<L: Layout>(
         entry.fewer_loyalty(fewer);
     }
     if let Some((values, duration)) = taken {
+        // A meld that an effect has enter as a copy of something else is that copy.
+        sink.copies.retain(|copy| copy.copier != slot);
         sink.copies.push(EnteringCopy {
             copier: slot,
             original_face: entry.face,
             values,
             duration,
         })?;
-        entry.face = values.record(t).1;
+        if !face_down {
+            entry.face = values.record(t).1;
+        }
     }
     if t.can(Capability::DayNight) {
         crate::turn::day_night::entering(s, t, slot, &mut entry, copied.is_some());
@@ -511,11 +525,12 @@ fn exiled_to_pay<L: Layout>(
 }
 
 /// The values an entering permanent chose to copy, before it reaches the battlefield
-/// ([`copy_to_enter`]).
+/// ([`copy_to_enter`]). None of one that enters face down, whose copied values show only once it
+/// is turned face up.
 pub(super) fn selected_copy<L: Layout>(sink: &Sink<L>, slot: L::Slot) -> Option<Copiable<L>> {
-    sink.copies
-        .iter()
-        .find_map(|copy| (copy.copier == slot).then_some(copy.values))
+    (sink.copies.iter())
+        .find(|copy| copy.copier == slot && !copy.original_face.is_face_down())
+        .map(|copy| copy.values)
 }
 
 /// The copiable values the object in `slot` enters with as `entry` says: those of the
@@ -755,6 +770,9 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::Prevent(_)
+            | Rewrite::HalveRoundedDown
+            | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
@@ -815,25 +833,6 @@ pub(crate) fn controls_at_least<L: Layout>(
         }
     }
     false
-}
-
-/// Sunburst's counters for the object in `slot` entering with `face` (see CR 702.44a): +1/+1
-/// counters if its face is a creature's, and charge counters otherwise, one for each color of
-/// mana spent on the spell still in that slot. `None` with no color spent.
-#[cold]
-#[inline(never)]
-fn sunburst<L: Layout>(
-    s: &State<L>,
-    slot: L::Slot,
-    face: &vellum_card::Face,
-) -> Option<(CounterKind, L::Count)> {
-    let kind = if face.types.contains(Types::CREATURE) {
-        CounterKind::PlusOne
-    } else {
-        CounterKind::Charge
-    };
-    let colors = u8::try_from(s.colors_spent(slot).count_ones()).ok()?;
-    (colors > 0).then(|| (kind, colors.into()))
 }
 
 /// Whether the condition of `ability`, a replacement of the object in `slot` entering under

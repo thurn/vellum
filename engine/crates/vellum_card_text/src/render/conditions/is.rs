@@ -163,6 +163,12 @@ impl Ctx {
             };
             return Some(format!("{who} {}", self.objects(objects)));
         }
+        // "If a Giant, Wizard, or spell you controlled dealt damage to it this turn".
+        if let Filter::DealtDamageByMatchingThisTurn(by) = filter {
+            let it = self.naming(objects, "it".to_owned());
+            let by = self.met_earlier(*by);
+            return Some(format!("{by} dealt damage to {it} this turn"));
+        }
         let said = match filter {
             Filter::DealtDamageThisTurn => "was dealt damage this turn",
             Filter::DealtNoncombatDamageThisTurn => "was dealt noncombat damage this turn",

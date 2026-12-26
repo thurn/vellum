@@ -13,7 +13,7 @@ use crate::trackers::Tracker;
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 14] = [
+const DEPARTING_SOURCES: [Capability; 15] = [
     Capability::ReadsFormerAttachments,
     Capability::ReadsBlocks,
     Capability::ReadsPaid,
@@ -28,6 +28,7 @@ const DEPARTING_SOURCES: [Capability; 14] = [
     Capability::RecordsDamageSources,
     Capability::NoncombatDamageByColor,
     Capability::NotesForSource,
+    Capability::CopiesToEnter,
 ];
 
 impl<L: Layout> State<L> {
@@ -89,6 +90,13 @@ impl<L: Layout> State<L> {
             }
             if t.can(Capability::CarriesEntrants) {
                 self.record_carried_entrant(slot)?;
+            }
+            // "They enter as copies of the chosen creature", which has left (see CR 608.2h).
+            if t.can(Capability::CopiesToEnter)
+                && let Some(permanent) = self.permanent_at(slot)
+                && self.replacing_about(permanent.into())
+            {
+                self.record_last_known(permanent)?;
             }
             if t.can(Capability::NotesForSource) {
                 self.keep_notes(t, slot)?;

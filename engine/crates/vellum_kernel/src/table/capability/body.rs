@@ -186,6 +186,11 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::LinkExiled { .. })
     );
+    let copies_to_enter = matches!(
+        instruction,
+        Effect::ReplaceUntil { replacement, .. }
+            if matches!(replacement.rewrite, vellum_card::Rewrite::EnterAsCopyOf(_))
+    );
     let notes_for_source = matches!(
         instruction,
         Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
@@ -193,6 +198,8 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
     );
     Capabilities::when(prevents_by, Capability::ShieldsReadSource)
         | Capabilities::when(notes_for_source, Capability::NotesForSource)
+        | Capabilities::when(copies_to_enter, Capability::CopiesToEnter)
+        | Capabilities::when(copies_to_enter, Capability::ChoosesAsEnters)
         | Capabilities::when(gives_ability, Capability::GivesCardAbilities)
         | Capabilities::when(gives_suspend, Capability::GivesSuspend)
         | Capabilities::when(links_tokens, Capability::LinksTokens)

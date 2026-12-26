@@ -1,4 +1,4 @@
-//! What the targets of an ability ask a game to keep.
+//! What the targets of an ability, and a trigger on excess damage, ask a game to keep.
 //!
 //! Implements: none. Reads card definitions for the capabilities of a game.
 
@@ -35,4 +35,12 @@ pub(super) fn amounts(ability: &Ability) -> Capabilities {
         )
     });
     found | Capabilities::when(sole, Capability::ReadsSoleTargets)
+}
+
+/// What an ability that triggers on excess combat damage needs.
+pub(super) fn excess(ability: &Ability) -> Capabilities {
+    let in_combat = (ability.trigger()).is_some_and(|trigger| {
+        (trigger.events()).any(|each| matches!(each.event, TriggerEvent::DealtExcessDamage))
+    });
+    Capabilities::when(in_combat, Capability::ExcessInCombat)
 }

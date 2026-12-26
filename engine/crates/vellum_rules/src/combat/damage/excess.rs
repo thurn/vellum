@@ -81,7 +81,8 @@ pub(crate) struct Lethal<L: Layout> {
 }
 
 /// What is lethal to `to` from `source` before noncombat damage is dealt to it, in a game with an
-/// ability that triggers on excess damage. Pass it to [`offer`]. Damage that several sources deal
+/// ability that triggers on excess damage. Pass it to [`offer`]. Combat damage is read for a whole
+/// step ([`super::excess_in_combat`]). Damage that several sources deal
 /// at once is offered in all instead ([`Shared`]).
 #[inline]
 pub(super) fn before<L: Layout>(
@@ -114,7 +115,7 @@ pub(super) fn offer<L: Layout>(
     }
     let excess = L::Count::try_from_u64(excess).ok_or(Full::here())?;
     layers::refresh(game.state, game.table, game.sink)?;
-    crate::stack::trigger::dealt_excess(game.state, game.table, lethal.permanent, excess)
+    crate::stack::trigger::dealt_excess(game.state, game.table, lethal.permanent, excess, false)
 }
 
 /// The excess damage the several sources of one instruction deal to each permanent at once, in a
@@ -235,7 +236,7 @@ impl<L: Layout> Shared<L> {
             let past = L::Count::try_from_u64(past).ok_or(Full::here())?;
             layers::rederive(s, t)?;
             super::excess_this_turn::note_shared(s, t, dealt.permanent)?;
-            crate::stack::trigger::dealt_excess(s, t, dealt.permanent, past)?;
+            crate::stack::trigger::dealt_excess(s, t, dealt.permanent, past, false)?;
         }
         Ok(())
     }
@@ -284,31 +285,43 @@ pub(super) fn lethal<L: Layout>(
         return None;
     };
     let slot = s.permanent(permanent)?.slot();
-    let types = s.types(t, slot);
-    let counters = |kind| s.counters_of(slot, kind).to_i64();
-    let creature = types.contains(Types::CREATURE).then(|| {
-        let total = rule_change::lethal_total(s, t, slot, s.toughness(t, slot));
-        let left = total - s.object(slot).damage().to_i64();
-        let (keywords, _) = super::source_abilities(s, t, source);
-        if keywords.contains(Keywords::DEATHTOUCH) {
-            left.min(1)
-        } else {
-            left
+    let (keywords, _) = super::source_abilities(s, t, source);
+    let amount = Lasts::of(s, t, slot).lethal(keywords.contains(Keywords::DEATHTOUCH))?;
+    Some(Lethal { permanent, amount })
+}
+
+/// How much damage a permanent lasts before it is dealt excess damage: [`lethal`] before the
+/// source is known.
+#[derive(Clone, Copy)]
+pub(super) struct Lasts {
+    /// What damage leaves of a creature's toughness.
+    creature: Option<i64>,
+    /// The fewer of a planeswalker's loyalty counters and a battle's defense counters.
+    counters: Option<i64>,
+}
+
+impl Lasts {
+    pub(super) fn of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Lasts {
+        let types = s.types(t, slot);
+        let counters = |of, kind| (types.contains(of)).then(|| s.counters_of(slot, kind).to_i64());
+        let planeswalker = counters(Types::PLANESWALKER, CounterKind::Loyalty);
+        let battle = counters(Types::BATTLE, CounterKind::Defense);
+        Lasts {
+            creature: types.contains(Types::CREATURE).then(|| {
+                rule_change::lethal_total(s, t, slot, s.toughness(t, slot))
+                    - s.object(slot).damage().to_i64()
+            }),
+            counters: planeswalker.into_iter().chain(battle).min(),
         }
-    });
-    let planeswalker =
-        (types.contains(Types::PLANESWALKER)).then(|| counters(CounterKind::Loyalty));
-    let battle = types
-        .contains(Types::BATTLE)
-        .then(|| counters(CounterKind::Defense));
-    let least = [creature, planeswalker, battle]
-        .into_iter()
-        .flatten()
-        .min()?;
-    Some(Lethal {
-        permanent,
-        amount: least.max(0).cast_unsigned(),
-    })
+    }
+
+    /// The least damage past which there is excess damage, with a source that has `deathtouch` or
+    /// without. None for a permanent that is no creature, planeswalker or battle.
+    pub(super) fn lethal(self, deathtouch: bool) -> Option<u64> {
+        let creature = (self.creature).map(|left| if deathtouch { left.min(1) } else { left });
+        let least = creature.into_iter().chain(self.counters).min()?;
+        Some(least.max(0).cast_unsigned())
+    }
 }
 
 impl<L: Layout> Scene<'_, L> {

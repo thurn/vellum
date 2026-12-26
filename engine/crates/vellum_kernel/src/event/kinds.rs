@@ -200,7 +200,7 @@ vellum_card::bit_kinds! {
         /// as each becomes tapped ([`crate::event::MatchedEvent::TappedTogether`]), once for
         /// each ability ([`crate::fired_together`]).
         TappedTogether = 46,
-        /// Creatures being dealt excess noncombat damage together, matched as each is
+        /// Permanents being dealt excess damage together, matched as each is
         /// ([`crate::event::MatchedEvent::ExcessDamage`]), once for each ability.
         ExcessDamage = 47,
         /// Permanents the active player untapped in their untap step, for an ability that says

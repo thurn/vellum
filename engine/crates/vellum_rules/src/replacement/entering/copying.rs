@@ -9,7 +9,7 @@ use vellum_kernel::event::LinkedCopy;
 use vellum_kernel::query::Copiable;
 
 use super::super::{Move, answer};
-use super::{entering_player, entering_values};
+use super::{entering_player, entering_values, named_copies};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityIx, ExceptIx, FaceIx, Rewrite};
 use crate::continuous::layers;
@@ -25,7 +25,10 @@ use crate::table::{Capability, GameTable};
 
 /// What the object of `proposal` chooses first as it enters: what to copy, its form, and then the
 /// opponent it enters under ([`super::control::under_chosen_opponent`]), which a copied ability
-/// may ask. The copy choice is possible only in games whose card table has one. A permanent that
+/// may ask. The copy choice is possible only in games whose card table has one. An effect that has the
+/// object enter as a copy of a permanent it names ([`named_copies`]) is applied before the object's
+/// own ability that may have it enter as a copy, which it no longer has as that copy, or after, if
+/// only what it chose to copy is an object of the effect. A permanent that
 /// enters as a copy of an X/X token enters with the token's X, since the effect that created
 /// the token defined its size as a copiable value: the entry's X becomes the token's, which
 /// the permanent remembers as it arrives ([`super::event::arrive`]).
@@ -43,9 +46,33 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
     if !t.can(Capability::ChoosesAsEnters) {
         return Ok(None);
     }
-    let mut taken = None;
+    let mut taken: Option<Taken<L>> = None;
     let mut listing = proposal.slot;
-    if let Some(chosen) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry)? {
+    let named = named_copies::next_enters_as_copy(s, t);
+    let mut applied = named_copies::Applied::<L>::new();
+    let mut asked = false;
+    loop {
+        // What it would be on the battlefield now: a face-down object is no copy there.
+        let copied =
+            (taken.map(|(values, _)| values)).filter(|_| !proposal.entry.face.is_face_down());
+        if named
+            && let Some((values, x)) =
+                named_copies::next(s, t, sink, proposal, copied, &mut applied)?
+        {
+            (listing, asked) = (proposal.slot, false);
+            if !vellum_kernel::Number::is_zero(x) || values.starts_with_loyalty_x(t) {
+                proposal.entry.x = x;
+            }
+            taken = Some((values, Duration::Indefinite));
+            continue;
+        }
+        if asked {
+            break;
+        }
+        asked = true;
+        let Some(chosen) = copy_to_enter(s, t, sink, proposal.slot, proposal.entry, copied)? else {
+            break;
+        };
         listing = chosen.copied;
         // A starting loyalty is the copied permanent's even when it is 0.
         if !vellum_kernel::Number::is_zero(chosen.x) || chosen.values.0.starts_with_loyalty_x(t) {
@@ -59,6 +86,13 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
             (proposal.entry).enters_with(kind, vellum_kernel::Number::ONE)?;
         }
         taken = Some(chosen.values);
+        if !named {
+            break;
+        }
+    }
+    // What it copies asks nothing of an object that enters face down (see CR 708.10).
+    if taken.is_some() && proposal.entry.face.is_face_down() {
+        return Ok(taken);
     }
     // Most permanents ask nothing as they enter: one look at the face spares both choices below.
     let values = taken.map(|(values, _)| values);
@@ -195,7 +229,8 @@ pub(crate) fn shown_with_face<L: Layout>(
 /// stop it. A replacement that copies a card in a graveyard offers those of every player's
 /// graveyard instead, less the entering object itself, which may be coming from one. If the
 /// controller declines, remaining replacements see the object's uncopied
-/// characteristics.
+/// characteristics. `copied` is what an effect has already had it copy ([`named_copies`]), whose
+/// ability this then is.
 ///
 /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 /// [CR 707.3]: https://yawgatog.com/resources/magic-rules/#R7073
@@ -209,8 +244,9 @@ fn copy_to_enter<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     entry: Entry<L>,
+    copied: Option<Copiable<L>>,
 ) -> Result<Option<ChosenCopy<L>>, Full> {
-    let Some(offer) = Offer::of(s, t, slot, entry)? else {
+    let Some(offer) = Offer::of(s, t, slot, entry, copied)? else {
         return Ok(None);
     };
     let d = offer.decision(s, t, slot, entry)?;
@@ -262,7 +298,7 @@ pub(crate) fn copy_question<L: Layout>(
     slot: L::Slot,
     entry: Entry<L>,
 ) -> Result<Option<Decision<L>>, Full> {
-    if let Some(offer) = Offer::of(s, t, slot, entry)? {
+    if let Some(offer) = Offer::of(s, t, slot, entry, None)? {
         return offer.decision(s, t, slot, entry).map(Some);
     }
     // A land that may be shown a card asks here too, and the card shown takes the place of
@@ -283,7 +319,7 @@ pub(crate) fn values_copied<L: Layout>(
     entry: Entry<L>,
     copied: L::Slot,
 ) -> Result<Option<Copiable<L>>, Full> {
-    let Some(offer) = Offer::of(s, t, slot, entry)? else {
+    let Some(offer) = Offer::of(s, t, slot, entry, None)? else {
         return Ok(None);
     };
     Ok(Some(offer.values_of(s, t, copied)?.0))
@@ -306,7 +342,8 @@ struct Offer<L: Layout> {
 }
 
 impl<L: Layout> Offer<L> {
-    /// The replacement of the object in `slot`, entering as `entry` says, if it has one and
+    /// The replacement of the object in `slot`, entering as `entry` says and as a copy of `copied` if
+    /// it is one already, if it has one and
     /// would have it on the battlefield ([`layers::lost_entering`]).
     #[allow(
         clippy::disallowed_methods,
@@ -317,8 +354,9 @@ impl<L: Layout> Offer<L> {
         t: &GameTable,
         slot: L::Slot,
         entry: Entry<L>,
+        copied: Option<Copiable<L>>,
     ) -> Result<Option<Offer<L>>, Full> {
-        let own = entering_values(s, t, slot, entry, None);
+        let own = entering_values(s, t, slot, entry, copied);
         let face = own.face(t);
         let found = (0u8..).zip(face.abilities).find_map(|(n, ability)| {
             let rewrite = ability.replacement()?.rewrite;
@@ -367,7 +405,7 @@ impl<L: Layout> Offer<L> {
         let Some((n, offer)) = found else {
             return Ok(None);
         };
-        let lost = layers::lost_entering(s, t, slot, entry, face, None)?;
+        let lost = layers::lost_entering(s, t, slot, entry, face, copied)?;
         Ok((!lost.contains(n)).then_some(offer))
     }
 

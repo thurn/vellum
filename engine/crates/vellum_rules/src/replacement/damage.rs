@@ -24,6 +24,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 use vellum_card::{AbilityIx, Filter, Players};
+use vellum_kernel::UnsignedNumber as _;
 
 pub(crate) mod lasting;
 mod modifiers;
@@ -209,6 +210,8 @@ enum Change {
     ///
     /// [CR 615.7]: https://yawgatog.com/resources/magic-rules/#R6157
     PreventSome,
+    /// Prevents N of it, or of what each token of a stack deals of it, without using up a shield.
+    PreventEach(u8),
     /// Multiplies it by N.
     Multiply(u8),
     /// Adds N to it: "it deals that much damage plus N instead".
@@ -332,6 +335,13 @@ fn replaced<L: Layout>(
             Change::PreventAll => L::Count::default(),
             Change::PreventNextTime | Change::PreventSome => {
                 p.amount - prevented_by_shield(game, &p, c.at, counters)?
+            }
+            Change::PreventEach(n) => {
+                let prevented = u64::from(n).saturating_mul(counters.sources());
+                <L::Count as vellum_kernel::Number>::try_from_u64(
+                    p.amount.to_u64().saturating_sub(prevented),
+                )
+                .ok_or_else(Full::here)?
             }
             Change::Multiply(n) => {
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?

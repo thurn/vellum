@@ -300,7 +300,10 @@ pub(super) fn make_kind<L: Layout>(
     let mut made = Bitboard::EMPTY;
     // A copy of a double-faced permanent enters with the same face up (see CR 707.8a).
     let mut face = what.record(t).1;
-    let stacked = may_stack && count > 1 && stack::can_stack(t, &what);
+    let stacked = may_stack
+        && count > 1
+        && stack::can_stack(t, &what)
+        && !crate::replacement::next_enters_as_copy(s, t);
     for _ in 0..if stacked { 1 } else { count } {
         let free = |s: &State<L>| {
             L::Slot::pool().find(|&slot| {

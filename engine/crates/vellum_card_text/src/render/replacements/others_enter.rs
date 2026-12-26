@@ -2,13 +2,14 @@
 
 use super::super::Ctx;
 use super::super::abilities;
+use super::super::conditions::kind_of;
 use super::super::filters::Kind;
 use super::super::words::{number, with_article};
 use super::replacement_destination;
 use crate::ability::Ability;
 use crate::continuous::{Replaced, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Comparison, Objects};
+use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
 
@@ -167,18 +168,48 @@ impl Ctx {
         format!("if {what} would be destroyed, instead {instead}")
     }
 
+    /// "Land that entered the battlefield under your control this turn".
+    pub(in crate::render) fn lands_entered(&mut self, players: Players) -> String {
+        format!(
+            "land that entered the battlefield under {} control this turn",
+            self.possessive(players)
+        )
+    }
+
     /// "The next time one or more enchantment creatures you control enter this turn, each enters
-    /// with two additional +1/+1 counters on it" ([`crate::Replacement::next_enter_with_counters`]).
+    /// with two additional +1/+1 counters on it" ([`crate::Replacement::next_enter_with_counters`]), or
+    /// "they enter as copies of that creature" ([`crate::Replacement::next_enter_as_copies_of`]).
     pub(in crate::render) fn next_enter(&mut self, objects: Filter, rewrite: Rewrite) -> String {
+        let noun = Kind::Permanent;
+        let what = self.noun(objects, noun).phrase_joined(noun, true, "or");
+        if let Rewrite::EnterAsCopyOf(of) = rewrite {
+            return self.next_enter_as_copies(&what, of);
+        }
         let Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) = rewrite else {
             return String::new();
         };
-        let noun = Kind::Permanent;
-        let what = self.noun(objects, noun).phrase_joined(noun, true, "or");
         let counters = additional(n, kind);
         format!(
             "the next time one or more {what} enter this turn, each enters with {counters} on it"
         )
+    }
+
+    /// "Choose target nonlegendary creature. The next time one or more creatures or planeswalkers
+    /// enter this turn, they enter as copies of the chosen creature.", with `what` the permanents
+    /// that enter.
+    fn next_enter_as_copies(&mut self, what: &str, of: Objects) -> String {
+        let then =
+            format!("the next time one or more {what} enter this turn, they enter as copies");
+        if let Objects::Target(n) = of
+            && let Some(target) = self.target(n)
+        {
+            let kind = Kind::Permanent;
+            let filter = (self.targets.get(n.index())).map_or(Filter::Any, |spec| spec.filter);
+            let chosen = self.noun(kind_of(filter), kind).singular(kind);
+            let then = crate::render::words::capitalized(&then);
+            return format!("choose {target}. {then} of the chosen {chosen}");
+        }
+        format!("{then} of {}", self.objects(of))
     }
 }
 

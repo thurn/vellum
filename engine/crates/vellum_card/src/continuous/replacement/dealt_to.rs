@@ -78,6 +78,20 @@ impl Replacement {
         }
     }
 
+    /// "If [a source] would deal damage to [a recipient], prevent [n] of that damage"
+    /// ([`Rewrite::Prevent`]), of the damage `matching` accepts: combat damage or not, and each time
+    /// such a source would deal some ([CR 615.1]): "Some continuous effects are prevention
+    /// effects." Two permanents that say it prevent twice as much, and damage that can't be
+    /// prevented is dealt in full (see CR 615.12). Valkmira, Protector's Shield.
+    ///
+    /// [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151
+    pub const fn prevents_some_damage(matching: &'static DamageMatch, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::Prevent(n),
+        }
+    }
+
     /// "If [a source] would deal damage to [a recipient], prevent that damage and [players] each
     /// mill that many cards" ([`Rewrite::PreventAndMill`]), of the damage `matching` accepts, as
     /// The Mindskinner says of a source you control and an opponent.

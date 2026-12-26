@@ -2,7 +2,7 @@
 
 use super::{Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::Amount;
+use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
 
 impl Replacement {
@@ -24,6 +24,34 @@ impl Replacement {
         Replacement {
             replaces: Replaced::NextEnter(objects),
             rewrite: Rewrite::EntersWithCounters(kind, n),
+        }
+    }
+
+    /// "The next time one or more [objects] enter this turn, they enter as copies of [of]"
+    /// ([CR 614.1c]), started and used up as [`Replacement::next_enter_with_counters`] is. `of`
+    /// names one permanent, a target of the spell or ability that starts it. The permanents have
+    /// its copiable values as they are when they enter ([CR 707.2]): "When copying an object, the
+    /// copy acquires the copiable values of the original object’s characteristics", or as they last
+    /// were on the battlefield if it has left (see CR 608.2h). What the copied card says of its own
+    /// entering applies to them (see CR 707.5), and what they themselves said of theirs does not.
+    /// A permanent that enters face down stays so (see CR 708.10). Mystic Reflection.
+    ///
+    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    pub const fn next_enter_as_copies_of(objects: &'static Filter, of: Objects) -> Replacement {
+        Replacement {
+            replaces: Replaced::NextEnter(objects),
+            rewrite: Rewrite::EnterAsCopyOf(of),
+        }
+    }
+
+    /// The permanent that a replacement started by [`crate::Effect::ReplaceUntil`] has objects
+    /// enter as copies of ([`Rewrite::EnterAsCopyOf`]).
+    pub(crate) const fn lasting_original(&self) -> Option<&Objects> {
+        if let Rewrite::EnterAsCopyOf(of) = &self.rewrite {
+            Some(of)
+        } else {
+            None
         }
     }
 

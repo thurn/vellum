@@ -10,7 +10,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Count, ObjectRef, State};
 use crate::table::{Capability, GameTable};
-use vellum_card::Words;
+use vellum_card::{Words, Zone};
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::Met;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -119,7 +119,8 @@ pub(super) fn note_permanent<L: Layout>(
 
 /// Has the permanent in `slot`, dealt damage by `source`, remember which of the kinds of source a
 /// card asks about that was ([`vellum_card::Filter::DealtDamageByMatchingThisTurn`]). "A Spider"
-/// is a permanent (see CR 109.2), so a spell or a card elsewhere is of no kind. A permanent that
+/// is a permanent (see CR 109.2), so a card elsewhere is of no kind, and neither is a spell unless
+/// the filter names spells ([`vellum_card::Filter::names_spells`]). A permanent that
 /// left or phased out before its ability dealt the damage is what it last was (see CR 608.2h).
 #[cold]
 #[inline(never)]
@@ -134,8 +135,9 @@ pub(super) fn note_damaged_by_kinds<L: Layout>(
             return false;
         };
         if s.is_current(source) && !s.object(source.slot).is_phased_out() {
-            return s.object(source.slot).on_battlefield()
-                && filter.matches(s, t, source.slot, you, &Words::NONE);
+            let source_of_kind = s.object(source.slot).on_battlefield()
+                || (filter.names_spells() && s.object(source.slot).zone() == Zone::Stack);
+            return source_of_kind && filter.matches(s, t, source.slot, you, &Words::NONE);
         }
         s.last_known(source).is_some_and(|row| {
             departed_matches(s, t, *filter, (source.slot, row), you, &Words::NONE)

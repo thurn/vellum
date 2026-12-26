@@ -541,4 +541,11 @@ with_first_capabilities! {
     /// A card reads the colors of mana spent on any spell, not only its own, as Void Mirror
     /// does, so each cast records them.
     ColorsSpentOnAnySpell = 258,
+    /// An effect has the next permanents to enter do so as copies of one it names
+    /// ([`vellum_card::Rewrite::EnterAsCopyOf`]). That permanent keeps its last-known information
+    /// if it leaves, and whatever enters may ask what the copied card asks.
+    CopiesToEnter = 259,
+    /// An ability triggers on excess combat damage ([`vellum_card::TriggerEvent::DealtExcessDamage`]),
+    /// so a step reads what each permanent lasts before its damage.
+    ExcessInCombat = 260,
 }

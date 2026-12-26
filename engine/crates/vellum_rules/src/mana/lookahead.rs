@@ -354,6 +354,9 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PreventAndMillTimes { .. }
             | Rewrite::PreventAndBothDrawHalf
             | Rewrite::LeaveOneLoyalty
+            | Rewrite::Prevent(_)
+            | Rewrite::HalveRoundedDown
+            | Rewrite::EnterAsCopyOf(_)
             | Rewrite::DamageLifeFloor(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)

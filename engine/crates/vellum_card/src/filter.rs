@@ -424,8 +424,9 @@ pub enum Filter {
     /// accepts dealt damage this turn, combat damage or any other ([CR 120.1]): "An object that
     /// deals damage is the source of that damage." The source is read as it deals the damage, and
     /// "you" in its filter is the player this filter is read for, so "a Spider you controlled"
-    /// is a Spider that player controlled then, even if it has left since. Damage that was
-    /// prevented was not dealt (see CR 615.6). Shelob, Child of Ungoliant.
+    /// is a Spider that player controlled then, even if it has left since. The source is a
+    /// permanent, or a spell where the filter names spells ([`Filter::names_spells`]). Damage that
+    /// was prevented was not dealt (see CR 615.6). Shelob, Child of Ungoliant.
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     DealtDamageByMatchingThisTurn(&'static Filter),

@@ -726,6 +726,11 @@ impl Condition {
                 | Condition::EnteredOrCastFromYour(_)
                 | Condition::ChoseOtherRingBearer
                 | Condition::ActivationCostHasX
+                // What damaged it this turn stays true, and once it has died nothing else says it.
+                | Condition::Is(
+                    Objects::TriggeredOn,
+                    Filter::DealtDamageByMatchingThisTurn(_)
+                )
                 | Condition::Not(
                     Condition::FirstCountersThisTurn(_)
                         | Condition::FirstCountersOfKindThisTurn(..)

@@ -378,7 +378,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             ..
         } => vec![Recipe::AttackIntoBlockers, Recipe::Attack(P1)],
         TriggerEvent::IsDealtDamage { to, .. } => opening::dealt_damage(event, to),
-        TriggerEvent::IsDealtDamageAtLeast(_) => {
+        TriggerEvent::IsDealtDamageAtLeast(_) | TriggerEvent::DealtExcessDamage => {
             opening::dealt_damage(event, vellum_card::DamageTaker::Permanent)
         }
         TriggerEvent::DealtExcessNoncombatDamage
