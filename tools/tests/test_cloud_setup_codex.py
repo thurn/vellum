@@ -1205,6 +1205,210 @@ def test_worker_setup_reports_missing_input_when_no_verified_source_exists(
     )
     assert run.returncode != 0
     assert "missing verified local Git source" in run.stderr
+    assert "older published environment detected" in run.stderr
     assert "source.git" in run.stderr
     assert "tools/cloud/setup_codex.sh" in run.stderr
+    assert "operator refresh required" in run.stderr
     assert list(scratch.iterdir()) == []
+
+
+def test_worker_setup_uses_published_source_from_env_sh_when_relocated(
+    fixture: Fixture,
+) -> None:
+    setup_copy = fixture.repo / "tools/cloud/setup_codex.sh"
+    setup_copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(SCRIPT, setup_copy)
+    fixture.git("add", "tools/cloud/setup_codex.sh")
+    fixture.git("commit", "-q", "-m", "add setup_codex.sh")
+    staging_commit = fixture.git("rev-parse", "HEAD")
+
+    origin = fixture.root / "origin.git"
+    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+    fixture.git("remote", "set-url", "origin", str(origin))
+    fixture.git("push", "-q", "origin", "HEAD:refs/heads/master")
+    fixture.git("push", "-q", "origin", "HEAD:refs/heads/staging")
+    fixture.git("push", "-q", "origin", "HEAD:refs/ignite/release")
+    fixture.git("fetch", "-q", "origin", "master:refs/remotes/origin/master")
+
+    workspace = fixture.root / "workspace"
+    published_state = workspace / ".vellum-codex"
+    relocated_state = fixture.root / "relocated-state"
+    published_mount = workspace / "vellum"
+    scratch = fixture.root / "scratch"
+    scratch.mkdir()
+
+    published = fixture.run(
+        VELLUM_CODEX_HOME=str(relocated_state),
+        VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "published-cargo-alias"),
+    )
+    assert published.returncode == 0, published.stderr + published.stdout
+    relocated_source = relocated_state / "source.git"
+    assert relocated_source.is_dir()
+
+    # Copy only env.sh to /workspace/.vellum-codex so source.git is not beside env.sh.
+    published_state.mkdir(parents=True)
+    shutil.copy2(relocated_state / "env.sh", published_state / "env.sh")
+    (published_mount / ".git").mkdir(parents=True)
+
+    try:
+        if not RUNS_AS_ROOT:
+            _set_tree_writable(fixture.repo, writable=False)
+            _set_tree_writable(workspace, writable=False)
+            _set_tree_writable(relocated_state, writable=False)
+
+        env = fixture.env(
+            VELLUM_CODEX_WORKSPACE=str(workspace),
+            VELLUM_CODEX_SCRATCH=str(scratch),
+            VELLUM_CODEX_PUBLISHED_ENV=str(published_state / "env.sh"),
+            VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "ignite-cloud-cargo-home"),
+        )
+        run = subprocess.run(
+            ["bash", "-c", _worker_setup_script()],
+            cwd=published_mount,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        assert run.returncode == 0, run.stderr + run.stdout
+        assert f"Worker source: {relocated_source}" in run.stdout
+        match = re.search(r"^Worker directory: (.+)$", run.stdout, re.MULTILINE)
+        assert match is not None, run.stdout
+        work = Path(match.group(1).strip())
+        head = subprocess.run(
+            ["git", "-C", str(work / "checkout"), "rev-parse", "--verify", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        assert head == staging_commit
+    finally:
+        _set_tree_writable(relocated_state, writable=True)
+        _set_tree_writable(workspace, writable=True)
+        _set_tree_writable(fixture.repo, writable=True)
+
+
+def test_worker_setup_diagnoses_invalid_published_source(
+    fixture: Fixture,
+) -> None:
+    workspace = fixture.root / "workspace"
+    published_state = workspace / ".vellum-codex"
+    published_mount = workspace / "vellum"
+    scratch = fixture.root / "scratch"
+    (published_mount / ".git").mkdir(parents=True)
+    published_source = published_state / "source.git"
+    published_source.mkdir(parents=True)
+    (published_source / "objects/info").mkdir(parents=True)
+    (published_source / "objects/info/alternates").write_text("/nonexistent\n")
+    (published_state / "env.sh").write_text(
+        f"export VELLUM_CODEX_HOME='{published_state}'\n"
+        f"export VELLUM_CODEX_SOURCE='{published_source}'\n"
+    )
+    scratch.mkdir()
+
+    env = fixture.env(
+        VELLUM_CODEX_WORKSPACE=str(workspace),
+        VELLUM_CODEX_SCRATCH=str(scratch),
+        VELLUM_CODEX_PUBLISHED_ENV=str(published_state / "env.sh"),
+        VELLUM_CLOUD_CARGO_ALIAS=str(scratch / "ignite-cloud-cargo-home"),
+    )
+    run = subprocess.run(
+        ["bash", "-c", _worker_setup_script()],
+        cwd=published_mount,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode != 0
+    assert "published source failed verification" in run.stderr
+    assert "objects/info/alternates" in run.stderr
+    assert "operator refresh required" in run.stderr
+    assert list(scratch.iterdir()) == []
+
+
+def test_setup_codex_rebuilds_published_source_missing_setup_script(
+    fixture: Fixture,
+) -> None:
+    setup_copy = fixture.repo / "tools/cloud/setup_codex.sh"
+    setup_copy.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(SCRIPT, setup_copy)
+    fixture.git("add", "tools/cloud/setup_codex.sh")
+    fixture.git("commit", "-q", "-m", "add setup_codex.sh")
+    head = fixture.git("rev-parse", "HEAD")
+
+    first = fixture.run()
+    assert first.returncode == 0, first.stderr + first.stdout
+    dest = fixture.state / "source.git"
+    assert dest.is_dir()
+
+    # Simulate an older/incomplete bare mirror at the same HEAD and origin that lacks setup_codex.sh.
+    shutil.rmtree(dest)
+    empty_repo = fixture.root / "empty-source"
+    empty_repo.mkdir()
+    subprocess.run(["git", "init", "-q", "-b", "master", str(empty_repo)], check=True)
+    (empty_repo / "README").write_text("empty\n")
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(empty_repo),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "add",
+            "README",
+        ],
+        check=True,
+    )
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(empty_repo),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "commit",
+            "-q",
+            "-m",
+            "no setup script",
+        ],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(empty_repo), "remote", "add", "origin", str(fixture.repo)],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "clone", "-q", "--bare", "--no-local", str(empty_repo), str(dest)],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(dest), "remote", "set-url", "origin", str(fixture.repo)],
+        check=True,
+    )
+    assert (
+        subprocess.run(
+            ["git", "-C", str(dest), "cat-file", "-e", "HEAD:tools/cloud/setup_codex.sh"],
+            capture_output=True,
+        ).returncode
+        != 0
+    )
+
+    second = fixture.run()
+    assert second.returncode == 0, second.stderr + second.stdout
+    rebuilt_head = subprocess.run(
+        ["git", "-C", str(dest), "rev-parse", "--verify", "HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout.strip()
+    assert rebuilt_head == head
+    assert (
+        subprocess.run(
+            ["git", "-C", str(dest), "cat-file", "-e", "HEAD:tools/cloud/setup_codex.sh"],
+            capture_output=True,
+        ).returncode
+        == 0
+    )

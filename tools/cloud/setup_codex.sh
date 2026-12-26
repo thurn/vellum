@@ -750,13 +750,17 @@ fetch_oracles() {
 # folders. Written through a temporary file so that a reader never sees half of it.
 publish_source() {
   [ "${VELLUM_CODEX_SKIP_SOURCE:-0}" = 1 ] && return 0
-  local dest=$STATE/source.git head origin tmp
+  local dest=$STATE/source.git head origin tmp has_setup=0
   head=$(git -C "$REPO" rev-parse --verify HEAD 2> /dev/null) \
     || die "$REPO has no valid Git HEAD to publish"
   origin=$(git -C "$REPO" remote get-url origin 2> /dev/null || true)
+  if git -C "$REPO" cat-file -e HEAD:tools/cloud/setup_codex.sh 2> /dev/null; then
+    has_setup=1
+  fi
   if [ -d "$dest" ] && [ ! -f "$dest/objects/info/alternates" ] \
     && [ "$(git -C "$dest" rev-parse --verify HEAD 2> /dev/null || true)" = "$head" ] \
-    && [ "$(git -C "$dest" remote get-url origin 2> /dev/null || true)" = "$origin" ]; then
+    && [ "$(git -C "$dest" remote get-url origin 2> /dev/null || true)" = "$origin" ] \
+    && { [ "$has_setup" -eq 0 ] || git -C "$dest" cat-file -e HEAD:tools/cloud/setup_codex.sh 2> /dev/null; }; then
     return 0
   fi
   log "publishing local source at ${head:0:12}"
@@ -766,13 +770,22 @@ publish_source() {
     || die "cannot publish bare source from $REPO"
   rm -f "$tmp/objects/info/alternates"
   if [ -n "$origin" ]; then
-    git -C "$tmp" remote set-url origin "$origin" \
-      || die "cannot set origin URL on published source"
+    if git -C "$tmp" remote get-url origin > /dev/null 2>&1; then
+      git -C "$tmp" remote set-url origin "$origin" \
+        || die "cannot set origin URL on published source"
+    else
+      git -C "$tmp" remote add origin "$origin" \
+        || die "cannot add origin remote on published source"
+    fi
   else
     git -C "$tmp" remote remove origin 2> /dev/null || true
   fi
   git -C "$tmp" rev-parse --verify HEAD > /dev/null 2>&1 \
     || die "published source has no valid HEAD"
+  if [ "$has_setup" -eq 1 ]; then
+    git -C "$tmp" cat-file -e HEAD:tools/cloud/setup_codex.sh 2> /dev/null \
+      || die "published source is missing HEAD:tools/cloud/setup_codex.sh"
+  fi
   rm -rf "$dest"
   mv "$tmp" "$dest" || die "cannot install published source at $dest"
 }
@@ -782,7 +795,9 @@ write_env() {
   {
     echo "# Written by tools/cloud/setup_codex.sh."
     echo "export VELLUM_CODEX_HOME='$STATE'"
-    if [ -d "$STATE/source.git" ]; then
+    if [ -d "$STATE/source.git" ] \
+      && [ ! -f "$STATE/source.git/objects/info/alternates" ] \
+      && git -C "$STATE/source.git" rev-parse --verify HEAD > /dev/null 2>&1; then
       echo "export VELLUM_CODEX_SOURCE='$STATE/source.git'"
     fi
     echo "export RUSTUP_HOME='$RUSTUP_HOME'"

@@ -899,6 +899,12 @@ SCRATCH_ROOT=${VELLUM_CODEX_SCRATCH:-$WORKSPACE_ROOT/scratch}
 PUBLISHED_ENV=${VELLUM_CODEX_PUBLISHED_ENV:-$WORKSPACE_ROOT/.vellum-codex/env.sh}
 published_state=$(dirname "$PUBLISHED_ENV")
 published_source="$published_state/source.git"
+env_source=""
+env_home=""
+if [ -f "$PUBLISHED_ENV" ]; then
+  env_source=$(sed -n "s/^export VELLUM_CODEX_SOURCE='\([^']*\)'$/\1/p" "$PUBLISHED_ENV" | tail -n 1)
+  env_home=$(sed -n "s/^export VELLUM_CODEX_HOME='\([^']*\)'$/\1/p" "$PUBLISHED_ENV" | tail -n 1)
+fi
 
 source_repo=""
 mount_name=""
@@ -914,16 +920,60 @@ for cand in "$PWD" "$WORKSPACE_ROOT"/*; do
   fi
 done
 
-if [ -z "$source_repo" ] \
-  && [ -d "$published_source" ] \
-  && git -C "$published_source" rev-parse --verify HEAD > /dev/null 2>&1 \
-  && git -C "$published_source" remote get-url origin > /dev/null 2>&1 \
-  && git -C "$published_source" cat-file -e HEAD:tools/cloud/setup_codex.sh 2> /dev/null; then
-  source_repo="$published_source"
+checked_sources=""
+source_errors=""
+if [ -z "$source_repo" ]; then
+  for cand in "$published_source" "$env_source" "${env_home:+$env_home/source.git}"; do
+    [ -n "$cand" ] || continue
+    case "
+$checked_sources
+" in
+      *"
+$cand
+"*) continue ;;
+    esac
+    checked_sources="${checked_sources}${checked_sources:+
+}$cand"
+    [ -d "$cand" ] || continue
+    if [ -f "$cand/objects/info/alternates" ]; then
+      source_errors="${source_errors}${source_errors:+
+}  $cand: not self-contained (objects/info/alternates exists)"
+      continue
+    fi
+    if ! err=$(git -C "$cand" rev-parse --verify HEAD 2>&1 > /dev/null); then
+      source_errors="${source_errors}${source_errors:+
+}  $cand: missing or invalid Git HEAD (${err:-unknown error})"
+      continue
+    fi
+    if ! git -C "$cand" remote get-url origin > /dev/null 2>&1; then
+      source_errors="${source_errors}${source_errors:+
+}  $cand: missing origin remote"
+      continue
+    fi
+    if ! git -C "$cand" cat-file -e HEAD:tools/cloud/setup_codex.sh 2> /dev/null; then
+      source_errors="${source_errors}${source_errors:+
+}  $cand: missing HEAD:tools/cloud/setup_codex.sh"
+      continue
+    fi
+    source_repo="$cand"
+    break
+  done
 fi
 
 if [ -z "$source_repo" ]; then
+  refresh_cmd="VELLUM_CODEX_HOME=/workspace/.vellum-codex bash tools/cloud/setup_codex.sh"
   echo "worker_setup: missing verified local Git source (need valid Git HEAD, origin remote, and tools/cloud/setup_codex.sh in $WORKSPACE_ROOT/* or $published_source)" >&2
+  if [ -n "$source_errors" ]; then
+    echo "worker_setup: published source failed verification:" >&2
+    printf '%s\n' "$source_errors" >&2
+  elif [ -f "$PUBLISHED_ENV" ] && [ -z "$env_source" ]; then
+    echo "worker_setup: older published environment detected at $PUBLISHED_ENV (missing VELLUM_CODEX_SOURCE and $published_source)" >&2
+  elif [ ! -f "$PUBLISHED_ENV" ]; then
+    echo "worker_setup: published environment script missing: $PUBLISHED_ENV (and $published_source)" >&2
+  else
+    echo "worker_setup: published source missing at checked path(s): $(printf '%s' "$checked_sources" | tr '\n' ' ')" >&2
+  fi
+  echo "worker_setup: operator refresh required: rerun '$refresh_cmd' in the saved Codex Cloud 'vellum' environment setup phase and republish" >&2
   exit 1
 fi
 
@@ -949,6 +999,8 @@ test -w "$work" -a -w "$checkout" -a -w "$checkout/.git"
 toolchain_cache=""
 if [ -d "$published_state/rustup/toolchains" ]; then
   toolchain_cache="$published_state"
+elif [ -n "$env_home" ] && [ -d "$env_home/rustup/toolchains" ]; then
+  toolchain_cache="$env_home"
 elif [ -n "$mount_name" ] && [ -d "$WORKSPACE_ROOT/.${mount_name}-dev/rustup/toolchains" ]; then
   toolchain_cache="$WORKSPACE_ROOT/.${mount_name}-dev"
 else
