@@ -49,7 +49,11 @@ impl Ctx {
     /// "Becomes attached to a nonland permanent an opponent controls with mana value less than
     /// or equal to that Aura's mana value".
     pub(super) fn becomes_attached(&mut self, to: Filter, no_greater_mana_value: bool) -> String {
-        let host = self.noun(to, Kind::Permanent).indefinite(Kind::Permanent);
+        let host = if let Filter::OneOf(host) = to {
+            self.objects(*host)
+        } else {
+            self.noun(to, Kind::Permanent).indefinite(Kind::Permanent)
+        };
         let limit = match self.attached_noun() {
             Some(noun) if no_greater_mana_value => {
                 format!(" with mana value less than or equal to {noun}'s mana value")

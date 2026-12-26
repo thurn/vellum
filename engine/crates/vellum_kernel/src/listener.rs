@@ -69,7 +69,8 @@ pub enum Unmatched {
     /// with an amount ([`vellum_card::StatValue::Amount`]) for anything but a spell being cast.
     Subject,
     /// Its event is not matched for those players: any but "you", "each opponent" and "each
-    /// player", or any but "each player" for an event no player does.
+    /// player", or any but "each player" for an event no player does. Some events are matched for
+    /// a few more, such as a step for the controller of what the source is attached to.
     Whose,
     /// It is delayed and waits for an event other than the beginning of a step or phase, or
     /// its own source leaving the battlefield.
@@ -444,6 +445,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "At the beginning of the upkeep of enchanted creature's controller": whoever controls,
+        // as the step begins, what the permanent with the ability is attached to.
+        Players::ControllerOf(vellum_card::Objects::AttachedTo)
+            if matches!(classified, ClassifiedTrigger::Step(_))
+                && !trigger.delayed
+                && zones == ZoneSet::BATTLEFIELD =>
+        {
+            Ok(())
+        }
         // "Whenever a creature you control deals combat damage to that player this turn": the
         // delayed-trigger store compares the player with the one the ability carries.
         Players::ThatPlayer
@@ -523,6 +533,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         && !reads(from)
     {
         return Err(Unmatched::Whose);
+    }
+    // The matcher of an attachment compares the host with the ability's own permanent, "becomes
+    // attached to this creature", and with no other object that a filter may name.
+    if let TriggerEvent::BecomesAttached { to, .. } = trigger.event
+        && *to != Filter::OneOf(&vellum_card::Objects::This)
+        && to.compares_names()
+    {
+        return Err(Unmatched::Subject);
     }
     // Only the matcher of a cast reads the amount a spell's mana value is compared with
     // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]) and passes the

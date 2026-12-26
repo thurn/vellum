@@ -8024,5 +8024,17 @@
     "card": "Scrabbling Claws",
     "scenario": "generated 10: pay exactly for ability 0 on the battlefield",
     "gap": "XMage asks the target player which card to exile even when only one can be chosen. Vellum takes it without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Brood Keeper",
+    "scenario": "the Dragon that Brood Keeper made grows twice until end of turn",
+    "gap": "The exporter cannot map the activated ability of the Dragon token (ability Own 0) to one of XMage's, so the script cannot activate it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Brood Keeper",
+    "scenario": "the Dragon that Brood Keeper made grows twice until end of turn",
+    "gap": "Forge's card descriptions do not list the activated ability of the Dragon token, so the harness cannot pick it to activate."
   }
 ]
