@@ -2,7 +2,9 @@
 //! tokens from one place to another in steps of their own.
 
 use super::operands::Operands;
-use super::{Arrival, Effect, Objects, Players, SizedTokens};
+use super::{Arrival, Effect, Objects, Players, PutOnto, SizedTokens};
+use crate::characteristics::Types;
+use crate::counter::CounterKind;
 use crate::filter::Filter;
 
 /// A multi-step instruction that moves cards or makes tokens.
@@ -43,9 +45,42 @@ pub enum Bring {
     ///
     /// [CR 701.12f]: https://yawgatog.com/resources/magic-rules/#R70112f
     ExchangeHandAndLibrary(Players),
+    /// `put` ([`Effect::PutOntoBattlefield`]), whose counters of each kind in `only` are given only
+    /// to a permanent that is one of those types as it enters: "Each of them enters with an
+    /// additional +1/+1 counter on it if it's a creature and an additional loyalty counter on it if
+    /// it's a planeswalker." Each kind is asked about as [`PutOnto::counters_if`] says. Semester's
+    /// End.
+    ReturnCountedByType {
+        put: &'static PutOnto,
+        only: &'static [(CounterKind, Types)],
+    },
 }
 
 impl Bring {
+    /// Whether what it does to every object it names is one event, and not the steps of a search,
+    /// a reveal or a later play (see CR 608.2f).
+    pub const fn acts_at_once(&self) -> bool {
+        matches!(
+            self,
+            Bring::SizedTokensArriving(..)
+                | Bring::ExileUntilLeaves { .. }
+                | Bring::ReturnCountedByType { .. }
+        )
+    }
+
+    /// The objects it moves to another zone, where it names them.
+    pub(crate) const fn moves(&self) -> Option<&Objects> {
+        match self {
+            Bring::ExileUntilLeaves { objects, .. } => Some(objects),
+            Bring::ReturnCountedByType { put, .. } => Some(&put.objects),
+            Bring::SearchZonesOrOutside { .. }
+            | Bring::ExileUntilCastOne { .. }
+            | Bring::SizedTokensArriving(..)
+            | Bring::PlayFromOutsideThisTurn
+            | Bring::ExchangeHandAndLibrary(_) => None,
+        }
+    }
+
     /// The players, objects, amounts and filter the instruction reads.
     pub(super) const fn operands(&self) -> Operands<'_> {
         match self {
@@ -60,6 +95,10 @@ impl Bring {
             Bring::SizedTokensArriving(sized, _) => Operands {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
+            },
+            Bring::ReturnCountedByType { put, .. } => Operands {
+                others: put.under.as_ref(),
+                ..Operands::of_objects(&put.objects)
             },
             Bring::ExileUntilLeaves { objects, anchor } => Operands {
                 to: Some(anchor),

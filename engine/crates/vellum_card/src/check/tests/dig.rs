@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::effect::Taken;
-use crate::effect::build::{change_rule, dig};
+use crate::effect::build::{change_rule, dig, dig_looking};
 use crate::{Amount, Choose, FaceDownWay, PutTo, SpellCost};
 
 /// A look at another player's library does nothing but exile cards face down, and one or more.
@@ -107,4 +107,33 @@ fn only_a_permission_lasts_until_another_card_is_exiled() {
         Duration::UntilAnotherExiledWithThis,
     ))];
     assert_eq!(checked(RULE), Err(Malformed::UntilAnotherExiled));
+}
+
+/// "Put one of them into your hand, put one of them on the bottom of your library, and exile one of
+/// them": only the second of two picks goes to the bottom, and only one card of it.
+#[test]
+fn the_second_pick_of_a_look_puts_one_card_on_the_bottom() {
+    const fn bottom(count: u8) -> Choose {
+        Choose {
+            count,
+            up_to: false,
+            filter: Filter::Any,
+            to: PutTo::LibraryBottom,
+            different: None,
+        }
+    }
+    const fn look(take: Taken) -> Effect {
+        dig_looking(you(), Amount::Fixed(3), take, LibraryRest::Exile)
+    }
+    const HAND: Choose = Choose::into_hand(1);
+    const SECOND: &[Ability] =
+        &[Ability::spell().effect(&look(Taken::ChooseThen(&HAND, &bottom(1))))];
+    const TWO: &[Ability] = &[Ability::spell().effect(&look(Taken::ChooseThen(&HAND, &bottom(2))))];
+    const FIRST: &[Ability] =
+        &[Ability::spell().effect(&look(Taken::ChooseThen(&bottom(1), &HAND)))];
+    const ONLY: &[Ability] = &[Ability::spell().effect(&look(Taken::Choose(&bottom(1))))];
+    assert_eq!(checked(SECOND), Ok(()));
+    for refused in [TWO, FIRST, ONLY] {
+        assert_eq!(checked(refused), Err(Malformed::Dig));
+    }
 }

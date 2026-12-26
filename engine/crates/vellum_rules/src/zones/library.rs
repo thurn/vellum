@@ -437,6 +437,9 @@ pub fn dig<L: Layout>(
     )?;
     if matches!(rest, LibraryRest::Graveyard) {
         run.keep_put_into_graveyard(left);
+    } else if rest == LibraryRest::Exile {
+        // "You may play the exiled card this turn."
+        run.keep_found(left);
     }
     Ok(taken)
 }

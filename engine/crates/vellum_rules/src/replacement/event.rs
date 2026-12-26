@@ -20,7 +20,7 @@ use vellum_kernel::stacks::TokenMultiplicity;
 use vellum_kernel::{Attachment, mutate::Arrival, reference::Permanent};
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingKinds, FaceIx, Keywords, Subtype, Types};
+use crate::card::{CastingKinds, FaceIx, Keywords, Subtype};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -63,6 +63,8 @@ mod returning;
 use moved_triggers::zone_change;
 pub(crate) use returning::{return_may_ask, return_waiting};
 
+pub use entry_counters::CountersIf;
+
 /// How a permanent enters, as decided by whatever puts it onto the battlefield, before the
 /// replacement effects of §8.2 apply.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -84,9 +86,9 @@ pub struct Entry<L: Layout = Small> {
     /// They fill from the front ([`Entry::enters_with`]).
     pub additional: [Option<(CounterKind, L::Count)>; entry_counters::ADDITIONAL],
     /// The card types of which the permanent must have one, as it would exist on the battlefield,
-    /// to keep the counters above ([`vellum_card::PutOnto`]'s `counters_if`). `None` once that is
+    /// to keep the counters above ([`CountersIf`]). `None` once that is
     /// decided, or when they are given whatever it is.
-    pub counters_if: Option<Types>,
+    pub counters_if: Option<CountersIf>,
     /// The lore counters of a Saga's intrinsic entering replacement (one, unless a replacement
     /// of counters changed the number), which can be placed alongside other entry counters.
     pub saga_lore: L::Count,

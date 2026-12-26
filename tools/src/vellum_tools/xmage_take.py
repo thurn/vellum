@@ -65,6 +65,40 @@ def conditionally_takes(exporter: Exporter, source: str) -> bool:
     )
 
 
+def bottoms_second_pick(cards: Cards, source: str) -> bool:
+    """Whether `source` looks at cards and picks one to put on the bottom of the library after
+    another (`PutTo::LibraryBottom`), as Expressive Iteration does."""
+    dig = cards.instruction(source, "Dig")
+    take = dig.get("take") if dig is not None else None
+    then = take.get("then") if isinstance(take, dict) else None
+    return isinstance(then, dict) and then.get("to") == "LibraryBottom"
+
+
+def pick_down_to_the_last(exporter: Exporter, who: str, source: str, card: str) -> None:
+    """Queues a pick of a look that puts each card somewhere else (`bottoms_second_pick`), and after
+    the player's last pick the one card left, which XMage asks for too and Vellum does not. The
+    trace does not say which card that is, so it is read of the library the scenario starts with,
+    and a scenario that did more than cast `source` before is refused."""
+    exporter.emit(f"setChoice({who}, {java_string(card)});")
+    i = exporter.index
+    if i + 1 < len(exporter.trace) and exporter.trace[i + 1].purpose == "arrange":
+        return
+    first = i
+    while first > 0 and exporter.trace[first - 1].purpose == "arrange":
+        first -= 1
+    if any(a["action"] not in ("Cast", "Resolve") for a in exporter.actions[:first]):
+        raise Unsupported("the last card of a look at a library that may have changed")
+    dig = cast(Json, exporter.cards.instruction(source, "Dig"))
+    seat = cast(int, exporter.actions[i]["player"])
+    players = cast(list[Json], exporter.setup["players"])
+    library = cast(list[str], players[seat]["library"])
+    left = library[: cast(int, dig["count"])]
+    for answer in exporter.actions[first : i + 1]:
+        left.remove(cast(str, cast(Json, answer["pick"])["card"]))
+    for name in left:
+        exporter.emit(f"setChoice({who}, {java_string(name)});")
+
+
 def automatic_take(exporter: Exporter, take: AutomaticTake) -> None:
     """Queues the hand pick XMage asks for even when every card looked at goes to hand. It asks
     for none after the scripted pick of a card to exile (`exiles_one_looked_at`)."""

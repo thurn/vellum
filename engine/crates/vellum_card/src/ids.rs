@@ -176,6 +176,9 @@ impl ZoneSet {
         ZoneSet(bits)
     };
 
+    /// The zones a card can be put into exile from: every zone but exile itself.
+    pub const NOT_EXILE: ZoneSet = ZoneSet::ALL.without(ZoneSet::EXILE);
+
     /// The set of one zone.
     pub const fn of(zone: Zone) -> ZoneSet {
         ZoneSet(Self::bit(zone))
@@ -246,6 +249,11 @@ impl ZoneSet {
 
     pub const fn is_empty(self) -> bool {
         self.0 == 0
+    }
+
+    /// Whether this is [`ZoneSet::NOT_EXILE`], which an effect says as no zone at all.
+    pub const fn is_all_but_exile(self) -> bool {
+        self.0 == Self::NOT_EXILE.0
     }
 
     /// The zones of the set, in the order of [`Self::HELD`], which is the order [`Zone`] lists

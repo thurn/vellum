@@ -218,6 +218,12 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
     effect.any(&|instruction| {
         if let Effect::ChangeMana { change, .. } = instruction {
             walked.set(walked.get() | super::mana_change_capabilities(change));
+        } else if let Effect::Search { filter, .. } = instruction
+            && filter.reads_this_colors()
+        {
+            // "Shares a color with this planeswalker", whose cost may have taken its last loyalty
+            // counter (see CR 608.2h).
+            walked.set(walked.get() | Capability::ReadsSourceStats.bit());
         } else if let Effect::SkipNextUntap(_) = instruction {
             walked.set(walked.get() | Capability::SkipsUntap.bit());
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Pair { .. }) = instruction {

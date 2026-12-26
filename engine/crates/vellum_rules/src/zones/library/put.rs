@@ -86,6 +86,12 @@ pub(crate) fn put_to<L: Layout>(
         PutTo::Exile => zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect),
         // Only a reveal-until offers the cast, and it moves the cards itself.
         PutTo::CastFreeOrBottom => Ok(()),
+        PutTo::LibraryBottom => {
+            for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+                put_into(game, player, game.state.object_ref(slot), Place::Bottom)?;
+            }
+            Ok(())
+        }
         // Only a look offers the battlefield first ([`battlefield_or_hand`]).
         PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. } => {
             zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
@@ -106,7 +112,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
         | PutTo::BattlefieldFaceDown(_) => prompt::Place::Battlefield,
         PutTo::Graveyard => prompt::Place::Graveyard,
         PutTo::Exile => prompt::Place::Exile,
-        PutTo::CastFreeOrBottom => prompt::Place::Bottom,
+        PutTo::CastFreeOrBottom | PutTo::LibraryBottom => prompt::Place::Bottom,
     }
 }
 

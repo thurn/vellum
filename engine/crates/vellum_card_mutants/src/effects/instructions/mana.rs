@@ -262,7 +262,12 @@ pub(in super::super::super) fn ability_products(
     if let Behavior::Data(
         Effect::AddMana { player, .. }
         | Effect::AddProduct { player }
-        | Effect::Sequence([Effect::AddMana { player, .. }, ..]),
+        | Effect::Sequence(
+            [
+                Effect::AddMana { player, .. } | Effect::AddProduct { player },
+                ..,
+            ],
+        ),
     ) = ability.body()
     {
         operands::fixed_player(*player);
@@ -531,7 +536,18 @@ fn term_amounts(ability: &Ability, valid: &Placed) -> Neighbours<Ability> {
 
 /// Builds a mana ability with `terms`, keeping its cost, restriction and other fields.
 fn with_terms(ability: &Ability, terms: &[Term]) -> Option<Ability> {
+    let fixed = |term: &Term| {
+        matches!(term.kinds, vellum_card::Kinds::Fixed(bits) if bits.is_power_of_two())
+            && matches!(term.amount, Amount::Fixed(_))
+    };
     let mut changed = match terms {
+        // What it does after its mana stays as it is.
+        _ if !ability.after_mana().is_empty() => match ability.body() {
+            Behavior::Data(body) if terms.len() > 1 && terms.iter().all(fixed) => {
+                Ability::mana_of_then(*ability.cost(), leak_slice(terms.to_vec()), body)
+            }
+            Behavior::Data(_) | Behavior::Custom(_) => return None,
+        },
         [only] => match only.as_set() {
             Some(set) if (1..=3).contains(&set.amount) => Ability::mana(*ability.cost(), set),
             Some(_) => return None,

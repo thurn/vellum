@@ -143,7 +143,7 @@ impl<'a> Operands<'a> {
 }
 
 /// Whether `filter`, if there is one, reads what a cost took.
-const fn filter_names_paid(filter: Option<&Filter>) -> bool {
+pub(super) const fn filter_names_paid(filter: Option<&Filter>) -> bool {
     match filter {
         Some(filter) => {
             filter.shares_a_paid_type()

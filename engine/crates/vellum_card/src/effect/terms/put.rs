@@ -38,6 +38,10 @@ pub enum PutTo {
     Graveyard,
     /// "Exile [them]", face up.
     Exile,
+    /// "On the bottom of [their] library", one card. Only the second pick of a
+    /// [`crate::Taken::ChooseThen`] names it: "Put one of them into your hand, put one of them on
+    /// the bottom of your library, and exile one of them." Expressive Iteration.
+    LibraryBottom,
     /// "You may put it onto the battlefield [if it's your turn]. If you don't put it onto
     /// the battlefield, put it into your hand." The card is offered for the battlefield only
     /// if it has one of the types in `only` (any card where `only` is none) and, with

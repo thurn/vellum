@@ -580,7 +580,8 @@ pub enum Filter {
     /// untapped creatures you control that each share a color with it"
     /// ([CR 702.78a](https://yawgatog.com/resources/magic-rules/#R70278a)). A colorless spell
     /// shares a color with nothing. The caller passes the spell's colors as X
-    /// ([`Filter::reads_this_colors`]). Ghastly Discovery and Burn Trail have it through
+    /// ([`Filter::reads_this_colors`]). A search asks it of its ability's source, "a card that
+    /// shares a color with this planeswalker" (Kasmina, Enigma Sage). Ghastly Discovery and Burn Trail have it through
     /// conspire, and Wort, the Raidmother gives it to the instants and sorceries its
     /// controller casts.
     SharesColorWithThis,

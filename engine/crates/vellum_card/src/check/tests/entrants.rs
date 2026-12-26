@@ -109,8 +109,15 @@ static FROM_HAND: [Ability; 1] = [
     .effect(&draw(you(), 1)),
 ];
 
+static FROM_ANYWHERE: [Ability; 1] =
+    [
+        Ability::triggered(&Trigger::put_into_exile_from_anywhere(Filter::Any))
+            .effect(&draw(you(), 1)),
+    ];
+
 #[test]
 fn cards_put_into_exile_together_are_carried() {
+    assert_eq!(checked(&FROM_ANYWHERE), Ok(()));
     assert_eq!(checked(&COPIES_EXILED), Ok(()));
     assert_eq!(checked(&COPIES_EITHER), Ok(()));
     assert!(checked(&FROM_HAND).is_err());

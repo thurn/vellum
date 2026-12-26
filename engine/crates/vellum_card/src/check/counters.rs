@@ -47,6 +47,11 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
     {
         return Err(Malformed::ArrivalCounters);
     }
+    if let Effect::Bring(crate::Bring::ReturnCountedByType { put, only }) = effect
+        && !counted_by_type(put, only)
+    {
+        return Err(Malformed::ArrivalCounters);
+    }
     if arriving.len() > MOST_ARRIVAL_COUNTERS {
         return Err(Malformed::ArrivalCounters);
     }
@@ -65,6 +70,34 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+/// Whether each kind of counter that [`crate::Bring::ReturnCountedByType`] limits to some types is
+/// one that `put` gives, once, and `put` has no condition over all of its counters.
+const fn counted_by_type(put: &crate::PutOnto, only: &[(CounterKind, crate::Types)]) -> bool {
+    if only.is_empty() || put.counters_if.is_some() {
+        return false;
+    }
+    let mut i = 0;
+    while i < only.len() {
+        let mut given = 0;
+        let mut j = 0;
+        while j < put.counters.len() {
+            given += (put.counters[j].0 as u8 == only[i].0 as u8) as u8;
+            j += 1;
+        }
+        let mut named = 0;
+        let mut j = 0;
+        while j < only.len() {
+            named += (only[j].0 as u8 == only[i].0 as u8) as u8;
+            j += 1;
+        }
+        if given != 1 || named != 1 || only[i].1.is_empty() {
+            return false;
+        }
+        i += 1;
+    }
+    true
 }
 
 impl Scope<'_> {

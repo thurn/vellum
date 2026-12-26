@@ -437,6 +437,9 @@ impl Ctx {
         let cards = self
             .batched_subject(trigger, Kind::Card(None))
             .unwrap_or_else(|| "a card".to_owned());
+        if from.is_all_but_exile() {
+            return format!("whenever {cards} are put into exile");
+        }
         let anyones = trigger.whose == Players::EachPlayer;
         let whose = self.zone_owner(trigger.whose);
         let zones: Vec<String> = [

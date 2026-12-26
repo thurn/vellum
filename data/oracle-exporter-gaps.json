@@ -7145,5 +7145,11 @@
     "card": "Tibalt's Trickery",
     "scenario": "generated 10: respond to Leonin Scimitar spell from hand",
     "gap": "Vellum and XMage use independent random number generators, so each chose its own number of 1, 2 and 3 for the controller to mill, and the graveyards hold different numbers of cards."
+  },
+  {
+    "oracle": "forge",
+    "card": "Codie, Vociferous Codex",
+    "scenario": "Five colors of mana, and a cheaper instant to cast for nothing",
+    "gap": "Forge offers no castable spell for the card its delayed trigger exiled, so the harness cannot cast it without paying its mana cost. XMage plays the scenario."
   }
 ]

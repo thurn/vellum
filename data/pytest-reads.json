@@ -1765,6 +1765,9 @@
     ],
     "tools/tests/test_xmage_rooms.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_xmage_take.py": [
+      "data/oracle-token-names.json"
     ]
   }
 }

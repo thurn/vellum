@@ -29,7 +29,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::objects::linked;
-use crate::replacement::event::{self, Entry, EntryChange, Reason};
+use crate::replacement::event::{self, CountersIf, Entry, EntryChange, Reason};
 use crate::replacement::may_enter_attached_to;
 use crate::resolution::Resolution;
 use crate::stack;
@@ -215,6 +215,17 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     onto: &PutOnto,
     host: Option<&'static vellum_card::Filter>,
 ) -> Result<Outcome<L>, Stop> {
+    put_onto(run, onto, host, None)
+}
+
+/// [`put_onto_instruction`] whose counters of each kind in `only` are given only to a permanent of
+/// the types beside it ([`vellum_card::Bring::ReturnCountedByType`]).
+pub(crate) fn put_onto<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    onto: &PutOnto,
+    host: Option<&'static vellum_card::Filter>,
+    only: Option<&[(CounterKind, Types)]>,
+) -> Result<Outcome<L>, Stop> {
     // "If that card is an enchantment card, it enters tapped and attacking": read of the card
     // where it is, before it moves.
     let unattacking;
@@ -279,10 +290,14 @@ pub(crate) fn put_onto_instruction<L: Layout>(
             (entry, None)
         }
     };
+    let counters_if = match only {
+        Some(only) => Some(CountersIf::each(&entry, only)),
+        None => onto.counters_if.map(CountersIf::all),
+    };
     let mut entry = Entry {
         controller,
         changed: entry_change(run, onto.changed),
-        counters_if: onto.counters_if,
+        counters_if,
         ..entry
     };
     let mut together = None;

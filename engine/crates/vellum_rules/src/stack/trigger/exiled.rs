@@ -120,9 +120,9 @@ pub(super) fn match_batched_exiles<L: Layout>(
 }
 
 /// The cards that represent the object in `slot`: its own, and those under a merged permanent.
-/// A token is no card (see CR 111.6).
+/// A token is no card (see CR 111.6), and neither is a copy of a spell on the stack.
 fn cards_of<L: Layout>(s: &State<L>, slot: L::Slot) -> impl Iterator<Item = L::Slot> + '_ {
     std::iter::once(slot)
         .chain(s.pile(slot))
-        .filter(|&slot| !s.object(slot).is_token())
+        .filter(|&slot| !s.object(slot).is_token() && !L::TOKEN_POOL.contains(slot))
 }

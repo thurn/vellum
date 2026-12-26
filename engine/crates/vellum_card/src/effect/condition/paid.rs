@@ -3,6 +3,7 @@
 use super::Condition;
 #[cfg(doc)]
 use crate::effect::Objects;
+use crate::effect::operands::filter_names_paid;
 
 impl Condition {
     /// Whether it reads what a cost took ([`Objects::Paid`]).
@@ -67,9 +68,11 @@ impl Condition {
             Condition::PutCounterThisTurn(players, objects, _) => {
                 players.names_paid() || objects.names_paid()
             }
-            Condition::Is(objects, _)
-            | Condition::CardIs(objects, _)
-            | Condition::ShareCardType(objects)
+            // "If its mana value is less than the sacrificed permanent's mana value".
+            Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => {
+                objects.names_paid() || filter_names_paid(Some(filter))
+            }
+            Condition::ShareCardType(objects)
             | Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::FirstCountersOfKindThisTurn(objects, _)

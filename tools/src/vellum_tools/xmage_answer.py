@@ -77,6 +77,7 @@ from .xmage_stack import ward_triggers
 from .xmage_payment import offered_cast_choices
 from .xmage_take import (
     automatic_take,
+    bottoms_second_pick,
     choice_command,
     decline,
     conditionally_takes,
@@ -84,6 +85,7 @@ from .xmage_take import (
     exiles_one_looked_at,
     queue_discard,
     look_take,
+    pick_down_to_the_last,
     keep_by_power,
     take,
     hidden_picks_as_one_choice,
@@ -439,6 +441,14 @@ def queue_answer(
         and xmage_arrange.only_reorders(exporter.cards, resolving)
     ):
         xmage_arrange.reorder(exporter, who, p.surveil_look, card)
+        return
+    if (
+        kind == "ChooseObject"
+        and card is not None
+        and p.purpose == "arrange"
+        and bottoms_second_pick(exporter.cards, resolving)
+    ):
+        pick_down_to_the_last(exporter, who, resolving, card)
         return
     may_choose = optional_pick(exporter, resolving)
     if (

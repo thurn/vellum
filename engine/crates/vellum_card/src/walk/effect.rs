@@ -248,7 +248,9 @@ impl Effect {
     )]
     pub(crate) const fn arrival_counters(&self) -> &'static [(CounterKind, Amount)] {
         match self {
-            Effect::PutOntoBattlefield(put) | Effect::PutOntoAttached { put, .. } => put.counters,
+            Effect::PutOntoBattlefield(put)
+            | Effect::PutOntoAttached { put, .. }
+            | Effect::Bring(crate::Bring::ReturnCountedByType { put, .. }) => put.counters,
             Effect::CreateTokens { arrival, .. } => arrival.counters,
             Effect::CreateCopies { arrival, .. }
             | Effect::Bring(crate::Bring::SizedTokensArriving(_, arrival)) => arrival.counters,

@@ -29,6 +29,9 @@ impl Effect {
         match *self {
             Effect::Keyword(keyword) => keyword.asks(),
             Effect::Bring(super::Bring::ExileUntilLeaves { .. }) => false,
+            Effect::Bring(super::Bring::ReturnCountedByType { put, .. }) => {
+                Effect::PutOntoBattlefield(put).asks()
+            }
             // Whether to cast the card found is asked.
             Effect::RevealUntil {
                 then:

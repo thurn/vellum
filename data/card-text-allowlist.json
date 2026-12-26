@@ -7867,5 +7867,63 @@
       "revealed"
     ],
     "extra": []
+  },
+  "Codie, Vociferous Codex": {
+    "reason": "wording",
+    "note": "\"Lesser mana value\" is less than the spell's. The exiling stops at the first card that qualifies, so the exiled cards that do not qualify are each other card exiled this way, and a library is put back on the bottom of its owner's.",
+    "missing": [
+      "exiled",
+      "other"
+    ],
+    "extra": [
+      "among",
+      "less",
+      "not",
+      "owner",
+      "whose"
+    ]
+  },
+  "Dina, Soul Steeper": {
+    "reason": "wording",
+    "note": "\"That creature\" is the creature sacrificed for the cost.",
+    "missing": [
+      "sacrificed"
+    ],
+    "extra": []
+  },
+  "Kasmina, Enigma Sage": {
+    "reason": "wording",
+    "note": "The renderer writes out the three loyalty abilities of Kasmina that the other planeswalkers have. In the last one \"it\" is the planeswalker whose ability it is.",
+    "missing": [
+      "ability",
+      "loyalty"
+    ],
+    "extra": [
+      "+1/+1",
+      "+2",
+      "-8",
+      "-x",
+      "0/0",
+      "1",
+      "blue",
+      "counter",
+      "create",
+      "creature",
+      "fractal",
+      "green",
+      "scry",
+      "token",
+      "x"
+    ],
+    "order": "exile, shuffle -> scry 1, create, exile, shuffle, exile, shuffle"
+  },
+  "Semester's End": {
+    "reason": "wording",
+    "note": "\"The exiled cards\" are each of them, the permanents that the spell exiled.",
+    "missing": [],
+    "extra": [
+      "card",
+      "exiled"
+    ]
   }
 }

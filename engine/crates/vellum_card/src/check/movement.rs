@@ -25,7 +25,6 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Airbend(objects)
         | Effect::DiscardCards(objects)
         | Effect::ExileUntilThisLeaves(objects)
-        | Effect::Bring(crate::Bring::ExileUntilLeaves { objects, .. })
         | Effect::ExileLinked(objects)
         | Effect::Sacrifice(objects)
         | Effect::ReturnToHand(objects)
@@ -41,6 +40,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::PutIntoLibrary { objects, .. }
         | Effect::Manifest(crate::Manifest { cards: objects, .. })
         | Effect::ShuffleInto { cards: objects, .. } => Some(objects),
+        Effect::Bring(bring) => bring.moves(),
         // Meld exiles this object, and the permanent it melds into is another object.
         // Cumulative upkeep, unpaid, sacrifices this permanent.
         Effect::Meld(_) | Effect::MeldAttacking(_) | Effect::CumulativeUpkeep => {
@@ -106,7 +106,6 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ExileUntil { .. }
         | Effect::Fateseal { .. }
         | Effect::Wish { .. }
-        | Effect::Bring(_)
         | Effect::Search { .. }
         | Effect::SearchZones { .. }
         | Effect::Draw { .. }
@@ -525,6 +524,7 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
                 | PutTo::BattlefieldLandsTapped
                 | PutTo::BattlefieldUnderYours { .. }
                 | PutTo::CastFreeOrBottom
+                | PutTo::LibraryBottom
         )
     }
     if let Effect::Search {

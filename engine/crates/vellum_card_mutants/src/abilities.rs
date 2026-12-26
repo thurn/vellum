@@ -401,7 +401,14 @@ pub(super) fn mana_ability(
     rest: &[Effect],
 ) -> Ability {
     // A product no `ManaSet` says keeps its terms: its neighbours change the cost alone.
-    let mut changed = if ability.produces() == ManaSet::NONE {
+    let mut changed = if ability.produces() == ManaSet::NONE && !rest.is_empty() {
+        let mut steps = vec![Effect::AddProduct {
+            player: vellum_card::Players::You,
+        }];
+        steps.extend_from_slice(rest);
+        let body = leak(Effect::Sequence(leak_slice(steps)));
+        Ability::mana_of_then(cost, ability.product(), body)
+    } else if ability.produces() == ManaSet::NONE {
         Ability::mana_of(cost, ability.product())
     } else if rest.is_empty() {
         Ability::mana(cost, product)
