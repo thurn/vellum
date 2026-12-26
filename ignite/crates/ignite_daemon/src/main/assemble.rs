@@ -587,7 +587,13 @@ pub fn long_verbs(checks: &Arc<Checks>, landing: &Arc<Landing>, idle: &Arc<Idle>
             }),
             true,
         ),
-        (Box::new(RunVerb), false),
+        (
+            Box::new(RunVerb::new(
+                Arc::clone(checks.cache()),
+                checks.ignite_version().to_owned(),
+            )),
+            false,
+        ),
         (Box::new(RebuildVerb { idle: idle.clone() }), false),
         (Box::new(AuditVerb { idle: idle.clone() }), false),
         (Box::new(IdleJobVerb { idle: idle.clone() }), false),

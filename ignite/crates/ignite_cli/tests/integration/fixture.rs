@@ -183,6 +183,26 @@ fn child() {
             }
             0
         }
+        "run-record-build" => {
+            for value in 0..100_000_000_u64 {
+                std::hint::black_box(value.wrapping_mul(value));
+            }
+            fs::write("run-record-product", "").unwrap();
+            0
+        }
+        "run-record-test" => {
+            let home = fs::read_to_string("run-record-home").unwrap();
+            assert!(
+                crate::bin::ignite_bin()
+                    .args(["test", "core:alpha_adds"])
+                    .env("IGNITE_HOME", home)
+                    .env("IGNITE_SESSION", "local_run_records")
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            0
+        }
         "descendant" => {
             let _connection = TcpStream::connect(var("FIXTURE_LISTENER")).unwrap();
             fs::write("descendant-started", "").unwrap();

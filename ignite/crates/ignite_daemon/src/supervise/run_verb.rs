@@ -13,16 +13,19 @@ use std::fmt::Write as _;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::thread;
 use std::time::Duration;
 
 use ignite_core::ids::{Handle, TicketId};
-use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
+use ignite_core::protocol::hub::Record;
+use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::{CommandSpec, RunResult};
 
+use crate::cache::ResultCache;
 use crate::handles::Handles;
 use crate::sched::{LONG_RUN_SECONDS, RunGrant};
 use crate::server::{Context, Verb};
@@ -134,7 +137,64 @@ pub(super) fn is_run(spec: &CommandSpec) -> bool {
 }
 
 /// `ignite run`: runs any heavy command with cores from the daemon, and records it.
-pub struct RunVerb;
+pub struct RunVerb {
+    records: Arc<ResultCache>,
+    ignite: String,
+}
+
+impl RunVerb {
+    pub fn new(records: Arc<ResultCache>, ignite: String) -> Self {
+        Self { records, ignite }
+    }
+
+    fn record(&self, ctx: &Context, spec: &CommandSpec, result: &RunResult, exit: Exit) {
+        let usage = result.usage;
+        // Managed builds and checks started by the command run under their own supervisors
+        // through the daemon. This measurement includes the calling client, but those
+        // supervisors and their commands are outside this command's process tree.
+        #[allow(clippy::cast_precision_loss)]
+        self.records.record(&Record {
+            verb: "run".to_owned(),
+            family: Some(command_family(&spec.args)),
+            tree: spec.tree.clone(),
+            ticket: spec.ticket.clone(),
+            session: ctx.session.clone(),
+            queued_s: usage.queued_s,
+            wall_s: usage.wall_s,
+            cpu_s: usage.cpu_s,
+            instructions: usage.instructions.map(|n| n as f64),
+            peak_mb: usage.peak_mb,
+            outcome: Some(if exit == Exit::Success {
+                Outcome::Pass
+            } else {
+                Outcome::Fail
+            }),
+            ..Record::timing(
+                ctx.machine.clone(),
+                spec.class,
+                ctx.clock.now(),
+                self.ignite.clone(),
+            )
+        });
+    }
+}
+
+/// Identifies the executable and, for command runners, the immediate subcommand or recipe.
+/// An option in the second position ends the label before any of its values.
+fn command_family(command: &[String]) -> String {
+    let program = cargo_run::program(&command[0]);
+    if matches!(program, "cargo" | "ignite" | "just" | "uv")
+        && let Some(subcommand) = command.get(1)
+        && !subcommand.is_empty()
+        && subcommand
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-' || c == b'_')
+        && !subcommand.starts_with('-')
+    {
+        return format!("{program} {subcommand}");
+    }
+    program.to_owned()
+}
 
 /// The lines of a command's output that `ignite run` prints, from its end.
 const TAIL_LINES: usize = 30;
@@ -256,7 +316,7 @@ impl Verb for RunVerb {
             resources: Vec::new(),
             grows: args.grows,
             tree: ctx.tree.clone(),
-            ticket: args.ticket.clone(),
+            ticket: args.ticket.clone().or_else(crate::steps::ticket),
             hang_limit_s: Some(args.hang_limit_s),
             reserve: None,
         };
@@ -282,6 +342,7 @@ impl Verb for RunVerb {
         });
         let _ = std::fs::remove_file(&progress);
         let mut reply = render(&args.command, &result);
+        self.record(ctx, &spec, &result, reply.exit);
         if let Some(cores) = cores_line(&args, &result) {
             let _ = writeln!(reply.text, "cores    {cores}");
         }

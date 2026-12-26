@@ -64,7 +64,7 @@ pub(super) fn writer(
     }
 }
 
-fn program(word: &str) -> &str {
+pub(super) fn program(word: &str) -> &str {
     let name = word
         .trim_matches(['"', '\''])
         .rsplit(['/', '\\'])

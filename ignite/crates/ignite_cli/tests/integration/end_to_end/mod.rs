@@ -1,6 +1,7 @@
 //! One ticket through the whole system: real `git`, a real hub on a random port and daemons
 //! assembled in the test's process, on a temporary repository (see `world`).
 
+mod run_records;
 mod world;
 
 use std::sync::Arc;

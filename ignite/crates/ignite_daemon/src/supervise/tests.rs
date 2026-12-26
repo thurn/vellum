@@ -53,6 +53,18 @@ fn context(launcher: Arc<FakeLauncher>) -> Context {
     }
 }
 
+fn run_verb(ctx: &Context) -> RunVerb {
+    RunVerb::new(
+        Arc::new(ResultCache::new(
+            ignite_store::local::open_in_memory().unwrap(),
+            ctx.hub.clone(),
+            ctx.machine.clone(),
+            ctx.clock.clone(),
+        )),
+        "test".to_owned(),
+    )
+}
+
 fn request(args: &[&str]) -> Request {
     Request {
         verb: "run".to_owned(),
@@ -127,7 +139,7 @@ fn a_hang_limit_is_a_time_and_declares_how_long_the_run_may_take() {
 fn the_command_is_told_where_to_write_its_progress() {
     let launcher = Arc::new(FakeLauncher::default());
     let ctx = context(Arc::clone(&launcher));
-    RunVerb.run(&ctx, &request(&["--", "just", "x"]));
+    run_verb(&ctx).run(&ctx, &request(&["--", "just", "x"]));
     let env = &launcher.runs()[0].env;
     assert!(
         env.iter()
@@ -175,7 +187,7 @@ fn run_args_without_a_command_or_with_a_bad_class_are_usage_errors() {
 fn the_run_verb_hands_the_command_to_the_launcher_in_the_callers_directory() {
     let launcher = Arc::new(FakeLauncher::default());
     let ctx = context(Arc::clone(&launcher));
-    let reply = RunVerb.run(
+    let reply = run_verb(&ctx).run(
         &ctx,
         &request(&[
             "--class", "batch", "--ticket", "Tix1t.12", "--", "just", "x",
@@ -200,7 +212,7 @@ fn a_run_with_a_hang_limit_asks_for_cores_as_batch() {
         &["--hang-limit", "2h", "--", "x"],
         &["--class", "idle", "--hang-limit", "2h", "--", "x"],
     ] {
-        RunVerb.run(&ctx, &request(args));
+        run_verb(&ctx).run(&ctx, &request(args));
     }
     let classes: Vec<Class> = launcher.runs().iter().map(|run| run.class).collect();
     assert_eq!(classes, [Class::Agent, Class::Batch, Class::Idle]);
@@ -226,10 +238,8 @@ fn a_run_says_how_many_cores_it_was_given_and_why() {
         hung: false,
     };
     launcher.script(&["x"], result);
-    let reply = RunVerb.run(
-        &context(launcher),
-        &request(&["--hang-limit", "2h", "--", "x"]),
-    );
+    let ctx = context(launcher);
+    let reply = run_verb(&ctx).run(&ctx, &request(&["--hang-limit", "2h", "--", "x"]));
     fs::remove_dir_all(&dir).unwrap();
     let line = reply.text.lines().last().unwrap();
     assert!(
@@ -263,7 +273,8 @@ fn a_failed_command_replies_check_failed_with_its_exit_and_the_end_of_its_output
             hung: false,
         },
     );
-    let reply = RunVerb.run(&context(launcher), &request(&["--", "cargo", "test"]));
+    let ctx = context(launcher);
+    let reply = run_verb(&ctx).run(&ctx, &request(&["--", "cargo", "test"]));
     fs::remove_dir_all(&dir).unwrap();
 
     assert_eq!(reply.exit, Exit::CheckFailed);
@@ -284,8 +295,8 @@ fn a_failed_command_replies_check_failed_with_its_exit_and_the_end_of_its_output
 fn a_run_has_a_hang_limit_unless_asked_for_another() {
     let launcher = Arc::new(FakeLauncher::default());
     let ctx = context(Arc::clone(&launcher));
-    RunVerb.run(&ctx, &request(&["--", "cargo", "test"]));
-    RunVerb.run(
+    run_verb(&ctx).run(&ctx, &request(&["--", "cargo", "test"]));
+    run_verb(&ctx).run(
         &ctx,
         &request(&["--hang-limit", "60", "--", "cargo", "test"]),
     );
@@ -348,7 +359,7 @@ fn a_run_in_the_express_directory_of_a_tree_names_ignite_test_of_the_express_fam
     let run_in = |cwd: &str| {
         let mut req = request(&["--", "cargo", "test"]);
         req.cwd = PathBuf::from(cwd);
-        RunVerb.run(&ctx, &req).text
+        run_verb(&ctx).run(&ctx, &req).text
     };
     let hinted = run_in("/repo/trees/tree-01/tool/crates");
     assert!(

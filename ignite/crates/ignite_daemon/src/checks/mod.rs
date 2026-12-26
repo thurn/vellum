@@ -471,7 +471,7 @@ pub struct Checks {
 /// What every view of one runner shares: the cache, the trees, the history and what the
 /// runner remembers between commands. [`Checks`] dereferences to it.
 pub struct Shared {
-    cache: ResultCache,
+    cache: Arc<ResultCache>,
     trees: Box<dyn TreeSource>,
     history: Box<dyn CheckHistory>,
     /// Kept listings by family and listing hash, as this daemon has made or read them.
@@ -535,7 +535,7 @@ impl Checks {
         Self {
             settings,
             shared: Arc::new(Shared {
-                cache,
+                cache: Arc::new(cache),
                 trees,
                 history,
                 listings: Mutex::new(HashMap::new()),
@@ -568,8 +568,12 @@ impl Checks {
         self.tip_stats.keep_in(folder);
     }
 
-    pub fn cache(&self) -> &ResultCache {
+    pub fn cache(&self) -> &Arc<ResultCache> {
         &self.cache
+    }
+
+    pub(crate) fn ignite_version(&self) -> &str {
+        &self.settings.ignite
     }
 
     /// The cached result of each prepared check, in order, or nothing when rerunning.
