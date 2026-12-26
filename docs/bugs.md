@@ -25,6 +25,7 @@ was not found and fixed in the same session. Newest first.
   them. Guard: `target_costs` in `vellum_rules_tests` and the two scenarios in
   `engine/cards/cards_2022_h1/neo/hinata_dawn_crowned.rs`. No type stops the
   class.
+
 - Nobody drew a card when Hold for Ransom's granted ability sacrificed the Aura,
   or when the Aura left while that ability waited. "Its controller draws" reads
   the last known information of what granted the ability, and nothing recorded
