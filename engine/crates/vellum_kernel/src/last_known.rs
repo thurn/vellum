@@ -653,6 +653,7 @@ impl<L: Layout> State<L> {
                 })
                 || self.carries_entrant(r)
                 || self.replacing_about(r)
+                || self.shield_spell(r)
         };
         let mut kept: L::Queue<LastKnown<L>, LAST_KNOWN> = Default::default();
         for row in self.last_known.iter().filter(|row| named(row.object())) {

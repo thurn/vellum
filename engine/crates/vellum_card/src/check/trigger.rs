@@ -224,8 +224,10 @@ const fn batches(trigger: &crate::Trigger) -> bool {
 /// Whether a delayed ability watches a carried object deal damage, as "whenever it deals combat
 /// damage to a player this turn" does. Its number is the damage, so it can carry no other.
 pub(super) const fn counts_damage(trigger: &crate::Trigger) -> bool {
-    matches!(trigger.event, TriggerEvent::DealsDamage { .. })
-        && matches!(trigger.subject, Subject::Carried(_))
+    matches!(
+        trigger.event,
+        TriggerEvent::DealsDamage { .. } | TriggerEvent::IsDealtDamage { .. }
+    ) && matches!(trigger.subject, Subject::Carried(_))
 }
 
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
@@ -234,6 +236,9 @@ pub(super) const fn counts_damage(trigger: &crate::Trigger) -> bool {
 /// Equipment that became attached, the permanents that a spell cast targets, every permanent of "whenever one
 /// or more ... enter", or every card of "whenever one or more ... are put into exile".
 pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
+    if matches!(objects, Objects::Carried) && super::prevention::offers_damage(ability) {
+        return Ok(());
+    }
     let Some(trigger) = ability.trigger() else {
         return Err(Malformed::Carried);
     };
@@ -691,5 +696,26 @@ pub(super) const fn granted(
         Ok(())
     } else {
         Err(Malformed::Delayed)
+    }
+}
+
+impl super::Scope<'_> {
+    /// A repeated damage watch is a delay with a stated duration and one carried subject.
+    pub(super) const fn check_keyword(self, keyword: &crate::KeywordEffect) -> Checked {
+        let crate::KeywordEffect::RepeatDamageWatch(objects, index) = keyword else {
+            return keyword.check();
+        };
+        let at = *index as usize;
+        if at >= self.face.abilities.len()
+            || !matches!(self.face.abilities[at].trigger(),
+            Some(trigger) if matches!(trigger.until, Some(Duration::EndOfTurn))
+                && matches!(trigger.subject, Subject::Carried(_))
+                && matches!(trigger.event, TriggerEvent::IsDealtDamage { to: crate::DamageTaker::Permanent, .. }))
+        {
+            return Err(Malformed::NotYet(
+                "a damage watch needs a delayed trigger on damage to the carried permanent this turn",
+            ));
+        }
+        self.instruction(&crate::prelude::delay_with(*index, *objects))
     }
 }

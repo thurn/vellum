@@ -167,6 +167,13 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             status(objects, KeywordEffect::BecomeRenowned, add);
         }
         KeywordEffect::BecomeSaddled(objects) => status(objects, KeywordEffect::BecomeSaddled, add),
+        KeywordEffect::RepeatDamageWatch(objects, index) => {
+            let watch =
+                |objects| Effect::Keyword(leak(KeywordEffect::RepeatDamageWatch(objects, index)));
+            for (name, objects) in objects_in(objects, &watch) {
+                add(Kind::EffectObjects, name, watch(objects));
+            }
+        }
         KeywordEffect::RemoveFromCombat(objects) => {
             status(objects, KeywordEffect::RemoveFromCombat, add);
         }

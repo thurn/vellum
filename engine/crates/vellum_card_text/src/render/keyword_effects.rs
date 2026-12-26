@@ -122,6 +122,9 @@ impl Ctx {
                 let verb = if self.is_plural(objects) { "are" } else { "is" };
                 vec![format!("{what} {verb} no longer suspected")]
             }
+            KeywordEffect::RepeatDamageWatch(objects, index) => {
+                self.delay(crate::AbilityIx::new(index), Some(objects), None)
+            }
             KeywordEffect::RemoveFromCombat(objects) => {
                 vec![format!("remove {} from combat", self.objects(objects))]
             }

@@ -3,7 +3,7 @@
 
 use vellum_engine::{DecisionKind, TurnStep, Zone, card::FaceIx, state::CounterKind};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -141,3 +141,79 @@ pub const ONE_COUNTER: &[Scenario] = &[
             THEM.pt(KNIGHT, 1, 1),
         ]),
 ];
+
+const SHIELD_SPELL: &str = names::CHANNEL_HARM;
+const WATCH_SPELL: &str = names::ARCBOND;
+const WHITE: &str = names::PLAINS;
+const RED: &str = names::MOUNTAIN;
+const SHOCK: &str = names::SHOCK;
+
+pub const SHIELD: &[Scenario] = &[
+    Scenario::new("Channel Harm prevents damage to you and may deal it to the original target")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[WHITE; 6])
+        .hand(P0, &[SHIELD_SPELL])
+        .battlefield(P1, &[RED, BEARS])
+        .hand(P1, &[BOLT])
+        .actions(&[
+            ME.casts(SHIELD_SPELL),
+            Resolve,
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            Resolve,
+            ME.yes(),
+            ME.life(20),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    Scenario::new("Channel Harm can prevent damage to your creature without dealing it")
+        .interaction(&[SHOCK, CADET])
+        .battlefield(P0, &[WHITE, WHITE, WHITE, WHITE, WHITE, WHITE, CADET])
+        .hand(P0, &[SHIELD_SPELL])
+        .battlefield(P1, &[RED, BEARS])
+        .hand(P1, &[SHOCK])
+        .actions(&[
+            ME.casts(SHIELD_SPELL),
+            ME.targets(BEARS),
+            Resolve,
+            ME.passes(),
+            THEM.casts(SHOCK),
+            THEM.targets(CADET),
+            Resolve,
+            ME.no(),
+            ME.controls(CADET, 1),
+            THEM.controls(BEARS, 1),
+        ]),
+];
+
+pub const WATCH: &[Scenario] = &[Scenario::new(
+    "Arcbond repeats for each hit and the lethal hit uses the last known creature",
+)
+.interaction(&[SORCERER, SHOCK, GIANT])
+.battlefield(P0, &[RED, RED, RED, RED, SORCERER])
+.hand(P0, &[WATCH_SPELL, SHOCK])
+.battlefield(P1, &[GIANT, BEARS])
+.actions(&[
+    ME.casts(WATCH_SPELL),
+    ME.targets(GIANT),
+    Resolve,
+    ME.activates(SORCERER, 0),
+    ME.targets(GIANT),
+    Resolve,
+    stack(1),
+    Resolve,
+    ME.life(19),
+    THEM.life(19),
+    THEM.controls(GIANT, 1),
+    THEM.controls(BEARS, 1),
+    ME.casts(SHOCK),
+    ME.targets(GIANT),
+    Resolve,
+    THEM.has(Zone::Graveyard, GIANT, 1),
+    stack(1),
+    Resolve,
+    ME.life(17),
+    THEM.life(17),
+    THEM.has(Zone::Graveyard, BEARS, 1),
+    stack(0),
+])];

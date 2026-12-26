@@ -332,10 +332,12 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     let cast_on_the_stack = trigger.event.is_cast() && zones.contains(Zone::Stack);
     let subject = match (about, trigger.subject) {
-        // A delayed ability on damage a carried object deals, which the delayed-trigger store
-        // compares with the source of the damage.
+        // The delayed-trigger store compares the carried object with the source
+        // or the recipient of each damage event for the stated duration (see CR 603.7b).
         (About::This | About::Either, Subject::Carried(_))
-            if trigger.delayed && trigger.until.is_some() && kind == EventKind::Damage =>
+            if trigger.delayed
+                && trigger.until.is_some()
+                && matches!(kind, EventKind::Damage | EventKind::DealtDamage) =>
         {
             Ok(())
         }

@@ -23,7 +23,7 @@ use crate::zones::counters::{self, Putter};
 #[cold]
 #[inline(never)]
 pub(crate) fn source_controller<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> Seat {
-    let controller = if s.is_current(source) {
+    let controller = if s.is_current(source) && !s.object(source.slot).is_phased_out() {
         s.controller_or_owner(source.slot)
     } else {
         s.last_known(source).map(|known| known.derived.controller)

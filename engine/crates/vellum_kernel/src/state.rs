@@ -11,10 +11,10 @@ pub use crate::counters::{
 pub use crate::effects::{
     Affects, CastLimit, Characteristics, ChosenSource, Continuous, ContinuousEffect, CostChange,
     DamageEffect, DamageEffectAt, EFFECTS, Effects, EffectsOn, FacesPermitted, FilterAt, Free,
-    Instead, LastingReplacement, LastingReplacementAt, LayerChange, LockedIn, ManaEffect,
-    MoveReplacement, NextDraw, NextDrawAt, Payload, Permanents, Permission, Permitted, Plays, SETS,
-    Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, SpendAs, Subject,
-    read_layer,
+    Instead, LastingReplacement, LastingReplacementAt, LayerChange, LinkedRider, LockedIn,
+    ManaEffect, MoveReplacement, NextDraw, NextDrawAt, Payload, Permanents, Permission, Permitted,
+    Plays, SETS, Shield, ShieldAt, ShieldFilter, ShieldLimit, ShieldRider, ShieldScope, SpendAs,
+    Subject, read_layer,
 };
 pub use crate::last_known::{DEPARTED_SPELLS, DepartedSpell, KnownFlags, LAST_KNOWN, LastKnown};
 pub use crate::memos::{AbilityKey, Link, LinkKind, MEMOS, Memo, Memos, MemosOf, ObjectMarks};

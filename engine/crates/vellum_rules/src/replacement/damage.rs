@@ -16,9 +16,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
 use crate::stack::delayed_triggers::fire_on_prevention;
-use crate::state::{
-    CounterKind, ObjectRef, ShieldFilter, ShieldLimit, State, Subject, Zone, ZoneKey,
-};
+use crate::state::{CounterKind, ObjectRef, State, Subject, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 use vellum_card::{AbilityIx, Filter, Players};
@@ -169,7 +167,7 @@ fn player_protected<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>) -> bo
 /// its owner if it has none.
 #[inline]
 fn source_controller<L: Layout>(s: &State<L>, p: &Damage<L>) -> Option<Seat> {
-    if s.is_current(p.source) {
+    if s.is_current(p.source) && !s.object(p.source.slot).is_phased_out() {
         s.controller_or_owner(p.source.slot)
     } else {
         s.last_known(p.source).map(|known| known.derived.controller)
@@ -201,6 +199,8 @@ enum Key<S> {
 enum Change {
     /// Prevents all of it without using up a shield.
     PreventAll,
+    /// Prevents all of it and offers damage to the shield's original target.
+    PreventLinked,
     /// Uses up a shield that prevents the next instance of damage (see [CR 615.8]),
     /// "regardless of how much damage that is."
     ///
@@ -338,7 +338,7 @@ fn replaced<L: Layout>(
         };
         p.amount = match c.change {
             Change::PreventAll => L::Count::default(),
-            Change::PreventNextTime | Change::PreventSome => {
+            Change::PreventNextTime | Change::PreventSome | Change::PreventLinked => {
                 p.amount - prevented_by_shield(game, &p, c.at, counters)?
             }
             Change::PreventEach(n) => {
@@ -444,9 +444,7 @@ fn prevented_by_shield<L: Layout>(
     let Some(shield) = shield else {
         return Ok(prevented);
     };
-    if let ShieldFilter::Then(rider) = shield.shield.filter {
-        counters.shield_rider((shield.source, rider), prevented)?;
-    }
+    counters.prevented_by(shield, prevented)?;
     if let Recipient::Player(player) = p.to
         && !game.state.delayed().is_empty()
     {
@@ -474,7 +472,7 @@ fn candidates<L: Layout>(
         }
     };
     // CR 615.12: "Existing damage prevention shields won’t be reduced by damage that
-    // can’t be prevented." Protection and shields here have no additional effects, and the
+    // can’t be prevented." A rider counting prevented damage has no damage to offer. The
     // prevention effects of a shield counter and of an ability that puts counters are still
     // applied for their additional effects.
     // Damage replacements that aren't prevention still apply.
@@ -519,21 +517,7 @@ fn candidates<L: Layout>(
     if preventable && s.has_prevention_shields() {
         for shield in s.shields_for(subject(p.to), p.source, p.combat) {
             if shields::applies(s, t, p, shield) {
-                let change = match shield.shield.limit {
-                    ShieldLimit::All => Change::PreventAll,
-                    ShieldLimit::NextTime => Change::PreventNextTime,
-                    ShieldLimit::Next(_) => Change::PreventSome,
-                };
-                add(Candidate {
-                    key: Key::Shield(shield.timestamp),
-                    change,
-                    at: shield.at,
-                    shown: if change == Change::PreventSome {
-                        shown(s, t, shield.source)?
-                    } else {
-                        None
-                    },
-                })?;
+                add(shields::candidate(s, t, shield)?)?;
             }
         }
     }

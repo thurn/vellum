@@ -35,6 +35,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)

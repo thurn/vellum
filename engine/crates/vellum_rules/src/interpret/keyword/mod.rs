@@ -114,6 +114,16 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
         KeywordEffect::GainInExile(given) => Ok(gain_in_exile::instruction(run, given)?),
         KeywordEffect::LinkExiled { cards, to } => Ok(link_exiled::instruction(run, cards, to)?),
+        KeywordEffect::RepeatDamageWatch(objects, index) => {
+            // See CR 603.7b: "unless it has a stated duration, such as “this turn.”"
+            // The indexed trigger carries the duration. Register it just once, as for Delay.
+            Ok(crate::stack::delayed_triggers::instruction(
+                run,
+                vellum_card::AbilityIx::new(index),
+                None,
+                Some(objects),
+            )?)
+        }
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),

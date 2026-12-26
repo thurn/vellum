@@ -259,6 +259,9 @@ pub enum KeywordEffect {
     /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
     /// [CR 506.4b]: https://yawgatog.com/resources/magic-rules/#R5064b
     RemoveFromCombat(Objects),
+    /// Repeat the indexed delayed trigger for this object this turn. As with
+    /// [`Effect::Delay`], the trigger carries the object. Each hit supplies its own amount.
+    RepeatDamageWatch(Objects, u8),
     /// "Harness [this permanent]" ([CR 701.64a]): "If this permanent isn’t harnessed, it becomes
     /// harnessed." It then has its ∞ abilities ([`crate::Ability::infinity`]). The Soul Stone.
     ///
@@ -409,6 +412,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -472,6 +476,7 @@ impl KeywordEffect {
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
             | KeywordEffect::Unsuspect(objects)
+            | KeywordEffect::RepeatDamageWatch(objects, _)
             | KeywordEffect::RemoveFromCombat(objects)
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::GainInExile(super::CardGrant { cards: objects, .. })
@@ -546,6 +551,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -594,6 +600,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -684,6 +691,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -731,6 +739,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
@@ -792,6 +801,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)

@@ -149,7 +149,7 @@ impl Ctx {
                 let plural = self.is_plural(from);
                 // "Whenever enchanted creature is dealt damage, it deals that much damage":
                 // the trigger has just named the creature.
-                let subject = if from == Objects::TriggeredOn
+                let subject = if matches!(from, Objects::TriggeredOn | Objects::Carried)
                     && self.trigger.is_some_and(|trigger| {
                         matches!(
                             trigger.event,

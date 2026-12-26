@@ -1,0 +1,50 @@
+//! What a shield does right after it prevents damage: "if damage is prevented this way, you may
+//! have this deal that much damage to target creature".
+
+use super::super::words;
+use super::{Amount, Ctx, Objects, Recipients};
+use crate::index::AbilityIx;
+
+impl Ctx {
+    /// "When damage is prevented this way, this deals that much damage to that source's
+    /// controller", after a shield whose `then` is `ability`.
+    pub(in crate::render) fn when_prevented(&mut self, ability: AbilityIx) -> Vec<String> {
+        // "If damage is prevented this way, create that many ... tokens".
+        let rider = self
+            .face
+            .and_then(|face| face.abilities.get(ability.index()))
+            .filter(|rider| rider.replacement() == Some(&crate::Replacement::IF_PREVENTED));
+        if let Some(rider) = rider {
+            if matches!(
+                rider.body(),
+                crate::Behavior::Data(crate::Effect::May {
+                    effect: crate::Effect::DealDamage {
+                        to: Recipients::Permanents(Objects::Carried),
+                        amount: Amount::Carried
+                    },
+                    ..
+                })
+            ) {
+                let target = self
+                    .target(crate::SpecIx::new(0))
+                    .unwrap_or_else(|| "target creature".to_owned());
+                return vec![format!(
+                    "if damage is prevented this way, you may have {} deal that much damage to {target}",
+                    self.this_word()
+                )];
+            }
+            let mut clauses = self.body(rider.body());
+            if let Some(first) = clauses.first_mut() {
+                *first = format!(
+                    "if damage is prevented this way, {}",
+                    words::uncapitalized(first)
+                );
+            }
+            return clauses;
+        }
+        let saved = self.that_player.replace("that source's controller");
+        let clauses = self.reflexive_led("damage is prevented this way", ability, false);
+        self.that_player = saved;
+        clauses
+    }
+}

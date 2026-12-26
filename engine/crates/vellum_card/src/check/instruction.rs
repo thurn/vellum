@@ -35,7 +35,7 @@ impl Scope<'_> {
                 self.arrival_amounts(effect),
             ),
             both(
-                super::prevention::rider(self.face, effect),
+                super::prevention::rider(self, effect),
                 both(
                     super::costs::restricted_mana(effect),
                     both(self.bound(effect), self.followed(effect)),
@@ -54,7 +54,7 @@ impl Scope<'_> {
             Effect::Keyword(crate::KeywordEffect::GainInExile(given)) => {
                 self.gained_in_exile(given)
             }
-            Effect::Keyword(keyword) => keyword.check(),
+            Effect::Keyword(keyword) => self.check_keyword(keyword),
             Effect::PutOneOfEachTriggeredCounterKind(_) => {
                 super::trigger::triggered_counter_kinds(self.ability)
             }
