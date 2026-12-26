@@ -366,13 +366,20 @@ impl Ctx {
         }
     }
 
-    /// "Put target creature card exiled with The Darkness Crystal onto the battlefield": such a
-    /// card is put there, where a card the same ability exiled "returns".
-    fn puts_what_it_exiled(&self, onto: &PutOnto) -> bool {
+    /// With a named controller, Oracle says "put ... onto the battlefield" for cards gathered
+    /// from all graveyards or for a target card exiled with the source.
+    fn puts_from_exile_or_all_graveyards(&self, onto: &PutOnto) -> bool {
         onto.under.is_some()
-            && matches!(onto.objects, Objects::Target(spec) if
-                self.targets.get(spec.index()).is_some_and(|target|
-                    target.with_this && target.kind == crate::TargetKind::ExiledCard))
+            && match onto.objects {
+                Objects::All {
+                    zone: crate::Zone::Graveyard,
+                    ..
+                } => true,
+                Objects::Target(spec) => self.targets.get(spec.index()).is_some_and(|target| {
+                    target.with_this && target.kind == crate::TargetKind::ExiledCard
+                }),
+                _ => false,
+            }
     }
 
     /// "Return this card from your graveyard to the battlefield tapped with a finality counter on
@@ -599,16 +606,7 @@ impl Ctx {
         } else if let Some(each) = &each_exiled {
             what.clone_from(each);
             (("put", "puts"), "onto")
-        } else if self.puts_what_it_exiled(onto)
-            || (onto.under.is_some()
-                && matches!(
-                    onto.objects,
-                    Objects::All {
-                        zone: crate::Zone::Graveyard,
-                        ..
-                    }
-                ))
-        {
+        } else if self.puts_from_exile_or_all_graveyards(onto) {
             (("put", "puts"), "onto")
         } else {
             (("return", "returns"), "to")
