@@ -760,11 +760,11 @@ pub enum Filter {
     /// criteria for any effect that applies to any of their card types." Supertypes and subtypes
     /// don't count. Baral and Kari Zev's "a spell ... that shares a card type with it", of
     /// [`crate::Objects::TriggeredOn`], in the [`crate::CastTerms::spell`] of a cast offered as
-    /// the ability resolves. A spell that has left the stack is read as it last was there, and so
-    /// are a target the resolution moved, also as [`crate::Objects::Each`], and what it sacrificed
-    /// ([`crate::Objects::Sacrificed`]): "a card that shares a card type with it" of each
-    /// permanent that Chaotic Transformation exiled. Only the instructions of a resolving spell or ability read it ([`Filter::compares_names`]),
-    /// which pass the kinds of card type those objects have as X.
+    /// the ability resolves. A spell that has left the stack is read as it last was, and so are a
+    /// target the resolution moved, also as [`crate::Objects::Each`], and what it sacrificed
+    /// ([`crate::Objects::Sacrificed`]), as Chaotic Transformation needs. An ability's conditions
+    /// and instructions read it ([`Filter::compares_names`]), which pass those types as X. So does
+    /// a permission to cast from the top of a library: Cemetery Illuminator's.
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     SharesCardTypeWith(&'static crate::Objects),

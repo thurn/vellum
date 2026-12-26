@@ -673,7 +673,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     // offer is made.
     let shared = (terms.spell)
         .and_then(Filter::shares_card_type_with)
-        .map_or(0, |objects| run.scene().types_among(objects).into());
+        .map_or(0, |objects| run.scene().types_among(objects).0.into());
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };

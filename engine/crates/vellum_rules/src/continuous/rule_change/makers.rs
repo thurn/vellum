@@ -132,9 +132,36 @@ pub(crate) fn unused_library_maker<L: Layout>(
     player: Seat,
     id: RuleId,
 ) -> Option<(L::Slot, AbilityKey<L>)> {
-    makers(s, t, RuleKind::CastFromLibraryTop)
-        .filter(|&(_, made, controller)| {
-            made == id && filter::is_for(&t.rule(id).players, player, controller)
-        })
-        .find_map(|(maker, ..)| unused_ability(s, t, maker, id).map(|key| (maker, key)))
+    unused_library_makers(s, t, player, id).next()
+}
+
+/// Each permanent [`unused_library_maker`] may give: what a permission asks that reads something
+/// of the permanent itself, as the cards exiled with it, which may differ between two of them.
+pub(crate) fn unused_library_makers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    id: RuleId,
+) -> impl Iterator<Item = (L::Slot, AbilityKey<L>)> {
+    OneAtATime(
+        library_makers(s, t, player, id)
+            .filter_map(move |maker| unused_ability(s, t, maker, id).map(|key| (maker, key))),
+    )
+}
+
+/// The permanents that make the rule change `id`, a permission to cast spells from the top of a
+/// library, for `player`, used this turn or not.
+pub(crate) fn library_makers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    id: RuleId,
+) -> impl Iterator<Item = L::Slot> {
+    OneAtATime(
+        makers(s, t, RuleKind::CastFromLibraryTop)
+            .filter(move |&(_, made, controller)| {
+                made == id && filter::is_for(&t.rule(id).players, player, controller)
+            })
+            .map(|(maker, ..)| maker),
+    )
 }

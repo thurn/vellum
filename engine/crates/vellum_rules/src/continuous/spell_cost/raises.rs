@@ -9,7 +9,7 @@ use vellum_kernel::rule_changes::RuleKind;
 
 use super::casters::is_for_caster;
 use super::changes::CostChanges;
-use super::{Spelled, accepts_spelled as accepts, cost_rule_holds, count_of, own};
+use super::{Spelled, accepts_spelled as accepts, cost_rule_holds, count_of, own, types_of};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -93,7 +93,8 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             let by = if change.counts_targets() {
                 1
             } else {
-                count_of(s, t, source, you, player, change)?
+                let types = types_of(face, spelled.as_ref());
+                count_of(s, t, source, you, player, types, change)?
             };
             changes.add(change, by);
             let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);

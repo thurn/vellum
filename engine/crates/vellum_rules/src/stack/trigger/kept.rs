@@ -16,7 +16,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::EventKind;
 use crate::state::{ObjectRef, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
-use vellum_card::{Amount, Condition, Node, Objects, Players, SpecIx};
+use vellum_card::{Amount, Condition, Filter, Node, Objects, Players, SpecIx};
 
 /// Keeps the row of each of `leaving`, a permanent with the zone it goes to, that an ability of
 /// this game may read once it has left.
@@ -418,24 +418,25 @@ fn keep_marked_sources<L: Layout>(
 }
 
 /// Whether `ability` names the controller or owner of the object it triggered on, as telling it to
-/// endure does, copies it, or reads its power, toughness, mana value or counters.
+/// endure does, copies it, or reads its power, toughness, mana value, counters or card types.
 fn reads_triggering_object(ability: &Ability) -> bool {
     let mut reads = ability.endures(Objects::TriggeredOn) || ability.copies_triggered_on();
     ability.walk(&mut |node| {
         reads |= matches!(
             node,
-            Node::Condition(Condition::Cast(Objects::TriggeredOn))
-                | Node::Players(
-                    Players::ControllerOf(Objects::TriggeredOn)
-                        | Players::OwnerOf(Objects::TriggeredOn | Objects::TriggeredOnIn(_))
-                )
-                | Node::Amount(
-                    Amount::Power(Objects::TriggeredOn | Objects::Carried)
-                        | Amount::Toughness(Objects::TriggeredOn)
-                        | Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)
-                        | Amount::AllCounters(Objects::TriggeredOn)
-                        | Amount::Counters(Objects::TriggeredOn, _)
-                )
+            Node::Condition(
+                Condition::Cast(Objects::TriggeredOn)
+                    | Condition::Is(Objects::TriggeredOn, Filter::SharesCardTypeWith(_))
+            ) | Node::Players(
+                Players::ControllerOf(Objects::TriggeredOn)
+                    | Players::OwnerOf(Objects::TriggeredOn | Objects::TriggeredOnIn(_))
+            ) | Node::Amount(
+                Amount::Power(Objects::TriggeredOn | Objects::Carried)
+                    | Amount::Toughness(Objects::TriggeredOn)
+                    | Amount::ManaValue(Objects::TriggeredOn | Objects::Carried)
+                    | Amount::AllCounters(Objects::TriggeredOn)
+                    | Amount::Counters(Objects::TriggeredOn, _)
+            )
         );
     });
     reads

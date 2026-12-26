@@ -469,6 +469,9 @@ impl crate::RuleChange {
                 {
                     amount.walk(visit);
                 }
+                if let crate::SpellCost::LessPerSharedCardType(objects) = *change {
+                    objects.walk(visit);
+                }
             }
             Governed::CastFromLibraryTopWithParts { spells, parts } => {
                 spells.walk(visit);

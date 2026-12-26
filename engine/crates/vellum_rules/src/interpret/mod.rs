@@ -594,6 +594,21 @@ pub(crate) fn amount_for<L: Layout>(
     without_resolution(s, t, &subject, None, |scene| scene.count_amount(amount))
 }
 
+/// The card types that one or more of `objects` have, as [`Scene::types_among`] gives them, read
+/// as [`amount_for`] reads an amount.
+#[cold]
+#[inline(never)]
+pub(crate) fn types_among_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    objects: Objects,
+) -> vellum_card::Types {
+    let subject = of_player(s, t, slot, player);
+    without_resolution(s, t, &subject, None, |scene| scene.types_among(objects))
+}
+
 /// [`amount_for`] for the object in `slot` as it enters the battlefield, where a filter "of the
 /// chosen type" reads `chosen`, the value it has just chosen. The permanent remembers that value
 /// only once it has entered, but the choice comes first (see [CR 614.12a]): "If a replacement effect

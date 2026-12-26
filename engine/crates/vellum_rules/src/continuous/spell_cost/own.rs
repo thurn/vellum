@@ -7,7 +7,7 @@ use vellum_card::{Ability, Castings, Condition, Face, Filter, Governed, SpellCos
 use vellum_kernel::layout::Layout;
 
 use super::changes::CostChanges;
-use super::{cast_from_its_zone, chosen, count_of, targeted, would_be_the_nth};
+use super::{cast_from_its_zone, chosen, count_of, targeted, types_of, would_be_the_nth};
 use crate::casting;
 use crate::continuous::rule_change::{Spelled, accepts_spelled};
 use crate::filter;
@@ -116,7 +116,8 @@ pub(super) fn own_changes<L: Layout>(
         }
         #[cfg(debug_assertions)]
         crate::coverage::hit(ability);
-        let by = count_of(s, t, spell, player, player, change)?;
+        let types = types_of(face, spelled);
+        let by = count_of(s, t, spell, player, player, types, change)?;
         changes.add(change, by);
     }
     if let Some((spells, change)) = by_permission(s, t, spell, player, face, false) {

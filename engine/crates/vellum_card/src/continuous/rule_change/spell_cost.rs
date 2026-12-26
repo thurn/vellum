@@ -71,6 +71,17 @@ pub enum SpellCost {
     ///
     /// [CR 118.7b]: https://yawgatog.com/resources/magic-rules/#R1187b
     LessManaForEach(&'static (ManaCost, Amount)),
+    /// "Cost {1} less to cast for each card type they share with [objects]": a cost reduction of
+    /// {1} for each different card type that both the spell and at least one of the objects have,
+    /// with the same limits as [`SpellCost::Less`]. It counts types, not objects
+    /// ([CR 205.2b]): "Some objects have more than one card type ... Such objects satisfy the
+    /// criteria for any effect that applies to any of their card types." An artifact creature
+    /// spell costs {2} less with an artifact card and a creature card among them. The objects are
+    /// read with the object with the ability as "this": Cemetery Prowler's "cards exiled with
+    /// this creature".
+    ///
+    /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
+    LessPerSharedCardType(&'static Objects),
     /// "Each spell that would cost less than N mana to cast costs N mana to cast": a floor on
     /// the total mana, X counted at its value, applied after every increase and reduction,
     /// as an effect that directly affects the total cost ([CR 601.2f]): "Once the total
@@ -144,6 +155,7 @@ impl SpellCost {
             | SpellCost::Less(_)
             | SpellCost::LessBy(_)
             | SpellCost::NextLessBy(_)
+            | SpellCost::LessPerSharedCardType(_)
             | SpellCost::AtLeast(_)
             | SpellCost::PerExtraTarget(_)
             | SpellCost::Life(_)
@@ -160,6 +172,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::Less(n) => format!("paying {n} less for {spells}"),
         SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
         SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
+        SpellCost::LessPerSharedCardType(_) => {
+            format!("paying less for {spells} for each shared card type")
+        }
         SpellCost::NextLessBy(_) => format!("paying less for the next of {spells} by a count"),
         SpellCost::LessMana(_) | SpellCost::LessColoredMana(_) | SpellCost::LessManaForEach(_) => {
             format!("paying less mana for {spells}")

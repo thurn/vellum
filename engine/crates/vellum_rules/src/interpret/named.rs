@@ -201,7 +201,7 @@ impl<L: Layout> Scene<'_, L> {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
             Filter::SharesCardTypeWith(others) => {
-                let x = self.types_among(*others);
+                let x = u32::from(self.types_among(*others).0);
                 filter.matches_x(self.s, self.t, slot, self.you(), words, x)
             }
             Filter::SharesCreatureTypeWithObjects(others) => {
@@ -373,24 +373,22 @@ impl<L: Layout> Scene<'_, L> {
             .is_some_and(|name| self.s.has_name(self.t, slot, name))
     }
 
-    /// The card types that one or more of the objects `named` names have, as the bits a
-    /// [`Filter::SharesCardTypeWith`] reads of X. The spell the ability triggered on is read as it
-    /// is on the stack or as it last was there (see [CR 608.2h]): "if it's no longer in that zone
-    /// ... the effect uses the object's last known information." So are a target that an
-    /// instruction moved, also as [`Objects::Each`], and what one sacrificed
+    /// The card types that one or more of the objects `named` names have, whose bits a
+    /// [`Filter::SharesCardTypeWith`] reads of X. What the ability triggered on, a spell or a
+    /// permanent, is read as it is or as it last was in its zone (see [CR 608.2h]): "if it's no
+    /// longer in that zone ... the effect uses the object's last known information." So are a
+    /// target that an instruction moved, also as [`Objects::Each`], and what one sacrificed
     /// ([`Objects::Sacrificed`]): a land that had become a creature shares a type with creatures.
     /// So is the permanent a cost took ([`Objects::Paid`]).
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
     #[inline(never)]
-    pub(crate) fn types_among(&self, named: Objects) -> u32 {
+    pub(crate) fn types_among(&self, named: Objects) -> vellum_card::Types {
         if named == Objects::TriggeredOn
-            && let Some(object) = self.subject.info.object
-            && self.s.spell(object).is_none()
-            && let Some(known) = self.s.departed_spell(object)
+            && let Some(types) = self.departed_triggered_on_types()
         {
-            return u32::from(known.types.0);
+            return types;
         }
         // "A permanent ... that shares a card type with the sacrificed permanent", which a cost
         // took and which has left.
@@ -398,19 +396,35 @@ impl<L: Layout> Scene<'_, L> {
             && self.paid_gone()
         {
             let row = self.paid_object().and_then(|paid| self.s.last_known(paid));
-            return row.map_or(0, |row| u32::from(row.derived.types.0));
+            return row.map_or(vellum_card::Types::NONE, |row| row.derived.types);
         }
         if named == Objects::Sacrificed {
-            return u32::from(self.sacrificed_types().0);
+            return self.sacrificed_types();
         }
-        let moved = (self.moved(named)).fold(0, |types, known| types | u32::from(known.types.0));
+        let moved = (self.moved(named)).fold(vellum_card::Types::NONE, |types, known| {
+            types.union(known.types)
+        });
         (self.objects(named)).fold(moved, |types, slot| {
             let last = (named == Objects::Each)
                 .then(|| self.target_moved(slot))
                 .flatten();
             let its = last.map_or_else(|| self.s.types(self.t, slot), |known| known.types);
-            types | u32::from(its.0)
+            types.union(its)
         })
+    }
+
+    /// The card types of the object the ability triggered on, once it has left its zone, as it
+    /// last existed there: a spell from the row kept as it left the stack, a permanent from its
+    /// last-known row. None while it is still there, or with neither row.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn departed_triggered_on_types(&self) -> Option<vellum_card::Types> {
+        let object = self.subject.info.object?;
+        if self.s.is_current(object) {
+            return None;
+        }
+        (self.s.departed_spell(object).map(|spell| spell.types))
+            .or_else(|| self.s.last_known(object).map(|row| row.derived.types))
     }
 
     /// Whether the object in `slot` has a name in common with one of the objects `others`

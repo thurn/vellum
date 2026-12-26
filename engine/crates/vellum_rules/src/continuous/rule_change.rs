@@ -69,7 +69,8 @@ pub use hexproof::ward_never_triggers;
 pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
 pub(crate) use makers::{
-    each_maker, makers, permissions, unused_ability, unused_library_maker, unused_this_turn,
+    each_maker, library_makers, makers, permissions, unused_ability, unused_library_maker,
+    unused_library_makers, unused_this_turn,
 };
 pub(crate) use permanent_rules::{
     attackers_allowed, cant_get_counters, entering_cant_get_counters, loyalty_again,

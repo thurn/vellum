@@ -357,6 +357,14 @@ impl<L: Layout> Scene<'_, L> {
                 (spell.copiable.excepted_subtypes(self.t))
                     .contains(self.t.subtypes(), word.read(&self.words()))
             }
+            // "If it shares a card type with the exiled card", asked again after the spell cast or
+            // the land played has left (see CR 603.4). See CR 608.2h: "the effect uses the
+            // object’s last known information."
+            Condition::Is(Objects::TriggeredOn, Filter::SharesCardTypeWith(others))
+                if let Some(types) = self.departed_triggered_on_types() =>
+            {
+                types.intersects(self.types_among(*others))
+            }
             // "If it wasn't a Demon", asked after the creature died. See CR 608.2h: "the effect
             // uses the object’s last known information."
             Condition::Is(Objects::TriggeredOn, Filter::SubtypeWord(word))
