@@ -8249,5 +8249,15 @@
       "5",
       "control"
     ]
+  },
+  "Kaza, Roil Chaser": {
+    "reason": "wording",
+    "note": "\"Costs {1} less for each Wizard you control\" is {X} less where X is that number. The next-spell reduction counts the Wizards once, as the ability resolves.",
+    "missing": [
+      "ability",
+      "resolve",
+      "thi"
+    ],
+    "extra": []
   }
 }
