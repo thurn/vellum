@@ -7,7 +7,10 @@ use crate::filter::{Filter, Stat, StatValue};
 
 impl Ctx {
     /// Adds "with [stat] [cmp] [value]" to `noun`.
-    #[allow(clippy::too_many_lines, reason = "one arm per value a stat is compared with")]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm per value a stat is compared with"
+    )]
     pub(super) fn add_stat(
         &mut self,
         noun: &mut Noun,

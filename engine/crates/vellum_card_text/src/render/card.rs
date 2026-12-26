@@ -627,7 +627,10 @@ impl Ctx {
         })
     }
 
-    #[allow(clippy::too_many_lines, reason = "one branch per way a modal counts its modes")]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one branch per way a modal counts its modes"
+    )]
     pub(super) fn modal(
         &mut self,
         modal: &crate::Modal,
