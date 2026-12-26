@@ -253,7 +253,7 @@ fn resolve_on_copy<L: Layout>(
             return crate::game::subgame::enter(s, spare, t, sink, (record, random), question);
         }
         if inline {
-            match answer_inline(s, spare, a, &question) {
+            match answer_inline(s, spare, t, sink, a, &question)? {
                 Some(c) => crate::resolution::record_choice(&question, c, hidden, |word| {
                     record.push(word)
                 })?,
@@ -275,18 +275,24 @@ fn resolve_on_copy<L: Layout>(
 /// returned would be. `None` once the budget is spent: the game is then over, stalled.
 pub(crate) fn answer_inline<L: Layout>(
     s: &mut State<L>,
-    paused: &State<L>,
+    paused: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
     a: &mut dyn Answers<L>,
     question: &Decision<L>,
-) -> Option<Choice> {
+) -> Result<Option<Choice>, Full> {
     if s.decisions_spent() {
         s.end_game(Outcome::Stalled(StallReason::DecisionsPerTurn));
-        return None;
+        return Ok(None);
     }
     s.count_decision();
     if question.len() > 1 {
         s.note_choice();
     }
+    // The question may be asked before the engine's loop refreshes the layers, and an inline
+    // answer source reads characteristics and rules from this position, as a viewer does after
+    // [`replay_to_question`].
+    layers::refresh(paused, t, sink)?;
     // A body builds its questions for the player each belongs to; the player controlling
     // them answers (see CR 724.5, `engine::controlled`).
     let c = if s.turn().controller().is_some() {
@@ -295,7 +301,7 @@ pub(crate) fn answer_inline<L: Layout>(
         a.answer(Observation::paused(paused, s, question.player), question)
     };
     debug_assert!(c.is_some(), "an inline answer source declined to answer");
-    Some(c.unwrap_or(Choice(0)))
+    Ok(Some(c.unwrap_or(Choice(0))))
 }
 
 /// `a`'s answer to `question`, asked of the player controlling its player this turn.

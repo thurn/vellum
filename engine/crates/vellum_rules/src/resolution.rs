@@ -329,6 +329,10 @@ impl<'a, L: Layout> Resolution<'a, L> {
                 return Err(Stop::Pause);
             }
             game.state.count_decision();
+            // The question may be asked mid-resolution after an instruction changed a layer
+            // input, and an inline answer source reads characteristics and rules from the state
+            // just as a viewer does after `resolve::replay_to_question`.
+            crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
             // A body builds its questions for the player each belongs to; the player
             // controlling them answers (see CR 724.5, `engine::controlled`).
             let answer = if WITH_ABILITY {

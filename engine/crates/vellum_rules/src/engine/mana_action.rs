@@ -78,7 +78,9 @@ pub(super) fn perform<L: Layout>(
                     s.ask(Pending::ManaAction(action));
                     return Ok(());
                 }
-                let Some(answer) = resolve::answer_inline(s, &projected, a, &question) else {
+                let Some(answer) =
+                    resolve::answer_inline(s, &mut projected, t, &mut x.events, a, &question)?
+                else {
                     return Ok(());
                 };
                 crate::resolution::record_choice(&question, answer, false, |word| {

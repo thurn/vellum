@@ -131,7 +131,7 @@ fn run_pausing<L: Layout>(
         // The spare takes the position at the question, and the state goes back to the copy.
         std::mem::swap(s, spare);
         if inline {
-            match resolve::answer_inline(s, spare, a, &question) {
+            match resolve::answer_inline(s, spare, t, sink, a, &question)? {
                 Some(c) => {
                     crate::resolution::record_choice(&question, c, false, |word| {
                         record.push(word)

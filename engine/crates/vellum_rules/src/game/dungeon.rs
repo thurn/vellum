@@ -21,7 +21,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::replacement::event::EventKind;
+use crate::replacement::event::{EventKind, Sink};
 use crate::stack::trigger;
 use crate::state::{
     AbilityRef, Count, PendingTrigger, RuleKind, State, TriggerInfo, TriggeredAbility,
@@ -147,7 +147,7 @@ fn venture<L: Layout>(
         return Ok(());
     };
     if room.is_bottommost() {
-        complete(game.state, game.table, player)?;
+        complete(game.state, game.table, game.sink, player)?;
         return enter(run, player, quality);
     }
     let mut next = room
@@ -270,8 +270,16 @@ fn room_triggers<L: Layout>(
 ///
 /// [CR 309.7](https://yawgatog.com/resources/magic-rules/#R3097): "A player completes a
 /// dungeon as that dungeon card is removed from the game."
-fn complete<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat) -> Result<(), Full> {
+fn complete<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+) -> Result<(), Full> {
     s.complete_dungeon(player)?;
+    // Completing a dungeon marks the layer results stale for static abilities that count
+    // completed dungeons; refresh before another instruction or trigger reads characteristics.
+    crate::continuous::layers::refresh(s, t, sink)?;
     if t.listens_anywhere().hears(EventKind::Acted) {
         trigger::player_acted(s, t, player, Act::CompletesDungeon)?;
     }
@@ -305,7 +313,11 @@ fn of_dungeon<L: Layout>(
 /// dungeon as that dungeon card is removed from the game."
 #[cold]
 #[inline(never)]
-pub(crate) fn complete_finished<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<bool, Full> {
+pub(crate) fn complete_finished<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<bool, Full> {
     let mut any = false;
     for player in s.players().in_seat_order() {
         let place = s.dungeon_place(player);
@@ -315,7 +327,7 @@ pub(crate) fn complete_finished<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
         let bottommost =
             room_at(t, card, place.room()).is_none_or(|(_, room)| room.is_bottommost());
         if bottommost && !trigger::waiting_or_on_stack(s, |of| of_dungeon(of, player, card)) {
-            complete(s, t, player)?;
+            complete(s, t, sink, player)?;
             any = true;
         }
     }

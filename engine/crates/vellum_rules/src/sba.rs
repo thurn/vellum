@@ -105,7 +105,7 @@ fn check_with<L: Layout>(
         }
         s.reset_state_based_checks();
         // See CR 309.6: a finished dungeon leaves the game once nothing else happens.
-        let completed = before.dungeons && crate::game::dungeon::complete_finished(s, t)?;
+        let completed = before.dungeons && crate::game::dungeon::complete_finished(s, t, sink)?;
         return Ok(before.acted || completed || annihilated);
     }
     perform(s, t, sink, graveyard, tokens, extra, legends, chosen)

@@ -8499,3 +8499,22 @@ was not found and fixed in the same session. Newest first.
   color as one outcome that pays any of its colors, and stops at the first
   combination that pays. Guard: that card's own check, which did not finish in
   40 seconds before the fix and takes 2 seconds after it.
+
+- A debug build stopped with "derived read while dirty" during a rollout when a
+  player ventured from the bottommost room of a dungeon and chose the next
+  dungeon inline (`an_adaptive_routine_response_is_short`). Completing a dungeon
+  marks the layer results stale for static abilities that count completed
+  dungeons (`State::complete_dungeon`), and `dungeon::complete` returned without
+  refreshing them when nothing listened for acts; `Resolution::ask` and
+  `resolve::answer_inline` then passed the stale state directly to an inline
+  `Answers` source, which read a permanent's controller from `derived` (whereas
+  paused questions refreshed the layers in `replay_to_question`).
+  `Resolution::ask` (`engine/crates/vellum_rules/src/resolution.rs`) and
+  `resolve::answer_inline` (`engine/crates/vellum_rules/src/stack/resolve.rs`)
+  now call `layers::refresh` before invoking an inline answer source, and
+  `dungeon::complete` (`engine/crates/vellum_rules/src/game/dungeon.rs`)
+  refreshes the layers after completing a dungeon. Guard:
+  `an_adaptive_routine_response_is_short` in
+  `engine/crates/vellum_search/tests/all/deadline.rs`, and the `layers::refresh`
+  guard in `Resolution::ask` and `resolve::answer_inline` stops the class for
+  every inline question asked after a mid-resolution layer-input mutation.
