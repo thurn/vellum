@@ -200,8 +200,8 @@ fn player_acts(acts: Acts, third: bool) -> String {
     list(&verbs, "or")
 }
 
-/// Adds to `verbs` those of activating an ability: of an exhaust, ninjutsu, boast or loyalty ability, or of
-/// any.
+/// Adds to `verbs` those of activating an ability: of an exhaust, ninjutsu, boast,
+/// eternalize, embalm or loyalty ability, or of any.
 fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
     if acts.has(Act::ActivatesExhaustMana) {
         verbs.push(if third {
@@ -230,6 +230,20 @@ fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
             "activate a boast ability"
         });
     }
+    let graveyard_copy = match (
+        acts.has(Act::ActivatesEternalize),
+        acts.has(Act::ActivatesEmbalm),
+        third,
+    ) {
+        (false, false, _) => None,
+        (true, true, false) => Some("activate an eternalize or embalm ability"),
+        (true, true, true) => Some("activates an eternalize or embalm ability"),
+        (true, false, false) => Some("activate an eternalize ability"),
+        (true, false, true) => Some("activates an eternalize ability"),
+        (false, true, false) => Some("activate an embalm ability"),
+        (false, true, true) => Some("activates an embalm ability"),
+    };
+    verbs.extend(graveyard_copy);
     if acts.has(Act::ActivatesLoyalty) {
         verbs.push(if third {
             "activates a loyalty ability"

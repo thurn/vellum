@@ -300,6 +300,8 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth

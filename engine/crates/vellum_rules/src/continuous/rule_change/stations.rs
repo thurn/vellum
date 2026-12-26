@@ -171,6 +171,8 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth

@@ -91,6 +91,8 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth

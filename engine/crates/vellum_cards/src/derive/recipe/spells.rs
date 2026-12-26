@@ -170,6 +170,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::ActivatesAbility
         | Act::ActivatesNinjutsu
         | Act::ActivatesBoast
+        | Act::ActivatesEmbalm
+        | Act::ActivatesEternalize
         | Act::ActivatesLoyalty
         | Act::Firebends
         | Act::Waterbends

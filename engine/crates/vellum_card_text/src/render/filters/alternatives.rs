@@ -16,6 +16,23 @@ pub(super) fn is_outlaw(filters: &[Filter]) -> bool {
     matches!(Filter::OUTLAW, Filter::AnyOf(outlaws) if outlaws == filters)
 }
 
+/// The keyword of a filter that asks for one ability by its name, which alternatives join in one
+/// phrase.
+fn ability_keyword(filter: Filter) -> Option<String> {
+    let keyword = if filter == Filter::HasFlashback {
+        "flashback"
+    } else if filter == Filter::HasDisturb {
+        "disturb"
+    } else if filter == Filter::HasEmbalm {
+        "embalm"
+    } else if filter == Filter::HasEternalize {
+        "eternalize"
+    } else {
+        return None;
+    };
+    Some(keyword.to_owned())
+}
+
 /// Whether `filter` says "other" among what else it says.
 pub(super) fn leaves_out_this(filter: Filter) -> bool {
     matches!(filter, Filter::All(parts) if parts.contains(&OTHER))
@@ -230,6 +247,15 @@ impl Ctx {
                 format!("that's a token or {}", with_article(subtype)),
                 format!("that are tokens or {}", plural(subtype)),
             );
+            return true;
+        }
+        // "A card with flashback or disturb", "a creature card with eternalize or embalm".
+        if let Some(keywords) = (filters.iter().copied())
+            .map(ability_keyword)
+            .collect::<Option<Vec<_>>>()
+            && !keywords.is_empty()
+        {
+            noun.suffix(format!("with {}", list(&keywords, "or")));
             return true;
         }
         // "A creature that attacked or blocked this turn".

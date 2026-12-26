@@ -188,6 +188,8 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::ProtectedBy(_)
         | Filter::HasCycling
@@ -400,6 +402,8 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth

@@ -178,8 +178,9 @@ crate::bit_kinds! {
         /// put on the stack does not ([CR 707.10]): "a copy of an activated ability isn’t
         /// activated". An exhaust ability is raised as [`Act::ActivatesExhaust`] alone, and a
         /// ninjutsu ability as [`Act::ActivatesNinjutsu`], a boast ability as
-        /// [`Act::ActivatesBoast`] and a loyalty ability as [`Act::ActivatesLoyalty`], which a trigger on this act hears too. Ertha Jo, Frontier
-        /// Mentor's.
+        /// [`Act::ActivatesBoast`], a loyalty ability as [`Act::ActivatesLoyalty`], and embalm and
+        /// eternalize as [`Act::ActivatesEmbalm`] and [`Act::ActivatesEternalize`], which a trigger
+        /// on this act hears too. Ertha Jo, Frontier Mentor's.
         ///
         /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
         /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
@@ -287,6 +288,16 @@ crate::bit_kinds! {
         ///
         /// [CR 701.16a]: https://yawgatog.com/resources/magic-rules/#R70116a
         Investigate,
+        /// A player activates an embalm ability ([CR 702.128a]): "Embalm is an activated ability
+        /// that functions while the card with embalm is in a graveyard." It happens once the costs
+        /// are paid, as [`Act::ActivatesAbility`] says, so the card is in exile already, and is
+        /// raised alone: a trigger on that act hears it too. Vizier of the Anointed's.
+        ///
+        /// [CR 702.128a]: https://yawgatog.com/resources/magic-rules/#R702128a
+        ActivatesEmbalm,
+        /// A player activates an eternalize ability (see CR 702.129a), as
+        /// [`Act::ActivatesEmbalm`] says of embalm.
+        ActivatesEternalize,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -332,7 +343,9 @@ impl Act {
             | Act::PaysLife
             | Act::Foretells
             | Act::ActivatesBoast
-            | Act::Investigate => None,
+            | Act::Investigate
+            | Act::ActivatesEmbalm
+            | Act::ActivatesEternalize => None,
         }
     }
 
@@ -366,6 +379,7 @@ impl Acts {
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::of(Act::ActivatesBoast))
+        .or(Acts::GRAVEYARD_COPIES)
         .or(Acts::of(Act::CompletesDungeon))
         .or(Acts::of(Act::PaysLife))
         .or(Acts::of(Act::Foretells))
@@ -398,7 +412,11 @@ impl Acts {
         .or(Acts::of(Act::ActivatesExhaust))
         .or(Acts::of(Act::ActivatesNinjutsu))
         .or(Acts::of(Act::ActivatesLoyalty))
-        .or(Acts::of(Act::ActivatesBoast));
+        .or(Acts::of(Act::ActivatesBoast))
+        .or(Acts::GRAVEYARD_COPIES);
+    /// Activating an eternalize or embalm ability.
+    pub const GRAVEYARD_COPIES: Acts =
+        Acts::of(Act::ActivatesEternalize).or(Acts::of(Act::ActivatesEmbalm));
 
     /// The set of one act.
     pub const fn of(act: Act) -> Acts {
@@ -558,6 +576,12 @@ impl Trigger {
     /// "Whenever [whose] activate a boast ability" ([`Act::ActivatesBoast`]): Frenzied Raider's.
     pub const fn activates_boast(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesBoast))
+    }
+
+    /// "Whenever [whose] activate an eternalize or embalm ability" ([`Acts::GRAVEYARD_COPIES`]):
+    /// Vizier of the Anointed's.
+    pub const fn activates_eternalize_or_embalm(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::GRAVEYARD_COPIES)
     }
 
     /// "Whenever [whose] activate a loyalty ability of [a permanent `of` accepts]"

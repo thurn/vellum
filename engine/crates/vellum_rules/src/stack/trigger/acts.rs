@@ -17,7 +17,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State, TriggerInfo};
 use crate::table::{Capability, GameTable};
-use vellum_card::{CastingKind, Span, Subject};
+use vellum_card::{CastingKind, GraveyardCopy, Span, Subject};
 use vellum_kernel::Number as _;
 use vellum_kernel::listener::ClassifiedTrigger;
 
@@ -124,7 +124,8 @@ pub(crate) fn permanent_acted<L: Layout>(
 
 /// The top of the stack has just been activated, its costs paid: its controller activates an
 /// exhaust ability ([`Act::ActivatesExhaust`]), a boast ability ([`Act::ActivatesBoast`], see
-/// CR 702.142b), a ninjutsu ability ([`Act::ActivatesNinjutsu`]) or, in a game that
+/// CR 702.142b), a ninjutsu ability ([`Act::ActivatesNinjutsu`]), an embalm or eternalize
+/// ability ([`Act::ActivatesEmbalm`], [`Act::ActivatesEternalize`]) or, in a game that
 /// watches every activation ([`Capability::WatchesActivations`]), a loyalty ability
 /// ([`Act::ActivatesLoyalty`]) or any other ([`Act::ActivatesAbility`]). The ability is on
 /// the stack and the triggered abilities are not, so they go on above it and resolve first. Its
@@ -149,6 +150,11 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
         Act::ActivatesBoast
     } else if t.can(Capability::Ninjutsu) && ability.is_some_and(Ability::is_ninjutsu) {
         Act::ActivatesNinjutsu
+    } else if let Some(copy) = entry.graveyard_copy(t) {
+        match copy {
+            GraveyardCopy::Embalm => Act::ActivatesEmbalm,
+            GraveyardCopy::Eternalize => Act::ActivatesEternalize,
+        }
     } else if t.can(Capability::WatchesActivations) {
         if ability.is_some_and(Ability::is_loyalty) {
             Act::ActivatesLoyalty
@@ -205,13 +211,15 @@ pub(super) fn acted<L: Layout>(
     let ClassifiedTrigger::Acted(acts) = *classified else {
         return None;
     };
-    // An exhaust ability is an activated ability too, and so are ninjutsu, a boast ability and a
-    // loyalty ability.
+    // An exhaust ability is an activated ability too, and so are ninjutsu, embalm, eternalize, a
+    // boast ability and a loyalty ability.
     let any = matches!(
         act,
         Act::ActivatesExhaust
             | Act::ActivatesNinjutsu
             | Act::ActivatesBoast
+            | Act::ActivatesEmbalm
+            | Act::ActivatesEternalize
             | Act::ActivatesLoyalty
     ) && acts.has(Act::ActivatesAbility);
     if !acts.has(act) && !any {
@@ -229,6 +237,8 @@ pub(super) fn acted<L: Layout>(
         Act::ActivatesExhaust
         | Act::ActivatesNinjutsu
         | Act::ActivatesBoast
+        | Act::ActivatesEmbalm
+        | Act::ActivatesEternalize
         | Act::ActivatesLoyalty
         | Act::ActivatesAbility => aimed_at_subject(subject, words),
         Act::Scry
@@ -267,6 +277,8 @@ pub(super) fn acted<L: Layout>(
             Act::ActivatesExhaust
                 | Act::ActivatesNinjutsu
                 | Act::ActivatesBoast
+                | Act::ActivatesEmbalm
+                | Act::ActivatesEternalize
                 | Act::ActivatesLoyalty
                 | Act::ActivatesAbility
         ) {

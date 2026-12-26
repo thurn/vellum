@@ -626,6 +626,14 @@ pub enum Filter {
     ///
     /// [CR 702.146a]: https://yawgatog.com/resources/magic-rules/#R702146a
     HasDisturb,
+    /// Has embalm ([CR 702.128a]): "Embalm is an activated ability that functions while the card
+    /// with embalm is in a graveyard." It is read as [`Filter::HasDisturb`] is, with an embalm that
+    /// an effect gives a card. Vizier of the Anointed's "card with eternalize or embalm".
+    ///
+    /// [CR 702.128a]: https://yawgatog.com/resources/magic-rules/#R702128a
+    HasEmbalm,
+    /// Has eternalize (see CR 702.129a), read as [`Filter::HasEmbalm`] is.
+    HasEternalize,
     /// The card has a kicker ability, including multikicker (see CR 702.33c), paid or not: Murasa
     /// Sproutling's "card with a kicker ability". [`Filter::WasKicked`] asks if it was paid.
     HasKicker,

@@ -206,6 +206,17 @@ impl<L: Layout> StackEntry<L> {
         }
     }
 
+    /// Whether this is an activated embalm or eternalize ability, and which, whether its card
+    /// prints it or an effect gave it: [`StackEntry::card`] is then the card that gave it, whose
+    /// face lists the copy exception that tells the two apart.
+    pub fn graveyard_copy(&self, t: &GameTable) -> Option<vellum_card::GraveyardCopy> {
+        let StackItem::Activated { of, .. } = self.item else {
+            return None;
+        };
+        let face = t.def(of.card).face(of.face);
+        face.ability(of.ability).graveyard_copy(face)
+    }
+
     /// What a triggered ability triggered on, if this is one.
     #[inline]
     pub fn info(&self) -> Option<&TriggerInfo<L>> {

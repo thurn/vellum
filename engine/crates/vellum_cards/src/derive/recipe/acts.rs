@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 26] = [
+pub(super) const ALL: [Act; 28] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -38,6 +38,8 @@ pub(super) const ALL: [Act; 26] = [
     Act::ActivatesNinjutsu,
     Act::ActivatesLoyalty,
     Act::ActivatesBoast,
+    Act::ActivatesEmbalm,
+    Act::ActivatesEternalize,
     Act::PaysLife,
     Act::Foretells,
     Act::Investigate,
@@ -133,6 +135,21 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             "foretell a card",
         )),
         Act::ActivatesBoast => Some(boast(def, place, player, 1)),
+        // Sacred Cat's first ability is embalm {W}, and Proven Combatant's eternalize {4}{U}{U}.
+        Act::ActivatesEmbalm => Some(graveyard_copy(
+            def,
+            place,
+            player,
+            ("activate an embalm ability", names::SACRED_CAT),
+            (1, names::PLAINS),
+        )),
+        Act::ActivatesEternalize => Some(graveyard_copy(
+            def,
+            place,
+            player,
+            ("activate an eternalize ability", names::PROVEN_COMBATANT),
+            (6, names::ISLAND),
+        )),
         // Chandra, Novice Pyromancer's first ability is +1 and has no target.
         Act::ActivatesLoyalty => Some(activate_other(
             def,
@@ -211,6 +228,28 @@ pub(super) fn boast(def: &'static CardDef, place: Place, player: Seat, times: u8
             0,
         )));
     }
+    out
+}
+
+/// `player` activates the first ability of `card`, embalm or eternalize, from their graveyard with
+/// `lands` lands of one name.
+fn graveyard_copy(
+    def: &'static CardDef,
+    place: Place,
+    player: Seat,
+    (label, card): (&str, &'static str),
+    (lands, land): (u8, &'static str),
+) -> Opening {
+    let mut out = Opening::new(def, place, label);
+    out.own_turn(player);
+    for _ in 0..lands {
+        out.permanent(player, land);
+    }
+    let setup = &mut out.start.setup.players[player.index()];
+    setup.graveyard = Vec::leak([setup.graveyard, &[card]].concat());
+    out.admit(def, card);
+    out.stimuli
+        .push(Stimulus::Try(Action::activate(player, card, 0)));
     out
 }
 

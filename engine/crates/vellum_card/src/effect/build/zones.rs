@@ -740,6 +740,8 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth

@@ -89,6 +89,8 @@ impl Filter {
             | Filter::HasDisguise
             | Filter::HasMutate
             | Filter::HasDisturb
+            | Filter::HasEmbalm
+            | Filter::HasEternalize
             | Filter::HasKicker
             | Filter::HasCycling
             | Filter::HasUnearth
