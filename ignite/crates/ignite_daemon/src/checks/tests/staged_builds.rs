@@ -33,6 +33,7 @@ pub(super) struct DisjointLauncher {
     pub(super) builds: Mutex<Vec<Vec<String>>>,
     pub(super) test_runs: Mutex<Vec<Vec<String>>>,
     pub(super) fail_packages: Mutex<Vec<String>>,
+    fail_test: Mutex<Option<String>>,
     pub(super) solo_feature: Mutex<BTreeMap<String, String>>,
     suffix: Mutex<String>,
 }
@@ -94,7 +95,8 @@ impl Launcher for DisjointLauncher {
                 hung: false,
             };
         }
-        if args.get(2).is_some_and(|arg| arg == "run") {
+        let is_run = args.get(2).is_some_and(|arg| arg == "run");
+        if is_run {
             self.test_runs.lock().unwrap().push(args.clone());
         }
         let suffix = self.suffix.lock().unwrap().clone();
@@ -108,11 +110,16 @@ impl Launcher for DisjointLauncher {
         };
         let mut suites = Vec::new();
         let mut results = String::new();
+        let mut failed = false;
+        let fail_test = self.fail_test.lock().unwrap();
         for (pkg, tc) in [("core", "a"), ("cards", "b")] {
             if has(pkg) {
+                let fails = is_run && fail_test.as_deref() == Some(pkg);
+                failed |= fails;
+                let event = if fails { "failed" } else { "ok" };
                 writeln!(
                     results,
-                    r#"{{"type":"test","event":"ok","name":"{pkg}::{pkg}${tc}{suffix}"}}"#
+                    r#"{{"type":"test","event":"{event}","name":"{pkg}::{pkg}${tc}{suffix}"}}"#
                 )
                 .unwrap();
                 suites.push(format!(
@@ -123,8 +130,8 @@ impl Launcher for DisjointLauncher {
             }
         }
         RunResult {
-            exit: Some(0),
-            output: if args.get(2).is_some_and(|arg| arg == "run") {
+            exit: Some(if failed { 100 } else { 0 }),
+            output: if is_run {
                 self.write_output(&results)
             } else {
                 self.write_output(&format!("{{\"rust-suites\": {{{}}}}}\n", suites.join(", ")))
@@ -227,14 +234,7 @@ fn change_file(world: &World, path: &str, dir: &str, text: &str, version: char) 
     world.git.set_object("game", oid);
 }
 
-fn disjoint_world() -> (
-    World,
-    Context,
-    Arc<Checks>,
-    Arc<BuildManager>,
-    Arc<DisjointLauncher>,
-) {
-    let manifest = r#"
+const DISJOINT: &str = r#"
 [product.tests]
 compiles = true
 dir = "game"
@@ -264,7 +264,15 @@ run = "cargo nextest run {packages} --message-format libtest-json-plus"
 inputs = ["crate-closure"]
 listing_ignores_comments = true
 "#;
-    workspace(manifest)
+
+fn disjoint_world() -> (
+    World,
+    Context,
+    Arc<Checks>,
+    Arc<BuildManager>,
+    Arc<DisjointLauncher>,
+) {
+    workspace(DISJOINT)
 }
 
 pub(super) fn workspace(
@@ -300,6 +308,7 @@ pub(super) fn workspace_with_packages(
         builds: Mutex::default(),
         test_runs: Mutex::default(),
         fail_packages: Mutex::default(),
+        fail_test: Mutex::default(),
         solo_feature: Mutex::default(),
         suffix: Mutex::new("1".into()),
     });
@@ -382,9 +391,9 @@ fn disjoint_family_listings_combine_into_one_cargo_test_build() {
             .len(),
         1
     );
+    // Keep the staggered listings and make both builds cold.
     launcher.builds.lock().unwrap().clear();
-
-    // Move to the state where each family has one disjoint changed package.
+    builds.forget(&tree_id);
     change_file(
         &world,
         "game/cards/src/lib.rs",

@@ -2,6 +2,7 @@
 //! the whole workspace, and a product's `exclude` leaves packages out of it.
 
 use super::*;
+use crate::build::cargo::{expand, members};
 
 fn feature_differences(whole: &str, subset: &str) -> Vec<String> {
     crate::build::cargo::compare(whole, subset, &[]).differing
@@ -126,15 +127,20 @@ fn a_later_subset_uses_the_larger_build_but_keeps_its_own_test_selection() {
     assert_eq!(f.manager.selected(&tree(), "tests", &a), a);
     assert_eq!(f.launcher.builds().len(), 1);
     assert_eq!(f.launcher.tree_runs(), 3);
-    // Reuse did not publish an independent stamp for a. Even an edit to b
-    // alone invalidates the only build that supplied a's binary.
+    // The binaries shared a build, but only b reads the edited source.
     f.git.set_object("b", oid('2'));
-    assert!(!f.manager.current(&tree(), "tests", &a));
+    assert!(f.manager.current(&tree(), "tests", &a));
+    assert_eq!(f.manager.ensure(&tree(), "tests", &a), BuildResult::Current);
+    let b = names(&["b"]);
+    assert!(!f.manager.current(&tree(), "tests", &b));
     assert!(matches!(
-        f.manager.ensure(&tree(), "tests", &a),
+        f.manager.ensure(&tree(), "tests", &b),
         BuildResult::Built { .. }
     ));
-    assert_eq!(f.launcher.builds().len(), 2);
+    assert_eq!(
+        f.launcher.builds()[1..],
+        [names(&["cargo", "test", "--no-run", "-p", "b"])]
+    );
 }
 
 #[test]

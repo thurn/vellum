@@ -1,13 +1,98 @@
 //! A larger Cargo test build, or several compatible builds on the same tree,
 //! can supply the binaries for a later subset or overlapping selection.
-//! Only each covering request's own fresh input hash can validate its held build.
+//! A build also records each package's inputs, so a tip advance that changes one
+//! package need not expire the other packages that command built.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use ignite_core::ids::Oid;
+use ignite_core::inputs::{self, CrateGraph};
+use ignite_core::manifest::{InputPattern, Product};
 
 use super::{
-    BuildManager, HashMap, InputHash, InputPattern, Plan, Request, State, TreeId, lock, pending,
-    repair,
+    BuildManager, HashMap, InputHash, PACKAGES, Plan, Request, State, TreeId, cargo, hash_of, lock,
+    pending, repair,
 };
+
+/// The input snapshot from planning the actual command, before Cargo starts.
+pub(super) struct Inputs {
+    graph: CrateGraph,
+    tracked: Vec<String>,
+    ids: Vec<(String, Oid)>,
+}
+
+impl Inputs {
+    pub(super) fn new(
+        product: &Product,
+        graph: CrateGraph,
+        tracked: Vec<String>,
+        ids: Vec<(String, Oid)>,
+    ) -> Option<Self> {
+        (product.programs.is_empty()
+            && !product.outputs.is_empty()
+            && product.inputs.contains(&InputPattern::CrateClosure)
+            && product
+                .build
+                .split_whitespace()
+                .any(|word| word == PACKAGES)
+            && test_build(&product.build))
+        .then_some(Self {
+            graph,
+            tracked,
+            ids,
+        })
+    }
+
+    fn packages(&self, plan: &Plan) -> Vec<String> {
+        if !plan.request.packages.is_empty() {
+            return plan.request.packages.clone();
+        }
+        self.graph
+            .dir_packages(plan.product.dir.as_deref().unwrap_or(""))
+            .members
+            .into_iter()
+            .filter(|p| !plan.exclude.contains(&p.name))
+            .map(|p| p.name.clone())
+            .collect()
+    }
+
+    fn hash(&self, plan: &Plan, package: &str) -> Option<InputHash> {
+        let package = [package.to_owned()];
+        let patterns = cargo::expand(&plan.product, &package, &self.graph).ok()?;
+        let paths = inputs::resolve(&patterns, None, &self.graph, &self.tracked).ok()?;
+        // Resolve can drop a path under a directory that only another package
+        // reads. In that case the snapshot lacks the individual path's ID.
+        if paths
+            .iter()
+            .any(|path| plan.reads.binary_search(path).is_err())
+        {
+            return None;
+        }
+        let ids: Vec<_> = paths
+            .iter()
+            .filter_map(|path| {
+                let index = self.ids.binary_search_by(|(name, _)| name.cmp(path)).ok()?;
+                Some(self.ids[index].clone())
+            })
+            .collect();
+        let args = cargo::command(&plan.product.build, &package, &plan.exclude);
+        let hash = cargo::product_hash(&plan.product, &args, &ids, &[]);
+        let mut features = vec![hash.to_string(), plan.cargo_state.to_string()];
+        features.extend(plan.exclude.iter().cloned());
+        Some(hash_of(&[], &features))
+    }
+}
+
+struct Stamp {
+    build: Arc<(Request, InputHash)>,
+    inputs: InputHash,
+}
+
+pub(super) struct PackageBuild {
+    key: (TreeId, String),
+    stamps: BTreeMap<String, Stamp>,
+}
 
 /// Keep the search bounded even in a tree with many historical package sets.
 /// Record non-empty package selections newest first so a later subset or
@@ -15,11 +100,20 @@ use super::{
 #[derive(Default)]
 pub(super) struct Recent {
     by_product: HashMap<(TreeId, String), Vec<Request>>,
+    packages: HashMap<(TreeId, String), BTreeMap<String, Stamp>>,
 }
 
 impl Recent {
+    pub(super) fn hold_packages(&mut self, build: PackageBuild) {
+        self.packages
+            .entry(build.key)
+            .or_default()
+            .extend(build.stamps);
+    }
+
     pub(super) fn forget(&mut self, tree: &TreeId) {
         self.by_product.retain(|(id, _), _| id != tree);
+        self.packages.retain(|(id, _), _| id != tree);
     }
 }
 
@@ -37,14 +131,6 @@ impl State {
 
     fn covering_candidates(&self, plan: &Plan) -> Vec<Request> {
         let req = &plan.request;
-        if self.held.get(req) == Some(&plan.hash)
-            || self
-                .failed
-                .get(req)
-                .is_some_and(|(hash, _)| *hash == plan.hash)
-        {
-            return Vec::new();
-        }
         let recent = self
             .recent
             .by_product
@@ -81,6 +167,34 @@ impl State {
 }
 
 impl BuildManager {
+    /// Record only the targets of the command that succeeded, including when it
+    /// combined several callers. Every stamped binary uses workspace features.
+    pub(super) fn package_build(&self, plan: &Plan) -> Option<PackageBuild> {
+        let inputs = plan.coverage.as_ref()?;
+        if !plan.request.packages.is_empty() && !self.equivalent_features(plan) {
+            return None;
+        }
+        let build = Arc::new((plan.request.clone(), plan.hash.clone()));
+        let stamps = inputs
+            .packages(plan)
+            .into_iter()
+            .filter_map(|package| {
+                let digest = inputs.hash(plan, &package)?;
+                Some((
+                    package,
+                    Stamp {
+                        build: Arc::clone(&build),
+                        inputs: digest,
+                    },
+                ))
+            })
+            .collect();
+        Some(PackageBuild {
+            key: (plan.request.tree.clone(), plan.request.product.clone()),
+            stamps,
+        })
+    }
+
     pub(super) fn whole_current(&self, tree: &TreeId, product: &str) -> bool {
         let whole = Request {
             tree: tree.clone(),
@@ -112,8 +226,21 @@ impl BuildManager {
         {
             return BTreeSet::new();
         }
-        let candidates = lock(&self.state).covering_candidates(plan);
-        if candidates.is_empty() {
+        let key = (plan.request.tree.clone(), plan.request.product.clone());
+        let state = lock(&self.state);
+        // The exact request already has an answer, including any saved failure.
+        if state.held.get(&plan.request) == Some(&plan.hash)
+            || state
+                .failed
+                .get(&plan.request)
+                .is_some_and(|(hash, _)| *hash == plan.hash)
+        {
+            return BTreeSet::new();
+        }
+        let candidates = state.covering_candidates(plan);
+        let stamps = state.recent.packages.contains_key(&key);
+        drop(state);
+        if candidates.is_empty() && !stamps {
             return BTreeSet::new();
         }
         if !self.equivalent_features(plan) {
@@ -150,6 +277,33 @@ impl BuildManager {
                     covered.insert(req.packages[0].clone());
                 }
             }
+        }
+        if stamps
+            && covered.len() < packages.len()
+            && self.outputs_intact(plan)
+            && let Some(inputs) = &plan.coverage
+        {
+            let stamped: Vec<_> = packages
+                .iter()
+                .filter(|package| !covered.contains(*package))
+                .filter(|package| {
+                    let Some(hash) = inputs.hash(plan, package) else {
+                        return false;
+                    };
+                    let state = lock(&self.state);
+                    state
+                        .recent
+                        .packages
+                        .get(&key)
+                        .and_then(|stamps| stamps.get(*package))
+                        .is_some_and(|stamp| {
+                            let (request, build_hash) = stamp.build.as_ref();
+                            state.held.get(request) == Some(build_hash) && hash == stamp.inputs
+                        })
+                })
+                .cloned()
+                .collect();
+            covered.extend(stamped);
         }
         covered
     }

@@ -8,13 +8,14 @@
 //! outside the directory, so it never compiles another directory's packages.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use ignite_core::ids::{InputHash, TreeId};
-use ignite_core::inputs::CrateGraph;
+use ignite_core::inputs::{self, CrateGraph};
 use ignite_core::manifest::{InputPattern, Product};
 use ignite_core::traits::{Error, Result};
 
-use super::{BuildManager, PACKAGES};
+use super::{BuildManager, CARGO_FILES, PACKAGES, Plan, Request, coverage, file_name, hash_of};
 
 /// Cargo walks up from its working directory. A sibling workspace's
 /// toolchain or local configuration must not expire this product.
@@ -240,6 +241,68 @@ pub(super) fn compare(whole: &str, subset: &str, packages: &[String]) -> Compari
 }
 
 impl BuildManager {
+    pub(super) fn plan(&self, tree: &TreeId, name: &str, packages: &[String]) -> Result<Plan> {
+        let product = self
+            .manifest(tree)?
+            .products
+            .get(name)
+            .ok_or_else(|| Error::NotFound(format!("no product named {name:?} is declared")))?
+            .clone();
+        let path = self
+            .trees
+            .path(tree)
+            .ok_or_else(|| Error::NotFound(format!("no build tree {tree}")))?;
+        // A command without `{packages}` builds the same thing whatever the caller needs, so
+        // every request for it is one request, and there is no subset whose features to check.
+        let tracked = self.trees.tracked(&path)?;
+        let cargo_files: Vec<String> = tracked
+            .iter()
+            .filter(|p| CARGO_FILES.contains(&file_name(p)) || settings(p))
+            .cloned()
+            .collect();
+        let cargo_ids = inputs::object_ids(self.git.as_ref(), &path, &cargo_files)?;
+        let cargo_state = hash_of(&cargo_ids, &[]);
+        let graph = self.graph(&path, &tracked, &cargo_state)?;
+        let mut packages = if product.build.split_whitespace().any(|w| w == PACKAGES) {
+            members(&product, packages, &graph)
+        } else {
+            Vec::new()
+        };
+        packages.sort();
+        packages.dedup();
+        let reads_crates = product
+            .inputs
+            .iter()
+            .any(|p| !matches!(p, InputPattern::Path(_)));
+        let patterns = expand(&product, &packages, &graph)?;
+        let paths = inputs::resolve(&patterns, None, &graph, &tracked)
+            .map_err(|e| Error::Invalid(format!("product.{name}.inputs: {e}")))?;
+        let ids = inputs::object_ids(self.git.as_ref(), &path, &paths)?;
+        let exclude = whole_exclude(&product, &graph);
+        let args = command(&product.build, &packages, &exclude);
+        let hash = product_hash(&product, &args, &ids, &cargo_ids);
+        let coverage = coverage::Inputs::new(&product, graph, tracked, ids);
+        Ok(Plan {
+            measurement: None,
+            request: Request {
+                tree: tree.clone(),
+                product: name.to_owned(),
+                packages,
+            },
+            product,
+            path,
+            hash,
+            args,
+            reads: paths,
+            coverage: coverage.map(Arc::new),
+            cargo_state,
+            exclude,
+            reads_crates,
+            reserve: None,
+            sweep_cores: None,
+        })
+    }
+
     /// [`ignite_core::traits::Builds::selected`]: `packages`, or none when the product's build
     /// would build the whole workspace for them because their features differ from the whole
     /// workspace's, or when that cannot be told. A product whose build says no `{packages}`

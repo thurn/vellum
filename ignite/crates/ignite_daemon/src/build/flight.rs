@@ -391,7 +391,7 @@ impl<'a> FlightGuard<'a> {
     /// would repeat, so that later requests get it without building. What the tree now holds is
     /// stored before any joined request is woken.
     pub(super) fn finish(self, result: &BuildResult, remember: bool) {
-        self.finish_group(result, remember, None);
+        self.finish_group(result, remember, None, None);
     }
 
     pub(super) fn key(&self) -> super::growth::FlightKey {
@@ -403,6 +403,7 @@ impl<'a> FlightGuard<'a> {
         result: &BuildResult,
         remember: bool,
         group: Option<super::pending::Group>,
+        package_build: Option<super::coverage::PackageBuild>,
     ) {
         self.finished = true;
         let mut state = lock(&self.manager.state);
@@ -419,6 +420,9 @@ impl<'a> FlightGuard<'a> {
             BuildResult::Built { .. } => {
                 state.failed.remove(request);
                 state.hold(request.clone(), self.hash.clone());
+                if let Some(build) = package_build {
+                    state.recent.hold_packages(build);
+                }
                 Some(Change::Held)
             }
             BuildResult::Failed { output, .. } => {

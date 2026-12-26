@@ -306,6 +306,7 @@ impl BuildManager {
             return result;
         }
         let mut group = self.collect_pending(plan, retry_failure);
+        let mut package_build = None;
         let (result, remember) = if cancelled() {
             (self.stopped_waiting(plan, None), false)
         } else {
@@ -325,6 +326,7 @@ impl BuildManager {
                     let outcome = self.run(plan, &guard, &mut prepared, cancelled);
                     if matches!(outcome.0, BuildResult::Built { .. }) {
                         self.publish_test_programs(programs);
+                        package_build = self.package_build(plan);
                     }
                     outcome
                 };
@@ -340,7 +342,7 @@ impl BuildManager {
         }
         // Publish what the tree holds before releasing its lock, so cleanup cannot
         // erase the outputs and then have this build record them as current.
-        guard.finish_group(&result, remember, group);
+        guard.finish_group(&result, remember, group, package_build);
         result
     }
 }

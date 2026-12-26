@@ -1,5 +1,10 @@
 [
   {
+    "label": "Ignite keeps test binaries for unchanged packages after a tip advance, even when the same Cargo command built another package whose inputs changed.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "The corpus name check discovers current card moments without playing a recording from every seat. A daily check compares the full recordings pack with that manifest.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"

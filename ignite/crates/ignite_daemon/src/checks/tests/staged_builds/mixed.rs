@@ -132,3 +132,104 @@ fn mixed_gate_builds_only_the_selected_packages_once() {
     assert_eq!(run(&both, &families), baseline);
     assert_eq!(trace(), [combined, cards, core]);
 }
+
+#[test]
+fn a_tip_advance_rebuilds_only_the_test_packages_it_changes() {
+    let platform = r#"
+[product.platform-tests]
+dir = "game"
+build = "cargo test --no-run -p core --lib"
+inputs = ["crate-lib:core", "game/ui/src/lib.rs"]
+outputs = ["target"]
+"#;
+    let manifest = DISJOINT.replacen(
+        r#"inputs = ["crate-closure"]"#,
+        r#"inputs = ["crate-closure", "game/ui/src/lib.rs"]"#,
+        1,
+    ) + platform;
+    let (world, ctx, checks, builds, compiler) =
+        workspace_with_packages(&manifest, &["core", "cards", "ui"]);
+    let options = RunOptions {
+        class: Class::Land,
+        verb: "land".into(),
+        stage: RunStage::Gate,
+        ..options(true)
+    };
+    let tree = checks
+        .open(&ctx, &TreeId::new("tree-01").unwrap())
+        .unwrap()
+        .1;
+    let run = |families: &[FamilyItems]| {
+        let mut run = CheckRun::default();
+        checks.run_families(&ctx, &tree, families.to_vec(), &options, &mut run);
+        assert!(run.build_failures.is_empty(), "{run:?}");
+        run.outcomes
+    };
+    let trace = || std::mem::take(&mut *compiler.builds.lock().unwrap());
+    let combined = vec!["cargo", "test", "--no-run", "-p", "cards", "-p", "core"];
+    let passed = [
+        (name("cards-tests:cards::b1"), Outcome::Pass),
+        (name("core-tests:core::a1"), Outcome::Pass),
+    ];
+    let core = [String::from("core")];
+
+    let families = list(&checks, &ctx, &tree, &options);
+    assert_eq!(run(&families), passed);
+    assert_eq!(trace(), from_ref(&combined));
+
+    // Landing another package's change expires the combined request. The
+    // narrow gate still has its original test binaries, including the platform target.
+    change_file(
+        &world,
+        "game/cards/src/lib.rs",
+        "game/cards",
+        CARDS_CODE,
+        'c',
+    );
+    assert!(builds.current(&tree.id, "tests", &core));
+    assert!(builds.current(&tree.id, "platform-tests", &[]));
+    assert_eq!(run(&families[1..]), passed[1..]);
+    assert!(trace().is_empty());
+
+    let families = list(&checks, &ctx, &tree, &options);
+    assert_eq!(run(&families), passed);
+    assert_eq!(trace(), [vec!["cargo", "test", "--no-run", "-p", "cards"]]);
+
+    // A failing test changes the verdict, with no compiler command or build failure.
+    *compiler.fail_test.lock().unwrap() = Some("core".to_owned());
+    assert_eq!(run(&families[1..]), [(passed[1].0.clone(), Outcome::Fail)]);
+    assert!(trace().is_empty());
+    *compiler.fail_test.lock().unwrap() = None;
+
+    // The cards tests link core. When core changes, the platform target and
+    // both packages' test binaries need the new code.
+    change_file(
+        &world,
+        "game/core/src/lib.rs",
+        "game/core",
+        "pub fn core() { let _ = 2; }",
+        'd',
+    );
+    assert!(!builds.current(&tree.id, "platform-tests", &[]));
+    let families = list(&checks, &ctx, &tree, &options);
+    assert_eq!(run(&families), passed);
+    assert_eq!(trace(), [combined]);
+    assert!(builds.current(&tree.id, "platform-tests", &[]));
+
+    change_file(
+        &world,
+        "game/ui/src/lib.rs",
+        "game/ui",
+        "pub fn platform_input() {}",
+        'e',
+    );
+    assert!(!builds.current(&tree.id, "platform-tests", &[]));
+    assert!(matches!(
+        builds.ensure(&tree.id, "platform-tests", &[]),
+        ignite_core::traits::BuildResult::Built { .. }
+    ));
+    assert_eq!(
+        trace(),
+        [vec!["cargo", "test", "--no-run", "-p", "core", "--lib"]]
+    );
+}

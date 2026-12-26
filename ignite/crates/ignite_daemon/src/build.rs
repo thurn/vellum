@@ -76,7 +76,7 @@ mod rejoin;
 pub mod repair;
 mod room;
 mod store;
-use cargo::{WholeKey, expand, members, package_args};
+use cargo::{WholeKey, package_args};
 pub(crate) use cargo::{command, whole_exclude};
 pub(crate) use execute::outputs_overlap;
 pub(crate) use flight::BuildProgress;
@@ -88,8 +88,8 @@ pub(crate) use room::NativeRoom;
 
 use ignite_core::hash::{HashParts, input_hash};
 use ignite_core::ids::{InputHash, TreeId};
-use ignite_core::inputs::{self, CrateGraph};
-use ignite_core::manifest::{InputPattern, Manifest, Product};
+use ignite_core::inputs::CrateGraph;
+use ignite_core::manifest::{Manifest, Product};
 use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{
@@ -279,6 +279,7 @@ struct Plan {
     args: Vec<String>,
     /// The files and directories the product's inputs name in the tree.
     reads: Vec<String>,
+    coverage: Option<Arc<coverage::Inputs>>,
     /// The state of the tree's Cargo files.
     cargo_state: InputHash,
     /// The packages a build of the product's whole directory leaves out
@@ -356,66 +357,6 @@ impl BuildManager {
         Ok(crate::manifests::in_tree(&root, &self.settings.checks)
             .map_err(|e| Error::Invalid(format!("the manifests of tree {tree}: {e}")))?
             .map_or(held, Arc::new))
-    }
-
-    fn plan(&self, tree: &TreeId, name: &str, packages: &[String]) -> Result<Plan> {
-        let product = self
-            .manifest(tree)?
-            .products
-            .get(name)
-            .ok_or_else(|| Error::NotFound(format!("no product named {name:?} is declared")))?
-            .clone();
-        let path = self
-            .trees
-            .path(tree)
-            .ok_or_else(|| Error::NotFound(format!("no build tree {tree}")))?;
-        // A command without `{packages}` builds the same thing whatever the caller needs, so
-        // every request for it is one request, and there is no subset whose features to check.
-        let tracked = self.trees.tracked(&path)?;
-        let cargo_files: Vec<String> = tracked
-            .iter()
-            .filter(|p| CARGO_FILES.contains(&file_name(p)) || cargo::settings(p))
-            .cloned()
-            .collect();
-        let cargo_ids = inputs::object_ids(self.git.as_ref(), &path, &cargo_files)?;
-        let cargo_state = hash_of(&cargo_ids, &[]);
-        let graph = self.graph(&path, &tracked, &cargo_state)?;
-        let mut packages = if product.build.split_whitespace().any(|w| w == PACKAGES) {
-            members(&product, packages, &graph)
-        } else {
-            Vec::new()
-        };
-        packages.sort();
-        packages.dedup();
-        let reads_crates = product
-            .inputs
-            .iter()
-            .any(|p| !matches!(p, InputPattern::Path(_)));
-        let patterns = expand(&product, &packages, &graph)?;
-        let paths = inputs::resolve(&patterns, None, &graph, &tracked)
-            .map_err(|e| Error::Invalid(format!("product.{name}.inputs: {e}")))?;
-        let ids = inputs::object_ids(self.git.as_ref(), &path, &paths)?;
-        let exclude = whole_exclude(&product, &graph);
-        let args = command(&product.build, &packages, &exclude);
-        let hash = cargo::product_hash(&product, &args, &ids, &cargo_ids);
-        Ok(Plan {
-            measurement: None,
-            request: Request {
-                tree: tree.clone(),
-                product: name.to_owned(),
-                packages,
-            },
-            product,
-            path,
-            hash,
-            args,
-            reads: paths,
-            cargo_state,
-            exclude,
-            reads_crates,
-            reserve: None,
-            sweep_cores: None,
-        })
     }
 
     fn graph(&self, path: &Path, tracked: &[String], state: &InputHash) -> Result<CrateGraph> {
