@@ -8662,12 +8662,14 @@ the-eldest-reborn/three-chapters-resolve-before-the-saga-is-sacrificed
 the-eldest-reborn/three-chapters-resolve-before-the-saga-is-sacrificed-0
 the-one-ring/ability-2
 the-one-ring/bounced
-the-one-ring/copied-by-clever-impersonator-grants-no-protection
+the-one-ring/copied-by-a-cast-clever-impersonator-grants-protection
 the-one-ring/is-cast-tapped-twice-and-costs-life
 the-one-ring/is-cast-tapped-twice-and-costs-life-0
 the-one-ring/is-cast-tapped-twice-and-costs-life-next-turn
 the-one-ring/is-cast-tapped-twice-and-costs-life-pass
 the-one-ring/prevents-lightning-bolt-targeting-and-combat-damage
+the-one-ring/stops-main
+the-one-ring/stops-their-end
 the-one-ring/the-ring-protects-only-its-caster-and-still-allows-life-loss
 the-one-ring/the-ring-protects-only-its-caster-and-still-allows-life-loss-next-turn
 the-one-ring/the-ring-protects-only-its-caster-and-still-allows-life-loss-pass
