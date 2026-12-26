@@ -233,7 +233,9 @@ def parse_packages(
         # The innermost package directory that holds a target's source owns it. Cargo joins a
         # target's `path` to its package's directory and keeps the `..` in it.
         sources = [Path(os.path.normpath(str(t["src_path"]))) for t in targets]
-        owners = {next((dirs[d] for d in s.parents if d in dirs), name) for s in sources}
+        owners = {
+            next((dirs[d] for d in s.parents if d in dirs), name) for s in sources
+        }
         found.append(
             Package(
                 name,
