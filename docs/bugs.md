@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   "Bloodfeather Phoenix stays when a cycled card that is no spell does damage".
   No check catches the class, because the filter for a card type cannot tell
   whether the Oracle text says "spell" or "card".
+
 - A Pathway land, such as Brightclimb Pathway, could be played only as its front
   face, so its other color of mana was out of reach. `Opt::PlayLand` named only
   the card, and `land_face` took the first face that is a land, on the
@@ -193,6 +194,7 @@ was not found and fixed in the same session. Newest first.
   definition a word of its own. Guard:
   `copies_of_differently_face_down_permanents_survive_checkpoint_recovery` in
   `engine/crates/vellum_session_tests/tests/checkpoints.rs`.
+
 - A modal instant or sorcery whose extra modes depend on a cost ("If this spell
   was kicked, choose …") would have been offered only its printed count, because
   `mode_bounds` read `Condition::Paid` as an ability does, and what the spell
