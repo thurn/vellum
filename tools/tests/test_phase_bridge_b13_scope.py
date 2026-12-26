@@ -20,7 +20,12 @@ def draft(card: str, field: str = "abilities", index: int = 0) -> str:
     context = render_diff.context_of(str(raw["name"]), [str(raw["name"])], False)
     entry = shapes.card(dict(raw), lines, context)
     node = cast(list[object], entry[field])[index]
-    build = Build(oracle_lines=lines, card_type=entry["card_type"])
+    build = Build(
+        oracle_lines=lines,
+        card_type=entry["card_type"],
+        is_spell=cast("dict[str, object]", node).get("kind") == "Spell",
+        has_x="X" in json.dumps(entry.get("mana_cost", "")),
+    )
     if field == "triggers":
         return phase_draft.triggers.read(node, build)[-1].expression()
     return phase_draft.compose.ability(node, build).expression()
@@ -110,3 +115,94 @@ def test_a_scope_the_text_does_not_name_is_refused() -> None:
             }
         )
     assert raised.value.node_kind == "ability.player_scope@wording"
+
+
+def test_each_player_sacrifices_all_or_half_matching_permanents() -> None:
+    assert draft("all is dust") == (
+        "Ability::spell().effect(&for_each_player(each_player(), "
+        "&sacrifice(permanents_controlled_by(&Players::ThatPlayer, Filter::Colored))))"
+    )
+    assert (
+        "for_each_player(each_player(), &sacrifice_half(that_player(), "
+        "Filter::Types(Types::CREATURE), "
+        "&Amount::Count(&permanents_controlled_by(&Players::ThatPlayer, "
+        "Filter::Types(Types::CREATURE))), true))"
+    ) in draft("fraying omnipotence")
+    assert (
+        "for_each_player(each_player(), &sacrifice_half(that_player(), "
+        "Filter::Any, "
+        "&Amount::Count(&permanents_controlled_by(&Players::ThatPlayer, Filter::Any)), "
+        "false))"
+    ) in draft("pox plague")
+
+
+def test_each_player_loses_life_and_discards_half_by_player() -> None:
+    assert (
+        "for_each_player(each_player(), &Effect::LoseLife { player: that_player(), "
+        "amount: Amount::Half { of: &Amount::Life(Players::ThatPlayer), round_up: true } })"
+    ) in draft("fraying omnipotence")
+    assert (
+        "for_each_player(each_player(), &Effect::Discard { player: that_player(), "
+        "count: Amount::Half { of: &Amount::Count(&hand_of(&Players::ThatPlayer)), "
+        "round_up: false } })"
+    ) in draft("pox plague")
+    assert draft("stern judge") == (
+        "Ability::activated(Cost::TAP).effect(&for_each_player(each_player(), "
+        "&Effect::LoseLife { player: that_player(), "
+        "amount: Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Swamp), "
+        "Filter::Whose(&Players::ThatPlayer)]))) }))"
+    )
+    assert draft("angrath, the flame-chained", index=2) == (
+        "Ability::activated(Cost::loyalty(-8)).effect(&for_each_player(each_opponent(), "
+        "&Effect::LoseLife { player: that_player(), "
+        "amount: Amount::Count(&cards_in(Zone::Graveyard, &Players::ThatPlayer, Filter::Any)) }))"
+    )
+    assert draft("wound reflection", "triggers") == (
+        "Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer))"
+        ".effect(&for_each_player(each_opponent(), &Effect::LoseLife { "
+        "player: that_player(), "
+        "amount: Amount::Tally(Players::ThatPlayer, Tally::LifeLost, Span::ThisTurn) }))"
+    )
+
+
+def test_global_amounts_under_a_scope_are_read() -> None:
+    assert draft("death cloud") == (
+        "Ability::spell().effect(&sequence(&["
+        "Effect::LoseLife { player: each_player(), amount: Amount::X }, "
+        "Effect::Discard { player: each_player(), count: Amount::X }, "
+        "Effect::SacrificeChosen { player: each_player(), "
+        "filter: Filter::Types(Types::CREATURE), count: Amount::X, "
+        "distinct_types: Types::NONE, other: false }, "
+        "Effect::SacrificeChosen { player: each_player(), "
+        "filter: Filter::Types(Types::LAND), count: Amount::X, "
+        "distinct_types: Types::NONE, other: false }]))"
+    )
+    assert draft("thoughts of ruin") == (
+        "Ability::spell().effect(&Effect::SacrificeChosen { player: each_player(), "
+        "filter: Filter::Types(Types::LAND), "
+        "count: Amount::Count(&cards_in(Zone::Hand, &Players::You, Filter::Any)), "
+        "distinct_types: Types::NONE, other: false })"
+    )
+
+
+def test_unknown_per_player_sacrifice_count_is_refused() -> None:
+    import copy
+
+    raw = copy.deepcopy(CARDS["all is dust"])
+    ability = cast("list[dict[str, object]]", raw["abilities"])[0]
+    effect = cast("dict[str, object]", ability["effect"])
+    count = cast("dict[str, object]", effect["count"])
+    count["qty"] = {"type": "NoSuchKind"}
+    with pytest.raises(Unsupported) as raised:
+        lines = str(raw["oracle_text"]).split("\n")
+        context = render_diff.context_of(str(raw["name"]), [str(raw["name"])], False)
+        entry = shapes.card(raw, lines, context)
+        node = cast(list[object], entry["abilities"])[0]
+        build = Build(
+        oracle_lines=lines,
+        card_type=entry["card_type"],
+        is_spell=cast("dict[str, object]", node).get("kind") == "Spell",
+        has_x="X" in json.dumps(entry.get("mana_cost", "")),
+    )
+        phase_draft.compose.ability(node, build)
+    assert raised.value.node_kind == "effect:Sacrifice@theirs"

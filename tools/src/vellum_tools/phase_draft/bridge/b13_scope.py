@@ -15,15 +15,16 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import cast
 
 from ..build import Build
 from ..node import Json, Node, Unsupported, tag
 from ..registry import PLAYER_SCOPES, Reader
+from ..targets import filter_of
 
 # The effects a scope's players can follow, by Phase `type`.
-SCOPED = ("LoseLife", "GainLife", "Draw", "Discard", "Mill", "Sacrifice", "Token")
+SCOPED = ("LoseLife", "GainLife", "Draw", "Discard", "Mill", "Sacrifice", "Token", "Scry")
 # The effects an unscoped link may have, and the verb the controller does them with.
 CONTROLLERS = {
     "GainLife": "gain",
@@ -70,6 +71,36 @@ def theirs(value: object) -> bool:
     return bool(THEIRS.search(json.dumps(value)))
 
 
+def is_global_amount(value: object) -> bool:
+    """Whether an `amount`/`count` is identical for every player (X or controller's zone)."""
+    if theirs(value) or not isinstance(value, dict):
+        return False
+    node = cast(Json, value)
+    if node.get("type") != "Ref":
+        return False
+    qty = node.get("qty")
+    if not isinstance(qty, dict):
+        return False
+    qnode = cast(Json, qty)
+    if qnode.get("type") == "Variable" and qnode.get("name") == "X":
+        return True
+    if qnode.get("type") == "ZoneCardCount" and qnode.get("scope") == "Controller":
+        return True
+    return False
+
+
+def their_filter(value: object, build: Build) -> str:
+    """Read a `Typed` filter whose `controller` is `ScopedPlayer` (stripped here)."""
+    if not isinstance(value, dict):
+        raise refused("effect:Sacrifice@theirs", "it differs by player")
+    wanted = {**cast(Json, value), "controller": None}
+    node = Node(wanted, "Sacrifice.target")
+    node.expect("type", "Typed", required=True)
+    drafted = filter_of(node, build)
+    node.finish()
+    return drafted
+
+
 def follows_controller(link: object, text: str) -> None:
     """Rejects an unscoped link after a scoped one unless the controller certainly does
     it, up to the next link that has a scope of its own."""
@@ -108,7 +139,15 @@ def said(build: Build, players: str) -> None:
         r"(?:loses|gains|draws|discards|mills|sacrifices|creates|investigates"
         r"|gets|adds)\b"
     )
-    if not re.search(subject, build.description, re.IGNORECASE):
+    if re.search(subject, build.description, re.IGNORECASE):
+        return
+    # A later link in the same sentence: "Each player exiles ..., then sacrifices ...".
+    chained = (
+        rf"\b{SUBJECTS[players]} [^.]*?\bthen "
+        r"(?:loses|gains|draws|discards|mills|sacrifices|creates|investigates"
+        r"|gets|adds)\b"
+    )
+    if not re.search(chained, build.description, re.IGNORECASE):
         raise refused("ability.player_scope@wording", "the text does not name them")
 
 
@@ -143,13 +182,31 @@ class Scoped:
             fields["target"] = None
         if self.kind == "Discard" and fields.get("count") == HAND_SIZE:
             return self.hand(code, build, players)
+        if self.kind == "Discard" and isinstance(fields.get("count"), dict):
+            cnode = cast(Json, fields["count"])
+            if (
+                tag(cnode) == "DivideRounded"
+                and cnode.get("divisor") == 2
+                and cnode.get("rounding") in ("Up", "Down")
+                and cnode.get("inner") == HAND_SIZE
+            ):
+                return self.half_hand(code, build, players, str(cnode["rounding"]))
+        if self.kind == "Sacrifice" and theirs(fields):
+            return self.sacrifice_theirs(code, build, players)
         if self.kind == "Sacrifice":
             fields["target"] = chooser(fields.get("target"))
+        if self.kind == "LoseLife" and theirs(fields):
+            return self.lose_life_theirs(code, build, reader, players)
         if theirs(fields):
             raise refused(f"effect:{self.kind}@theirs", "it differs by player")
         for field in ("amount", "count"):
             value = fields.get(field)
-            if type(value) is not int and value is not None and tag(value) != "Fixed":
+            if (
+                type(value) is not int
+                and value is not None
+                and tag(value) != "Fixed"
+                and not is_global_amount(value)
+            ):
                 if THEY.search(build.description):
                     raise refused(f"effect:{self.kind}@theirs", "a count of theirs")
         if self.kind in ("LoseLife", "GainLife") and fields.get("player") == (
@@ -159,6 +216,104 @@ class Scoped:
         if self.kind == "Token":
             return tokens(code, build, reader, players)
         return reader(code, build)
+
+    def lose_life_theirs(
+        self, code: Node, build: Build, reader: Reader, players: str
+    ) -> str:
+        """ "Each player loses life equal to [amount of theirs]"."""
+        from . import b14_scope
+
+        if players not in SUBJECTS or players not in (
+            "each_player()",
+            "each_opponent()",
+        ):
+            raise refused("effect:LoseLife@theirs", "not each player or opponent")
+        if code.fields.get("player") == "controller":
+            del code.fields["player"]
+        scope = build.scope
+        build.scope = replace(scope, all_players="that_player()")
+        try:
+            with b14_scope.each_recipient():
+                drafted = reader(code, build)
+        finally:
+            build.scope = scope
+        return f"for_each_player({players}, &{drafted})"
+
+    def sacrifice_theirs(self, code: Node, build: Build, players: str) -> str:
+        """ "Each player sacrifices all/half the [permanents] they control"."""
+        if players not in ("each_player()", "each_opponent()"):
+            raise refused("effect:Sacrifice@theirs", "not each player or opponent")
+        target = code.fields.get("target")
+        count = code.fields.get("count")
+        if not isinstance(target, dict) or tag(target) != "Typed":
+            raise refused("effect:Sacrifice@theirs", "it differs by player")
+        if cast(Json, target).get("controller") != "ScopedPlayer":
+            raise refused("effect:Sacrifice@theirs", "it differs by player")
+        # All matching permanents they control.
+        if count == {"type": "Ref", "qty": {"type": "ObjectCount", "filter": target}}:
+            if not re.search(
+                r"\bsacrifices? all [^.]*?\bthey control\b", build.description, re.I
+            ):
+                raise refused("effect:Sacrifice@theirs", "the text does not say all")
+            filtered = their_filter(code.take("target"), build)
+            code.take("count")
+            return f"for_each_player({players}, &sacrifice(permanents_controlled_by(&Players::ThatPlayer, {filtered})))"
+        # Half matching permanents they control, rounded up or down.
+        if isinstance(count, dict) and tag(count) == "DivideRounded":
+            cnode = cast(Json, count)
+            if (
+                cnode.get("divisor") == 2
+                and cnode.get("rounding") in ("Up", "Down")
+                and cnode.get("inner")
+                == {"type": "Ref", "qty": {"type": "ObjectCount", "filter": target}}
+            ):
+                rounding = str(cnode["rounding"])
+                want = r"\bround(?:ed)? up\b" if rounding == "Up" else r"\bround(?:ed)? down\b"
+                if not re.search(r"\bhalf\b", build.description, re.I) or not re.search(
+                    want, build.description, re.I
+                ):
+                    raise refused(
+                        "effect:Sacrifice@theirs", "half/rounding wording differs"
+                    )
+                filtered = their_filter(code.take("target"), build)
+                code.take("count")
+                up = "true" if rounding == "Up" else "false"
+                return (
+                    f"for_each_player({players}, &sacrifice_half(that_player(), "
+                    f"{filtered}, &Amount::Count(&permanents_controlled_by("
+                    f"&Players::ThatPlayer, {filtered})), {up}))"
+                )
+        raise refused("effect:Sacrifice@theirs", "it differs by player")
+
+    def half_hand(
+        self, code: Node, build: Build, players: str, rounding: str
+    ) -> str:
+        """ "Each player discards half the cards in their hand, rounded up/down"."""
+        if players not in ("each_player()", "each_opponent()"):
+            raise refused("effect:Discard@theirs", "not each player or opponent")
+        want = r"\bround(?:ed)? up\b" if rounding == "Up" else r"\bround(?:ed)? down\b"
+        if not re.search(
+            r"\bdiscards? half the cards in their hand\b", build.description, re.I
+        ) or not re.search(want, build.description, re.I):
+            raise refused("effect:Discard@theirs", "half/rounding wording differs")
+        code.expect("target", None)
+        for field in ("unless_filter",):
+            code.expect(field, None)
+        filt = code.take("filter")
+        if filt not in (
+            None,
+            {"type": "Typed", "type_filters": [], "controller": None, "properties": []},
+        ):
+            raise refused("effect:Discard@theirs", "a filtered discard")
+        for field in ("self_ref", "random", "up_to"):
+            code.expect(field, False)
+        code.take("count")
+        up = "true" if rounding == "Up" else "false"
+        return (
+            f"for_each_player({players}, &Effect::Discard {{ player: that_player(), "
+            f"count: Amount::Half {{ of: &Amount::Count(&hand_of(&Players::ThatPlayer)), "
+            f"round_up: {up} }} }})"
+        )
 
     def hand(self, code: Node, build: Build, players: str) -> str:
         """ "Each player discards their hand"."""

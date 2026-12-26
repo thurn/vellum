@@ -118,6 +118,13 @@ def life_lost(node: Node, build: Build) -> str:
     if window not in (None, "LastTurn"):
         raise reject(f"qty:{kind}.window", f"unsupported window {window!r}")
     span, when = ("LastTurn", "last") if window else ("ThisTurn", "this")
+    if player == {"type": "ScopedPlayer"} and window is None:
+        from . import b14_scope
+
+        if not b14_scope.EACH.get():
+            raise reject(f"qty:{kind}.player", "no scoped player")
+        said(rf"\blife (?:that player|they) lost {when} turn\b", build, kind)
+        return tally("ThatPlayer", "LifeLost", span)
     if player == {"type": "Controller"}:
         said(
             rf"\b(?:you lost life {when} turn|you didn't lose life {when} turn"

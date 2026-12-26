@@ -1,1219 +1,2561 @@
 {
- "abyssal gatekeeper": {
-  "abilities": [],
-  "card_type": {
-   "core_types": [
-    "Creature"
-   ],
-   "subtypes": [
-    "Horror"
-   ],
-   "supertypes": []
-  },
-  "keywords": [],
-  "name": "Abyssal Gatekeeper",
-  "oracle_text": "When this creature dies, each player sacrifices a creature of their choice.",
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "When ~ dies, each player sacrifices a creature of their choice.",
-    "destination": "Graveyard",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "target": {
-       "controller": null,
-       "properties": [],
-       "type": "Typed",
-       "type_filters": [
+  "abyssal gatekeeper": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
         "Creature"
-       ]
-      },
-      "type": "Sacrifice"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "All"
-     },
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "mode": "ChangesZone",
-    "optional": false,
-    "origin": "Battlefield",
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Graveyard"
-    ],
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "valid_source": null,
-    "valid_target": null
-   }
-  ]
- },
- "balance": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": null,
-    "description": "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and sacrifice creatures the same way.",
-    "duration": null,
-    "effect": {
-     "count": {
-      "left": {
-       "qty": {
-        "filter": {
-         "controller": "ScopedPlayer",
-         "properties": [],
-         "type": "Typed",
-         "type_filters": [
-          "Land"
-         ]
-        },
-        "type": "ObjectCount"
-       },
-       "type": "Ref"
-      },
-      "right": {
-       "qty": {
-        "aggregate": "Min",
-        "filter": {
-         "controller": "You",
-         "properties": [],
-         "type": "Typed",
-         "type_filters": [
-          "Land"
-         ]
-        },
-        "type": "ControlledByEachPlayer"
-       },
-       "type": "Ref"
-      },
-      "type": "Difference"
-     },
-     "target": {
-      "controller": "You",
-      "properties": [],
-      "type": "Typed",
-      "type_filters": [
-       "Land"
-      ]
-     },
-     "type": "Sacrifice"
-    },
-    "forward_result": false,
-    "kind": "Spell",
-    "optional": false,
-    "optional_targeting": false,
-    "player_scope": {
-     "type": "All"
-    },
-    "sub_ability": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "left": {
-        "qty": {
-         "player": {
-          "type": "ScopedPlayer"
-         },
-         "type": "HandSize"
-        },
-        "type": "Ref"
-       },
-       "right": {
-        "qty": {
-         "player": {
-          "aggregate": "Min",
-          "type": "AllPlayers"
-         },
-         "type": "HandSize"
-        },
-        "type": "Ref"
-       },
-       "type": "Difference"
-      },
-      "target": {
-       "type": "Controller"
-      },
-      "type": "Discard"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "All"
-     },
-     "sub_ability": {
-      "condition": null,
-      "cost": null,
-      "description": null,
-      "duration": null,
-      "effect": {
-       "count": {
-        "left": {
-         "qty": {
-          "filter": {
-           "controller": "ScopedPlayer",
-           "properties": [],
-           "type": "Typed",
-           "type_filters": [
-            "Creature"
-           ]
-          },
-          "type": "ObjectCount"
-         },
-         "type": "Ref"
-        },
-        "right": {
-         "qty": {
-          "aggregate": "Min",
-          "filter": {
-           "controller": "You",
-           "properties": [],
-           "type": "Typed",
-           "type_filters": [
-            "Creature"
-           ]
-          },
-          "type": "ControlledByEachPlayer"
-         },
-         "type": "Ref"
-        },
-        "type": "Difference"
-       },
-       "target": {
-        "controller": "You",
-        "properties": [],
-        "type": "Typed",
-        "type_filters": [
-         "Creature"
-        ]
-       },
-       "type": "Sacrifice"
-      },
-      "forward_result": false,
-      "kind": "Spell",
-      "optional": false,
-      "optional_targeting": false,
-      "player_scope": {
-       "type": "All"
-      },
-      "sub_ability": null,
-      "sub_link": "SequentialSibling",
-      "target_prompt": null
-     },
-     "sub_link": "SequentialSibling",
-     "target_prompt": null
-    },
-    "sub_link": "SequentialSibling",
-    "target_prompt": null
-   }
-  ],
-  "card_type": {
-   "core_types": [
-    "Sorcery"
-   ],
-   "subtypes": [],
-   "supertypes": []
-  },
-  "keywords": [],
-  "name": "Balance",
-  "oracle_text": "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and sacrifice creatures the same way.",
-  "triggers": []
- },
- "burning inquiry": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": null,
-    "description": "Each player draws three cards, then discards three cards at random.",
-    "duration": null,
-    "effect": {
-     "count": {
-      "type": "Fixed",
-      "value": 3
-     },
-     "target": {
-      "type": "Controller"
-     },
-     "type": "Draw"
-    },
-    "forward_result": false,
-    "kind": "Spell",
-    "optional": false,
-    "optional_targeting": false,
-    "player_scope": {
-     "type": "All"
-    },
-    "sub_ability": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 3
-      },
-      "random": true,
-      "target": {
-       "type": "Controller"
-      },
-      "type": "Discard"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "All"
-     },
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "target_prompt": null
-   }
-  ],
-  "card_type": {
-   "core_types": [
-    "Sorcery"
-   ],
-   "subtypes": [],
-   "supertypes": []
-  },
-  "keywords": [],
-  "name": "Burning Inquiry",
-  "oracle_text": "Each player draws three cards, then discards three cards at random.",
-  "triggers": []
- },
- "clip wings": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": null,
-    "description": "Each opponent sacrifices a creature of their choice with flying.",
-    "duration": null,
-    "effect": {
-     "count": {
-      "type": "Fixed",
-      "value": 1
-     },
-     "target": {
-      "controller": "You",
-      "properties": [
-       {
-        "type": "WithKeyword",
-        "value": "Flying"
-       }
       ],
-      "type": "Typed",
-      "type_filters": [
-       "Creature"
-      ]
-     },
-     "type": "Sacrifice"
-    },
-    "forward_result": false,
-    "kind": "Spell",
-    "optional": false,
-    "optional_targeting": false,
-    "player_scope": {
-     "type": "Opponent"
-    },
-    "sub_ability": null,
-    "target_prompt": null
-   }
-  ],
-  "card_type": {
-   "core_types": [
-    "Instant"
-   ],
-   "subtypes": [],
-   "supertypes": []
-  },
-  "keywords": [],
-  "name": "Clip Wings",
-  "oracle_text": "Each opponent sacrifices a creature of their choice with flying.",
-  "triggers": []
- },
- "deadly brew": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": null,
-    "description": "Each player sacrifices a creature or planeswalker of their choice. If you sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand.",
-    "duration": null,
-    "effect": {
-     "count": {
-      "type": "Fixed",
-      "value": 1
-     },
-     "target": {
-      "filters": [
-       {
-        "controller": null,
-        "properties": [],
-        "type": "Typed",
-        "type_filters": [
-         "Creature"
-        ]
-       },
-       {
-        "controller": null,
-        "properties": [],
-        "type": "Typed",
-        "type_filters": [
-         "Planeswalker"
-        ]
-       }
+      "subtypes": [
+        "Horror"
       ],
-      "type": "Or"
-     },
-     "type": "Sacrifice"
+      "supertypes": []
     },
-    "forward_result": false,
-    "kind": "Spell",
-    "optional": false,
-    "optional_targeting": false,
-    "player_scope": {
-     "type": "All"
-    },
-    "sub_ability": {
-     "condition": {
-      "filter": {
-       "controller": null,
-       "properties": [],
-       "type": "Typed",
-       "type_filters": [
-        "Permanent"
-       ]
-      },
-      "type": "CostPaidObjectMatchesFilter"
-     },
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "destination": "Hand",
-      "enter_tapped": false,
-      "enter_transformed": false,
-      "enters_attacking": false,
-      "origin": "Graveyard",
-      "owner_library": false,
-      "target": {
-       "controller": "You",
-       "properties": [
-        {
-         "type": "Another"
+    "keywords": [],
+    "name": "Abyssal Gatekeeper",
+    "oracle_text": "When this creature dies, each player sacrifices a creature of their choice.",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When ~ dies, each player sacrifices a creature of their choice.",
+        "destination": "Graveyard",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "controller": null,
+              "properties": [],
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ]
+            },
+            "type": "Sacrifice"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": null,
+          "target_prompt": null
         },
-        {
-         "type": "InZone",
-         "zone": "Graveyard"
-        }
-       ],
-       "type": "Typed",
-       "type_filters": [
-        "Permanent"
-       ]
-      },
-      "type": "ChangeZone"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": true,
-     "optional_targeting": false,
-     "sub_ability": null,
-     "sub_link": "SequentialSibling",
-     "target_choice_timing": "Resolution",
-     "target_prompt": null
-    },
-    "target_prompt": null
-   }
-  ],
-  "card_type": {
-   "core_types": [
-    "Sorcery"
-   ],
-   "subtypes": [],
-   "supertypes": []
-  },
-  "keywords": [],
-  "name": "Deadly Brew",
-  "oracle_text": "Each player sacrifices a creature or planeswalker of their choice. If you sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand.",
-  "triggers": []
- },
- "dragon mage": {
-  "abilities": [],
-  "card_type": {
-   "core_types": [
-    "Creature"
-   ],
-   "subtypes": [
-    "Dragon",
-    "Wizard"
-   ],
-   "supertypes": []
-  },
-  "keywords": [
-   "Flying"
-  ],
-  "name": "Dragon Mage",
-  "oracle_text": "Flying\nWhenever this creature deals combat damage to a player, each player discards their hand, then draws seven cards.",
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "CombatOnly",
-    "description": "Whenever ~ deals combat damage to a player, each player discards their hand, then draws seven cards.",
-    "destination": null,
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "qty": {
-        "player": {
-         "type": "ScopedPlayer"
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": "Battlefield",
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Graveyard"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
         },
-        "type": "HandSize"
-       },
-       "type": "Ref"
-      },
-      "target": {
-       "type": "Controller"
-      },
-      "type": "Discard"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "All"
-     },
-     "sub_ability": {
-      "condition": null,
-      "cost": null,
-      "description": null,
-      "duration": null,
-      "effect": {
-       "count": {
-        "type": "Fixed",
-        "value": 7
-       },
-       "target": {
-        "type": "Controller"
-       },
-       "type": "Draw"
-      },
-      "forward_result": false,
-      "kind": "Spell",
-      "optional": false,
-      "optional_targeting": false,
-      "player_scope": {
-       "type": "All"
-      },
-      "sub_ability": null,
-      "target_prompt": null
-     },
-     "target_prompt": null
-    },
-    "mode": "DamageDone",
-    "optional": false,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "valid_card": null,
-    "valid_source": {
-     "type": "SelfRef"
-    },
-    "valid_target": {
-     "type": "Player"
-    }
-   }
-  ]
- },
- "edge rover": {
-  "abilities": [],
-  "card_type": {
-   "core_types": [
-    "Artifact",
-    "Creature"
-   ],
-   "subtypes": [
-    "Robot",
-    "Scout"
-   ],
-   "supertypes": []
-  },
-  "keywords": [
-   "Reach"
-  ],
-  "name": "Edge Rover",
-  "oracle_text": "Reach\nWhen this creature dies, each player creates a Lander token. (It's an artifact with \"{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\")",
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "When ~ dies, each player creates a Lander token.",
-    "destination": "Graveyard",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "colors": [],
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "enters_attacking": false,
-      "keywords": [],
-      "name": "Lander",
-      "owner": {
-       "type": "Controller"
-      },
-      "power": {
-       "type": "Fixed",
-       "value": 0
-      },
-      "tapped": false,
-      "toughness": {
-       "type": "Fixed",
-       "value": 0
-      },
-      "type": "Token",
-      "types": [
-       "Artifact",
-       "Lander"
-      ]
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "All"
-     },
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "mode": "ChangesZone",
-    "optional": false,
-    "origin": "Battlefield",
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Graveyard"
-    ],
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "valid_source": null,
-    "valid_target": null
-   }
-  ]
- },
- "grave pact": {
-  "abilities": [],
-  "card_type": {
-   "core_types": [
-    "Enchantment"
-   ],
-   "subtypes": [],
-   "supertypes": []
-  },
-  "keywords": [],
-  "name": "Grave Pact",
-  "oracle_text": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
-    "destination": "Graveyard",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "target": {
-       "controller": null,
-       "properties": [],
-       "type": "Typed",
-       "type_filters": [
-        "Creature"
-       ]
-      },
-      "type": "Sacrifice"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "exclude": {
-       "type": "Controller"
-      },
-      "type": "AllExcept"
-     },
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "mode": "ChangesZone",
-    "optional": false,
-    "origin": "Battlefield",
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "valid_card": {
-     "controller": "You",
-     "properties": [],
-     "type": "Typed",
-     "type_filters": [
-      "Creature"
-     ]
-    },
-    "valid_source": null,
-    "valid_target": null
-   }
-  ]
- },
- "merchant of venom": {
-  "abilities": [],
-  "card_type": {
-   "core_types": [
-    "Creature"
-   ],
-   "subtypes": [
-    "Cat",
-    "Warlock"
-   ],
-   "supertypes": []
-  },
-  "keywords": [
-   "Menace"
-  ],
-  "name": "Merchant of Venom",
-  "oracle_text": "Menace\nWhen this creature enters, each player sacrifices a creature of their choice.\nWhenever a player sacrifices a permanent, put a +1/+1 counter on this creature.",
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "When ~ enters, each player sacrifices a creature of their choice.",
-    "destination": "Battlefield",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "target": {
-       "controller": null,
-       "properties": [],
-       "type": "Typed",
-       "type_filters": [
-        "Creature"
-       ]
-      },
-      "type": "Sacrifice"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "All"
-     },
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "mode": "ChangesZone",
-    "optional": false,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "valid_source": null,
-    "valid_target": null
-   },
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "Whenever a player sacrifices a permanent, put a +1/+1 counter on ~.",
-    "destination": null,
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "counter_type": "P1P1",
-      "target": {
-       "type": "SelfRef"
-      },
-      "type": "PutCounter"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "mode": "Sacrificed",
-    "optional": false,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "valid_card": {
-     "controller": null,
-     "properties": [],
-     "type": "Typed",
-     "type_filters": [
-      "Permanent"
-     ]
-    },
-    "valid_source": null,
-    "valid_target": null
-   }
-  ]
- },
- "polygraph orb": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": {
-     "costs": [
-      {
-       "cost": {
-        "generic": 2,
-        "shards": [],
-        "type": "Cost"
-       },
-       "type": "Mana"
-      },
-      {
-       "type": "Tap"
-      },
-      {
-       "amount": 3,
-       "type": "CollectEvidence"
+        "valid_source": null,
+        "valid_target": null
       }
-     ],
-     "type": "Composite"
-    },
-    "description": "{2}, {T}, Collect evidence 3: Each opponent loses 3 life unless they discard a card or sacrifice a creature.",
-    "duration": null,
-    "effect": {
-     "amount": {
-      "type": "Fixed",
-      "value": 3
-     },
-     "type": "LoseLife"
-    },
-    "forward_result": false,
-    "kind": "Activated",
-    "optional": false,
-    "optional_targeting": false,
-    "player_scope": {
-     "type": "Opponent"
-    },
-    "sub_ability": null,
-    "target_prompt": null,
-    "unless_pay": {
-     "cost": {
-      "costs": [
-       {
-        "count": {
-         "type": "Fixed",
-         "value": 1
+    ]
+  },
+  "all is dust": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player sacrifices all permanents they control that are one or more colors.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "qty": {
+              "filter": {
+                "controller": "ScopedPlayer",
+                "properties": [
+                  {
+                    "comparator": "GE",
+                    "count": 1,
+                    "type": "ColorCount"
+                  }
+                ],
+                "type": "Typed",
+                "type_filters": [
+                  "Permanent"
+                ]
+              },
+              "type": "ObjectCount"
+            },
+            "type": "Ref"
+          },
+          "target": {
+            "controller": "ScopedPlayer",
+            "properties": [
+              {
+                "comparator": "GE",
+                "count": 1,
+                "type": "ColorCount"
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Permanent"
+            ]
+          },
+          "type": "Sacrifice"
         },
-        "filter": null,
-        "random": false,
-        "self_ref": false,
-        "type": "Discard"
-       },
-       {
-        "count": 1,
-        "target": {
-         "controller": "You",
-         "properties": [],
-         "type": "Typed",
-         "type_filters": [
-          "Creature"
-         ]
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
         },
-        "type": "Sacrifice"
-       }
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Kindred",
+        "Sorcery"
       ],
-      "type": "OneOf"
-     },
-     "payer": {
-      "type": "ScopedPlayer"
-     }
-    }
-   }
-  ],
-  "card_type": {
-   "core_types": [
-    "Artifact"
-   ],
-   "subtypes": [],
-   "supertypes": []
-  },
-  "keywords": [],
-  "name": "Polygraph Orb",
-  "oracle_text": "When this artifact enters, look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard. You lose 2 life.\n{2}, {T}, Collect evidence 3: Each opponent loses 3 life unless they discard a card or sacrifice a creature. (To collect evidence 3, exile cards with total mana value 3 or greater from your graveyard.)",
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "When ~ enters, look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard. You lose 2 life.",
-    "destination": "Battlefield",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 4
-      },
-      "destination": "Hand",
-      "enter_tapped": false,
-      "enters_attacking": false,
-      "filter": {
-       "type": "Any"
-      },
-      "keep_count": 2,
-      "player": {
-       "type": "Controller"
-      },
-      "rest_destination": "Graveyard",
-      "reveal": false,
-      "type": "Dig",
-      "up_to": false
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "sub_ability": {
-      "condition": null,
-      "cost": null,
-      "description": null,
-      "duration": null,
-      "effect": {
-       "amount": {
-        "type": "Fixed",
-        "value": 2
-       },
-       "target": {
-        "type": "Controller"
-       },
-       "type": "LoseLife"
-      },
-      "forward_result": false,
-      "kind": "Spell",
-      "optional": false,
-      "optional_targeting": false,
-      "sub_ability": null,
-      "sub_link": "SequentialSibling",
-      "target_prompt": null
-     },
-     "target_prompt": null
+      "subtypes": [
+        "Eldrazi"
+      ],
+      "supertypes": []
     },
-    "mode": "ChangesZone",
-    "optional": false,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 7,
+      "shards": [],
+      "type": "Cost"
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "1e30c6a4-62c4-444a-8c4c-a73d8f59b276",
+        "2bc7280c-8136-4ac3-b2d6-6679e13b0470",
+        "4210c54e-89fd-4971-ab6a-ca8f4e7fe97a",
+        "600518f5-4598-436d-9513-3d32adfc93f9",
+        "62dba377-7446-4517-a504-ee04568fd6cf",
+        "8764ca43-bbbb-43b5-895b-c7049cc76580",
+        "8cf632ef-70e3-46f2-af21-14ea7ef30237",
+        "c0c9f6dd-308e-4c91-8bcc-975d273a0a33"
+      ]
+    },
+    "name": "All Is Dust",
+    "non_ability_text": null,
+    "oracle_text": "Each player sacrifices all permanents they control that are one or more colors.",
+    "power": null,
+    "printings": [
+      "CMM",
+      "FDC",
+      "M3C",
+      "MM2",
+      "PGPX",
+      "PLST",
+      "ROE",
+      "SLD",
+      "UMA"
     ],
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "valid_source": null,
-    "valid_target": null
-   }
-  ]
- },
- "psychic corrosion": {
-  "abilities": [],
-  "card_type": {
-   "core_types": [
-    "Enchantment"
-   ],
-   "subtypes": [],
-   "supertypes": []
-  },
-  "keywords": [],
-  "name": "Psychic Corrosion",
-  "oracle_text": "Whenever you draw a card, each opponent mills two cards.",
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "Whenever you draw a card, each opponent mills two cards.",
-    "destination": null,
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 2
-      },
-      "destination": "Graveyard",
-      "target": {
-       "type": "Controller"
-      },
-      "type": "Mill"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "Opponent"
-     },
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "mode": "Drawn",
-    "optional": false,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
+    "rarities": [
+      "rare",
+      "mythic"
     ],
-    "valid_card": null,
-    "valid_source": null,
-    "valid_target": {
-     "type": "Controller"
-    }
-   }
-  ]
- },
- "siege rhino": {
-  "abilities": [],
-  "card_type": {
-   "core_types": [
-    "Creature"
-   ],
-   "subtypes": [
-    "Rhino"
-   ],
-   "supertypes": []
-  },
-  "keywords": [
-   "Trample"
-  ],
-  "name": "Siege Rhino",
-  "oracle_text": "Trample\nWhen this creature enters, each opponent loses 3 life and you gain 3 life.",
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "When ~ enters, each opponent loses 3 life and you gain 3 life.",
-    "destination": "Battlefield",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "amount": {
-       "type": "Fixed",
-       "value": 3
+    "replacements": [],
+    "rulings": [
+      {
+        "date": "2010-06-15",
+        "text": "All permanents with one or more colors are sacrificed at the same time."
       },
-      "type": "LoseLife"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "Opponent"
-     },
-     "sub_ability": {
-      "condition": null,
-      "cost": null,
-      "description": null,
-      "duration": null,
-      "effect": {
-       "amount": {
-        "type": "Fixed",
-        "value": 3
-       },
-       "type": "GainLife"
+      {
+        "date": "2010-06-15",
+        "text": "Lands have no mana cost, so they are colorless unless an effect states otherwise."
       },
-      "forward_result": false,
-      "kind": "Spell",
-      "optional": false,
-      "optional_targeting": false,
-      "sub_ability": null,
-      "target_prompt": null
-     },
-     "target_prompt": null
-    },
-    "mode": "ChangesZone",
-    "optional": false,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
+      {
+        "date": "2010-06-15",
+        "text": "Tokens may have one or more colors. The effect that creates a token states what color it is or whether it's colorless."
+      },
+      {
+        "date": "2013-07-01",
+        "text": "All Is Dust doesn't destroy permanents. Rather, it causes them to be sacrificed. Regeneration, umbra armor, and indestructible can't save permanents from All Is Dust."
+      },
+      {
+        "date": "2018-12-07",
+        "text": "A land card that produces colored mana, even a land with a basic land type, normally has no color."
+      },
+      {
+        "date": "2024-06-07",
+        "text": "Kindred is a card type that allows noncreature cards to have creature types. For example, Echoes of Eternity is an Eldrazi (although not a creature) while on the battlefield and an Eldrazi card (although not a creature card) in zones other than the battlefield."
+      },
+      {
+        "date": "2024-06-07",
+        "text": "This cards was originally printed with the \"tribal\" card type. That card type has been replaced with \"kindred\". This change does not affect the gameplay function of this card."
+      },
+      {
+        "date": "2024-06-07",
+        "text": "While it appears only on cards that already have other card types, kindred is a card type and will be counted by effects that refer to the number of card types among cards in a zone."
+      }
     ],
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "valid_source": null,
-    "valid_target": null
-   }
-  ]
- },
- "windfall": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": null,
-    "description": "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.",
-    "duration": null,
-    "effect": {
-     "count": {
-      "qty": {
-       "player": {
-        "type": "ScopedPlayer"
-       },
-       "type": "HandSize"
-      },
-      "type": "Ref"
-     },
-     "target": {
-      "type": "Controller"
-     },
-     "type": "Discard"
-    },
-    "forward_result": false,
-    "kind": "Spell",
-    "optional": false,
-    "optional_targeting": false,
-    "player_scope": {
-     "type": "All"
-    },
-    "sub_ability": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "qty": {
-        "aggregate": "Max",
-        "type": "PreviousEffectAmount"
-       },
-       "type": "Ref"
-      },
-      "target": {
-       "type": "Controller"
-      },
-      "type": "Draw"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "player_scope": {
-      "type": "All"
-     },
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "target_prompt": null
-   }
-  ],
-  "card_type": {
-   "core_types": [
-    "Sorcery"
-   ],
-   "subtypes": [],
-   "supertypes": []
+    "scryfall_oracle_id": "14693689-d087-43b6-9c3f-63ab0648fc20",
+    "static_abilities": [],
+    "toughness": null,
+    "triggers": []
   },
-  "keywords": [],
-  "name": "Windfall",
-  "oracle_text": "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.",
-  "triggers": []
- }
+  "angrath, the flame-chained": {
+    "abilities": [
+      {
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          }
+        ],
+        "condition": null,
+        "cost": {
+          "amount": 1,
+          "type": "Loyalty"
+        },
+        "description": "[+1]: Each opponent discards a card and loses 2 life.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "type": "Controller"
+          },
+          "type": "Discard"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "Opponent"
+        },
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "type": "LoseLife"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "Opponent"
+          },
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      },
+      {
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          }
+        ],
+        "condition": null,
+        "cost": {
+          "amount": -3,
+          "type": "Loyalty"
+        },
+        "description": "[\u22123]: Gain control of target creature until end of turn. Untap it. It gains haste until end of turn. Sacrifice it at the beginning of the next end step if it has mana value 3 or less.",
+        "duration": "UntilEndOfTurn",
+        "effect": {
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "GainControl"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "scope": {
+              "type": "Single"
+            },
+            "state": {
+              "type": "Untap"
+            },
+            "target": {
+              "type": "ParentTarget"
+            },
+            "type": "SetTapState"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": "UntilEndOfTurn",
+            "effect": {
+              "duration": "UntilEndOfTurn",
+              "static_abilities": [
+                {
+                  "active_zones": [],
+                  "affected": {
+                    "type": "ParentTarget"
+                  },
+                  "affected_zone": null,
+                  "characteristic_defining": false,
+                  "condition": null,
+                  "description": "gain haste",
+                  "effect_zone": null,
+                  "mode": "Continuous",
+                  "modifications": [
+                    {
+                      "keyword": "Haste",
+                      "type": "AddKeyword"
+                    }
+                  ]
+                }
+              ],
+              "target": {
+                "type": "ParentTarget"
+              },
+              "type": "GenericEffect"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "sub_ability": {
+              "condition": {
+                "filter": {
+                  "controller": null,
+                  "properties": [
+                    {
+                      "comparator": "LE",
+                      "type": "Cmc",
+                      "value": {
+                        "type": "Fixed",
+                        "value": 3
+                      }
+                    }
+                  ],
+                  "type": "Typed",
+                  "type_filters": []
+                },
+                "type": "TargetMatchesFilter",
+                "use_lki": false
+              },
+              "cost": null,
+              "description": null,
+              "duration": null,
+              "effect": {
+                "condition": {
+                  "phase": "End",
+                  "type": "AtNextPhase"
+                },
+                "effect": {
+                  "condition": null,
+                  "cost": null,
+                  "description": null,
+                  "duration": null,
+                  "effect": {
+                    "count": {
+                      "type": "Fixed",
+                      "value": 1
+                    },
+                    "target": {
+                      "type": "ParentTarget"
+                    },
+                    "type": "Sacrifice"
+                  },
+                  "forward_result": false,
+                  "kind": "Activated",
+                  "optional": false,
+                  "optional_targeting": false,
+                  "sub_ability": null,
+                  "target_prompt": null
+                },
+                "type": "CreateDelayedTrigger",
+                "uses_tracked_set": false
+              },
+              "forward_result": false,
+              "kind": "Spell",
+              "optional": false,
+              "optional_targeting": false,
+              "sub_ability": null,
+              "sub_link": "SequentialSibling",
+              "target_prompt": null
+            },
+            "sub_link": "SequentialSibling",
+            "target_prompt": null
+          },
+          "sub_link": "SequentialSibling",
+          "target_prompt": null
+        },
+        "target_prompt": null
+      },
+      {
+        "activation_restrictions": [
+          {
+            "type": "AsSorcery"
+          }
+        ],
+        "condition": null,
+        "cost": {
+          "amount": -8,
+          "type": "Loyalty"
+        },
+        "description": "[\u22128]: Each opponent loses life equal to the number of cards in their graveyard.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "qty": {
+              "card_types": [],
+              "scope": "ScopedPlayer",
+              "type": "ZoneCardCount",
+              "zone": "Graveyard"
+            },
+            "type": "Ref"
+          },
+          "type": "LoseLife"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "Opponent"
+        },
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "brawl_commander": true,
+    "card_type": {
+      "core_types": [
+        "Planeswalker"
+      ],
+      "subtypes": [
+        "Angrath"
+      ],
+      "supertypes": [
+        "Legendary"
+      ]
+    },
+    "color_identity": [
+      "Black",
+      "Red"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "is_oathbreaker": true,
+    "keywords": [],
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": "4",
+    "mana_cost": {
+      "generic": 3,
+      "shards": [
+        "Black",
+        "Red"
+      ],
+      "type": "Cost"
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "a4d76d03-4fcf-42f8-8c2e-ad6b03d58677",
+        "ba48c787-a444-4e15-bab7-39994a6e23e7",
+        "beab1010-3d63-44f0-9f01-43b5e35aa5f1"
+      ]
+    },
+    "name": "Angrath, the Flame-Chained",
+    "non_ability_text": null,
+    "oracle_text": "[+1]: Each opponent discards a card and loses 2 life.\n[\u22123]: Gain control of target creature until end of turn. Untap it. It gains haste until end of turn. Sacrifice it at the beginning of the next end step if it has mana value 3 or less.\n[\u22128]: Each opponent loses life equal to the number of cards in their graveyard.",
+    "power": null,
+    "printings": [
+      "PL21",
+      "PRIX",
+      "RIX",
+      "SLD"
+    ],
+    "rarities": [
+      "mythic"
+    ],
+    "replacements": [],
+    "rulings": [
+      {
+        "date": "2018-01-19",
+        "text": "Angrath\u2019s first ability causes each opponent to lose 2 life even if some or all of those players were unable to discard a card."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "In a Two-Headed Giant game, Angrath\u2019s first ability causes the opposing team to lose 4 life, and each player on that team discards a card. His last ability causes the opposing team to lose life equal to the number of cards in both graveyards."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "Whether the target creature has mana value 3 or less is checked only as the delayed triggered ability from Angrath\u2019s second ability resolves during the end step."
+      },
+      {
+        "date": "2018-01-19",
+        "text": "You can target and gain control of an untapped creature with Angrath\u2019s second ability. You can also untap a creature you already control and give it haste."
+      }
+    ],
+    "scryfall_oracle_id": "092ceffb-1ee4-452c-b15e-5b79267d42a6",
+    "static_abilities": [],
+    "toughness": null,
+    "triggers": []
+  },
+  "balance": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and sacrifice creatures the same way.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "left": {
+              "qty": {
+                "filter": {
+                  "controller": "ScopedPlayer",
+                  "properties": [],
+                  "type": "Typed",
+                  "type_filters": [
+                    "Land"
+                  ]
+                },
+                "type": "ObjectCount"
+              },
+              "type": "Ref"
+            },
+            "right": {
+              "qty": {
+                "aggregate": "Min",
+                "filter": {
+                  "controller": "You",
+                  "properties": [],
+                  "type": "Typed",
+                  "type_filters": [
+                    "Land"
+                  ]
+                },
+                "type": "ControlledByEachPlayer"
+              },
+              "type": "Ref"
+            },
+            "type": "Difference"
+          },
+          "target": {
+            "controller": "You",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Land"
+            ]
+          },
+          "type": "Sacrifice"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "left": {
+                "qty": {
+                  "player": {
+                    "type": "ScopedPlayer"
+                  },
+                  "type": "HandSize"
+                },
+                "type": "Ref"
+              },
+              "right": {
+                "qty": {
+                  "player": {
+                    "aggregate": "Min",
+                    "type": "AllPlayers"
+                  },
+                  "type": "HandSize"
+                },
+                "type": "Ref"
+              },
+              "type": "Difference"
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Discard"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "count": {
+                "left": {
+                  "qty": {
+                    "filter": {
+                      "controller": "ScopedPlayer",
+                      "properties": [],
+                      "type": "Typed",
+                      "type_filters": [
+                        "Creature"
+                      ]
+                    },
+                    "type": "ObjectCount"
+                  },
+                  "type": "Ref"
+                },
+                "right": {
+                  "qty": {
+                    "aggregate": "Min",
+                    "filter": {
+                      "controller": "You",
+                      "properties": [],
+                      "type": "Typed",
+                      "type_filters": [
+                        "Creature"
+                      ]
+                    },
+                    "type": "ControlledByEachPlayer"
+                  },
+                  "type": "Ref"
+                },
+                "type": "Difference"
+              },
+              "target": {
+                "controller": "You",
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ]
+              },
+              "type": "Sacrifice"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "player_scope": {
+              "type": "All"
+            },
+            "sub_ability": null,
+            "sub_link": "SequentialSibling",
+            "target_prompt": null
+          },
+          "sub_link": "SequentialSibling",
+          "target_prompt": null
+        },
+        "sub_link": "SequentialSibling",
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Balance",
+    "oracle_text": "Each player chooses a number of lands they control equal to the number of lands controlled by the player who controls the fewest, then sacrifices the rest. Players discard cards and sacrifice creatures the same way.",
+    "triggers": []
+  },
+  "burning inquiry": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player draws three cards, then discards three cards at random.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 3
+          },
+          "target": {
+            "type": "Controller"
+          },
+          "type": "Draw"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 3
+            },
+            "random": true,
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Discard"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Burning Inquiry",
+    "oracle_text": "Each player draws three cards, then discards three cards at random.",
+    "triggers": []
+  },
+  "clip wings": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each opponent sacrifices a creature of their choice with flying.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "controller": "You",
+            "properties": [
+              {
+                "type": "WithKeyword",
+                "value": "Flying"
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "Sacrifice"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "Opponent"
+        },
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Clip Wings",
+    "oracle_text": "Each opponent sacrifices a creature of their choice with flying.",
+    "triggers": []
+  },
+  "deadly brew": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player sacrifices a creature or planeswalker of their choice. If you sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "filters": [
+              {
+                "controller": null,
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ]
+              },
+              {
+                "controller": null,
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Planeswalker"
+                ]
+              }
+            ],
+            "type": "Or"
+          },
+          "type": "Sacrifice"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": {
+          "condition": {
+            "filter": {
+              "controller": null,
+              "properties": [],
+              "type": "Typed",
+              "type_filters": [
+                "Permanent"
+              ]
+            },
+            "type": "CostPaidObjectMatchesFilter"
+          },
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "destination": "Hand",
+            "enter_tapped": false,
+            "enter_transformed": false,
+            "enters_attacking": false,
+            "origin": "Graveyard",
+            "owner_library": false,
+            "target": {
+              "controller": "You",
+              "properties": [
+                {
+                  "type": "Another"
+                },
+                {
+                  "type": "InZone",
+                  "zone": "Graveyard"
+                }
+              ],
+              "type": "Typed",
+              "type_filters": [
+                "Permanent"
+              ]
+            },
+            "type": "ChangeZone"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": true,
+          "optional_targeting": false,
+          "sub_ability": null,
+          "sub_link": "SequentialSibling",
+          "target_choice_timing": "Resolution",
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Deadly Brew",
+    "oracle_text": "Each player sacrifices a creature or planeswalker of their choice. If you sacrificed a permanent this way, you may return another permanent card from your graveyard to your hand.",
+    "triggers": []
+  },
+  "death cloud": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player loses X life, discards X cards, sacrifices X creatures of their choice, then sacrifices X lands of their choice.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "qty": {
+              "name": "X",
+              "type": "Variable"
+            },
+            "type": "Ref"
+          },
+          "type": "LoseLife"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "qty": {
+                "name": "X",
+                "type": "Variable"
+              },
+              "type": "Ref"
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Discard"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "count": {
+                "qty": {
+                  "name": "X",
+                  "type": "Variable"
+                },
+                "type": "Ref"
+              },
+              "target": {
+                "controller": null,
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ]
+              },
+              "type": "Sacrifice"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "player_scope": {
+              "type": "All"
+            },
+            "sub_ability": {
+              "condition": null,
+              "cost": null,
+              "description": null,
+              "duration": null,
+              "effect": {
+                "count": {
+                  "qty": {
+                    "name": "X",
+                    "type": "Variable"
+                  },
+                  "type": "Ref"
+                },
+                "target": {
+                  "controller": null,
+                  "properties": [],
+                  "type": "Typed",
+                  "type_filters": [
+                    "Land"
+                  ]
+                },
+                "type": "Sacrifice"
+              },
+              "forward_result": false,
+              "kind": "Spell",
+              "optional": false,
+              "optional_targeting": false,
+              "player_scope": {
+                "type": "All"
+              },
+              "sub_ability": null,
+              "target_prompt": null
+            },
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "color_identity": [
+      "Black"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 0,
+      "shards": [
+        "X",
+        "Black",
+        "Black",
+        "Black"
+      ],
+      "type": "Cost"
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "514154e5-931f-4924-aef1-8e66d2efe16f",
+        "b0870b88-2794-4646-9f51-f3af03bc8bc8"
+      ]
+    },
+    "name": "Death Cloud",
+    "non_ability_text": null,
+    "oracle_text": "Each player loses X life, discards X cards, sacrifices X creatures of their choice, then sacrifices X lands of their choice.",
+    "power": null,
+    "printings": [
+      "DST",
+      "MMA",
+      "PLST"
+    ],
+    "rarities": [
+      "rare"
+    ],
+    "replacements": [],
+    "rulings": [
+      {
+        "date": "2013-06-07",
+        "text": "If you control a permanent that\u2019s a creature and a land, and you choose to sacrifice it as you sacrifice creatures, it won\u2019t be on the battlefield when you sacrifice lands. You can\u2019t sacrifice it again."
+      }
+    ],
+    "scryfall_oracle_id": "680f5eca-b98e-4f73-a852-ab629d94297e",
+    "static_abilities": [],
+    "toughness": null,
+    "triggers": []
+  },
+  "dragon mage": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Dragon",
+        "Wizard"
+      ],
+      "supertypes": []
+    },
+    "keywords": [
+      "Flying"
+    ],
+    "name": "Dragon Mage",
+    "oracle_text": "Flying\nWhenever this creature deals combat damage to a player, each player discards their hand, then draws seven cards.",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "CombatOnly",
+        "description": "Whenever ~ deals combat damage to a player, each player discards their hand, then draws seven cards.",
+        "destination": null,
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "qty": {
+                "player": {
+                  "type": "ScopedPlayer"
+                },
+                "type": "HandSize"
+              },
+              "type": "Ref"
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Discard"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "count": {
+                "type": "Fixed",
+                "value": 7
+              },
+              "target": {
+                "type": "Controller"
+              },
+              "type": "Draw"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "player_scope": {
+              "type": "All"
+            },
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "mode": "DamageDone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": null,
+        "valid_source": {
+          "type": "SelfRef"
+        },
+        "valid_target": {
+          "type": "Player"
+        }
+      }
+    ]
+  },
+  "edge rover": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
+        "Artifact",
+        "Creature"
+      ],
+      "subtypes": [
+        "Robot",
+        "Scout"
+      ],
+      "supertypes": []
+    },
+    "keywords": [
+      "Reach"
+    ],
+    "name": "Edge Rover",
+    "oracle_text": "Reach\nWhen this creature dies, each player creates a Lander token. (It's an artifact with \"{2}, {T}, Sacrifice this token: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.\")",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When ~ dies, each player creates a Lander token.",
+        "destination": "Graveyard",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "colors": [],
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "enters_attacking": false,
+            "keywords": [],
+            "name": "Lander",
+            "owner": {
+              "type": "Controller"
+            },
+            "power": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "tapped": false,
+            "toughness": {
+              "type": "Fixed",
+              "value": 0
+            },
+            "type": "Token",
+            "types": [
+              "Artifact",
+              "Lander"
+            ]
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": "Battlefield",
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Graveyard"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
+  "fraying omnipotence": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player loses half their life, then discards half the cards in their hand, then sacrifices half the creatures they control of their choice. Round up each time.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "divisor": 2,
+            "inner": {
+              "qty": {
+                "player": {
+                  "type": "ScopedPlayer"
+                },
+                "type": "LifeTotal"
+              },
+              "type": "Ref"
+            },
+            "rounding": "Up",
+            "type": "DivideRounded"
+          },
+          "type": "LoseLife"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "divisor": 2,
+              "inner": {
+                "qty": {
+                  "player": {
+                    "type": "ScopedPlayer"
+                  },
+                  "type": "HandSize"
+                },
+                "type": "Ref"
+              },
+              "rounding": "Up",
+              "type": "DivideRounded"
+            },
+            "filter": {
+              "controller": null,
+              "properties": [],
+              "type": "Typed",
+              "type_filters": []
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Discard"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "count": {
+                "divisor": 2,
+                "inner": {
+                  "qty": {
+                    "filter": {
+                      "controller": "ScopedPlayer",
+                      "properties": [],
+                      "type": "Typed",
+                      "type_filters": [
+                        "Creature"
+                      ]
+                    },
+                    "type": "ObjectCount"
+                  },
+                  "type": "Ref"
+                },
+                "rounding": "Up",
+                "type": "DivideRounded"
+              },
+              "target": {
+                "controller": "ScopedPlayer",
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ]
+              },
+              "type": "Sacrifice"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "player_scope": {
+              "type": "All"
+            },
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "color_identity": [
+      "Black"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 3,
+      "shards": [
+        "Black",
+        "Black"
+      ],
+      "type": "Cost"
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "f0fa0ad8-854a-4b4e-9f87-e1dfaa11253c"
+      ]
+    },
+    "name": "Fraying Omnipotence",
+    "non_ability_text": null,
+    "oracle_text": "Each player loses half their life, then discards half the cards in their hand, then sacrifices half the creatures they control of their choice. Round up each time.",
+    "power": null,
+    "printings": [
+      "M19",
+      "PM19"
+    ],
+    "rarities": [
+      "rare"
+    ],
+    "replacements": [],
+    "rulings": [
+      {
+        "date": "2018-07-13",
+        "text": "Because the instructions are followed in order, abilities of the creatures a player will sacrifice may modify or trigger on losing life, discarding cards, and/or sacrificing creatures. Abilities that trigger this way will resolve after Fraying Omnipotence is done resolving."
+      },
+      {
+        "date": "2018-07-13",
+        "text": "In a Two-Headed Giant game, Fraying Omnipotence causes each player to lose half of their team\u2019s life, rounded up. This means that teams at an even life total will have 0 life, and teams at an odd life total will have -1 life. The game then ends in a draw."
+      },
+      {
+        "date": "2018-07-13",
+        "text": "The amounts that are lost are rounded up, not the amounts kept. For example, a player with 5 life, five cards in hand, and five creatures would lose 3 life, discard three cards, and sacrifice three creatures."
+      },
+      {
+        "date": "2018-07-13",
+        "text": "When Fraying Omnipotence resolves, first each player loses the appropriate amount of life at once. Next, the player whose turn it is chooses an appropriate number of cards in hand without revealing them, then each other player in turn order does the same, and then those cards are all discarded simultaneously. Then, the player whose turn it is chooses an appropriate number of creatures they control. Each other player in turn order does the same, knowing choices made by previous players. Finally, all of the chosen creatures are sacrificed simultaneously."
+      }
+    ],
+    "scryfall_oracle_id": "3b00068d-ad07-417c-bbb3-5f980615fb06",
+    "static_abilities": [],
+    "toughness": null,
+    "triggers": []
+  },
+  "grave pact": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Grave Pact",
+    "oracle_text": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
+        "destination": "Graveyard",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "controller": null,
+              "properties": [],
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ]
+            },
+            "type": "Sacrifice"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "exclude": {
+              "type": "Controller"
+            },
+            "type": "AllExcept"
+          },
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": "Battlefield",
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+            "Creature"
+          ]
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
+  "merchant of venom": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Cat",
+        "Warlock"
+      ],
+      "supertypes": []
+    },
+    "keywords": [
+      "Menace"
+    ],
+    "name": "Merchant of Venom",
+    "oracle_text": "Menace\nWhen this creature enters, each player sacrifices a creature of their choice.\nWhenever a player sacrifices a permanent, put a +1/+1 counter on this creature.",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When ~ enters, each player sacrifices a creature of their choice.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "controller": null,
+              "properties": [],
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ]
+            },
+            "type": "Sacrifice"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      },
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "Whenever a player sacrifices a permanent, put a +1/+1 counter on ~.",
+        "destination": null,
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "counter_type": "P1P1",
+            "target": {
+              "type": "SelfRef"
+            },
+            "type": "PutCounter"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "Sacrificed",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+            "Permanent"
+          ]
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
+  "polygraph orb": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": {
+          "costs": [
+            {
+              "cost": {
+                "generic": 2,
+                "shards": [],
+                "type": "Cost"
+              },
+              "type": "Mana"
+            },
+            {
+              "type": "Tap"
+            },
+            {
+              "amount": 3,
+              "type": "CollectEvidence"
+            }
+          ],
+          "type": "Composite"
+        },
+        "description": "{2}, {T}, Collect evidence 3: Each opponent loses 3 life unless they discard a card or sacrifice a creature.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "type": "Fixed",
+            "value": 3
+          },
+          "type": "LoseLife"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "Opponent"
+        },
+        "sub_ability": null,
+        "target_prompt": null,
+        "unless_pay": {
+          "cost": {
+            "costs": [
+              {
+                "count": {
+                  "type": "Fixed",
+                  "value": 1
+                },
+                "filter": null,
+                "random": false,
+                "self_ref": false,
+                "type": "Discard"
+              },
+              {
+                "count": 1,
+                "target": {
+                  "controller": "You",
+                  "properties": [],
+                  "type": "Typed",
+                  "type_filters": [
+                    "Creature"
+                  ]
+                },
+                "type": "Sacrifice"
+              }
+            ],
+            "type": "OneOf"
+          },
+          "payer": {
+            "type": "ScopedPlayer"
+          }
+        }
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Artifact"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Polygraph Orb",
+    "oracle_text": "When this artifact enters, look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard. You lose 2 life.\n{2}, {T}, Collect evidence 3: Each opponent loses 3 life unless they discard a card or sacrifice a creature. (To collect evidence 3, exile cards with total mana value 3 or greater from your graveyard.)",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When ~ enters, look at the top four cards of your library. Put two of them into your hand and the rest into your graveyard. You lose 2 life.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 4
+            },
+            "destination": "Hand",
+            "enter_tapped": false,
+            "enters_attacking": false,
+            "filter": {
+              "type": "Any"
+            },
+            "keep_count": 2,
+            "player": {
+              "type": "Controller"
+            },
+            "rest_destination": "Graveyard",
+            "reveal": false,
+            "type": "Dig",
+            "up_to": false
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "amount": {
+                "type": "Fixed",
+                "value": 2
+              },
+              "target": {
+                "type": "Controller"
+              },
+              "type": "LoseLife"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "sub_ability": null,
+            "sub_link": "SequentialSibling",
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
+  "pox plague": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player loses half their life, then discards half the cards in their hand, then sacrifices half the permanents they control of their choice. Round down each time.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "divisor": 2,
+            "inner": {
+              "qty": {
+                "player": {
+                  "type": "ScopedPlayer"
+                },
+                "type": "LifeTotal"
+              },
+              "type": "Ref"
+            },
+            "rounding": "Down",
+            "type": "DivideRounded"
+          },
+          "type": "LoseLife"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "divisor": 2,
+              "inner": {
+                "qty": {
+                  "player": {
+                    "type": "ScopedPlayer"
+                  },
+                  "type": "HandSize"
+                },
+                "type": "Ref"
+              },
+              "rounding": "Down",
+              "type": "DivideRounded"
+            },
+            "filter": {
+              "controller": null,
+              "properties": [],
+              "type": "Typed",
+              "type_filters": []
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Discard"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "count": {
+                "divisor": 2,
+                "inner": {
+                  "qty": {
+                    "filter": {
+                      "controller": "ScopedPlayer",
+                      "properties": [],
+                      "type": "Typed",
+                      "type_filters": [
+                        "Permanent"
+                      ]
+                    },
+                    "type": "ObjectCount"
+                  },
+                  "type": "Ref"
+                },
+                "rounding": "Down",
+                "type": "DivideRounded"
+              },
+              "target": {
+                "controller": "ScopedPlayer",
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  "Permanent"
+                ]
+              },
+              "type": "Sacrifice"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "player_scope": {
+              "type": "All"
+            },
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "color_identity": [
+      "Black"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 0,
+      "shards": [
+        "Black",
+        "Black",
+        "Black",
+        "Black",
+        "Black"
+      ],
+      "type": "Cost"
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "9c99c17b-ad3a-4859-97e8-469718b81cd9",
+        "cb66cb9b-9877-4146-901c-5f2cbfe86c73"
+      ]
+    },
+    "name": "Pox Plague",
+    "non_ability_text": null,
+    "oracle_text": "Each player loses half their life, then discards half the cards in their hand, then sacrifices half the permanents they control of their choice. Round down each time.",
+    "power": null,
+    "printings": [
+      "PSOS",
+      "SOS"
+    ],
+    "rarities": [
+      "rare"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "c505d304-9428-4532-87a2-167c69f16969",
+    "static_abilities": [],
+    "toughness": null,
+    "triggers": []
+  },
+  "psychic corrosion": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Psychic Corrosion",
+    "oracle_text": "Whenever you draw a card, each opponent mills two cards.",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "Whenever you draw a card, each opponent mills two cards.",
+        "destination": null,
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "type": "Fixed",
+              "value": 2
+            },
+            "destination": "Graveyard",
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Mill"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "Opponent"
+          },
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "Drawn",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": null,
+        "valid_source": null,
+        "valid_target": {
+          "type": "Controller"
+        }
+      }
+    ]
+  },
+  "siege rhino": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Rhino"
+      ],
+      "supertypes": []
+    },
+    "keywords": [
+      "Trample"
+    ],
+    "name": "Siege Rhino",
+    "oracle_text": "Trample\nWhen this creature enters, each opponent loses 3 life and you gain 3 life.",
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "When ~ enters, each opponent loses 3 life and you gain 3 life.",
+        "destination": "Battlefield",
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "type": "Fixed",
+              "value": 3
+            },
+            "type": "LoseLife"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "Opponent"
+          },
+          "sub_ability": {
+            "condition": null,
+            "cost": null,
+            "description": null,
+            "duration": null,
+            "effect": {
+              "amount": {
+                "type": "Fixed",
+                "value": 3
+              },
+              "type": "GainLife"
+            },
+            "forward_result": false,
+            "kind": "Spell",
+            "optional": false,
+            "optional_targeting": false,
+            "sub_ability": null,
+            "target_prompt": null
+          },
+          "target_prompt": null
+        },
+        "mode": "ChangesZone",
+        "optional": false,
+        "origin": null,
+        "phase": null,
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  },
+  "stern judge": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": {
+          "type": "Tap"
+        },
+        "description": "{T}: Each player loses 1 life for each Swamp they control.",
+        "duration": null,
+        "effect": {
+          "amount": {
+            "qty": {
+              "filter": {
+                "controller": "ScopedPlayer",
+                "properties": [],
+                "type": "Typed",
+                "type_filters": [
+                  {
+                    "Subtype": "Swamp"
+                  }
+                ]
+              },
+              "type": "ObjectCount"
+            },
+            "type": "Ref"
+          },
+          "type": "LoseLife"
+        },
+        "forward_result": false,
+        "kind": "Activated",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Human",
+        "Cleric"
+      ],
+      "supertypes": []
+    },
+    "color_identity": [
+      "White"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "premodern": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 2,
+      "shards": [
+        "White"
+      ],
+      "type": "Cost"
+    },
+    "name": "Stern Judge",
+    "non_ability_text": null,
+    "oracle_text": "{T}: Each player loses 1 life for each Swamp they control.",
+    "power": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "printings": [
+      "TOR"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "b4fbf91c-8eed-49d5-91fa-9ae1c03966b7",
+    "static_abilities": [],
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "triggers": []
+  },
+  "thoughts of ruin": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player sacrifices a land of their choice for each card in your hand.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "qty": {
+              "card_types": [],
+              "scope": "Controller",
+              "type": "ZoneCardCount",
+              "zone": "Hand"
+            },
+            "type": "Ref"
+          },
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Land"
+            ]
+          },
+          "type": "Sacrifice"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "color_identity": [
+      "Red"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 2,
+      "shards": [
+        "Red",
+        "Red"
+      ],
+      "type": "Cost"
+    },
+    "name": "Thoughts of Ruin",
+    "non_ability_text": null,
+    "oracle_text": "Each player sacrifices a land of their choice for each card in your hand.",
+    "power": null,
+    "printings": [
+      "SOK"
+    ],
+    "replacements": [],
+    "scryfall_oracle_id": "bb9e1d12-ebcc-4a8a-baef-9f69638a51cd",
+    "static_abilities": [],
+    "toughness": null,
+    "triggers": []
+  },
+  "windfall": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "qty": {
+              "player": {
+                "type": "ScopedPlayer"
+              },
+              "type": "HandSize"
+            },
+            "type": "Ref"
+          },
+          "target": {
+            "type": "Controller"
+          },
+          "type": "Discard"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "All"
+        },
+        "sub_ability": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "count": {
+              "qty": {
+                "aggregate": "Max",
+                "type": "PreviousEffectAmount"
+              },
+              "type": "Ref"
+            },
+            "target": {
+              "type": "Controller"
+            },
+            "type": "Draw"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "All"
+          },
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Windfall",
+    "oracle_text": "Each player discards their hand, then draws cards equal to the greatest number of cards a player discarded this way.",
+    "triggers": []
+  },
+  "wound reflection": {
+    "abilities": [],
+    "card_type": {
+      "core_types": [
+        "Enchantment"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "color_identity": [
+      "Black"
+    ],
+    "color_override": null,
+    "defense": null,
+    "flavor_name": null,
+    "keywords": [],
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "loyalty": null,
+    "mana_cost": {
+      "generic": 5,
+      "shards": [
+        "Black"
+      ],
+      "type": "Cost"
+    },
+    "metadata": {
+      "source_printing_ids": [
+        "0758383e-e70f-477b-a70b-09b2d25a6a92",
+        "2b14a82c-877a-445f-8910-33aaa6fe3d15",
+        "32d7dcdd-bec4-4795-b04f-63430228e48c",
+        "4057379b-f886-486f-830a-e8f2f42afe6a",
+        "5e4070bf-315a-4fe4-826d-7507ea4b2d12",
+        "b8cf8332-0ff2-40c5-980a-6f6be690fad0"
+      ]
+    },
+    "name": "Wound Reflection",
+    "non_ability_text": null,
+    "oracle_text": "At the beginning of each end step, each opponent loses life equal to the life they lost this turn. (Damage causes loss of life.)",
+    "power": null,
+    "printings": [
+      "2XM",
+      "SHM",
+      "WHO"
+    ],
+    "rarities": [
+      "rare"
+    ],
+    "replacements": [],
+    "rulings": [
+      {
+        "date": "2020-08-07",
+        "text": "If Wound Reflection's ability resolves, then an opponent loses life later in the same turn, that life loss is never counted by Wound Reflection."
+      },
+      {
+        "date": "2020-08-07",
+        "text": "Multiple Wound Reflections each trigger separately. For example, if an opponent lost 1 life, the first one's triggered ability to resolve causes them to lose another 1 life. Since they've now lost 2 life, the next triggered ability causes them to lose 2 life, and the next 4, and so on."
+      },
+      {
+        "date": "2020-08-07",
+        "text": "When Wound Reflection's ability resolves, it checks how much life each opponent lost over the course of the turn, then it causes that opponent to lose that much life. It doesn't matter how the opponent lost life or who caused it. It also doesn't matter if Wound Reflection wasn't on the battlefield at the time some or all of the life was lost."
+      },
+      {
+        "date": "2020-08-07",
+        "text": "Wound Reflection's ability checks only whether life was lost. It doesn't care whether life was also gained. For example, if an opponent lost 4 life and gained 6 life during the turn, that player will have a higher life total than they started the turn with but Wound Reflection's ability will still cause that player to lose 4 life."
+      }
+    ],
+    "scryfall_oracle_id": "b09206a4-8b73-4125-8b79-53f6fd511b16",
+    "static_abilities": [],
+    "toughness": null,
+    "triggers": [
+      {
+        "batched": false,
+        "condition": null,
+        "constraint": null,
+        "damage_kind": "Any",
+        "description": "At the beginning of each end step, each opponent loses life equal to the life they lost this turn.",
+        "destination": null,
+        "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+            "amount": {
+              "qty": {
+                "player": {
+                  "type": "ScopedPlayer"
+                },
+                "type": "LifeLost"
+              },
+              "type": "Ref"
+            },
+            "type": "LoseLife"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "player_scope": {
+            "type": "Opponent"
+          },
+          "sub_ability": null,
+          "target_prompt": null
+        },
+        "mode": "Phase",
+        "optional": false,
+        "origin": null,
+        "phase": "End",
+        "secondary": false,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "valid_card": null,
+        "valid_source": null,
+        "valid_target": null
+      }
+    ]
+  }
 }

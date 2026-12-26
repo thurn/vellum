@@ -116,9 +116,16 @@ def zone_card_count(node: Node, build: Build) -> str:
     if zone not in ("Graveyard", "Hand", "Library", "Exile"):
         raise reject("qty:ZoneCardCount.zone", f"unsupported zone {zone!r}")
     scope = node.take("scope")
-    if not isinstance(scope, str) or scope not in ZONE_PLAYERS:
+    if scope == "ScopedPlayer":
+        from . import b14_scope
+
+        if not b14_scope.EACH.get():
+            raise reject("qty:ZoneCardCount.scope", "no scoped player")
+        players = "ThatPlayer"
+    elif not isinstance(scope, str) or scope not in ZONE_PLAYERS:
         raise reject("qty:ZoneCardCount.scope", f"unsupported scope {scope!r}")
-    players = ZONE_PLAYERS[scope]
+    else:
+        players = ZONE_PLAYERS[scope]
     filtered = zone_card_filter(items(node.take("card_types")))
     return f"Amount::Count(&cards_in(Zone::{zone}, &Players::{players}, {filtered}))"
 

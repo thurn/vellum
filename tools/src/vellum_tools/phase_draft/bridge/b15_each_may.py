@@ -15,8 +15,8 @@ from dataclasses import replace
 from typing import cast
 
 from ..build import Build
-from ..node import Json, Node, Unsupported
-from ..registry import PLAYER_SCOPES, PlayerScope, Reader
+from ..node import Json, Node, Unsupported, tag
+from ..registry import EFFECTS, PLAYER_SCOPES, PlayerScope, Reader
 from . import b13_scope, b15_each_player
 
 # The effects offered, by Phase `type`, and the verb the text offers them with.
@@ -28,6 +28,7 @@ VERBS = {
     "GainLife": "gain",
     "LoseLife": "lose",
     "Mill": "mill",
+    "Scry": "scry",
 }
 OFFERED = {
     "each_player()": "each player",
@@ -51,10 +52,60 @@ ACCEPTED: dict[str, object] = {
 }
 # The mark `links` leaves on an offer whose "for each opponent who does" it folded in.
 WHO_DOES = "who_does"
+# The mark `links` leaves on an offer whose "then each player who drew ... gains" it folded in.
+THEN_GAIN = "then_gain"
+# The mark `links` leaves on an offer whose "and draw N cards" it folded in.
+AND_DRAW = "and_draw"
+DREW_ALL: dict[str, object] = {
+    "type": "PerformedActionThisWay",
+    "relation": {"type": "All"},
+    "action": "Draw",
+}
 
 
 def reject(kind: str, why: str) -> Unsupported:
     return Unsupported(f"{kind}: {why}", kind)
+
+
+def drew_then_gain(link: Json, following: object) -> bool:
+    """Whether `following` is "then each player who drew a card this way gains N life"."""
+    if not isinstance(following, dict):
+        return False
+    node = cast(Json, following)
+    eff = b15_each_player.plain(node.get("effect"))
+    return (
+        link.get("player_scope") == {"type": "All"}
+        and tag(link.get("effect")) == "Draw"
+        and node.get("player_scope") == DREW_ALL
+        and isinstance(eff, dict)
+        and tag(eff) == "GainLife"
+        and not any(
+            node.get(name) for name in ("sub_ability", "optional", "condition")
+        )
+    )
+
+
+def discard_hand_then_draw(link: Json, following: object) -> bool:
+    """Whether `following` is "and draw N cards" after "each player may discard their hand"."""
+    if not isinstance(following, dict):
+        return False
+    node = cast(Json, following)
+    eff = b15_each_player.plain(link.get("effect"))
+    sub = b15_each_player.plain(node.get("effect"))
+    return (
+        link.get("player_scope") == {"type": "All"}
+        and isinstance(eff, dict)
+        and tag(eff) == "Discard"
+        and eff.get("count") == b13_scope.HAND_SIZE
+        and isinstance(sub, dict)
+        and tag(sub) == "Draw"
+        and tag(sub.get("count")) == "Fixed"
+        and sub.get("target") == {"type": "Controller"}
+        and not any(
+            node.get(name)
+            for name in ("sub_ability", "player_scope", "optional", "condition")
+        )
+    )
 
 
 def yours_for_each(link: Json, following: object) -> bool:
@@ -87,6 +138,12 @@ def links(body: Node, child: object, players: str | None, value: object) -> obje
     if link.get("optional") is True and yours_for_each(link, child):
         body.fields[WHO_DOES] = True
         return None
+    if link.get("optional") is True and drew_then_gain(link, child):
+        body.fields[THEN_GAIN] = cast(Json, child)["effect"]
+        return None
+    if link.get("optional") is True and discard_hand_then_draw(link, child):
+        body.fields[AND_DRAW] = cast(Json, child)["effect"]
+        return None
     return child
 
 
@@ -106,7 +163,12 @@ class Offering:
                 raise reject(f"ability.{field}@player_scope", "for each player")
         if b13_scope.theirs(link.get("condition")):
             raise reject("ability.condition@player_scope", "a condition on each")
-        if following is not None and not yours_for_each(link, following):
+        if (
+            following is not None
+            and not yours_for_each(link, following)
+            and not drew_then_gain(link, following)
+            and not discard_hand_then_draw(link, following)
+        ):
             raise reject("ability.optional@player_scope", "a chain after the offer")
 
     def drawn(self, code: Node, build: Build, reader: Reader) -> str:
@@ -123,10 +185,22 @@ class Offering:
         if not build.optional:
             return self.drawn(code, build, reader)
         players = str(build.scope.all_players)
+        verb = VERBS[self.kind]
+        if players == "defending_player()":
+            said = rf"\bdefending player may {verb}\b"
+            if not re.search(said, build.description, re.IGNORECASE):
+                raise reject(
+                    "ability.optional@player_scope", "the text does not offer it"
+                )
+            scoped = b13_scope.Scoped(self.kind)
+            drafted = scoped.followed(code, build, reader, players)
+            build.may_by_other = True
+            return f"may({players}, &{drafted})"
         if players not in OFFERED:
             raise reject("ability.optional@player_scope", "an offer to these players")
         who_does = code.take(WHO_DOES) is True
-        verb = VERBS[self.kind]
+        then_gain = code.take(THEN_GAIN)
+        and_draw = code.take(AND_DRAW)
         said = rf"\b{OFFERED[players]} may {verb}\b"
         if not re.search(said, build.description, re.IGNORECASE):
             raise reject("ability.optional@player_scope", "the text does not offer it")
@@ -135,10 +209,45 @@ class Offering:
         try:
             scoped = b13_scope.Scoped(self.kind)
             drafted = scoped.followed(code, build, reader, "that_player()")
+            if isinstance(and_draw, dict):
+                draw_node = Node(dict(cast(Json, and_draw)), "effect:Draw")
+                draw_node.expect("type", "Draw", required=True)
+                draw_code = b13_scope.Scoped("Draw").followed(
+                    draw_node, build, EFFECTS.reader("Draw"), "that_player()"
+                )
+                draw_node.finish()
+                drafted = f"sequence(&[{drafted}, {draw_code}])"
+            gain_code: str | None = None
+            if isinstance(then_gain, dict):
+                gain_node = Node(dict(cast(Json, then_gain)), "effect:GainLife")
+                gain_node.expect("type", "GainLife", required=True)
+                gain_code = b13_scope.Scoped("GainLife").followed(
+                    gain_node, build, EFFECTS.reader("GainLife"), "that_player()"
+                )
+                gain_node.finish()
         finally:
             build.scope = scope
         build.may_by_other = True
+        if isinstance(and_draw, dict):
+            if not re.search(
+                rf"\b{OFFERED[players]} may discard their hand and draw \w+ cards?\b",
+                build.description,
+                re.IGNORECASE,
+            ):
+                raise reject(
+                    "ability.optional@player_scope", "the text differs"
+                )
         offer = f"may(that_player(), &{drafted})"
+        if gain_code is not None:
+            if not re.search(
+                r"\bthen each player who drew a card this way gains \d+ life\b",
+                build.description,
+                re.IGNORECASE,
+            ):
+                raise reject(
+                    "ability.optional@player_scope", "the text differs"
+                )
+            offer = f"sequence(&[{offer}, if_then(Condition::Did, &{gain_code})])"
         if who_does:
             yours = rf"\bfor each opponent who does, you {verb}\b"
             if not re.search(yours, build.description, re.IGNORECASE):
