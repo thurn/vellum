@@ -652,7 +652,9 @@ fn reads_hand(amount: &Amount) -> bool {
 /// Whether the layers' reading of `amount` counts cards in graveyards.
 fn reads_graveyards(amount: &Amount) -> bool {
     match amount {
-        Amount::Count(objects) => graveyard_cards(objects).is_some(),
+        Amount::Count(objects) | Amount::Greatest(vellum_card::Stat::ManaValue, objects) => {
+            graveyard_cards(objects).is_some()
+        }
         Amount::Distinct(vellum_card::Quality::CardType, objects) => {
             GraveyardScope::of(objects).is_some()
         }

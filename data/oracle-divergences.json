@@ -6366,5 +6366,21 @@
       "mana value N or less, it is the 'discovered card,' regardless of ",
       "whether it was cast or put into a player's hand.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plaza of Heroes",
+    "scenario": "generated 67: one mana short for ability 3 on the battlefield",
+    "reason": [
+      "The ability costs {3}, {T} and exiling the land. With one other mana ",
+      "short, XMage counts the land's own mana ability as paying part of the ",
+      "mana, but tapping it for mana leaves nothing to pay {T} with, so the ",
+      "activation is not payable."
+    ],
+    "cr": [
+      "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A ",
+      "player can't pay a cost without having the necessary resources to pay ",
+      "it fully.\""
+    ]
   }
 ]

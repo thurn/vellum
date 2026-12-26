@@ -219,8 +219,17 @@ fn kinds(
             {
                 return Err(Unreplaced::Rewrite);
             }
-            // "As this creature enters, turn all other nontoken creatures face down": the one
-            // instruction carried out as a permanent enters, on permanents already there.
+            // "As this creature enters, mill four cards": carried out as it enters.
+            (Replaced::ThisEnters, Rewrite::Also)
+                if matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::Mill {
+                        player: Players::You,
+                        ..
+                    })
+                ) => {}
+            // "As this creature enters, turn all other nontoken creatures face down", on
+            // permanents already there.
             (Replaced::ThisEnters, Rewrite::Also)
                 if matches!(
                     ability.body(),

@@ -14,6 +14,7 @@
 //!
 //! [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
 
+mod as_enters;
 mod choose;
 mod copying;
 mod others;
@@ -23,7 +24,7 @@ pub(super) use copying::entering_copy;
 pub(crate) use copying::{copy_question, shown_with_face, values_copied};
 pub(crate) use others::enters_with_additional;
 
-use vellum_card::{Amount, Behavior, ChosenKind, Condition, Effect, Filter, Objects};
+use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::event::EnteringCopy;
 use vellum_kernel::query::Copiable;
@@ -40,7 +41,6 @@ use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue};
-use crate::objects::turn_down;
 use crate::replacement::event::{Entry, Preparation, ReplacementKind, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -224,10 +224,14 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {
                 entry.enters_with(kind, n.into())?;
             }
-            // "For each time it was kicked" counts what the spell still in this slot remembers
-            // of its multikicker payments (see CR 702.33c); a permanent not cast counts none.
-            Rewrite::EntersWithCounters(kind, Amount::TimesKicked) => {
-                entry.enters_with(kind, s.times_kicked(slot))?;
+            // "Two +1/+1 counters on it for each time it was kicked": what the spell still in
+            // this slot remembers of its kicker payments (see CR 702.33d).
+            Rewrite::EntersWithCounters(
+                kind,
+                &amount @ (Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked)),
+            ) => {
+                let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
+                entry.enters_with(kind, as_enters::per_kick::<L>(amount, kicks)?)?;
             }
             Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
                 entry.enters_with(kind, entry.returned)?;
@@ -307,13 +311,9 @@ pub(super) fn entering<L: Layout>(
             Rewrite::ChoosePermanent { among, optional } => {
                 choose::permanent(s, t, sink, slot, controller, (among, optional))?;
             }
-            // The one body the card table accepts here turns other permanents face down.
             Rewrite::Also => {
-                if let Behavior::Data(effect @ &Effect::TurnFaceDown(objects)) = ability.body() {
-                    // The interpreter, which records each instruction it runs, never sees it.
-                    crate::coverage::hit(effect);
-                    turn_down::as_enters(s, t, sink, slot, controller, objects)?;
-                }
+                let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
+                as_enters::also(s, t, sink, slot, controller, (ability, kicks))?;
             }
             // `EntersAsForm` is applied before these ([`entering_copy`]), after `EnterAsCopy`.
             // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event

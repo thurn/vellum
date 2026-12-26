@@ -5,7 +5,7 @@ use super::cast::{Game, cast};
 use crate::facade::decision::Refusal;
 use crate::facade::engine::refusal;
 use crate::facade::observation::Observation;
-use crate::facade::state::AttackTarget;
+use crate::facade::state::{AttackTarget, Zone};
 use crate::facade::{CardTable, DecisionKind, Profile};
 use vellum_card::prelude::*;
 
@@ -196,4 +196,33 @@ fn a_tally_read_only_by_a_cast_condition_has_a_place_in_the_game() {
         g.pass_both();
     }
     assert!(g.offers_cast(spell));
+}
+
+/// "You may cast this spell as though it had flash if X is 1 or less" bounds X only for a cast
+/// that needs the permission (see CR 601.3b).
+#[test]
+fn x_is_bounded_only_when_the_flash_permission_is_needed() {
+    static LITTLE_X: Condition =
+        Condition::Compare(Amount::X, Comparison::AtMost, Amount::Fixed(1));
+    static SCRY: CardDef = card(
+        "Test Little X",
+        &[Face::EMPTY
+            .cost(mana("{X}"))
+            .types(Types::SORCERY)
+            .flash_if(&LITTLE_X)
+            .abilities(&[Ability::spell().effect(&gain_life(you(), 1))])],
+    );
+    static TABLE: CardTable = CardTable::new(&[&LAND, &SCRY]);
+    for (step, xs) in [(TurnStep::PrecombatMain, 3), (TurnStep::Upkeep, 2)] {
+        let mut g = Game::with(&TABLE, &[(20, LAND.name), (1, SCRY.name)], Profile::EXACT);
+        for _ in 0..2 {
+            g.give(g.me, LAND.name, Zone::Battlefield);
+        }
+        let spell = g.give(g.me, SCRY.name, Zone::Hand);
+        g.at(g.me, step);
+        g.pick(cast(spell));
+        let announcing = g.current();
+        assert_eq!(announcing.kind, DecisionKind::X);
+        assert_eq!(announcing.len(), xs, "{step:?}: {announcing:?}");
+    }
 }

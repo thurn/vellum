@@ -96,9 +96,9 @@ impl Scope<'_> {
     }
 
     /// "Enters with a counter on it for each time it was kicked" counts the payments of the
-    /// face's multikicker cost, so it needs one.
+    /// face's kicker or multikicker costs, so it needs one.
     pub(super) const fn kicked_counters(self) -> Checked {
-        if self.face.multikicked() {
+        if self.face.counts_kicks() {
             Ok(())
         } else {
             Err(Malformed::EntersWith)
@@ -191,9 +191,9 @@ impl Scope<'_> {
                     "Amount::PlayersAttacked outside an attack trigger",
                 )),
             },
-            // "For each time it was kicked" counts the payments of the face's multikicker cost,
-            // and squad's trigger those of its squad cost.
-            Amount::TimesKicked if self.face.multikicked() => Ok(()),
+            // "For each time it was kicked" counts the payments of the face's kicker or
+            // multikicker costs, and squad's trigger those of its squad cost.
+            Amount::TimesKicked if self.face.counts_kicks() => Ok(()),
             Amount::TimesKicked => Err(Malformed::Paid),
             // Of an object that may have left its zone, nothing keeps the creature types yet.
             Amount::CreatureTypesOf(_) => Err(Malformed::NotYet(

@@ -3,6 +3,8 @@
 //!
 //! Implements: CR 307.1
 
+use vellum_card::{Amount, Comparison, Condition};
+
 use crate::card::{
     CastingOption, Castings, Face, FaceAbility, Keywords, Modification, ObjectAbility, Objects,
     Types,
@@ -203,20 +205,66 @@ fn flash_of_its_own<L: Layout>(
 ) -> bool {
     face.flash_if
         .is_some_and(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
-        || face.abilities.iter().any(|ability| {
-            let Some(layer) = ability.layer() else {
-                return false;
-            };
-            layer.affected == Objects::This
-                && layer.modifications.iter().any(|modification| {
-                    matches!(
-                        modification,
-                        Modification::AddKeywords(keywords) if keywords.contains(Keywords::FLASH)
-                    )
-                })
-                && layer.condition.as_ref().is_none_or(|condition| {
-                    crate::interpret::holds_for(s, t, slot, player, condition)
-                })
-        })
-        || super::exiled::permission(s, t, player, slot).is_some_and(|p| p.flash)
+        || flash_of_its_abilities(s, t, slot, face, player)
+}
+
+/// [`flash_of_its_own`] but for [`Face::flash_if`].
+fn flash_of_its_abilities<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    player: Seat,
+) -> bool {
+    face.abilities.iter().any(|ability| {
+        let Some(layer) = ability.layer() else {
+            return false;
+        };
+        layer.affected == Objects::This
+            && layer.modifications.iter().any(|modification| {
+                matches!(
+                    modification,
+                    Modification::AddKeywords(keywords) if keywords.contains(Keywords::FLASH)
+                )
+            })
+            && layer
+                .condition
+                .as_ref()
+                .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
+    }) || super::exiled::permission(s, t, player, slot).is_some_and(|p| p.flash)
+}
+
+/// The largest X that may be announced for the spell in `slot`, on the stack and cast as
+/// `face`, where only "you may cast this spell as though it had flash if X is 3 or less" lets
+/// it be cast now ([CR 601.3b](https://yawgatog.com/resources/magic-rules/#R6013b)): "that
+/// player may consider any choices to be made during that spell’s proposal that may cause that
+/// spell’s qualities to change." `None` where any X will do, as during the caster's own main
+/// phase with nothing else on the stack.
+#[cold]
+#[inline(never)]
+pub(super) fn flash_x_max<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> Option<u8> {
+    let Some(&Condition::Compare(Amount::X, Comparison::AtMost, Amount::Fixed(max))) =
+        face.flash_if
+    else {
+        return None;
+    };
+    // The spell itself is on the stack by now (see CR 601.2a).
+    let sorcery = player == s.turn().active()
+        && matches!(
+            s.turn().step(),
+            TurnStep::PrecombatMain | TurnStep::PostcombatMain
+        )
+        && s.stack().len() <= 1;
+    (!sorcery
+        && !face.types.intersects(Types::INSTANT)
+        && !face.keywords.contains(Keywords::FLASH)
+        && !rule_change::cast_as_instant(s, t, player, face)
+        && !flash_of_its_abilities(s, t, slot, face, player))
+    .then_some(max)
 }

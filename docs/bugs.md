@@ -268,6 +268,16 @@ was not found and fixed in the same session. Newest first.
   "Magma Pummeler loses its counters after both halves of a fight"; no type says
   which damage is dealt at the same time.
 
+- An effect that phased permanents out and then read the battlefield, as
+  Temporal Firestorm's 5 damage does, read characteristics that were stale: the
+  layers were refreshed after phasing only in a game with Ascend. A debug build
+  panicked with "derived read while dirty". Guard: the kicked scenario in
+  `engine/cards/cards_2022_h2/dmu/temporal_firestorm.rs`; no type says which
+  mutators leave the layers stale.
+
+- "The exiled cards" left out a card that a search had exiled earlier in the
+  same effect, so an instruction about them, such as Kotose, the Silent Spider's
+
 - "The exiled cards" left out a card that a search had exiled earlier in the
   same effect, so an instruction about them, such as Kotose, the Silent Spider's
 

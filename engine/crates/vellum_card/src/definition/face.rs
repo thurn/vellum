@@ -339,6 +339,21 @@ impl Face {
         false
     }
 
+    /// Whether the spell counts how many times it was kicked, as [`crate::Amount::TimesKicked`]:
+    /// by a [`multikicked`](Face::multikicked) cost, or by the one or two kickers it lists
+    /// ([`CastingOption::Kicker`]), each paid at most once
+    /// ([CR 702.33d](https://yawgatog.com/resources/magic-rules/#R70233d)).
+    pub const fn counts_kicks(&self) -> bool {
+        let mut i = 0;
+        while i < self.casting.len() {
+            if matches!(self.casting[i], CastingOption::Kicker { .. }) {
+                return true;
+            }
+            i += 1;
+        }
+        self.multikicked()
+    }
+
     /// Applies the definition's generated shape to this face.
     #[must_use]
     pub const fn for_shape(self, shape: Shape, face: FaceIx) -> Self {

@@ -25,6 +25,7 @@ pub(crate) use sacrificed::Sacrificed;
 use vellum_card::{
     CastingKind, Colors, Objects, Players, SpecIx, Subject, TriggerEvent, Types, Words,
 };
+use vellum_kernel::Number as _;
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::{LinkKind, ObjectMarks};
 use vellum_kernel::reference::Current;
@@ -741,6 +742,20 @@ impl<L: Layout> Scene<'_, L> {
             &self.words(),
             vellum_kernel::UnsignedNumber::to_u32_saturating(self.x),
         )
+    }
+
+    /// The number of times `spell`, this ability's source, was kicked: its multikicker or
+    /// squad payments, and otherwise one for each of its one or two kickers it paid (see
+    /// CR 702.33b). Those are not counted as they are paid, so each is read as
+    /// [`Scene::paid`] reads it.
+    fn kicks(&self, spell: ObjectRef<L>) -> i64 {
+        match self.s.times_kicked(spell.slot).to_i64() {
+            0 => {
+                i64::from(self.paid(CastingKind::Kicker))
+                    + i64::from(self.paid(CastingKind::SecondKicker))
+            }
+            repeated => repeated,
+        }
     }
 
     /// Whether the spell was cast with this kind of cost, or the permanent's spell was

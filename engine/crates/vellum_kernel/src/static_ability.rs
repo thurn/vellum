@@ -567,7 +567,11 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // Cards in graveyards have no layer results: their type lines are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).
-        Amount::Count(objects) if graveyard_cards(objects).is_some() => Ok(()),
+        Amount::Count(objects) | Amount::Greatest(Stat::ManaValue, objects)
+            if graveyard_cards(objects).is_some() =>
+        {
+            Ok(())
+        }
         // Cards in hands: a move into or out of a hand marks the results stale while a permanent
         // reads them ([`Inputs::HAND`]).
         Amount::Count(objects) if HandScope::of(objects).is_some() => Ok(()),

@@ -63,6 +63,7 @@ pub(crate) fn add_instruction<L: Layout>(
 /// A term of several kinds adds the kind its activator chose as they activated the ability,
 /// which must be one of them: the payments that choose a kind for each unit apart plan with
 /// the terms themselves. The outcome is the mana added.
+#[allow(clippy::too_many_lines, reason = "one arm per kind of mana")]
 pub(crate) fn add_product_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
@@ -130,6 +131,18 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 let bits = g
                     .state
                     .graveyard_colors(g.table, controller, *filter, &words);
+                if bits == 0 {
+                    continue;
+                }
+                debug_assert!(bits & (1 << chosen.index()) != 0);
+                chosen
+            }
+            vellum_card::Kinds::ColorsAmong(filter) => {
+                let controller = run.resolution().entry.controller();
+                let words = run.scene().words();
+                let g = run.game();
+                let bits =
+                    super::changes::colors_among(g.state, g.table, controller, filter, &words);
                 if bits == 0 {
                     continue;
                 }

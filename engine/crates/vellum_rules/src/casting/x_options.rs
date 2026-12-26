@@ -85,7 +85,16 @@ pub(super) fn x_options<L: Layout>(
         }
         StackItem::Activated { .. } | StackItem::Triggered { .. } => None,
     };
+    let flash_max = match (spell, entry.object()) {
+        (Some((face, _)), Some(object)) if t.can(Capability::FlashConditions) && !c.resolving() => {
+            super::timing::flash_x_max(s, t, c.player, object.slot, face)
+        }
+        _ => None,
+    };
     let pay_at = |x: u64, raise: Raise| -> Result<bool, Full> {
+        if flash_max.is_some_and(|max| x > u64::from(max)) {
+            return Ok(false);
+        }
         if let Some((face, slot)) = spell
             && !within_x_max(s, t, c.player, slot, face, x)?
         {
