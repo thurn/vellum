@@ -264,7 +264,11 @@ const fn is_about_a_player(trigger: &Trigger) -> bool {
 /// Whether `e` is damage that `trigger` watches a carried object deal. Such an ability carries no
 /// amount of its own ([`vellum_card::Effect::Delay`]), so "that much" is the damage.
 const fn watches_damage<L: Layout>(trigger: &Trigger, e: &MatchedEvent<L>) -> bool {
-    matches!(trigger.subject, Subject::Carried(_)) && matches!(e, MatchedEvent::Damage { .. })
+    matches!(trigger.subject, Subject::Carried(_))
+        && matches!(
+            e,
+            MatchedEvent::Damage { .. } | MatchedEvent::DealtDamage { .. }
+        )
 }
 
 /// `trigger` as it is matched against `e`, or `None` if `e` is damage from another source than
@@ -296,6 +300,9 @@ fn watching<L: Layout>(
     }
     let watched = if let MatchedEvent::Damage { source, .. } = *e {
         carried.object == Some(source)
+    } else if let MatchedEvent::DealtDamage { to, .. } = *e {
+        // See CR 603.7c. A new object in the same slot isn't the one the ability watches.
+        matches!(to, Recipient::Permanent(object) if carried.object == Some(object))
     } else if let MatchedEvent::Played { .. } = *e {
         // [`of_another`] has compared the card with those the ability carries.
         true

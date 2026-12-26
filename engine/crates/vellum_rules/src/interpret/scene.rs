@@ -299,8 +299,12 @@ impl<L: Layout> Scene<'_, L> {
         self.subject.info.object.filter(|&object| {
             matches!(
                 objects,
-                Objects::TriggeredOn | Objects::TriggeringSpellTarget | Objects::Granter
-            ) && !self.s.is_current(object)
+                Objects::TriggeredOn
+                    | Objects::TriggeringSpellTarget
+                    | Objects::Granter
+                    | Objects::Carried
+            ) && (!self.s.is_current(object)
+                || (objects == Objects::Carried && self.s.object(object.slot).is_phased_out()))
         })
     }
 

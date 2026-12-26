@@ -505,6 +505,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Endure { objects, .. }
         | KeywordEffect::ReturnFaceDown(objects)
         | KeywordEffect::Unsuspect(objects)
+        | KeywordEffect::RepeatDamageWatch(objects, _)
         | KeywordEffect::RemoveFromCombat(objects)
         | KeywordEffect::BecomeRenowned(objects) => {
             if is_target_obj(objects, target) {

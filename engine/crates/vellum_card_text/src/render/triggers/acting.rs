@@ -150,6 +150,16 @@ impl Ctx {
             {
                 ("whenever", "that creature".to_owned())
             }
+            Subject::Carried(filter)
+                if matches!(trigger.event, TriggerEvent::IsDealtDamage { .. })
+                    && trigger.until == Some(Duration::EndOfTurn) =>
+            {
+                return format!(
+                    "whenever {} {} this turn",
+                    self.carried_subject(filter),
+                    self.event_verb(trigger)
+                );
+            }
             Subject::Carried(filter) => ("when", self.carried_subject(filter)),
             Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
             // A spell deals damage too (CR 120.1), so a damage source is no permanent.

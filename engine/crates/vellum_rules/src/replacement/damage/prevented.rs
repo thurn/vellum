@@ -103,6 +103,8 @@ enum Then<L: Layout> {
     /// The body of this ability is carried out, and reads that much as the amount it carries:
     /// "If damage is prevented this way, [effect]". It never uses the stack.
     CarryOut(On<L>),
+    /// The shield's timestamp, its rider and the target chosen when the spell was cast.
+    Offer(u16, On<L>, ObjectRef<L>),
 }
 
 /// What follows for the damage one ability or shield prevented so far.
@@ -323,6 +325,47 @@ impl<L: Layout> Prevented<L> {
         self.then(by, ability, Then::Trigger(on, times), amount)
     }
 
+    /// All the damage prevented by one shield at one time counts once (see CR 120.4,
+    /// CR 615.5). A second shield from the same card has its own timestamp.
+    pub(super) fn prevented_by(
+        &mut self,
+        shield: crate::state::ShieldAt<L>,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        use crate::state::ShieldFilter;
+        if let ShieldFilter::Then(rider) = shield.shield.filter {
+            return self.shield_rider((shield.source, rider), amount);
+        }
+        let ShieldFilter::Linked(link) = shield.shield.filter else {
+            return Ok(());
+        };
+        let spell = link.spell();
+        let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
+        let on = On {
+            card: shield.source,
+            face: link.face,
+            ability: link.ability,
+        };
+        let then = Then::Offer(shield.timestamp, on, link.target());
+        if let Some(row) = self
+            .cards
+            .as_mut_slice()
+            .iter_mut()
+            .flatten()
+            .find(|row| row.then == then)
+        {
+            row.amount = row.amount.checked_add(amount).ok_or_else(Full::here)?;
+            return Ok(());
+        }
+        self.cards.push(Some(Cards {
+            by: Some(spell),
+            you: shield.player.expect("a linked shield is on a player"),
+            ability: None,
+            then,
+            amount,
+        }))
+    }
+
     /// Adds `amount` damage that a shield made by the card `rider.0` prevented, for the player who
     /// made it to carry out its additional effect (see CR 615.5). Each shield is used up by the
     /// damage it prevents, so each has a row of its own.
@@ -455,6 +498,10 @@ impl<L: Layout> Prevented<L> {
                 trigger_for(game, cards, on, times)?;
                 continue;
             }
+            if let Then::Offer(_, on, target) = cards.then {
+                offer_damage(game, cards, on, target)?;
+                continue;
+            }
             if let Then::CarryOut(on) = cards.then {
                 carry_out(game, cards, on)?;
                 continue;
@@ -467,7 +514,7 @@ impl<L: Layout> Prevented<L> {
                     Then::BothDraw(that) => {
                         u8::from(player == cards.you) + u8::from(player == that)
                     }
-                    Then::Trigger(..) | Then::CarryOut(_) => 0,
+                    Then::Trigger(..) | Then::CarryOut(_) | Then::Offer(..) => 0,
                 };
                 for _ in 0..times {
                     if let Some(by) = cards.by {
@@ -487,6 +534,65 @@ impl<L: Layout> Prevented<L> {
         }
         Ok(())
     }
+}
+
+/// The spell deals new damage immediately after the prevention (CR 615.5), and is itself the
+/// source of that damage (see CR 120.7). The target was checked on resolution (see CR 608.2b).
+/// A zone change makes it a new object (see CR 400.7), even if the same card is back.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the shield identifies its printed rider"
+)]
+fn offer_damage<L: Layout>(
+    game: &mut Game<'_, L>,
+    row: &Cards<L>,
+    on: On<L>,
+    target: ObjectRef<L>,
+) -> Result<(), Full> {
+    use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+    use vellum_card::{Prompt, Purpose, Types};
+    let Some(spell) = row.by else { return Ok(()) };
+    if row.amount.is_zero()
+        || game.state.permanent(target).is_none()
+        || !game.state.derived(target.slot).types.intersects(
+            Types::CREATURE
+                .union(Types::PLANESWALKER)
+                .union(Types::BATTLE),
+        )
+    {
+        return Ok(());
+    }
+    crate::coverage::hit(&game.table.def(on.card).face(on.face).abilities[on.ability.index()]);
+    let mut options = L::Queue::<Opt<L>, OPTIONS>::default();
+    options.push(Opt::Yes)?;
+    options.push(Opt::No)?;
+    let count = u16::try_from(row.amount.to_u64()).unwrap_or(u16::MAX);
+    let choice = Decision::options(
+        row.you,
+        DecisionKind::YesNo,
+        options,
+        Prompt::new(Purpose::MayDamage).count(count),
+    )
+    .about(Bitboard::single(target.slot));
+    let answer = crate::replacement::answer(game.state, game.sink, &choice)?;
+    if choice.candidates.option(answer) == Some(Opt::Yes) {
+        // The spell deals its damage after the original event (CR 615.5). Even
+        // when several sources dealt that damage, this hit triggers on its own.
+        let together = game.state.deals_at_once();
+        game.state.set_dealing_at_once(false);
+        game.sink.enter_source(|| spell);
+        let result = crate::combat::damage::deal(
+            game,
+            spell,
+            Recipient::Permanent(target),
+            row.amount,
+            false,
+        );
+        game.sink.leave();
+        game.state.set_dealing_at_once(together);
+        result?;
+    }
+    Ok(())
 }
 
 /// The reflexive ability at `then` of the face whose `ability` the permanent in `by` applied to

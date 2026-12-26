@@ -82,6 +82,7 @@ impl Ctx {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Unsuspect(_)
+            | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)

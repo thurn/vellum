@@ -54,6 +54,60 @@ pub enum ShieldFilter<L: Layout = Small> {
     /// Damage from any source, as [`ShieldFilter::Any`], and what the shield does right after it
     /// prevents some: "If damage is prevented this way, [effect]" (see CR 615.5).
     Then(ShieldRider<L>),
+    /// One shield on its controller for damage to that player and their permanents.
+    /// The shield's timestamp identifies the rider even when two spells name one target.
+    Linked(LinkedRider<L>),
+}
+
+/// The original spell and its target. Grouping the two slots together saves the
+/// padding in two separate object references and keeps a Small effect at 24 bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct LinkedRider<L: Layout> {
+    spell_slot: L::Slot,
+    target_slot: L::Slot,
+    spell_incarnation: u16,
+    target_incarnation: u16,
+    pub face: FaceIx,
+    pub ability: AbilityIx,
+}
+
+impl<L: Layout> LinkedRider<L> {
+    pub fn new(
+        spell: ObjectRef<L>,
+        target: ObjectRef<L>,
+        face: FaceIx,
+        ability: AbilityIx,
+    ) -> Self {
+        Self {
+            spell_slot: spell.slot,
+            target_slot: target.slot,
+            spell_incarnation: spell.incarnation,
+            target_incarnation: target.incarnation,
+            face,
+            ability,
+        }
+    }
+
+    pub fn spell(self) -> ObjectRef<L> {
+        ObjectRef {
+            slot: self.spell_slot,
+            incarnation: self.spell_incarnation,
+        }
+    }
+
+    pub fn target(self) -> ObjectRef<L> {
+        ObjectRef {
+            slot: self.target_slot,
+            incarnation: self.target_incarnation,
+        }
+    }
+}
+
+impl<L: Layout> std::hash::Hash for LinkedRider<L> {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        // ObjectRef hashes each incarnation relative to the current object for repetition.
+        (self.spell(), self.target(), self.face, self.ability).hash(state);
+    }
 }
 
 /// The additional effect of a prevention shield, which is carried out right after the damage
@@ -244,6 +298,14 @@ impl<L: Layout> Relayout for Payload<L> {
                     }),
                     ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
                     ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
+                    ShieldFilter::Linked(link) => ShieldFilter::Linked(LinkedRider {
+                        spell_slot: slot(link.spell_slot),
+                        target_slot: slot(link.target_slot),
+                        spell_incarnation: link.spell_incarnation,
+                        target_incarnation: link.target_incarnation,
+                        face: link.face,
+                        ability: link.ability,
+                    }),
                     ShieldFilter::Then(rider) => ShieldFilter::Then(ShieldRider {
                         by: rider.by.map(|by| ObjectRef {
                             slot: slot(by.slot),
@@ -275,6 +337,12 @@ pub struct ShieldAt<L: Layout = Small> {
 }
 
 impl<L: Layout> State<L> {
+    /// The resolving spell can deal damage through this shield after it has left the stack.
+    pub(crate) fn shield_spell(&self, object: ObjectRef<L>) -> bool {
+        self.effects.of(Kinds::PREVENTION).iter().any(|entry| matches!(entry.payload,
+            Payload::Prevent(Shield { filter: ShieldFilter::Linked(link), .. }) if link.spell() == object))
+    }
+
     /// The objects named by waiting replacement and prevention effects.
     pub fn replacement_references(&self) -> impl Iterator<Item = ObjectRef<L>> + '_ {
         self.effects
@@ -342,7 +410,9 @@ impl<L: Layout> State<L> {
             .filter_map(move |(at, e)| match e.payload {
                 Payload::Prevent(shield)
                     if match shield.filter {
-                        ShieldFilter::Permanents(_) => shield.scope.matches(true, true, combat),
+                        ShieldFilter::Permanents(_) | ShieldFilter::Linked(_) => {
+                            shield.scope.matches(true, true, combat)
+                        }
                         ShieldFilter::Any
                         | ShieldFilter::Source(_)
                         | ShieldFilter::Sources(_)
@@ -442,6 +512,12 @@ impl<L: Layout> ContinuousEffect<L> {
         }) = self.payload
         {
             Some(chosen.object)
+        } else if let Payload::Prevent(Shield {
+            filter: ShieldFilter::Linked(link),
+            ..
+        }) = self.payload
+        {
+            Some(link.target())
         } else {
             None
         }

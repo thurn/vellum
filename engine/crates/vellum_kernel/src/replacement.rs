@@ -322,6 +322,12 @@ fn kinds(
             // whether any card has dredge ([`crate::table::Capability::Dredge`]), and learn looks in
             // the graveyard itself.
             (Replaced::None, Rewrite::Also)
+                if matches!(ability.body(), Behavior::Data(effect) if effect.asks()) => {
+                    // A shield can ask its controller after it prevents damage, including
+                    // combat damage. The step or resolution must be able to pause there.
+                    mask = mask | ReplacementKind::Damage;
+                }
+            (Replaced::None, Rewrite::Also)
             | (Replaced::Draw(Players::You, Draws::Each), Rewrite::Dredge(1..))
             | (Replaced::Learn, Rewrite::ReturnToBattlefield)
             | (

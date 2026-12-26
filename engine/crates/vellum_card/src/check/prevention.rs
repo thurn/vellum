@@ -2,6 +2,7 @@
 //! ([`Effect::ForEachColor`]): the shape each instruction needs.
 
 use super::{Checked, Malformed};
+use crate::Filter;
 use crate::ability::Behavior;
 use crate::continuous::{Replaced, Replacement, Rewrite};
 use crate::definition::Face;
@@ -63,8 +64,13 @@ pub(super) const fn damage(effect: &Effect) -> Checked {
     clippy::wildcard_enum_match_arm,
     reason = "only these two instructions have a shape to check"
 )]
-pub(super) const fn rider(face: &Face, effect: &Effect) -> Checked {
+pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
+    let face = scope.face;
     match effect {
+        Effect::PreventDamage {
+            prevention: Prevention::AllFromOthersToYouAndYours,
+            ..
+        } => linked(scope, effect),
         // Each shield is on you, whom its filters read as "you", and outlasts the resolution.
         Effect::PreventDamage {
             to,
@@ -173,4 +179,63 @@ pub(super) const fn reflexive(face: &Face, ability: AbilityIx) -> bool {
             face.abilities[ability.index()].trigger(),
             Some(t) if t.delayed && matches!(t.event, TriggerEvent::Reflexive)
         )
+}
+
+/// The only optional shield rider. The decision offers exactly the damage prevented
+/// and the carried object is the spell's original target.
+pub(super) const fn offers_damage(ability: &crate::Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(Replacement {
+            replaces: Replaced::None,
+            rewrite: Rewrite::Also
+        })
+    ) && matches!(
+        ability.body(),
+        Behavior::Data(Effect::May {
+            player: Players::You,
+            effect: Effect::DealDamage {
+                to: Recipients::Permanents(Objects::Carried),
+                amount: Amount::Carried
+            }
+        })
+    )
+}
+
+/// One spell, one creature target and one optional damage instruction on the same face.
+const fn linked(scope: super::Scope<'_>, effect: &Effect) -> Checked {
+    let face = scope.face;
+    if matches!(effect,
+        Effect::PreventDamage {
+            prevention: Prevention::AllFromOthersToYouAndYours,
+            to:
+                Recipients::Both(
+                    Players::You,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Whose(Players::You),
+                    },
+                ),
+            from: Some(Filter::Not(Filter::Whose(Players::You))),
+            side: PreventSide::To,
+            combat_only: false,
+            then: Some(index),
+        } if matches!(scope.ability.kind(), crate::AbilityKind::Spell)
+            && matches!(
+                scope.ability.targets(),
+                [crate::TargetSpec {
+                    kind: crate::TargetKind::Permanent,
+                    filter: Filter::Types(crate::Types::CREATURE),
+                    count: 1,
+                    optional: false,
+                    ..
+                }]
+            )
+            && index.index() < face.abilities.len()
+            && offers_damage(&face.abilities[index.index()]))
+    {
+        Ok(())
+    } else {
+        Err(Malformed::PreventionRider)
+    }
 }

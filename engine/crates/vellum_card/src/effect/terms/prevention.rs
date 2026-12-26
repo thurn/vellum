@@ -25,6 +25,9 @@ pub enum Prevention {
     /// the stack included, and not of permanents alone
     /// ([`crate::effect::build::prevent_all_damage_from`]).
     AllFromAnySource,
+    /// Recheck sources and protected controllers on each damage event. The shield covers
+    /// you and your permanents. Its rider remembers the spell's single creature target.
+    AllFromOthersToYouAndYours,
 }
 
 impl Prevention {
@@ -34,7 +37,9 @@ impl Prevention {
     pub const fn covers_each_source(self) -> bool {
         matches!(
             self,
-            Prevention::AllFromSources | Prevention::AllFromAnySource
+            Prevention::AllFromSources
+                | Prevention::AllFromAnySource
+                | Prevention::AllFromOthersToYouAndYours
         )
     }
 }

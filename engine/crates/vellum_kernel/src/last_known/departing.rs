@@ -76,6 +76,11 @@ impl<L: Layout> State<L> {
             ]) {
                 self.record_damage_source(t, slot)?;
             }
+            if t.can(Capability::ShieldsReadSource) && self.shield_spell(self.object_ref(slot)) {
+                // See CR 608.2h. Keep the controller and characteristics of the spell that
+                // will deal the damage, even when its card changes zones again.
+                self.record_source(t, slot, self.keywords(t, slot))?;
+            }
             if t.can(Capability::ReadsPaid) {
                 self.record_paid_card(t, slot)?;
             }

@@ -51,6 +51,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
     side: PreventSide,
     combat_only: bool,
 ) -> Result<Outcome<L>, Stop> {
+    if prevention == Prevention::AllFromOthersToYouAndYours {
+        return linked_shield(run, then.expect("checked prevention rider"));
+    }
     let from_all = prevention.covers_each_source();
     let chosen = match from {
         None => None,
@@ -157,9 +160,10 @@ pub(crate) fn prevent_instruction<L: Layout>(
 /// How much damage a shield of `prevention` stops before it is used up.
 const fn limit_of(prevention: Prevention) -> ShieldLimit {
     match prevention {
-        Prevention::All | Prevention::AllFromSources | Prevention::AllFromAnySource => {
-            ShieldLimit::All
-        }
+        Prevention::All
+        | Prevention::AllFromSources
+        | Prevention::AllFromAnySource
+        | Prevention::AllFromOthersToYouAndYours => ShieldLimit::All,
         Prevention::NextTime | Prevention::NextTimeThisCombat => ShieldLimit::NextTime,
         Prevention::Next(n) => ShieldLimit::Next(n),
     }
@@ -199,4 +203,33 @@ fn sources<L: Layout>(
         candidates.insert(object.slot);
     }
     filter.select(s, game.table(), candidates, you, words)
+}
+
+/// One spell protects its controller and that player's permanents until cleanup.
+fn linked_shield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ability: AbilityIx,
+) -> Result<Outcome<L>, Stop> {
+    // See CR 608.2b. Read the legal target now. Nothing that happens to it later
+    // changes which damage the shield prevents (see CR 615.4).
+    let Some(slot) = run.scene().objects(vellum_card::prelude::target()).sole() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let Some(spell) = resolution.entry.spell() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let shield = Shield {
+        limit: ShieldLimit::All,
+        scope: ShieldScope::To,
+        filter: ShieldFilter::Linked(crate::state::LinkedRider::new(
+            spell,
+            game.state().object_ref(slot),
+            resolution.entry.face(),
+            ability,
+        )),
+    };
+    let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
+    continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+    Ok(Outcome::NOTHING)
 }

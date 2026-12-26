@@ -67,7 +67,11 @@ impl<L: Layout> OneGain<L> {
     /// Keeps the lists that a permanent that replaces damage needs, while there may be one.
     #[inline]
     fn while_replacing(self, game: &Game<'_, L>) -> Self {
-        if crate::replacement::may_replace_damage_at_once(game.state(), game.table()) {
+        // See CR 615.5. A single shield can prevent the simultaneous damage to
+        // several recipients and offer its total immediately afterward.
+        if crate::replacement::may_replace_damage_at_once(game.state(), game.table())
+            || game.state().has_prevention_shields()
+        {
             return self.replacing(game);
         }
         self

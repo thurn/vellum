@@ -12,10 +12,10 @@ use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
-use crate::index::AbilityIx;
 use crate::trigger::TriggerEvent;
 
 mod redirect;
+mod rider;
 
 impl Ctx {
     /// "This deals X damage to target creature, where X is ... Excess damage is dealt to that
@@ -249,6 +249,19 @@ impl Ctx {
             {
                 "each opponent and each planeswalker they control".to_owned()
             }
+            Recipients::Both(
+                players,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter:
+                        Filter::All(
+                            [
+                                Filter::Types(Types::CREATURE),
+                                Filter::Not(Filter::OneOf(Objects::Carried)),
+                            ],
+                        ),
+                },
+            ) => format!("each other creature and {}", self.player(players)),
             Recipients::Both(players, objects) => {
                 // "Each creature and each player".
                 format!("{} and {}", self.each_of(objects), self.player(players))
@@ -313,6 +326,9 @@ impl Ctx {
         side: PreventSide,
         combat_only: bool,
     ) -> String {
+        if prevention == Prevention::AllFromOthersToYouAndYours {
+            return "prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control".to_owned();
+        }
         let subject = match (prevention, to) {
             (Prevention::All, Recipients::Permanents(Objects::Target(n)))
                 if let Some(spec) = self.targets.get(n.index()).copied()
@@ -376,7 +392,10 @@ impl Ctx {
             (_, None) => format!("would be {dealt} {subject}"),
         };
         match prevention {
-            Prevention::All | Prevention::AllFromSources | Prevention::AllFromAnySource => {
+            Prevention::All
+            | Prevention::AllFromSources
+            | Prevention::AllFromAnySource
+            | Prevention::AllFromOthersToYouAndYours => {
                 format!("prevent all {damage} that {event} this turn")
             }
             Prevention::Next(n) => format!("prevent the next {n} {damage} that {event} this turn"),
@@ -404,30 +423,6 @@ impl Ctx {
 }
 
 impl Ctx {
-    /// "When damage is prevented this way, this deals that much damage to that source's
-    /// controller", after a shield whose `then` is `ability`.
-    pub(super) fn when_prevented(&mut self, ability: AbilityIx) -> Vec<String> {
-        // "If damage is prevented this way, create that many ... tokens".
-        let rider = self
-            .face
-            .and_then(|face| face.abilities.get(ability.index()))
-            .filter(|rider| rider.replacement() == Some(&crate::Replacement::IF_PREVENTED));
-        if let Some(rider) = rider {
-            let mut clauses = self.body(rider.body());
-            if let Some(first) = clauses.first_mut() {
-                *first = format!(
-                    "if damage is prevented this way, {}",
-                    super::words::uncapitalized(first)
-                );
-            }
-            return clauses;
-        }
-        let saved = self.that_player.replace("that source's controller");
-        let clauses = self.reflexive_led("damage is prevented this way", ability, false);
-        self.that_player = saved;
-        clauses
-    }
-
     /// The clause of a static prevention of all damage to players
     /// ([`crate::Replaced::DamageTo`]): "prevent all damage that would be dealt to you".
     pub(super) fn prevented_to(&mut self, players: Players) -> String {

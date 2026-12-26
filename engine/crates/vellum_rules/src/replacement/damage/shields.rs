@@ -30,6 +30,19 @@ pub(super) fn applies<L: Layout>(
     // words it kept.
     match shield.shield.filter {
         ShieldFilter::Any | ShieldFilter::Then(_) => true,
+        ShieldFilter::Linked(_) => {
+            // See CR 611.2c. Both controllers are read anew for every damage event.
+            // The card check requires the source filter "you don't control".
+            shield.player.is_some_and(|you| {
+                let protected = match p.to {
+                    Recipient::Player(player) => player == you,
+                    Recipient::Permanent(object) => {
+                        s.permanent(object).is_some() && s.controller(object.slot) == you
+                    }
+                };
+                protected && super::source_controller(s, p) != Some(you)
+            })
+        }
         ShieldFilter::Source(chosen) => {
             let words = Words::of_color_changes(chosen.chosen_by.colors);
             chosen.object == p.source
@@ -171,4 +184,36 @@ fn filter_at<L: Layout>(
     read: FilterOf,
 ) -> Option<&'static Filter> {
     prevention_filter(body_of(t, card, at.face, at.ability)?, read)
+}
+
+/// A linked shield is shown by its recipient. Two copies with different recipients
+/// must be distinguishable when the affected player chooses which applies first.
+pub(super) fn candidate<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    shield: ShieldAt<L>,
+) -> Result<super::Candidate<L::Slot>, crate::fixed::Full> {
+    use super::{Candidate, Change, Key};
+    use crate::state::ShieldLimit;
+    let (change, shown) = match shield.shield.filter {
+        ShieldFilter::Linked(link) if s.permanent(link.target()).is_some() => {
+            (Change::PreventLinked, Some(link.target().slot))
+        }
+        ShieldFilter::Any
+        | ShieldFilter::Source(_)
+        | ShieldFilter::Sources(_)
+        | ShieldFilter::Then(_)
+        | ShieldFilter::Permanents(_)
+        | ShieldFilter::Linked(_) => match shield.shield.limit {
+            ShieldLimit::All => (Change::PreventAll, None),
+            ShieldLimit::NextTime => (Change::PreventNextTime, None),
+            ShieldLimit::Next(_) => (Change::PreventSome, super::shown(s, t, shield.source)?),
+        },
+    };
+    Ok(Candidate {
+        key: Key::Shield(shield.timestamp),
+        change,
+        at: shield.at,
+        shown,
+    })
 }

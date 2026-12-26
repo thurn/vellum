@@ -218,7 +218,12 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         Effect::Choice(vellum_card::ChoiceEffect::NoteUnnotedCreatureType)
             | Effect::NoteLifeTotal(_)
     );
-    Capabilities::when(prevents_by, Capability::ShieldsReadSource)
+    let watches_damage = matches!(
+        instruction,
+        Effect::Keyword(vellum_card::KeywordEffect::RepeatDamageWatch(..))
+    );
+    Capabilities::when(watches_damage, Capability::DamageTriggersReadSource)
+        | Capabilities::when(prevents_by, Capability::ShieldsReadSource)
         | Capabilities::when(notes_for_source, Capability::NotesForSource)
         | Capabilities::when(copies_to_enter, Capability::CopiesToEnter)
         | Capabilities::when(copies_to_enter, Capability::ChoosesAsEnters)

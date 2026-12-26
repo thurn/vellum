@@ -527,6 +527,15 @@ pub(super) fn choose<L: Layout>(
     p: &Damage<L>,
     found: &[Option<Candidate<L::Slot>>],
 ) -> Result<Option<Candidate<L::Slot>>, Full> {
+    // See CR 616.1. Even two unlimited shields can produce different results when
+    // one offers damage. Keep each such shield among the choices.
+    if let Some(first) = found
+        .iter()
+        .flatten()
+        .find(|c| c.change == Change::PreventLinked)
+    {
+        return linked_order(game, p, found, *first);
+    }
     let found = || found.iter().flatten().copied();
     let counter = Change::ShieldCounter { prevents: true };
     let for_counters = found().find(|c| {
@@ -628,6 +637,48 @@ pub(super) fn choose<L: Layout>(
     ask(game, p, &kinds, first)
 }
 
+/// The affected permanent identifies its own protection or shield counter. A spell
+/// is shown by its public card when its target also identifies another choice.
+fn linked_order<L: Layout>(
+    game: &mut Game<'_, L>,
+    p: &Damage<L>,
+    found: &[Option<Candidate<L::Slot>>],
+    first: Candidate<L::Slot>,
+) -> Result<Option<Candidate<L::Slot>>, Full> {
+    let s = game.state();
+    let mut choices = super::Candidates::<L>::default();
+    for &candidate in found.iter().flatten() {
+        let mut choice = shown_by_its_card(s, game.table(), p, candidate)?;
+        if let Recipient::Permanent(object) = p.to
+            && matches!(choice.key, Key::ShieldCounter | Key::Protection)
+        {
+            choice.shown = Some(object.slot);
+        }
+        choices.push(Some(choice))?;
+    }
+    for shield in s.shields_for(super::subject(p.to), p.source, p.combat) {
+        let crate::state::ShieldFilter::Linked(link) = shield.shield.filter else {
+            continue;
+        };
+        let (spell, target) = (link.spell(), link.target());
+        if choices.iter().flatten().any(|choice| {
+            choice.shown == Some(target.slot) && choice.key != Key::Shield(shield.timestamp)
+        }) && matches!(
+            s.object(spell.slot).zone(),
+            crate::state::Zone::Graveyard | crate::state::Zone::Exile
+        ) && s.card_behind(spell.slot) == Some(shield.source)
+            && let Some(choice) = choices
+                .as_mut_slice()
+                .iter_mut()
+                .flatten()
+                .find(|c| c.key == Key::Shield(shield.timestamp))
+        {
+            choice.shown = Some(spell.slot);
+        }
+    }
+    ask(game, p, choices.as_slice(), first)
+}
+
 /// The effect of `kinds` that the player affected by `p` chooses to apply next, by the object shown
 /// for it, and `first` without asking where fewer than two objects can be shown.
 fn ask<L: Layout>(
@@ -641,7 +692,7 @@ fn ask<L: Layout>(
         if let Some(slot) = c.shown
             && !options.as_slice().contains(&Opt::Object(slot))
         {
-            options.push_bounded(Opt::Object(slot));
+            options.push(Opt::Object(slot))?;
         }
     }
     if options.len() < 2 {
