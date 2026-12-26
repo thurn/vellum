@@ -267,50 +267,7 @@ fn opponent_hand_choice_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
         let Some(filter) = found.get() else {
             continue;
         };
-        let mut picks = Vec::new();
-        if let Filter::AnyOf(parts) = filter {
-            // Pick one card per branch (preferring one that matches only that branch), so a
-            // hand choice over "an artifact or creature card" exercises every branch.
-            for (ix, &part) in parts.iter().enumerate() {
-                let pick = CARDS
-                    .cards()
-                    .iter()
-                    .copied()
-                    .find(|card| {
-                        card.name != def.name
-                            && card.faces.len() == 1
-                            && matches(part, card, P1, Zone::Hand)
-                            && !picks.contains(&card.name)
-                            && parts
-                                .iter()
-                                .enumerate()
-                                .all(|(j, &other)| j == ix || !matches(other, card, P1, Zone::Hand))
-                    })
-                    .or_else(|| {
-                        CARDS.cards().iter().copied().find(|card| {
-                            card.name != def.name
-                                && card.faces.len() == 1
-                                && matches(part, card, P1, Zone::Hand)
-                                && !picks.contains(&card.name)
-                        })
-                    });
-                if let Some(card) = pick {
-                    picks.push(card.name);
-                }
-            }
-        }
-        for card in CARDS.cards().iter().copied() {
-            if picks.len() >= 2 {
-                break;
-            }
-            if card.name != def.name
-                && card.faces.len() == 1
-                && matches(filter, card, P1, Zone::Hand)
-                && !picks.contains(&card.name)
-            {
-                picks.push(card.name);
-            }
-        }
+        let picks = pick_opponent_hand_cards(def, filter);
         if picks.len() < 2 {
             continue;
         }
@@ -340,6 +297,54 @@ fn opponent_hand_choice_openings(def: &'static CardDef, out: &mut Vec<Opening>) 
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);
     }
+}
+
+/// Picks cards for the opponent's hand that match `filter`, choosing one per branch of
+/// `Filter::AnyOf` (preferring cards that match only that branch) so every branch is exercised.
+fn pick_opponent_hand_cards(def: &'static CardDef, filter: Filter) -> Vec<&'static str> {
+    let mut picks = Vec::new();
+    if let Filter::AnyOf(parts) = filter {
+        for (ix, &part) in parts.iter().enumerate() {
+            let pick = CARDS
+                .cards()
+                .iter()
+                .copied()
+                .find(|card| {
+                    card.name != def.name
+                        && card.faces.len() == 1
+                        && matches(part, card, P1, Zone::Hand)
+                        && !picks.contains(&card.name)
+                        && parts
+                            .iter()
+                            .enumerate()
+                            .all(|(j, &other)| j == ix || !matches(other, card, P1, Zone::Hand))
+                })
+                .or_else(|| {
+                    CARDS.cards().iter().copied().find(|card| {
+                        card.name != def.name
+                            && card.faces.len() == 1
+                            && matches(part, card, P1, Zone::Hand)
+                            && !picks.contains(&card.name)
+                    })
+                });
+            if let Some(card) = pick {
+                picks.push(card.name);
+            }
+        }
+    }
+    for card in CARDS.cards().iter().copied() {
+        if picks.len() >= 2 {
+            break;
+        }
+        if card.name != def.name
+            && card.faces.len() == 1
+            && matches(filter, card, P1, Zone::Hand)
+            && !picks.contains(&card.name)
+        {
+            picks.push(card.name);
+        }
+    }
+    picks
 }
 
 /// Exercise `Exile` + `PermitCast` on exert reflexive triggers and on permissions lasting into

@@ -32,10 +32,10 @@ pub(super) fn openings(def: &'static CardDef, place: Place, out: &mut Vec<Openin
         let Ok(index) = u8::try_from(i) else {
             continue;
         };
-        if let Some(mode) = target_blocking_ban_mode(ability) {
+        if let Some(ban) = target_blocking_ban_mode(ability) {
             for mut opening in resolving(def, place, ability, index) {
                 opening.label = format!("{} and attack past the target", opening.label);
-                if let Some(mode_ix) = mode {
+                if let BlockingBan::Mode(mode_ix) = ban {
                     opening.stimuli.push(Stimulus::Aim(
                         ME.answers(DecisionKind::Mode, Pick::Number { n: mode_ix as u64 }),
                     ));
@@ -109,11 +109,16 @@ fn bans_a_target_from_blocking(ability: &Ability) -> bool {
     matches!(ability.body(), Behavior::Data(effect) if effect_bans_target_from_blocking(effect))
 }
 
-/// If `ability` says that its target can't block, either directly (`Some(None)`) or in a mode
-/// (`Some(Some(mode_ix))`), returns which mode to pick.
-fn target_blocking_ban_mode(ability: &Ability) -> Option<Option<usize>> {
+/// How an ability applies `Governed::Block(Objects::Target(_))`.
+enum BlockingBan {
+    Direct,
+    Mode(usize),
+}
+
+/// If `ability` says that its target can't block, either directly or in a mode, returns how.
+fn target_blocking_ban_mode(ability: &Ability) -> Option<BlockingBan> {
     if bans_a_target_from_blocking(ability) {
-        return Some(None);
+        return Some(BlockingBan::Direct);
     }
     ability
         .modes()
@@ -123,7 +128,7 @@ fn target_blocking_ban_mode(ability: &Ability) -> Option<Option<usize>> {
                 .iter()
                 .position(|mode| effect_bans_target_from_blocking(mode.effect))
         })
-        .map(Some)
+        .map(BlockingBan::Mode)
 }
 
 /// Whether the ability says that a creature can't be blocked this turn.
