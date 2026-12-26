@@ -53,7 +53,17 @@ pub mod scenarios {
         // X is the Lions' power as they last were on the battlefield: 2.
         Scenario::new("paying life equal to the dead creature's power draws that many")
             .interaction(&[Card::LightningBolt])
-            .battlefield(P0, &[MASK, LIONS, Card::Mountain, Card::Swamp, Card::Swamp, Card::Swamp])
+            .battlefield(
+                P0,
+                &[
+                    MASK,
+                    LIONS,
+                    Card::Mountain,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
             .hand(P0, &[Card::LightningBolt])
             .library(P0, &[Card::Island; 3])
             .actions(&[

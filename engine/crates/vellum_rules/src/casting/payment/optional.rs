@@ -688,7 +688,9 @@ fn may_pay_any_times<L: Layout>(
     let prompt = Prompt::new(Purpose::MayPay);
     let mut times = L::Count::ZERO;
     while may_pay(game, resolution, player, cost, prompt, none)? {
-        times = times.checked_add(L::Count::from(1u8)).ok_or_else(Full::here)?;
+        times = times
+            .checked_add(L::Count::from(1u8))
+            .ok_or_else(Full::here)?;
     }
     Ok(Outcome {
         did: times > L::Count::ZERO,
