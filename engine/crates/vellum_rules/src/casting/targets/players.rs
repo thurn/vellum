@@ -64,8 +64,10 @@ pub(crate) fn player_matches(
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)

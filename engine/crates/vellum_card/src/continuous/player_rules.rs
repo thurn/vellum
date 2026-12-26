@@ -12,17 +12,17 @@ use super::Governed;
 /// Bits 0 to 15 are the constants below (bits 5 to 9 the colors of hexproof). Bits 16 to 21 and
 /// 22 to 27 say what happens to mana the player would lose as a step or phase ends
 /// ([`PlayerRules::unspent_mana`]). Bit 28 is protection from opponents, bit 29 is
-/// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures, and
-/// bit 31 is not losing for having no life.
+/// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures,
+/// bit 31 is not losing for having no life, and bit 32 is foretelling on any player's turn.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct PlayerRules(u32);
+pub struct PlayerRules(u64);
 
 /// Where the bits of [`PlayerRules::keeps_unspent_mana`] begin, one per [`ManaColor`].
 const KEPT_SHIFT: u32 = 16;
 /// Where the bits of [`PlayerRules::unspent_mana_becomes`] begin, one per [`ManaColor`].
 const BECOMES_SHIFT: u32 = KEPT_SHIFT + 6;
 /// A bit for each [`ManaColor`].
-const KINDS: u32 = 0b11_1111;
+const KINDS: u64 = 0b11_1111;
 
 /// What happens to the mana a player would lose as a step or phase ends, one bit per
 /// [`ManaColor`] in each set ([`PlayerRules::unspent_mana`]).
@@ -200,9 +200,16 @@ impl PlayerRules {
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     pub const DONT_LOSE_AT_ZERO_LIFE: PlayerRules = PlayerRules(1 << 31);
 
+    /// "Foretelling cards from your hand ... can be done on any player's turn", which lifts "during
+    /// their turn" from the special action ([CR 116.2h]): "A player may take this action any time
+    /// they have priority during their turn." The player still needs priority. Cosmos Charger.
+    ///
+    /// [CR 116.2h]: https://yawgatog.com/resources/magic-rules/#R1162h
+    pub const FORETELL_ANY_TURN: PlayerRules = PlayerRules(1 << 32);
+
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {
-        PlayerRules(((colors.0 & 0x1f) as u32) << 5)
+        PlayerRules(((colors.0 & 0x1f) as u64) << 5)
     }
 
     /// The colors these rules give a player hexproof from.
@@ -248,7 +255,7 @@ impl PlayerRules {
     }
 
     /// The bits of its changes.
-    pub const fn bits(self) -> u32 {
+    pub const fn bits(self) -> u64 {
         self.0
     }
 

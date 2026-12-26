@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 702.102a, CR 702.138a, CR 702.81a
 
-use vellum_card::{Governed, PermitStatus, When};
+use vellum_card::{Governed, When};
 
 use crate::bitboard::Bitboard;
 use crate::card::{
@@ -173,7 +173,7 @@ impl Ways {
                 } else {
                     added::Open::NONE
                 };
-                let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
+                let foretold = permission.is_some_and(|p| p.terms.status.is_foretold());
                 let mut increase = permission.map_or(0, |p| p.terms.generic());
                 if s.has_command_zone_cards() && commander::castable(s, player, slot) {
                     let tax = u8::try_from(commander::tax(s, slot)).unwrap_or(u8::MAX);
@@ -254,7 +254,7 @@ impl Ways {
         face: FaceIx,
     ) -> Self {
         let permission = start::permission(s, t, player, slot, face);
-        let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
+        let foretold = permission.is_some_and(|p| p.terms.status.is_foretold());
         Self {
             plain: (permission.is_some() || self.graveyard) && !foretold,
             alternative: permission

@@ -1,10 +1,11 @@
 //! The activated abilities that some mana names by what they are rather than by their source:
-//! equip abilities ([`AlsoPays::EquipAbilities`]) and a Class's levels ([`AlsoPays::ClassLevel`]).
+//! equip abilities ([`AlsoPays::EquipAbilities`]), a Class's levels ([`AlsoPays::ClassLevel`]) and
+//! the special actions taken from a hand ([`AlsoPays::SpecialActions`]).
 //!
 //! Implements: none. Names the ability a payment is for.
 //! `remembered` compares it with the mana's restriction.
 
-use vellum_card::{Ability, AlsoPays};
+use vellum_card::{Ability, ActionSet, AlsoPays};
 
 use crate::table::{Capability, GameTable};
 
@@ -18,6 +19,10 @@ pub enum Keyworded {
     Equip,
     /// An ability indicated by a Class level bar ([`Ability::gains_class_level`]).
     ClassLevel,
+    /// A special action taken from a hand, which is no activated ability (see CR 116.2), so mana for
+    /// the abilities of some sources doesn't pay for it. Mana that names one of these actions does:
+    /// foretelling, or none for plotting and suspending.
+    SpecialAction(ActionSet),
 }
 
 impl Keyworded {
@@ -28,6 +33,12 @@ impl Keyworded {
             Keyworded::Equip
         } else if ability.gains_class_level() {
             Keyworded::ClassLevel
+        } else if ability.is_special_action() {
+            Keyworded::SpecialAction(if ability.is_foretell() {
+                ActionSet::FORETELL
+            } else {
+                ActionSet::NONE
+            })
         } else {
             Keyworded::No
         }
@@ -49,6 +60,9 @@ impl Keyworded {
             Keyworded::No => false,
             Keyworded::Equip => also == AlsoPays::EquipAbilities,
             Keyworded::ClassLevel => also == AlsoPays::ClassLevel,
+            Keyworded::SpecialAction(action) => {
+                matches!(also, AlsoPays::SpecialActions(set) if set.intersects(action))
+            }
         }
     }
 }

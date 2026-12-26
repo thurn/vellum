@@ -102,6 +102,7 @@ fn matches_spell<L: Layout>(
         | Filter::ManaCostHasX
         | Filter::HasAdventure
         | Filter::HasFreerunning
+        | Filter::HasForetell
         | Filter::Stat {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,
@@ -142,6 +143,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

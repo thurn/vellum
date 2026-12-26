@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 23] = [
+pub(super) const ALL: [Act; 24] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -38,6 +38,7 @@ pub(super) const ALL: [Act; 23] = [
     Act::ActivatesNinjutsu,
     Act::ActivatesLoyalty,
     Act::PaysLife,
+    Act::Foretells,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -121,6 +122,13 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             place,
             player,
             "activate a ninjutsu ability",
+        )),
+        Act::Foretells => Some(super::opening::foretell::opening(
+            def,
+            place,
+            player,
+            2,
+            "foretell a card",
         )),
         // Chandra, Novice Pyromancer's first ability is +1 and has no target.
         Act::ActivatesLoyalty => Some(activate_other(

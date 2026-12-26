@@ -62,6 +62,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::HasDisturb
         | Filter::HasFreerunning
         | Filter::HasAdventure
@@ -118,6 +119,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::WithCounter(_)
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::RingBearer(_)

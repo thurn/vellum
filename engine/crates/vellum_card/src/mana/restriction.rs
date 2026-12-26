@@ -148,7 +148,7 @@ pub enum AlsoPays {
     /// [CR 717.2c]: https://yawgatog.com/resources/magic-rules/#R7172c
     ClassLevel,
     /// The costs of some special actions (see CR 116.2): unlocking a door of a Room, turning a
-    /// face-down permanent or creature face up, or several of these. Smoky Lounge's "Spend this
+    /// face-down permanent or creature face up, foretelling a card, or several of these. Smoky Lounge's "Spend this
     /// mana only to cast Room spells and unlock doors.", Tin Street Gossip's "Spend this mana
     /// only to cast face-down spells or to turn creatures face up." and Overgrown Zealot's "Spend
     /// this mana only to turn permanents face up.", whose `cast` accepts no spell.
@@ -184,6 +184,12 @@ impl ActionSet {
     /// face-down permanent may be a land and no creature, as one that Imprisoned in the Moon
     /// enchants is.
     pub const TURN_CREATURE_FACE_UP: ActionSet = ActionSet(1 << 2);
+    /// Paying {2} to foretell a card from a hand (see CR 116.2h), and not the foretell cost, which
+    /// casting the spell pays: "Spend this mana only to foretell cards or cast spells that have
+    /// foretell." Karfell Harbinger and Niko Defies Destiny.
+    pub const FORETELL: ActionSet = ActionSet(1 << 3);
+    /// No action: what a special action that no mana names answers to.
+    pub const NONE: ActionSet = ActionSet(0);
 
     /// The actions of either set.
     #[must_use]

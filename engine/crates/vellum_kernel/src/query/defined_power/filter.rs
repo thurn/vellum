@@ -60,8 +60,10 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

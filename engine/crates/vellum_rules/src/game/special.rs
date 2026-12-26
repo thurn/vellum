@@ -12,7 +12,7 @@
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::Sink;
+use crate::replacement::event::{EventKind, Sink};
 use crate::state::{AbilityRef, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
 
@@ -61,7 +61,16 @@ pub(crate) fn take<L: Layout>(
     sink: &mut Sink<L>,
     player: Seat,
 ) -> Result<(), Full> {
+    let foretells = t.listens_anywhere().hears(EventKind::Acted)
+        && (s.stack().last())
+            .and_then(|entry| entry.ability_in(t))
+            .is_some_and(vellum_card::Ability::is_foretell);
     crate::stack::resolve::immediate::carry_out_top(s, t, sink)?;
+    // See CR 702.143c: "If an effect refers to foretelling a card, it means performing the special
+    // action associated with a foretell ability."
+    if foretells {
+        crate::stack::trigger::player_acted(s, t, player, vellum_card::Act::Foretells)?;
+    }
     s.give_priority(player);
     Ok(())
 }

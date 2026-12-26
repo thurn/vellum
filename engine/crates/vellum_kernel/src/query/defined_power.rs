@@ -308,6 +308,9 @@ impl<L: Layout> State<L> {
                 self.greatest_graveyard_mana_value(t, scope, you, filter, words)
             }
             Amount::Count(objects) if exiled_you_own(objects) => self.cards_owned_in_exile(you),
+            Amount::Count(objects) if crate::filter::foretold_you_own(objects) => {
+                self.foretold_cards_owned(you)
+            }
             // Its owner's hand counts the card itself while it is there. Only a permanent has
             // chosen a player.
             Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {

@@ -220,7 +220,8 @@ impl Ctx {
             );
         }
         if let AlsoPays::SpecialActions(actions) = restriction.also {
-            return self.spent_on_actions(restriction.cast, actions, &spell, rider);
+            let several = adds_several(made);
+            return self.spent_on_actions(restriction.cast, actions, &spell, several, rider);
         }
         // "Spend this mana only to cast a spell from anywhere other than your hand."
         if restriction.from == ZoneSet::OUTSIDE_HAND {
@@ -267,6 +268,7 @@ impl Ctx {
         cast: Filter,
         actions: ActionSet,
         spell: &str,
+        several: bool,
         rider: &str,
     ) -> String {
         let unlock = actions.contains(ActionSet::UNLOCK_DOOR);
@@ -277,6 +279,18 @@ impl Ctx {
             return format!(
                 "Spend this mana only to cast {spells} or to turn creatures face up{rider}."
             );
+        }
+        // "Spend this mana only to foretell a card from your hand or cast an instant or sorcery
+        // spell.", and of two mana, "to foretell cards or cast spells that have foretell."
+        if actions == ActionSet::FORETELL {
+            let (cards, cast) = if several {
+                let spells = self.noun(cast, Kind::Spell).plural(Kind::Spell);
+                ("cards", format!(" or cast {spells}"))
+            } else {
+                ("a card from your hand", format!(" or cast {spell}"))
+            };
+            let cast = if spells { cast.as_str() } else { "" };
+            return format!("Spend this mana only to foretell {cards}{cast}{rider}.");
         }
         // With one action, Oracle text speaks of the spells and of what it acts on in the
         // plural; in a list of three, of one each.
@@ -299,6 +313,9 @@ impl Ctx {
         }
         if actions.contains(ActionSet::TURN_CREATURE_FACE_UP) {
             uses.push("turn creatures face up".to_owned());
+        }
+        if actions.contains(ActionSet::FORETELL) {
+            uses.push("foretell cards".to_owned());
         }
         format!(
             "Spend this mana only to {}{rider}.",

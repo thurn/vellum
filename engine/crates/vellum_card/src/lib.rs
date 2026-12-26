@@ -81,7 +81,7 @@ pub use cost::{
     AddedBy, AddedGrant, AnyNumber, CastWindow, CastingKind, CastingKinds, CastingOption, Castings,
     Chosen, Cost, CostAction, CostKeyword, CostPart, ESCAPE_EXILES, GrantedKeyword, KeyedGrant,
     KeyedGrants, Measure, OptionKind, OptionTrigger, ReducedBy, ReducingKeyword, Removed,
-    RewritingKeyword,
+    RewritingKeyword, foretell_cost_for_less,
 };
 pub use counter::CounterKind;
 pub use decision::DecisionKind;

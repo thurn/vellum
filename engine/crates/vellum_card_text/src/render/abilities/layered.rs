@@ -232,7 +232,15 @@ impl Ctx {
             }
             match part {
                 Part::Clause(clause) => clauses.push(clause),
-                Part::Predicate(predicate) => predicates.push(predicate),
+                // "Gets +1/+1 for each card in your hand and each foretold card you own in exile."
+                Part::Predicate(predicate) => match (predicates.last_mut(), said_twice(&predicate))
+                {
+                    (Some(last), Some((change, each))) if last.starts_with(change) => {
+                        last.push_str(" and ");
+                        last.push_str(each);
+                    }
+                    _ => predicates.push(predicate),
+                },
             }
         }
         self.this_is_it = saved_it;
@@ -261,4 +269,12 @@ impl Ctx {
         said.push_str(from.strip_prefix("protection ").unwrap_or(&from));
         true
     }
+}
+
+/// "Gets +1/+1 for " and "each card in your hand", where a predicate changes power and toughness by
+/// a number of things: a second change that begins alike is joined to the first.
+fn said_twice(predicate: &str) -> Option<(&str, &str)> {
+    let at = predicate.find("each ")?;
+    let (change, each) = predicate.split_at(at);
+    change.ends_with(" for ").then_some((change, each))
 }

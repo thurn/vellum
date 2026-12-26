@@ -15,6 +15,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN, preamble, printed, start};
 use crate::{CARDS, names, props, scenario_names};
 
 mod chapters;
+pub(super) mod foretell;
 mod mana;
 mod mana_control;
 mod partner;
@@ -22,6 +23,7 @@ mod unblocked;
 
 pub(in crate::derive) use mana::lands_for_mana_spent;
 
+pub(in crate::derive) use foretell::given_foretell_openings;
 pub(in crate::derive) use mana::{
     colorless_ability_spender, commander_mana, last_mana_openings, late_mana_openings,
     make_token_beside, mana_payment, one_colored_spell, priced_mana_openings, product_openings,

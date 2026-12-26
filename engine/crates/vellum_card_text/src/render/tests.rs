@@ -28,6 +28,7 @@ mod draws;
 mod dungeons;
 mod entry_and_prevention;
 mod exiled_and_returned;
+mod foretell;
 mod graveyards;
 mod groups;
 mod investigates;

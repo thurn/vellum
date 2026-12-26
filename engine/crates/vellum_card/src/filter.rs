@@ -339,6 +339,13 @@ pub enum Filter {
     ///
     /// [CR 702.185b]: https://yawgatog.com/resources/magic-rules/#R702185b
     Warped,
+    /// Is a foretold card in exile (see CR 702.143c), as long as the permission to cast it lasts
+    /// ([`crate::PermitStatus::is_foretold`]): "each foretold card you own in exile".
+    Foretold,
+    /// Prints foretell (see CR 702.143a), in any zone: "target card with foretell", "spells that
+    /// have foretell". A card that an effect gives foretell in a hand is not counted, since the
+    /// effect itself asks which cards are "without foretell".
+    HasForetell,
     /// Is a kicked spell ([CR 702.33d]): "If a spell's controller declares the intention to pay any
     /// of that spell's kicker costs, that spell has been “kicked.”" A permanent is no spell.
     ///

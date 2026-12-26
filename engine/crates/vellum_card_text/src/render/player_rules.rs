@@ -81,6 +81,9 @@ impl Ctx {
             }));
         }
         self.exhausts_again(players, changes, &mut clauses);
+        if changes.contains(PlayerRules::FORETELL_ANY_TURN) {
+            clauses.push(super::ability_costs::foretells_any_turn(players));
+        }
         self.unspent_mana_rules(players, changes, &mut clauses);
         self.looks_any_time(players, changes, &mut clauses);
         if changes.contains(PlayerRules::TOP_CARD_REVEALED) {

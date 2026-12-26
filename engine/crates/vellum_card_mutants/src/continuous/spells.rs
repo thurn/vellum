@@ -287,8 +287,12 @@ pub(super) fn alternative_cost_neighbours(
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
     // A change is an increase or a reduction, and only a reduction has a floor.
     let raises = cost.more > 0;
-    // Ninjutsu is no mana ability, so whether mana abilities cost less too changes nothing.
-    let never_of_mana = cost.only == CostedAbilities::Ninjutsu;
+    // Neither ninjutsu nor foretelling is a mana ability, so whether mana abilities cost less too
+    // changes nothing.
+    let never_of_mana = matches!(
+        cost.only,
+        CostedAbilities::Ninjutsu | CostedAbilities::Foretell
+    );
     let mut out: Neighbours<Governed> = costs::unsigned(cost.less)
         .filter(|_| !raises)
         .map(|less| (format!("{less} less"), AbilityCost { less, ..cost }))
@@ -328,10 +332,10 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                 (CostedAbilities::Exhaust, "of exhaust abilities alone"),
             ]
             .into_iter()
-            // Plotting is no activated ability, so a change to its cost is none to theirs.
+            // Plotting and foretelling are no activated abilities, so a change to its cost is none to theirs.
             .filter(|&(only, _)| {
                 only != cost.only
-                    && cost.only != CostedAbilities::Plot
+                    && !matches!(cost.only, CostedAbilities::Plot | CostedAbilities::Foretell)
                     && (only == CostedAbilities::Any || cost.only == CostedAbilities::Any)
             })
             .map(|(only, name)| (name.to_owned(), AbilityCost { only, ..cost })),

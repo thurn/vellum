@@ -67,6 +67,9 @@ fn player_rule_openings(
     rules: PlayerRules,
     out: &mut Vec<Opening>,
 ) {
+    if rules.contains(PlayerRules::FORETELL_ANY_TURN) {
+        out.push(super::super::opening::foretell::on_their_turn(def, place));
+    }
     if rules.contains(PlayerRules::CANT_WIN_GAME) && def.name != names::THASSAS_ORACLE {
         for player in [P0, P1] {
             let mut opening = Opening::new(
@@ -303,6 +306,10 @@ fn ability_cost_openings(
             let label = format!("activate a ninjutsu ability as {player}");
             out.push(ninjutsu_opening(def, place, player, &label));
         }
+        return;
+    }
+    if only == CostedAbilities::Foretell {
+        out.extend(super::super::opening::foretell::for_less(def, place));
         return;
     }
     if only == CostedAbilities::FirstEachTurn {

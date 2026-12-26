@@ -75,6 +75,7 @@ impl Filter {
             | Filter::SharesColorWith(_)
             | Filter::SharesLandTypeWith(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::InZone(_)
             | Filter::Keywords(_)
             | Filter::ManaCostIs(_)
@@ -122,6 +123,7 @@ impl Filter {
             | Filter::Unpaired
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Whose(_)
             | Filter::WithCounter(_) => false,
         }

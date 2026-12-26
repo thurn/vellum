@@ -56,6 +56,18 @@ static FORETELL_EFFECT: Effect = sequence(&[
     ),
 ]);
 
+/// [`FORETELL_EFFECT`] of the foretell that Dream Devourer gives a card, whose foretell cost is its
+/// mana cost reduced by {2} ([`CastTerms::FORETOLD_FOR_LESS`]).
+static FORETELL_FOR_LESS_EFFECT: Effect = sequence(&[
+    Effect::Keyword(&KeywordEffect::ExileFaceDown(Objects::This)),
+    permit_cast(
+        Players::You,
+        Objects::Those,
+        Duration::Indefinite,
+        CastTerms::FORETOLD_FOR_LESS,
+    ),
+]);
+
 /// What foretelling costs ([CR 116.2h]): "A player who has a card with foretell in their hand
 /// may pay {2} and exile that card face down."
 ///
@@ -181,6 +193,15 @@ impl Ability {
         Self::special_action(Cost::mana(FORETELL_COST), &FORETELL_EFFECT).during_your_turn()
     }
 
+    /// The foretell an effect gives a card whose "foretell cost is equal to its mana cost reduced
+    /// by {2}": [`Ability::foretell`], but the permission it starts carries that cost, since the
+    /// face lists none. The mana cost is that of the face cast. Dream Devourer lists it among its
+    /// grants.
+    pub const fn foretell_for_less() -> Ability {
+        Self::special_action(Cost::mana(FORETELL_COST), &FORETELL_FOR_LESS_EFFECT)
+            .during_your_turn()
+    }
+
     /// Suspend N's special action ([CR 702.62a]): "If you could begin to cast this card by
     /// putting it onto the stack from your hand, you may pay [cost] and exile it with N time
     /// counters on it. This action doesn’t use the stack". The face lists [`SUSPEND_UPKEEP`] and
@@ -214,11 +235,18 @@ impl Ability {
         matches!(self.of_kind, OfKind::SpecialAction)
     }
 
-    /// Whether this ability is foretell's special action ([`Ability::foretell`]), which the
-    /// face's [`crate::CastingOption::Foretell`] line says.
+    /// Whether this ability is foretell's special action: [`Ability::foretell`], which the face's
+    /// [`crate::CastingOption::Foretell`] line says, or [`Ability::foretell_for_less`].
     pub fn is_foretell(&self) -> bool {
         self.is_special_action()
             && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const FORETELL_EFFECT))
+            || self.is_foretell_for_less()
+    }
+
+    /// Whether this ability is [`Ability::foretell_for_less`].
+    pub fn is_foretell_for_less(&self) -> bool {
+        self.is_special_action()
+            && matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const FORETELL_FOR_LESS_EFFECT))
     }
 
     /// The N of suspend's special action ([`Ability::suspend`]), if this ability is one.

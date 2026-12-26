@@ -475,6 +475,7 @@ fn other_uses(
                 ActionSet::TURN_CREATURE_FACE_UP,
                 "turning creatures face up",
             ),
+            (ActionSet::FORETELL, "foretelling"),
         ] {
             if actions != action {
                 out.push((

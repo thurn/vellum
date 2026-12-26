@@ -753,11 +753,11 @@ fn foretold_options<L: Layout, const TARGETS: bool>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let player = now.player;
-    if !super::start::foretold(s, t, player, slot, face) {
+    let Some(status) = super::start::foretold(s, t, player, slot, face) else {
         return Ok(());
-    }
+    };
     let def_face = s.copiable(slot).turned(t, face).face(t);
-    let sets = foretold_sets(def_face, |condition| {
+    let sets = foretold_sets(t, status, def_face, |condition| {
         crate::interpret::holds_for(s, t, slot, player, condition)
     });
     for costs in sets {

@@ -325,6 +325,7 @@ fn play_all(
     for opening in recipe::spent_kind_openings(cards, def)
         .into_iter()
         .chain(recipe::unblocked_return_openings(def))
+        .chain(recipe::given_foretell_openings(def))
     {
         generator.play_recipe(&opening);
     }

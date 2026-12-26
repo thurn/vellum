@@ -28,6 +28,9 @@ pub enum GrantedKeyword {
     /// No keyword, and no mana: collecting this evidence
     /// ([`crate::Governed::CollectEvidenceInstead`]).
     Evidence(u8),
+    /// Foretell, its cost the mana cost of the face cast reduced by {2}, which an effect gives a
+    /// card in a hand ([`crate::Ability::foretell_for_less`]).
+    Foretell,
 }
 
 /// A keyword and its cost that a rule change gives some spells
@@ -52,9 +55,18 @@ impl KeyedGrant {
         parts: &[],
     };
 
-    /// The casting option that a cast for this cost pays, as though the face listed it.
-    pub const fn option(self) -> CastingOption {
+    /// Granted foretell ([`GrantedKeyword::Foretell`]). Its cost is read of the face cast.
+    pub const FORETELL: KeyedGrant = KeyedGrant {
+        keyword: GrantedKeyword::Foretell,
+        cost: ManaCost::NONE,
+        parts: &[],
+    };
+
+    /// The casting option that a cast of a face with the mana cost `printed` pays for this cost, as
+    /// though the face listed it.
+    pub const fn option(self, printed: ManaCost) -> CastingOption {
         match self.keyword {
+            GrantedKeyword::Foretell => CastingOption::Foretell(foretell_cost_for_less(printed)),
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
             GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) | GrantedKeyword::FreeFrom(_) => {
@@ -72,6 +84,7 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
+            GrantedKeyword::Foretell => Some(CastingKind::Foretell),
             GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
@@ -84,6 +97,7 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.condition(),
             GrantedKeyword::Warp
+            | GrantedKeyword::Foretell
             | GrantedKeyword::Cost
             | GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
@@ -97,8 +111,8 @@ impl KeyedGrant {
     }
 
     /// Whether a spell may be cast for it from a graveyard, under a permission or for a retrace
-    /// cost (see CR 702.81a): warp is cast from a hand (see CR 702.185a), and a cost of spells
-    /// cast from another zone is not paid there.
+    /// cost (see CR 702.81a): warp is cast from a hand (see CR 702.185a), a foretold card from exile,
+    /// and a cost of spells cast from another zone is not paid there.
     pub const fn from_graveyard(self) -> bool {
         matches!(
             self.keyword,
@@ -117,8 +131,25 @@ impl KeyedGrant {
             GrantedKeyword::Warp => [1, 3, 2, 0],
             GrantedKeyword::CostFrom(_)
             | GrantedKeyword::FreeFrom(_)
-            | GrantedKeyword::Evidence(_) => [3, 1, 2, 0],
+            | GrantedKeyword::Evidence(_)
+            | GrantedKeyword::Foretell => [3, 1, 2, 0],
         }
+    }
+}
+
+/// The foretell cost that is "equal to its mana cost reduced by {2}", of a card whose mana cost is
+/// `printed`. Only generic mana is taken off ([CR 118.7a]): "Effects that reduce a cost by an amount
+/// of generic mana affect only the generic mana component of that cost." So {1}{G}{G} gives {G}{G}.
+/// An {X} stays, and once a value is announced for it, what the generic mana left of the {2} comes off
+/// that value too, which is generic mana ([CR 107.3a]): "While a spell is on the stack, any X in its
+/// mana cost or in any alternative cost or additional cost it has equals the announced value."
+///
+/// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
+/// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+pub const fn foretell_cost_for_less(printed: ManaCost) -> ManaCost {
+    ManaCost {
+        generic: printed.generic.saturating_sub(2),
+        ..printed
     }
 }
 
@@ -270,6 +301,13 @@ impl KeyedGrants {
         (0..)
             .zip(self.0)
             .filter_map(|(number, grant)| Some((number, grant?)))
+    }
+
+    /// The number of [`KeyedGrant::FORETELL`], if this game has a card that gives that foretell.
+    #[inline]
+    pub fn foretell(&self) -> Option<u8> {
+        self.iter()
+            .find_map(|(number, grant)| (grant == KeyedGrant::FORETELL).then_some(number))
     }
 
     /// The number of [`KeyedGrant::JUMP_START`], if this game has a card that grants jump-start.
@@ -671,7 +709,7 @@ mod tests {
             assert_eq!(Castings::retraces_with(number), retraces);
             let costs = Castings::only(1).with_keyed(number);
             let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
-            assert_eq!(paid, [grant.option()]);
+            assert_eq!(paid, [grant.option(Face::EMPTY.cost)]);
         }
     }
 }

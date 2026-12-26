@@ -13,7 +13,7 @@ use crate::table::GameTable;
 
 /// What casting the exiled card in `slot` would cost `player` now under the effect that lets
 /// them, when that differs from its mana cost: none when no effect lets them cast it now, and
-/// none for a foretold card, which its label describes instead. A plotted card shows what it
+/// none for a card foretold for its own foretell cost, which its label describes instead. A plotted card shows what it
 /// will cost from the turn in which it was plotted, before its owner may cast it.
 /// [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "The total cost is the
 /// mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and
@@ -32,7 +32,12 @@ pub fn cost_from_exile<L: Layout>(
     if s.object(slot).zone() != Zone::Exile {
         return None;
     }
-    let face = s.copiable(slot).face(t);
+    let mut card = s.copiable(slot);
+    // Its owner sees the face of a foretold card, which lies face down.
+    if s.object(slot).face().is_face_down() && s.is_foretold(slot) {
+        card = card.turned(t, FaceIx::FRONT);
+    }
+    let face = card.face(t);
     if !face.playable() || face.types.intersects(Types::LAND) {
         return None;
     }
@@ -43,7 +48,9 @@ pub fn cost_from_exile<L: Layout>(
             if terms.status == PermitStatus::Foretold {
                 return None;
             }
-            let base = if terms.waives_mana_cost() {
+            let base = if terms.status == PermitStatus::ForetoldForLess {
+                vellum_card::foretell_cost_for_less(face.cost).map_generic(u64::from)
+            } else if terms.waives_mana_cost() {
                 ManaCost::NONE.map_generic(u64::from)
             } else {
                 printed

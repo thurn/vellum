@@ -110,6 +110,7 @@ impl Ctx {
                 "that doesn't have an Adventure".to_owned(),
                 "that don't have an Adventure".to_owned(),
             ),
+            Filter::HasForetell => noun.suffix("without foretell".to_owned()),
             Filter::Named(name) => noun.suffix(format!("not named {name}")),
             // "Target attacking creature without flying": a creature lacking one keyword. A
             // set of several keywords means having all of them, which "without a and b"
@@ -172,6 +173,7 @@ impl Ctx {
             | Filter::HasWarp
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)

@@ -102,10 +102,12 @@ pub(super) fn not_parts(
                 | Filter::Transformed
                 | Filter::Nameless
                 | Filter::HasWarp
+                | Filter::HasForetell
                 | Filter::HasAdventure
                 | Filter::DoubleFaced
                 | Filter::WasKicked
                 | Filter::Warped
+                | Filter::Foretold
                 | Filter::Renowned
                 | Filter::Suspected
                 | Filter::Saddled

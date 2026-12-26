@@ -224,10 +224,12 @@ fn reductions_in_force<L: Layout>(
     let lost = s.abilities_may_be_lost();
     let mut out = Reductions::NONE;
     // A special action has a cost, but is no activated ability (see CR 116.2): only a rule about
-    // plotting cards from a hand changes one.
+    // plotting or foretelling cards from a hand changes one.
     let special = ability.is_special_action();
-    let plots = special && ability.is_plot() && s.object(source).zone() == Zone::Hand;
-    if special && !plots {
+    let in_hand = special && s.object(source).zone() == Zone::Hand;
+    let plots = in_hand && ability.is_plot();
+    let foretells = in_hand && ability.is_foretell();
+    if special && !plots && !foretells {
         return out;
     }
     for (maker, d) in s.permanents_with_derived() {
@@ -238,10 +240,11 @@ fn reductions_in_force<L: Layout>(
             };
             if cost.targeting.is_some() != aimed.is_some()
                 || !match cost.only {
-                    CostedAbilities::Any => !plots,
+                    CostedAbilities::Any => !special,
                     CostedAbilities::Equip => ability.is_equip(),
                     CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
                     CostedAbilities::Plot => plots,
+                    CostedAbilities::Foretell => foretells,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
                     CostedAbilities::FirstEachTurn => {
                         let before =

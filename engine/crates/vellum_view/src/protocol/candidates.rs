@@ -2,8 +2,8 @@
 
 use vellum_card::CounterKind;
 use vellum_engine::card::{
-    AbilityKind, CastingIx, Castings, ChosenKind, CostAction, FaceAbility, FaceIx, KeyedGrant,
-    ManaColor, ManaCost, ObjectAbility, Types,
+    AbilityKind, CastingIx, Castings, ChosenKind, CostAction, FaceAbility, FaceIx, ManaColor,
+    ManaCost, ObjectAbility, Types,
 };
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{FaceUpPayment, Pending};
@@ -698,7 +698,7 @@ fn cast_candidate<L: Layout>(
         let offer = (costs.granted_keyed())
             .and_then(|number| t.keyed_grants().get(number))
             .filter(|grant| grant.is_free())
-            .map(KeyedGrant::option);
+            .map(|grant| grant.option(face.cost));
         let options = (costs.paid(face, t.keyed_grants())).filter(|&option| Some(option) != offer);
         let flashback = granted_flashback(t, obs, slot, face, costs);
         if let Some(cost) = flashback {

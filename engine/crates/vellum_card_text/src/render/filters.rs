@@ -19,6 +19,7 @@ mod combat;
 pub(super) use combat::are_blocking;
 mod divided;
 mod factored;
+mod keyword;
 mod modified;
 mod mounted;
 mod names;
@@ -528,9 +529,10 @@ impl Ctx {
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
-            Filter::Warped => noun.adjectives.push("warped".to_owned()),
-            Filter::WasKicked => noun.adjectives.push("kicked".to_owned()),
-            Filter::HasWarp => noun.suffix("with warp".to_owned()),
+            Filter::Warped | Filter::Foretold | Filter::WasKicked => keyword::done(noun, filter),
+            Filter::HasWarp | Filter::HasForetell | Filter::HasFreerunning => {
+                keyword::has(noun, filter, kind);
+            }
             Filter::Unpaired => noun.adjectives.push("unpaired".to_owned()),
             // "A Ring-bearer you control": the designation is its controller's (CR 701.54e).
             Filter::RingBearer(players) => {
@@ -546,11 +548,6 @@ impl Ctx {
             ),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
-            Filter::HasFreerunning if kind == Kind::Spell => noun.numbered_suffix(
-                "that has freerunning".to_owned(),
-                "that have freerunning".to_owned(),
-            ),
-            Filter::HasFreerunning => noun.suffix("with freerunning".to_owned()),
             Filter::HasDisguise => noun.suffix("with disguise".to_owned()),
             Filter::HasDisturb => noun.suffix("with disturb".to_owned()),
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),

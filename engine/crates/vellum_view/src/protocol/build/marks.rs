@@ -59,7 +59,7 @@ pub(super) fn finish_objects<L: Layout>(
         if obs.shown().object(slot).zone() == Zone::Exile && obs.knows(slot) {
             match terms.status {
                 vellum_card::PermitStatus::Plotted => exile_plotted.insert(slot),
-                vellum_card::PermitStatus::Foretold if terms.player == obs.viewer() => {
+                status if status.is_foretold() && terms.player == obs.viewer() => {
                     exile_foretold.insert(slot);
                 }
                 _ => {}

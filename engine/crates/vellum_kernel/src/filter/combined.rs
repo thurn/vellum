@@ -112,8 +112,10 @@ pub(super) fn combined<L: Layout>(
         // See CR 702.112b: "Only permanents can be or become renowned." The mark ends with its
         // permanent, so a card elsewhere has none.
         Filter::Warped => s.is_warped(slot),
+        Filter::Foretold => s.is_foretold(slot),
         Filter::WasKicked => s.is_kicked_spell(t, slot),
         Filter::HasWarp => s.has_warp(t, slot),
+        Filter::HasForetell => s.has_foretell(t, slot),
         Filter::Renowned => s.marks(slot).contains(crate::memos::ObjectMarks::RENOWNED),
         // See CR 701.60b: "Only permanents can have the suspected designation." The mark
         // ends with its permanent, so a card elsewhere has none.
@@ -580,8 +582,10 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::Suspected

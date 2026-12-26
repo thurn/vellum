@@ -69,6 +69,13 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
             Governed::Player(PlayerRules::NO_MAXIMUM_HAND_SIZE),
         )
     });
+    // Another rule of the player, which leaves foretelling to their own turn.
+    let foretells = (changes == PlayerRules::FORETELL_ANY_TURN).then(|| {
+        (
+            "no maximum hand size".to_owned(),
+            Governed::Player(PlayerRules::NO_MAXIMUM_HAND_SIZE),
+        )
+    });
     // Another look at what is hidden from the player.
     let looks = (changes == PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN).then(|| {
         (
@@ -93,6 +100,7 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
         })
         .chain(unspent)
         .chain(exhausts)
+        .chain(foretells)
         .chain(looks)
         .chain(from_opponents.into_iter().flatten())
         .collect()

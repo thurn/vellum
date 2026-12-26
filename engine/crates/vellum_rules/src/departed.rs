@@ -144,8 +144,10 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Modal
         | Filter::CastFromOwnersHand
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Equipped
         | Filter::EquippedWith(_)
         | Filter::Enchanted { .. }
