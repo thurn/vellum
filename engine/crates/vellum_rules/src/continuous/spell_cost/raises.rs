@@ -116,11 +116,12 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             }
             Ok(())
         };
-        let may_apply = |spells: Filter, source: L::Slot, change: SpellCost, players: &Players, you| {
-            (spells.reads_spell_targets() || change.counts_targets())
-                && is_for_caster(s, source, players, player, you)
-                && verdict(spells, face, spelled.as_ref(), x, &mut |_, _| None) != Some(false)
-        };
+        let may_apply =
+            |spells: Filter, source: L::Slot, change: SpellCost, players: &Players, you| {
+                (spells.reads_spell_targets() || change.counts_targets())
+                    && is_for_caster(s, source, players, player, you)
+                    && verdict(spells, face, spelled.as_ref(), x, &mut |_, _| None) != Some(false)
+            };
         if t.can(Capability::SelfCostReduction)
             && let Some(spell) = spell
         {
