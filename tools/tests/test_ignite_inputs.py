@@ -272,7 +272,7 @@ def test_legacy_scenario_edits_require_recording_references_on_linux() -> None:
     assert name in config["rules"]["rollback_protected"]
     assert name in config["machine"]["cygnus"]["families"]
     assert name not in config["pool"]["cloud"]["skips"]
-    assert set(family["needs"]) == {"engine-scenario", "python-env"}
+    assert set(family["needs"]) == {"engine-cli", "python-env"}
     assert family["list_needs"] == ["python-env"]
     paths = [pattern(path) for path in family["legacy_always_when"]]
     for changed in (
