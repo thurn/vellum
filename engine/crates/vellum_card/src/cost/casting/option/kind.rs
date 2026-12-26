@@ -13,6 +13,7 @@ pub enum OptionKind {
     Kicker,
     Offspring,
     Impending,
+    Awaken,
     /// Overload or cleave, by its keyword.
     Rewritten(RewritingKeyword),
     Evoke,
@@ -64,6 +65,7 @@ impl CastingOption {
             CastingOption::Kicker { .. } => OptionKind::Kicker,
             CastingOption::Offspring(_) => OptionKind::Offspring,
             CastingOption::Impending { .. } => OptionKind::Impending,
+            CastingOption::Awaken { .. } => OptionKind::Awaken,
             CastingOption::Rewritten { keyword, .. } => OptionKind::Rewritten(keyword),
             CastingOption::Evoke { .. } => OptionKind::Evoke,
             CastingOption::Alternative { .. } | CastingOption::AlternativeFrom { .. } => {

@@ -821,3 +821,18 @@ fn a_granted_retrace_cast_is_written_as_one() {
          costs: Castings::NONE.with_retrace() }"
     );
 }
+
+/// The generated script must keep the optional land target paired with the alternative cast.
+#[test]
+fn an_awaken_cast_keeps_its_option_in_generated_source() {
+    let cast = Action::Cast {
+        player: P0,
+        card: "Test Sorcery",
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    };
+    assert_eq!(
+        vellum_scenario::source(&cast),
+        r#"Action::Cast { player: P0, card: "Test Sorcery", face: FaceIx::FRONT, costs: Castings::only(0) }"#
+    );
+}

@@ -88,6 +88,7 @@ prompt-way-kicker = Kicker
 prompt-way-offspring = Offspring
 # Arena: 6aai5sMxV1o 4:23.9 (the caption).
 prompt-way-impending = Impending
+prompt-way-awaken = Awaken
 # Arena: rjPyWNcNT_Y 17:27.15 (the caption).
 prompt-way-evoke = Evoke
 # Arena: mO8wiR8IHXU 24:56.66 (the caption).

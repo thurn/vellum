@@ -152,6 +152,7 @@ impl Ctx {
             }
             CastingKind::Offspring
             | CastingKind::Replicate
+            | CastingKind::Awaken
             | CastingKind::Impending
             | CastingKind::Overload
             | CastingKind::Evoke
@@ -187,6 +188,7 @@ const fn cost_name(kind: CastingKind) -> &'static str {
         CastingKind::Kicker | CastingKind::SecondKicker => "kicker",
         CastingKind::Offspring => "offspring",
         CastingKind::Replicate => "replicate",
+        CastingKind::Awaken => "awaken",
         CastingKind::Impending => "impending",
         CastingKind::Overload => "overload",
         CastingKind::Evoke => "evoke",

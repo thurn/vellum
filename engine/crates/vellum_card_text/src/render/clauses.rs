@@ -212,6 +212,18 @@ impl Ctx {
     /// text puts them in one sentence.
     #[allow(clippy::too_many_lines)] // One chain of joins, then one loop over them.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
+        // The casting line prints the entire awaken instruction, including its target.
+        if let [
+            ordinary @ ..,
+            Effect::If {
+                condition: Condition::Paid(crate::CastingKind::Awaken),
+                otherwise: None,
+                ..
+            },
+        ] = effects
+        {
+            return self.sequence(ordinary);
+        }
         if let [Effect::Proliferate, Effect::Proliferate] = effects {
             let instruction = match self.next_join() {
                 Some(Join::Then) => "proliferate, then proliferate again",

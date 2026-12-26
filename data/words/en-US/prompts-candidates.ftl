@@ -93,6 +93,7 @@ prompt-candidate-with-harmonize = { " with harmonize " }{ $cost }
 prompt-candidate-with-conspire = { " with conspire" }
 # Composed: as `prompt-candidate-with-kicker`, with the number of time counters first.
 prompt-candidate-with-impending = { " with impending " }{ $count }, { $cost }
+prompt-candidate-with-awaken = { " with awaken " }{ $cost }
 # Composed: as `prompt-candidate-face-down`, with the parts of the evoke cost.
 prompt-candidate-with-evoke = { " with evoke, " }{ $costs }
 # Composed: as `prompt-candidate-face-down`, with the parts of an alternative cost.

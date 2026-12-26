@@ -1818,6 +1818,10 @@ public final class VellumForgeHarness {
                     chosen = sa;
                 }
             }
+            // Awaken adds a target. Falling back to the plain spell would silently drop it.
+            if (chosen == null && "Awaken".equals(cost)) {
+                throw new StepFailed("Forge offers no awaken cost for " + name);
+            }
             if (chosen == null && !escape && !withoutManaCost && !"ConditionalAlternative".equals(cost) && !"Morph".equals(cost) && !"Fuse".equals(cost) && !"Prototype".equals(cost)) {
                 chosen = plain; // with an optional cost, chosen on the spell itself below
             }

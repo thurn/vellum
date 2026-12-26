@@ -508,17 +508,16 @@ pub(in crate::derive) fn exact_alternative_openings(def: &'static CardDef) -> Ve
     let front = def.front();
     let mut out = Vec::new();
     for (index, option) in front.casting.iter().enumerate() {
-        let CastingOption::Alternative {
-            condition: None,
-            cost,
-            parts: [],
-        } = *option
-        else {
-            continue;
+        let cost = match *option {
+            CastingOption::Alternative {
+                condition: None,
+                cost,
+                parts: [],
+            } if cost.x == 0 && cost.total(0) < front.cost.total(0) => cost,
+            // The lands funding the more expensive cast are also its legal targets.
+            CastingOption::Awaken { cost, .. } => cost,
+            _ => continue,
         };
-        if cost.x > 0 || cost.total(0) >= front.cost.total(0) {
-            continue;
-        }
         let (Some(lands), Ok(index)) = (
             lands_for_mana_spent(cost, ManaCost::NONE),
             u8::try_from(index),

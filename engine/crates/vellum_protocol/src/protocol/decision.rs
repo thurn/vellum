@@ -15,6 +15,7 @@ pub enum CastingName {
     Offspring,
     Replicate,
     Impending,
+    Awaken,
     Overload,
     Evoke,
     Dash,
@@ -98,7 +99,13 @@ impl CastingName {
     pub const fn replaces_printed_cost(self) -> bool {
         matches!(
             self,
-            Self::Blitz | Self::Dash | Self::Impending | Self::Evoke | Self::Bestow | Self::Warp
+            Self::Blitz
+                | Self::Dash
+                | Self::Awaken
+                | Self::Impending
+                | Self::Evoke
+                | Self::Bestow
+                | Self::Warp
         )
     }
 }
@@ -111,6 +118,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Replicate { .. } => CastingName::Replicate,
             // Chosen during the cast, so no offer of a cast lists it.
             CastingOption::Impending { .. } => CastingName::Impending,
+            CastingOption::Awaken { .. } => CastingName::Awaken,
             CastingOption::Rewritten { keyword, .. } => match keyword {
                 RewritingKeyword::Overload => CastingName::Overload,
                 RewritingKeyword::Cleave => CastingName::Cleave,

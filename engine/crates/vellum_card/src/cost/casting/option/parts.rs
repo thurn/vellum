@@ -190,6 +190,7 @@ impl CastingOption {
             | CastingOption::Offspring(cost)
             | CastingOption::Replicate { cost, .. }
             | CastingOption::Impending { cost, .. }
+            | CastingOption::Awaken { cost, .. }
             | CastingOption::Rewritten { cost, .. }
             | CastingOption::Evoke { cost, .. }
             | CastingOption::Dash(cost)
@@ -282,6 +283,7 @@ impl CastingOption {
                 .map_or(&[], |parts| parts.as_slice()),
             CastingOption::Offspring(_)
             | CastingOption::Impending { .. }
+            | CastingOption::Awaken { .. }
             | CastingOption::AlternativeFrom { .. }
             | CastingOption::Rewritten { .. }
             | CastingOption::Dash(_)

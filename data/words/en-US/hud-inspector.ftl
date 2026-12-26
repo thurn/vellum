@@ -87,6 +87,7 @@ hud-inspector-paid-offspring = offspring
 hud-inspector-paid-gift = gift
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-impending = impending
+hud-inspector-paid-awaken = awaken
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-overload = overload
 # Composed: as `hud-inspector-paid-kicker`.
