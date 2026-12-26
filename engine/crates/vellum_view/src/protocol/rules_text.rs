@@ -382,6 +382,7 @@ pub(super) fn object_rules<L: Layout>(
             }
         }
     }
+    show_changeling(t, obs, slot, &mut type_line);
     if object.zone() == vellum_engine::Zone::Stack
         && t.can(vellum_engine::table::Capability::ModalSpells)
         && let Some(modes) = chosen_modes(t, obs, slot)
@@ -417,6 +418,31 @@ pub(super) fn object_rules<L: Layout>(
         });
     }
     (text, type_line)
+}
+
+fn show_changeling<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    type_line: &mut Option<String>,
+) {
+    let object = obs.object(slot);
+    // Arena keeps the printed subtype and adds "(All)" to a changeling's type
+    // line (1y3mXeCC8tw 21:53). CR 702.73a applies off the battlefield too.
+    if !object.face().is_face_down()
+        && let Some(card) = obs.card(slot)
+        && t.def(card)
+            .face(object.face())
+            .keywords
+            .intersects(Keywords::CHANGELING)
+        && (object.zone() != Zone::Battlefield
+            || object.is_phased_out()
+            || obs.derived(slot).subtypes.every_creature_type())
+    {
+        let line = type_line
+            .get_or_insert_with(|| printed_type_line(type_line_face(t.def(card), object.face())));
+        line.push_str(" (All)");
+    }
 }
 
 /// The rules text of the abilities that other objects grant the face-up permanent in `slot`,

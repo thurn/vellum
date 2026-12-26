@@ -217,3 +217,75 @@ fn casualty_takes_a_creature_that_another_player_owns() {
     let graveyard = play.named(GRIZZLY_BEARS, ZoneName::Graveyard, Side::OPPONENT);
     assert_eq!(graveyard.len(), 1);
 }
+
+/// A layout check cannot tell that a type line omits the creature types that let a
+/// Shapeshifter share a Sliver's abilities. Check the public views and the hidden hand.
+#[test]
+fn both_seats_see_changeling_on_the_spell_permanent_and_token() {
+    use vellum_cards::names::{CLOUDSHREDDER_SLIVER, IRREGULAR_COHORT, PLAINS};
+    use vellum_session::protocol::Keyword;
+
+    const COHORT: Scenario = BASE
+        .hand(P0, &[IRREGULAR_COHORT; 2])
+        .battlefield(
+            P0,
+            &[
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                CLOUDSHREDDER_SLIVER,
+            ],
+        )
+        .hand(P1, &[COUNTERSPELL])
+        .battlefield(P1, &[ISLAND; 2])
+        .actions(&[
+            Action::cast(P0, IRREGULAR_COHORT),
+            Resolve,
+            Resolve,
+            Action::cast(P0, IRREGULAR_COHORT),
+        ]);
+    let mut seen = [[false; 3]; 2];
+    vellum_scenario::visit(&CARDS, &COHORT, |t, s, _| {
+        for (viewer, stages) in [P0, P1].into_iter().zip(&mut seen) {
+            let view = player_view(
+                t,
+                Observation::new(s, viewer),
+                Moment::Playing,
+                StopsSetting::SMART,
+                &[],
+            );
+            for object in &view.objects {
+                if viewer == P1 && object.zone == ZoneName::Hand && object.owner != Side::YOU {
+                    assert_eq!(object.name, None);
+                    assert_eq!(object.type_line, None);
+                }
+                if !object.token && object.name.as_deref() != Some(IRREGULAR_COHORT) {
+                    continue;
+                }
+                match object.zone {
+                    ZoneName::Stack => stages[0] = true,
+                    ZoneName::Battlefield => {
+                        assert!(object.keywords.contains(&Keyword::Flying));
+                        assert!(
+                            object
+                                .granted
+                                .iter()
+                                .any(|line| line.contains("Haste") || line.contains("haste"))
+                        );
+                        stages[if object.token { 2 } else { 1 }] = true;
+                    }
+                    _ => continue,
+                }
+                let line = object.type_line.as_deref().unwrap_or_default();
+                assert!(line.ends_with(" — Shapeshifter (All)"), "{line:?}");
+            }
+        }
+    })
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(seen, [[true; 3]; 2]);
+}
