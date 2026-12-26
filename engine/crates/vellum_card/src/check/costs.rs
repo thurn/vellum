@@ -81,11 +81,9 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     match cost.parts() {
         [] => Ok(()),
         [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
-        // The amount is read as the instruction's operand is ([`crate::Effect::operands`]).
-        [CostPart::LifeFor(_)] if no_mana => Ok(()),
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
         // The amount is read as the instruction's operand is ([`crate::Effect::operands`]).
-        [CostPart::PayCountersFor(..)] if no_mana => Ok(()),
+        [CostPart::LifeFor(_) | CostPart::PayCountersFor(..)] if no_mana => Ok(()),
         // "You may remove two oil counters from it".
         [CostPart::This(CostAction::RemoveCounters(Some(_), Removed::Exactly(1..)))] if no_mana => {
             Ok(())
