@@ -4080,5 +4080,10 @@
     "label": "Release trains and helper machines no longer play every card to list the `script` family. A train's round lists the cards the train edits and those whose checks it must name, a sweep of `master` lists the cards edited since the last sweep, and only the canonical verifier's sweeps list the family whole, once in 12 hours instead of 6. Baseline: 50.9 CPU-hours a day in the `tip` class in the 24 hours to 6:30 PM Pacific on December 25, 2026, nearly all of it in whole listings of 6,600 to 11,900 CPU-seconds: one for each generation of a train on jarvis, and repeated ones on multivac, several of which were stopped at the 40-minute hang limit. Two whole listings a day cost about 6 CPU-hours at 19,000 cards, and grow with the number of cards. Judge it 24 hours after it lands by the family's `tip` CPU-hours a day, which should be under 10, and by its `tip` runs over 4,000 CPU-seconds, which should be 2 or 3 a day, all on jarvis.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Cloud landings reserve less disk for builds that have not been measured. A client build over a build pack that has the shared compiled crates in `target` but not `client/target` no longer counts as a build from nothing, so it reserves at most 10 GB instead of 20, and products that no build pack holds state the most a cold build adds in `cold_gb`. Baseline: from 2 AM to 7 PM Pacific on December 25, 2026, 85 cloud containers waited 26,224 seconds for `land:disk-space`, 19,713 of them in the 78 containers that built a client product. Judge it by the seconds of `land:disk-space` for each cloud container that lands, and by cloud landings that end for lack of disk space, which must not rise.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
