@@ -15,6 +15,7 @@ was not found and fixed in the same session. Newest first.
   had a creature card to choose. It now requires a pick from each available mana
   value in order before returning the cards together. The card's scenario checks
   that an empty mana value is skipped and each later choice is mandatory.
+
 - A Bronze Tablet that a creature had mutated onto gave the other player one of
   its cards and let its controller own the other. The effect finds "this card"
   in exile with `Objects::ThisIn`, which named one slot, although an effect that
@@ -49,6 +50,7 @@ was not found and fixed in the same session. Newest first.
   already did, and both are written by the one function `note_damager`. Guard:
   `a_token_dealt_none_of_the_damage_does_not_remember_its_source` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/dealt.rs`.
+
 - "You may put that card on the bottom of your library" asked its question when
   the library was empty and no card had been revealed, so a yes did nothing. CR
   608.2d says that a player can't choose an impossible option. `may.rs` skipped
@@ -9776,8 +9778,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
-  color is chosen. checks the draw.
-  color is chosen.
+  color is chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can
