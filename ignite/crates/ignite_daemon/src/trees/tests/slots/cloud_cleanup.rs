@@ -1,6 +1,7 @@
 //! Single-tree cloud checkout build preparation: headroom vs disk pressure.
 
 use super::*;
+use crate::build::NativeRoom;
 use crate::trees::slots::CLOUD_HEADROOM_BYTES;
 
 fn populate_checkout(f: &Fixture) -> (TreeLease, PathBuf) {
@@ -39,7 +40,9 @@ fn cloud_checkout_with_headroom_keeps_incremental_caches_above_nominal_ceiling()
     // the 100-byte headroom threshold free, so active incremental caches must stay intact.
     for available in [100, 120] {
         f.trees
-            .prepare_checkout_build(&lease.tree, 150, Some(available), 100, &|| false)
+            .prepare_checkout_build(&lease.tree, 150, Some(available), 100, &NativeRoom, &|| {
+                false
+            })
             .unwrap();
         assert_eq!(
             disk::Size::Logical
@@ -66,7 +69,7 @@ fn cloud_checkout_under_disk_pressure_reclaims_deficit_and_preserves_built_commi
     // deficit is 45 bytes: even though 210 bytes is under the nominal 400-byte ceiling, disk
     // pressure trims one 50-byte incremental cache and keeps the rest and `built_commit`.
     f.trees
-        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &|| false)
+        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &NativeRoom, &|| false)
         .unwrap();
     assert_eq!(
         disk::Size::Logical
@@ -96,7 +99,7 @@ fn cloud_checkout_under_severe_disk_pressure_escalates_and_invalidates_built_com
     // incremental caches is not enough, so cleanup escalates to the profile and invalidates
     // the cached `built_commit`.
     f.trees
-        .prepare_checkout_build(&lease.tree, 400, Some(0), 100, &|| false)
+        .prepare_checkout_build(&lease.tree, 400, Some(0), 100, &NativeRoom, &|| false)
         .unwrap();
     assert!(!profile.exists());
     assert_eq!(f.trees.row(&lease.tree).unwrap().built_commit, None);
@@ -114,7 +117,7 @@ fn cloud_checkout_falls_back_to_nominal_ceiling_when_free_space_is_unknown() {
     let ceiling = disk::Size::Private.measure(&outputs).unwrap() - 1;
 
     f.trees
-        .prepare_checkout_build(&lease.tree, ceiling, None, 100, &|| false)
+        .prepare_checkout_build(&lease.tree, ceiling, None, 100, &NativeRoom, &|| false)
         .unwrap();
     assert!(disk::Size::Private.measure(&outputs).unwrap() < ceiling);
     assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
@@ -144,7 +147,7 @@ fn a_build_beside_a_running_check_trims_unused_caches_without_waiting() {
 
     // 75 bytes free is under the 100-byte headroom. The 45-byte deficit takes one cache.
     f.trees
-        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &must_not_wait)
+        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &NativeRoom, &must_not_wait)
         .unwrap();
     let caches = fs::read_dir(profile.join("incremental")).unwrap().count();
     assert_eq!(caches, 1);
@@ -167,7 +170,7 @@ fn a_build_beside_a_running_check_keeps_the_caches_that_a_running_cargo_uses() {
     cargo.lock().unwrap();
 
     f.trees
-        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &must_not_wait)
+        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &NativeRoom, &must_not_wait)
         .unwrap();
     let caches = fs::read_dir(profile.join("incremental")).unwrap().count();
     assert_eq!(caches, 2);
@@ -187,7 +190,7 @@ fn a_build_beside_a_running_check_waits_when_trimming_leaves_too_little_room() {
     let stopped = || asked.replace(true);
     let error = f
         .trees
-        .prepare_checkout_build(&lease.tree, 400, Some(40), 100, &stopped)
+        .prepare_checkout_build(&lease.tree, 400, Some(40), 100, &NativeRoom, &stopped)
         .unwrap_err();
     assert!(error.to_string().contains("stopped waiting to clean"));
     assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());

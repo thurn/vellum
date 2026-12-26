@@ -207,7 +207,7 @@ impl BuildManager {
     ) -> Result<PreparedBuild> {
         let slot = Self::wait_for_slot(trees, tree, outputs, stopped)?;
         let (_, settings) = trees.build_volume();
-        trees.prepare_build(tree, ceiling_bytes(&settings), stopped)?;
+        trees.prepare_build(tree, ceiling_bytes(&settings), self.probe(), stopped)?;
         let path = trees
             .path(tree)
             .ok_or_else(|| Error::NotFound(format!("build tree {tree}")))?;

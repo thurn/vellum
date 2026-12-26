@@ -2,12 +2,14 @@
 
 use std::fs::{File, TryLockError};
 use std::path::Path;
-use std::thread;
+use std::time::Duration;
 
 use ignite_core::capacity::BYTES_PER_GB;
 use ignite_core::ids::TreeId;
 use ignite_core::traits::{Error, Result};
 use ignite_store::local::{builds, rows, trees as store};
+
+use crate::build::{DiskRoom, NativeRoom};
 
 use super::super::{Kind, Seeding, Trees, disk, head, store_error};
 use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive, volume_space};
@@ -22,6 +24,8 @@ use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive
 /// engine change builds take 19 GB, and a container has about 25 GB beside its unpacked pack.
 /// At 15 GB, each check therefore deleted most of the caches that its next builds needed.
 pub(in crate::trees) const CLOUD_HEADROOM_BYTES: u64 = 10 * BYTES_PER_GB;
+/// Let short commands finish before refusing a build that needs the only checkout cleaned.
+const CHECKOUT_CLEANUP_WAIT_SECONDS: u64 = 30;
 
 impl Trees {
     /// Clean only when the recorded build exceeded the ceiling, or when a single-tree checkout
@@ -31,20 +35,21 @@ impl Trees {
         &self,
         tree: &TreeId,
         ceiling: u64,
+        probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> Result<()> {
-        let (root, _) = self.build_volume();
-        let available = volume_space(&root).map(|disk| disk.available);
         if self.inner.config.checkout_only {
             return self.prepare_checkout_build(
                 tree,
                 ceiling,
-                available,
+                probe.available(&self.inner.config.repo),
                 self.inner.config.checkout_headroom,
+                probe,
                 stopped,
             );
         }
-        let has_headroom = available.is_none_or(|free| free >= ceiling);
+        let (root, _) = self.build_volume();
+        let has_headroom = volume_space(&root).is_none_or(|disk| disk.available >= ceiling);
         let size = if has_headroom {
             disk::Size::Private
         } else {
@@ -67,20 +72,26 @@ impl Trees {
     /// and the build then starts if half of `headroom` is free ([`CheckoutRoom::fits_busy`]).
     /// A cleanup that waited for the tree to be idle held the next build of a cloud gate for as
     /// long as its interface checks ran, four to five minutes, with 7.8 to 9.1 GB free.
+    /// Below half the headroom, the build refuses to start if the checkout stays busy for
+    /// 30 seconds. Starting with too little room can fill the disk during the build.
     pub(in crate::trees) fn prepare_checkout_build(
         &self,
         tree: &TreeId,
         ceiling: u64,
         available: Option<u64>,
         headroom: u64,
+        probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> Result<()> {
         let Some(free) = available else {
-            return self.prepare_build_with_headroom(
+            return self.prepare_build_for_mode(
                 tree,
                 ceiling,
                 true,
                 disk::Size::Private,
+                disk::CleanupMode::Routine,
+                None,
+                probe,
                 stopped,
             );
         };
@@ -95,6 +106,7 @@ impl Trees {
             disk::Size::Logical,
             disk::CleanupMode::Headroom,
             Some(CheckoutRoom { free, headroom }),
+            probe,
             stopped,
         )
     }
@@ -117,7 +129,16 @@ impl Trees {
         } else {
             disk::CleanupMode::DiskPressure
         };
-        self.prepare_build_for_mode(tree, ceiling, has_headroom, size, mode, None, stopped)
+        self.prepare_build_for_mode(
+            tree,
+            ceiling,
+            has_headroom,
+            size,
+            mode,
+            None,
+            &NativeRoom,
+            stopped,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -129,6 +150,7 @@ impl Trees {
         size: disk::Size,
         mode: disk::CleanupMode,
         room: Option<CheckoutRoom>,
+        probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> Result<()> {
         let (row, dirs) = {
@@ -183,7 +205,9 @@ impl Trees {
         };
         let may_defer = keep_builds || now.seconds_since(since) < DEFERRAL_SECONDS;
         let may_defer = bytes <= hard_ceiling(limit) && has_headroom && may_defer;
-        let Some(mut guard) = self.guard_for_cleanup(tree, &row, may_defer, room, stopped)? else {
+        let Some(mut guard) =
+            self.guard_for_cleanup(tree, &row, may_defer, room, probe, stopped)?
+        else {
             return Ok(());
         };
         // The cleanup changes what the tree holds, so the next build measures it again.
@@ -267,6 +291,7 @@ impl Trees {
         row: &rows::Tree,
         may_defer: bool,
         room: Option<CheckoutRoom>,
+        probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> Result<Option<File>> {
         if may_defer || room.is_some() {
@@ -284,7 +309,7 @@ impl Trees {
                 return Ok(None);
             }
         }
-        self.lock_for_cleanup(tree, row, stopped).map(Some)
+        self.lock_for_cleanup(tree, row, probe, stopped).map(Some)
     }
 
     /// Deletes up to `needed` bytes of incremental caches that no build is using, without
@@ -396,9 +421,11 @@ impl Trees {
         &self,
         tree: &TreeId,
         row: &rows::Tree,
+        probe: &dyn DiskRoom,
         stopped: &dyn Fn() -> bool,
     ) -> Result<File> {
         let mut waiting: Option<crate::steps::Waiting> = None;
+        let mut blocked_since = None;
         let lease_owner = row
             .owner
             .as_deref()
@@ -412,6 +439,15 @@ impl Trees {
             match self.probe_cleanup_lock(tree, row, &lease_owner)? {
                 CleanupLock::Acquired(guard) => return Ok(guard),
                 CleanupLock::Busy { reason, progress } => {
+                    if self.inner.config.checkout_only {
+                        let now = self.inner.clock.now();
+                        let since = *blocked_since.get_or_insert(now);
+                        if now.seconds_since(since) >= CHECKOUT_CLEANUP_WAIT_SECONDS as f64 {
+                            return Err(Error::Conflict(format!(
+                                "waited {CHECKOUT_CLEANUP_WAIT_SECONDS} seconds for {reason}"
+                            )));
+                        }
+                    }
                     if let Some(waiting) = &waiting {
                         waiting.update(&reason, progress.as_ref(), None);
                     } else {
@@ -419,7 +455,7 @@ impl Trees {
                             &reason, progress, None,
                         ));
                     }
-                    thread::sleep(std::time::Duration::from_millis(250));
+                    probe.pause(Duration::from_millis(250));
                 }
             }
         }

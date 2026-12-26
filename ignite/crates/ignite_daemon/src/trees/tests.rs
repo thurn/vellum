@@ -87,7 +87,7 @@ pub(crate) struct Fixture {
     pub(crate) repo: PathBuf,
     pub(crate) trees: Trees,
     builds: Arc<FakeBuilds>,
-    clock: Arc<FakeClock>,
+    pub(crate) clock: Arc<FakeClock>,
     /// The commits on `main`, oldest first.
     commits: Vec<Commit>,
 }
@@ -98,20 +98,25 @@ impl Fixture {
     }
 
     pub(crate) fn with_landing(ticket_trees: u32, landing_trees: u32, commits: usize) -> Fixture {
-        Fixture::build(ticket_trees, landing_trees, commits, false)
+        Fixture::build(ticket_trees, landing_trees, commits, None)
     }
 
     /// The trees of a cloud container: the clone is the one ticket tree, with no other tree.
     pub(crate) fn checkout_only(commits: usize) -> Fixture {
-        Fixture::build(0, 0, commits, true)
+        Self::checkout_only_with_headroom(commits, 0)
+    }
+
+    pub(crate) fn checkout_only_with_headroom(commits: usize, headroom: u64) -> Fixture {
+        Fixture::build(0, 0, commits, Some(headroom))
     }
 
     fn build(
         ticket_trees: u32,
         landing_trees: u32,
         commits: usize,
-        checkout_only: bool,
+        checkout_headroom: Option<u64>,
     ) -> Fixture {
+        let checkout_only = checkout_headroom.is_some();
         let root = ignite_core::test_files::temp_dir().join(format!(
             "ignite-trees-{}-{}",
             std::process::id(),
@@ -161,7 +166,7 @@ impl Fixture {
             landing_trees,
             outside_reclaim: None.into(),
             checkout_only,
-            checkout_headroom: 0,
+            checkout_headroom: checkout_headroom.unwrap_or_default(),
             keep: vec!["out".to_owned()].into(),
             prebuild: vec!["bin".to_owned()].into(),
             compiled_outputs: BTreeSet::from(["out".to_owned()]).into(),

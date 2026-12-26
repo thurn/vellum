@@ -269,7 +269,12 @@ fn the_watchdog_follows_the_managed_run_blocking_tree_cleanup() {
         let (trees, waiter) = (fixture.trees.clone(), waiter.clone());
         std::thread::spawn(move || {
             let _entered = waiter.enter();
-            trees.prepare_build(&lease.tree, 10, &crate::steps::stop_requested)
+            trees.prepare_build(
+                &lease.tree,
+                10,
+                &crate::build::NativeRoom,
+                &crate::steps::stop_requested,
+            )
         })
     };
     let waiting = waits.recv_timeout(Duration::from_secs(15)).unwrap();

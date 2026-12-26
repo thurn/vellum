@@ -267,7 +267,7 @@ fn an_over_ceiling_tree_keeps_its_outputs_while_a_command_is_using_them() {
         let build = scope.spawn(move || {
             let waiting = std::cell::RefCell::new(Some(waiting));
             let attempts = std::cell::Cell::new(0);
-            trees.prepare_build(&lease.tree, 10, &|| {
+            trees.prepare_build(&lease.tree, 10, &crate::build::NativeRoom, &|| {
                 // Notify after at least one failed attempt to take the lock.
                 attempts.set(attempts.get() + 1);
                 if attempts.get() == 2
@@ -332,7 +332,7 @@ fn a_command_started_directly_in_the_tree_keeps_its_build_outputs() {
         let build = scope.spawn(move || {
             let _entered = activity.enter();
             let attempts = std::cell::Cell::new(0);
-            trees.prepare_build(&lease.tree, 10, &|| {
+            trees.prepare_build(&lease.tree, 10, &crate::build::NativeRoom, &|| {
                 attempts.set(attempts.get() + 1);
                 if attempts.get() == 2 {
                     let _ = waiting.send(());

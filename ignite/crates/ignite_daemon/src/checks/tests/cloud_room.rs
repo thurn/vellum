@@ -1,4 +1,4 @@
-//! The mixed gate after a rebase can need a new test build beside a warm lint target.
+//! Cloud builds can need disk space while another command is using the checkout.
 
 use ignite_core::protocol::hub::RunStage;
 use std::fs::File;
@@ -68,8 +68,8 @@ struct ScratchRoom {
     remaining: u64,
     reader: Mutex<Option<File>>,
     finish_reader_on_wait: bool,
-    pauses: Mutex<usize>,
-    /// Each reading and each pause takes a second.
+    paused: Mutex<Duration>,
+    /// Each reading takes a second, and pauses advance by their requested duration.
     clock: Arc<FakeClock>,
 }
 
@@ -83,9 +83,14 @@ impl DiskRoom for ScratchRoom {
         })
     }
 
-    fn pause(&self, _: Duration) {
-        self.clock.advance(1.0);
-        *self.pauses.lock().unwrap() += 1;
+    fn pause(&self, how_long: Duration) {
+        let mut paused = self.paused.lock().unwrap();
+        *paused += how_long;
+        assert!(
+            *paused <= Duration::from_secs(30),
+            "cleanup kept waiting after 30 seconds"
+        );
+        self.clock.advance(how_long.as_secs_f64());
         if self.finish_reader_on_wait
             && let Some(reader) = self.reader.lock().unwrap().take()
         {
@@ -104,10 +109,19 @@ struct RebasingGate {
 
 impl RebasingGate {
     fn new(remaining: u64, held: bool, finish_reader_on_wait: bool) -> Self {
+        Self::with_headroom(remaining, held, finish_reader_on_wait, 0)
+    }
+
+    fn with_headroom(
+        remaining: u64,
+        held: bool,
+        finish_reader_on_wait: bool,
+        headroom: u64,
+    ) -> Self {
         let world = world(MIXED_GATE, &["src/a.py"], FakeHistory::default());
         *world.launcher.listing.lock().unwrap() =
             "{\"check\":\"lint:all\"}\n{\"check\":\"rust:tests\"}\n".to_owned();
-        let build_tree = crate::trees::tests::Fixture::checkout_only(1);
+        let build_tree = crate::trees::tests::Fixture::checkout_only_with_headroom(1, headroom);
         let tree = build_tree.lease("T.1", false).tree;
         build_tree
             .trees
@@ -130,8 +144,8 @@ impl RebasingGate {
             remaining,
             reader: Mutex::new(reader),
             finish_reader_on_wait,
-            pauses: Mutex::default(),
-            clock: Arc::new(FakeClock::new(Timestamp::EPOCH)),
+            paused: Mutex::default(),
+            clock: build_tree.clock.clone(),
         });
         Self {
             world,
@@ -141,7 +155,11 @@ impl RebasingGate {
         }
     }
 
-    fn run(&self) -> GateRun {
+    fn run_checks<T>(
+        &self,
+        options: &RunOptions,
+        run: impl FnOnce(&Checks, &Context, &RunOptions) -> T,
+    ) -> T {
         let world = &self.world;
         let path = &self.build_tree.repo;
         let builds = BuildManager::new(
@@ -150,7 +168,7 @@ impl RebasingGate {
                 checks: world.ctx.config.repository.checks.clone(),
                 records: world.dir.join("build-records"),
                 cores: 1,
-                class: Class::Land,
+                class: options.class,
                 ignite: world.checks.settings.ignite_exe.clone(),
                 shims: world.checks.settings.shims.clone(),
             },
@@ -176,38 +194,46 @@ impl RebasingGate {
         );
         let steps = Steps::new(self.room.clock.clone());
         steps.measure_disk(|| Some(FREE));
-        let activity = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+        let activity = steps.begin(Kind::Verb(options.verb.clone()), Work::default());
         let _entered = activity.enter();
-        let gate = checks.gate_carrying(
-            &ctx,
-            &self.tree,
-            &RunOptions {
-                verb: "land".to_owned(),
-                class: Class::Land,
-                stage: RunStage::Gate,
-                ..options(false)
-            },
-            Some(&super::super::Carried {
-                families: vec!["lint".to_owned(), "rust".to_owned()],
-                moved: vec!["src/a.py".to_owned()],
-                rejudged: None,
-                repatched: None,
-            }),
-            &super::super::Excused::new(),
-        );
-        assert_eq!(gate.scoped, ["lint", "rust"]);
-        assert_eq!(outcome(&gate.run, "lint:all"), Outcome::Pass);
-        assert_eq!(
-            fs::read_to_string(path.join("target/debug/kept-test")).unwrap(),
-            "seeded tests",
-        );
+        let result = run(&checks, &ctx, options);
         checks
             .cache
             .record_waits_and_disk(&activity.test_snapshot(), "version");
+        result
+    }
+
+    fn run(&self) -> GateRun {
+        let options = RunOptions {
+            verb: "land".to_owned(),
+            class: Class::Land,
+            stage: RunStage::Gate,
+            ..options(false)
+        };
+        let gate = self.run_checks(&options, |checks, ctx, options| {
+            checks.gate_carrying(
+                ctx,
+                &self.tree,
+                options,
+                Some(&super::super::Carried {
+                    families: vec!["lint".to_owned(), "rust".to_owned()],
+                    moved: vec!["src/a.py".to_owned()],
+                    rejudged: None,
+                    repatched: None,
+                }),
+                &super::super::Excused::new(),
+            )
+        });
+        assert_eq!(gate.scoped, ["lint", "rust"]);
+        assert_eq!(outcome(&gate.run, "lint:all"), Outcome::Pass);
+        assert_eq!(
+            fs::read_to_string(self.build_tree.repo.join("target/debug/kept-test")).unwrap(),
+            "seeded tests",
+        );
         gate
     }
 
-    /// The land verb's recorded waits: cause, seconds and reasons.
+    /// The verb's recorded waits: cause, seconds and reasons.
     fn waits(&self) -> BTreeMap<String, (f64, String)> {
         let records = self.world.hub.stored_records().into_iter();
         records
@@ -232,6 +258,29 @@ impl RebasingGate {
             })
             .expect("the gate recorded its final admission")
     }
+}
+
+#[test]
+fn a_cloud_test_reports_a_busy_checkout_after_a_bounded_cleanup_wait() {
+    let f = RebasingGate::with_headroom(6 * GB, true, false, 10 * GB);
+    let run = f.run_checks(&options(false), |checks, ctx, options| {
+        checks.run(ctx, &f.tree, &[name("rust:tests")], options)
+    });
+
+    assert_eq!(outcome(&run, "rust:tests"), Outcome::Incomplete);
+    let output = fs::read_to_string(&run.build_failures[0].1).unwrap();
+    assert!(
+        output.contains("waited 30 seconds for the shared tree command lock"),
+        "{output}"
+    );
+    let waits = f.waits();
+    assert!(
+        (waits["test:tree-cleanup"].0 - 30.0).abs() < 0.01,
+        "{waits:?}"
+    );
+    assert!(f.room.reader.lock().unwrap().is_some());
+    assert!(f.room.lint_cache.is_file());
+    assert!(f.world.launcher.commands("make").is_empty());
 }
 
 #[test]
@@ -265,7 +314,7 @@ fn a_gate_does_not_repeat_a_fruitless_cleanup_at_the_same_free_space() {
     let reader = crate::trees::command_lock(&f.build_tree.repo).unwrap();
     reader.lock_shared().unwrap();
     assert_eq!(outcome(&f.run().run, "rust:tests"), Outcome::Incomplete);
-    assert_eq!(*f.room.pauses.lock().unwrap(), 0);
+    assert_eq!(*f.room.paused.lock().unwrap(), Duration::ZERO);
     let DiskObservation::Refused {
         reclaimed_bytes,
         reason,

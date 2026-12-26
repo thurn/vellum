@@ -179,9 +179,12 @@ impl Builds for CleanupBuild {
         let command = command_lock(&self.0.path(tree).unwrap()).unwrap();
         command.lock_shared().unwrap();
         self.1.send(command).unwrap();
-        let stopped = self
-            .0
-            .prepare_build(tree, 10, &crate::steps::stop_requested);
+        let stopped = self.0.prepare_build(
+            tree,
+            10,
+            &crate::build::NativeRoom,
+            &crate::steps::stop_requested,
+        );
         assert!(stopped.is_err(), "cleanup must stop while the command runs");
         BuildResult::Failed {
             output: "stopped-cleanup.log".into(),
