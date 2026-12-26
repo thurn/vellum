@@ -253,3 +253,89 @@ fn a_cloud_landing_sends_a_failure_the_fleet_passes_at_the_tip_to_the_fleet() {
     assert_eq!(world.hub.baseline_reports.lock().unwrap().len(), 1);
     assert!(world.git.pushes().is_empty());
 }
+
+#[test]
+fn a_late_fleet_pass_only_explains_a_failure_with_the_same_inputs() {
+    for file in ["c.txt", "b.txt"] {
+        let world = waits_for_fleet(vec![verification()]);
+        let (git, hub) = (world.git.clone(), world.hub.clone());
+        fleet_answers(&world, move |asked| {
+            assert_eq!(asked, 0);
+            assert_eq!(hub.holder("staging"), None);
+            git.land_other(&[(file, "fixed")]);
+            BaselineResolution::Passed
+        });
+        let reply = world.land_as("tree-01", "local_a");
+        if file == "c.txt" {
+            assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+            assert!(reply.text.contains("--needs fleet"));
+            assert!(world.git.pushes().is_empty());
+        } else {
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            assert_eq!(world.git.pushes().len(), 1);
+        }
+        assert_eq!(world.hub.baseline_reports.lock().unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn a_second_failing_input_requires_a_new_fleet_answer() {
+    let world = waits_for_fleet(vec![verification(), verification()]);
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:both", "b.txt", "still broken"));
+    let git = world.git.clone();
+    fleet_answers(&world, move |asked| {
+        if asked == 0 {
+            git.land_other(&[("b.txt", "still broken")]);
+            BaselineResolution::Moved { tip: git.tip_now() }
+        } else {
+            assert_eq!(asked, 1);
+            BaselineResolution::Passed
+        }
+    });
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    let reports = world.hub.baseline_reports.lock().unwrap();
+    assert_eq!(reports.len(), 2);
+    assert_ne!(reports[0].key.hash, reports[1].key.hash);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn a_landing_stops_polling_the_answered_check_while_another_is_pending() {
+    let world = waits_for_fleet(vec![verification(), verification()]);
+    world.git.land_other(&[("c.txt", "broken")]);
+    world.gate.broken_by.lock().unwrap().extend([
+        ("unit:c", "c.txt", "broken"),
+        ("unit:c", "c.txt", "still broken"),
+    ]);
+    world.hold(
+        "tree-01",
+        "t.1",
+        "local_a",
+        &[("a.txt", "mine"), ("c.txt", "still broken")],
+    );
+    let git = world.git.clone();
+    fleet_answers(&world, move |asked| match asked {
+        0 => {
+            git.land_other(&[("unrelated.txt", "other")]);
+            BaselineResolution::Moved { tip: git.tip_now() }
+        }
+        1 => verification(),
+        2 => BaselineResolution::Passed,
+        _ => panic!("polled an answered check"),
+    });
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(
+        reply.text.contains("has since passed unit:c"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(waited_s(&world), 60);
+    assert!(world.git.pushes().is_empty());
+}

@@ -22,18 +22,19 @@ use std::ops::ControlFlow::{self, Break, Continue};
 use serde_json::json;
 
 use ignite_core::ids::{CheckName, TicketId};
+use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::client::Reply;
-use ignite_core::protocol::hub::{BaselineFailure, BaselineResolution};
+use ignite_core::protocol::hub::BaselineResolution;
 
 use super::replies::{fleet_only_next, stopped};
 use super::{Landing, line};
-use crate::checks::UnfiledRegression;
 use crate::checks::verbs::render;
+use crate::checks::{FleetQuestion, UnfiledRegression};
 use crate::server::Context;
 use crate::steps;
 
 /// The field of a refused landing's JSON that lists what it asked the fleet, when nothing else
-/// refuses it: a [`BaselineFailure`] for each check, whose `waiting` names the request.
+/// refuses it: a [`FleetQuestion`] for each check, whose `waiting` names the request.
 pub(super) const FLEET_CHECKS: &str = "fleet_checks";
 
 /// How often a waiting landing asks the hub.
@@ -54,7 +55,7 @@ const MAX_WAITS: u32 = 3;
 /// when anything else refuses the landing. Each item is a check and why its regression is unfiled.
 pub(super) fn questions<'a>(
     refusing: impl Iterator<Item = Option<&'a UnfiledRegression>>,
-) -> Option<Vec<BaselineFailure>> {
+) -> Option<Vec<FleetQuestion>> {
     let asked: Vec<_> = refusing
         .map(|problem| match problem {
             Some(UnfiledRegression::Verification { question, .. }) => question.as_deref().cloned(),
@@ -83,23 +84,49 @@ enum Answer {
     Passed(Vec<CheckName>),
 }
 
-fn ask(ctx: &Context, questions: &[BaselineFailure]) -> Answer {
-    let mut passed = Vec::new();
-    let mut pending = false;
-    for question in questions {
-        match ctx.hub.resolve_cloud_baseline(Some(question)) {
-            Ok(Some(BaselineResolution::Passed)) => passed.push(question.key.check.clone()),
-            Ok(Some(BaselineResolution::Repair { .. } | BaselineResolution::Moved { .. })) => {}
-            // A hub that does not answer now may answer the next time.
-            Ok(Some(BaselineResolution::Verification { .. }) | None) | Err(_) => pending = true,
-        }
+/// A pass only explains the container failure while the inputs still match. A changed
+/// input or an uncertain diff sends the landing back through the current gate.
+fn still_applies(ctx: &Context, question: &FleetQuestion) -> bool {
+    let Ok(tip) = ctx.git.tip(&ctx.config.repository.staging) else {
+        return false;
+    };
+    let base = &question.report.baseline;
+    if *base == tip {
+        return true;
     }
+    let Ok(paths) = ctx.git.changed(base, &tip) else {
+        return false;
+    };
+    let changed = ChangedPaths::new(&paths);
+    !question.inputs.is_empty()
+        && !question
+            .inputs
+            .iter()
+            .any(|path| changed.contains(path) || changed.holds_within(path))
+}
+
+fn ask(ctx: &Context, questions: &mut Vec<FleetQuestion>) -> Answer {
+    let mut passed = Vec::new();
+    // Each poll is read-only. Once a check has an answer, only the next gate needs
+    // to ask about it again, with the key computed at the new tip.
+    questions.retain(
+        |question| match ctx.hub.resolve_cloud_baseline(Some(&question.report)) {
+            Ok(Some(BaselineResolution::Passed)) => {
+                if still_applies(ctx, question) {
+                    passed.push(question.report.key.check.clone());
+                }
+                false
+            }
+            Ok(Some(BaselineResolution::Repair { .. } | BaselineResolution::Moved { .. })) => false,
+            Ok(Some(BaselineResolution::Verification { .. }) | None) | Err(_) => true,
+        },
+    );
     if !passed.is_empty() {
         Answer::Passed(passed)
-    } else if pending {
-        Answer::Pending
-    } else {
+    } else if questions.is_empty() {
         Answer::Complete
+    } else {
+        Answer::Pending
     }
 }
 
@@ -145,7 +172,7 @@ impl Landing {
         reply: Reply,
         waits: &mut u32,
     ) -> ControlFlow<Reply> {
-        let questions: Vec<BaselineFailure> = reply
+        let mut questions: Vec<FleetQuestion> = reply
             .json
             .as_ref()
             .and_then(|json| json.get(FLEET_CHECKS))
@@ -183,7 +210,7 @@ impl Landing {
             {
                 return Break(*refusal);
             }
-            match ask(ctx, &questions) {
+            match ask(ctx, &mut questions) {
                 Answer::Pending => {}
                 Answer::Complete => return Continue(()),
                 Answer::Passed(checks) => return Break(passed_on_fleet(reply, &checks)),
@@ -193,16 +220,16 @@ impl Landing {
 }
 
 /// What the wait is for. `steps::waited::cause` knows it by its first words.
-fn describe(questions: &[BaselineFailure]) -> String {
+fn describe(questions: &[FleetQuestion]) -> String {
     let mut requests: Vec<&str> = questions
         .iter()
-        .filter_map(|question| question.waiting.as_ref().map(TicketId::as_str))
+        .filter_map(|question| question.report.waiting.as_ref().map(TicketId::as_str))
         .collect();
     requests.sort_unstable();
     requests.dedup();
     let checks = match questions {
-        [one] => one.key.check.to_string(),
-        [first, rest @ ..] => format!("{} and {} more", first.key.check, rest.len()),
+        [one] => one.report.key.check.to_string(),
+        [first, rest @ ..] => format!("{} and {} more", first.report.key.check, rest.len()),
         [] => String::new(),
     };
     format!(

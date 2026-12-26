@@ -549,7 +549,7 @@ pub(super) fn file_confirmed_failures<'a>(
             }
             Ok(BaselineResolution::Moved { tip }) => return Err(ConfirmError::Moved(tip)),
             Ok(BaselineResolution::Verification { ticket }) => {
-                awaited(ticket, evidence(onto, verdict, candidate, false))
+                awaited(ticket, evidence(onto, verdict, candidate, false), verdict)
             }
             Ok(BaselineResolution::Passed) => UnfiledRegression::Passed,
             Err(error) => {
@@ -583,7 +583,7 @@ pub(super) fn verify_superseded<'a>(
             let evidence = evidence(onto, verdict, candidate, true)?;
             let problem = match ctx.hub.resolve_cloud_baseline(Some(&evidence)) {
                 Ok(Some(BaselineResolution::Verification { ticket })) => {
-                    awaited(ticket, Some(evidence))
+                    awaited(ticket, Some(evidence), verdict)
                 }
                 Ok(Some(BaselineResolution::Passed)) => UnfiledRegression::Passed,
                 Ok(_) => return None,
@@ -601,11 +601,18 @@ pub(super) fn verify_superseded<'a>(
 }
 
 /// The failure `reported` to the hub, which waits for the fleet to run the request `ticket`.
-fn awaited(ticket: TicketId, reported: Option<BaselineFailure>) -> UnfiledRegression {
+fn awaited(
+    ticket: TicketId,
+    reported: Option<BaselineFailure>,
+    verdict: &CheckVerdict,
+) -> UnfiledRegression {
     let question = reported.map(|failure| {
-        Box::new(BaselineFailure {
-            waiting: Some(ticket.clone()),
-            ..failure
+        Box::new(crate::checks::FleetQuestion {
+            inputs: verdict.inputs.clone(),
+            report: BaselineFailure {
+                waiting: Some(ticket.clone()),
+                ..failure
+            },
         })
     });
     UnfiledRegression::Verification { ticket, question }

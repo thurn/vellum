@@ -123,7 +123,7 @@ use crate::server::Context;
 use listings::{Kept, Listing};
 
 pub use adapters::{Listed, Reported, Target};
-pub use baseline::UnfiledRegression;
+pub use baseline::{FleetQuestion, UnfiledRegression};
 pub use gate::{Carried, Excused, GateBudget, GateRun};
 pub use gate_history::{Deadline, GateHistory};
 pub use plan::Scoring;

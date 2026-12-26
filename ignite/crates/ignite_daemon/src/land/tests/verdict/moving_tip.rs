@@ -371,3 +371,32 @@ fn a_cloud_landing_refused_on_its_replay_waits_for_the_fleet_and_lands() {
     assert!(reply.text.contains("Trepair"), "{}", reply.text);
     assert_eq!(world.git.pushes().len(), 1);
 }
+
+#[test]
+fn an_unrelated_move_during_comparison_needs_no_second_replay_to_ask_the_fleet() {
+    let world = moving_slowly("mine", BROKEN.len(), 300.0);
+    let then = world.gate.on_recheck.lock().unwrap().take().unwrap();
+    let git = world.git.clone();
+    let runs = AtomicU32::new(0);
+    world
+        .gate
+        .during_recheck(move || match runs.fetch_add(1, Ordering::SeqCst) {
+            0 => then(),
+            2 => {
+                git.land_other(&[("c.txt", "unrelated")]);
+            }
+            _ => {}
+        });
+    *world.hub.cloud_baselines.lock().unwrap() = Some([verification()].into());
+    world.hub.verifies_superseded.store(true, Ordering::SeqCst);
+    let holders = holders(&world);
+    let reply = world.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("Tverify"), "{}", reply.text);
+    assert_eq!(*holders.lock().unwrap(), [None, None, None]);
+    let reports = world.hub.baseline_reports.lock().unwrap();
+    assert_eq!(reports.len(), 1);
+    assert!(reports[0].superseded);
+    assert_ne!(reports[0].key.hash, reports[0].candidate_hash);
+    assert!(world.git.pushes().is_empty());
+}

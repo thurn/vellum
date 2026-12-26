@@ -178,3 +178,39 @@ fn a_newer_fleet_run_answers_a_repeated_comparison_after_the_request_closes() {
         assert_ne!(verification(&hubs, &second, &different), request);
     }
 }
+
+#[test]
+fn a_late_tip_failure_ends_the_wait_but_only_the_same_inputs_get_a_repair() {
+    let (hubs, tokens, mut report) = setup("late-tip-failure");
+    let request = verification(&hubs, &tokens, &report);
+    let other = hubs.create("Another ticket", None);
+    let mut conn = hubs.db();
+    store_result(
+        &mut conn,
+        &report,
+        &other,
+        report.baseline.as_str(),
+        Outcome::Fail,
+    );
+    conn.execute("UPDATE records SET verb = 'tip' WHERE ticket = ?1", [other])
+        .unwrap();
+    let tip = advance_staging(&hubs);
+    report.waiting = Some(request.parse().unwrap());
+    assert_eq!(
+        send_report(&hubs, &tokens, &report),
+        BaselineResolution::Moved { tip: tip.clone() }
+    );
+    assert!(tips::open_regressions(&conn).unwrap().is_empty());
+    report.waiting = None;
+    report.baseline = tip;
+    let mut changed = report.clone();
+    changed.key.hash = "c".repeat(64).parse().unwrap();
+    assert!(matches!(
+        send_report(&hubs, &tokens, &changed),
+        BaselineResolution::Verification { .. }
+    ));
+    assert!(matches!(
+        send_report(&hubs, &tokens, &report),
+        BaselineResolution::Repair { .. }
+    ));
+}

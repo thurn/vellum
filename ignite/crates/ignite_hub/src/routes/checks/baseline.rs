@@ -106,12 +106,13 @@ pub(in crate::routes) fn resolve(
         return Ok(BaselineResolution::Passed);
     }
     if moved || report.waiting.is_some() {
-        // Upkeep files the repair at the commit and hash the fleet actually ran. A different
+        // A tip round or a fleet comparison can also settle an outstanding request.
+        // The landing must still report the current key before it gets a repair. A different
         // hash only ends the wait. It can never excuse a check or establish a container failure.
-        if cached
-            .as_ref()
-            .is_some_and(|result| result.source == Source::Request)
-            || verifications::superseded(conn, &target.repo, report, &tip)?
+        if cached.as_ref().is_some_and(|result| {
+            result.source == Source::Request
+                || (result.source == Source::Staging && result.outcome == "fail")
+        }) || verifications::superseded(conn, &target.repo, report, &tip)?
         {
             return Ok(BaselineResolution::Moved { tip });
         }

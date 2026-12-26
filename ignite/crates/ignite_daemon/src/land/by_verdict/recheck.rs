@@ -7,15 +7,16 @@ use serde_json::json;
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::{Exit, Reply};
-use ignite_core::protocol::hub::{BaselineFailure, ResultKey};
+use ignite_core::protocol::hub::ResultKey;
 use ignite_core::traits::Error;
 
-use super::super::base::{ConfirmError, file_confirmed_failures};
+use super::super::base::{ConfirmError, file_confirmed_failures, verify_superseded};
 use super::super::comparison::{Compared, Question, fails_by_regression};
 use super::super::env::CheckVerdict;
 use super::super::evidence::{self, Passes};
 use super::super::kept_tree::KeptTree;
-use super::super::possibly_fixed::Doubted;
+use super::super::possibly_fixed::{Doubted, may_have_fixed};
+use super::super::publish::is_cloud;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::held;
@@ -25,7 +26,7 @@ pub(super) use super::planned::Recheck;
 use super::turn::Turns;
 use super::{Landing, Rebased, Stop, line, short, stopped};
 use crate::checks::verbs::render;
-use crate::checks::{CheckRun, Excused, RunOptions, UnfiledRegression};
+use crate::checks::{CheckRun, Excused, FleetQuestion, RunOptions, UnfiledRegression};
 use crate::server::{Context, error_reply};
 use crate::steps;
 
@@ -356,7 +357,7 @@ impl Landing {
             .collect();
         // A check that passes on `staging` and fails on the replay, or whose failure on `staging`
         // the hub has answered for, refuses the landing wherever the tip is now.
-        let settled: Vec<_> = failed
+        let mut settled: Vec<_> = failed
             .iter()
             .filter(|check| {
                 regressions.excused.contains_key(*check)
@@ -384,7 +385,32 @@ impl Landing {
         };
         let moved = tip != candidate.onto;
         if moved && settled.is_empty() {
-            return lose(tip);
+            // An unrelated landing need not cost another replay before the fleet can start.
+            // Ask only about confirmed failures. A superseded report cannot excuse a check.
+            if is_cloud(ctx)
+                && !failed.is_empty()
+                && checks
+                    .iter()
+                    .all(|check| failed.contains(check) || is_cleared(check, recheck.left, &replay))
+                && confirmed
+                    .iter()
+                    .all(|v| !v.inputs.is_empty() && !v.build_failed)
+                && failed
+                    .iter()
+                    .all(|check| confirmed.iter().any(|v| v.check == *check))
+                && !may_have_fixed(ctx, &candidate.onto, &tip, &confirmed, &Doubted::default())
+                && let Some(answers) = verify_superseded(
+                    ctx,
+                    &candidate.onto,
+                    &confirmed,
+                    replay.iter().filter_map(|v| v.failed_key.as_ref()),
+                )
+            {
+                settled.extend(answers.keys().cloned());
+                regressions.unfiled.extend(answers);
+            } else {
+                return lose(tip);
+            }
         }
         let existing: Vec<_> = confirmed
             .iter()
@@ -599,7 +625,7 @@ fn refused_unbuilt(
 fn fleet_questions(
     failures: &[(&CheckName, Outcome, String)],
     regressions: &ReplayRegressions,
-) -> Option<Vec<BaselineFailure>> {
+) -> Option<Vec<FleetQuestion>> {
     questions(failures.iter().map(|(check, outcome, _)| {
         (*outcome == Outcome::Fail)
             .then(|| regressions.unfiled.get(*check))
@@ -613,9 +639,9 @@ fn fleet_questions(
 fn refused_for_fleet(
     candidate: &Rebased,
     failures: Vec<(&CheckName, Outcome, String)>,
-    waits: &[BaselineFailure],
+    waits: &[FleetQuestion],
 ) -> Stop {
-    let blocker = waits.iter().find_map(|asked| asked.waiting.as_ref());
+    let blocker = waits.iter().find_map(|asked| asked.report.waiting.as_ref());
     let next = blocker.map_or_else(|| "run ignite land again".to_owned(), hold_next);
     let mut refusal = refused(candidate, failures, &next);
     if let Some(json) = &mut refusal.json {
