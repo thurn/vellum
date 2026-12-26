@@ -7183,6 +7183,7 @@ reclamation-sage/destroys-an-artifact-ask-2
 reclamation-sage/destroys-an-artifact-no-2
 reclamation-sage/destroys-an-enchantment
 reclamation-sage/enters-with-no-artifact-or-enchantment-to-target
+reconfigure-ways
 red-elemental-blast/cannot-target-a-nonblue-spell-or-permanent
 red-elemental-blast/counters-a-blue-spell
 red-elemental-blast/offers-only-destruction-with-an-empty-stack

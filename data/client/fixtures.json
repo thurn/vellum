@@ -12,6 +12,8 @@
     "mana-options-underground-sea": "card \"Underground Sea\"",
     "mana-options-volcanic-island": "card \"Volcanic Island\"",
     "ways-daze": "card \"Daze\"",
+    "ninjutsu-ways": "card \"Kaito, Bane of Nightmares\"",
+    "reconfigure-ways": "card \"Lion Sash\"",
     "ways-channel-reduced": "card \"Otawara, Soaring City\"",
     "ways-force-of-negation": "card \"Force of Negation\"",
     "ways-force-of-will": "card \"Force of Will\"",
@@ -1812,6 +1814,13 @@
         "press confirm",
         "press option 1"
       ]
+    },
+    {
+      "name": "reconfigure-ways",
+      "board": "reconfigure",
+      "until": "first priority decision for seat 0",
+      "where": ["step precombatMain"],
+      "clicks": ["Lion Sash"]
     },
     {
       "name": "ninjutsu-ways",

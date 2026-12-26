@@ -2,7 +2,7 @@
 
 use vellum_engine::{GameTable, Layout, Observation, Opt};
 
-use super::super::special_action_words;
+use super::super::{mana_text, reconfigure_choices, special_action_words};
 use super::{activation_mana, face_ability};
 
 /// [`CandidateView::text`](super::CandidateView::text).
@@ -35,6 +35,15 @@ pub(super) fn ability_text<L: Layout>(
                 && let Some(mana) = activation_mana(t, obs, slot, activated)
                 && mana != activated.cost().mana
             {
+                if activated.is_reconfigure() {
+                    let words = format!("Reconfigure {}", mana_text(mana));
+                    let [attach, unattach] = reconfigure_choices(&words);
+                    return Some(if activated.is_reconfigure_unattach() {
+                        unattach
+                    } else {
+                        attach
+                    });
+                }
                 let text =
                     vellum_card_text::render_activation_of(def, face, activated, &words, mana);
                 return Some(match special_action_words(&text) {

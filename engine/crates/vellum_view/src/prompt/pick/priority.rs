@@ -17,7 +17,7 @@ use crate::protocol::{
     Candidate, CandidateView, CastingCost, CastingName, DecisionView, ObjectView, PassTo, Side,
     hand_face, hand_face_down, own_activated,
 };
-use crate::protocol::{HandKeyword, ObjectId, evidence};
+use crate::protocol::{ObjectId, WayKeyword, evidence};
 use crate::script::{Mark, Subject};
 
 /// What the player may do with their priority, or at a halt, where passing is all.
@@ -706,7 +706,7 @@ fn plotting_from_library(decision: &DecisionView, mut ways: Vec<Way>) -> Vec<Way
                 Candidate::Activate { .. } | Candidate::PlotTop { .. }
             )
         {
-            *keyword = Some(HandKeyword::Plot);
+            *keyword = Some(WayKeyword::Plot);
         }
     }
     ways

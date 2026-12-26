@@ -4,7 +4,7 @@
 use vellum_messages::Msg;
 use vellum_protocol::prompt::WayCaption;
 
-use crate::protocol::{CastingCost, CastingName, HandKeyword};
+use crate::protocol::{CastingCost, CastingName, WayKeyword};
 
 /// The name of the casting option `kind`, where Arena labels one.
 fn cast_name(kind: CastingName) -> Option<Msg> {
@@ -103,16 +103,21 @@ pub(in crate::prompt) fn improvise_caption() -> WayCaption {
     }
 }
 
-/// The line over an ability used from the hand, in the choice of ways to use the card called
-/// `card`: "Channel" (`RwKoGGUmw2k 36:22.5`), or over a special action the card's own name
+/// The line over a keyword's ability, in the choice of ways to use the card called `card`:
+/// "Channel" (`RwKoGGUmw2k 36:22.5`), "Ninjutsu" (`0VsYGs88NXA 27:51.75`), "Attach" or
+/// "Unattach" for reconfigure's two (`sybcO8S7x6A 15:32.83`), or over a special action the
+/// card's own name
 /// (`KjeB9GiU-3c 1:21:23.33`, over "Plot {1}{W}"), since the action's text says its keyword. No
 /// recording shows foretell or suspend taken, which follow plot.
-pub(in crate::prompt) fn keyword_caption(keyword: HandKeyword, card: &Msg) -> WayCaption {
+pub(in crate::prompt) fn keyword_caption(keyword: WayKeyword, card: &Msg) -> WayCaption {
     WayCaption {
         heading: Msg::default(),
         name: match keyword {
-            HandKeyword::Channel => Msg::prompt_way_channel(),
-            HandKeyword::Plot | HandKeyword::Foretell | HandKeyword::Suspend => card.clone(),
+            WayKeyword::Channel => Msg::prompt_way_channel(),
+            WayKeyword::Ninjutsu => Msg::prompt_candidate_ninjutsu(),
+            WayKeyword::Attach => Msg::prompt_candidate_attach(),
+            WayKeyword::Unattach => Msg::prompt_candidate_unattach(),
+            WayKeyword::Plot | WayKeyword::Foretell | WayKeyword::Suspend => card.clone(),
         },
         casting: None,
     }

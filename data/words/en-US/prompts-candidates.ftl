@@ -131,6 +131,12 @@ prompt-candidate-activate = Activate { $card }
 prompt-candidate-activate-free = Activate
 # Arena: 0VsYGs88NXA 27:51.75 ("Ninjutsu" over the ability's frame in the card's Choose One).
 prompt-candidate-ninjutsu = Ninjutsu
+# Arena: sybcO8S7x6A 15:32.83, 0VsYGs88NXA 40:00.5 (over the frame of reconfigure's first ability
+# in the Equipment's Choose One).
+prompt-candidate-attach = Attach
+# Arena: sybcO8S7x6A 15:32.83, 0VsYGs88NXA 40:00.5 (as `prompt-candidate-attach`, over its second
+# ability's frame).
+prompt-candidate-unattach = Unattach
 # Composed: a crew cost, as Oracle text writes it.
 prompt-candidate-crew = Crew { $power }
 # Composed: a waterbend cost, as Oracle text writes it.

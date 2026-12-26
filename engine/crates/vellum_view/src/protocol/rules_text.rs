@@ -24,7 +24,9 @@ use vellum_engine::card::{
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{CastStep, Count, Flag, ObjectMarks, Pending, StackEntry};
 use vellum_engine::{CardId, GameTable, Layout, Observation, UnsignedNumber as _, Zone};
-use vellum_protocol::protocol::{is_activated_ability_paragraph, is_triggered_ability_paragraph};
+use vellum_protocol::protocol::{
+    is_activated_ability_paragraph, is_triggered_ability_paragraph, reconfigure_words,
+};
 
 use super::outcome::ability_ref;
 use super::{AbilityClass, AbilityRef};
@@ -687,15 +689,21 @@ fn paragraphs(text: &str, at: AbilityRef) -> usize {
     ability_paragraphs(text, at.kind).count()
 }
 
+/// The paragraphs of `text` that say an ability of `kind`, once for each ability they say:
+/// reconfigure's says two.
 fn ability_paragraphs(text: &str, kind: AbilityClass) -> impl Iterator<Item = &str> {
-    text.lines().filter(move |&p| match kind {
-        AbilityClass::Triggered => is_triggered_ability_paragraph(p),
-        AbilityClass::Activated => is_activated_ability_paragraph(p),
-        AbilityClass::Static => {
-            (p.ends_with('.') || p.ends_with(".)"))
-                && !is_triggered_ability_paragraph(p)
-                && !is_activated_ability_paragraph(p)
-        }
+    text.lines().flat_map(move |p| {
+        let says = match kind {
+            AbilityClass::Triggered => is_triggered_ability_paragraph(p),
+            AbilityClass::Activated => is_activated_ability_paragraph(p),
+            AbilityClass::Static => {
+                (p.ends_with('.') || p.ends_with(".)"))
+                    && !is_triggered_ability_paragraph(p)
+                    && !is_activated_ability_paragraph(p)
+            }
+        };
+        let twice = kind == AbilityClass::Activated && reconfigure_words(p).is_some();
+        std::iter::repeat_n(p, usize::from(says) + usize::from(says && twice))
     })
 }
 
@@ -728,6 +736,11 @@ mod tests {
         let treasure = "Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this \
                         artifact: Add one mana of any color.\")";
         assert_eq!(paragraphs(treasure, at(AbilityClass::Activated)), 0);
+        // Reconfigure's one paragraph says two activated abilities.
+        let sash = "{W}: Exile target card from a graveyard.\n\
+                    Reconfigure {2} ({2}: Attach to target creature you control; or unattach \
+                    from a creature.)";
+        assert_eq!(paragraphs(sash, at(AbilityClass::Activated)), 3);
         // A trigger after an ability word is not a static ability, though it ends in a period.
         let landfall = "Landfall — Whenever a land you control enters, you gain 1 life.\n\
                         Threshold — This creature gets +2/+2.";

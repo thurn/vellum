@@ -17,8 +17,8 @@ use super::costs::{
     casting_options, cost_text, for_counters, for_life, granted_flashback, option_cost,
 };
 use super::{
-    Candidate, CandidateView, CastingCost, CastingName, HandKeyword, Side, ability_order,
-    face_name, name, side,
+    Candidate, CandidateView, CastingCost, CastingName, Side, WayKeyword, ability_order, face_name,
+    name, side,
 };
 
 mod activate;
@@ -533,7 +533,7 @@ pub struct OwnActivated {
     /// The Class level the ability grants, when it is a level bar.
     pub level: Option<u8>,
     /// The keyword the chooser captions the ability with, where it has one.
-    pub keyword: Option<HandKeyword>,
+    pub keyword: Option<WayKeyword>,
     /// What an activation of it is called.
     pub label: Msg,
 }
@@ -569,7 +569,7 @@ pub fn own_activated<L: Layout>(
                     vellum_card::Designation::LevelUp(level) => Some(level),
                     _ => None,
                 },
-                keyword: HandKeyword::of(printed),
+                keyword: WayKeyword::of(printed),
                 label: candidate(t, obs, activate).label,
             }
         })
@@ -820,9 +820,10 @@ pub fn activates_ninjutsu<L: Layout>(
 }
 
 /// The label of activating ability `ability` of the object in `slot`, which is named `card`:
-/// the card and the cost as Oracle text writes them, or ninjutsu by its keyword, as Arena names
-/// it over its frame in the card's "Choose One" (`0VsYGs88NXA 27:51.75`), where the frame
-/// shows its cost.
+/// the card and the cost as Oracle text writes them, or what one of reconfigure's two abilities
+/// does, since both have the same cost (`sybcO8S7x6A 15:32.83`), or ninjutsu by its keyword, as
+/// Arena names it over its frame in the card's "Choose One" (`0VsYGs88NXA 27:51.75`), where the
+/// frame shows its cost.
 fn activate_label<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -830,8 +831,13 @@ fn activate_label<L: Layout>(
     ability: ObjectAbility,
     card: Arg,
 ) -> Msg {
-    if activates_ninjutsu(t, obs, slot, ability) {
-        return Msg::prompt_candidate_ninjutsu();
+    let keyword = face_ability(t, obs, slot, ability)
+        .and_then(|(c, face, a)| WayKeyword::of(t.def(c).face(face).ability(a)));
+    match keyword {
+        Some(WayKeyword::Ninjutsu) => return Msg::prompt_candidate_ninjutsu(),
+        Some(WayKeyword::Attach) => return Msg::prompt_candidate_attach(),
+        Some(WayKeyword::Unattach) => return Msg::prompt_candidate_unattach(),
+        _ => {}
     }
     match activated_cost(t, obs, slot, ability) {
         Some(cost) => Msg::prompt_candidate_activate_cost(card, cost),

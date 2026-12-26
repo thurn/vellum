@@ -8,7 +8,9 @@
 
 use kit_ui::input::FaceId;
 use vellum_protocol::card_records::PrintingIx;
-use vellum_protocol::protocol::{PlayerView, special_action_words};
+use vellum_protocol::protocol::{
+    PlayerView, reconfigure_choices, reconfigure_words, special_action_words,
+};
 
 use super::{FaceList, ListedFace, Plate, STACK_RULES_SIZE, says_ability};
 
@@ -40,18 +42,26 @@ impl FaceList {
                     if !says_ability(paragraph, triggered) {
                         continue;
                     }
-                    let face = &self.faces[at];
-                    let plate = Plate {
+                    let face = self.faces[at].clone();
+                    let plate = |rules: &str| Plate {
                         source,
                         triggered,
                         choice: false,
                         scroll: false,
                         rules_size: STACK_RULES_SIZE,
-                        rules: paragraph.to_owned(),
+                        rules: rules.to_owned(),
                         title: None,
                         numeral: None,
                     };
-                    self.push_plate(face.clone(), plate, nth);
+                    // One paragraph says both of reconfigure's abilities.
+                    if let Some(words) = reconfigure_words(paragraph).filter(|_| !triggered) {
+                        for choice in reconfigure_choices(words) {
+                            self.push_plate(face.clone(), plate(words), Some(choice), nth);
+                            nth = nth.saturating_add(1);
+                        }
+                        continue;
+                    }
+                    self.push_plate(face, plate(paragraph), None, nth);
                     let Some(next) = nth.checked_add(1) else {
                         break;
                     };
@@ -82,16 +92,20 @@ impl FaceList {
                 .filter(|&(&(source, ..), _)| source == ordinary)
                 .map(|(&(_, triggered, nth), &face)| ((triggered, nth), face))
                 .collect();
-            for ((_, nth), plate) in plates {
+            for ((triggered, nth), plate) in plates {
                 let Some(plate) = self.faces[usize::from(plate.0)].plate.clone() else {
                     continue;
                 };
+                let choice = (self.choice_plates.get(&(ordinary, nth)))
+                    .filter(|_| !triggered)
+                    .and_then(|choice| self.faces[usize::from(choice.0)].plate.as_ref())
+                    .map(|choice| choice.rules.clone());
                 let face = self.faces[usize::from(printed.0)].clone();
                 let plate = Plate {
                     source: printed,
                     ..plate
                 };
-                self.push_plate(face, plate, nth);
+                self.push_plate(face, plate, choice, nth);
             }
         }
     }
@@ -135,7 +149,7 @@ impl FaceList {
                     title: None,
                     numeral: None,
                 };
-                self.push_plate(face, plate, bar.nth);
+                self.push_plate(face, plate, None, bar.nth);
                 self.class_sections.push((source, bar.nth));
                 added = true;
             }
@@ -188,23 +202,44 @@ impl FaceList {
     }
 
     /// Lists `plate` over the picture of `face` as the `nth` ability of its kind of the plate's
-    /// source, with a second, centered plate for the mode chooser when it is an activated one.
-    fn push_plate(&mut self, face: ListedFace, plate: Plate, nth: u8) {
-        let id = FaceId(u16::try_from(self.faces.len()).expect("a match has under 2^16 faces"));
+    /// source, with a second, centered plate for the mode chooser when it is an activated one,
+    /// which says `choice_rules` where its words are not the plate's.
+    fn push_plate(
+        &mut self,
+        face: ListedFace,
+        plate: Plate,
+        choice_rules: Option<String>,
+        nth: u8,
+    ) {
+        let next = |faces: &Vec<ListedFace>| {
+            FaceId(u16::try_from(faces.len()).expect("a match has under 2^16 faces"))
+        };
         let (source, triggered) = (plate.source, plate.triggered);
+        // Reconfigure's two abilities say the same words on the stack, so they share a face.
+        let same = choice_rules.as_ref().and_then(|_| {
+            (self.plates.iter())
+                .filter(|&(&(of, kind, _), _)| (of, kind) == (source, triggered))
+                .map(|(_, &id)| id)
+                .find(|id| self.faces[usize::from(id.0)].plate.as_ref() == Some(&plate))
+        });
         let ability = plated(face, plate);
-        if triggered {
-            self.faces.push(ability);
-        } else {
+        let choice = (!triggered).then(|| {
             let mut choice = ability.clone();
+            let plate = choice.plate.as_mut().expect("the ability has a plate");
+            plate.choice = true;
+            if let Some(rules) = choice_rules {
+                plate.rules = rules;
+            }
             choice
-                .plate
-                .as_mut()
-                .expect("the ability has a plate")
-                .choice = true;
-            let choice_id = FaceId(id.0.checked_add(1).expect("a match has under 2^16 faces"));
-            self.choice_plates.insert((source, nth), choice_id);
-            self.faces.extend([ability, choice]);
+        });
+        let id = same.unwrap_or_else(|| {
+            let id = next(&self.faces);
+            self.faces.push(ability);
+            id
+        });
+        if let Some(choice) = choice {
+            self.choice_plates.insert((source, nth), next(&self.faces));
+            self.faces.push(choice);
         }
         self.plates.insert((source, triggered, nth), id);
     }
