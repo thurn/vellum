@@ -40,6 +40,11 @@ pub const SWAP_WINDOW_SECONDS: f64 = 60.0;
 /// Free memory (free, inactive and purgeable pages) under which no new work is admitted.
 pub const LOW_MEMORY_MB: u64 = 1024;
 
+/// Free memory at or above which swap-history growth within [`SWAP_WINDOW_SECONDS`] does not
+/// block admission. Cold-page eviction can raise swap while gigabytes remain free; OS active
+/// memory pressure and per-command memory budgets still apply.
+pub const AMPLE_MEMORY_MB: u64 = 4096;
+
 /// The CPU time one grant's command has used, read about once a second.
 #[derive(Clone, Debug, Default)]
 pub struct GrantUse {
@@ -164,8 +169,13 @@ impl Pressure {
     }
 
     pub fn pressed(&self, free_memory_mb: Option<u64>) -> bool {
+        if free_memory_mb.is_some_and(|mb| mb < LOW_MEMORY_MB) {
+            return true;
+        }
+        if free_memory_mb.is_some_and(|mb| mb >= AMPLE_MEMORY_MB) {
+            return false;
+        }
         self.swap_growth_mb() >= SWAP_GROWTH_MB
-            || free_memory_mb.is_some_and(|mb| mb < LOW_MEMORY_MB)
     }
 }
 

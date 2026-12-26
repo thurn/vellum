@@ -25,7 +25,7 @@ mod status;
 
 pub(super) use admission::Blocker;
 pub use order::{AGED_SECONDS, SMALL_CORES};
-use order::{in_order, rank, share};
+use order::{rank, share};
 use runs::RunAge;
 
 /// `idle` work starts only while the machine is under this share of its cores busy.
@@ -277,7 +277,7 @@ impl Ledger {
     /// Checks of a tip round that find its reserve taken get a core each first
     /// ([`Ledger::start_round`]). Then classes are served in order. Within a class, the requests
     /// that can run are served in the order of [`Ledger::served_order`], each given what it asked
-    /// for, capped at two thirds of the machine, before the next gets anything ([`in_order`]);
+    /// for, capped at two thirds of the machine, before the next gets anything ([`Self::fill`]);
     /// then the class's short growing grants share what is left evenly. A class with a request left waiting
     /// for cores, or a short growing grant of `land`, stops every lower class from starting
     /// anything, except that `tip` and `batch` may still take their floors, and makes each
@@ -329,9 +329,10 @@ impl Ledger {
                 step.blocked
                     .extend(left.iter().map(|&id| (id, reason.clone())));
             }
-            let grants = self.fill(&picked, available, &from_reserve);
+            let grants = self.fill(&picked, usable, loan_room, &from_reserve);
             let reclaimable = self.reclaimable(class) + self.beyond_shares();
-            for (id, (cores, reserved)) in picked.into_iter().zip(grants) {
+            for (id, (shared, borrowed, reserved)) in picked.into_iter().zip(grants) {
+                let cores = shared + borrowed;
                 // The requests ahead of it in the order took every usable core.
                 if cores + reserved == 0 {
                     step.blocked.push((id, Blocker::EarlierRequests));
@@ -345,8 +346,6 @@ impl Ledger {
                     continue;
                 }
                 let waiter = self.waiting.remove(index_of(&self.waiting, id));
-                let shared = cores.min(usable);
-                let borrowed = cores - shared;
                 free = free.saturating_sub(shared);
                 usable -= shared;
                 loan_room -= borrowed;
@@ -400,27 +399,6 @@ impl Ledger {
         step
     }
 
-    /// Gives `usable` cores to the picked waiters in their order ([`in_order`]). A waiter gets
-    /// none when those ahead of it took every core. A waiter on the tip reserve wants only what
-    /// the reserve does not give it. Returns each waiter's shared cores and reserved cores.
-    fn fill(
-        &self,
-        picked: &[u64],
-        usable: u32,
-        from_reserve: &BTreeMap<u64, u32>,
-    ) -> Vec<(u32, u32)> {
-        let reserved: Vec<u32> = picked
-            .iter()
-            .map(|id| from_reserve.get(id).copied().unwrap_or(0))
-            .collect();
-        let wants: Vec<u32> = picked
-            .iter()
-            .zip(&reserved)
-            .map(|(&id, &r)| self.want(id).saturating_sub(r))
-            .collect();
-        in_order(&wants, usable).into_iter().zip(reserved).collect()
-    }
-
     /// Whether waiter `id`, which would be granted `cores`, waits instead for lower classes to
     /// give back cores that shrink: it would start short of what it wants, it has waited under
     /// [`RECLAIM_SECONDS`], and it neither shrinks nor rereads its cores file. A command that
@@ -460,42 +438,6 @@ impl Ledger {
                     }
             })
             .sum()
-    }
-
-    /// Shares `room` cores among `class`'s growing grants that hold less than they want, evenly
-    /// and earliest first ([`share`]). Returns each grant that grew with its new size and the
-    /// shared cores it gained.
-    fn grow(&mut self, class: Class, mut room: u32, loan_room: u32) -> Vec<(u64, u32, u32)> {
-        // A landing loan is only for starting the selected command. If it waits
-        // to reclaim a larger grant, another command cannot grow into that loan.
-        let agent_room = if class == Class::Agent { loan_room } else { 0 };
-        let short: Vec<(u64, u32)> = self
-            .held
-            .iter()
-            .filter(|(_, h)| h.rank() == class && !h.stopping)
-            .map(|(&id, h)| (id, self.missing(h)))
-            .filter(|&(_, missing)| missing > 0)
-            .collect();
-        let short = self.one_of_each_landing(short);
-        if short.is_empty() || room + agent_room == 0 {
-            return Vec::new();
-        }
-        let wants: Vec<u32> = short.iter().map(|&(_, missing)| missing).collect();
-        let mut grown = Vec::new();
-        for ((id, _), extra) in short.into_iter().zip(share(&wants, room + agent_room)) {
-            if extra == 0 {
-                continue;
-            }
-            let held = self.held.get_mut(&id).expect("a short grant is held");
-            let shared = extra.min(room);
-            room -= shared;
-            held.cores += extra;
-            held.agent_lent += extra - shared;
-            // A grant that grew counts all its cores until its use at the new size is known.
-            held.usage.reset();
-            grown.push((id, held.cores, shared));
-        }
-        grown
     }
 
     /// The cores `class`'s growing grants still lack. A run or test that became `batch` is left

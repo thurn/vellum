@@ -13,7 +13,7 @@
 //!   that has not, in arrival order, so a stream of small requests cannot hold a large one back
 //!   for ever.
 //! - Each request in that order gets all it asked for before the next gets anything
-//!   ([`in_order`]), so the first commands finish at full speed instead of all finishing late.
+//!   ([`Ledger::fill`]), so the first commands finish at full speed instead of all finishing late.
 //! - A shrinking grant gives cores back to its own class only for a request that is small
 //!   ([`SMALL_CORES`]) or has waited [`AGED_SECONDS`] ([`Ledger::ranks_ahead_of_grants`]). A
 //!   large request that arrived later waits for the build, which runs at full speed, instead of
@@ -229,20 +229,6 @@ impl Held {
 
 fn aged(waiter: &Waiter, now: Timestamp) -> bool {
     now.seconds_since(waiter.since) >= AGED_SECONDS
-}
-
-/// Gives `cores` to claims that want `wants` each, in order: each gets what it wants, or what is
-/// left, before the next gets anything. A claim may get none once the cores run out.
-pub(super) fn in_order(wants: &[u32], cores: u32) -> Vec<u32> {
-    let mut left = cores;
-    wants
-        .iter()
-        .map(|&want| {
-            let given = want.min(left);
-            left -= given;
-            given
-        })
-        .collect()
 }
 
 /// Shares `cores` among claims that want `wants` each, evenly. A claim that wants less than an

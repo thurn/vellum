@@ -6,7 +6,8 @@ use std::fmt;
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
 
-use super::{AGED_SECONDS, Ledger, Waiter};
+use super::order::share;
+use super::{Ledger, Waiter};
 
 /// Why a request was left in the queue by this scheduler step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -130,19 +131,124 @@ impl Ledger {
         usable
     }
 
-    /// Start the first landing immediately on an idle reserve core. A long fixed command
-    /// can keep that landing running for minutes, so let the next one borrow too after it
-    /// has waited for cores as long as a large request waits for its peers to shrink.
-    fn landing_can_borrow(&self, id: u64, now: Timestamp) -> bool {
-        let waiter = &self.waiting[super::index_of(&self.waiting, id)];
-        waiter.request.class == Class::Land
+    /// Whether `waiter` may borrow idle tip or express reserve cores.
+    pub(super) fn can_borrow(&self, waiter: &Waiter) -> bool {
+        matches!(waiter.request.class, Class::Land | Class::Agent)
             && waiter.request.reserve.is_none()
-            && !self.express_runs.contains(&id)
-            && (self.guarantees_a_core(Class::Land)
-                || waiter
-                    .core_wait_since
-                    .is_some_and(|since| now.seconds_since(since) >= AGED_SECONDS))
-            && self.agent_loan_room() > 0
+            && !self.express_runs.contains(&waiter.id)
+    }
+
+    /// Gives `shared_left` shared cores and `loan_left` borrowed reserve cores to the picked
+    /// waiters in order: each gets what it wants (less any tip reserve cores in `from_reserve`)
+    /// before the next gets anything. Only waiters that [`Self::can_borrow`] take from
+    /// `loan_left`. Returns `(shared, borrowed, reserved)` for each picked waiter.
+    pub(super) fn fill(
+        &self,
+        picked: &[u64],
+        mut shared_left: u32,
+        mut loan_left: u32,
+        from_reserve: &BTreeMap<u64, u32>,
+    ) -> Vec<(u32, u32, u32)> {
+        picked
+            .iter()
+            .map(|&id| {
+                let reserved = from_reserve.get(&id).copied().unwrap_or(0);
+                let waiter = &self.waiting[super::index_of(&self.waiting, id)];
+                let want = self.want_of(waiter).saturating_sub(reserved);
+                let shared = want.min(shared_left);
+                shared_left -= shared;
+                let borrowed = if self.can_borrow(waiter) {
+                    (want - shared).min(loan_left)
+                } else {
+                    0
+                };
+                loan_left -= borrowed;
+                (shared, borrowed, reserved)
+            })
+            .collect()
+    }
+
+    /// Shares `room` shared cores and `loan_room` idle reserve cores among `class`'s growing
+    /// grants that hold less than they want, evenly and earliest first ([`share`]). Returns each
+    /// grant that grew with its new size and the shared cores it gained.
+    pub(super) fn grow(&mut self, class: Class, mut room: u32, loan_room: u32) -> Vec<(u64, u32, u32)> {
+        let borrow_room = if matches!(class, Class::Land | Class::Agent) {
+            loan_room
+        } else {
+            0
+        };
+        let short: Vec<(u64, u32)> = self
+            .held
+            .iter()
+            .filter(|(_, h)| h.rank() == class && !h.stopping)
+            .map(|(&id, h)| (id, self.missing(h)))
+            .filter(|&(_, missing)| missing > 0)
+            .collect();
+        let short = self.one_of_each_landing(short);
+        if short.is_empty() || room + borrow_room == 0 {
+            return Vec::new();
+        }
+        let can_borrow: Vec<bool> = short
+            .iter()
+            .map(|&(id, _)| {
+                self.held.get(&id).is_some_and(|h| {
+                    matches!(h.class, Class::Land | Class::Agent)
+                        && h.reserve.is_none()
+                        && !self.express_runs.contains(&id)
+                })
+            })
+            .collect();
+        let all_can_borrow = borrow_room > 0 && can_borrow.iter().all(|&ok| ok);
+        let first_pool = if all_can_borrow {
+            room + borrow_room
+        } else {
+            room
+        };
+        let wants: Vec<u32> = short.iter().map(|&(_, missing)| missing).collect();
+        let mut grown = Vec::new();
+        let remaining_borrow = if all_can_borrow { 0 } else { borrow_room };
+        let mut remaining_short = Vec::new();
+        for (((id, missing), ok), extra) in short
+            .into_iter()
+            .zip(can_borrow)
+            .zip(share(&wants, first_pool))
+        {
+            if extra < missing && remaining_borrow > 0 && ok {
+                remaining_short.push((id, missing - extra));
+            }
+            if extra == 0 {
+                continue;
+            }
+            let held = self.held.get_mut(&id).expect("a short grant is held");
+            let shared = extra.min(room);
+            room -= shared;
+            held.cores += extra;
+            held.agent_lent += extra - shared;
+            // A grant that grew counts all its cores until its use at the new size is known.
+            held.usage.reset();
+            grown.push((id, held.cores, shared));
+        }
+        if !remaining_short.is_empty() && remaining_borrow > 0 {
+            let wants: Vec<u32> = remaining_short.iter().map(|&(_, missing)| missing).collect();
+            for ((id, _), extra) in remaining_short
+                .into_iter()
+                .zip(share(&wants, remaining_borrow))
+            {
+                if extra == 0 {
+                    continue;
+                }
+                let held = self.held.get_mut(&id).expect("a short grant is held");
+                held.cores += extra;
+                held.agent_lent += extra;
+                held.usage.reset();
+                if let Some(entry) = grown.iter_mut().find(|(gid, _, _)| *gid == id) {
+                    entry.1 = held.cores;
+                } else {
+                    grown.push((id, held.cores, 0));
+                }
+            }
+        }
+        grown
     }
 
     /// Why a waiter that passed the resource and memory budget checks received no core.
@@ -189,7 +295,7 @@ impl Ledger {
     /// Those of `class`'s `waiters` that can start now, by ID in the order given
     /// ([`Ledger::served_order`]), the IDs of those that could start but found no core,
     /// and the number of idle reserve cores the class may borrow beyond `usable`.
-    /// Agents can also use their loans to grow. A landing can only borrow to start.
+    /// Both landings and agents can borrow idle reserve cores to start and grow.
     /// A request that lacks resources or memory goes into `blocked` instead of
     /// either list. A waiter that takes cores from the tip
     /// reserve (`from_reserve`) needs no usable core to start.
@@ -202,7 +308,7 @@ impl Ledger {
         from_reserve: &BTreeMap<u64, u32>,
         blocked: &mut Vec<(u64, Blocker)>,
     ) -> (Vec<u64>, Vec<u64>, u32) {
-        let mut loan_room = if borrow_at.is_some() && class == Class::Agent {
+        let loan_room = if borrow_at.is_some() && matches!(class, Class::Land | Class::Agent) {
             self.agent_loan_room()
         } else {
             0
@@ -210,8 +316,9 @@ impl Ledger {
         let mut resources: BTreeMap<&str, u32> = BTreeMap::new();
         let mut memory = self.unclaimed_memory_mb();
         let (mut picked, mut left) = (Vec::new(), Vec::new());
-        // The picked waiters that need a usable core.
-        let mut sharing = 0;
+        // The picked waiters that need a shared core or a borrowed reserve core.
+        let mut shared_count = 0;
+        let mut borrowed_count = 0;
         // The landings that already start a command in this step.
         let mut trees = BTreeSet::new();
         for waiter in waiters {
@@ -251,11 +358,14 @@ impl Ledger {
             }
             let on_reserve = from_reserve.get(&waiter.id).is_some_and(|&r| r > 0);
             if !on_reserve {
-                if sharing >= usable + loan_room {
+                if shared_count < usable {
+                    shared_count += 1;
+                } else if self.can_borrow(waiter) && borrowed_count < loan_room {
+                    borrowed_count += 1;
+                } else {
                     left.push(waiter.id);
                     continue;
                 }
-                sharing += 1;
             }
             for name in &waiter.request.resources {
                 *resources.entry(name).or_default() += 1;
@@ -265,15 +375,6 @@ impl Ledger {
             }
             trees.extend(waiter.request.beside.as_ref().map(|b| &b.tree));
             picked.push(waiter.id);
-        }
-        if let Some(now) = borrow_at
-            && class == Class::Land
-            && picked.is_empty()
-            && let Some(&id) = left.first()
-            && self.landing_can_borrow(id, now)
-        {
-            picked.push(left.remove(0));
-            loan_room = 1;
         }
         (picked, left, loan_room)
     }

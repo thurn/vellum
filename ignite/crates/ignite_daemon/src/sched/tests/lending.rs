@@ -136,6 +136,33 @@ fn nothing_new_starts_while_swap_grows() {
     assert_eq!(ledger.step(at(95.0)).granted[0].id, waiting);
 }
 
+/// Swap-history growth does not freeze admission while ample free memory remains
+/// (e.g. >8 GB free on a fleet host), but still freezes admission when free memory is tight.
+#[test]
+fn swap_growth_does_not_freeze_admission_when_free_memory_is_ample() {
+    let mut ledger = Ledger::new(limits());
+    ledger.enqueue(ask(Class::Agent, 4), T0);
+    ledger.step(T0);
+
+    ledger.observe(Some(0.2), Some(8_697));
+    ledger.observe_swap(T0, 6_000);
+    ledger.observe_swap(at(30.0), 6_434);
+    assert!(!ledger.status().memory_pressed);
+    let landing = ledger.enqueue(ask(Class::Land, 4), at(30.0));
+    assert_eq!(ledger.step(at(30.0)).granted[0].id, landing);
+
+    // When free memory tightens below the ample threshold while swap growth is still in the
+    // window, admission pauses until the growth expires or free memory recovers.
+    ledger.observe(Some(0.2), Some(2_048));
+    assert!(ledger.status().memory_pressed);
+    let waiting = ledger.enqueue(ask(Class::Land, 4), at(31.0));
+    assert!(ledger.step(at(31.0)).granted.is_empty());
+
+    ledger.observe(Some(0.2), Some(8_697));
+    assert!(!ledger.status().memory_pressed);
+    assert_eq!(ledger.step(at(32.0)).granted[0].id, waiting);
+}
+
 #[test]
 fn nothing_new_starts_while_free_memory_runs_out_unless_nothing_runs() {
     let mut ledger = Ledger::new(limits());

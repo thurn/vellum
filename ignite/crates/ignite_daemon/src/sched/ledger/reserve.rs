@@ -44,9 +44,9 @@
 //!   jarvis was the only Mac with a calibrated count guest, and its tip round's `counts` and
 //!   `client-frame-counts` checks waited 120 to 763 s for the `bench-vm` resource while landings
 //!   and agents' checks of the same families took turns holding it for about five minutes each.
-//! - Express runs and release builds can borrow idle tip cores. Agents can borrow from either
-//!   reserve while its owner has no work. The first landing and landings that have waited
-//!   two minutes for cores can borrow one too. Neither kind of loan delays the reserve owner.
+//! - Express runs and release builds can borrow idle tip cores. Landings and agents can borrow
+//!   from either reserve while its owner has no work. Neither kind of loan delays the reserve
+//!   owner.
 //! - The reserve's cores come back when the grant is released, also for a grant a restarted
 //!   daemon adopted ([`Ledger::adopt_reserved`]).
 

@@ -4190,5 +4190,10 @@
     "label": "Full oracle listings stream contiguous uncached pages from one `vellum_scenario dump --pages` process instead of starting a new process and re-enumerating all cards, static scenarios and definitions for each page. On a cold 512-card sample split into 8 pages of 64 cards on 2 cores, process count fell from 8 to 1, wall time from 25.17 s to 23.96 s, system CPU from 0.64 s to 0.26 s, and total CPU from 47.30 s to 45.47 s with byte-for-byte identical output. On a full cold listing, repeated enumeration across pages drops from one pass per page to one pass total.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Fleet landing commands can now borrow unused tip-build and express reserve cores to start and grow (returning them in one step when a tip build or express run arrives), and swap-history growth no longer freezes admission while at least 4,096 MB of free memory remain (OS active memory pressure and low-memory checks still apply). Baseline before this change was 1.63 core-wait hours per hour in `land:cores`, 29.5 lands/hour, and 21.7 min median / 119.0 min p90 landing latency over 2 hours.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

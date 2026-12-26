@@ -141,9 +141,9 @@ fn tip_builds_take_the_reserve_before_the_rounds_other_checks() {
 }
 
 #[test]
-fn a_landing_starts_on_one_idle_core_when_long_commands_fill_the_shared_pool() {
-    // Five fixed commands on a ten-core machine left even subsecond landing checks
-    // waiting for minutes. The next check can use the same loan once the first exits.
+fn landings_borrow_idle_reserve_cores_when_long_commands_fill_the_shared_pool() {
+    // Five fixed commands on a ten-core machine fill the shared pool while three reserve
+    // cores remain idle; landing commands borrow all three immediately and hand them off.
     let limits = derived_limits(Os::Macos, 10, 10);
     assert_eq!((limits.cores, limits.reserved), (5, 5));
     let mut ledger = Ledger::new(limits);
@@ -154,14 +154,16 @@ fn a_landing_starts_on_one_idle_core_when_long_commands_fill_the_shared_pool() {
     ledger.observe(Some(0.68), Some(8000));
     let first = ledger.enqueue(ask(Class::Land, 1), at(1.0));
     let second = ledger.enqueue(ask(Class::Land, 1), at(1.0));
+    let third = ledger.enqueue(ask(Class::Land, 1), at(1.0));
+    let fourth = ledger.enqueue(ask(Class::Land, 1), at(1.0));
     let step = ledger.step(at(1.0));
-    assert_eq!(step.granted.len(), 1);
-    assert_eq!((step.granted[0].id, step.granted[0].cores), (first, 1));
+    let granted: Vec<(u64, u32)> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+    assert_eq!(granted, [(first, 1), (second, 1), (third, 1)]);
     assert_eq!(ledger.status().committed, 5);
-    assert_eq!(ledger.status().agent_borrowed, 1);
+    assert_eq!(ledger.status().agent_borrowed, 3);
     assert!(ledger.step(at(2.0)).granted.is_empty());
     assert!(ledger.release(first));
-    assert_eq!(ledger.step(at(3.0)).granted[0].id, second);
+    assert_eq!(ledger.step(at(3.0)).granted[0].id, fourth);
 }
 
 #[test]
@@ -176,12 +178,12 @@ fn a_landing_waits_for_idle_capacity_and_returns_its_loan_to_the_tip_build() {
 
     ledger.observe(Some(24.0 / 28.0), None);
     let step = ledger.step(at(2.0));
-    assert_eq!((step.granted[0].id, step.granted[0].cores), (land, 1));
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (land, 4));
     let build = ledger.enqueue(tip_build(4), at(3.0));
     let step = ledger.step(at(3.0));
     assert_eq!((step.granted[0].id, step.granted[0].cores), (build, 4));
     assert_eq!(ledger.status().agent_borrowed, 0);
-    assert_eq!(ledger.status().committed, 25);
+    assert_eq!(ledger.status().committed, 28);
     assert!(ledger.holds(land));
 }
 
@@ -205,7 +207,7 @@ fn a_landing_loan_still_requires_free_resources_and_memory() {
 }
 
 #[test]
-fn a_running_landing_and_ordinary_tip_requests_cannot_borrow_more_cores() {
+fn ordinary_tip_requests_cannot_borrow_idle_reserve_cores() {
     let mut ledger = Ledger::new(Limits {
         floor: Floor::default(),
         one_session: false,
@@ -216,28 +218,44 @@ fn a_running_landing_and_ordinary_tip_requests_cannot_borrow_more_cores() {
     ledger.enqueue(ask(Class::Tip, 4), T0);
     let step = ledger.step(T0);
     let cores: Vec<u32> = step.granted.iter().map(|g| g.cores).collect();
-    assert_eq!(cores, [16, 8], "the tip request without the reserve waits");
+    assert_eq!(cores, [16, 12], "the tip request without the reserve waits");
+    assert_eq!(ledger.status().agent_borrowed, 4);
     assert_eq!(ledger.status().tip_build_used, 0);
     assert!(ledger.step(at(20.0)).granted.is_empty());
 }
 
 #[test]
-fn a_second_landing_waiting_for_cores_borrows_after_two_minutes_until_tip_needs_them() {
-    let mut ledger = Ledger::new(with_reserve());
-    ledger.enqueue(ask(Class::Batch, 12), T0);
-    ledger.enqueue(ask(Class::Land, 12), T0);
+fn landings_borrow_unused_tip_cores_immediately_and_yield_them_to_tip_builds() {
+    let mut ledger = Ledger::new(Limits {
+        cores: 8,
+        reserved: 6,
+        tip_build: 6,
+        ..limits()
+    });
+    ledger.enqueue(ask(Class::Batch, 4), T0);
+    ledger.enqueue(ask(Class::Batch, 4), T0);
     assert_eq!(ledger.step(T0).granted.len(), 2);
-    let next = ledger.enqueue(ask(Class::Land, 4), at(1.0));
-    assert!(ledger.step(at(1.0)).granted.is_empty());
-    assert!(ledger.step(at(120.0)).granted.is_empty());
-    let step = ledger.step(at(121.0));
-    assert_eq!((step.granted[0].id, step.granted[0].cores), (next, 1));
-    assert_eq!(ledger.status().agent_borrowed, 1);
 
-    let tip = ledger.enqueue(tip_build(4), at(122.0));
-    let step = ledger.step(at(122.0));
-    assert_eq!((step.granted[0].id, step.granted[0].cores), (tip, 4));
-    assert_eq!(ledger.status().agent_borrowed, 0);
+    let growing = ledger.enqueue(
+        GrantRequest {
+            shrinks: true,
+            grows: true,
+            cores_file: Some("cores".into()),
+            ..ask(Class::Land, 4)
+        },
+        at(1.0),
+    );
+    let fixed = ledger.enqueue(ask(Class::Land, 2), at(1.0));
+    let step = ledger.step(at(1.0));
+    let granted: Vec<(u64, u32)> = step.granted.iter().map(|g| (g.id, g.cores)).collect();
+    assert_eq!(granted, [(fixed, 2), (growing, 4)]);
+    assert_eq!((ledger.status().agent_borrowed, ledger.status().tip_build_used), (6, 0));
+
+    let tip = ledger.enqueue(tip_build(5), at(2.0));
+    let step = ledger.step(at(2.0));
+    assert_eq!((step.granted[0].id, step.granted[0].cores), (tip, 5));
+    assert_eq!(step.resized, [(growing, 1)]);
+    assert_eq!((ledger.status().agent_borrowed, ledger.status().tip_build_used), (0, 5));
 }
 
 #[test]

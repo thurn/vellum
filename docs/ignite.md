@@ -2064,8 +2064,9 @@ Rules for cores:
   Ignite's commands used about one core on average. `ignite status` shows the
   cores granted, used and counted.
 
-- While swap grows by a quarter of a gigabyte within a minute, or free memory is
-  under a gigabyte, nothing new starts and no grant grows, unless Ignite runs
+- While free memory is under a gigabyte, or swap grows by a quarter of a
+  gigabyte within a minute while free memory is under four gigabytes (or
+  unreadable), nothing new starts and no grant grows, unless Ignite runs
   nothing.
 
 - `land`, and a class with a floor, always get one core while they hold none,
@@ -2184,12 +2185,9 @@ Rules for cores:
     gives none back. On 2026-11-20 tip rounds took 35 to 90 minutes, most of it
     building in `tip` behind up to 15 agent sessions, so each round tested a tip
     that predated the fixes for what the round before had found.
-  - Express runs and release builds can borrow idle tip cores. Agents can borrow
-    from either reserve while its owner has no running or waiting work for it.
-    When long commands occupy every shared core and no landing holds a core, the
-    first runnable landing command can borrow one idle core from the same pool.
-    A landing command that has waited two minutes for cores can also borrow one
-    while another landing runs. A tip build gets its cores in the same
+  - Express runs and release builds can borrow idle tip cores. Landings and
+    agents can borrow from either reserve while its owner has no running or
+    waiting work for it. A tip build gets its cores in the same
     scheduling step, and express work starts on its reserve without waiting. The
     scheduler shrinks elastic grants where possible. Fixed-size and minimum-size
     grants can overlap the reserve owner and count against the shared pool until
