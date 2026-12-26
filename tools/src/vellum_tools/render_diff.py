@@ -776,6 +776,21 @@ def rendered(names: list[str], binary: Path | None = None) -> Rendered | str:
     )
 
 
+def rendered_written(names: list[str], binary: Path) -> Rendered | str:
+    """Render only the named, file-backed cards. Missing names produce no output."""
+    return parse(
+        subprocess.run(
+            [str(binary), "render", "--json", "--written"],
+            input="\n".join(names),
+            cwd=paths.ENGINE,
+            env=paths.run_env(),
+            capture_output=True,
+            encoding="utf-8",
+            check=False,
+        )
+    )
+
+
 # What renders cards for `run`: `rendered`, which tests replace.
 Renderer = Callable[[list[str]], Rendered | str]
 

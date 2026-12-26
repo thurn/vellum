@@ -5,12 +5,14 @@ import json
 import subprocess
 import sys
 import tomllib
+from collections.abc import Callable, Iterator
 from pathlib import Path, PurePosixPath
 
 import pytest
 
 from vellum_tools import card_files, ignite, paths
 from vellum_tools.ignite import card_scenarios, clippy_iteration, rust
+from vellum_tools.ignite import card_text as card_text_checks
 from vellum_tools.render_diff import Diff
 
 FORBIDDEN: list[str] = str(
@@ -201,222 +203,28 @@ def test_card_text_reports_each_card_file() -> None:
     named = {"card-text:c/s/match": "Match", "card-text:c/s/off": "Off"}
     diffs = {"Match": MATCH, "Off": WORDING}
     stale = {"reason": "wording", "note": "n", "diff": []}
-    results = rust.card_text_results(
+    results = card_text_checks.results_for(
         named,
         diffs,
         {"Gone": stale},
         {},
         set(),
-        [*named, "card-text:c/s/unknown", rust.ALLOWLIST_CHECK],
+        [*named, "card-text:c/s/unknown", card_text_checks.ALLOWLIST_CHECK],
     )
     outcomes = {r.check: r.outcome for r in results}
     assert outcomes == {
         "card-text:c/s/match": "pass",
         "card-text:c/s/off": "fail",
         "card-text:c/s/unknown": "fail",
-        rust.ALLOWLIST_CHECK: "fail",
+        card_text_checks.ALLOWLIST_CHECK: "fail",
     }
     assert "Gone has an entry but no card file" in results[-1].message
-
-
-def test_card_text_run_bounds_reads_for_small_replays_and_allowlist(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from vellum_tools import card_store, card_text, render_diff
-    from vellum_tools.render_diff import Face
-
-    cards_root = tmp_path / "cards"
-    set_dir = cards_root / "c" / "m20"
-    set_dir.mkdir(parents=True)
-    alpha_file = set_dir / "alpha.rs"
-    beta_file = set_dir / "beta.rs"
-    gamma_file = set_dir / "gamma.rs"
-    for f in (alpha_file, beta_file, gamma_file):
-        f.write_text("// End of the generated card header.\n", encoding="utf-8")
-
-    def card_rec(name: str, sid: str, faces: list[dict[str, str]]) -> card_store.Json:
-        return {
-            "name": name,
-            "scryfall_id": sid,
-            "first_set": "m20",
-            "faces": faces,
-        }
-
-    alpha_rec = card_rec(
-        "Alpha", "id-a", [{"name": "Alpha", "oracle_text": "Draw a card."}]
-    )
-    beta_rec = card_rec(
-        "Beta", "id-b", [{"name": "Beta", "oracle_text": "Draw a card."}]
-    )
-    gamma_rec = card_rec(
-        "Gamma // Delta",
-        "id-g",
-        [
-            {"name": "Gamma", "oracle_text": "Flying."},
-            {"name": "Delta", "oracle_text": "Trample."},
-        ],
-    )
-    store_path = tmp_path / "card-store.tsv"
-    card_store.write(
-        store_path,
-        [
-            card_store.line("card", "Alpha", alpha_rec),
-            card_store.line("card", "Beta", beta_rec),
-            card_store.line(
-                "card", "Gamma", {"alias": "Gamma // Delta", "scryfall_id": "id-g"}
-            ),
-            card_store.line("card", "Gamma // Delta", gamma_rec),
-        ],
-    )
-
-    allowlist_path = tmp_path / "allowlist.json"
-    allowlist_path.write_text(
-        json.dumps(
-            {
-                "Gone": {"reason": "wording", "note": "n", "diff": []},
-                "Gamma // Delta": {"reason": "wording", "note": "n", "diff": []},
-            }
-        ),
-        encoding="utf-8",
-    )
-    escalations_path = tmp_path / "escalations.json"
-    escalations_path.write_text("{}", encoding="utf-8")
-
-    monkeypatch.setattr(card_files, "CARDS", cards_root)
-    monkeypatch.setattr(card_store, "STORE", store_path)
-    monkeypatch.setattr(card_text, "ALLOWLIST", allowlist_path)
-    monkeypatch.setattr(card_text, "ESCALATIONS", escalations_path)
-    monkeypatch.setattr(
-        paths, "built_program", lambda _repo, _name: tmp_path / "vellum_scenario"
-    )
-    card_files.spelled.cache_clear()
-
-    rendered_all: render_diff.Rendered = [
-        ("Alpha", [Face("Alpha", "Draw a card.")]),
-        ("Beta", [Face("Beta", "Draw one card.")]),
-        ("Gamma", [Face("Gamma", "Flying."), Face("Delta", "Trample.")]),
-    ]
-    render_calls: list[list[str]] = []
-    compare_calls: list[str] = []
-    exact_calls: list[list[str]] = []
-
-    def fake_rendered(
-        names: list[str], binary: Path | None = None
-    ) -> render_diff.Rendered | str:
-        del binary
-        render_calls.append(list(names))
-        if not names:
-            return rendered_all
-        by_req = {
-            "Alpha": rendered_all[0],
-            "Beta": rendered_all[1],
-            "Gamma // Delta": rendered_all[2],
-        }
-        return [by_req[n] for n in names]
-
-    from collections.abc import Callable, Iterable
-
-    real_compare: Callable[[str, list[Face], list[Face]], render_diff.Diff] = (
-        render_diff.compare
-    )
-
-    def spy_compare(
-        name: str, oracle: list[Face], rendered: list[Face]
-    ) -> render_diff.Diff:
-        compare_calls.append(name)
-        return real_compare(name, oracle, rendered)
-
-    real_exact: Callable[[Iterable[tuple[str, Path]]], set[str]] = card_text.exact_names
-
-    def spy_exact(files: list[tuple[str, Path]] | object) -> set[str]:
-        items = list(files)  # type: ignore[arg-type]
-        exact_calls.append([n for n, _ in items])
-        return real_exact(items)
-
-    def fail_files(*_args: object, **_kwargs: object) -> list[Path]:
-        raise AssertionError("card_files.files() should not be called")
-
-    monkeypatch.setattr(render_diff, "rendered", fake_rendered)
-    monkeypatch.setattr(render_diff, "compare", spy_compare)
-    monkeypatch.setattr(card_text, "exact_names", spy_exact)
-    monkeypatch.setattr(card_files, "files", fail_files)
-
-    # 1. Single matching card: only that card rendered, compared, and scanned.
-    res = rust.card_text_run(["card-text:c/m20/alpha"])
-    assert [(r.check, r.outcome) for r in res] == [("card-text:c/m20/alpha", "pass")]
-    assert render_calls == [["Alpha"]]
-    assert compare_calls == ["Alpha"]
-    assert exact_calls == [["Alpha"]]
-
-    # 2. Single mismatched card: fails with Oracle diff, still bounded to 1 card.
-    render_calls.clear()
-    compare_calls.clear()
-    exact_calls.clear()
-    res = rust.card_text_run(["card-text:c/m20/beta"])
-    assert res[0].outcome == "fail"
-    assert "Beta differs from its Oracle text" in res[0].message
-    assert render_calls == [["Beta"]]
-    assert compare_calls == ["Beta"]
-    assert exact_calls == [["Beta"]]
-
-    # 3. Split/DFC card: resolved through alias and matched against front-face render.
-    render_calls.clear()
-    compare_calls.clear()
-    exact_calls.clear()
-    res = rust.card_text_run(["card-text:c/m20/gamma"])
-    assert res[0].outcome == "fail"
-    assert (
-        "Gamma // Delta now matches its Oracle text: drop its entry" in res[0].message
-    )
-    assert render_calls == [["Gamma // Delta"]]
-    assert compare_calls == ["Gamma // Delta"]
-    assert exact_calls == [["Gamma // Delta"]]
-
-    # 4. Deleted card file: fails without launching renderer.
-    render_calls.clear()
-    compare_calls.clear()
-    res = rust.card_text_run(["card-text:c/m20/deleted"])
-    assert res[0].outcome == "fail"
-    assert "the card store has no card for this file" in res[0].message
-    assert render_calls == []
-    assert compare_calls == []
-
-    # 5. Allowlist check: renders all cards, skips compare/files(), reports only Gone as stale.
-    render_calls.clear()
-    compare_calls.clear()
-    exact_calls.clear()
-    res = rust.card_text_run([rust.ALLOWLIST_CHECK])
-    assert res[0].outcome == "fail"
-    assert "Gone has an entry but no card file" in res[0].message
-    assert "Gamma // Delta has an entry" not in res[0].message
-    assert render_calls == [[]]
-    assert compare_calls == []
-    assert exact_calls == [[]]
-
-    # 6. Targeted render error falls back to full render and reports "did not render".
-    render_calls.clear()
-
-    def missing_beta(
-        names: list[str], binary: Path | None = None
-    ) -> render_diff.Rendered | str:
-        del binary
-        render_calls.append(list(names))
-        if names:
-            return 'vellum_scenario: no card named "Beta"'
-        return [rendered_all[0], rendered_all[2]]
-
-    monkeypatch.setattr(render_diff, "rendered", missing_beta)
-    res = rust.card_text_run(["card-text:c/m20/beta"])
-    assert res[0].outcome == "fail"
-    assert res[0].message == "Beta did not render"
-    assert render_calls == [["Beta"], []]
 
 
 def test_card_text_list_digests_isolate_unrelated_card_edits(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import tomllib
-    from vellum_tools import card_files, card_store, card_text, paths
+    from vellum_tools import card_store, card_text
 
     cards = tmp_path / "engine/cards/c/m20"
     cards.mkdir(parents=True)
@@ -442,25 +250,55 @@ def test_card_text_list_digests_isolate_unrelated_card_edits(
     monkeypatch.setattr(card_text, "ALLOWLIST", allowlist)
 
     first = {item.check: item for item in rust.card_text_list()}
+    unrelated = cards.parent.parent / "other" / "lea"
+    unrelated.mkdir(parents=True)
+    (unrelated / "other.rs").touch()
+    searched: list[Path] = []
+    real_glob: Callable[[Path, str], Iterator[Path]] = Path.glob
+
+    def observe_glob(path: Path, pattern: str) -> Iterator[Path]:
+        searched.append(path)
+        return real_glob(path, pattern)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "glob", observe_glob)
+        assert rust.card_text_list(["c"]) == [
+            first["card-text:c/m20/alpha"],
+            first["card-text:c/m20/beta"],
+        ]
+        assert searched == [cards.parent]
+    assert "card-text:other/lea/other" in {item.check for item in rust.card_text_list()}
     assert first["card-text:c/m20/alpha"].inputs == ["engine/cards/c/m20/alpha.rs"]
-    assert first["card-text:c/m20/alpha"].digest == rust.CARD_TEXT_DIGEST
-    assert first[rust.ALLOWLIST_CHECK].inputs == ["engine/cards/c/m20/alpha.rs"]
-    assert first[rust.ALLOWLIST_CHECK].digest is not None
+    assert first["card-text:c/m20/alpha"].digest == card_text_checks.CARD_TEXT_DIGEST
+    assert first[card_text_checks.ALLOWLIST_CHECK].inputs == [
+        "engine/cards/c/m20/alpha.rs"
+    ]
+    assert first[card_text_checks.ALLOWLIST_CHECK].digest is not None
 
     (cards / "gamma.rs").write_text("", encoding="utf-8")
     second = {item.check: item for item in rust.card_text_list()}
     assert second["card-text:c/m20/alpha"] == first["card-text:c/m20/alpha"]
-    assert second[rust.ALLOWLIST_CHECK] == first[rust.ALLOWLIST_CHECK]
+    assert (
+        second[card_text_checks.ALLOWLIST_CHECK]
+        == first[card_text_checks.ALLOWLIST_CHECK]
+    )
 
     alpha.unlink()
     third = {item.check: item for item in rust.card_text_list()}
-    assert third[rust.ALLOWLIST_CHECK].inputs == []
-    assert third[rust.ALLOWLIST_CHECK].digest != first[rust.ALLOWLIST_CHECK].digest
+    assert third[card_text_checks.ALLOWLIST_CHECK].inputs == []
+    assert (
+        third[card_text_checks.ALLOWLIST_CHECK].digest
+        != first[card_text_checks.ALLOWLIST_CHECK].digest
+    )
 
     manifest = tomllib.loads(
         (Path(__file__).resolve().parents[2] / "ignite/checks/rust.toml").read_text()
     )
-    assert manifest["family"]["card-text"]["digest_inputs"] == ["engine/cards/*/*/*.rs"]
+    family = manifest["family"]["card-text"]
+    assert family["digest_inputs"] == ["engine/cards/*/*/*.rs"]
+    assert family["list_groups"][-2:] == ["card-text", "groups"]
+    assert "tools/src/vellum_tools/render_phrases.py" in family["inputs"]
+    assert "crate-lib:vellum_cards" in manifest["product"]["engine-scenario"]["inputs"]
 
 
 def test_report_appends_to_the_results_file(

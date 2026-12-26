@@ -79,6 +79,7 @@ use selectors::{Cards, Page, PageStream, take_lines_flag, write_pages};
 
 use vellum_cards::crew::Crew;
 use vellum_cards::{derive, generate};
+use vellum_engine::CardTable;
 use vellum_scenario::Scenario;
 
 /// The seed of the first generated scenario: fixed, so a dump is the same each time.
@@ -87,7 +88,7 @@ const SEED: u64 = 1;
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--generated N] [--seed S] [--card NAME]... \
                      [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
-                     | same FILE | render [--json] [NAME]... | inventory";
+                     | same FILE | render [--json] [NAME]... | render --json --written | inventory";
 
 fn usage() -> ExitCode {
     eprintln!("{USAGE}");
@@ -395,10 +396,12 @@ fn report(done: &str, cards: usize, of: usize) {
 /// The card called `name`: by Vellum's name, or by the card store's, which names a double-faced
 /// card "Front // Back" where Vellum names it by its front face (CR 712.6a).
 fn find(name: &str) -> Option<&'static vellum_card::CardDef> {
+    find_in(&vellum_cards::CARDS, name)
+}
+
+fn find_in(table: &CardTable, name: &str) -> Option<&'static vellum_card::CardDef> {
     let front = name.split(" // ").next().unwrap_or(name);
-    vellum_cards::CARDS
-        .get(name)
-        .or_else(|| vellum_cards::CARDS.get(front))
+    table.get(name).or_else(|| table.get(front))
 }
 
 /// Plays the scenarios of the card called `name` in the strict runner.
@@ -709,10 +712,23 @@ fn inventory() -> ExitCode {
 }
 
 /// Prints the rendered rules text of the cards named, or of every card written in a file.
+/// With `--json --written`, reads one name per line from stdin and skips names with no file.
 fn render(args: &[String]) -> ExitCode {
     let json = args.first().is_some_and(|a| a == "--json");
     let names = if json { &args[1..] } else { args };
-    let defs: Vec<&'static vellum_card::CardDef> = if names.is_empty() {
+    let defs: Vec<&'static vellum_card::CardDef> = if json && names == ["--written"] {
+        // The check reads only file-backed cards. A missing name is itself a check result.
+        // Reading names from stdin keeps an entire allowlist within the Windows argument limit.
+        let Ok(names) = std::io::stdin().lines().collect::<Result<Vec<_>, _>>() else {
+            eprintln!("vellum_scenario: could not read card names from stdin");
+            return ExitCode::FAILURE;
+        };
+        let table = CardTable::new(vellum_cards::CARDS.cards());
+        names
+            .iter()
+            .filter_map(|name| find_in(&table, name))
+            .collect()
+    } else if names.is_empty() {
         vellum_cards::CARDS.cards().to_vec()
     } else {
         let mut defs = Vec::new();

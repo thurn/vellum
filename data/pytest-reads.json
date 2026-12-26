@@ -526,8 +526,7 @@
     ],
     "tools/tests/test_ignite_rust.py": [
       "data/catalogs.json",
-      "ignite/checks/rust.toml",
-      "tools/src/vellum_tools/card_text.py"
+      "ignite/checks/rust.toml"
     ],
     "tools/tests/test_ignite_script.py": [
       "Cargo.toml",
@@ -1780,6 +1779,9 @@
     "tools/tests/test_xmage_states.py": [
       "data/oracle-token-names.json",
       "tools/oracles/SnapshotMatcher.java"
+    ],
+    "tools/tests/test_ignite_card_text.py": [
+      "data/catalogs.json"
     ]
   }
 }

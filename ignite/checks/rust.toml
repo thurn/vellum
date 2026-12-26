@@ -283,7 +283,7 @@ inputs = [
 
 # Each card file's rendered rules text against its Oracle text (tools/src/vellum_tools/card_text.py
 # says why), one check per card file and `card-text:allowlist` for allowlist entries that name
-# no card file. One render covers every card, so every check reads the whole renderer.
+# no card file. Changes to the shared renderer invalidate every check.
 [family.card-text]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.
@@ -294,9 +294,11 @@ kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 needs = ["python-env", "engine-scenario"]
-# `list` names one check per card file from the file names alone; `run` renders the cards.
+# Listing an explicit crate checks only its directory. Full discovery still lists every
+# card and resolves the allowlist's inputs, even if an allowlisted file was deleted.
 list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-text list"
+list_groups = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.ignite.rust", "card-text", "groups"]
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-text run {checks}"
 # Each card's rendered text depends on its own file and the renderer, not on other card files.
 # Excluding card files from `engine-scenario`'s inherited `crate-lib:vellum_cards` keeps an
@@ -319,6 +321,10 @@ inputs = [
   "tools/src/vellum_tools/card_text.py",
   "tools/src/vellum_tools/card_words.py",
   "tools/src/vellum_tools/render_diff.py",
+  "tools/src/vellum_tools/render_amounts.py",
+  "tools/src/vellum_tools/render_counters.py",
+  "tools/src/vellum_tools/render_order.py",
+  "tools/src/vellum_tools/render_phrases.py",
   "tools/src/vellum_tools/card_store.py",
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_ingest/__init__.py",
@@ -327,6 +333,7 @@ inputs = [
   "tools/src/vellum_tools/set_groups.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",
+  "tools/src/vellum_tools/ignite/card_text.py",
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/card.py",
   "tools/src/vellum_tools/card_crates.py",

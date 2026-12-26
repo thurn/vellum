@@ -1,0 +1,148 @@
+"""Test the files read and subprocesses launched by the card-text checks."""
+
+import json
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from vellum_tools import card_files, card_header, card_store, card_text, render_diff
+from vellum_tools.ignite import card_text as card_text_checks
+from vellum_tools.ignite import rust
+
+
+def test_card_text_narrow_and_full_runs_agree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cards = tmp_path / "cards"
+    directory = cards / "c" / "m20"
+    directory.mkdir(parents=True)
+    records = {
+        "alpha": ("Alpha", ["Alpha"], ["Draw a card."]),
+        "beta": ("Beta", ["Beta"], ["Draw a card."]),
+        "gamma": ("Gamma // Delta", ["Gamma", "Delta"], ["Flying.", "Trample."]),
+    }
+    lines: list[bytes] = []
+    rendered: dict[str, card_store.Json] = {}
+    for stem, (name, faces, texts) in records.items():
+        record: card_store.Json = {
+            "name": name,
+            "scryfall_id": stem,
+            "first_set": "m20",
+            "faces": [{"name": f, "oracle_text": t} for f, t in zip(faces, texts)],
+        }
+        (directory / f"{stem}.rs").write_text(
+            card_header.header(record), encoding="utf-8"
+        )
+        lines.append(card_store.line("card", name, record))
+        rendered[name] = {
+            "name": faces[0],
+            "faces": [
+                {"name": f, "text": "Draw one card." if stem == "beta" else t}
+                for f, t in zip(faces, texts)
+            ],
+        }
+    lines.append(
+        card_store.line(
+            "card", "Gamma", {"alias": "Gamma // Delta", "scryfall_id": "gamma"}
+        )
+    )
+    store = tmp_path / "card-store.tsv"
+    card_store.write(store, lines)
+    allowlist = tmp_path / "allowlist.json"
+    pin = {"reason": "wording", "note": "n", "diff": []}
+    allowlist.write_text(
+        json.dumps({"Gone": pin, "Gamma // Delta": pin}), encoding="utf-8"
+    )
+    monkeypatch.setattr(card_files, "CARDS", cards)
+    monkeypatch.setattr(card_store, "STORE", store)
+    monkeypatch.setattr(card_text, "ALLOWLIST", allowlist)
+    monkeypatch.setattr(card_text, "ESCALATIONS", tmp_path / "no-escalations.json")
+
+    def unexpected_scan(*_args: object) -> None:
+        pytest.fail("the runner scanned the card filenames or the card store's names")
+
+    monkeypatch.setattr(card_files, "files", unexpected_scan)
+    monkeypatch.setattr(card_store.Store, "names", unexpected_scan)
+    reads: list[str] = []
+    real_read: Callable[..., str] = Path.read_text
+
+    def read(path: Path, *args: object, **kwargs: object) -> str:
+        if path.suffix == ".rs":
+            reads.append(path.name)
+        return real_read(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read)
+    commands: list[tuple[list[str], list[str]]] = []
+
+    def render(
+        args: list[str], *, input: str = "", **_kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        names = input.splitlines()
+        commands.append((args[1:], names))
+        entries = (
+            (rendered[n] for n in names if n in rendered)
+            if names
+            else rendered.values()
+        )
+        return subprocess.CompletedProcess(
+            args, 0, "\n".join(map(json.dumps, entries)), ""
+        )
+
+    monkeypatch.setattr(render_diff.subprocess, "run", render)
+    alpha, beta, gamma, deleted = [
+        f"card-text:c/m20/{c}" for c in ("alpha", "beta", "gamma", "deleted")
+    ]
+    allow = card_text_checks.ALLOWLIST_CHECK
+
+    assert rust.card_text_run([alpha])[0].outcome == "pass"
+    assert reads == ["alpha.rs"]
+    assert commands == [(["render", "--json", "--written"], ["Alpha"])]
+    reads.clear()
+    commands.clear()
+
+    narrow = rust.card_text_run([beta, gamma, deleted, allow])
+    assert reads == ["beta.rs", "gamma.rs"]
+    assert commands == [
+        (["render", "--json", "--written"], ["Beta", "Gamma // Delta", "Gone"])
+    ]
+    assert [r.outcome for r in narrow] == ["fail", "fail", "fail", "fail"]
+    assert "Beta differs from its Oracle text" in narrow[0].message
+    assert (
+        narrow[1].message
+        == "Gamma // Delta now matches its Oracle text: drop its entry"
+    )
+    assert "the card store has no card for this file" in narrow[2].message
+    assert narrow[3].message == "Gone has an entry but no card file: drop its entry"
+    commands.clear()
+
+    monkeypatch.setattr(card_text_checks, "RENDER_ALL_LIMIT", 1)
+    assert rust.card_text_run([beta, gamma, deleted, allow]) == narrow
+    assert commands == [(["render", "--json"], [])]
+
+    del rendered["Beta"]
+    commands.clear()
+    assert rust.card_text_run([beta])[0].message == "Beta did not render"
+    assert commands == [(["render", "--json", "--written"], ["Beta"])]
+
+
+def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(
+    tmp_path: Path,
+) -> None:
+    def needs(line: str) -> bool:
+        path = tmp_path / "bear.rs"
+        path.write_text(f"//! Bear\n{card_header.END}\n{line}static CARD: u8 = 0;\n")
+        with patch.object(
+            Path, "read_text", autospec=True, side_effect=Path.read_text
+        ) as read:
+            exact = card_text.needs_exact_text(path)
+        read.assert_called_once_with(path, encoding="utf-8")
+        return exact
+
+    owes = "// Provisional ({}): `just set debt` says what is left to settle.\n"
+    assert not needs("")
+    assert not needs(owes.format("proof, oracle-gap, ui"))
+    assert needs(owes.format("no-oracle, ui"))
+    assert needs(owes.format("unread 3f9c2a41d07b, proof, rulings, ui"))

@@ -1,0 +1,175 @@
+"""List and run Ignite's per-card Oracle text checks."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+from typing import cast
+
+from .. import card_files, card_store, card_text, paths, render_diff
+from . import Listed, Result
+
+ALLOWLIST_CHECK = "card-text:allowlist"
+
+
+def card_check(path: Path) -> str:
+    """A card file's check: `card-text:<crate>/<set>/<card>`, its path under engine/cards."""
+    return "card-text:" + path.relative_to(card_files.CARDS).with_suffix("").as_posix()
+
+
+CARD_TEXT_DIGEST = "card-text-v1"
+
+
+def groups() -> dict[str, list[str]]:
+    """Crate names are the first component of per-card checks."""
+    return {
+        "groups": sorted(p.name for p in card_files.CARDS.iterdir() if p.is_dir()),
+        "reserved": ["allowlist"],
+    }
+
+
+def list_checks(selected: list[str] | None = None) -> list[Listed]:
+    if selected is None:
+        files = card_files.files(card_files.CARDS)
+    else:
+        files = [
+            p
+            for crate in sorted(set(selected) & set(groups()["groups"]))
+            for p in sorted((card_files.CARDS / crate).glob("*/*.rs"))
+        ]
+    checks = [
+        Listed(
+            card_check(p),
+            [p.relative_to(paths.REPO).as_posix()],
+            digest=CARD_TEXT_DIGEST,
+        )
+        for p in files
+    ]
+    if selected is None:
+        allow = card_text.allowlist_inputs(files, paths.REPO)
+        checks.append(
+            Listed(ALLOWLIST_CHECK, allow, digest=card_text.allowlist_digest(allow))
+        )
+    return checks
+
+
+# Above this many card comparisons, one full render is cheaper than selecting individual cards.
+RENDER_ALL_LIMIT = 100
+
+
+def card_path(check: str) -> Path:
+    """The card file for a `card-text:<crate>/<set>/<card>` check."""
+    return card_files.CARDS / f"{check.removeprefix('card-text:')}.rs"
+
+
+def _rendered_faces(
+    canonical: str,
+    record: card_store.Json,
+    rendered_by_name: dict[str, list[render_diff.Face]],
+    store: card_store.Store,
+) -> list[render_diff.Face] | None:
+    """The rendered faces for `canonical` in `rendered_by_name`, resolving front-face names for
+    split and double-faced cards through `store`."""
+    if canonical in rendered_by_name:
+        return rendered_by_name[canonical]
+    faces = cast("list[card_store.Json]", record.get("faces", []))
+    if faces:
+        front = str(faces[0]["name"])
+        if front in rendered_by_name:
+            found = store.card(front)
+            if found and str(found["name"]) == canonical:
+                return rendered_by_name[front]
+    return None
+
+
+def results_for(
+    named: dict[str, str],
+    diffs: dict[str, render_diff.Diff],
+    allowlist: card_store.Json,
+    escalations: card_store.Json,
+    exact: set[str],
+    wanted: list[str],
+    present: set[str] | None = None,
+) -> list[Result]:
+    """Each wanted check's result, where `named` maps each card file's check to its card's name,
+    `diffs` holds each rendered card's comparison with its Oracle text, `present` holds every
+    rendered card's canonical name when `ALLOWLIST_CHECK` is checked without comparing every card
+    (defaulting to `diffs`), and the allowlist and escalations are `card_text`'s, as are the
+    names in `exact`. A file whose card the store lacks or that did not render fails;
+    `ALLOWLIST_CHECK` fails on entries naming no card file."""
+    known = diffs if present is None else present
+    results: list[Result] = []
+    for check in wanted:
+        if check == ALLOWLIST_CHECK:
+            stale = {n: e for n, e in allowlist.items() if n not in known}
+            found = card_text.problems({}, stale, escalations, exact)
+        elif check not in named:
+            found = [f"{check}: the card store has no card for this file"]
+        elif named[check] not in diffs:
+            found = [f"{named[check]} did not render"]
+        else:
+            name = named[check]
+            entry = {name: allowlist[name]} if name in allowlist else {}
+            found = card_text.problems({name: diffs[name]}, entry, escalations, exact)
+        results.append(Result(check, "fail" if found else "pass", "\n".join(found)))
+    return results
+
+
+def run(checks: list[str]) -> list[Result]:
+    wanted = [c for c in checks if c.startswith("card-text:")]
+    if not wanted:
+        return []
+    check_allowlist = ALLOWLIST_CHECK in wanted
+    wanted_cards = list(dict.fromkeys(c for c in wanted if c != ALLOWLIST_CHECK))
+    allowlist = card_text.load(card_text.ALLOWLIST)
+    named: dict[str, str] = {}
+    records: dict[str, card_store.Json] = {}
+    exact: set[str] = set()
+    with card_store.Store(card_store.STORE) as store:
+        for check in wanted_cards:
+            path = card_path(check)
+            if not path.is_file():
+                continue
+            source = path.read_text(encoding="utf-8")
+            record = card_text.card_record(path, source, store)
+            if record is not None:
+                canonical = str(record["name"])
+                named[check] = canonical
+                records[canonical] = record
+                if card_text.exact_text(source):
+                    exact.add(canonical)
+        binary = paths.built_program(paths.REPO, "engine/target/debug/vellum_scenario")
+        requested = list(records)
+        if check_allowlist:
+            requested.extend(name for name in allowlist if name not in records)
+        if len(records) > RENDER_ALL_LIMIT:
+            texts = render_diff.rendered([], binary)
+        elif requested:
+            texts = render_diff.rendered_written(requested, binary)
+        else:
+            texts = []
+        if isinstance(texts, str):
+            print(f"card-text: {texts}", file=sys.stderr)
+            return []
+        rendered_by_name = dict(texts)
+        diffs: dict[str, render_diff.Diff] = {}
+        for canonical, record in records.items():
+            faces = _rendered_faces(canonical, record, rendered_by_name, store)
+            if faces is not None:
+                diffs[canonical] = render_diff.compare(
+                    canonical, render_diff.oracle_faces(record), faces
+                )
+        present: set[str] | None = None
+        if check_allowlist:
+            present = set()
+            for name in allowlist:
+                if name in rendered_by_name:
+                    present.add(name)
+                elif " // " in name:
+                    front = name.split(" // ", 1)[0]
+                    if front in rendered_by_name:
+                        found = store.card(front)
+                        if found and str(found["name"]) == name:
+                            present.add(name)
+    escalations = card_text.load(card_text.ESCALATIONS)
+    return results_for(named, diffs, allowlist, escalations, exact, wanted, present)

@@ -41,6 +41,7 @@ from typing import cast
 
 from . import (
     card_files,
+    card_header,
     card_store,
     card_words,
     paths,
@@ -48,7 +49,6 @@ from . import (
     render_diff,
     set_groups,
 )
-from .card_ingest import marker
 
 ALLOWLIST: Path = paths.REPO / "data" / "card-text-allowlist.json"
 ESCALATIONS: Path = paths.REPO / "data" / "card-escalations.json"
@@ -75,9 +75,30 @@ def needs_exact_text(path: Path) -> bool:
     nobody has read, or a card of which neither XMage nor Forge confirmed anything. The
     other debts of a provisional card (`provisional.DEBTS`) are settled by scenarios, which show
     then what its words don't."""
-    return marker.digits(path) is not None or (
-        provisional.NO_ORACLE in provisional.read(path)
-    )
+    return exact_text(path.read_text(encoding="utf-8"))
+
+
+def exact_text(source: str) -> bool:
+    parts = provisional.split(source)
+    return parts.digits is not None or provisional.NO_ORACLE in parts.words
+
+
+def card_record(path: Path, source: str, store: card_store.Store) -> Json | None:
+    """Resolve the generated heading by lookup, with the filename lookup for older files."""
+    lines = source.split("\n", 2)
+    if len(lines) > 1 and lines[0] == card_header.START:
+        # The first face is an alias for the full name of a split or double-faced card.
+        line = lines[1].removeprefix(card_header.DOC)
+        name = line.split(" {", 1)[0]
+        record = store.card(name)
+        if (
+            record is not None
+            and set_groups.set_module(str(record["first_set"])) == path.parent.name
+            and set_groups.card_module(set_groups.file_name(record)) == path.stem
+        ):
+            return record
+    name = card_files.name_of(path, store)
+    return store.card(name) if name is not None else None
 
 
 def pins(diff: render_diff.Diff, exact: bool) -> Json:
@@ -202,23 +223,23 @@ def allowlist_inputs(card_paths: Sequence[Path], repo: Path = paths.REPO) -> lis
     allowlist = load(ALLOWLIST)
     if not allowlist:
         return []
-    by_stem: dict[tuple[str, str], list[str]] = {}
-    for path in card_paths:
-        rel = path.relative_to(repo).as_posix()
-        by_stem.setdefault((path.parent.name, path.stem), []).append(rel)
-    matched: set[str] = set()
+    wanted: set[tuple[str, str]] = set()
     with card_store.Store(card_store.STORE) as store:
         for name in allowlist:
             record = store.card(name)
             if not record:
                 continue
             first_set = set_groups.set_module(str(record["first_set"]))
-            stems = {set_groups.card_module(name)}
+            wanted.add((first_set, set_groups.card_module(name)))
             if " // " in name:
-                stems.add(set_groups.card_module(name.split(" // ", 1)[0]))
-            for stem in stems:
-                matched.update(by_stem.get((first_set, stem), ()))
-    return sorted(matched)
+                wanted.add(
+                    (first_set, set_groups.card_module(name.split(" // ", 1)[0]))
+                )
+    return sorted(
+        path.relative_to(repo).as_posix()
+        for path in card_paths
+        if (path.parent.name, path.stem) in wanted
+    )
 
 
 def allowlist_digest(matched: Sequence[str]) -> str:

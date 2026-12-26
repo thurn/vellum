@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import card_header, card_text, card_words, render_diff
+from vellum_tools import card_text, card_words, render_diff
 from vellum_tools.card_store import Json
 from vellum_tools.card_ingest import marker
 from vellum_tools.render_diff import Diff, Face
@@ -233,21 +233,6 @@ def test_cards_your_opponents_drew_are_those_each_opponent_drew() -> None:
     assert card_words.spoken(
         "1 less to cast for each card your opponents have drawn this turn."
     ) == card_words.spoken("1 less to cast for each card each opponent drew this turn.")
-
-
-def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(
-    tmp_path: Path,
-) -> None:
-    def needs(line: str) -> bool:
-        path = tmp_path / "bear.rs"
-        path.write_text(f"//! Bear\n{card_header.END}\n{line}static CARD: u8 = 0;\n")
-        return card_text.needs_exact_text(path)
-
-    owes = "// Provisional ({}): `just set debt` says what is left to settle.\n"
-    assert not needs("")
-    assert not needs(owes.format("proof, oracle-gap, ui"))
-    assert needs(owes.format("no-oracle, ui"))
-    assert needs(owes.format("unread 3f9c2a41d07b, proof, rulings, ui"))
 
 
 def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
