@@ -7,8 +7,8 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
-  back under the opponent's control after the last chapter exiled and returned it
-  (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The
+  back under the opponent's control after the last chapter exiled and returned
+  it (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The
   Grand Evolution), and so did a Galian Beast that died under another player's
   control. The definitions used `return_to_battlefield`, which means "under its
   owner's control", for text that names no controller (CR 110.2a). They now put
