@@ -2,12 +2,22 @@
 //!
 //! Implements: none. Reads target specs; the parent module owns the rules.
 
-use vellum_card::{Filter, Quality, TargetSpec};
+use vellum_card::{Ability, Filter, Quality, TargetSpec};
 
 use super::super::{Capabilities, Capability};
 
-/// What an ability with these targets needs kept.
-pub(super) fn kept_target_facts(targets: &[TargetSpec]) -> Capabilities {
+/// What `ability` needs kept of its targets: its own, or for a modal spell its modes'.
+pub(super) fn kept_target_facts(ability: &Ability) -> Capabilities {
+    let modes = ability.modes().map_or(&[][..], |modal| modal.modes);
+    (modes.iter())
+        .map(|mode| mode.targets)
+        .fold(facts_of(ability.targets()), |found, targets| {
+            found | facts_of(targets)
+        })
+}
+
+/// [`kept_target_facts`] of one list of targets.
+fn facts_of(targets: &[TargetSpec]) -> Capabilities {
     let sharing = Capabilities::when(
         targets.iter().any(compares_kept_targets),
         Capability::SharingTargets,

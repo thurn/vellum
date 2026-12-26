@@ -35,11 +35,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if x_fills_targets(ability) || ability.takes_x_from_cost() {
         found |= Capability::XTargets.bit();
     }
-    found |= kept_target_facts(ability.targets());
-    // A modal spell's targets are its modes'.
-    for mode in ability.modes().map_or(&[][..], |modal| modal.modes) {
-        found |= kept_target_facts(mode.targets);
-    }
+    found |= kept_target_facts(ability);
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
     // once that has left, and "enchanted creature deals damage equal to its power" reads a
     // creature that has left (see CR 608.2h).
