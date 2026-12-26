@@ -1,9 +1,8 @@
 """Replacements the readers before this refuse, for which Vellum already has an entry: "If
 you would gain life, you gain twice that much life instead", "enters tapped unless you
 revealed a Dragon card this way or you control a Dragon", "If this creature would die,
-exile it instead", "As long as this creature is untapped, all damage that would be dealt
-to you by artifacts is dealt to this creature instead" and prevention with a condition on
-the party.
+exile it instead" and "As long as this creature is untapped, all damage that would be dealt
+to you by artifacts is dealt to this creature instead".
 
 Each wraps the reader registered before it for its event and takes only the shapes it reads.
 """
@@ -13,23 +12,18 @@ from __future__ import annotations
 import re
 from typing import cast
 
-from ..amounts import condition
 from ..build import Ability, Build
-from ..node import Json, Node, items, number
+from ..node import Json, Node, number
 from ..registry import REPLACEMENTS
 from .b13_replcond import TAP_SELF, body, filtered, said
 
 # Imported for their registrations, whose readers this module wraps.
 from . import b14_replexec as _previous  # noqa: F401
-from .b14_replexec import ALL_PREVENTED, COMBAT, damage_ability, reject
+from .b14_replexec import ALL_PREVENTED, COMBAT, reject
 
 UNTAPPED: re.Pattern[str] = re.compile(r"As long as [^,.]+ is untapped, all ")
 GAINED: Json = {"type": "Ref", "qty": {"type": "EventContextAmount"}}
 DIES = "would die, exile it instead."
-PARTY: Json = {
-    "type": "Ref",
-    "qty": {"type": "PartySize", "player": {"type": "Controller"}},
-}
 
 
 def gain_life(node: Node, build: Build) -> Ability:
@@ -131,11 +125,7 @@ def this_dies_to_exile(node: Node, build: Build) -> Ability:
         code.expect(key, False)
     code.finish()
     build.description = ""
-    return Ability(
-        "Ability::replacing(&Replacement::put_into(&Filter::All(&["
-        "Filter::OneOf(&Objects::This), Filter::InZone(Zone::Battlefield)]), "
-        "Zone::Graveyard, Zone::Exile))"
-    )
+    return Ability("Ability::replacing(&Replacement::this_dies_to(Zone::Exile))")
 
 
 def redirected_while_untapped(node: Node, build: Build) -> Ability:
@@ -165,42 +155,8 @@ def redirected_while_untapped(node: Node, build: Build) -> Ability:
         "Ability::replacing(&Replacement::redirects_damage_matching(&DamageMatch { "
         f"source: {by}, to: Some(Recipients::Players(Players::You)), "
         f"combat: {COMBAT[scope]}, ..DamageMatch::ANY }}, Objects::This))"
-        ".only_if(&Condition::Not(&Condition::Matches(Objects::This, Filter::Tapped)))"
+        ".only_if(&Condition::Is(Objects::This, Filter::Not(&Filter::Tapped)))"
     )
-
-
-def prevented_with_full_party(node: Node, build: Build) -> Ability:
-    """ "As long as you have a full party, prevent all damage that would be dealt to
-    equipped creature" (CR 700.8: a full party is four)."""
-    node.expect("mode", {"type": "Mandatory"})
-    for key in ("execute", "damage_modification", "redirect_target"):
-        node.expect(key, None)
-    node.expect("damage_source_filter", None)
-    node.expect("damage_target_filter", None)
-    node.expect("combat_scope", None)
-    node.expect("shield_kind", ALL_PREVENTED, required=True)
-    text = said(node, build)
-    host = {
-        "type": "Typed",
-        "type_filters": ["Creature"],
-        "controller": None,
-        "properties": [{"type": "EquippedBy"}],
-    }
-    node.expect("valid_card", host, required=True)
-    full: Json = {
-        "type": "OnlyIfQuantity",
-        "lhs": PARTY,
-        "comparator": "GE",
-        "rhs": {"type": "Fixed", "value": 4},
-    }
-    node.expect("condition", full, required=True)
-    if not text.startswith("As long as you have a full party, prevent all damage "):
-        raise reject("replacement.description", "not 'a full party'")
-    test = condition({**full, "type": "QuantityComparison"}, build)
-    ability = damage_ability(
-        "to: Some(Recipients::Permanents(Objects::AttachedTo))", "None", build
-    )
-    return Ability(f"{ability}.only_if(&{test})")
 
 
 def effect_of(node: Node) -> object:
@@ -234,15 +190,6 @@ def damage(previous: object) -> object:
         kind = cast(Json, test).get("type") if isinstance(test, dict) else None
         if kind == "SourceTappedState" and node.fields.get("redirect_target"):
             return redirected_while_untapped(node, build)
-        subject = node.fields.get("valid_card")
-        if (
-            kind == "OnlyIfQuantity"
-            and cast(Json, test).get("lhs") == PARTY
-            and isinstance(subject, dict)
-            and {"type": "EquippedBy"}
-            in items(cast(Json, subject).get("properties", []))
-        ):
-            return prevented_with_full_party(node, build)
         return previous(node, build)  # type: ignore[operator]
 
     return read
