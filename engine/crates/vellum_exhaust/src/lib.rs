@@ -27,7 +27,15 @@ use vellum_scenario::{
 pub type Check<L = Small> = fn(&GameTable, &State<L>) -> Result<(), String>;
 
 /// The engine's own checks: its invariants and its references (§17.4).
+///
+/// They need not hold in a game that ran out of capacity. It stopped partway through an event,
+/// such as a move that had recorded what some permanents were and had moved none of them, and it
+/// is replayed from before that event in a larger layout, never played on. The engine's own debug
+/// assertion passes over such a state too.
 pub fn invariants<L: Layout>(t: &GameTable, s: &State<L>) -> Result<(), String> {
+    if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) {
+        return Ok(());
+    }
     s.check_invariants(t)
         .map_err(|v| format!("an engine invariant broke: {v:?}"))?;
     check_references(s, t)
