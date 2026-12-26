@@ -4645,5 +4645,13 @@
       "your"
     ],
     "extra": []
+  },
+  "Bard Class": {
+    "reason": "wording",
+    "note": "Bard Class is not a creature, so \"each other legendary creature you control\" is every legendary creature you control.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
   }
 }

@@ -37,6 +37,8 @@ use crate::table::{Capability, FaceFacts, GameTable, is_restricted_grant, is_tap
 use super::sources::{allowed, can_tap};
 use super::toll::{Toll, energy_of};
 
+mod keyworded;
+pub use keyworded::Keyworded;
 mod limited;
 pub(crate) use limited::limits_mana;
 mod marked;
@@ -157,11 +159,11 @@ impl<L: Layout> Paying<L> {
     /// which is no permanent, where mana for "an ability of an Ally source" pays for an Ally
     /// card's in any zone.
     #[inline]
-    pub fn activating(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bool) -> Paying<L> {
+    pub fn activating(s: &State<L>, t: &GameTable, slot: L::Slot, ability: Keyworded) -> Paying<L> {
         if !t.can(Capability::RemembersMana) {
             return Paying::NOTHING;
         }
-        abilities_of(s, t, slot, equip)
+        abilities_of(s, t, slot, ability)
     }
 
     /// A payment of the cost of a special action, such as a door's unlock cost or a cost to
@@ -349,10 +351,8 @@ impl<L: Layout> Paying<L> {
             StackItem::Activated { of, .. } => (of.source)
                 .filter(|&source| s.is_current(source))
                 .map_or(Paying::NOTHING, |source| {
-                    let equip = entry
-                        .ability_in(t)
-                        .is_some_and(vellum_card::Ability::is_equip);
-                    abilities_of(s, t, source.slot, equip)
+                    let keyworded = entry.ability_in(t).map_or(Keyworded::No, Keyworded::of);
+                    abilities_of(s, t, source.slot, keyworded)
                 }),
             StackItem::Triggered { .. } => Paying::NOTHING,
         };
@@ -476,7 +476,12 @@ fn pays_everything(t: &GameTable) -> bool {
 /// make restricted mana comes here.
 #[cold]
 #[inline(never)]
-fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bool) -> Paying<L> {
+fn abilities_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: Keyworded,
+) -> Paying<L> {
     let permanent = s.object(slot).on_battlefield();
     let Some(you) = s.controller_or_owner(slot) else {
         return Paying::NOTHING;
@@ -489,7 +494,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
             break;
         }
         let Some(filter) = restriction.also.ability_sources() else {
-            if equip && permanent && restriction.also == AlsoPays::EquipAbilities {
+            if permanent && ability.paid_by(restriction.also) {
                 abilities |= 1 << i;
             }
             continue;

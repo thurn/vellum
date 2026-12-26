@@ -18,7 +18,7 @@ use crate::facade::decision::DecisionKind;
 use crate::facade::filter::Filter;
 use crate::facade::fixed::Full;
 use crate::facade::ids::Slot;
-use crate::facade::mana::{self, Paying};
+use crate::facade::mana::{self, Keyworded, Paying};
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
 use crate::facade::{Bitboard, CardTable, Decklist, Opt, Profile};
@@ -152,7 +152,7 @@ fn it_pays_for_an_ability_of_a_permanent_or_of_a_card_in_a_graveyard() {
     g.give(g.me, STONE.name, Zone::Battlefield);
     let buried = g.give(g.me, BEAST.name, Zone::Graveyard);
     g.current();
-    let paying = Paying::activating(&g.s, &g.t, buried, false);
+    let paying = Paying::activating(&g.s, &g.t, buried, Keyworded::No);
     assert_eq!(
         mana::payable(
             &g.s,

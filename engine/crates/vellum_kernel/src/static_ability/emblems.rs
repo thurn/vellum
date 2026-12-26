@@ -117,6 +117,7 @@ pub(crate) fn check_emblem(emblem: &CardDef) -> Result<(), Unapplied> {
                     change: vellum_card::SpellCost::Less(_)
                         | vellum_card::SpellCost::More(_)
                         | vellum_card::SpellCost::LessMana(_)
+                        | vellum_card::SpellCost::LessColoredMana(_)
                         | vellum_card::SpellCost::AtLeast(_),
                     ..
                 } if !spells.reads_spell_targets() && !spells.reads_chosen()

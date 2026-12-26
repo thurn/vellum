@@ -109,6 +109,12 @@ impl Ability {
         }
     }
 
+    /// Whether this is an ability indicated by a Class level bar ([`Ability::level`]), which a
+    /// player activates "to gain a Class level" (see CR 717.2c). A leveler's level up is not one.
+    pub const fn gains_class_level(&self) -> bool {
+        matches!(self.designation, Designation::LevelUp(_))
+    }
+
     /// An ability printed below a Class level bar, gained at that level and retained at
     /// higher levels (see CR 717.2a).
     ///

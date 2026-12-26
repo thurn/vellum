@@ -547,7 +547,7 @@ impl RuleKind {
             (Governed::Equip(EquipRule::Timing), When::AsInstant) => {
                 for_controller(RuleKind::EquipAsInstant)
             }
-            (Governed::Equip(EquipRule::FirstIsFree), When::AsUsual) => {
+            (Governed::Equip(EquipRule::FirstIsFree | EquipRule::FirstEachTurnIsFree), When::AsUsual) => {
                 for_controller(RuleKind::FirstEquipIsFree)
             }
             (Governed::SpendAnyTypeToCast(spells), When::AsUsual) => {

@@ -394,7 +394,7 @@ impl Malformed {
                 "`SpellCost::Life` takes some life for the spells a static ability's filter accepts for what they target (`Filter::Targets`, alone or in `Filter::All`): escalate any other life cost in `data/card-escalations.json`"
             }
             Malformed::ReductionSymbols => {
-                "`SpellCost::LessMana` takes generic, colored and colorless symbols alone: escalate a reduction with an {X}, hybrid or Phyrexian symbol in `data/card-escalations.json`"
+                "`SpellCost::LessMana` takes generic, colored and colorless symbols alone, and `SpellCost::LessColoredMana` colored ones: escalate a reduction with an {X}, hybrid or Phyrexian symbol in `data/card-escalations.json`"
             }
             Malformed::CastInstead => {
                 "`CastTerms::instead` is the whole cost of the cast, of generic mana alone: drop `free` or `waterbends_mana_value`, or the colored, hybrid or {X} part of the cost"

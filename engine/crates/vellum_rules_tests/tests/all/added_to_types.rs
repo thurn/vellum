@@ -1,6 +1,6 @@
 //! A token added beside tokens of some card types only, as Worldwalker Helm's "If you would create
-//! one or more artifact tokens, instead create those tokens plus an additional Map token.", with
-//! test-only cards.
+//! one or more artifact tokens, instead create those tokens plus an additional Map token.", or of a subtype, as Xorn's "one or more Treasure tokens", with test-only
+//! cards.
 //!
 //! Implements: none. Exercises CR 614.5, CR 616.1f and CR 707.9b.
 
@@ -20,6 +20,13 @@ static SOLDIER: CardDef = card(
 );
 /// An artifact token.
 static GEM: CardDef = card("Test Gem Token", &[Face::EMPTY.types(Types::ARTIFACT)]);
+/// An artifact token with a subtype.
+static COIN: CardDef = card(
+    "Test Coin Token",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .subtypes(Subtypes::of(&[Subtype::Treasure]))],
+);
 /// The artifact token that [`HELM`] adds.
 static CHART: CardDef = card("Test Chart Token", &[Face::EMPTY.types(Types::ARTIFACT)]);
 
@@ -35,6 +42,21 @@ static HELM: CardDef = card(
         ))])],
 )
 .creating(&[&CHART]);
+
+/// "If you would create one or more Treasure tokens, instead create those tokens plus an additional
+/// Treasure token."
+static MINER: CardDef = card(
+    "Test Miner",
+    &[Face::EMPTY
+        .cost(mana("{0}"))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::plus_token_to_subtype(
+            Players::You,
+            Subtype::Treasure,
+            &COIN,
+        ))])],
+)
+.creating(&[&COIN]);
 
 /// "If one or more tokens would be created under your control, those tokens plus a Gem token are
 /// created instead."
@@ -79,6 +101,15 @@ static BLADE: CardDef = card(
     &[Face::EMPTY.cost(mana("{1}")).types(Types::ARTIFACT)],
 );
 
+/// An artifact card with a token's subtype.
+static HOARD: CardDef = card(
+    "Test Hoard",
+    &[Face::EMPTY
+        .cost(mana("{1}"))
+        .types(Types::ARTIFACT)
+        .subtypes(Subtypes::of(&[Subtype::Treasure]))],
+);
+
 /// A free sorcery with one instruction.
 macro_rules! spell {
     ($name:literal, $effect:expr, $tokens:expr) => {
@@ -99,6 +130,7 @@ static SOLDIERS: CardDef = spell!(
     &[&SOLDIER]
 );
 static GEMS: CardDef = spell!("Test Gems", &create_tokens(you(), &GEM, 2), &[&GEM]);
+static COINS: CardDef = spell!("Test Coins", &create_tokens(you(), &COIN, 2), &[&COIN]);
 static GEMS_FOR_ALL: CardDef = spell!(
     "Test Gems For All",
     &create_tokens(Players::EachPlayer, &GEM, 1),
@@ -145,12 +177,15 @@ static GILDED: CardDef = card(
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &HELM,
+    &MINER,
     &JEWELER,
     &MOON,
     &BEAR,
     &BLADE,
+    &HOARD,
     &SOLDIERS,
     &GEMS,
+    &COINS,
     &GEMS_FOR_ALL,
     &MIRRORS,
     &GILDED,
@@ -158,12 +193,15 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &Decklist = &[
     (20, LAND.name),
     (2, HELM.name),
+    (2, MINER.name),
     (1, JEWELER.name),
     (1, MOON.name),
     (1, BEAR.name),
     (1, BLADE.name),
+    (1, HOARD.name),
     (1, SOLDIERS.name),
     (1, GEMS.name),
+    (1, COINS.name),
     (1, GEMS_FOR_ALL.name),
     (1, MIRRORS.name),
     (1, GILDED.name),
@@ -207,6 +245,30 @@ fn it_adds_one_token_to_artifact_tokens_and_none_to_others() {
     assert_eq!((count(&g, &GEM), count(&g, &CHART)), (2, 1));
     let g = after(&[HELM.name, HELM.name], GEMS.name);
     assert_eq!((count(&g, &GEM), count(&g, &CHART)), (2, 2));
+}
+
+/// Each permanent that says it adds one, to tokens of its subtype alone.
+#[test]
+fn one_of_a_subtype_adds_a_token_to_tokens_of_that_subtype_alone() {
+    let g = after(&[MINER.name], COINS.name);
+    assert_eq!(count(&g, &COIN), 3);
+    let g = after(&[MINER.name, MINER.name], COINS.name);
+    assert_eq!(count(&g, &COIN), 4);
+    let g = after(&[MINER.name], GEMS.name);
+    assert_eq!((count(&g, &GEM), count(&g, &COIN)), (2, 0));
+}
+
+/// Copies of a Treasure and of a creature are one event with a Treasure among them, which gets one
+/// more. It arrives tapped as they do.
+#[test]
+fn a_copy_of_a_token_of_the_subtype_counts() {
+    let g = after(&[MINER.name, HOARD.name, BEAR.name], MIRRORS.name);
+    assert_eq!((count(&g, &BEAR), count(&g, &HOARD)), (1, 1));
+    let coins = tokens(&g, &COIN);
+    assert_eq!(coins.len(), 1);
+    assert!(g.s.object(coins[0]).is_tapped());
+    let g = after(&[MINER.name, BLADE.name, BEAR.name], MIRRORS.name);
+    assert_eq!((count(&g, &BLADE), count(&g, &COIN)), (1, 0));
 }
 
 /// Each player creates a token, and only mine gets one more.

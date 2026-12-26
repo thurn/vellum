@@ -132,6 +132,12 @@ pub enum AlsoPays {
     /// The equip abilities of any permanent (see CR 702.6a), as Freya Crescent's "Spend this
     /// mana only to cast an Equipment spell or activate an equip ability." says.
     EquipAbilities,
+    /// The level abilities of any Class ([CR 717.2c]): "The phrase “to gain a Class level” means
+    /// “to activate an ability indicated by a class level bar.”" Sorcerer Class's "Spend this mana
+    /// only to cast an instant or sorcery spell or to gain a Class level."
+    ///
+    /// [CR 717.2c]: https://yawgatog.com/resources/magic-rules/#R7172c
+    ClassLevel,
     /// The costs of some special actions (see CR 116.2): unlocking a door of a Room, turning a
     /// face-down permanent or creature face up, or several of these. Smoky Lounge's "Spend this
     /// mana only to cast Room spells and unlock doors.", Tin Street Gossip's "Spend this mana
@@ -190,6 +196,7 @@ impl AlsoPays {
             AlsoPays::Nothing
             | AlsoPays::Everything
             | AlsoPays::EquipAbilities
+            | AlsoPays::ClassLevel
             | AlsoPays::SpecialActions(_)
             | AlsoPays::CostsWithX => None,
         }
@@ -202,6 +209,7 @@ impl AlsoPays {
             AlsoPays::AbilitiesOf(_)
             | AlsoPays::AbilitiesOfSources(_)
             | AlsoPays::EquipAbilities
+            | AlsoPays::ClassLevel
             | AlsoPays::SpecialActions(_) => true,
             AlsoPays::Nothing | AlsoPays::Everything | AlsoPays::CostsWithX => false,
         }

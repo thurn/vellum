@@ -5,7 +5,6 @@ use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
 use super::super::words::types as type_names;
 use super::super::words::{list, number, with_article};
-use crate::characteristics::Types;
 use crate::continuous::{Replaced, Rewrite};
 use crate::definition::CardDef;
 use crate::effect::{Amount, Players};
@@ -21,6 +20,7 @@ impl Ctx {
     /// creature token are created instead", "lands you control enter untapped" and "the first
     /// time you flip one or more coins each turn, those coins come up heads and you win those
     /// flips".
+    #[allow(clippy::too_many_lines, reason = "one template per event replaced")]
     pub(super) fn replaced_happening(&mut self, replaces: Replaced, rewrite: Rewrite) -> String {
         match (replaces, rewrite) {
             (Replaced::Mill(players), Rewrite::Plus(n)) => {
@@ -92,7 +92,10 @@ impl Ctx {
                 )
             }
             (Replaced::Tokens { players, .. }, Rewrite::PlusTokenTo(types, token)) => {
-                self.token_beside(players, types, token.0)
+                self.token_beside(players, &list(&type_names(types), "or"), token.0)
+            }
+            (Replaced::TokensOfSubtype { players, subtype }, Rewrite::PlusToken(token)) => {
+                self.token_beside(players, subtype.name(), token.0)
             }
             (_, Rewrite::MayCreateInstead(tokens)) => self.tokens_instead(tokens),
             (Replaced::Enters { objects, .. }, Rewrite::EntersUntapped) => {
@@ -146,9 +149,8 @@ impl Ctx {
 
     /// "If you would create one or more artifact tokens, instead create those tokens plus an
     /// additional Map token".
-    fn token_beside(&mut self, players: Players, types: Types, token: &'static CardDef) -> String {
+    fn token_beside(&mut self, players: Players, kinds: &str, token: &'static CardDef) -> String {
         let (who, _) = self.who_would(players);
-        let kinds = list(&type_names(types), "or");
         let token = self.tokens(token, Amount::Fixed(1));
         let token = token
             .strip_prefix("an ")

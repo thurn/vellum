@@ -96,17 +96,31 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
-        // One symbol of each type fewer.
-        SpellCost::LessMana(less) => (0..less.symbols.len())
+        // One symbol of each type fewer, and for colored mana alone, the reduction that reduces
+        // generic mana too.
+        SpellCost::LessMana(less) | SpellCost::LessColoredMana(less) => (0..less.symbols.len())
             .filter(|&i| less.symbols[i] > 0)
             .map(|i| {
                 let mut fewer = *less;
                 fewer.symbols[i] -= 1;
+                let change = if let SpellCost::LessColoredMana(_) = change {
+                    SpellCost::LessColoredMana(leak(fewer))
+                } else {
+                    SpellCost::LessMana(leak(fewer))
+                };
+                let less = format!("one {:?} less", vellum_card::ManaColor::ALL[i]);
+                (less, change)
+            })
+            .chain(
+                matches!(change, SpellCost::LessColoredMana(_))
+                    .then(|| ("generic mana too".to_owned(), SpellCost::LessMana(less))),
+            )
+            .map(|(name, change)| {
                 (
-                    format!("one {:?} less", vellum_card::ManaColor::ALL[i]),
+                    name,
                     Governed::SpellCosts {
                         spells,
-                        change: SpellCost::LessMana(leak(fewer)),
+                        change,
                         nth,
                     },
                 )
@@ -121,6 +135,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::LessBy(_)
                 | SpellCost::NextLessBy(_)
                 | SpellCost::LessMana(_)
+                | SpellCost::LessColoredMana(_)
                 | SpellCost::LessManaForEach(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::PerExtraTarget(_) => SpellCost::AtLeast,

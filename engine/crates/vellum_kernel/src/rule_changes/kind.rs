@@ -438,7 +438,7 @@ pub enum RuleKind {
     /// (see CR 702.6a, whose "Activate only as a sorcery" it lifts).
     EquipAsInstant,
     /// The affected player pays {0} for the first equip ability they activate during each of
-    /// their turns (see [CR 118.9]): "An alternative cost is a cost listed in a spell's text, or
+    /// their turns, or during each turn ([`vellum_card::EquipRule`], see [CR 118.9]): "An alternative cost is a cost listed in a spell's text, or
     /// applied to it from another effect, that its controller may pay rather than paying the
     /// spell's mana cost."
     ///

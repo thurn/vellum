@@ -402,8 +402,8 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     }
     // What raises a cost that {0} replaced is generic mana, and nothing else is paid.
     if rule_change::first_equip_is_free(s, t, player, a) {
-        let equip = t.can(Capability::RemembersMana);
-        let paying = mana::Paying::activating(s, t, slot, equip);
+        let keyworded = mana::Keyworded::asked_of(t, a);
+        let paying = mana::Paying::activating(s, t, slot, keyworded);
         return (now.funds(s, t))
             .is_some_and(|funds| funds.pays_for(s, t, cost, Bitboard::EMPTY, paying));
     }
@@ -413,13 +413,13 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     let checks_remaining_costs = color_rule
         || (activation_payment::needs_planner(t) && activation_payment::takes_objects(t, a.cost()));
     let spent = spent_with_granter(s, t, slot, ability, a);
-    // Only mana that a card remembers asks whether it pays for an equip ability.
-    let equip = t.can(Capability::RemembersMana) && a.is_equip();
     let owes = owed::of_cost(t, a.cost(), x).and_life(paid_life);
     let granted = (t.can(Capability::ReadsGranter) && a.cost().takes_granter())
         .then(|| super::super::steps::granter(s, t, slot, ability, a))
         .flatten();
-    let paying = mana::Paying::activating(s, t, slot, equip)
+    // Only mana that a card remembers asks whether it pays for an equip ability or a Class level.
+    let keyworded = mana::Keyworded::asked_of(t, a);
+    let paying = mana::Paying::activating(s, t, slot, keyworded)
         .owing_all(owes)
         .activating_ability(a)
         .snowy(t, a);

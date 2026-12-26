@@ -5,7 +5,7 @@
 //!
 //! [`Governed::Equip`]: vellum_card::Governed::Equip
 
-use vellum_card::Span;
+use vellum_card::{EquipRule, Governed, Span};
 use vellum_kernel::Number as _;
 use vellum_kernel::trackers::Count;
 
@@ -31,7 +31,8 @@ pub(crate) fn equips_as_instant<L: Layout>(
 
 /// Whether `player` pays {0} rather than the cost of `ability`: the first equip ability they
 /// activate during their own turn, under "You may pay {0} rather than pay the equip cost of the
-/// first equip ability you activate during each of your turns." An alternative cost replaces the
+/// first equip ability you activate during each of your turns.", or during any turn under "each
+/// turn" ([`EquipRule::FirstEachTurnIsFree`]). An alternative cost replaces the
 /// whole cost, and what raises the total is added to it (see CR 118.9d). One test in a game with no
 /// such card.
 #[inline]
@@ -43,8 +44,21 @@ pub(crate) fn first_equip_is_free<L: Layout>(
 ) -> bool {
     in_force(s, t, player, RuleKind::FirstEquipIsFree)
         && ability.is_equip()
-        && s.turn().active() == player
+        && (s.turn().active() == player || free_each_turn(s, t, player))
         && (s.counted(t, Count::EquipActivations, Span::ThisTurn, player)).is_zero()
+}
+
+/// Whether a rule in force makes `player`'s first equip ability of each turn free, another
+/// player's turns included.
+#[cold]
+fn free_each_turn<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    let rules = t.rules_of(RuleKind::FirstEquipIsFree);
+    (s.rules_for(player).common(rules).iter()).any(|id| {
+        matches!(
+            t.rule(id).what,
+            Governed::Equip(EquipRule::FirstEachTurnIsFree)
+        )
+    })
 }
 
 #[inline]

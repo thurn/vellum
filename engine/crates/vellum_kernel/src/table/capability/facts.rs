@@ -474,10 +474,12 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             {
                 reads.push((Count::ManaSpentOnSpells, Span::ThisTurn));
             }
-            if ability
-                .rule()
-                .is_some_and(|rule| matches!(rule.what, Governed::Equip(EquipRule::FirstIsFree)))
-                && !reads.contains(&(Count::EquipActivations, Span::ThisTurn))
+            if ability.rule().is_some_and(|rule| {
+                matches!(
+                    rule.what,
+                    Governed::Equip(EquipRule::FirstIsFree | EquipRule::FirstEachTurnIsFree)
+                )
+            }) && !reads.contains(&(Count::EquipActivations, Span::ThisTurn))
             {
                 reads.push((Count::EquipActivations, Span::ThisTurn));
             }

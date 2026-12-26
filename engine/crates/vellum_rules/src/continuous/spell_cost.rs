@@ -305,6 +305,7 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::Less(_)
                     | SpellCost::AtLeast(_)
                     | SpellCost::LessMana(_)
+                    | SpellCost::LessColoredMana(_)
                     | SpellCost::PerExtraTarget(_)
                     | SpellCost::Life(_) => 0,
                 };
@@ -322,6 +323,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::LessBy(_)
         | SpellCost::NextLessBy(_)
         | SpellCost::LessMana(_)
+        | SpellCost::LessColoredMana(_)
         | SpellCost::LessManaForEach(_) => !before && after,
         SpellCost::More(_)
         | SpellCost::MoreBy(_)
@@ -532,6 +534,7 @@ fn count_of<L: Layout>(
         | SpellCost::Less(_)
         | SpellCost::AtLeast(_)
         | SpellCost::LessMana(_)
+        | SpellCost::LessColoredMana(_)
         | SpellCost::PerExtraTarget(_)
         | SpellCost::Life(_) => Ok(0),
     }

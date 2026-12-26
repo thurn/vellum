@@ -17,6 +17,9 @@ pub(super) struct CostChanges {
     /// [`SYMBOL_BITS`] for each [`vellum_card::ManaColor`] index. One number, so that a game
     /// with no such reduction only tests it for zero.
     less_symbols: u128,
+    /// The colored mana of the reductions that reduce no other ([`SpellCost::LessColoredMana`]),
+    /// counted as `less_symbols` is.
+    less_colored: u128,
     /// The greatest minimum.
     floor: u8,
 }
@@ -32,7 +35,8 @@ impl CostChanges {
     /// Whether they leave every cost as it is.
     #[inline]
     pub(super) fn is_none(&self) -> bool {
-        (self.more | self.less | u64::from(self.floor)) == 0 && self.less_symbols == 0
+        (self.more | self.less | u64::from(self.floor)) == 0
+            && (self.less_symbols | self.less_colored) == 0
     }
 
     /// Adds a change. `by` is the evaluated dynamic amount, found by the caller.
@@ -46,6 +50,7 @@ impl CostChanges {
             SpellCost::Less(n) => self.less += u64::from(n),
             SpellCost::LessBy(_) | SpellCost::NextLessBy(_) => self.less += u64::from(by),
             SpellCost::LessMana(mana) => self.add_mana(mana, 1),
+            SpellCost::LessColoredMana(mana) => add_symbols(&mut self.less_colored, mana, 1),
             SpellCost::LessManaForEach((mana, _)) => self.add_mana(mana, by),
             SpellCost::AtLeast(n) => self.floor = self.floor.max(n),
             // Strive's colored increase is added with the spell's other costs, before the rule
@@ -60,34 +65,26 @@ impl CostChanges {
     #[inline(never)]
     fn add_mana(&mut self, mana: &ManaCost, times: u32) {
         self.less += u64::from(mana.generic) * u64::from(times);
-        for (color, n) in mana.symbols.into_iter().enumerate() {
-            let shift = color * SYMBOL_BITS;
-            let count = (self.less_symbols >> shift) & MOST_SYMBOLS;
-            let room = MOST_SYMBOLS - count;
-            let more = u128::from(n) * u128::from(times);
-            self.less_symbols += more.min(room) << shift;
-        }
-    }
-
-    /// The symbols of the reductions, by [`vellum_card::ManaColor`] index.
-    fn symbols(&self) -> [u64; 6] {
-        core::array::from_fn(|color| {
-            let count = self.less_symbols >> (color * SYMBOL_BITS);
-            (count & MOST_SYMBOLS) as u64
-        })
+        add_symbols(&mut self.less_symbols, mana, times);
     }
 
     /// All the mana of the reductions, whatever its type.
     pub(super) fn less_in_all(&self) -> u64 {
-        self.less + self.symbols().iter().sum::<u64>()
+        let symbols = [self.less_symbols, self.less_colored];
+        self.less + symbols.into_iter().flat_map(counts).sum::<u64>()
     }
 
     /// `cost` with the changes made.
     #[inline]
     pub(super) fn apply<S: SymbolCount>(&self, mut cost: ManaCost<u64, S>) -> ManaCost<u64, S> {
         let mut less = self.less;
+        // The caster may apply reductions in any order (see CR 601.2f). The one that reduces
+        // colored mana alone comes first, since any other can still reduce generic mana.
+        if self.less_colored != 0 {
+            take_symbols(&mut cost, counts(self.less_colored));
+        }
         if self.less_symbols != 0 {
-            less += take_symbols(&mut cost, self.symbols());
+            less += take_symbols(&mut cost, counts(self.less_symbols));
         }
         // Generic cost floors at zero. The minimum applies after all increases and reductions.
         let floor = u64::from(self.floor).saturating_sub(cost.payment_symbols());
@@ -98,6 +95,25 @@ impl CostChanges {
         }
         cost
     }
+}
+
+/// Adds the symbols of `mana`, `times` times, to the counts in `sum`
+/// ([`CostChanges::less_symbols`]).
+#[cold]
+#[inline(never)]
+fn add_symbols(sum: &mut u128, mana: &ManaCost, times: u32) {
+    for (color, n) in mana.symbols.into_iter().enumerate() {
+        let shift = color * SYMBOL_BITS;
+        let count = (*sum >> shift) & MOST_SYMBOLS;
+        let room = MOST_SYMBOLS - count;
+        let more = u128::from(n) * u128::from(times);
+        *sum += more.min(room) << shift;
+    }
+}
+
+/// The counts in `sum` ([`CostChanges::less_symbols`]), by [`vellum_card::ManaColor`] index.
+fn counts(sum: u128) -> [u64; 6] {
+    core::array::from_fn(|color| ((sum >> (color * SYMBOL_BITS)) & MOST_SYMBOLS) as u64)
 }
 
 /// Takes the symbols `left` from the symbols of `cost`, and returns how many are left over to
@@ -266,6 +282,48 @@ mod tests {
         assert_eq!(reduced(omnath, &WHITE), left("{U}{B/P}{R}{G}"));
         assert_eq!(reduced(omnath, &BLACK), left("{W}{U}{R}{G}"));
         assert_eq!(reduced(omnath, &FIVE), left("{0}"));
+    }
+
+    /// Bard Class's ruling: "a spell that costs {2}{G} to cast would instead cost {2} to cast."
+    #[test]
+    fn a_reduction_of_colored_mana_alone_leaves_generic_mana() {
+        static RED_GREEN: ManaCost = mana("{R}{G}");
+        for (cost, times, left) in [
+            ("{2}{G}", 1, "{2}"),
+            ("{2}{R}{G}", 1, "{2}"),
+            ("{2}{R}{R}{G}", 1, "{2}{R}"),
+            ("{2}{R}{R}{G}", 2, "{2}"),
+            ("{4}", 1, "{4}"),
+            ("{1}{W}{C}", 1, "{1}{W}{C}"),
+            ("{1}{R/W}{G/U}", 1, "{1}"),
+            ("{1}{R/G}", 1, "{1}"),
+            ("{2}{R/P}{W}", 1, "{2}{W}"),
+            ("{1}{2/R}{2/W}", 1, "{1}{2/W}"),
+        ] {
+            let mut changes = CostChanges::default();
+            for _ in 0..times {
+                changes.add(SpellCost::LessColoredMana(&RED_GREEN), 0);
+            }
+            assert!(!changes.is_none());
+            assert_eq!(
+                changes.apply(mana(cost).map_generic(u64::from)),
+                mana(left).map_generic(u64::from),
+                "{cost}"
+            );
+        }
+    }
+
+    /// Beside a reduction whose symbols reduce generic mana too, the one of colored mana alone
+    /// takes the symbol, which leaves the least to pay.
+    #[test]
+    fn a_reduction_of_colored_mana_alone_comes_before_the_others() {
+        static RED: ManaCost = mana("{R}");
+        let mut changes = CostChanges::default();
+        changes.add(SpellCost::LessMana(&RED), 0);
+        changes.add(SpellCost::LessColoredMana(&RED), 0);
+        changes.add(SpellCost::Less(1), 0);
+        let cost = changes.apply(mana("{3}{R}").map_generic(u64::from));
+        assert_eq!(cost, mana("{1}").map_generic(u64::from));
     }
 
     #[test]

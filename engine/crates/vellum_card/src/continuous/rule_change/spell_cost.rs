@@ -53,6 +53,16 @@ pub enum SpellCost {
     ///
     /// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
     LessMana(&'static ManaCost),
+    /// "Cost {R}{G} less to cast. This effect reduces only the amount of colored mana you pay.": a
+    /// reduction by colored symbols as [`SpellCost::LessMana`] makes, but a symbol the cost has
+    /// none left of reduces nothing, where [CR 118.7b] and [CR 118.7c] would have it reduce
+    /// generic mana. A spell that costs {2}{G} costs {2}. A hybrid, monocolored hybrid or
+    /// Phyrexian symbol of the color is colored mana too. The reduction has only symbols of the
+    /// five colors. Bard Class's.
+    ///
+    /// [CR 118.7b]: https://yawgatog.com/resources/magic-rules/#R1187b
+    /// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
+    LessColoredMana(&'static ManaCost),
     /// "Cost {U} less to cast for each [object]": [`SpellCost::LessMana`] of this mana, once for
     /// each of the amount, which is read as [`SpellCost::LessBy`]'s is. A colored symbol the cost
     /// lacks reduces its generic mana ([CR 118.7b]): "If a cost is reduced by an amount of colored
@@ -92,6 +102,33 @@ pub enum SpellCost {
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     Life(u8),
+}
+
+impl SpellCost {
+    /// Whether each symbol of a reduction by symbols is one the reduction can take away: none is
+    /// an {X}, a hybrid or a Phyrexian symbol, whose choice no rule would make, and a reduction of
+    /// colored mana alone has none but colored ones. True of every other change.
+    pub(crate) const fn takes_its_symbols(self) -> bool {
+        match self {
+            SpellCost::LessMana(mana) | SpellCost::LessManaForEach((mana, _)) => {
+                mana.x == 0 && mana.hybrid.is_empty()
+            }
+            SpellCost::LessColoredMana(mana) => {
+                mana.x == 0
+                    && mana.hybrid.is_empty()
+                    && mana.generic == 0
+                    && mana.symbols[crate::mana::ManaColor::Colorless.index()] == 0
+            }
+            SpellCost::More(_)
+            | SpellCost::MoreBy(_)
+            | SpellCost::Less(_)
+            | SpellCost::LessBy(_)
+            | SpellCost::NextLessBy(_)
+            | SpellCost::AtLeast(_)
+            | SpellCost::PerExtraTarget(_)
+            | SpellCost::Life(_) => true,
+        }
+    }
 }
 
 /// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast

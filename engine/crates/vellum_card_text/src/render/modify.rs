@@ -14,6 +14,7 @@ use crate::characteristics::Types;
 use crate::continuous::{Duration, Modification, PtSigns};
 use crate::effect::Amount;
 use crate::effect::{Objects, Players};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 mod animated;
@@ -723,9 +724,9 @@ fn part_of_becoming(modification: Modification) -> bool {
     )
 }
 
-/// Whether `modification` raises each permanent by the number of its own creature types, which
-/// a card says of "each" permanent.
-pub(super) fn counts_its_creature_types(modification: &Modification) -> bool {
+/// Whether `modification` raises each permanent by the number of its own creature types, or of what
+/// is attached to it, which a card says of "each" permanent.
+pub(super) fn counts_its_own(modification: &Modification) -> bool {
     let Some((power, toughness)) = modification.pt_amounts() else {
         return false;
     };
@@ -735,6 +736,7 @@ pub(super) fn counts_its_creature_types(modification: &Modification) -> bool {
             found |= matches!(
                 node,
                 crate::Node::Amount(Amount::CreatureTypesOf(Objects::Those))
+                    | crate::Node::Filter(Filter::AttachedTo(Objects::Those))
             );
         });
     }

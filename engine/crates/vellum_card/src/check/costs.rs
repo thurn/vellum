@@ -528,7 +528,10 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
             && matches!(
                 (equip, rule.when),
                 (crate::EquipRule::Timing, crate::When::AsInstant)
-                    | (crate::EquipRule::FirstIsFree, crate::When::AsUsual)
+                    | (
+                        crate::EquipRule::FirstIsFree | crate::EquipRule::FirstEachTurnIsFree,
+                        crate::When::AsUsual
+                    )
             )
     } else if let Some(rule) = rule
         && let crate::Governed::SpendAnyTypeToActivate(objects) = rule.what

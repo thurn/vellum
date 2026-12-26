@@ -81,7 +81,9 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         ],
         // Damage to a planeswalker of its controller's: the opponent attacks it.
         Replaced::AllLoyaltyFromDamage(_) => vec![Recipe::Attack(P1)],
-        Replaced::Tokens { .. } => vec![Recipe::CreateTokens(P0), Recipe::CreateTokens(P1)],
+        Replaced::Tokens { .. } | Replaced::TokensOfSubtype { .. } => {
+            vec![Recipe::CreateTokens(P0), Recipe::CreateTokens(P1)]
+        }
         // A spell of the player's has them mill, or gain life.
         Replaced::Mill(whose) => players(whose)
             .iter()

@@ -104,7 +104,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     moved: Option<(L::Slot, L::Slot)>,
     /// Whether the ability's cost has {X} in it ([`Paying::with_x`]).
     contains_x: bool,
-    equip: bool,
+    /// Whether it is an ability that some mana names ([`Paying::activating`]).
+    keyworded: mana::Keyworded,
     /// Whether the ability was lent with [`vellum_card::Lends::ActivatedAnyColor`], letting mana
     /// be spent as though it were mana of any color to activate it (see CR 609.4b).
     lent_any_color: bool,
@@ -247,7 +248,7 @@ impl<L: Layout> ActivationPayment<L> {
             exhausts: false,
             moved: None,
             contains_x: cost.mana.x > 0,
-            equip: ability.is_equip(),
+            keyworded: mana::Keyworded::of(ability),
             lent_any_color: false,
             x: 0,
             reads: mana::MarksRead::default(),
@@ -283,7 +284,7 @@ impl<L: Layout> ActivationPayment<L> {
     fn paying(&self, s: &State<L>, t: &GameTable) -> Paying<L> {
         let takes = self.removal.is_some() || self.graveyard.is_some() || self.discard.is_some();
         let paying = if takes {
-            Paying::activating(s, t, self.source.slot, self.equip)
+            Paying::activating(s, t, self.source.slot, self.keyworded)
         } else {
             Paying::NOTHING
         };

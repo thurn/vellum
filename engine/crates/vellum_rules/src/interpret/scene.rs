@@ -268,6 +268,19 @@ impl<L: Layout> Scene<'_, L> {
         }
     }
 
+    /// The object `objects` named that is no permanent, as a source of damage: the spell that the
+    /// ability triggered on while it is still on the stack ("that spell deals damage", see
+    /// CR 120.2b), or what has left the zone it was in ([`Self::departed`]).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn source_elsewhere(&self, objects: Objects) -> Option<ObjectRef<L>> {
+        self.departed(objects).or_else(|| {
+            self.triggered_on().filter(|spell| {
+                objects == Objects::TriggeredOn && self.s.object(spell.slot).zone() == Zone::Stack
+            })
+        })
+    }
+
     /// The permanent `objects` named, once it has left the battlefield, as a source of damage
     /// reads it ([CR 608.2h]): "the effect uses the object's last known information." Only
     /// what the ability triggered on and what its source was attached to are kept.

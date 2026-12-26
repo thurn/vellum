@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   as CR 110.2a requires. The scenario "The True Scriptures returns Sheoldred to
   the player who controlled chapter III" checks the result after Steal
   Enchantment changes who controls the Saga.
+
 - **An Aura's "when enchanted creature dies, return that card" returned
   nothing.** Demonic Vigor's trigger resolved and left the creature card in the
   graveyard, which XMage and Forge both moved. "That card" named only the
@@ -45,6 +46,14 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/tests/playable_forms.rs`, and the assertion in
   `vellum_rules`' `engine.rs` that every decision has a candidate, which each
   generated scenario of a card with such a cost runs under.
+- With Sorcerer Class at level 3, casting Shock dealt no extra damage. "That
+  spell deals damage to each opponent" found nothing to deal it while the spell
+  was still on the stack, though it did once the spell had been countered.
+  `deal_from_to_any` in `engine/crates/vellum_rules/src/interpret/fight.rs`
+  looked only for permanents and for objects that had left. It now also takes
+  the spell that the ability triggered on. Guard: the scenarios of
+  `engine/cards/cards_2021_h2/afr/sorcerer_class.rs`, which show the damage with
+  the spell on the stack and with it countered.
 
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
@@ -165,6 +174,7 @@ was not found and fixed in the same session. Newest first.
   `replicate::decision` offers 0 kicks only where that can be paid. Guard:
   `vellum_rules_tests/tests/all/kicked_mana.rs`, which compares the offer and
   the numbers of kicks with the mana of several boards.
+
 - Fortified Beachhead asked its controller to reveal a Soldier card in hand but
   identified the entering land as the object of that choice. The offered cards
   now identify the hand. The scenario check

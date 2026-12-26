@@ -18,7 +18,7 @@ use super::cast::{Game, index_of};
 use crate::facade::decision::DecisionKind;
 use crate::facade::filter::Evaluate;
 use crate::facade::ids::Slot;
-use crate::facade::mana::{self, Paying};
+use crate::facade::mana::{self, Keyworded, Paying};
 use crate::facade::state::Zone;
 use crate::facade::{Bitboard, CardTable, Decklist, Opt, Payment, Profile};
 
@@ -188,7 +188,7 @@ const fn granted(slot: Slot, index: u8) -> Opt {
 /// Whether the player can pay `price` for an ability of the creature in `slot`.
 fn pays(g: &mut Game, slot: Slot, price: &'static str) -> bool {
     g.current();
-    let paying = Paying::activating(&g.s, &g.t, slot, false);
+    let paying = Paying::activating(&g.s, &g.t, slot, Keyworded::No);
     mana::payable(&g.s, &g.t, g.me, cost(price), Bitboard::EMPTY, paying).unwrap()
 }
 
@@ -264,7 +264,7 @@ fn an_opponents_creature_makes_none() {
     g.give(g.me, GUIDE.name, Zone::Battlefield);
     let theirs = g.give(them, WHITE_BLUE.name, Zone::Battlefield);
     g.current();
-    let paying = Paying::activating(&g.s, &g.t, theirs, false);
+    let paying = Paying::activating(&g.s, &g.t, theirs, Keyworded::No);
     assert_eq!(
         mana::payable(&g.s, &g.t, them, cost("{W}"), Bitboard::EMPTY, paying),
         Ok(false)

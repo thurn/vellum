@@ -5483,5 +5483,23 @@
     "card": "Dokuchi Silencer",
     "scenario": "generated 34: attack on the battlefield with filter partners",
     "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bard Class",
+    "scenario": "Two Bard Classes at level 2 leave only the generic mana",
+    "gap": "The script names the permanent whose ability is activated by its card alone. With two Bard Classes at different levels, the Forge harness takes the first one's level 3 ability where Vellum activated the second one's level 2, and the lands for the next spell are then spent."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bruenor Battlehammer",
+    "scenario": "Bruenor makes the first equip of a turn free and counts each Equipment",
+    "gap": "XMage asks whether to pay {0} for the first equip ability, and without an answer pays the printed cost. Vellum pays {0} without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bruenor Battlehammer",
+    "scenario": "Bruenor makes the first equip of an opponent's turn free too",
+    "gap": "XMage asks whether to pay {0} for the first equip ability, and without an answer pays the printed cost. Vellum pays {0} without asking, so the exporter has no answer to this extra choice."
   }
 ]
