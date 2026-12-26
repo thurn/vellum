@@ -536,8 +536,6 @@ purposes! {
     SearchPair = "search-pair" => Pick,
     /// Find cards that do not share a name with any previous pick.
     SearchDifferentNames = "search-different-names" => Pick,
-    /// Find cards that do not share a power with any previous pick.
-    SearchDifferentPowers = "search-different-powers" => Pick,
     /// What an Aura enchants as it enters the battlefield other than by resolving as an Aura
     /// spell ([CR 303.4f]): "that player chooses what it will enchant as the Aura enters the
     /// battlefield." The question is about the Aura, and the candidates are the objects and
@@ -726,4 +724,6 @@ purposes! {
     /// ([`crate::CostPart::untap_n`], CR 601.2h), as many as [`Prompt::most`] says are left. Halo
     /// Fountain asks it.
     UntapCost = "untap-cost" => Pick,
+    /// Find cards that do not share a power with any previous pick.
+    SearchDifferentPowers = "search-different-powers" => Pick,
 }
