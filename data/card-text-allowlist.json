@@ -6681,5 +6681,106 @@
     "extra": [
       "1"
     ]
+  },
+  "Ugin, the Spirit Dragon": {
+    "reason": "wording",
+    "note": "\"Colored\" permanents are exactly those that are one or more colors, and the last ability's three steps are only joined differently.",
+    "missing": [
+      "1",
+      "color",
+      "least"
+    ],
+    "extra": [
+      "colored"
+    ]
+  },
+  "Chandra, Flame's Catalyst": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" bound the same free casting from hand.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Chandra, Heart of Fire": {
+    "reason": "wording",
+    "note": "\"Those cards\" are the cards exiled this way, and six {R} symbols are six red mana.",
+    "missing": [
+      "6",
+      "exiled"
+    ],
+    "extra": [
+      "{r}",
+      "{r}",
+      "{r}",
+      "{r}",
+      "{r}"
+    ]
+  },
+  "Garruk, Savage Herald": {
+    "reason": "wording",
+    "note": "The top card of your library goes to the bottom of its owner's library, which is yours.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Necromentia": {
+    "reason": "wording",
+    "note": "\"A card name that isn't a basic land card name\" is a name other than a basic land card name, and one token per card exiled from the hand is made by that same player.",
+    "missing": [
+      "exiled",
+      "other"
+    ],
+    "extra": [
+      "many",
+      "not"
+    ]
+  },
+  "Peer into the Abyss": {
+    "reason": "wording",
+    "note": "The renderer says \"rounded up\" after each half where the card says once to round up each time.",
+    "missing": [
+      "round",
+      "time"
+    ],
+    "extra": [
+      "rounded"
+    ]
+  },
+  "See the Truth": {
+    "reason": "wording",
+    "note": "\"Put three of them into your hand\" puts each of the three cards looked at into your hand.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "1",
+      "3"
+    ]
+  },
+  "Teferi, Master of Time": {
+    "reason": "wording",
+    "note": "An ability that may be activated any time you could cast an instant may be activated on any player's turn, and taking an extra turn twice is taking two extra turns.",
+    "missing": [
+      "2",
+      "player"
+    ],
+    "extra": [
+      "1"
+    ]
+  },
+  "Transmogrify": {
+    "reason": "wording",
+    "note": "The renderer says \"the rest back into their library\" for the shuffle after the card found enters the battlefield. The instruction shuffles that library either way.",
+    "missing": [
+      "player",
+      "shuffle"
+    ],
+    "extra": [
+      "back"
+    ],
+    "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
   }
 }

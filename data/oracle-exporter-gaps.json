@@ -6707,5 +6707,17 @@
     "card": "Tolarian Kraken",
     "scenario": "generated 5: draw outside the draw step on the battlefield",
     "gap": "XMage's MayTapOrUntapTargetEffect asks whether to tap or untap as yes-or-no questions of its own, which the exporter does not answer from Vellum's optional effect, so the target ends tapped or untapped unlike in Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chandra, Heart of Fire",
+    "scenario": "generated 12: activate ability 1 on the battlefield with a shield counter",
+    "gap": "Forge names this ability \"+1: Chandra, Heart of Fire deals 2 damage to any target.\" and the script looks for the Oracle text's \"+1: Chandra deals 2\", so it finds no ability to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chandra, Heart of Fire",
+    "scenario": "generated 24: activate ability 1 on the battlefield with a creature of toughness 10",
+    "gap": "Forge names this ability \"+1: Chandra, Heart of Fire deals 2 damage to any target.\" and the script looks for the Oracle text's \"+1: Chandra deals 2\", so it finds no ability to activate."
   }
 ]
