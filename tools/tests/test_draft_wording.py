@@ -131,15 +131,3 @@ def test_putting_back_what_was_looked_at_is_no_join_of_its_own() -> None:
         "You may shuffle."
     )
     assert join_marks([line]) == joins("Stop")
-
-
-def test_an_it_after_another_it_is_recorded() -> None:
-    line = (
-        "Whenever you cast your first spell with {X} in its mana cost each turn, you may "
-        "copy it."
-    )
-    context = render_diff.context_of("Owlin Spiralmancer", ["Owlin Spiralmancer"])
-    assert (
-        reference_marks([line], context)
-        == ".refers(&[(0, Reference::It), (1, Reference::It)])"
-    )

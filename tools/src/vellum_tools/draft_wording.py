@@ -231,7 +231,7 @@ def reference_marks(lines: Sequence[str], context: render_diff.Context) -> str:
             word = "It"
             # The renderer calls an object it has just called "it" the same again, and "them"
             # what an instruction took, unless the card's name is a word it could use.
-            known = not named and found["pronoun"][:2].lower() == "th"
+            known = not named and (before == "It" or found["pronoun"][:2] == "th")
         elif found["attached"]:
             word, known = "", True
         elif not found["noun"]:
