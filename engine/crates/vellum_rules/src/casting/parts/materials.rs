@@ -224,7 +224,10 @@ pub(in crate::casting) fn link_activation<L: Layout>(
         crate::state::StackItem::Activated { of, .. }
             if matches!(of.ability, vellum_card::FaceAbility::Own(_))
     );
-    if !printed || !t.def(entry.card()).face(entry.face()).reads_exiled_with() {
+    // The faces of a double-faced card may be linked: "exiled with it" on the back face reads
+    // what the front face's cost exiled.
+    let def = t.def(entry.card());
+    if !printed || !def.faces.iter().any(vellum_card::Face::reads_exiled_with) {
         return Ok(());
     }
     let exiled = cards & s.in_zone(Zone::Exile);

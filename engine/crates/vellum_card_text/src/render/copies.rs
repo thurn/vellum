@@ -601,7 +601,7 @@ impl Ctx {
     /// What a copy exception says of one permanent, each change a clause, except that a power
     /// and toughness and the subtypes right after it are one: "its name is Superior Spider-Man",
     /// "it's a 4/4 Spider Human Hero in addition to its other types".
-    fn copy_changes(&mut self, changes: &[CopyChange]) -> Vec<String> {
+    pub(super) fn copy_changes(&mut self, changes: &[CopyChange]) -> Vec<String> {
         let mut clauses = Vec::new();
         let mut rest = changes;
         while let [first, after @ ..] = rest {

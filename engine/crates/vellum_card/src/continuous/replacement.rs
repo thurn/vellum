@@ -797,4 +797,18 @@ pub enum Rewrite {
     Also,
     /// Roll an additional die and ignore the lowest roll ([`Replacement::roll_die_advantage`]).
     ExtraDieIgnoreLowest,
+    /// "As this permanent transforms into [name], attach it to a player" ([CR 701.27i]):
+    /// its controller chooses a player it can enchant, who is not targeted
+    /// ([`Replaced::ThisTransforms`]). Curse of Leeches.
+    ///
+    /// [CR 701.27i]: https://yawgatog.com/resources/magic-rules/#R70127i
+    AttachToChosenPlayer,
+    /// "As this creature transforms into [name], it becomes a copy of [one of `of`], except ..."
+    /// ([CR 707.9]): its controller chooses one of the objects as it transforms, and `except` is
+    /// an exception of the face ([`crate::Face::excepts`]). With none, it copies nothing. The
+    /// ability's [`body`](crate::Ability::body), which asks nothing, is done either way.
+    /// Olag, Ludevic's Hubris.
+    ///
+    /// [CR 707.9]: https://yawgatog.com/resources/magic-rules/#R7079
+    BecomeCopyOf { of: Objects, except: ExceptIx },
 }

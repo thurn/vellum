@@ -627,6 +627,14 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
     ])
 }
 
+/// Whether day or night turning a permanent over may ask what it does as it transforms, as a
+/// turn begins or as an effect says it becomes night (see CR 702.145c): a game with daybound and
+/// with a card that acts as it transforms.
+#[inline]
+pub(crate) fn turn_start_may_ask(t: &GameTable) -> bool {
+    t.can(Capability::DayNight) && t.can(Capability::ActsAsTransforms)
+}
+
 /// Whether the turn-based actions of the step that has just begun in `s` may meet a
 /// replacement effect's choice ([`may_ask`]). `sink` is the sink they will run with.
 ///
@@ -723,6 +731,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || (t.can(Capability::CounterReplacements) && s.has_regeneration_shields())
         || t.can(Capability::ReplacesDestruction)
         || t.can(Capability::GrantsEntryChoice)
+        || turn_start_may_ask(t)
         || (t.can(Capability::ActsAsTransforms)
             && ability.is_some_and(|a| {
                 (a.data_effects())

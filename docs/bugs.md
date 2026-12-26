@@ -54,6 +54,19 @@ was not found and fixed in the same session. Newest first.
   new kind of link can't skip the check. The test
   `a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot` in
   `vellum_kernel/src/stacks/tests.rs` covers it.
+- A double-faced permanent with its back face up that became a copy of a
+  daybound creature (Olag, Ludevic's Hubris) turned over at night, and again at
+  every later state-based action check. Day and night read the face the copy
+  showed instead of the face the card has up. Guard: a debug assertion that a
+  permanent day or night turns over no longer mismatches, and a scenario in
+  `ludevic_necrogenius.rs`.
+
+- An activated ability that exiles X cards and says "X can't be 0" was offered
+  with no card to exile, and the game then asked for an X with no legal value.
+  The cost check took exactly X objects to be payable with none, because X may
+  usually be 0. It now asks for as many as the least X. Guard: the generated
+  scenarios of `ludevic_necrogenius.rs`, which activate the ability with an
+  empty graveyard.
 
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate

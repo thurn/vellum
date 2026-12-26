@@ -20,6 +20,7 @@ use crate::zones;
 use vellum_kernel::reference::Permanent;
 
 mod as_transforms;
+pub(crate) use as_transforms::attach_turned;
 pub(crate) mod attached;
 
 /// Turns a permanent to its other face ([CR 701.27a]): "To transform a permanent, turn

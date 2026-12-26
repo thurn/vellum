@@ -260,8 +260,12 @@ fn kinds(
             // What this permanent does as it transforms into the face with the ability is read
             // from that face as it is turned up, so it adds no kind. The transform asks what is
             // chosen, and carries out an instruction that asks nothing. Day and night turn a
-            // permanent over outside any resolution, where neither can be done.
-            (Replaced::ThisTransforms, Rewrite::Choose(..) | Rewrite::Also)
+            // permanent over outside any resolution, where only the attaching of an Aura to a
+            // player is done.
+            (
+                Replaced::ThisTransforms,
+                Rewrite::Choose(..) | Rewrite::Also | Rewrite::BecomeCopyOf { .. },
+            )
                 if def.faces.iter().flat_map(|face| face.abilities)
                     .any(|a| a.is_daybound() || a.is_nightbound()) =>
             {
@@ -270,7 +274,7 @@ fn kinds(
             // What is done in place of a destruction, which may be a state-based action, asks nothing
             // either. The game's table says whether any card has one
             // ([`crate::table::Capability::ReplacesDestruction`]), so it adds no kind.
-            (Replaced::ThisTransforms, Rewrite::Also)
+            (Replaced::ThisTransforms, Rewrite::Also | Rewrite::BecomeCopyOf { .. })
             | (Replaced::Destroyed(Objects::AttachedTo), Rewrite::Instead)
                 if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) => {}
             // `(None, Also)` is what a shield of the same face does once it has prevented damage: it
@@ -278,7 +282,8 @@ fn kinds(
             (Replaced::None, Rewrite::Also)
             | (
                 Replaced::ThisTransforms,
-                Rewrite::Choose(ChosenKind::Player | ChosenKind::Opponent, None),
+                Rewrite::AttachToChosenPlayer
+                | Rewrite::Choose(ChosenKind::Player | ChosenKind::Opponent, None),
             )
             | (
                 Replaced::ThisEnters,
@@ -704,7 +709,9 @@ fn kinds(
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary
-                | Rewrite::MayCreateCopiesOf(_),
+                | Rewrite::MayCreateCopiesOf(_)
+                | Rewrite::AttachToChosenPlayer
+                | Rewrite::BecomeCopyOf { .. },
             ) => return Err(Unreplaced::Rewrite),
         }
     }

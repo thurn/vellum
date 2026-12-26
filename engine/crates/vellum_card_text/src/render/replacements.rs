@@ -474,6 +474,8 @@ impl Ctx {
                 | Rewrite::EntersUntapped
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::AttachToChosenPlayer
+                | Rewrite::BecomeCopyOf { .. }
                 | Rewrite::ScryFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
@@ -729,6 +731,8 @@ impl Count {
             | Rewrite::PlusTokenTo(..)
             | Rewrite::WinFlips
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::AttachToChosenPlayer
+            | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::TransformAndSetLifeOrLose(_)

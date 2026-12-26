@@ -20,7 +20,7 @@ pub use crate::scratch::{Counts, Scratch};
 use vellum_kernel::{CombatPosition, StepPosition};
 
 use crate::state::{Pending, StackEntry, StackItem, State};
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 use crate::turn::paused_step;
 use crate::{
     casting, combat, continuous::layers, mana, objects::face_down, sba, stack::resolve,
@@ -275,11 +275,7 @@ fn advance<L: Layout>(
                 // See CR 514.3a: with no state-based actions and no waiting triggers, no player
                 // receives priority and the turn ends.
                 if s.triggers().is_empty() {
-                    let advanced = if t.can(Capability::TurnStructure) {
-                        turn::finish_planned_cleanup(s, t, &mut x.events)
-                    } else {
-                        turn::finish_unplanned_cleanup(s, t, &mut x.events)
-                    };
+                    let advanced = paused_step::finish_cleanup(s, t, x, a);
                     stall_if_full(advanced, s, x);
                     continue;
                 }
@@ -802,7 +798,10 @@ fn pass<L: Layout>(
         return Ok(());
     }
     if s.stack().is_empty() {
-        if crate::replacement::may_ask::<L>(t) || crate::combat::damage_may_ask(t) {
+        if crate::replacement::may_ask::<L>(t)
+            || crate::combat::damage_may_ask(t)
+            || crate::replacement::turn_start_may_ask(t)
+        {
             paused_step::end_step(s, t, x, a)
         } else {
             turn::end_step(s, t, &mut x.events)

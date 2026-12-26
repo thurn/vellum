@@ -72,7 +72,7 @@ pub fn begin_turn<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
-    if s.turns_for_limit() >= s.profile().limits.turns {
+    if at_turn_limit(s) {
         s.end_game(Outcome::Stalled(StallReason::Turns));
         return Ok(());
     }
@@ -83,6 +83,11 @@ pub fn begin_turn<L: Layout>(
         return Ok(());
     }
     take_turn(s, t, sink, &[])
+}
+
+/// Whether the game has had as many turns as its profile lets it, so no turn begins.
+pub(crate) fn at_turn_limit<L: Layout>(s: &State<L>) -> bool {
+    s.turns_for_limit() >= s.profile().limits.turns
 }
 
 /// Applies each recorded replacement of [`begin_turn`] before beginning the first unskipped
@@ -296,14 +301,14 @@ pub fn end_step<L: Layout>(
 }
 
 /// [`end_step`] up to the turn-based actions of the step it begins ([`step_actions`]).
-/// Returns whether the caller still has step actions to run.
+/// Returns whether the caller still has step actions to run: otherwise no step is left in the
+/// turn, and the caller begins the next one.
 pub fn end_step_before_actions<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<bool, Full> {
     let Some(next) = next_step(s, t, sink)? else {
-        begin_turn(s, t, sink)?;
         return Ok(false);
     };
     let began = s.begin_step(next);
@@ -565,6 +570,25 @@ pub(crate) fn finish_unplanned_cleanup<L: Layout>(
 ) -> Result<(), Full> {
     empty_after_cleanup(s, t, sink)?;
     begin_turn(s, t, sink)
+}
+
+/// [`finish_planned_cleanup`] or [`finish_unplanned_cleanup`] up to the next turn: whether the
+/// caller still has that turn to begin, rather than a planned step of this one having begun.
+#[cold]
+#[inline(never)]
+pub(crate) fn finish_cleanup_before_turn<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<bool, Full> {
+    empty_after_cleanup(s, t, sink)?;
+    if t.can(Capability::TurnStructure)
+        && let Some(step) = advance_plan(s, t, sink)?
+    {
+        begin_step(s, t, sink, step)?;
+        return Ok(false);
+    }
+    Ok(true)
 }
 
 /// Empties the mana pools as a cleanup step that gave no player priority ends (see CR 500.5).

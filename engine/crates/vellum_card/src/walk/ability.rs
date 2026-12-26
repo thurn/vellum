@@ -265,7 +265,7 @@ impl Ability {
                     if_copied.walk(visit);
                 }
                 Rewrite::EntersTappedUnlessRevealOrControl(filter) => filter.walk(visit),
-                Rewrite::MayCreateCopiesOf(of) => of.walk(visit),
+                Rewrite::MayCreateCopiesOf(of) | Rewrite::BecomeCopyOf { of, .. } => of.walk(visit),
                 Rewrite::ForEach { filter, .. } => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
                     filter.walk(visit);
@@ -305,6 +305,7 @@ impl Ability {
                 | Rewrite::MayCreateInstead(_)
                 | Rewrite::WinFlips
                 | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
                 | Rewrite::NoteLifeTotal
                 | Rewrite::TransformAndSetLifeOrLose(_)
