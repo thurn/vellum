@@ -43,6 +43,27 @@ impl Ctx {
         format!("whenever {who} lose exactly {n} life")
     }
 
+    /// `who` "casts or copies a spell". A number is of the casts alone: "casts a spell other than
+    /// the first spell they cast each turn or copies a spell".
+    pub(in crate::render) fn cast_or_copy_text(
+        &mut self,
+        trigger: &Trigger,
+        who: &str,
+        third: bool,
+    ) -> String {
+        let (cast, copy) = [("cast", "copy"), ("casts", "copies")][usize::from(third)];
+        if trigger.cast_number.is_none() {
+            return self.cast_trigger_text(trigger, &format!("{who} {cast} or {copy}"), None);
+        }
+        let casts = self.cast_trigger_text(trigger, &format!("{who} {cast}"), None);
+        let spell = if let Subject::A(filter) = trigger.subject {
+            self.noun(filter, Kind::Spell).indefinite(Kind::Spell)
+        } else {
+            "a spell".to_owned()
+        };
+        format!("{casts} or {copy} {spell}")
+    }
+
     /// A player casts a spell, optionally specifying its previous zone.
     pub(in crate::render) fn cast_trigger_text(
         &mut self,
@@ -78,6 +99,16 @@ impl Ctx {
                     };
                     format!("whenever {cast} {whose} {} {spell} each turn", ordinal(n))
                 }
+                CastNumber::ByCasterAtLeast(n) => {
+                    let they = ["they", "you"][usize::from(trigger.whose == Players::You)];
+                    let earlier = match n {
+                        0..=2 => "first spell".to_owned(),
+                        _ => format!("first {} spells", crate::render::words::number(n - 1)),
+                    };
+                    format!(
+                        "whenever {cast} a spell other than the {earlier} {they} cast each turn"
+                    )
+                }
             };
         }
 
@@ -88,6 +119,9 @@ impl Ctx {
                     "a spell that's {}",
                     super::super::protection::ONE_OR_MORE_COLORS
                 )
+            }
+            Subject::A(crate::Filter::Chosen(crate::ChosenKind::CardName)) => {
+                "a spell with the chosen name".to_owned()
             }
             Subject::A(filter) => self.noun(filter, Kind::Spell).indefinite(Kind::Spell),
             Subject::Another(filter) => {

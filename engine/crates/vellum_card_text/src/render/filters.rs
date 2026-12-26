@@ -477,6 +477,10 @@ impl Ctx {
                 let host = self.objects(*objects);
                 noun.suffix(format!("attached to {host}"));
             }
+            Filter::AttachedToPlayer(players) => {
+                let host = self.player(*players);
+                noun.suffix(format!("attached to {host}"));
+            }
             Filter::InCombatWith(side, objects) => noun.suffix(self.in_block(side, *objects)),
             // "With the greatest power among creatures that player controls".
             Filter::GreatestOfController(stat, types) | Filter::LeastOfController(stat, types) => {
@@ -649,6 +653,9 @@ impl Ctx {
             Kind::Player => {
                 if players == Players::EachOpponent {
                     noun.kinds = vec!["opponent".to_owned()];
+                } else if let Players::EachOther(them) = players {
+                    let them = self.player(*them);
+                    noun.suffix(format!("other than {them}"));
                 }
             }
         }

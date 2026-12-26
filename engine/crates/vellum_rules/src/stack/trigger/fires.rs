@@ -611,14 +611,20 @@ pub(super) fn fires<L: Layout>(
         }
         // A spell cast, or a copy of one put on the stack (see CR 707.10), which its
         // controller copied.
+        // A copy isn't cast (see CR 707.10), so it has no number among the casts.
         MatchedEvent::Copied {
-            spell, controller, ..
+            spell,
+            controller,
+            cast,
+            ..
         } => {
             let ClassifiedTrigger::CastOrCopy = classified else {
                 return Ok(None);
             };
-            (whose(controller) && subject.matches(spell, words))
-                .then(|| info(Some(spell), controller, L::Count::ZERO))
+            (whose(controller)
+                && subject.matches(spell, words)
+                && (!cast || cast_number::matches(s, t, controller, trigger)))
+            .then(|| info(Some(spell), controller, L::Count::ZERO))
         }
         // A land played or a spell cast (see CR 701.18b), from the zone it was in before.
         MatchedEvent::Played {

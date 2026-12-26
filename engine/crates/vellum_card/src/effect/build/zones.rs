@@ -643,6 +643,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)

@@ -10,8 +10,9 @@
 //! The instruction and the condition apply rules that other modules own: choosing a card
 //! name (`vellum_kernel`'s table of names) and mill. A filter that compares names with an
 //! object the resolution names ([`Filter::SameNameAs`]), or asks for such an object itself
-//! ([`Filter::OneOf`]), for what is attached to one ([`Filter::AttachedTo`]) or for what is in a
-//! block with one ([`Filter::InCombatWith`]), is read here too.
+//! ([`Filter::OneOf`]), for what is attached to one ([`Filter::AttachedTo`]) or to a player
+//! ([`Filter::AttachedToPlayer`]), or for what is in a block with one ([`Filter::InCombatWith`]),
+//! is read here too.
 //!
 //! Implements: none. It carries out rules that other modules implement.
 
@@ -207,6 +208,8 @@ impl<L: Layout> Scene<'_, L> {
                 self.shares_creature_type(slot, *others)
             }
             Filter::AttachedTo(objects) => self.is_attached_to(*objects, slot),
+            Filter::AttachedToPlayer(players) => (self.s.object(slot).enchanted_player())
+                .is_some_and(|host| self.players(*players).contains(host)),
             Filter::InCombatWith(side, objects) => self.is_in_combat_with(side, *objects, slot),
             // "It" is the ability's source, even one that has left (see CR 113.7a).
             Filter::CrewedOrSaddledThisThisTurn => self.subject.of.source.is_some_and(|mount| {

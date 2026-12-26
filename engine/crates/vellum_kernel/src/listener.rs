@@ -11,8 +11,8 @@
 //! Implements: none. Indexes supported triggers for the rules to match.
 
 use vellum_card::{
-    Ability, AbilityIx, AbilityKind, Act, Acts, CardDef, CopyChange, DamageTaker, Face, FaceIx,
-    Filter, Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
+    Ability, AbilityIx, AbilityKind, Act, Acts, CardDef, ChosenKind, CopyChange, DamageTaker, Face,
+    FaceIx, Filter, Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
 };
 
 use vellum_card::trigger::CastNumber;
@@ -116,14 +116,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         return Err(Unmatched::Delayed);
     }
     if let Some(number) = trigger.cast_number
-        && (!matches!(trigger.event, TriggerEvent::Casts)
-            || match number {
-                CastNumber::InTurn(n) | CastNumber::ByCaster(n) => n == 0,
-                // The count is of the spells the filter accepts, so there is one.
-                CastNumber::ByCasterMatching(n) => {
-                    n == 0 || !matches!(trigger.subject, Subject::A(_))
-                }
-            })
+        && (!matches!(
+            trigger.event,
+            TriggerEvent::Casts | TriggerEvent::CastsOrCopies
+        ) || number.number() == 0
+            // The count is of the spells the filter accepts, so there is one.
+            || matches!(number, CastNumber::ByCasterMatching(_))
+                && !matches!(trigger.subject, Subject::A(_)))
     {
         return Err(Unmatched::CastNumber);
     }
@@ -384,11 +383,14 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     let whose = match trigger.whose {
         Players::EachPlayer => Ok(()),
         // "At the beginning of enchanted player's upkeep", "whenever enchanted player is dealt
-        // damage": the player the Aura with the ability is attached to.
+        // damage", "whenever enchanted player casts a spell": the player the Aura with the ability
+        // is attached to.
         Players::Enchanted
             if matches!(
                 classified,
                 ClassifiedTrigger::Step(_)
+                    | ClassifiedTrigger::Cast(_)
+                    | ClassifiedTrigger::CastOrCopy
                     | ClassifiedTrigger::DealtDamage {
                         to: DamageTaker::Player | DamageTaker::PlayerBySource,
                         ..
@@ -481,6 +483,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
         && kind != EventKind::Cast
         && (filter.reads_amount().is_some()
+            // It compares a spell with the name its source chose too.
+            || filter == Filter::Chosen(ChosenKind::CardName)
             || filter.reads_spell_targets() && kind != EventKind::Acted)
     {
         return Err(Unmatched::Subject);

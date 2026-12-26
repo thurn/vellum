@@ -324,20 +324,16 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             on(event, Recipe::CreateTokens)
         }
         TriggerEvent::Casts | TriggerEvent::CastsFrom(Zone::Hand) => {
-            let count = match event.cast_number {
-                None => 1,
-                Some(
-                    CastNumber::InTurn(count)
-                    | CastNumber::ByCaster(count)
-                    | CastNumber::ByCasterMatching(count),
-                ) => count,
-            };
+            let count = event.cast_number.map_or(1, CastNumber::number);
             on(event, |player| {
                 Recipe::Cast(player, filter, Zone::Stack, count)
             })
         }
         TriggerEvent::CastsOrCopies => {
-            let mut recipes = on(event, |player| Recipe::Cast(player, filter, Zone::Stack, 1));
+            let count = event.cast_number.map_or(1, CastNumber::number);
+            let mut recipes = on(event, |player| {
+                Recipe::Cast(player, filter, Zone::Stack, count)
+            });
             recipes.extend(on(event, Recipe::CopySpell));
             recipes
         }

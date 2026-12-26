@@ -20,6 +20,16 @@ was not found and fixed in the same session. Newest first.
   `a_stack_of_two_type_tokens_fills_two_places` in
   `engine/crates/vellum_rules_tests/tests/all/party.rs`.
 
+- A copy of a triggered ability with a target "that player controls" offered no
+  new targets, for example when Strionic Resonator copied it, because the copy
+  was asked for its targets without the player that the ability carries. The
+  choice now reads that player from the ability being copied
+  (`Itself::naming_triggered_on` in
+  `engine/crates/vellum_rules/src/casting/targets.rs`), as it already read the
+  object the ability triggered on. Guard: the scenario "a copy of Curse of
+  Surveillance's ability can't target the enchanted player" in
+  `engine/crates/vellum_cards/src/library/enchanted_players_and_origins.rs`,
+  whose copy must be offered another player.
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller
   implicit, which Vellum's battlefield instruction reads as the owner. Chapter

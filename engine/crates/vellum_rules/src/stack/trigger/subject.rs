@@ -12,6 +12,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, ObjectRef, RuleKind, State};
 use crate::table::{Capability, GameTable};
+use vellum_card::ChosenKind;
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -178,8 +179,9 @@ impl<L: Layout> MatchSubject<'_, L> {
         let amount = filter.reads_amount();
         let chosen = self.table.can(Capability::ReadsChosen) && filter.reads_chosen();
         let targets = filter.reads_spell_targets();
+        let named = filter.compares_names();
         let given = self.given_keywords(spell, caster);
-        if amount.is_none() && !chosen && !targets && given.is_none() {
+        if amount.is_none() && !chosen && !targets && !named && given.is_none() {
             return Ok(self.matches(spell, words));
         }
         if (self.source == Some(spell.slot) && matches!(self.subject, Subject::Another(_)))
@@ -205,11 +207,22 @@ impl<L: Layout> MatchSubject<'_, L> {
         };
         let passes = |filter: &Filter| {
             let (s, t, you) = (self.state, self.table, self.controller);
+            // "A spell with the chosen name": the name the source chose as it entered (see CR
+            // 607.2d), which no number X stands for.
+            if let Filter::Chosen(ChosenKind::CardName) = filter {
+                return (self.source.and_then(|source| s.chosen(source)))
+                    .and_then(|value| value.card_name(t))
+                    .is_some_and(|name| s.has_name(t, spell.slot, name));
+            }
             filter.matches_x(s, t, spell.slot, you, &words, x)
         };
         Ok(match given {
             Some(given) => {
                 let has = self.state.keywords(self.table, spell.slot).union(given);
+                passes_with(filter, has, &passes)
+            }
+            None if named => {
+                let has = self.state.keywords(self.table, spell.slot);
                 passes_with(filter, has, &passes)
             }
             None => passes(filter),

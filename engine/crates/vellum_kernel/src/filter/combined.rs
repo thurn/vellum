@@ -293,6 +293,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::OneOf(_)
         | Filter::InZone(_) => filter.matches_x(s, t, slot, you, words, x),
     }
@@ -613,6 +614,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)

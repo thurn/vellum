@@ -153,6 +153,7 @@ fn of_chosen_type_and_characteristics(filter: Filter) -> bool {
 
 /// Whether a filter asks only for what a spell targets ([`Filter::Targets`]) and what it is
 /// by its own characteristics.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn of_targets_and_characteristics(filter: Filter) -> bool {
     match filter {
         Filter::Targets { .. } => true,
@@ -202,6 +203,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
@@ -405,6 +407,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)

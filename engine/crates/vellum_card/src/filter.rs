@@ -187,6 +187,11 @@ pub enum Filter {
     ///
     /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
     AttachedTo(&'static crate::Objects),
+    /// Is attached to one of these players, as an Aura that enchants a player is
+    /// ([CR 303.4b](https://yawgatog.com/resources/magic-rules/#R3034b)): Curse of Surveillance's
+    /// "Curses attached to that player". Only the instructions of a resolving spell or ability
+    /// read it ([`Filter::compares_names`]).
+    AttachedToPlayer(&'static Players),
     /// A permanent of one of these types with the greatest value of this stat among the
     /// permanents of those types its controller controls, or tied for it: Kraven the Hunter's
     /// "a creature an opponent controls with the greatest power among creatures that player
@@ -822,25 +827,6 @@ impl Filter {
     #[inline]
     pub fn is_historic(types: Types, supertypes: Supertypes, saga: impl FnOnce() -> bool) -> bool {
         types.intersects(Types::ARTIFACT) || supertypes.intersects(Supertypes::LEGENDARY) || saga()
-    }
-
-    /// Whether this filter includes a comparison that can rule out values of the X of a spell
-    /// being cast: an upper limit, or one mana value ([`Filter::is_mana_value_of_that_spell`]).
-    pub fn has_cast_mana_value_limit(&self) -> bool {
-        self.is_mana_value_of_that_spell()
-            || matches!(
-                self,
-                Filter::Stat {
-                    stat: Stat::ManaValue,
-                    cmp: crate::effect::Comparison::MoreThan,
-                    value: StatValue::Amount(_),
-                }
-            )
-            || if let Filter::All(filters) | Filter::AnyOf(filters) = self {
-                filters.iter().any(Self::has_cast_mana_value_limit)
-            } else {
-                false
-            }
     }
 
     /// Has `subtype`, as the card's text prints it.

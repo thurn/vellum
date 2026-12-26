@@ -368,14 +368,7 @@ impl Ctx {
                 &player_verb("play"),
                 &player_verb("cast"),
             ),
-            TriggerEvent::CastsOrCopies => {
-                let verb = if third {
-                    format!("{who} casts or copies")
-                } else {
-                    format!("{who} cast or copy")
-                };
-                self.cast_trigger_text(trigger, &verb, None)
-            }
+            TriggerEvent::CastsOrCopies => self.cast_or_copy_text(trigger, &who, third),
             TriggerEvent::CommitsCrime => format!("whenever {} a crime", player_verb("commit")),
             TriggerEvent::Acts(acts) => self.acts_trigger_text(trigger, acts, &who, third),
             TriggerEvent::Expends(n) => super::acts::expends_trigger_text(n, &who, third),

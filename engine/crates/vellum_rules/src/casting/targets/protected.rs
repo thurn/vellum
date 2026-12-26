@@ -151,7 +151,9 @@ pub(super) fn targetable_players<L: Layout>(
     itself: Itself<L>,
     source: Option<ObjectRef<L>>,
 ) -> PlayerSet {
-    let players = s.players().filter(|p| player_matches(spec, p, you));
+    let players = s
+        .players()
+        .filter(|p| player_matches(spec, p, you, itself.carried));
     rule_change::filter_player_targets(s, t, players, you, || source_colors(s, t, source, itself))
 }
 
@@ -166,7 +168,7 @@ pub(super) fn player_targetable<L: Layout>(
     itself: Itself<L>,
     source: Option<ObjectRef<L>>,
 ) -> bool {
-    player_matches(spec, player, you)
+    player_matches(spec, player, you, itself.carried)
         && !rule_change::player_targeting_blocked(s, t, player, you, || {
             source_colors(s, t, source, itself)
         })

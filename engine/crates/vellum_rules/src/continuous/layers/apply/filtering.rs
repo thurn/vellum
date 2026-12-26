@@ -215,6 +215,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
+        | Filter::AttachedToPlayer(_)
         | Filter::ActivatedThisTurn
         | Filter::AttackedThisTurn => {
             unreachable!("the card table refuses a filter the layers cannot read")
@@ -344,6 +345,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(

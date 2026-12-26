@@ -88,7 +88,8 @@ impl Filter {
             | Filter::Owned(players)
             | Filter::RingBearer(players)
             | Filter::AttackingPlayer(players)
-            | Filter::ProtectedBy(players) => {
+            | Filter::ProtectedBy(players)
+            | Filter::AttachedToPlayer(players) => {
                 players.walk(visit);
             }
             Filter::Stat { value, .. } => {

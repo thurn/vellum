@@ -88,9 +88,10 @@ impl RuleKind {
                 _,
             ) if !matches!(rule.players, Players::You) => Err(Unchecked::Players),
             // A resolving effect may say it of the player an event named: "spells they cast this
-            // turn cost {2} more to cast".
+            // turn cost {2} more to cast". A static ability of an Aura may say it of the player it
+            // enchants now: "Spells enchanted player casts cost {2} more to cast" (`number_for`).
             (Governed::SpellCosts { spells, .. }, When::AsUsual)
-                if matches!(rule.players, Players::ThatPlayer) =>
+                if matches!(rule.players, Players::ThatPlayer | Players::Enchanted) =>
             {
                 of_cost(rule.what, spells)
             }

@@ -98,6 +98,18 @@ fn a_numbered_cast_says_whose_spell_it_is() {
     );
 }
 
+/// Curse of Shaken Faith numbers the casts and not the copies.
+#[test]
+fn a_cast_after_the_first_is_other_than_the_first() {
+    static LATER: Trigger = Trigger::casts_or_copies(Players::You, Filter::Any)
+        .numbered(CastNumber::ByCasterAtLeast(2));
+    assert_eq!(
+        render_ability(&Ability::triggered(&LATER).effect(&DRAW)),
+        "Whenever you cast a spell other than the first spell you cast each turn or copy a \
+         spell, draw a card."
+    );
+}
+
 /// "Whenever you airbend" and so on, and Avatar Aang's trigger, which names all four.
 #[test]
 fn the_bending_acts_render_as_the_cards_say() {

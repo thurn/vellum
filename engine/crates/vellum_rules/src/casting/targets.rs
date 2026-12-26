@@ -183,11 +183,14 @@ impl<L: Layout> Itself<L> {
         }
     }
 
-    /// The same, naming what the triggered ability in `entry` triggered on or carries: a copy
-    /// of it compares with that object too (see CR 707.10).
+    /// The same, naming what the triggered ability in `entry` triggered on or carries, and the
+    /// player it carries: a copy of it compares with them too (see CR 707.10).
     pub(crate) fn naming_triggered_on(mut self, entry: &StackEntry<L>) -> Itself<L> {
         if self.triggered_on.is_none() {
             self.triggered_on = entry.info().and_then(|info| info.object);
+        }
+        if self.carried.is_none() {
+            self.carried = entry.info().map(|info| info.player());
         }
         self
     }

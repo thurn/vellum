@@ -10,7 +10,7 @@ use vellum_card::{
 
 mod triggers;
 
-use triggers::{abilities_watched, draw_facts, reads_damage_source};
+use triggers::{abilities_watched, cast_facts, draw_facts, reads_damage_source};
 
 use super::super::TableError;
 use super::keywords::counter_capabilities;
@@ -87,13 +87,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
     }
-    if let Some(number) = ability.trigger().and_then(|trigger| trigger.cast_number) {
-        found |= match number {
-            CastNumber::InTurn(_) | CastNumber::ByCaster(_) => Capability::SpellsCast,
-            CastNumber::ByCasterMatching(_) => Capability::TracksSpellCasts,
-        }
-        .bit();
-    }
+    found |= ability.trigger().map_or(Capabilities::NONE, cast_facts);
     found |= ability.trigger().map_or(Capabilities::NONE, draw_facts);
     // The life each player lost this turn is how the rules find what all the combat damage
     // of a step made a player lose, for "whenever an opponent loses life".
@@ -360,6 +354,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::OneOf(_)
             | Filter::Whose(Players::DefendingPlayer)
             | Filter::Owned(Players::DefendingPlayer)

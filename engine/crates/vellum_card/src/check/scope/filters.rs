@@ -166,9 +166,10 @@ impl Scope<'_> {
         }
         match filter {
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => Ok(()),
-            Filter::Whose(players) | Filter::Owned(players) | Filter::ProtectedBy(players) => {
-                self.players(players)
-            }
+            Filter::Whose(players)
+            | Filter::Owned(players)
+            | Filter::ProtectedBy(players)
+            | Filter::AttachedToPlayer(players) => self.players(players),
             Filter::AttackingPlayer(players) => attacked(players),
             Filter::Not(filter) => self.set_filter(filter),
             Filter::All(filters) | Filter::AnyOf(filters) => {

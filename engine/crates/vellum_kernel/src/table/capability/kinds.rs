@@ -326,7 +326,8 @@ macro_rules! with_first_capabilities {
                 /// value equal to the number of charge counters on this artifact", so matching a cast reads
                 /// that amount for the ability's source; or a spell's targets are compared with the source
                 /// ([`vellum_card::Filter::Targets`]), as heroic's "a spell that targets this creature", so
-                /// matching a cast, choosing a spell target and pricing a spell pass the source; or a target
+                /// matching a cast, choosing a spell target and pricing a spell pass the source; or a cast
+                /// trigger's spell has the name the source chose, as Curse of Silence's does; or a target
                 /// crewed or saddled the source ([`Capability::ReadsMountedBy`]).
                 ManaValueAmount = 78,
                 /// A triggered ability names the controller of the object it triggered on

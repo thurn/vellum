@@ -123,6 +123,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)

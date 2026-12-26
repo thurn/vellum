@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Finds the state a game's triggers read.
 
-use vellum_card::{Act, DamageTaker, Draws, Filter, Subject, Trigger, TriggerEvent};
+use vellum_card::{Act, CastNumber, DamageTaker, Draws, Filter, Subject, Trigger, TriggerEvent};
 
 use crate::table::capability::{Capabilities, Capability};
 
@@ -53,4 +53,25 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
         matches!(event, TriggerEvent::AbilityTriggers { .. }),
         Capability::AbilityTriggers,
     ) | Capabilities::when(activations, Capability::WatchesActivations)
+}
+
+/// What a trigger on casting a spell reads: the number of the cast this turn, and the name its
+/// source chose, which the matcher of a cast compares the spell with.
+pub(super) fn cast_facts(trigger: &Trigger) -> Capabilities {
+    let number = match trigger.cast_number {
+        None => Capabilities::NONE,
+        Some(CastNumber::InTurn(_) | CastNumber::ByCaster(_) | CastNumber::ByCasterAtLeast(_)) => {
+            Capability::SpellsCast.bit()
+        }
+        Some(CastNumber::ByCasterMatching(_)) => Capability::TracksSpellCasts.bit(),
+    };
+    number | Capabilities::when(names_the_spell(trigger), Capability::ManaValueAmount)
+}
+
+/// Whether `trigger` waits for "a spell with the chosen name", which its matcher compares with the
+/// name the ability's source chose as it entered ([`vellum_card::ChosenKind::CardName`]).
+fn names_the_spell(trigger: &Trigger) -> bool {
+    trigger.event.is_cast()
+        && matches!(trigger.subject, Subject::A(filter) | Subject::Another(filter)
+            if filter.compares_names())
 }

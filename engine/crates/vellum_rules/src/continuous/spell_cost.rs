@@ -23,12 +23,14 @@ use crate::interpret;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
+mod casters;
 mod changes;
 mod chosen;
 mod nth;
 mod own;
 mod raises;
 pub(super) mod started;
+use casters::is_for_caster;
 use changes::CostChanges;
 use chosen::{accepts_with_chosen, reads_chosen};
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
@@ -131,7 +133,7 @@ impl<L: Layout> SpellCosts<L> {
             }
             for id in own.common(rules).iter() {
                 let rule = t.rule(id);
-                if !filter::is_for(&rule.players, player, d.controller)
+                if !is_for_caster(s, slot, &rule.players, player, d.controller)
                     || !would_be_the_nth(s, t, id, player)
                     || !cost_rule_holds(s, t, slot, id, lost)
                 {
@@ -406,6 +408,7 @@ fn last_drop_in_filter(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
@@ -657,7 +660,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             let Governed::SpellCosts { spells, change, .. } = rule.what else {
                 unreachable!("a rule change about what a spell costs");
             };
-            if filter::is_for(&rule.players, player, d.controller)
+            if is_for_caster(s, slot, &rule.players, player, d.controller)
                 && would_be_the_nth(s, t, id, player)
                 && (!reads_chosen(t, spells)
                     || accepts_with_chosen(s, t, slot, spell, face, spells, spelled, x))

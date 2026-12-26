@@ -263,6 +263,7 @@ impl Evaluate for Filter {
             Filter::SameNameAs(_)
             | Filter::OneOf(_)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::Chosen(ChosenKind::CardName) => false,
             Filter::InZone(zone) => o.zone == zone,
             // The filters of a few mechanics are read out of line too, so the common ones'
@@ -597,6 +598,7 @@ fn matches_printed(
         | Filter::Commander
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
@@ -679,7 +681,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             that_player += usize::from(**players == Players::ThatPlayer);
             read &= reads(players) || **players == Players::ThatPlayer;
         } else if !bound_casting_player
-            && let Filter::Whose(Players::ThatPlayer) | Filter::Owned(Players::ThatPlayer) = filter
+            && let Filter::Whose(Players::ThatPlayer | Players::EachOther(Players::ThatPlayer))
+            | Filter::Owned(Players::ThatPlayer) = filter
         {
             that_player += 1;
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
@@ -707,6 +710,11 @@ fn that_player_in_targets(def: &CardDef) -> usize {
     for ability in abilities.filter(|ability| ability.trigger().is_some()) {
         let modes = (ability.modes().into_iter()).flat_map(|modal| modal.modes.iter());
         for spec in (ability.targets().iter()).chain(modes.flat_map(|mode| mode.targets.iter())) {
+            // "Target players other than that player".
+            found += usize::from(
+                spec.kind == vellum_card::TargetKind::Player
+                    && spec.filter == Filter::Whose(&Players::EachOther(&Players::ThatPlayer)),
+            );
             spec.filter.walk(&mut |node| {
                 found += usize::from(matches!(
                     node,
@@ -788,6 +796,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::ManaCostIs(_)

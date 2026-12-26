@@ -7,6 +7,7 @@ use vellum_card::{Castings, Face, Filter, Governed, Players, Recipients, SpellCo
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::RuleKind;
 
+use super::casters::is_for_caster;
 use super::changes::CostChanges;
 use super::{Spelled, accepts_spelled as accepts, cost_rule_holds, count_of, own};
 use crate::filter;
@@ -99,9 +100,9 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             }
             Ok(())
         };
-        let may_apply = |spells: Filter, players: &Players, you| {
+        let may_apply = |spells: Filter, source: L::Slot, players: &Players, you| {
             spells.reads_spell_targets()
-                && filter::is_for(players, player, you)
+                && is_for_caster(s, source, players, player, you)
                 && verdict(spells, face, spelled.as_ref(), x, &mut |_, _| None) != Some(false)
         };
         if t.can(Capability::SelfCostReduction)
@@ -111,14 +112,14 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 if let Some(rule) = ability.rule()
                     && let Governed::SpellCosts { spells, change, .. } = rule.what
                     && ability.is_static_on_the_stack()
-                    && may_apply(spells, &rule.players, player)
+                    && may_apply(spells, spell, &rule.players, player)
                     && own::condition_holds(s, t, spell, player, face, costs, ability)
                 {
                     add(spells, spell, player, change)?;
                 }
             }
             if let Some((spells, change)) = own::by_permission(s, t, spell, player, face, increased)
-                && may_apply(spells, &Players::You, player)
+                && may_apply(spells, spell, &Players::You, player)
             {
                 add(spells, spell, player, change)?;
             }
@@ -131,7 +132,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 let Governed::SpellCosts { spells, change, .. } = rule.what else {
                     unreachable!("a rule change about what a spell costs");
                 };
-                if may_apply(spells, &rule.players, d.controller)
+                if may_apply(spells, slot, &rule.players, d.controller)
                     && cost_rule_holds(s, t, slot, id, lost)
                 {
                     add(spells, slot, d.controller, change)?;
@@ -374,6 +375,7 @@ fn verdict(
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)

@@ -100,6 +100,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::GreatestOfController(..)
         | Filter::LeastOfController(..)

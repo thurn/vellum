@@ -176,6 +176,14 @@ fn number_for(
         {
             Err(Unchecked::Players)
         }
+        // Only a permanent is attached to a player, so no emblem and no spell on the stack says
+        // what "enchanted player" does.
+        (true, _)
+            if rule.players == vellum_card::Players::Enchanted
+                && ability.zones() != ZoneSet::BATTLEFIELD =>
+        {
+            Err(Unchecked::Players)
+        }
         // "As long as [this] attacked this turn, you may play ...": kept, as the condition of a
         // rule change asked of a permanent is, for whoever reads the permission.
         (true, true)

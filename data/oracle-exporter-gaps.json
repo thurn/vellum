@@ -5549,5 +5549,11 @@
     "card": "Varis, Silverymoon Ranger",
     "scenario": "generated 35: cast matching spells on successive turns on the battlefield",
     "gap": "Oubliette has the player sacrifice a creature, an artifact and a land. Vellum asks for the land first and Forge for the creature, so the exporter's answers come in the wrong order. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Curse of Surveillance",
+    "scenario": "a copy of Curse of Surveillance's ability can't target the enchanted player",
+    "gap": "XMage asks for the target of the ability and of its copy with choices of its own, and the script has no answer left for one of them in turn 3's upkeep. Forge plays the scenario."
   }
 ]

@@ -177,6 +177,7 @@ impl Ctx {
             | Filter::GreatestOfController(..)
             | Filter::LeastOfController(..)
             | Filter::AttachedTo(_)
+            | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
             | Filter::ProtectedBy(_)
             | Filter::Transformed

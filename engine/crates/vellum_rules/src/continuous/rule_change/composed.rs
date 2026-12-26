@@ -143,6 +143,7 @@ pub(super) fn accepts_composed(
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
+        | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
