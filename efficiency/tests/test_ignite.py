@@ -50,6 +50,12 @@ CREATE TABLE records (id INTEGER PRIMARY KEY, machine TEXT NOT NULL, ticket TEXT
 CREATE TABLE compile_units (record INTEGER NOT NULL, crate_name TEXT NOT NULL,
   mode TEXT NOT NULL, instructions REAL, cpu_s REAL NOT NULL, rebuilt INTEGER NOT NULL,
   PRIMARY KEY (record, crate_name, mode)) WITHOUT ROWID;
+CREATE TABLE cloud_usage (session TEXT NOT NULL, request TEXT NOT NULL,
+  ticket TEXT NOT NULL, model TEXT NOT NULL, at TEXT NOT NULL,
+  input_tokens INTEGER NOT NULL, output_tokens INTEGER NOT NULL,
+  cache_creation_input_tokens INTEGER NOT NULL,
+  cache_read_input_tokens INTEGER NOT NULL, stored_at TEXT NOT NULL,
+  PRIMARY KEY (session, request)) WITHOUT ROWID;
 CREATE TABLE metrics (machine TEXT NOT NULL, source TEXT NOT NULL, data TEXT NOT NULL,
   at TEXT NOT NULL, PRIMARY KEY (machine, source, data)) WITHOUT ROWID;
 """
@@ -216,6 +222,69 @@ def test_a_build_s_compile_units_are_summed_once(hub: sqlite3.Connection) -> Non
         ).fetchall() == [(1, 2, 60.0, 25.0, 1)]
     finally:
         db.close()
+
+
+def cloud_request(request: str, stored: str, model: str) -> dict[str, object]:
+    """A million tokens of each class, as the hub's `cloud_usage` holds them."""
+    return {
+        "session": "cse_1",
+        "request": request,
+        "ticket": "p.1",
+        "model": model,
+        "at": at(10, 0),
+        "input_tokens": 1_000_000,
+        "output_tokens": 1_000_000,
+        "cache_creation_input_tokens": 1_000_000,
+        "cache_read_input_tokens": 1_000_000,
+        "stored_at": stored,
+    }
+
+
+def store_request(hub: sqlite3.Connection, row: dict[str, object]) -> None:
+    marks = ", ".join(f":{c}" for c in row)
+    hub.execute(f"INSERT INTO cloud_usage ({', '.join(row)}) VALUES ({marks})", row)
+    hub.commit()
+
+
+def test_a_cloud_ticket_shows_the_tokens_its_sessions_reported(
+    hub: sqlite3.Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    store_request(hub, cloud_request("a", at(10, 1), "claude-sonnet-5-6"))
+    assert cli.main(["ingest"]) == 0
+    found = query(capsys, "ticket", "p.1")["cloud"]
+    # $2 input, $10 output, $2.50 cache write and $0.10 cache read per million.
+    assert isinstance(found, dict)
+    assert (found["requests"], found["dollars"], found["lower_bound"]) == (
+        1,
+        14.6,
+        False,
+    )
+    # A later report adds to it, and a model with no price makes it a lower bound. The hub
+    # deleting a request it already gave does not lose it.
+    hub.execute("DELETE FROM cloud_usage")
+    store_request(hub, cloud_request("b", at(10, 2), "claude-unknown"))
+    assert cli.main(["ingest"]) == 0
+    found = query(capsys, "ticket", "p.1")["cloud"]
+    assert isinstance(found, dict)
+    assert (found["requests"], found["dollars"], found["lower_bound"]) == (
+        2,
+        14.6,
+        True,
+    )
+
+
+def test_fleet_ingest_reads_cloud_usage_once(fleet_hub: FleetHub, cache: Path) -> None:
+    fleet_hub.usage = [
+        cloud_request(name, at(10, minute), "claude-sonnet-5-6")
+        for minute, name in enumerate("abcde")
+    ]
+    db, sources = fleet_ingest(fleet_hub, cache)
+    with closing(db):
+        ingest.ingest(db, sources, "cygnus")
+        ingest.ingest(db, sources, "cygnus")
+        assert db.execute(
+            "SELECT count(*), round(sum(dollars), 2) FROM ignite_cloud_usage"
+        ).fetchone() == (5, 73.0)
 
 
 def test_records_are_read_once(hub: sqlite3.Connection) -> None:
@@ -440,6 +509,7 @@ def test_local_hub_takes_precedence(ignite_daemon: Path, cache: Path) -> None:
             "ignite-build-units",
             "ignite-imports",
             "ignite-plan-usage",
+            "ignite-cloud-usage",
         ]
         assert fleet.sources(ignite_daemon, cache, HOST) == []
 
@@ -485,6 +555,7 @@ def test_fleet_ingest_reads_two_machines_and_resumes_without_recounting(
             "ignite-fleet-records",
             "ignite-fleet-units",
             "ignite-fleet-metrics",
+            "ignite-fleet-usage",
             "ignite-local-passes",
             "ignite-local-metrics",
         ]
@@ -567,6 +638,7 @@ def test_an_unreachable_hub_leaves_the_local_measurements(
             "ignite-fleet-records",
             "ignite-fleet-units",
             "ignite-fleet-metrics",
+            "ignite-fleet-usage",
         ]
         # The first failure is remembered, so the hub's timeout is waited for once.
         assert len(set(errors.values())) == 1

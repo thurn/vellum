@@ -53,6 +53,8 @@ FIELDS: dict[str, str] = {
     "subagent_percent": "subagent dollars as a percentage of the ticket's dollars",
     "subagents": "each subagent's share of the ticket, costliest first; a subagent goes to "
     "the ticket its parent session was working when it first ran",
+    "cloud": "what the ticket's cloud sessions reported using (the hub's cloud_usage), "
+    "which overlaps dollars where the store holds their transcripts",
     "commits": "commits the ticket landed, from its enact_commits",
     "cards": "card files under engine/cards/ that the ticket's commits added first",
     "queue_minutes": "minutes from the ticket's creation to its start",

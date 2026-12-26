@@ -95,6 +95,18 @@ class Caused:
 
 
 @dataclass
+class Cloud:
+    """What the ticket's cloud sessions reported using. It overlaps the report's `dollars`
+    where the store also holds their transcripts."""
+
+    sessions: int
+    requests: int
+    tokens: dict[str, int]
+    dollars: float
+    lower_bound: bool
+
+
+@dataclass
 class BeadReport:
     bead: str
     title: str | None
@@ -134,6 +146,7 @@ class BeadReport:
     subagent_percent: float | None
     subagents: list[Subagent]
     pushes: list[Push] = field(default_factory=list)
+    cloud: Cloud | None = None
 
 
 def core_minutes(facts: Facts, bead: str) -> float | None:
@@ -272,6 +285,39 @@ def subagents_of(
     return sorted(found, key=lambda s: (-s.dollars, s.start, s.transcript))
 
 
+def cloud_of(db: sqlite3.Connection, bead: str, scope: Scope) -> Cloud | None:
+    """The ticket's `ignite_cloud_usage` rows in the scope's range, or None without any."""
+    sums = ", ".join(f"coalesce(sum({c}), 0)" for c in TOKENS)
+    clause = " AND at >= ?" if scope.range.since else ""
+    clause += " AND at < ?" if scope.range.until else ""
+    bounds = [b for b in (scope.range.since, scope.range.until) if b]
+    sessions, requests, priced, dollars, *counts = db.execute(
+        "SELECT count(DISTINCT session), count(*), count(dollars), "
+        f"coalesce(sum(dollars), 0), {sums} FROM ignite_cloud_usage "
+        f"WHERE ticket = ?{clause}",
+        (bead, *bounds),
+    ).fetchone()
+    if not requests:
+        return None
+    return Cloud(
+        int(sessions),
+        int(requests),
+        {n: int(v) for n, v in zip(TOKENS, counts)},
+        money(float(dollars)),
+        priced < requests,
+    )
+
+
+def cloud_lines(c: Cloud | None) -> list[str]:
+    if c is None:
+        return []
+    return [
+        f"cloud     reported dollars {number(c.dollars, 2, c.lower_bound)}"
+        + f"   requests {c.requests}   sessions {c.sessions}   tokens "
+        + " | ".join(f"{n.removesuffix('_tokens')} {v}" for n, v in c.tokens.items())
+    ]
+
+
 def report(db: sqlite3.Connection, bead: str, scope: Scope | None = None) -> Result:
     return report_from(db, load(db), scope or Scope(), bead)
 
@@ -372,6 +418,7 @@ def report_from(
         float(round(100 * spent / direct)) if spent is not None and direct else None,
         spawned,
         pushes(db, facts, Scope(range=scope.range), bead),
+        cloud_of(db, bead, scope),
     )
     sessions = sorted({w.session for w in windows})
     return Result(
@@ -394,6 +441,7 @@ def report_from(
             "subagent_dollars",
             "subagent_percent",
             "subagents",
+            "cloud",
             "commits",
             "cards",
             "queue_minutes",
@@ -415,9 +463,10 @@ def lines(b: BeadReport) -> list[str]:
         return [
             head,
             f"no data: it ran on {b.ran_on}, and the store has no sessions from there",
+            *cloud_lines(b.cloud),
         ]
     if not b.sessions and not b.requests:
-        return [head, "no session in the store worked it"]
+        return [head, "no session in the store worked it", *cloud_lines(b.cloud)]
     providers = sorted({f"{s.provider} on {s.host}" for s in b.sessions})
     tiers = [l for l in b.labels if l.startswith(("tier:", "role:"))]
     closed = b.closed.replace("T", " ")[:16] if b.closed else None
@@ -461,6 +510,7 @@ def lines(b: BeadReport) -> list[str]:
             if b.rework_from
             else []
         ),
+        *cloud_lines(b.cloud),
         "",
         *split_lines("time      ", b.time, 1),
         *(

@@ -224,6 +224,52 @@ pub fn metrics(conn: &mut Connection, after: i64, limit: i64) -> Result<MetricPa
     Ok(page)
 }
 
+/// One model request's tokens as a cloud session reported them (`cloud_usage`).
+#[derive(Serialize)]
+pub struct CloudRequest {
+    session: String,
+    request: String,
+    ticket: String,
+    model: String,
+    at: String,
+    input_tokens: i64,
+    output_tokens: i64,
+    cache_creation_input_tokens: i64,
+    cache_read_input_tokens: i64,
+    pub stored_at: String,
+}
+
+/// The requests the hub stored at or after `after`, a `stored_at` it gave before (empty for
+/// all), in arrival order: every request stored at `after` itself, then about `limit` later
+/// ones. A page never ends inside one arrival time, so the last row's `stored_at` is where
+/// the next page starts.
+pub fn usage(conn: &Connection, after: &str, limit: i64) -> Result<Vec<CloudRequest>> {
+    let mut statement = conn.prepare(
+        "SELECT session, request, ticket, model, at, input_tokens, output_tokens,
+                cache_creation_input_tokens, cache_read_input_tokens, stored_at
+           FROM cloud_usage
+          WHERE stored_at >= ?1 AND stored_at <= coalesce(
+                (SELECT stored_at FROM cloud_usage WHERE stored_at > ?1
+                  ORDER BY stored_at LIMIT 1 OFFSET ?2 - 1), '~')
+          ORDER BY stored_at, session, request",
+    )?;
+    let rows = statement.query_map(params![after, limit], |r| {
+        Ok(CloudRequest {
+            session: r.get(0)?,
+            request: r.get(1)?,
+            ticket: r.get(2)?,
+            model: r.get(3)?,
+            at: r.get(4)?,
+            input_tokens: r.get(5)?,
+            output_tokens: r.get(6)?,
+            cache_creation_input_tokens: r.get(7)?,
+            cache_read_input_tokens: r.get(8)?,
+            stored_at: r.get(9)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 /// ID, creation, claim and landing times, and whether this ticket repaired a regression.
 type TicketTiming = (String, String, Option<String>, Option<String>, i64);
 /// Commit, first seen time, verification time and state.

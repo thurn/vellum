@@ -30,6 +30,8 @@ class FleetHub:
     units: list[dict[str, object]] = field(default_factory=list)
     metrics: list[dict[str, object]] = field(default_factory=list)
     state: dict[str, object] = field(default_factory=dict)
+    # Cloud sessions' requests, as the hub sends them.
+    usage: list[dict[str, object]] = field(default_factory=list)
     # The most rows a page holds, so that a few rows take several pages.
     page_size: int = 2
     # How many more requests succeed before the hub answers 503; None for no limit.
@@ -110,6 +112,14 @@ class FleetHub:
             page = [r for r in self.records if int(str(r["id"])) > after][:limit]
             following = int(str(page[-1]["id"])) if page else after
             return 200, {"records": page, "next_id": following}
+        if route == "usage":
+            after = query.get("after", "")
+            stored = sorted(str(u["stored_at"]) for u in self.usage)
+            later = [s for s in stored if s > after]
+            last = later[min(limit, len(later)) - 1] if later else after
+            page = [u for u in self.usage if after <= str(u["stored_at"]) <= last]
+            following = last if page else after
+            return 200, {"requests": page, "next_after": following}
         if route == "units":
             after = int(query.get("after", "0"))
             page = [u for u in self.units if int(str(u["id"])) > after][:limit]

@@ -23,6 +23,10 @@ the hub, ingest reads the hub's SQLite database read-only, by its schema
   record into an `ignite_build_units` row (`BuildUnits`), which the `long-builds` finding
   reads. Other machines read the same sums from the hub's listener (`fleet.Units`).
 
+- `cloud_usage`, the tokens of each model request a cloud session reported, priced into
+  `ignite_cloud_usage` rows (`CloudUsage`), which `bead.py` adds up per ticket. The hub
+  deletes its rows about a week after a session ends, so the store keeps them.
+
 - `regressions`, each failing check's repair ticket, the commits between which it broke and
   the ticket whose landing caused it, as `ignite_regressions`, which `failures.py` reads.
 
@@ -43,10 +47,18 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import beads, exchange, kinds, store, ticket_ids, timing
+from . import beads, exchange, kinds, store, ticket_ids, timing, tokens
 from .cilog import CHECK_SUMS, LANE_RUN_SUMS, host_name, iso, local_day, utc
 from .cpu import join as join_leases
-from .ingest import CursorSource, Merge, Row, SnapshotSource, SourceError, write
+from .ingest import (
+    CursorSource,
+    Merge,
+    Row,
+    SnapshotSource,
+    SourceError,
+    TokenSource,
+    write,
+)
 
 # How many records or imports one page reads.
 PAGE = 5000
@@ -895,6 +907,114 @@ class MirrorTickets(HubTickets):
         return rows, skipped
 
 
+def usage_rows(found: Sequence[object]) -> tuple[list[Row], int]:
+    """The `ignite_cloud_usage` rows of cloud requests as the hub's `cloud_usage` holds
+    them, and how many were malformed."""
+    rows: list[Row] = []
+    skipped = 0
+    for r in found:
+        try:
+            assert isinstance(r, dict)
+            rows.append(
+                (
+                    "ignite_cloud_usage",
+                    {
+                        "session": str(r["session"]),
+                        "request": str(r["request"]),
+                        "ticket": str(r["ticket"]),
+                        "model": str(r["model"]),
+                        "at": str(r["at"]),
+                        "input_tokens": int(r["input_tokens"]),
+                        "cache_write_tokens": int(r["cache_creation_input_tokens"]),
+                        "cache_read_tokens": int(r["cache_read_input_tokens"]),
+                        "output_tokens": int(r["output_tokens"]),
+                    },
+                )
+            )
+        except (AssertionError, KeyError, TypeError, ValueError):
+            skipped += 1
+    return rows, skipped
+
+
+def save_usage(db: sqlite3.Connection, rows: list[Row]) -> int:
+    """Writes cloud requests under their tickets' stored IDs, then prices every request not
+    yet priced by the current price file. A session does not say how long it kept its cache
+    writes, so they are priced at the 5-minute rate, as the ledger prices them."""
+    for _, r in rows:
+        r["ticket"] = ticket_ids.stored(db, str(r["ticket"]))
+    count = write(db, rows)
+    prices = tokens.load()
+    stale = db.execute(
+        """SELECT session, request, model, at, input_tokens, cache_write_tokens,
+            cache_read_tokens, output_tokens
+        FROM ignite_cloud_usage WHERE priced_by IS NOT ?""",
+        (prices.digest,),
+    ).fetchall()
+    for session, request, model, at, read, written, cached, output in stale:
+        found = tokens.class_dollars(
+            prices.find(str(model), str(at)[:10]),
+            tokens.Request(
+                str(request),
+                str(at),
+                str(model),
+                read,
+                written,
+                0,
+                cached,
+                output,
+                read + written + cached,
+            ),
+        )
+        db.execute(
+            "UPDATE ignite_cloud_usage SET dollars = ?, priced_by = ? "
+            "WHERE session = ? AND request = ?",
+            (
+                None if found is None else sum(found.values()),
+                prices.digest,
+                session,
+                request,
+            ),
+        )
+    return count
+
+
+class CloudUsage(TokenSource):
+    """The hub's `cloud_usage` rows stored since the last read. The token is the latest
+    `stored_at` read, whose rows a page repeats (see `efficiency::usage` in the hub)."""
+
+    name = "ignite-cloud-usage"
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def page(self, token: str) -> tuple[bytes, str, list[Row], int]:
+        hub = open_ignite_db(self.path)
+        try:
+            found = [
+                dict(r)
+                for r in hub.execute(
+                    """SELECT * FROM cloud_usage
+                    WHERE stored_at >= ?1 AND stored_at <= coalesce(
+                        (SELECT stored_at FROM cloud_usage WHERE stored_at > ?1
+                          ORDER BY stored_at LIMIT 1 OFFSET ?2 - 1), '~')
+                    ORDER BY stored_at, session, request""",
+                    (token, PAGE),
+                )
+            ]
+        except sqlite3.Error as e:
+            raise SourceError(f"reading the hub: {e}") from e
+        finally:
+            hub.close()
+        if not found:
+            return b"", token, [], 0
+        rows, skipped = usage_rows(found)
+        following = str(found[-1]["stored_at"])
+        return json.dumps(found).encode(), following, rows, skipped
+
+    def save(self, db: sqlite3.Connection, rows: list[Row]) -> int:
+        return save_usage(db, rows)
+
+
 def ticket_sources(cache: Path) -> Sequence[HubTickets]:
     """Ingest reads tickets before transcripts, whose windows refer to them."""
     path = hub_path(cache)
@@ -911,7 +1031,9 @@ def reads_fleet(cache: Path) -> bool:
     return hub_path(cache).is_file()
 
 
-def sources(cache: Path, local: str) -> Sequence[CursorSource | SnapshotSource]:
+def sources(
+    cache: Path, local: str
+) -> Sequence[CursorSource | SnapshotSource | TokenSource]:
     """Fleet records from the hub's database, on the machine that holds it. Other machines
     read them over the network (`fleet.sources`)."""
     path = hub_path(cache)
@@ -923,4 +1045,5 @@ def sources(cache: Path, local: str) -> Sequence[CursorSource | SnapshotSource]:
         BuildUnits(path),
         Imports(path, local),
         PlanSamples(path),
+        CloudUsage(path),
     ]
