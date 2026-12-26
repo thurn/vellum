@@ -45,7 +45,7 @@ impl<L: Layout> State<L> {
 
         let mut rng = self.rng.shuffle;
         // The slots in the order `cards` holds their cards.
-        let from: Vec<L::Slot> = if self.owners_changed() {
+        let from: Vec<L::Slot> = if self.follows_identities() {
             let (above, under): (Vec<_>, Vec<_>) =
                 slots.iter().partition(|&&slot| on_top.contains(slot));
             under.into_iter().chain(above).collect()

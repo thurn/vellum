@@ -17220,6 +17220,15 @@
       "covered": "Effect::CreateCopies"
     }
   ],
+  "Timmerian Fiends": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "ff301475ee68",
+      "scenario": [
+        "Nothing happens once the artifact has left the battlefield"
+      ]
+    }
+  ],
   "Tithing Blade // Consuming Sepulcher": [
     {
       "published_at": "2023-11-10",

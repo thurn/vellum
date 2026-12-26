@@ -302,6 +302,13 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             );
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Pair { .. }) = instruction {
             walked.set(walked.get() | Capability::Soulbond.bit());
+        } else if let Effect::Keyword(vellum_card::KeywordEffect::Ante(
+            vellum_card::AnteEffect::ExchangeOwnership { .. },
+        )) = instruction
+        {
+            // Which cards the source that its own ability sacrificed was
+            // (`State::follow_cards_of`).
+            walked.set(walked.get() | Capability::ReadsSourceStats.bit());
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Endure { objects, .. }) =
             instruction
         {

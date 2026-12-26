@@ -260,6 +260,10 @@ fn keep_source_stats<L: Layout>(
             if t.can(Capability::CountsFormerAttachments) {
                 s.keep_attachment_counts(t, permanent.into())?;
             }
+            // "Tempest Efreet from anywhere": its ability gives its card another owner.
+            if State::<L>::KEEPS_ANTE && t.for_ante() {
+                s.follow_cards_of(permanent);
+            }
         }
     }
     Ok(())

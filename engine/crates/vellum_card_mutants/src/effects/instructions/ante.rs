@@ -1,6 +1,6 @@
 //! Neighbours of the instructions of a game played for ante ([`AnteEffect`]).
 
-use vellum_card::{AnteEffect, Effect, KeywordEffect, LibraryPosition};
+use vellum_card::{AnteEffect, Effect, KeywordEffect, LibraryPosition, Zone};
 
 use super::super::super::operands::{chooser, objects_in};
 use super::super::super::{Kind, leak};
@@ -8,7 +8,8 @@ use super::super::super::{Kind, leak};
 /// For "ante [objects]", other objects, the graveyard in place of the ante zone and nothing at
 /// all. For the return of the others from the ante zone, nothing at all. For a new owner, other
 /// players, other cards and the old owner. For the exchange with a library's top card, other
-/// objects, one half of the exchange and nothing at all.
+/// objects, one half of the exchange and nothing at all. For the exchange of ownership, other
+/// objects, the other zone, the move without the exchange and nothing at all.
 pub(super) fn ante(effect: AnteEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         AnteEffect::Ante(objects) => {
@@ -55,6 +56,28 @@ pub(super) fn ante(effect: AnteEffect, add: &mut impl FnMut(Kind, String, Effect
                     objects,
                     position: LibraryPosition::Top,
                 },
+            );
+            add(Kind::Keyword, "no exchange".to_owned(), Effect::NOTHING);
+        }
+        AnteEffect::ExchangeOwnership { with, to } => {
+            let exchanged = |with, to| {
+                let exchange = AnteEffect::ExchangeOwnership { with, to };
+                Effect::Keyword(leak(KeywordEffect::Ante(leak(exchange))))
+            };
+            for (name, with) in objects_in(with, &|with| exchanged(with, to)) {
+                add(Kind::EffectObjects, name, exchanged(with, to));
+            }
+            let (name, other) = if to == Zone::Hand {
+                ("into the graveyard", Zone::Graveyard)
+            } else {
+                ("into the hand", Zone::Hand)
+            };
+            add(Kind::Destination, name.to_owned(), exchanged(with, other));
+            // The card changes zones and keeps its owner.
+            add(
+                Kind::Destination,
+                "the owners stay".to_owned(),
+                Effect::PutIntoGraveyard(with),
             );
             add(Kind::Keyword, "no exchange".to_owned(), Effect::NOTHING);
         }

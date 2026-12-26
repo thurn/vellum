@@ -28,6 +28,7 @@ pub(super) fn instruction<L: Layout>(
         AnteEffect::ReturnFromAnte { except } => return_from_ante(run, except),
         AnteEffect::BecomeOwner { player, cards } => become_owner(run, player, cards),
         AnteEffect::ExchangeWithLibraryTop(card) => exchange_with_library_top(run, card),
+        AnteEffect::ExchangeOwnership { with, to } => exchange_ownership(run, with, to),
     }
 }
 
@@ -129,4 +130,65 @@ fn exchange_with_library_top<L: Layout>(
     zones::move_all(run.game(), top, Zone::Ante, Reason::Effect)?;
     zones::move_all(run.game(), anted, Zone::Library, Reason::Effect)?;
     Ok(Outcome::acted_on(run.state(), anted | top))
+}
+
+/// "Exchange ownership of [with] and [this card]. Put [with] into your [`to`](Zone) and [this card]
+/// from anywhere into that player's graveyard." Each card's owner becomes the other's
+/// ([`State::set_card_owner`]) before either moves, so what replaces a move reads the new owners,
+/// and each card goes to its new owner's zone (see [CR 400.3]). A token among the two, a card that
+/// is nowhere in the game any more, or one owner for both leaves nothing to exchange (see
+/// [CR 701.12a]): "if the entire exchange can’t be completed, no part of the exchange occurs." The
+/// outcome is both cards.
+///
+/// [CR 400.3]: https://yawgatog.com/resources/magic-rules/#R4003
+/// [CR 701.12a]: https://yawgatog.com/resources/magic-rules/#R70112a
+fn exchange_ownership<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    with: Objects,
+    to: Zone,
+) -> Result<Outcome<L>, Full> {
+    let (with, this) = (run.scene().objects(with).sole(), this_card(run));
+    let s = run.state();
+    let ours = (this.sorted(|slot| slot).first()).and_then(|&slot| s.object(slot).owner());
+    let (Some(with), Some(ours)) = (with, ours) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(theirs) = (s.object(with).owner()).filter(|&theirs| theirs != ours) else {
+        return Ok(Outcome::NOTHING);
+    };
+    if s.object(with).is_token() {
+        return Ok(Outcome::NOTHING);
+    }
+    // A merged permanent is all its cards (see CR 731.3c).
+    let with = run.with_piles(Bitboard::single(with));
+    run.remember(with | this)?;
+    for (cards, owner) in [(with, ours), (this, theirs)] {
+        for &slot in run.in_game_order(cards)?.iter() {
+            run.game().state.set_card_owner(slot, owner)?;
+        }
+    }
+    let this = stack::unstack(run.game(), this, Zone::Graveyard)?;
+    if to == Zone::Graveyard {
+        zones::move_all(run.game(), with | this, to, Reason::Effect)?;
+    } else {
+        zones::move_all(run.game(), with, to, Reason::Effect)?;
+        zones::move_all(run.game(), this, Zone::Graveyard, Reason::Effect)?;
+    }
+    Ok(Outcome::acted_on(run.state(), with | this))
+}
+
+/// The card that was the source of the resolving ability, in whatever zone it is now ("from
+/// anywhere"), or every card of a merged one ([`State::followed_cards`]): nothing if the source was
+/// a token. A card that has since become a part of another permanent can't be moved apart from it,
+/// so it is left out.
+fn this_card<L: Layout>(run: &Run<'_, '_, L>) -> Bitboard<L::Slot> {
+    let Some(source) = run.resolution().entry.source() else {
+        return Bitboard::EMPTY;
+    };
+    let s = run.state();
+    if s.is_current(source) {
+        let cards = run.with_piles(Bitboard::single(source.slot));
+        return cards.filter(|slot| !s.object(slot).is_token());
+    }
+    (s.followed_cards(source)).filter(|slot| s.object(slot).zone() != Zone::Merged)
 }
