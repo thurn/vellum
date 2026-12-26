@@ -6300,6 +6300,26 @@
   },
   {
     "oracle": "xmage",
+    "card": "Flameskull",
+    "scenario": [
+      "playing the exiled land uses up the permission to cast Flameskull"
+    ],
+    "reason": [
+      "XMage uses up \"one of those cards\" only when a spell is cast, so ",
+      "after the exiled land is played it still lets Flameskull be cast."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/f/Flameskull.java#FlameskullWatcher",
+      ".watch"
+    ],
+    "cr": [
+      "CR 701.18b (https://yawgatog.com/resources/magic-rules/#R70118b): \"To ",
+      "play a card means to play that card as a land or to cast that card as ",
+      "a spell, whichever is appropriate.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
     "card": "Silumgar Scavenger",
     "scenario": [
       "Only the Silumgar Scavenger that exploited the creature gains haste"

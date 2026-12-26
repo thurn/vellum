@@ -110,6 +110,17 @@
     ],
     "extra": []
   },
+  "Flameskull": {
+    "reason": "wording",
+    "note": "\"One of those cards\" prints as \"one of the exiled cards\": both name the two cards this ability exiled, Flameskull and the top card of the library.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "1",
+      "exiled"
+    ]
+  },
   "Get Out": {
     "reason": "wording",
     "note": "Every target is a permanent you own, so returning each to its owner's hand returns it to your hand.",
