@@ -20,6 +20,24 @@ mod put;
 mod taking;
 
 impl Ctx {
+    /// "Shuffle your library" and "Target player shuffles": what is shuffled alone names your
+    /// library, and another player needs none.
+    pub(super) fn shuffle_clause(&mut self, player: Players) -> String {
+        let alone = self.ability.is_some_and(|ability| {
+            matches!(
+                ability.body(),
+                crate::ability::Behavior::Data(Effect::Shuffle { .. })
+            )
+        });
+        self.clause(player, ("shuffle", "shuffles"), |c| {
+            match (player == Players::You, alone) {
+                (true, true) => "your library".to_owned(),
+                (true, false) | (false, true) => String::new(),
+                (false, false) => format!("{} library", c.possessive(player)),
+            }
+        })
+    }
+
     /// A default draw followed by the alternative the city's blessing enables.
     pub(super) fn draw_instead_if_blessed(
         &mut self,

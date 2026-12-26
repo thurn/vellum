@@ -317,26 +317,7 @@ impl Ctx {
             }
             Effect::PutBack { player, count } => self.put_from_hand(player, Some(count)),
             Effect::PutAnyOnBottom { player } => self.put_from_hand(player, None),
-            Effect::Shuffle { player } => {
-                // "Shuffle your library" and "Target player shuffles": what is shuffled
-                // alone names your library, and another player needs none.
-                let alone = self.ability.is_some_and(|ability| {
-                    matches!(ability.body(), Behavior::Data(Effect::Shuffle { .. }))
-                });
-                vec![self.clause(player, ("shuffle", "shuffles"), |c| {
-                    if player == Players::You {
-                        if alone {
-                            "your library".to_owned()
-                        } else {
-                            String::new()
-                        }
-                    } else if alone {
-                        String::new()
-                    } else {
-                        format!("{} library", c.possessive(player))
-                    }
-                })]
-            }
+            Effect::Shuffle { player } => vec![self.shuffle_clause(player)],
             // "Shuffle Green Sun's Zenith into its owner's library": the card is the one the
             // player is the owner of, so the clause names the owner after the card.
             Effect::ShuffleInto {
