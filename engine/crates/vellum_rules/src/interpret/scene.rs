@@ -22,7 +22,7 @@ pub(crate) use registers::Registers;
 mod sacrificed;
 pub(crate) use sacrificed::Sacrificed;
 
-use vellum_card::{CastingKind, Colors, Objects, Players, SpecIx, Words};
+use vellum_card::{CastingKind, Colors, Objects, Players, SpecIx, Subject, TriggerEvent, Words};
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::{LinkKind, ObjectMarks};
 use vellum_kernel::reference::Current;
@@ -175,6 +175,23 @@ impl<L: Layout> Scene<'_, L> {
     fn triggered_on(&self) -> Option<ObjectRef<L>> {
         let object = self.subject.info.object?;
         self.s.current(object).map(Current::reference)
+    }
+
+    /// "That card" of "when enchanted creature dies": the card the creature became in the
+    /// graveyard (see [CR 400.7e]): "Abilities that trigger when an object moves from one
+    /// zone to another ... can find the new object that it became in the zone it moved to when
+    /// the ability triggered, if that zone is a public zone."
+    ///
+    /// [CR 400.7e]: https://yawgatog.com/resources/magic-rules/#R4007e
+    #[cold]
+    #[inline(never)]
+    fn died_attached(&self) -> Bitboard<L::Slot> {
+        let ability = crate::stack::trigger::ability(self.t, &self.subject.of);
+        let attached_dies = ability.trigger().is_some_and(|trigger| {
+            trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::AttachedTo)
+        });
+        (self.subject.info.object.filter(|_| attached_dies))
+            .map_or(Bitboard::EMPTY, |host| self.found_in(host, Zone::Graveyard))
     }
 
     /// What the ability's source was attached to as it left the battlefield, if that is still
@@ -474,8 +491,10 @@ impl<L: Layout> Scene<'_, L> {
             Objects::TriggeredOn => {
                 let buried = (self.subject.info.object)
                     .map_or(Bitboard::EMPTY, |object| s.linked(LinkKind::Buried, object));
-                self.triggered_on()
-                    .map_or(buried, |object| buried | Bitboard::single(object.slot))
+                self.triggered_on().map_or_else(
+                    || buried | self.died_attached(),
+                    |object| buried | Bitboard::single(object.slot),
+                )
             }
             Objects::Carried | Objects::CarriedYouControl => {
                 self.carried_objects(objects == Objects::CarriedYouControl)
