@@ -1458,6 +1458,11 @@
     "tools/tests/test_phase_bridge_b9_prevention.py": [
       "tools/tests/fixtures/phase-bridge-b9-prevention.json"
     ],
+    "tools/tests/test_phase_bridge_z16_trigger_gaps.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-z16-trigger-gaps.json"
+    ],
     "tools/tests/test_phase_coverage.py": [
       "data/phase-data.json",
       "engine/crates/vellum_card/src/characteristics.rs"
