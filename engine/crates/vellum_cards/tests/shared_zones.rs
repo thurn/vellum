@@ -767,7 +767,14 @@ fn an_ability_targets_two_cards_of_the_shared_graveyard_together() {
     let cards = [0, 1].map(|_| g.put(MOUNTAIN, Seat::P0, Zone::Graveyard));
     let activates = |o: Opt| matches!(o, Opt::Activate { slot, .. } if slot == advocate);
     g.play(
-        |_, d| d.candidates.options().find(|&o| activates(o)),
+        |_, d| {
+            let attacks =
+                |o: Opt| matches!(o, Opt::Attack { .. } | Opt::AttackAll(_) | Opt::Defender(_));
+            let options = || d.candidates.options();
+            options()
+                .find(|&o| activates(o))
+                .or_else(|| options().find(|&o| attacks(o)))
+        },
         |s| s.object(bears).zone() == Zone::Graveyard,
     );
     assert!((cards.iter()).all(|&card| g.s.object(card).zone() == Zone::Hand));
