@@ -109,7 +109,8 @@ impl<'a, L: Layout> Drawing<'a, L> {
         }
         // `evidence`: the cards of the graveyard. Whether a card has a cost that collects any is
         // its own, so one that showed none still shows none.
-        if was.evidence.is_some() {
+        // `undergrowth` counts the graveyard too, for a card whose own ability says so.
+        if was.evidence.is_some() || was.undergrowth.is_some() {
             return true;
         }
         match object.zone() {

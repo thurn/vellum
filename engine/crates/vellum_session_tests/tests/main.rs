@@ -105,6 +105,7 @@ mod saves;
 mod script;
 mod script_build;
 mod shortcuts;
+mod source_words;
 mod spree_and_special_actions;
 mod waterbend_costs;
 mod write_failures;
@@ -126,6 +127,7 @@ mod stopped_games;
 mod streaming;
 mod subgame;
 mod target_aim;
+mod undergrowth;
 mod undo;
 mod zone_picks;
 

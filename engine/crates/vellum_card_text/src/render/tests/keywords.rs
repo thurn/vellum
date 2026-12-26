@@ -116,6 +116,7 @@ fn ninjutsu_renders_as_its_keyword_with_its_reminder() {
     let subject = super::super::render_target_subject(
         crate::TargetSpec::one(crate::TargetKind::Permanent, UNBLOCKED),
         &crate::Words::NONE,
+        None,
     );
     assert_eq!(subject.as_deref(), Some("an unblocked attacking creature"));
     let text = render(&RETURN);

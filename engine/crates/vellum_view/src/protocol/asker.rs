@@ -125,3 +125,13 @@ pub(super) fn any_number_what<L: Layout>(
     let entry = resolving.filter(|_| any_number)?;
     vellum_card_text::render_any_number(entry.ability_in(t)?, &obs.shown().entry_words(entry))
 }
+
+/// The face whose ability on top of the stack is choosing its targets; `None` for a spell. The
+/// prompt's words call an ability's own source by it, as "this creature".
+pub(crate) fn targeting_face<'t, L: Layout>(
+    t: &'t GameTable,
+    obs: Observation<'_, L>,
+) -> Option<&'t vellum_card::Face> {
+    let entry = obs.stack().last()?;
+    (entry.spell().is_none()).then(|| t.def(entry.card()).face(entry.face()))
+}

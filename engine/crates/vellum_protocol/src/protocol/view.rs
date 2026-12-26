@@ -488,6 +488,10 @@ pub struct ObjectRecord {
     /// battlefield.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<EvidenceView>,
+    /// The creature cards in its controller's graveyard, for a card with an undergrowth ability
+    /// (CR 207.2c) in the viewer's hand, or a spell with one on the stack.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub undergrowth: Option<u32>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,

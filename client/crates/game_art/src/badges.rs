@@ -195,6 +195,14 @@ impl Label {
         label
     }
 
+    /// The creature cards that an undergrowth ability counts.
+    #[must_use]
+    pub fn undergrowth(count: u32) -> Self {
+        let mut label = Self::default();
+        label.unsigned_with_tone(u64::from(count), color::TYPE, Tone::Printed);
+        label
+    }
+
     /// The charge counters on the plate of a permanent with a station symbol.
     #[must_use]
     pub fn station(count: u64) -> Self {

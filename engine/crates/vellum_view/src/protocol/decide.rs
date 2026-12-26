@@ -5,7 +5,7 @@ use vellum_card_text::{
     opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
     render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_among,
     render_divided_recipients, render_materials, render_optional_card_filter,
-    render_optional_target_subject,
+    render_optional_target_subject, render_target_subject,
 };
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
 use vellum_engine::layout::Queue;
@@ -17,7 +17,7 @@ use vellum_engine::{
 };
 use vellum_messages::Msg;
 
-use super::asker::{any_number_what, decision_does};
+use super::asker::{any_number_what, decision_does, targeting_face};
 use super::candidates::{additional_cost_label, asks_additional_cost};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
@@ -444,8 +444,8 @@ fn one_target_what<L: Layout>(
     match (card, optional) {
         (true, true) => Some(render_optional_card_filter(spec.filter, &words)),
         (true, false) => Some(render_card_filter(spec.filter, &words)),
-        (false, true) => render_optional_target_subject(spec, &words),
-        (false, false) => vellum_card_text::render_target_subject(spec, &words),
+        (false, true) => render_optional_target_subject(spec, &words, targeting_face(t, obs)),
+        (false, false) => render_target_subject(spec, &words, targeting_face(t, obs)),
     }
 }
 

@@ -563,6 +563,7 @@ fn combat_status_renders_in_the_target_subject() {
         super::render_target_subject(
             TargetSpec::one(TargetKind::Permanent, filter),
             &crate::Words::NONE,
+            None,
         )
     };
     assert_eq!(subject(ATTACKER).as_deref(), Some("an attacking creature"));
@@ -591,6 +592,7 @@ fn creature_token_filters_render_in_oracle_order() {
         super::render_target_subject(
             TargetSpec::one(TargetKind::Permanent, filter),
             &crate::Words::NONE,
+            None,
         )
     };
     assert_eq!(subject(TOKEN).as_deref(), Some("a creature token"));

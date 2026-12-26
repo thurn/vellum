@@ -191,9 +191,13 @@ pub fn corner_badge(label: &str, width: f32, least: f32) -> Element {
         size: (ratio::CORNER_BADGE_TEXT * width).max(least),
         ..type_style::WAY_CAPTION
     };
+    let padding = style.size * ratio::CORNER_BADGE_PADDING;
     Element::new(Role::Region)
         .name("number badge")
-        .padding(style.size * ratio::CORNER_BADGE_PADDING)
+        .padding(padding)
+        // A single digit is narrower than its line is tall: keep its badge a circle.
+        .min_width(line_height(style) + 2.0 * padding)
+        .justify_content(Justify::Center)
         .radius(style.size)
         .background(badge::COUNTER)
         .border((color::METAL_BRIGHT, size::MENU_BORDER))

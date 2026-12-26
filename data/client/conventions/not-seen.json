@@ -609,12 +609,6 @@
       "at": "prompt:1",
       "shows": "text \"Sacrifice a creature?\""
     },
-    "Mentor": {
-      "recording": "legion-warboss/mentor-grows-legion-warbosss-attacking-goblin-to-22",
-      "at": "step:4.1.1",
-      "still": false,
-      "shows": "Legion Warboss’s mentor trigger is on the stack with a target arrow pointing to the attacking Goblin token."
-    },
     "A renowned creature": {
       "recording": "topan-freeblade/becomes-renowned-once-and-not-again",
       "at": "end",

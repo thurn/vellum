@@ -1500,6 +1500,17 @@ restore the old behavior.
   spends mana, a flash on the avatar sends a trail in that color to the spell,
   which flares. The pool loses the amount paid (2VW6ZzmS8U4 1:39.2, 2VW6ZzmS8U4
   1:42.8, IACoyoys7w8 37:31.8, IACoyoys7w8 37:35.9).
+- **Mentor.** As attackers are declared, each mentor trigger goes on the stack
+  with a line to its creature and a target arrow to the creature it grows. With
+  one attacking creature of lesser power, that creature is the target and
+  nothing is asked. With several, the usual target prompt outlines the attacking
+  creatures with lesser power. The counter lands on the target as the trigger
+  resolves, before blockers are declared. The trigger's card, whose text is
+  Mentor alone, comes out of the attacking creature to the stack. An arrow runs
+  from it to the creature it targets, and as it resolves that creature's counter
+  and power and toughness change. The opponent's mentor looks the same. No
+  recording shows a choice between several creatures (Tg8DchnuSjE 50:41.5,
+  Tg8DchnuSjE 1:04:24.5).
 - **Milled cards.** Each card turns face up as it leaves the library, arcs
   inward over that pile, and drops onto the graveyard. Each flight lasts about
   0.5 s, with starts about 0.4 s apart. The library glows through the group and
@@ -2088,6 +2099,14 @@ restore the old behavior.
   44:53.5, 3SEgIYXJgdQ 44:58.5, tovCPHl-gOM 15:54.0, I3Te0m1bBFw 39:49.4,
   IEXcjBn3BXk 51:34.5, IEXcjBn3BXk 51:35.3, MnhyzykajXw 36:19.5, 5UHzpVvUkfI
   58:15, 3sEoP_s4DQE 46:55.5, EyXrltZ1IBE 34:26.5, IHPV6yRaFlk 56:44.3).
+- **Undergrowth.** A card with an undergrowth ability wears a number badge, the
+  creature cards in its player's graveyard, at the left edge of the card in
+  hand, on a spell that waits on the stack for a player to respond and on the
+  inspected card. In hand only its player sees it. The permanent has no badge.
+  Kraul Harpooner has a symbol with the number 1 at its left edge while it is
+  held over the table, on the stack and on its trigger's card there. The
+  creature on the battlefield has none (kvVLJ_cS_KE 1:49.0, kvVLJ_cS_KE 1:50.3,
+  kvVLJ_cS_KE 1:52.7).
 - **Void.** Void uses the usual spell, ability and target presentation. The
   ability word appears on the card and in the ability's text, and the table has
   no separate Void mark. A void ability goes on the stack as any other does,
@@ -3033,8 +3052,6 @@ recordings do not show them.
   such cards discarded at once fly together. As the turn ends, those that were
   not cast fly from the hand row to the graveyard together. In a shared
   graveyard only the player who discarded the card has it in their hand row.
-- **Mentor.** Mentor's trigger asks the existing target prompt over attacking
-  creatures with lesser power. No recording shows mentor.
 - **Miracle.** The first card a player draws in a turn, if it has miracle, is
   held up in the tray as it is drawn, over the yes-or-no "Reveal for miracle?"
   answered "Take Action" or "Decline". On yes it is revealed to both seats, as
@@ -3087,19 +3104,20 @@ recordings do not show them.
   creatures you control with total power {count} or more." Cancel takes back the
   activation. Submit counts the selected creatures' power. For waterbend, the
   title is "Pay {3}." with what is left to pay, so it counts down as permanents
-  are picked. Cancel sits above Auto Pay and takes back the activation.
-  Waterbend, convoke and crew share the rest of the payment controls. Start with
-  no payment highlights. Hover over Auto Pay on desktop or long-press it on
-  mobile to see which permanents Vellum would use. Click or tap the button to
-  accept. To pay manually, click or tap each permanent you want to contribute.
-  For a three-creature Convoke, pick A, B and D directly even if Auto Pay would
-  use A, B and C. After each manual pick, recalculate the proposal for the
-  remaining cost and keep the player's picks. Let the player finish manually or
-  accept Auto Pay for the remainder, and stop taking picks once the cost is
-  covered. A question whose yes pays a cost at once (pay {1}, or the spell is
-  countered) shows what that button would tap the same way, on hover or a long
-  press, and nothing before. Arena documents the preview and acceptance gestures
-  in its
+  are picked. Cancel sits above Auto Pay and takes back the activation. A
+  convoke or improvise payment has the same Cancel, which returns the spell to
+  the hand and untaps what was picked. Waterbend, convoke and crew share the
+  rest of the payment controls. Start with no payment highlights. Hover over
+  Auto Pay on desktop or long-press it on mobile to see which permanents Vellum
+  would use. Click or tap the button to accept. To pay manually, click or tap
+  each permanent you want to contribute. For a three-creature Convoke, pick A, B
+  and D directly even if Auto Pay would use A, B and C. After each manual pick,
+  recalculate the proposal for the remaining cost and keep the player's picks.
+  Let the player finish manually or accept Auto Pay for the remainder, and stop
+  taking picks once the cost is covered. A question whose yes pays a cost at
+  once (pay {1}, or the spell is countered) shows what that button would tap the
+  same way, on hover or a long press, and nothing before. Arena documents the
+  preview and acceptance gestures in its
   [May 23, 2019 patch notes](https://devtrackers.gg/magic-arena/p/3e5941f1-may-23-0-15-00-00-patch-notes).
   A selected permanent turns and carries a tap mark, and an outline means one
   thing at a time: at rest every permanent that can pay wears the outline of

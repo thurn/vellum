@@ -3253,6 +3253,24 @@
     },
     {
       "kind": "settled",
+      "name": "Mentor",
+      "rule": "As attackers are declared, each mentor trigger goes on the stack with a line to its creature and a target arrow to the creature it grows. With one attacking creature of lesser power, that creature is the target and nothing is asked. With several, the usual target prompt outlines the attacking creatures with lesser power. The counter lands on the target as the trigger resolves, before blockers are declared.",
+      "arena": {
+        "does": "The trigger's card, whose text is Mentor alone, comes out of the attacking creature to the stack. An arrow runs from it to the creature it targets, and as it resolves that creature's counter and power and toughness change. The opponent's mentor looks the same. No recording shows a choice between several creatures.",
+        "evidence": [
+          {
+            "recording": "Tg8DchnuSjE",
+            "time": "50:41.5"
+          },
+          {
+            "recording": "Tg8DchnuSjE",
+            "time": "1:04:24.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Milled cards",
       "rule": "Each card turns face up as it leaves the library, arcs inward over that pile, and drops onto the graveyard. Each flight lasts about 0.5 s, with starts about 0.4 s apart. The library glows through the group and flashes when the last card lands. A mill of many cards, such as a whole library, keeps that rhythm only up to 1.5 s from first start to last, so the starts come closer together as the cards grow in number.",
       "arena": {
@@ -4464,6 +4482,28 @@
     },
     {
       "kind": "settled",
+      "name": "Undergrowth",
+      "rule": "A card with an undergrowth ability wears a number badge, the creature cards in its player's graveyard, at the left edge of the card in hand, on a spell that waits on the stack for a player to respond and on the inspected card. In hand only its player sees it. The permanent has no badge.",
+      "arena": {
+        "does": "Kraul Harpooner has a symbol with the number 1 at its left edge while it is held over the table, on the stack and on its trigger's card there. The creature on the battlefield has none.",
+        "evidence": [
+          {
+            "recording": "kvVLJ_cS_KE",
+            "time": "1:49.0"
+          },
+          {
+            "recording": "kvVLJ_cS_KE",
+            "time": "1:50.3"
+          },
+          {
+            "recording": "kvVLJ_cS_KE",
+            "time": "1:52.7"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Void",
       "rule": "Void uses the usual spell, ability and target presentation. The ability word appears on the card and in the ability's text, and the table has no separate Void mark.",
       "arena": {
@@ -5603,11 +5643,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "Mentor",
-      "rule": "Mentor's trigger asks the existing target prompt over attacking creatures with lesser power. No recording shows mentor."
-    },
-    {
-      "kind": "not-seen",
       "name": "Miracle",
       "rule": "The first card a player draws in a turn, if it has miracle, is held up in the tray as it is drawn, over the yes-or-no \"Reveal for miracle?\" answered \"Take Action\" or \"Decline\". On yes it is revealed to both seats, as \"The Revealed Cards between reveals\" shows a revealed card, and its trigger goes on the stack. As the trigger resolves, \"Cast that card?\" shows the card as the ways chooser does, with \"Cast With\" over \"Miracle\" and its cost, and \"Decline\" in the bar. On no it joins the hand as any drawn card does, and the opponent sees an ordinary draw."
     },
@@ -5654,7 +5689,7 @@
     {
       "kind": "not-seen",
       "name": "Paying with permanents",
-      "rule": "For crew, the question is \"Tap any number of other creatures you control with total power {count} or more.\" Cancel takes back the activation. Submit counts the selected creatures' power. For waterbend, the title is \"Pay {3}.\" with what is left to pay, so it counts down as permanents are picked. Cancel sits above Auto Pay and takes back the activation. Waterbend, convoke and crew share the rest of the payment controls. Start with no payment highlights. Hover over Auto Pay on desktop or long-press it on mobile to see which permanents Vellum would use. Click or tap the button to accept. To pay manually, click or tap each permanent you want to contribute. For a three-creature Convoke, pick A, B and D directly even if Auto Pay would use A, B and C. After each manual pick, recalculate the proposal for the remaining cost and keep the player's picks. Let the player finish manually or accept Auto Pay for the remainder, and stop taking picks once the cost is covered. A question whose yes pays a cost at once (pay {1}, or the spell is countered) shows what that button would tap the same way, on hover or a long press, and nothing before. Arena documents the preview and acceptance gestures in its [May 23, 2019 patch notes](https://devtrackers.gg/magic-arena/p/3e5941f1-may-23-0-15-00-00-patch-notes). A selected permanent turns and carries a tap mark, and an outline means one thing at a time: at rest every permanent that can pay wears the outline of what may be picked, and while Auto Pay shows its proposal those it would tap alone show, in their ring. Once a pick has paid part of any other cost, the prompt says after what it asks how much is still to pay.",
+      "rule": "For crew, the question is \"Tap any number of other creatures you control with total power {count} or more.\" Cancel takes back the activation. Submit counts the selected creatures' power. For waterbend, the title is \"Pay {3}.\" with what is left to pay, so it counts down as permanents are picked. Cancel sits above Auto Pay and takes back the activation. A convoke or improvise payment has the same Cancel, which returns the spell to the hand and untaps what was picked. Waterbend, convoke and crew share the rest of the payment controls. Start with no payment highlights. Hover over Auto Pay on desktop or long-press it on mobile to see which permanents Vellum would use. Click or tap the button to accept. To pay manually, click or tap each permanent you want to contribute. For a three-creature Convoke, pick A, B and D directly even if Auto Pay would use A, B and C. After each manual pick, recalculate the proposal for the remaining cost and keep the player's picks. Let the player finish manually or accept Auto Pay for the remainder, and stop taking picks once the cost is covered. A question whose yes pays a cost at once (pay {1}, or the spell is countered) shows what that button would tap the same way, on hover or a long press, and nothing before. Arena documents the preview and acceptance gestures in its [May 23, 2019 patch notes](https://devtrackers.gg/magic-arena/p/3e5941f1-may-23-0-15-00-00-patch-notes). A selected permanent turns and carries a tap mark, and an outline means one thing at a time: at rest every permanent that can pay wears the outline of what may be picked, and while Auto Pay shows its proposal those it would tap alone show, in their ring. Once a pick has paid part of any other cost, the prompt says after what it asks how much is still to pay.",
       "arena": {
         "does": "Crew shows Cancel and Submit. Selecting one 2/2 changes Submit 0 to Submit 2. Selecting a second changes it to Submit 4. The heading stays fixed. The chosen creature gains an outline and taps when submitted. A waterbend cost of {3} is asked as \"Pay {3}.\" with Cancel above Auto Pay. Each permanent picked taps at once and the title counts down, to \"Pay {2}.\" and \"Pay {1}.\".",
         "evidence": [

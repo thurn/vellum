@@ -835,6 +835,17 @@
       "still": false,
       "shows": "card \"Snapcaster Mage\" battlefield.yours.creatures interactive moving"
     },
+    "Mentor": {
+      "recording": "legion-warboss/mentor-grows-legion-warbosss-attacking-goblin-to-22",
+      "at": "step:4.1.1",
+      "still": false,
+      "shows": "Legion Warboss’s mentor trigger is on the stack with a target arrow pointing to the attacking Goblin token."
+    },
+    "Undergrowth": {
+      "recording": "kraul-harpooner/counts-its-graveyard-and-fights-a-flier-0",
+      "at": "end",
+      "shows": "card \"Kraul Harpooner\" hand.yours"
+    },
     "Collect evidence": {
       "recording": "evidence-payment",
       "at": "end",

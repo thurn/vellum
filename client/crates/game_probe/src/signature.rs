@@ -491,7 +491,9 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
                 evidence.total.max(1).ilog10(),
                 evidence.total >= u64::from(evidence.need),
             )
-        })
+        }),
+        // How wide the undergrowth badge is.
+        object.undergrowth.map(|count| count.max(1).ilog10())
     ])
 }
 

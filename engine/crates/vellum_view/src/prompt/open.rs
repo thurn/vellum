@@ -164,7 +164,11 @@ pub fn prompt_view<L: Layout>(
         && d.prompt.part == Part::Pick
         && let Some((spec, words, pick, total)) = crate::protocol::rules_text::modal_target(t, obs)
     {
-        let subject = vellum_card_text::render_target_subject(*spec, &words);
+        let subject = vellum_card_text::render_target_subject(
+            *spec,
+            &words,
+            crate::protocol::asker::targeting_face(t, obs),
+        );
         view.title = modal_target_title(subject.as_deref(), pick, total);
     }
     view

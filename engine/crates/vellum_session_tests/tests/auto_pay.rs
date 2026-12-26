@@ -169,7 +169,7 @@ fn lands_pay_what_convoke_leaves() {
                  pay {{4}}{{W}}, {{1}}{{W}} left\n\
                  suggested {}\n\
                  paying {}\n\
-                 auto[Auto Pay]*\n",
+                 auto[Auto Pay]* cancel[Cancel]\n",
                 cards(&plains),
                 cards(&[
                     play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::YOU)[0],
@@ -194,5 +194,26 @@ fn lands_pay_what_convoke_leaves() {
             .map(|c| c.count)
             .sum();
         assert_eq!(counters, 1, "{name} has a +1/+1 counter");
+    }
+}
+
+/// All three creatures must convoke, so Auto Pay can't finish the cast at first. Cancel gives
+/// a player who would rather keep a creature untapped a way out, before a pick or after one.
+#[test]
+fn a_convoke_payment_can_be_cancelled() {
+    for picks in [&[][..], &[WATCHWOLF]] {
+        let mut play = Play::scenario(&CONVOKE_THEN_MANA);
+        let loxodon = play.named(VENERATED_LOXODON, ZoneName::Hand, Side::YOU)[0];
+        assert_eq!(play.on(loxodon), None, "the cast opens the convoke prompt");
+        for name in picks {
+            let creature = play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+            play.on(creature);
+        }
+        let mut buttons = play.decision().prompt.buttons.iter();
+        assert!(buttons.any(|button| button.id == ButtonId::Cancel));
+        play.view = play.game.cancel().expect("the cast can be taken back");
+        let held = play.named(VENERATED_LOXODON, ZoneName::Hand, Side::YOU);
+        assert_eq!(held.len(), 1, "the spell is back in hand");
+        assert_eq!(tapped(&play, WATCHWOLF), 0);
     }
 }

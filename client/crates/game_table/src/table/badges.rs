@@ -411,10 +411,8 @@ impl Badges {
                     self.write_plaque((object, face), corner, (card, on), &mut left, builder);
                 }
             }
-            if let Some(evidence) = object.evidence {
-                let row = u8::from(icon.is_some());
-                self.write_evidence(evidence, (corner, row), (card, on), &mut left, builder);
-            }
+            let row = u8::from(icon.is_some());
+            self.write_counts(object, (corner, row), (card, on), &mut left, builder);
             if object.zone == ZoneName::Stack && copies > 1 {
                 self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
             }

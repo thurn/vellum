@@ -2,7 +2,7 @@
 //! [`Observation`](vellum_engine::Observation), so a view carries nothing that player does not
 //! know.
 
-mod asker;
+pub(crate) mod asker;
 mod build;
 mod candidates;
 mod costs;
@@ -18,6 +18,7 @@ mod parity;
 mod progress;
 pub mod rules_text;
 mod stack;
+mod undergrowth;
 mod way_keyword;
 
 pub use build::*;

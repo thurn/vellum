@@ -87,10 +87,12 @@ pub(super) fn card(input: &CardInputs<'_>, inner: f32) -> Element {
     } else {
         upright(face, "face", inner, input.card)
     };
-    let evidence = object.evidence.map(evidence_text);
+    // No card has both, and a face has one place for a number at its left edge.
+    let count = (object.evidence.map(evidence_text))
+        .or_else(|| object.undergrowth.map(|count| count.to_string()));
     shown
         .children(exhaust::badge(object, inner, input.data))
-        .children(evidence.map(|label| corner_badge(&label, inner, 0.0)))
+        .children(count.map(|label| corner_badge(&label, inner, 0.0)))
 }
 
 /// The face `name`, upright and `inner` points wide.

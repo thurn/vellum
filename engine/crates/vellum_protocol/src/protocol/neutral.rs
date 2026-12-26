@@ -137,6 +137,7 @@ impl ObjectView {
             devotion: None,
             station: None,
             evidence: None,
+            undergrowth: None,
             condition_progress: Vec::new(),
             cost: None,
             mana_ability: false,

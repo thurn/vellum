@@ -151,7 +151,13 @@ impl Pay {
                 prompt.words.auto.clone()
             },
             snow,
-            cancel: ((pays_power(purpose) || purpose == Purpose::Waterbend || manual_convoke)
+            // Permanents that must be tapped can leave Auto Pay disabled, so a player who
+            // would rather keep them needs a way out of the cast.
+            cancel: ((pays_power(purpose)
+                || matches!(
+                    purpose,
+                    Purpose::Waterbend | Purpose::Convoke | Purpose::Improvise
+                ))
                 && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
             base: (**prompt).clone(),

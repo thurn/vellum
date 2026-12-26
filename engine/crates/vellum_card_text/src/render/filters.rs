@@ -219,17 +219,30 @@ fn card_noun(filter: Filter, words: &crate::Words, x: Option<u8>) -> Noun {
 }
 
 /// What a target prompt names, as "a creature" or "an activated ability". `None` for any
-/// target, which a prompt does not name.
-pub fn render_target_subject(spec: TargetSpec, words: &crate::Words) -> Option<String> {
-    render_optional_target_subject(spec, words).map(|noun| super::words::with_article(&noun))
+/// target, which a prompt does not name. `source` is the face whose ability has the target, or
+/// `None` for a spell's: mentor compares with "this creature's power".
+pub fn render_target_subject(
+    spec: TargetSpec,
+    words: &crate::Words,
+    source: Option<&crate::Face>,
+) -> Option<String> {
+    render_optional_target_subject(spec, words, source)
+        .map(|noun| super::words::with_article(&noun))
 }
 
 /// The same without its article, for a prompt's "up to one player".
-pub fn render_optional_target_subject(spec: TargetSpec, words: &crate::Words) -> Option<String> {
+pub fn render_optional_target_subject(
+    spec: TargetSpec,
+    words: &crate::Words,
+    source: Option<&crate::Face>,
+) -> Option<String> {
     let mut ctx = Ctx {
         words: *words,
         ..Ctx::bare(crate::AbilityKind::Spell)
     };
+    if let Some(face) = source {
+        ctx.this = super::self_reference(face, face.name);
+    }
     (spec != TargetSpec::any_target()).then(|| ctx.target_noun(spec))
 }
 
