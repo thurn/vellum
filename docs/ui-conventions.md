@@ -124,8 +124,14 @@ or removes an entry; nothing else does.
 16. **Throwing a card.** When an effect calls for throwing a card, the player
     flicks it onto a tilted mat of the chosen player's permanents. A shadow
     shows where the card would be released. After it lands, an outline shows
-    each card it touched. A throw that did not turn over touches nothing. Arena
-    has no cards that ask a player to throw a card.
+    each card it touched. A throw that did not turn over touches nothing. A
+    Practice button turns practice on: a practice throw shows what it would have
+    hit and sends nothing, and where practice is limited the button shows how
+    many throws are left. A gamepad or keyboard moves the aim with the
+    directions and holds confirm while a speed meter rises and falls; letting go
+    throws straight away from the player. Auto-throw has the computer make the
+    throw. With reduced motion the card fades to where it rests instead of
+    tumbling. Arena has no cards that ask a player to throw a card.
 
 ## Settled as Arena
 
