@@ -180,6 +180,7 @@ impl Client {
         }
         if self.features.opening.coin_moving
             || self.features.banner_state().thinking()
+            || self.features.banner_state().day_night_moving()
             || self.features.update_notice.turning()
             || self.dealing_spinner_turning()
             || self.frame.ambient_motion

@@ -157,6 +157,11 @@
       ],
       "shows": "region \"The Monarch\""
     },
+    "Day and night": {
+      "recording": "brutal-cathar/night-keeps-the-first-creature-exiled-and-day-exiles-a-second",
+      "at": "end",
+      "shows": "region \"Night\""
+    },
     "The city's blessing": {
       "recording": "citys-blessing-both",
       "at": "end",

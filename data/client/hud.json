@@ -26,6 +26,16 @@
   "banner_gap": 12,
   "waiting_stack_scale": 1.25,
   "banner_ms": 2500,
+  "day_night": {
+    "grow_ms": 220,
+    "show_ms": 2000,
+    "fade_ms": 300,
+    "wait_ms": 2000,
+    "from_scale": 0.6,
+    "full_width": 1300,
+    "least_scale": 0.5,
+    "most_scale": 1.25
+  },
   "thinking": {
     "gap": 8,
     "turn_ms": 800

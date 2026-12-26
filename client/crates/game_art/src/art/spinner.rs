@@ -65,6 +65,9 @@ const PARTS: [Part; 3] = [
     },
 ];
 
+/// The first icon id after the spinner's.
+pub(super) const END_ICON: u16 = super::orb::END_ICON + super::turn::ICONS + PARTS.len() as u16;
+
 /// The cell of part `index` rasterized `size` logical points wide. Both sizes share an icon id:
 /// the atlas keys a cell by its icon and its size.
 const fn sized_cell(index: usize, size: u16) -> LayerCell {

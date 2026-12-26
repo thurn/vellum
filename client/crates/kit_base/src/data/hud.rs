@@ -20,6 +20,35 @@ pub struct Hud {
     /// the phone pager, because side by side they are wider than the window.
     #[serde(deserialize_with = "positive")]
     pub waiting_stack_scale: f32,
+    pub day_night: DayNightStyle,
+}
+
+/// The sun or the moon over the table when it becomes day or night (`hud.json`'s `day_night`).
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct DayNightStyle {
+    /// How long the picture takes to grow in, how long it is up in all, and how long the fade
+    /// at the end of that takes.
+    #[serde(deserialize_with = "positive")]
+    pub grow_ms: f32,
+    #[serde(deserialize_with = "positive")]
+    pub show_ms: f32,
+    #[serde(deserialize_with = "positive")]
+    pub fade_ms: f32,
+    /// How long it waits for a banner in its place to go before it is left out.
+    #[serde(deserialize_with = "nonnegative")]
+    pub wait_ms: f32,
+    /// The share of its size it grows from.
+    #[serde(deserialize_with = "positive_fraction")]
+    pub from_scale: f32,
+    /// The width of the window in which it has the size it is drawn at, and the least and the
+    /// most it is scaled by in other windows.
+    #[serde(deserialize_with = "positive")]
+    pub full_width: f32,
+    #[serde(deserialize_with = "positive")]
+    pub least_scale: f32,
+    #[serde(deserialize_with = "positive")]
+    pub most_scale: f32,
 }
 
 /// The flare and rings behind the result's title (`hud.json`'s `result_banner`).

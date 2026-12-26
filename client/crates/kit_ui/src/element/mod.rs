@@ -446,16 +446,20 @@ pub mod floats {
     pub const STEP_BANNER: FloatId = FloatId(32);
     /// The ring under the opponent's orb while the AI opponent decides (`hud::banner`).
     pub const THINKING: FloatId = FloatId(33);
+    /// The sun or the moon over the middle of the table as it becomes day or night
+    /// (`hud::banner::day_night`).
+    pub const DAY_NIGHT: FloatId = FloatId(84);
     /// The floats drawn under the screen, before it, rather than over it. The web interface
     /// stacks the step banner over the permanents but under the life orbs and the prompts, so
     /// the trigger cards of an order prompt cover the banner instead of the banner covering
     /// their title lines. Notice pills (`SCRY_PILL`) sit over the table in the same way so a
     /// fading choice or scry pill cannot cover a prompt's shade or buttons. The turn banner
     /// also goes beneath the screen so it cannot obscure a prompt that opens as it fades.
-    pub const UNDER_SCREEN: [FloatId; 9] = [
+    pub const UNDER_SCREEN: [FloatId; 10] = [
         BANNER,
         STEP_BANNER,
         THINKING,
+        DAY_NIGHT,
         SCRY_PILL[0],
         SCRY_PILL[1],
         SCRY_PILL[2],

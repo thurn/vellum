@@ -1253,6 +1253,23 @@ restore the old behavior.
   1". Saheeli's Lattice, with Dinosaurs in the graveyard alone, opens a browser
   titled "Choose Option" over "Exile one or more Dinosaurs.", with "Submit 1"
   and "Cancel" (92KeSu_ByBg 21:33, 92KeSu_ByBg 1:12:08, dozRqzCdFbc 25:38).
+- **Day and night.** Once a card makes it day or night, one badge for the whole
+  game stands at the end of the viewer's row of designation badges: a dark plate
+  with a sun or a moon behind a line of trees. Its tip reads "Day" or "Night".
+  When it becomes day or night, the badge changes and the same picture opens
+  large over the middle of the table, the sun with rays around it and the moon
+  with stars. It grows in, stays about 2 s while the game goes on under it, and
+  fades. It waits for a turn banner to go, and it stands down where it would
+  cover a prompt's words. A game opened or restored shows only the badge. A
+  small picture stands at the left edge of the viewer's half of the table for as
+  long as it is day or night: a sunrise over a town, or a full moon in a red
+  sky. As The Celestus makes it day, a dome of yellow sky grows in over the
+  middle of the table, trees and a sun rise in it, rays open around it, and it
+  fades about 2 s after it began. As it becomes night the small picture flashes
+  blue and changes, and about 0.2 s later a blue dome opens the same way with a
+  moon, trees and stars. The trigger's question and buttons appear while it is
+  up. The recordings show no daybound creature transforming (woCWwYZ7hcs
+  36:45.0, woCWwYZ7hcs 40:11.5).
 - **Defender line.** Inspecting a battlefield permanent with defender shows "A
   creature with defender can't attack." beside its other keyword lines. It is
   not offered as an attacker, and pressing it says "Can't attack". The Defender
@@ -2836,9 +2853,6 @@ recordings do not show them.
 - **Damage dealt to a creature instead of its controller.** Damage that would be
   dealt to a player and is dealt to a creature instead flies or strikes at that
   creature from the start. It never goes to the player first.
-- **Day and night.** Once a card makes it day or night, a single game-wide badge
-  reading "Day" or "Night" stands at the end of the viewer's designation badges'
-  row. No recording shows day or night in gameplay.
 - **Dealing a fair game.** Each deck screen of Single Player has a Fair deal row
   with an info button beside its label. Hovering or pressing the button shows
   one sentence about how Vellum chooses a deal. No seed is displayed. A game's

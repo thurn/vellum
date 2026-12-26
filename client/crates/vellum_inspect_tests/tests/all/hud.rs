@@ -167,6 +167,44 @@ fn the_step_banner_reads_blockers_declared_and_is_gone_two_and_a_half_seconds_la
     );
 }
 
+/// A game that opens by day shows only the badge. When night falls as a turn begins, the moon opens
+/// over the table once the turn's banner has gone, and leaves by itself. This is a focused test
+/// because no interface check knows that a picture must appear and then leave.
+#[test]
+fn nightfall_opens_a_moon_over_the_table_and_takes_it_away() {
+    const TICK: Duration = Duration::from_millis(20);
+    let recording = "brutal-cathar/night-keeps-the-first-creature-exiled-and-day-exiles-a-second";
+    for (side, class, width, height) in [
+        (Side::YOU, SizeClass::Regular, 1600.0, 900.0),
+        (Side::OPPONENT, SizeClass::Compact, 393.0, 759.0),
+    ] {
+        let mut page = pages::page(recording, side, class, Size { width, height })
+            .unwrap_or_else(|why| panic!("{why}"));
+        page.set_tick(TICK);
+        page.seek(&"start".parse::<Moment>().unwrap()).unwrap();
+        assert!(page.try_find("region \"Day\"").is_ok(), "no badge of day");
+        let (day, night) = ("region \"it becomes day\"", "region \"it becomes night\"");
+        let mut steps = 0;
+        while page.try_find(night).is_err() {
+            assert!(page.try_find(day).is_err(), "it was day already");
+            page.step(TICK);
+            steps += 1;
+            assert!(steps < 500, "no moon at {width}x{height}");
+        }
+        assert!(
+            page.try_find("region \"Night\"").is_ok(),
+            "no badge of night"
+        );
+        for banner in ["text \"Your Turn\"", "text \"Opponent's Turn\""] {
+            assert!(page.try_find(banner).is_err(), "the moon is over {banner}");
+        }
+        page.step(Duration::from_millis(1900));
+        assert!(page.try_find(night).is_ok(), "the moon left before 2 s");
+        page.step(Duration::from_millis(200));
+        assert!(page.try_find(night).is_err(), "the moon is still up");
+    }
+}
+
 /// Hovering a pile on the left edge of the compact layout keeps its count label inside the safe area.
 #[test]
 fn compact_pile_count_stays_inside_safe_area() {

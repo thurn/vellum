@@ -45,6 +45,12 @@
 //! city at the same place, the left edge of its holder's half, which pops in with a flash as the
 //! tenth permanent enters (`uzg_P976qhc` 55:27.5). Both players can hold it at once, and it
 //! never changes hands, so each holder has a badge named as theirs that does not glide.
+//!
+//! Whether it is day or night (CR 732.1) belongs to the game, so one badge stands at the end of the
+//! viewer's row with a sun or a moon over a line of trees on it. Arena puts a small picture of a
+//! sunrise or a moonlit forest at the same place, the left edge of the viewer's half
+//! (`woCWwYZ7hcs` 36:46 and 40:12). It changes just before the large sun or moon opens over
+//! the table (`banner::day_night`).
 
 use glam::Vec2;
 use kit_base::geometry::Rect;
@@ -66,6 +72,7 @@ use vellum_protocol::protocol::{
 
 use super::HudIn;
 use super::companion::Message;
+use crate::art::day_night;
 use game_table::table::PerSide;
 use place::badge_area;
 
@@ -434,12 +441,9 @@ fn with_mark(
                     .passes(true),
             ),
         Shows::Speed(speed) => speed::small(input, side, speed, plate),
-        Shows::DayNight(day_night) => plate.child(plaque(
-            &input.words.format(&match day_night {
-                DayNight::Day => Msg::hud_badge_day(),
-                DayNight::Night => Msg::hud_badge_night(),
-            }),
-            mark,
+        Shows::DayNight(time) => plate.child(day_night::picture(
+            time,
+            day_night::Size::on_plate(area.height - 2.0 * size::MENU_BORDER),
         )),
         Shows::Dungeon(dungeon) => {
             plate.style.leave = plate.style.enter;
@@ -472,6 +476,11 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     let (area, snaps) = badge_area(input, side, along)?;
     let tuning = input.data.flat.badge;
     let commander = &input.words.format(&Msg::hud_badge_commander());
+    let time = &match shows {
+        Shows::DayNight(DayNight::Day) => input.words.format(&Msg::hud_badge_day()),
+        Shows::DayNight(DayNight::Night) => input.words.format(&Msg::hud_badge_night()),
+        _ => String::new(),
+    };
     let title = match shows {
         Shows::Designation(designation) => designation.title(),
         Shows::Emblem(title, _) => title,
@@ -479,8 +488,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         Shows::Dungeon(dungeon) => &dungeon.name,
         Shows::Ring(_) => RING,
         Shows::Speed(_) => "Speed",
-        Shows::DayNight(DayNight::Day) => "Day",
-        Shows::DayNight(DayNight::Night) => "Night",
+        Shows::DayNight(_) => time,
     };
     // A designation only one player can hold names its badge by its title alone, so that the
     // badge stays the same element when it changes hands. Anything else a player has is named

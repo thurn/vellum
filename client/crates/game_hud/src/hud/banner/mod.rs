@@ -17,6 +17,8 @@
 //! - The thinking indicator beneath the opponent's orb lies in the banner's space, so it hides
 //!   while the banner is up. The prepared float
 //!   supplies the Baseline spinner. Enhanced draws orbiting comets at the same anchor.
+//! - The sun or the moon that marks a change of day and night is a float of this feature too
+//!   (`day_night`).
 
 use crate::art::spinner;
 use glam::Vec2;
@@ -36,6 +38,7 @@ use kit_ui::element::{Element, FloatId, floats};
 use std::convert::Infallible;
 use vellum_messages::Msg;
 
+mod day_night;
 mod view;
 use kit_ui::layout::{FloatLook, Layer};
 
@@ -60,6 +63,8 @@ pub struct Banner {
     shown: Option<usize>,
     /// When the thinking indicator began showing, on the frame clock, if it is visible.
     thinking_since: Option<u64>,
+    /// The sun or the moon that marks a change of day and night.
+    day_night: day_night::Emblem,
 }
 
 impl Feature for Banner {
@@ -91,7 +96,7 @@ impl Feature for Banner {
 
 impl super::FloatFeature for Banner {
     fn floats() -> impl Iterator<Item = FloatId> {
-        [floats::STEP_BANNER, floats::THINKING].into_iter()
+        [floats::STEP_BANNER, floats::THINKING, floats::DAY_NIGHT].into_iter()
     }
 }
 
@@ -123,6 +128,7 @@ impl StateUpdate<Banner> for Prepare<'_> {
             self.layer
                 .prepare(floats::THINKING, RING, view::thinking_ring);
         }
+        day_night::prepare(self.layer, self.view);
         (false, ())
     }
 }
@@ -138,6 +144,9 @@ pub struct Draw<'a> {
     pub tuning: Hud,
     /// The point the banner hangs from (`Table::combat_banner_point`), in logical points.
     pub hangs_from: Vec2,
+    /// The window's width and the box banners cross (`Table::middle`), in logical points.
+    pub middle: (f32, Rect),
+    pub reduced_motion: bool,
 }
 
 impl StateUpdate<Banner> for Draw<'_> {
@@ -153,6 +162,13 @@ impl StateUpdate<Banner> for Draw<'_> {
             self.orb_scale,
             self.tuning,
             self.hangs_from,
+        );
+        state.day_night.write(
+            self.layer,
+            self.view,
+            (self.now, self.visible, self.reduced_motion),
+            self.tuning.day_night,
+            self.middle,
         );
         (false, state.shown.is_some())
     }
@@ -201,6 +217,12 @@ impl Banner {
     #[must_use]
     pub fn thinking(&self) -> bool {
         self.thinking_since.is_some()
+    }
+
+    /// Whether the sun or the moon of a change of day and night is up or about to be.
+    #[must_use]
+    pub fn day_night_moving(&self) -> bool {
+        self.day_night.moving()
     }
 
     /// Draws the Enhanced thinking indicator while its float is shown.
