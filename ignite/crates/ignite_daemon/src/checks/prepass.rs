@@ -94,6 +94,15 @@ impl FastDone {
     }
 }
 
+/// A full landing also runs its overlap checks first, when they are in the no-build pre-pass.
+fn overlap_checks<'a>(ctx: &'a Context, options: &RunOptions) -> &'a [CheckName] {
+    if options.verb == "land" {
+        &ctx.config.land.recheck_on_overlap
+    } else {
+        &[]
+    }
+}
+
 fn product_needs_work(product: &Product, changed: &[String]) -> bool {
     product.uses_build_slot()
         || product.inputs.iter().any(|input| match input {
@@ -150,9 +159,13 @@ impl Checks {
             self.is_fast_prepass(family, shared.changes.paths, shared.unbuilt)
         });
         // A check must list and run the remaining families even if a fast check fails.
+        let first = overlap_checks(ctx, options);
+        let has_first = fast
+            .iter()
+            .any(|(family, _)| first.iter().any(|check| check.family() == *family));
         if options.verb == "check" && !ctx.config.gate.streaming()
             || fast.is_empty()
-            || rest.is_empty()
+            || rest.is_empty() && !has_first
         {
             tree.begin_named();
             return match self.list_beside_lints(ctx, tree, among, options, cold, shared, run) {
@@ -265,43 +278,95 @@ impl Checks {
         stop: Option<Stop<'_>>,
         run: &mut CheckRun,
     ) -> Result<FastDone, Box<GateRun>> {
-        let (fast_prepared, fast_hits) =
-            match self.list_group(ctx, tree, fast, options, &|_, _| false, shared, run) {
-                Ok(listed) => listed,
-                Err(mut failed) => {
+        let priority = if stop.is_none() {
+            overlap_checks(ctx, options)
+        } else {
+            &[]
+        };
+        let (first, later): (Vec<_>, Vec<_>) = fast
+            .iter()
+            .copied()
+            .partition(|(name, _)| priority.iter().any(|check| check.family() == *name));
+        let list = |families, unlisted: &[(&str, &Family)], run: &mut CheckRun| {
+            self.list_group(ctx, tree, families, options, &|_, _| false, shared, run)
+                .map(FastDone::listed)
+                .map_err(|mut failed| {
                     failed
                         .run
                         .unlisted
-                        .extend(rest.iter().map(|(name, _)| (*name).to_owned()));
-                    return Err(failed);
-                }
-            };
+                        .extend(unlisted.iter().map(|(name, _)| (*name).to_owned()));
+                    failed
+                })
+        };
+        let mut listed = FastDone::listed((Vec::new(), Vec::new()));
+        if !first.is_empty() {
+            let unlisted: Vec<_> = later.iter().chain(rest).copied().collect();
+            let first = list(&first, &unlisted, run)?;
+            listed = self.run_listed_fast(
+                ctx, tree, options, shared, first, priority, &unlisted, stop, run,
+            )?;
+        }
+        if !later.is_empty() {
+            listed = listed.and(list(&later, rest, run)?);
+        }
+        self.run_listed_fast(ctx, tree, options, shared, listed, &[], rest, stop, run)
+    }
+
+    /// Runs the chosen checks from an already listed group. A passing group keeps both its
+    /// listing and the names it answered for the rest of the gate.
+    #[allow(clippy::too_many_arguments)]
+    fn run_listed_fast(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        options: &RunOptions,
+        shared: &PrepassContext<'_>,
+        mut listed: FastDone,
+        priority: &[CheckName],
+        rest: &[(&str, &Family)],
+        stop: Option<Stop<'_>>,
+        run: &mut CheckRun,
+    ) -> Result<FastDone, Box<GateRun>> {
         let mut fast_view = gate_view_of(
             self,
             ctx,
             tree,
-            &fast_prepared,
-            &fast_hits,
+            &listed.prepared,
+            &listed.hits,
             shared.changes,
             shared.catches.clone(),
             options.ticket.as_ref(),
         );
         let fails_at_base = landing_view(&mut fast_view, shared.excused);
         if let Some(prices) = shared.prices {
-            prices.plan(&mut fast_view, &fast_prepared, &fast_hits, &BTreeSet::new());
+            prices.plan(&mut fast_view, &listed.prepared, &listed.hits, &listed.done);
         }
         let mut fast_plan = fast_view.plan(&ctx.config.gate);
         fast_plan.known_failing.extend(fails_at_base);
         let mut fast_families =
-            planned_families(fast_prepared.clone(), fast_hits.clone(), &fast_plan);
+            planned_families(listed.prepared.clone(), listed.hits.clone(), &fast_plan);
+        let mut postponed = 0;
+        for (_, items) in &mut fast_families {
+            items.retain(|(keyed, _)| {
+                let name = &keyed.listed.check;
+                if listed.done.contains(name) {
+                    return false;
+                }
+                let selected = priority.is_empty() || priority.contains(name);
+                postponed += u32::from(!selected);
+                selected
+            });
+        }
+        fast_families.retain(|(_, items)| !items.is_empty());
         let fast_order = plan::run_order(&fast_view, &fast_plan);
         let fast_key = |family: &str| fast_order.get(family).copied().unwrap_or(0.0);
         fast_families.sort_by(|a, b| fast_key(&a.0).total_cmp(&fast_key(&b.0)));
         let pre_running = Stopwatch::start(ctx);
         self.run_to_the_end(ctx, tree, fast_families, options, stop, run);
-        let running_s = pre_running.seconds(ctx);
+        listed.running_s += pre_running.seconds(ctx);
         run.stage(ctx, "running", pre_running);
         if !run.passed() {
+            run.skipped += postponed;
             run.unlisted
                 .extend(rest.iter().map(|(name, _)| (*name).to_owned()));
             return Err(Box::new(GateRun {
@@ -317,12 +382,9 @@ impl Checks {
                 ..GateRun::default()
             }));
         }
-        let done: BTreeSet<CheckName> = run.outcomes.iter().map(|(c, _)| c.clone()).collect();
-        Ok(FastDone {
-            prepared: fast_prepared,
-            hits: fast_hits,
-            done,
-            running_s,
-        })
+        listed
+            .done
+            .extend(run.outcomes.iter().map(|(c, _)| c.clone()));
+        Ok(listed)
     }
 }

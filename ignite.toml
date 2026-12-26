@@ -183,8 +183,9 @@ rules = [
   # sync` keeps the base when no file the branch changes changed on `staging` since it, and
   # `ignite sync --rebase` moves it anyway. `false` rebases on every sync.
   keep_base_on_sync = true
-  # Separate edits to one file can each pass the line limit and exceed it after replay.
-  recheck_on_overlap = ["source:file-length"]
+  # Run these cheap source checks before independent builds. Edits can pass separately
+  # and exceed the line limit or conflict over rule ownership after replay.
+  recheck_on_overlap = ["source:file-length", "source:rule-ownership"]
   # Two changes can each compile alone and not together. On 2026-12-10 a cloud landing whose
   # verdict was earned at 04:36 PT added an argument to `GameTable::with_commanders`, and was
   # replayed at 08:59 PT over 51 commits, one of which added a call with the old arguments in

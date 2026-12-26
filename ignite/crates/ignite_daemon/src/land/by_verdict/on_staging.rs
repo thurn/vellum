@@ -82,6 +82,7 @@ impl Landing {
                 checks: left,
                 left: &[],
                 families: &[],
+                tree_families: &[],
                 sides: &Sides::default(),
                 known: &[],
                 held: &[],

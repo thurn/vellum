@@ -615,6 +615,7 @@ impl Landing {
                 checks: &named,
                 left: &left_to_replay,
                 families,
+                tree_families: families,
                 sides: &sides,
                 known: &[],
                 gated_on: &gated_on,
