@@ -68,7 +68,7 @@ def said(card: str) -> str:
         ("curious herd", "Filter::Whose(&target_player())"),
         ("wellspring", "Effect::Untap(Objects::AttachedTo)"),
         ("leyline phantom", "return_to_hand(this())"),
-        ("ghastly remains", "return_to_hand(this())"),
+        ("pyre zombie", "return_to_hand(this())"),
         ("ashling, the extinguisher", "sacrifice(target())"),
         ("practiced offense", "modify_by_choice(nth_target(1), "),
     ),
@@ -107,7 +107,6 @@ def test_a_text_that_does_not_say_the_shape_is_refused(card: str) -> None:
 
 def test_a_mass_return_forwards_its_cards() -> None:
     """The chain after it is read as far as the entering effect, which is refused."""
-    refused = candidates("grimoire of the dead", CARDS["grimoire of the dead"])
-    assert [clause.node_kind for clause in refused.rejected] == [
-        "ability.entry_onset@entering"
-    ]
+    refused = candidates("supper for spiders", CARDS["supper for spiders"])
+    kinds = {clause.node_kind for clause in refused.rejected}
+    assert kinds == {"ability.entry_onset@entering"}

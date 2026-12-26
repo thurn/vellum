@@ -1806,203 +1806,6 @@
    "common"
   ]
  },
- "ghastly remains": {
-  "name": "Ghastly Remains",
-  "mana_cost": {
-   "type": "Cost",
-   "shards": [
-    "Black",
-    "Black",
-    "Black"
-   ],
-   "generic": 0
-  },
-  "card_type": {
-   "supertypes": [],
-   "core_types": [
-    "Creature"
-   ],
-   "subtypes": [
-    "Zombie"
-   ]
-  },
-  "power": {
-   "type": "Fixed",
-   "value": 0
-  },
-  "toughness": {
-   "type": "Fixed",
-   "value": 0
-  },
-  "loyalty": null,
-  "defense": null,
-  "oracle_text": "Amplify 1 (As this creature enters, put a +1/+1 counter on it for each Zombie card you reveal in your hand.)\nAt the beginning of your upkeep, if this card is in your graveyard, you may pay {B}{B}{B}. If you do, return it to your hand.",
-  "non_ability_text": null,
-  "flavor_name": null,
-  "keywords": [
-   {
-    "Amplify": 1
-   }
-  ],
-  "abilities": [],
-  "triggers": [
-   {
-    "mode": "Phase",
-    "execute": {
-     "kind": "Spell",
-     "effect": {
-      "type": "PayCost",
-      "cost": {
-       "type": "Mana",
-       "cost": {
-        "type": "Cost",
-        "shards": [
-         "Black",
-         "Black",
-         "Black"
-        ],
-        "generic": 0
-       }
-      },
-      "payer": {
-       "type": "Controller"
-      }
-     },
-     "cost": null,
-     "sub_ability": {
-      "kind": "Spell",
-      "effect": {
-       "type": "Bounce",
-       "target": {
-        "type": "ParentTarget"
-       },
-       "destination": null
-      },
-      "cost": null,
-      "sub_ability": null,
-      "duration": null,
-      "description": null,
-      "target_prompt": null,
-      "condition": {
-       "type": "EffectOutcome",
-       "signal": "OptionalEffectPerformed"
-      },
-      "optional_targeting": false,
-      "optional": false,
-      "forward_result": false,
-      "sub_link": "SequentialSibling"
-     },
-     "duration": null,
-     "description": null,
-     "target_prompt": null,
-     "condition": null,
-     "optional_targeting": false,
-     "optional": true,
-     "forward_result": false
-    },
-    "valid_card": null,
-    "origin": null,
-    "destination": null,
-    "trigger_zones": [
-     "Graveyard"
-    ],
-    "phase": "Upkeep",
-    "optional": true,
-    "damage_kind": "Any",
-    "secondary": false,
-    "valid_target": null,
-    "valid_source": null,
-    "description": "At the beginning of your upkeep, if this card is in your graveyard, you may pay {B}{B}{B}. If you do, return it to your hand.",
-    "constraint": {
-     "type": "OnlyDuringYourTurn"
-    },
-    "condition": {
-     "type": "SourceInZone",
-     "zone": "Graveyard"
-    },
-    "batched": false
-   }
-  ],
-  "static_abilities": [],
-  "replacements": [
-   {
-    "event": "Moved",
-    "execute": {
-     "kind": "Spell",
-     "effect": {
-      "type": "PutCounter",
-      "counter_type": "P1P1",
-      "count": {
-       "type": "Ref",
-       "qty": {
-        "type": "ObjectCount",
-        "filter": {
-         "type": "Typed",
-         "type_filters": [
-          "Card"
-         ],
-         "controller": "You",
-         "properties": [
-          {
-           "type": "InZone",
-           "zone": "Hand"
-          },
-          {
-           "type": "Another"
-          },
-          {
-           "type": "SharesQuality",
-           "quality": "CreatureType",
-           "reference": {
-            "type": "SelfRef"
-           }
-          }
-         ]
-        }
-       }
-      },
-      "target": {
-       "type": "SelfRef"
-      }
-     },
-     "cost": null,
-     "sub_ability": null,
-     "duration": null,
-     "description": "This permanent enters with 1 +1/+1 counter for each card in your hand that shares a creature type with it.",
-     "target_prompt": null,
-     "condition": null,
-     "optional_targeting": false,
-     "optional": false,
-     "forward_result": false
-    },
-    "mode": {
-     "type": "Mandatory"
-    },
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "description": "CR 702.38a + CR 614.1c: Amplify 1 \u2014 as this creature enters, reveal any number of cards from your hand that share a creature type with it; it enters with 1 +1/+1 counter for each card revealed this way.",
-    "condition": null,
-    "destination_zone": "Battlefield"
-   }
-  ],
-  "color_override": null,
-  "color_identity": [
-   "Black"
-  ],
-  "scryfall_oracle_id": "0eafe734-19f2-492d-bfc2-d0c75ece45b2",
-  "legalities": {
-   "commander": "legal",
-   "duel": "legal",
-   "legacy": "legal",
-   "oathbreaker": "legal",
-   "premodern": "legal",
-   "vintage": "legal"
-  },
-  "printings": [
-   "LGN"
-  ]
- },
  "ashling, the extinguisher": {
   "name": "Ashling, the Extinguisher",
   "mana_cost": {
@@ -2144,216 +1947,6 @@
   ],
   "rarities": [
    "rare"
-  ]
- },
- "grimoire of the dead": {
-  "name": "Grimoire of the Dead",
-  "mana_cost": {
-   "type": "Cost",
-   "shards": [],
-   "generic": 4
-  },
-  "card_type": {
-   "supertypes": [
-    "Legendary"
-   ],
-   "core_types": [
-    "Artifact"
-   ],
-   "subtypes": [
-    "Book"
-   ]
-  },
-  "power": null,
-  "toughness": null,
-  "loyalty": null,
-  "defense": null,
-  "oracle_text": "{1}, {T}, Discard a card: Put a study counter on Grimoire of the Dead.\n{T}, Remove three study counters from Grimoire of the Dead and sacrifice it: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types.",
-  "non_ability_text": null,
-  "flavor_name": null,
-  "keywords": [],
-  "abilities": [
-   {
-    "kind": "Activated",
-    "effect": {
-     "type": "PutCounter",
-     "counter_type": "study",
-     "count": {
-      "type": "Fixed",
-      "value": 1
-     },
-     "target": {
-      "type": "SelfRef"
-     }
-    },
-    "cost": {
-     "type": "Composite",
-     "costs": [
-      {
-       "type": "Mana",
-       "cost": {
-        "type": "Cost",
-        "shards": [],
-        "generic": 1
-       }
-      },
-      {
-       "type": "Tap"
-      },
-      {
-       "type": "Discard",
-       "count": {
-        "type": "Fixed",
-        "value": 1
-       },
-       "filter": null,
-       "random": false,
-       "self_ref": false
-      }
-     ]
-    },
-    "sub_ability": null,
-    "duration": null,
-    "description": "{1}, {T}, Discard a card: Put a study counter on ~.",
-    "target_prompt": null,
-    "condition": null,
-    "optional_targeting": false,
-    "optional": false,
-    "forward_result": false
-   },
-   {
-    "kind": "Activated",
-    "effect": {
-     "type": "ChangeZoneAll",
-     "origin": "Graveyard",
-     "destination": "Battlefield",
-     "target": {
-      "type": "Typed",
-      "type_filters": [
-       "Creature"
-      ],
-      "controller": null,
-      "properties": [
-       {
-        "type": "InZone",
-        "zone": "Graveyard"
-       }
-      ]
-     },
-     "enters_under": "You"
-    },
-    "cost": {
-     "type": "Composite",
-     "costs": [
-      {
-       "type": "Tap"
-      },
-      {
-       "type": "RemoveCounter",
-       "count": 3,
-       "counter_type": {
-        "type": "OfType",
-        "data": "study"
-       },
-       "target": null,
-       "selection": "SingleObject"
-      },
-      {
-       "type": "Sacrifice",
-       "target": {
-        "type": "SelfRef"
-       },
-       "count": 1
-      }
-     ]
-    },
-    "sub_ability": {
-     "kind": "Spell",
-     "effect": {
-      "type": "GenericEffect",
-      "static_abilities": [
-       {
-        "mode": "Continuous",
-        "affected": {
-         "type": "ParentTarget"
-        },
-        "modifications": [
-         {
-          "type": "AddColor",
-          "color": "Black"
-         },
-         {
-          "type": "AddSubtype",
-          "subtype": "Zombie"
-         }
-        ],
-        "condition": null,
-        "affected_zone": null,
-        "effect_zone": null,
-        "active_zones": [],
-        "characteristic_defining": false,
-        "description": "are black Zombies in addition to their other colors and types"
-       }
-      ],
-      "duration": "Permanent",
-      "target": null
-     },
-     "cost": null,
-     "sub_ability": null,
-     "duration": "Permanent",
-     "description": null,
-     "target_prompt": null,
-     "condition": null,
-     "optional_targeting": false,
-     "optional": false,
-     "forward_result": false,
-     "sub_link": "SequentialSibling",
-     "entry_onset": "WithEntry"
-    },
-    "duration": null,
-    "description": "{T}, Remove three study counters from ~ and sacrifice it: Put all creature cards from all graveyards onto the battlefield under your control. They're black Zombies in addition to their other colors and types.",
-    "target_prompt": null,
-    "condition": null,
-    "optional_targeting": false,
-    "optional": false,
-    "forward_result": true
-   }
-  ],
-  "triggers": [],
-  "static_abilities": [],
-  "replacements": [],
-  "color_override": null,
-  "scryfall_oracle_id": "922c6e1b-abcf-40e0-847e-9ebb7d0b6fd4",
-  "metadata": {
-   "source_printing_ids": [
-    "0d8aac24-564a-420f-bb05-c67c3b0e2187",
-    "b1faa0cd-3556-4664-90d3-76ae5c736f5b",
-    "d268d078-b854-47c1-bc7f-7698723405a2",
-    "df7e2cba-ec41-40c3-956f-3cefe0176888"
-   ]
-  },
-  "legalities": {
-   "commander": "legal",
-   "duel": "legal",
-   "legacy": "legal",
-   "modern": "legal",
-   "oathbreaker": "legal",
-   "vintage": "legal"
-  },
-  "printings": [
-   "C19",
-   "ISD",
-   "PLST",
-   "SCD"
-  ],
-  "rulings": [
-   {
-    "date": "2011-09-22",
-    "text": "\u201cCreature cards\u201d includes each card with the type creature, even if it has additional types, such as artifact."
-   }
-  ],
-  "rarities": [
-   "mythic"
   ]
  },
  "practiced offense": {
@@ -2596,6 +2189,399 @@
    {
     "date": "2026-03-20",
     "text": "You must still follow any timing restrictions and permissions, including those based on the card's type. For instance, you can cast a sorcery using flashback only when you could normally cast a sorcery."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "pyre zombie": {
+  "name": "Pyre Zombie",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of your upkeep, if this card is in your graveyard, you may pay {1}{B}{B}. If you do, return it to your hand.\n{1}{R}{R}, Sacrifice this creature: It deals 2 damage to any target.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Any"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red",
+         "Red"
+        ],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{1}{R}{R}, Sacrifice ~: It deals 2 damage to any target.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Black",
+         "Black"
+        ],
+        "generic": 1
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Bounce",
+       "target": {
+        "type": "ParentTarget"
+       },
+       "destination": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": "Upkeep",
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, if this card is in your graveyard, you may pay {1}{B}{B}. If you do, return it to your hand.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": {
+     "type": "SourceInZone",
+     "zone": "Graveyard"
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Red"
+  ],
+  "scryfall_oracle_id": "accb82be-4f90-4d9a-bafd-f8de3622b3a3",
+  "metadata": {
+   "source_printing_ids": [
+    "49c2db45-0ef7-45c8-ac65-eb785c173bd7",
+    "8279d133-ae1a-4389-8c20-1d7ca2f121b1"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DMR",
+   "INV"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "supper for spiders": {
+  "name": "Supper for Spiders",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Put onto the battlefield under your control all creature cards in your opponents' graveyards that were put there from the battlefield this turn. They are Food artifacts with \"{2}, {T}, Sacrifice this artifact: You gain 3 life.\" (They lose all other types and subtypes.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZoneAll",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Owned",
+        "controller": "Opponent"
+       },
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       },
+       {
+        "type": "ZoneChangedThisTurn",
+        "from": "Battlefield",
+        "to": "Graveyard"
+       }
+      ]
+     },
+     "enters_under": "You"
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "SetCardTypes",
+          "core_types": [
+           "Artifact"
+          ]
+         },
+         {
+          "type": "RemoveAllSubtypes",
+          "set": "Artifact"
+         },
+         {
+          "type": "AddSubtype",
+          "subtype": "Food"
+         },
+         {
+          "type": "GrantAbility",
+          "definition": {
+           "kind": "Activated",
+           "effect": {
+            "type": "GainLife",
+            "amount": {
+             "type": "Fixed",
+             "value": 3
+            }
+           },
+           "cost": {
+            "type": "Composite",
+            "costs": [
+             {
+              "type": "Mana",
+              "cost": {
+               "type": "Cost",
+               "shards": [],
+               "generic": 2
+              }
+             },
+             {
+              "type": "Tap"
+             },
+             {
+              "type": "Sacrifice",
+              "target": {
+               "type": "SelfRef"
+              },
+              "count": 1
+             }
+            ]
+           },
+           "sub_ability": null,
+           "duration": null,
+           "description": "{2}, {T}, Sacrifice ~: You gain 3 life.",
+           "target_prompt": null,
+           "condition": null,
+           "optional_targeting": false,
+           "optional": false,
+           "forward_result": false
+          }
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "are Food artifacts with \"{2}, {T}, Sacrifice ~: You gain 3 life.\""
+       }
+      ],
+      "duration": "Permanent",
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "Permanent",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling",
+     "entry_onset": "WithEntry"
+    },
+    "duration": null,
+    "description": "Put onto the battlefield under your control all creature cards in your opponents' graveyards that were put there from the battlefield this turn. They are Food artifacts with \"{2}, {T}, Sacrifice ~: You gain 3 life.\"",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "4d891515-39da-492e-ac19-1aa524245449",
+  "metadata": {
+   "source_printing_ids": [
+    "5b25e454-06bb-43ca-9a9f-57164f7a70c4",
+    "de7a0139-ce52-4212-9514-b2daba282288"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "HOB"
+  ],
+  "rulings": [
+   {
+    "date": "2026-06-29",
+    "text": "The effect making the permanents Food artifacts lasts indefinitely. It doesn't expire during the cleanup step."
+   },
+   {
+    "date": "2026-06-29",
+    "text": "The returned cards lose any other subtypes and card types and will be only Food artifacts. They retain their name, mana cost, mana value, and abilities. If any of them are legendary, they remain legendary."
+   },
+   {
+    "date": "2026-06-29",
+    "text": "Whatever you do, don't eat your opponents' delicious cards."
    }
   ],
   "rarities": [
