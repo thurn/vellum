@@ -63,6 +63,16 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r" least (\w+)\b",
         r"an opponent has at least \1 cards in their graveyard",
     ),
+    # Bushido is the trigger it abbreviates (CR 702.45a).
+    (
+        r"\bbushido (\d+)\b",
+        r"whenever ~ blocks or becomes blocked, it gets +\1/+\1 until end of turn",
+    ),
+    # Twice a count is two damage for each one counted.
+    (
+        r"\bdamage equal to twice the number of (\w+?)s\b",
+        r"2 damage for each \1",
+    ),
     # These two come first, so that the rewrites below read the result on both sides.
     # A card that goes back into its owner's library is shuffled there by its owner, or
     # just shuffled into it (Lembas, Dread).

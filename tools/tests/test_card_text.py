@@ -701,3 +701,36 @@ def test_counts_and_groups_said_two_ways_have_the_same_words(
     oracle: str, rendered: str
 ) -> None:
     assert card_words.difference(compared(oracle, rendered)).same
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "As long as enchanted permanent is a creature, it gets +2/+1.",
+            "Enchanted permanent gets +2/+1 as long as enchanted permanent is a creature.",
+        ),
+        (
+            "Return target Ninja or Rogue creature card to your hand.",
+            "Return target Ninja creature or Rogue creature card to your hand.",
+        ),
+        (
+            "Return target creature or Vehicle card to your hand.",
+            "Return target creature card or Vehicle card to your hand.",
+        ),
+        (
+            "Whenever this creature blocks or becomes blocked, it gets +1/+1 until end "
+            "of turn.",
+            "Bushido 1",
+        ),
+        (
+            "It deals damage equal to twice the number of Vehicles you control to "
+            "target creature.",
+            "It deals 2 damage for each Vehicle you control to target creature.",
+        ),
+    ],
+)
+def test_neon_dynasty_phrasings_have_the_same_words(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.difference(compared(oracle, rendered)).same
