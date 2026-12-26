@@ -5338,5 +5338,86 @@
       "chosen",
       "player"
     ]
+  },
+  "Ardent Dustspeaker": {
+    "reason": "wording",
+    "note": "Choosing a card in your graveyard and putting it on the bottom of its owner's library instructs the same non-targeted move as putting a card from your graveyard on the bottom of your library.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Mage Duel": {
+    "reason": "wording",
+    "note": "While Mage Duel is on the stack, checking whether you have cast an instant or sorcery spell earlier this turn matches whether you have cast another instant or sorcery spell this turn.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
+  },
+  "Prismari Apprentice": {
+    "reason": "wording",
+    "note": "Saying \"its mana value is at least 5\" means the same as \"that spell has mana value 5 or greater\".",
+    "missing": [
+      "greater"
+    ],
+    "extra": [
+      "least"
+    ]
+  },
+  "Show of Confidence": {
+    "reason": "wording",
+    "note": "Saying \"copy that spell for each other instant and sorcery spell you've cast before it this turn\" gives the same copy count as \"copy it for each other instant and sorcery spell you've cast this turn\".",
+    "missing": [],
+    "extra": [
+      "before"
+    ]
+  },
+  "Draconic Intervention": {
+    "reason": "wording",
+    "note": "Writing \"deals damage equal to the exiled card's mana value to each non-Dragon creature. if it would die this turn, exile it instead\" gives the same damage and exile replacement as naming X.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": []
+  },
+  "Professor Onyx": {
+    "reason": "wording",
+    "note": "Saying \"they control\" matches \"that player controls\", and repeating \"each opponent loses 3 life unless they discard a card\" 7 times gives the same choices and life loss as repeating the may-discard/lose-3 process six more times.",
+    "missing": [
+      "6",
+      "may",
+      "more",
+      "not",
+      "player",
+      "process",
+      "repeat"
+    ],
+    "extra": [
+      "7",
+      "unless"
+    ],
+    "order": "sacrifice, discard, lose 3 -> sacrifice, lose 3, discard"
+  },
+  "The Biblioplex": {
+    "reason": "wording",
+    "note": "Saying \"you have no cards in hand or you have exactly seven cards in hand\" means the same as \"you have exactly zero or seven cards in hand\".",
+    "missing": [
+      "zero"
+    ],
+    "extra": [
+      "no"
+    ]
+  },
+  "Velomachus Lorehold": {
+    "reason": "wording",
+    "note": "Exiling the chosen instant or sorcery card from the top seven before offering to cast it without paying its mana cost gives the same choice of spell and random bottom ordering for the rest as casting it directly from among them.",
+    "missing": [
+      "spell"
+    ],
+    "extra": [
+      "exile"
+    ],
+    "order": "look -> look, exile"
   }
 }

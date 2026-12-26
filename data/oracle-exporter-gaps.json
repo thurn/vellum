@@ -6117,5 +6117,35 @@
     "card": "Devastating Mastery",
     "scenario": "generated 14: cast with options 1 from hand with regeneration shields",
     "gap": "XMage asks which opponent returns permanents as a target choice as the spell resolves. The exporter has no answer to it in this scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ardent Dustspeaker",
+    "scenario": "generated 18: attack and play the exiled card on the battlefield",
+    "gap": "The XMage harness cannot find the cast-from-exile activation command for the exiled Ornithopter after Ardent Dustspeaker's attack trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Efreet Flamepainter",
+    "scenario": "generated 21: stay back while another creature hits on the battlefield",
+    "gap": "The Forge harness expects a Counterspell pick when another creature deals combat damage and Efreet Flamepainter stays back."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elemental Expressionist",
+    "scenario": "generated 3: cast a matching spell on the battlefield",
+    "gap": "The XMage harness expects PlayerA to have 0 remaining actions after casting a matching spell, but XMage leaves pending actions open."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Professor Onyx",
+    "scenario": "generated 10: activate ability 3 on the battlefield",
+    "gap": "The XMage harness does not emit the CHOICE definition for PlayerB choosing a creature with the greatest power to sacrifice on Professor Onyx's -3 ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Velomachus Lorehold",
+    "scenario": "generated 41: attack a player with less life",
+    "gap": "The XMage harness emits the wrong choice command for Velomachus Lorehold's look-at-top-7 free-cast attack trigger."
   }
 ]
