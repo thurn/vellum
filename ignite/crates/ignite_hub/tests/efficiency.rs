@@ -308,6 +308,22 @@ fn efficiency_usage_pages_never_split_one_arrival() {
         fixture.get(addr, &format!("usage?after={later}"))["next_after"],
         later
     );
+    // A slow report is written after later ones were read, with its earlier arrival. The
+    // next page still has it, and leaves out what arrived over 10 minutes before `after`.
+    for (request, stored) in [
+        ("slow", "2026-11-23T23:58:00.000Z"),
+        ("old", "2026-11-23T23:00:00.000Z"),
+    ] {
+        conn.execute(
+            "INSERT INTO cloud_usage (session, request, ticket, model, at, input_tokens,
+                 output_tokens, cache_creation_input_tokens, cache_read_input_tokens, stored_at)
+             VALUES ('cse_2', ?1, 'FIX', 'claude-x', ?2, 1, 2, 3, 4, ?3)",
+            params![request, NOW, stored],
+        )
+        .unwrap();
+    }
+    let page = fixture.get(addr, &format!("usage?after={later}"));
+    assert_eq!(requests(&page), ["slow", "a", "b", "c", "d"]);
     private.stop();
 }
 

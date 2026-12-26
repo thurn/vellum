@@ -937,12 +937,17 @@ def usage_rows(found: Sequence[object]) -> tuple[list[Row], int]:
 
 
 def save_usage(db: sqlite3.Connection, rows: list[Row]) -> int:
-    """Writes cloud requests under their tickets' stored IDs, then prices every request not
-    yet priced by the current price file. A session does not say how long it kept its cache
-    writes, so they are priced at the 5-minute rate, as the ledger prices them."""
+    """Writes cloud requests under their tickets' stored IDs, to be priced by
+    `price_usage`."""
     for _, r in rows:
         r["ticket"] = ticket_ids.stored(db, str(r["ticket"]))
-    count = write(db, rows)
+    return write(db, rows)
+
+
+def price_usage(db: sqlite3.Connection) -> int:
+    """Prices every cloud request not yet priced by the current price file, and returns how
+    many. A session does not say how long it kept its cache writes, so they are priced at
+    the 5-minute rate, as the ledger prices them."""
     prices = tokens.load()
     stale = db.execute(
         """SELECT session, request, model, at, input_tokens, cache_write_tokens,
@@ -975,12 +980,13 @@ def save_usage(db: sqlite3.Connection, rows: list[Row]) -> int:
                 request,
             ),
         )
-    return count
+    return len(stale)
 
 
 class CloudUsage(TokenSource):
     """The hub's `cloud_usage` rows stored since the last read. The token is the latest
-    `stored_at` read, whose rows a page repeats (see `efficiency::usage` in the hub)."""
+    `stored_at` read, and a page repeats the 10 minutes up to it (see `efficiency::usage`
+    in the hub)."""
 
     name = "ignite-cloud-usage"
 
@@ -994,7 +1000,9 @@ class CloudUsage(TokenSource):
                 dict(r)
                 for r in hub.execute(
                     """SELECT * FROM cloud_usage
-                    WHERE stored_at >= ?1 AND stored_at <= coalesce(
+                    WHERE stored_at >= coalesce(
+                            strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-10 minutes'), '')
+                        AND stored_at <= coalesce(
                         (SELECT stored_at FROM cloud_usage WHERE stored_at > ?1
                           ORDER BY stored_at LIMIT 1 OFFSET ?2 - 1), '~')
                     ORDER BY stored_at, session, request""",
@@ -1013,6 +1021,9 @@ class CloudUsage(TokenSource):
 
     def save(self, db: sqlite3.Connection, rows: list[Row]) -> int:
         return save_usage(db, rows)
+
+    def finish(self, db: sqlite3.Connection) -> int:
+        return price_usage(db)
 
 
 def ticket_sources(cache: Path) -> Sequence[HubTickets]:
