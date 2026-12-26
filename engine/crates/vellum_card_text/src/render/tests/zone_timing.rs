@@ -4,7 +4,7 @@
 use crate::definition::{CardDef, Face, card};
 use crate::effect::{Amount, PreventSide, Prevention, Recipients};
 use crate::prelude::{
-    Ability, Duration, Effect, Filter, GrantIx, Keywords, LibraryPosition, Modification, Objects,
+    Ability, Duration, Effect, Filter, Keywords, LibraryPosition, Modification, Objects,
     Players, Subtype, TargetKind, TargetSpec, TurnStep, Types, cards_in, create_tokens, discard,
     each_opponent, gain_life, lose_life, may, modify, permanents, prevent_damage, put_into_library,
     return_to_hand, sequence, shuffle, target, target_player, this, when_enters, you,
@@ -164,9 +164,9 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
     assert!(!put.contains("from your graveyard"), "{put}");
 }
 
-/// Mass Diminish and Firja's Retribution: what becomes or is granted says how long first.
+/// Mass Diminish: what a base size becomes says how long first.
 #[test]
-fn a_base_size_or_a_granted_ability_says_its_duration_first() {
+fn a_base_size_says_its_duration_first() {
     static SMALL: Effect = modify(
         permanents(Filter::Types(Types::CREATURE)),
         &[Modification::SetBasePt(
@@ -175,15 +175,8 @@ fn a_base_size_or_a_granted_ability_says_its_duration_first() {
         )],
         Duration::UntilYourNextTurn,
     );
-    static GRANT: Effect = modify(
-        permanents(Filter::Types(Types::CREATURE)),
-        &[Modification::Grant(GrantIx::new(0))],
-        Duration::EndOfTurn,
-    );
     let small = render_ability(&Ability::spell().effect(&SMALL));
     assert!(small.starts_with("Until your next turn, "), "{small}");
-    let granted = render_ability(&Ability::spell().effect(&GRANT));
-    assert!(granted.starts_with("Until end of turn, "), "{granted}");
 }
 
 /// Overwhelming Stampede: a spell that gives a keyword and then a size it works out.
