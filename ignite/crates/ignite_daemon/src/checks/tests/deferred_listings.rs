@@ -94,7 +94,8 @@ fn held_world(changed: &[&str], listed_before: &str) -> World {
         family("zlint", "", true),
     ]
     .join("\n");
-    let world = world(&manifest, changed, FakeHistory::default());
+    let mut world = world(&manifest, changed, FakeHistory::default());
+    world.ctx.config.gate.family_shares = true;
     *world.launcher.listing.lock().unwrap() =
         "{\"check\": \"doc:a\"}\n{\"check\": \"zlint:ok\"}\n".to_owned();
     let kept = serde_json::from_str(&format!(
