@@ -272,6 +272,109 @@ fn a_landing_whose_tip_moved_while_it_waited_begins_its_next_pass_without_the_le
     assert_eq!(world.hub.acquired.lock().unwrap().len(), 1);
 }
 
+/// `staging` moves in the third pause and the protected landing ends in the tenth. The pass that
+/// the move ended polls no more: the next one begins there, rechecks, and does the rest of the
+/// waiting.
+#[test]
+fn a_landing_whose_tip_moves_begins_its_next_pass_while_the_protected_one_goes_on() {
+    for by_verdict in [false, true] {
+        let mut world = protecting();
+        if by_verdict {
+            world = in_verdict_mode(world);
+        }
+        protect_t1(&world);
+        world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+        let (hub, git) = (world.hub.clone(), world.git.clone());
+        let paused = Arc::new(AtomicU32::new(0));
+        let count = paused.clone();
+        in_each_pause(&mut world, move |n| {
+            assert_eq!(hub.holder("staging"), None);
+            count.store(n + 1, Ordering::SeqCst);
+            if n == 2 {
+                // A file that the gate's checks read, so that the next pass runs them again.
+                git.land_other(&[("b.txt", "other")]);
+            }
+            if n == 9 {
+                let landing = Timestamp::EPOCH;
+                ask(&hub, "t.1", ProtectionStep::End { landing });
+            }
+        });
+        let began = world.clock.now();
+
+        let reply = world.land_as("tree-02", "local_b");
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        // It polled the lost pass 3 times and not 10, and waited no longer in all.
+        let lost = "30 s in the 1 pass before it, 70 s in pass 2 (";
+        assert!(reply.text.contains(lost), "{}", reply.text);
+        assert_eq!(paused.load(Ordering::SeqCst), 10);
+        let waited = world.clock.now().seconds_since(began);
+        assert!((waited - 100.0).abs() < 1e-6, "{waited}");
+        assert_eq!(world.hub.acquired.lock().unwrap().len(), 1);
+        assert_eq!(world.git.pushes().len(), 1);
+    }
+}
+
+/// `staging` moves in every third pause and the protected landing never ends. All the passes share
+/// the 30 minutes, none takes the lease before they are over, and the landing does not give up.
+#[test]
+fn a_landing_shares_its_wait_for_protected_ones_between_its_passes() {
+    let mut world = protecting();
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+    let (hub, git, commit) = (
+        world.hub.clone(),
+        world.git.clone(),
+        head(&world, "tree-01"),
+    );
+    in_each_pause(&mut world, move |n| {
+        assert_eq!(hub.acquired.lock().unwrap().len(), 0);
+        for _ in 0..2 {
+            ask(&hub, "t.1", ProtectionStep::Lost);
+        }
+        let landing = Timestamp::EPOCH.plus_seconds(f64::from(n));
+        let commit = commit.clone();
+        ask(&hub, "t.1", ProtectionStep::Protect { landing, commit });
+        if n % 3 == 2 && n < 177 {
+            git.land_other(&[("other.md", &format!("other {n}"))]);
+        }
+    });
+    let began = world.clock.now();
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 60 ("), "{}", reply.text);
+    let waited = world.clock.now().seconds_since(began);
+    assert!((waited - PROTECTED_S).abs() < 1e-6, "{waited}");
+    assert_eq!(world.hub.acquired.lock().unwrap().len(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// `staging` moved during the gate, so the pass is lost before it would wait.
+#[test]
+fn a_landing_whose_pass_is_already_lost_rechecks_before_it_waits() {
+    let mut world = protecting();
+    protect_t1(&world);
+    world.hold("tree-02", "t.2", "local_b", &[("a.txt", "a by t.2")]);
+    let git = world.git.clone();
+    world.queue_hook(move || git.land_other(&[("b.txt", "other")]));
+    let pauses = end_t1_in_the_third_pause(&mut world);
+    let (seen, count) = (Arc::new(AtomicU32::new(u32::MAX)), pauses.clone());
+    let at_second_gate = seen.clone();
+    world.queue_hook(move || {
+        at_second_gate.store(count.load(Ordering::SeqCst), Ordering::SeqCst);
+    });
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let lost = "before the wait for the protected t.1";
+    assert!(reply.text.contains(lost), "{}", reply.text);
+    assert_eq!(seen.load(Ordering::SeqCst), 0);
+    assert_eq!(pauses.load(Ordering::SeqCst), 3);
+}
+
 /// Another landing holds the lease for its turn and lands. This one's checks take too long for a
 /// turn, so it leaves the queue as soon as that moves the tip, and lands when it has gated again.
 #[test]

@@ -4140,5 +4140,10 @@
     "label": "The landing gate checks which cards every hand-written scenario names through `vellum_scenario`, which the other checks of a card file already need, instead of a unit test in `vellum_cards_tests`. For an edit to one card file the check now asks for `engine-bins` and for no package of `rust-tests`; the unit test asked for `vellum_cards_tests`. Measured on December 26, 2026 in a cloud container, median of three edits to one card with everything else built: linking `vellum_cards_tests` again took 6.2 CPU-seconds and `engine-bins`, which the gate builds either way, 15.4. The check itself takes 0.3. Baseline: in the day to 10:35 PM Pacific on December 25, 2026, 54 landing sessions that built `engine-bins` also rebuilt `vellum_cards_tests`, and spent 12.9 CPU-hours on `rust-tests`. Part of that is other tests, so judge it by the number of card-only landings that build `vellum_cards_tests`.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing that waits for a protected one it conflicts with begins its next pass as soon as the staging tip moves, instead of waiting with a lost pass until the protected landing ends. Three landings waited 52 minutes that way between 10:42 PM on December 25 and 12:33 AM Pacific on December 26, 2026. Judge it by the hours of the wait cause `protected-landing`, which were 11.7 in the day before, and by the landings an hour (19.8) and their median and 90th percentile (53 and 211 minutes).",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

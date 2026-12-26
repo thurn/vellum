@@ -25,6 +25,13 @@
 //! lost, so it begins the next one at once. It once queued for the lease first, which took up to
 //! 5 turns of other landings, only to find that out.
 //!
+//! It reads the tip at every poll and does not wait for the protected landing to end first. Until
+//! December 26, 2026 it did, and three landings spent 52 minutes between them, from 10:42 PM to
+//! 12:33 AM Pacific, waiting with passes that were already lost. Now the next pass rechecks on the
+//! new tip during that time. If it still conflicts, it waits for what is left of
+//! [`PROTECTED_S`]. That pass is never a turn, because the lease is of no use to a landing that may
+//! not push yet ([`Turns::lost_to_protected`]).
+//!
 //! Protection is a help and never a requirement. When the hub or the remote does not answer, a
 //! landing goes on as if nothing was protected.
 
@@ -54,6 +61,10 @@ const RENEW_EVERY: Duration = Duration::from_secs(60);
 
 /// How long a waiting landing pauses before it asks again, in seconds.
 const POLL_S: f64 = 10.0;
+
+/// Every this many polls, a waiting landing fetches the tip from the remote instead of reading
+/// this checkout's last fetch.
+const FETCH_EVERY: u32 = 3;
 
 /// What a landing asks the hub while it is protected.
 struct Asks {
@@ -303,18 +314,19 @@ impl Landing {
     }
 
     /// Waits until no protected landing conflicts with `head`, the commit in the repository at
-    /// `repo` that the landing of `ticket` is about to push. The landing gives back the lease of
-    /// its turn first, and its landing tree as soon as another landing wants one: the protected
-    /// landing may be that one. It waits no longer than [`PROTECTED_S`] in all. Returns the
-    /// protected landing it waited for last, if any.
+    /// `repo` that the landing of `ticket` is about to push onto `tip`. The landing gives back the
+    /// lease of its turn first, and its landing tree as soon as another landing wants one: the
+    /// protected landing may be that one. It waits no longer than [`PROTECTED_S`] in all, over
+    /// every pass. Returns why the pass is lost when `staging` has moved from `tip`, which ends
+    /// the wait at once.
     pub(super) fn wait_for_protected(
         &self,
         ctx: &Context,
         ticket: &TicketId,
-        (repo, head): (&Path, &Commit),
+        (repo, head, tip): (&Path, &Commit, &Commit),
         turns: &mut Turns,
         seen: &mut Seen,
-    ) -> Result<Option<TicketId>> {
+    ) -> Result<Option<String>> {
         if turns.waited_protected_s >= PROTECTED_S {
             return Ok(None);
         }
@@ -323,9 +335,24 @@ impl Landing {
             return Ok(None);
         };
         turns.end();
+        let staging = &ctx.config.repository.staging;
+        let moved = |now: Result<Commit>, when: &str, other: &TicketId| {
+            let now = now.ok().filter(|now| now != tip)?;
+            Some(format!(
+                "the tip moved from {} to {} {when} the wait for the protected {other}",
+                short(tip),
+                short(&now)
+            ))
+        };
+        // The pass may have been lost before the wait.
+        if let Some(lost) = moved(ctx.git.tip(staging), "before", &other) {
+            turns.lost_to_protected(false);
+            return Ok(Some(lost));
+        }
         let began = ctx.clock.now();
         let before_s = turns.waited_protected_s;
         let mut answered = began;
+        let mut polls = 0;
         loop {
             if steps::stop_requested() {
                 return Err(Error::Conflict("the landing was stopped".to_owned()));
@@ -336,6 +363,7 @@ impl Landing {
             ));
             (self.pause)(POLL_S);
             drop(waiting);
+            polls += 1;
             turns.waited_protected_s = before_s + ctx.clock.now().seconds_since(began);
             if turns.waited_protected_s >= PROTECTED_S {
                 steps::step(format!(
@@ -343,7 +371,7 @@ impl Landing {
                      has not ended",
                     PROTECTED_S / 60.0
                 ));
-                return Ok(Some(other));
+                break;
             }
             match look(seen) {
                 Ok(Some(ticket)) => {
@@ -352,8 +380,18 @@ impl Landing {
                 }
                 // A hub that is restarting says nothing about the protected landing.
                 Err(_) if ctx.clock.now().seconds_since(answered) < PROTECTION_TTL_S => {}
-                Ok(None) | Err(_) => return Ok(Some(other)),
+                Ok(None) | Err(_) => break,
+            }
+            let now = if polls % FETCH_EVERY == 0 {
+                ctx.git.tip(staging)
+            } else {
+                ctx.git.known_tip(staging)
+            };
+            if let Some(lost) = moved(now, "during", &other) {
+                turns.lost_to_protected(true);
+                return Ok(Some(lost));
             }
         }
+        Ok(moved(ctx.git.tip(staging), "during", &other))
     }
 }

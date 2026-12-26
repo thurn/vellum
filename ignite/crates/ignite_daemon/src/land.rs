@@ -319,7 +319,7 @@ impl Landing {
         );
         loop {
             timeline.next_pass(ctx, &last_cause);
-            if passes >= MAX_PASSES {
+            if turns.counted(passes) >= MAX_PASSES {
                 return Err(stop(
                     Exit::Conflict,
                     &[

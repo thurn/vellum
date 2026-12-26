@@ -170,6 +170,15 @@ struct Measured {
     same: bool,
 }
 
+/// The passes that a moved tip ended while a protected landing conflicted with them.
+#[derive(Default)]
+struct HeldUp {
+    /// Whether the last pass was one.
+    last: bool,
+    /// How many of them had waited for the protected landing.
+    waited: u32,
+}
+
 /// The passes of one landing's push loop, and its turn while it has one.
 #[derive(Default)]
 pub(super) struct Turns {
@@ -216,6 +225,7 @@ pub(super) struct Turns {
     pub(super) kept: Kept,
     /// How many seconds this landing has waited for protected ones (see `super::protection`).
     pub(super) waited_protected_s: f64,
+    held_up: HeldUp,
 }
 
 impl Turns {
@@ -226,6 +236,21 @@ impl Turns {
         self.outlasted
             || self.recheck_needs().is_some_and(long)
             || self.measured.is_some_and(|measured| long(measured.seconds))
+    }
+
+    /// Notes that this pass is lost to a moved tip while a protected landing still conflicts with
+    /// it, and whether it `waited` for that landing first. The next pass is then no turn: it would
+    /// probably hold the lease through its checks and give it back without a push. A pass that
+    /// waited does not count towards giving up. Each of those uses up some of [`PROTECTED_S`], so
+    /// there cannot be many.
+    pub(super) fn lost_to_protected(&mut self, waited: bool) {
+        self.held_up.last = true;
+        self.held_up.waited += u32::from(waited);
+    }
+
+    /// How many of the `passes` begun count towards the most a landing may lose.
+    pub(super) fn counted(&self, passes: u32) -> u32 {
+        passes.saturating_sub(self.held_up.waited)
     }
 
     pub(super) fn has_turn(&self) -> bool {
@@ -327,7 +352,7 @@ impl Turns {
     /// Why a landing by verdict that has begun `passes` passes ends instead of beginning
     /// another, if it does. The last one was lost because of `last_cause`.
     pub(super) fn gives_up(&self, passes: u32, staging: &str, last_cause: &str) -> Option<Stop> {
-        if passes >= MAX_PASSES {
+        if self.counted(passes) >= MAX_PASSES {
             let why = format!(
                 "gave up after {MAX_PASSES} passes: {staging} moved or refused the push every \
                  time (last: {last_cause})"
@@ -567,7 +592,8 @@ impl Landing {
     /// the lost pass's push ([`Turns::keep_lease`]). Otherwise, with fewer than [`LOST_PASSES`]
     /// lost passes, it takes its turn only if the lease is free.
     /// When `limit` says that this pass may not be a turn, the next one that may be is. So it is
-    /// when the landing gave its tree up while it waited for the lease.
+    /// when the landing gave its tree up while it waited for the lease, and when a protected
+    /// landing held up the last pass ([`Turns::lost_to_protected`]).
     pub(super) fn begin_pass(
         &self,
         ctx: &Context,
@@ -585,7 +611,8 @@ impl Landing {
         }
         turns.passes += 1;
         turns.began = Some(ctx.clock.now());
-        if turns.since_turn < turns.lost_passes() {
+        let held_up = std::mem::take(&mut turns.held_up.last);
+        if held_up || turns.since_turn < turns.lost_passes() {
             turns.since_turn += 1;
             return Ok(());
         }
@@ -672,18 +699,8 @@ impl Landing {
             )))
         };
         let mut seen = Seen::default();
-        let lost_while_waiting = |turns: &mut Turns, seen: &mut Seen| -> Result<Option<String>> {
-            let waited = self.wait_for_protected(ctx, ticket, (repo, head), turns, seen)?;
-            let Some(other) = waited else { return Ok(None) };
-            let moved = ctx.git.tip(staging).ok().filter(|now| now != tip);
-            Ok(moved.map(|now| {
-                let (tip, now) = (super::short(tip), super::short(&now));
-                format!(
-                    "the tip moved from {tip} to {now} during the wait for the protected {other}"
-                )
-            }))
-        };
-        if let Some(lost) = lost_while_waiting(turns, &mut seen)? {
+        let commit = (repo, head, tip);
+        if let Some(lost) = self.wait_for_protected(ctx, ticket, commit, turns, &mut seen)? {
             return Ok(Err(lost));
         }
         let turn = turns.turn().take();
@@ -720,7 +737,7 @@ impl Landing {
                 return Ok(Ok(lease));
             }
             drop(lease);
-            if let Some(lost) = lost_while_waiting(turns, &mut seen)? {
+            if let Some(lost) = self.wait_for_protected(ctx, ticket, commit, turns, &mut seen)? {
                 return Ok(Err(lost));
             }
         }
