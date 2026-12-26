@@ -599,6 +599,19 @@ impl Ctx {
         })
     }
 
+    /// Whether `objects` is several target cards in an opponent's graveyard, which Oracle text
+    /// returns "to their hand".
+    pub(super) fn opponents_graveyard_targets(&self, objects: Objects) -> bool {
+        let Objects::Target(spec) = objects else {
+            return false;
+        };
+        self.is_plural(objects)
+            && self.targets.get(spec.index()).is_some_and(|target| {
+                target.kind == crate::TargetKind::GraveyardCard
+                    && target.filter == Filter::Owned(&Players::EachOpponent)
+            })
+    }
+
     /// Whether `objects` is permanents you control, which Oracle text returns to "their
     /// owner's hand": "all creatures you control", "two target lands you control".
     pub(super) fn all_you_control(&self, objects: Objects) -> bool {

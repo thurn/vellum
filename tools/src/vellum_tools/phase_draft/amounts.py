@@ -17,7 +17,7 @@ from .build import Build, Target
 from .node import Json, Node, Unsupported, items, number
 from .registry import CONDITIONS, QUANTITIES, TARGETS, Reader
 from .target_counts import TargetCounts
-from .targets import filter_of, take_another
+from .targets import all_of, filter_of, take_another
 
 # Effects whose result a later "that many" reads: the cards drawn, discarded or milled, the
 # life gained or lost, and the counters put or removed (the `Amount::ThatMany` rule).
@@ -171,12 +171,54 @@ def object_filter(value: object, build: Build, others: list[bool]) -> str:
     return result
 
 
+IN_GRAVEYARD = "Filter::InZone(Zone::Graveyard)"
+
+
+def filter_parts(filter_: str) -> list[str]:
+    """The conditions of a `Filter::All`, or the filter itself."""
+    opening = "Filter::All(&["
+    if not (filter_.startswith(opening) and filter_.endswith("])")):
+        return [filter_]
+    parts: list[str] = []
+    depth, start = 0, len(opening)
+    inner = filter_[: -len("])")]
+    for at in range(start, len(inner)):
+        depth += (inner[at] in "([{") - (inner[at] in ")]}")
+        if inner[at] == "," and depth == 0:
+            parts.append(inner[start:at].strip())
+            start = at + 1
+    parts.append(inner[start:].strip())
+    return [part for part in parts if part]
+
+
+def objects_of(filter_: str) -> str:
+    """The `Objects` that an amount counts: permanents, or the cards of graveyards where the
+    filter says they are in one. `permanents` reads only the battlefield."""
+    parts = filter_parts(filter_)
+    if IN_GRAVEYARD not in parts:
+        return f"permanents({filter_})"
+    owners: list[str] = []
+    rest: list[str] = []
+    for part in parts:
+        owner = re.fullmatch(r"Filter::(?:Whose|Owned)\(&(.+)\)", part)
+        if owner:
+            owners.append(owner[1])
+        elif part != IN_GRAVEYARD:
+            rest.append(part)
+    kept = all_of(rest)
+    if not owners:
+        return f"Objects::All {{ zone: Zone::Graveyard, filter: {kept} }}"
+    if len(set(owners)) != 1:
+        raise reject("qty.filter", "cards of two owners")
+    return f"cards_in(Zone::Graveyard, &{owners[0]}, {kept})"
+
+
 def object_count(node: Node, build: Build) -> str:
     """`qty:ObjectCount`: "the number of [permanents]" or "for each [permanent]". "Each other
     creature" is `Objects::Other`. When only some alternatives of an `Or` say `Another`, the
     words are not certain, so it is rejected."""
     others: list[bool] = []
-    objects = f"permanents({object_filter(node.take('filter'), build, others)})"
+    objects = objects_of(object_filter(node.take("filter"), build, others))
     if any(others):
         if not all(others):
             raise reject("qty:ObjectCount.filter:Or", "Another on some alternatives")

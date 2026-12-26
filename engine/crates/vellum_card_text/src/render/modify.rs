@@ -643,7 +643,12 @@ pub(super) fn with_duration(
     after: &str,
 ) -> String {
     if duration_leads(modifications, duration) {
-        return format!("until end of turn, {text}");
+        let until = if duration == Duration::UntilYourNextTurn {
+            "until your next turn"
+        } else {
+            "until end of turn"
+        };
+        return format!("{until}, {text}");
     }
     if let Some((change, amount)) = text.split_once(", where ") {
         return format!("{change}{after}, where {amount}");
@@ -659,13 +664,46 @@ pub(super) fn with_duration(
     format!("{text}{after}")
 }
 
+/// Whether an effect changes power or toughness, or sets the base ones, by an amount worked out
+/// as it resolves.
+pub(super) fn sizes_vary(modifications: &[Modification]) -> bool {
+    modifications.iter().any(|modification| {
+        let set = match modification {
+            Modification::SetBasePt(power, toughness) => Some((*power, *toughness)),
+            _ => None,
+        };
+        set.is_some_and(|(power, toughness)| {
+            !matches!(power, Amount::Fixed(_)) || !matches!(toughness, Amount::Fixed(_))
+        }) || (modification.pt_amounts().into_iter())
+            .flat_map(|(power, toughness)| [power, toughness])
+            .flatten()
+            .any(|amount| !matches!(amount, Amount::Fixed(_)))
+    })
+}
+
 /// Whether the duration of an effect goes before it, because what a permanent becomes and what
 /// it gains are both long: "Until end of turn, target creature you control becomes a Citizen
 /// with base power and toughness 1/1 and gains hexproof."
 fn duration_leads(modifications: &[Modification], duration: Duration) -> bool {
-    duration == Duration::EndOfTurn
-        && becomes_a_subtype(modifications)
-        && (modifications.iter()).any(|m| matches!(m, Modification::AddKeywords(_)))
+    let has = |part: fn(&Modification) -> bool| modifications.iter().any(part);
+    let gains = has(|m| matches!(m, Modification::AddKeywords(_)));
+    match duration {
+        // "Until end of turn, target creature becomes an artifact ... and gains
+        // indestructible" and "Until end of turn, Angels you control gain "{T}: ...""
+        Duration::EndOfTurn => {
+            gains && (becomes_a_subtype(modifications)
+                || has(|m| matches!(m, Modification::AddTypes(_))))
+                || has(|m| matches!(m, Modification::Grant(_)))
+                // "Until end of turn, creatures you control have base power and toughness
+                // X/X, where X is ...".
+                || matches!(modifications, [Modification::SetBasePt(..)])
+                    && sizes_vary(modifications)
+        }
+        // "Until your next turn, creatures target player controls have base power and
+        // toughness 1/1."
+        Duration::UntilYourNextTurn => matches!(modifications, [Modification::SetBasePt(..)]),
+        _ => false,
+    }
 }
 
 /// Whether a part is said in "becomes a [colors] [subtype] [types] with base power and

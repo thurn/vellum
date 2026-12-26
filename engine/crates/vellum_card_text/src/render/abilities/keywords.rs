@@ -36,7 +36,11 @@ impl Ctx {
         if let Some(line) = self.entry_keyword_line(ability, reminder) {
             return Some(line);
         }
-        if let Some(line) = crate::render::block_keywords::block_keyword(ability, reminder)
+        // A card that spells bushido out, calling its creature "it", keeps its words.
+        let spelled_out = ability.bushido_n().is_some()
+            && (self.wording).is_some_and(|wording| !wording.references().is_empty());
+        if let Some(line) = (crate::render::block_keywords::block_keyword(ability, reminder)
+            .filter(|_| !spelled_out))
             .or_else(|| crate::render::attack_keywords::attack_keyword(ability, reminder))
             .or_else(|| crate::render::combat_triggers::combat_trigger_keyword(ability, reminder))
             .or_else(|| self.dies_line(ability, reminder))

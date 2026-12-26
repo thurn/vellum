@@ -582,6 +582,12 @@ impl Ctx {
         let duration = super::words::duration_suffix(duration, &self.this);
         let verb = if plural { "become" } else { "becomes" };
         self.plural = plural;
+        // A long exception comes after what it excepts, so a long duration leads: "Until your
+        // next turn, Volrath becomes a copy of target creature, except ...".
+        if !except.is_empty() && duration == " until your next turn" {
+            let lead = duration.trim_start();
+            return format!("{lead}, {subject} {verb} a copy of {of}{except}");
+        }
         format!("{subject} {verb} a copy of {of}{duration}{except}")
     }
 

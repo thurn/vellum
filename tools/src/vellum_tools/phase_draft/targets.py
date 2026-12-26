@@ -246,6 +246,17 @@ def any_of(options: list[list[str]]) -> str:
     that must all hold. A term that reads a number or a target as the game runs ("with mana
     value X", "that targets a permanent you control") and that every option holds is written
     once, around the alternatives, since a definition may hold only one such term."""
+    # "Creature or planeswalker an opponent controls that was dealt damage this turn": what
+    # every alternative asks besides its type is said once.
+    first, *others = options
+    if (
+        others
+        and len(first) > 1
+        and all(option[1:] == first[1:] for option in others)
+        and all(option[0].startswith("Filter::Types(") for option in options)
+    ):
+        types = ", ".join(option[0] for option in options)
+        return all_of([f"Filter::AnyOf(&[{types}])", *first[1:]])
     shared = [
         term
         for term in options[0]

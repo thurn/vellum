@@ -317,8 +317,15 @@ impl Ctx {
             Effect::PutBack { player, count } => self.put_from_hand(player, Some(count)),
             Effect::PutAnyOnBottom { player } => self.put_from_hand(player, None),
             Effect::Shuffle { player } => {
+                // "Shuffle your library" and "Target player shuffles": what is shuffled
+                // alone names your library, and another player needs none.
+                let alone = self.ability.is_some_and(|ability| {
+                    matches!(ability.body(), Behavior::Data(Effect::Shuffle { .. }))
+                });
                 vec![self.clause(player, ("shuffle", "shuffles"), |c| {
                     if player == Players::You {
+                        if alone { "your library".to_owned() } else { String::new() }
+                    } else if alone {
                         String::new()
                     } else {
                         format!("{} library", c.possessive(player))
@@ -524,6 +531,7 @@ impl Ctx {
                     });
                 let clause = self.cards(player, ("mill", "mills"), count);
                 self.done_this_way = Some("milled");
+                self.milled_by_you = player == Players::You;
                 self.lost_this_way = false;
                 self.destroyed_this_way = None;
                 vec![clause]
