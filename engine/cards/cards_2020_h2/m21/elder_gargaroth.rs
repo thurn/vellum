@@ -26,6 +26,8 @@ pub static CARD: CardDef = Printed::ElderGargaroth
             .union(Keywords::TRAMPLE)
             .union(Keywords::VIGILANCE),
     )
-    .abilities(&[Ability::triggered(&const { Trigger::ATTACKS.also(&Trigger::BLOCKS) }).choosing(&MODAL)])
+    .abilities(&[
+        Ability::triggered(&const { Trigger::ATTACKS.also(&Trigger::BLOCKS) }).choosing(&MODAL),
+    ])
     .card()
     .creating(&[&BEAST]);

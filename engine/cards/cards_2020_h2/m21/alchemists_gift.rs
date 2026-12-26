@@ -14,7 +14,11 @@ pub static CARD: CardDef = Printed::AlchemistsGift
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
-            modify(target(), &[Modification::ModifyPt(1, 1)], Duration::EndOfTurn),
+            modify(
+                target(),
+                &[Modification::ModifyPt(1, 1)],
+                Duration::EndOfTurn,
+            ),
             modify_by_choice(
                 target(),
                 &[

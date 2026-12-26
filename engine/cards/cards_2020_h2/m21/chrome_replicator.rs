@@ -15,15 +15,15 @@ static CONSTRUCT: CardDef = Token::ConstructTokenC44.card();
 const NONLAND_NONTOKEN: Filter = Filter::All(&[nonland(), nontoken(), yours()]);
 
 pub static CARD: CardDef = Printed::ChromeReplicator
-    .abilities(&[when_enters(&create_tokens(you(), &CONSTRUCT, 1)).only_if(
-        &Condition::Compare(
+    .abilities(&[
+        when_enters(&create_tokens(you(), &CONSTRUCT, 1)).only_if(&Condition::Compare(
             Amount::Count(&permanents(Filter::All(&[
                 NONLAND_NONTOKEN,
                 Filter::SharesNameWithAnother(&NONLAND_NONTOKEN),
             ]))),
             Comparison::AtLeast,
             Amount::Fixed(2),
-        ),
-    )])
+        )),
+    ])
     .card()
     .creating(&[&CONSTRUCT]);

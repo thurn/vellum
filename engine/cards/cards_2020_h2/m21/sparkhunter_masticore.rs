@@ -17,9 +17,9 @@ pub static CARD: CardDef = Printed::SparkhunterMasticore
         Ability::static_ability(&LayerSpec {
             affected: this(),
             condition: None,
-            modifications: &[Modification::AddProtection(Protection::From(&Filter::Types(
-                Types::PLANESWALKER,
-            )))],
+            modifications: &[Modification::AddProtection(Protection::From(
+                &Filter::Types(Types::PLANESWALKER),
+            ))],
         }),
         Ability::activated(Cost::mana(mana("{1}")))
             .target(&TargetSpec::one(

@@ -12,7 +12,11 @@ pub static CARD: CardDef = Printed::RookieMistake
     .abilities(&[Ability::spell()
         .targeting(&[TargetSpec::creature(), TargetSpec::creature().distinct()])
         .effect(&sequence(&[
-            modify(target(), &[Modification::ModifyPt(0, 2)], Duration::EndOfTurn),
+            modify(
+                target(),
+                &[Modification::ModifyPt(0, 2)],
+                Duration::EndOfTurn,
+            ),
             modify(
                 nth_target(1),
                 &[Modification::ModifyPt(-2, 0)],
