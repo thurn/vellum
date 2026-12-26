@@ -6995,5 +6995,17 @@
     "card": "Retriever Phoenix",
     "scenario": "Declining Retriever Phoenix leaves the learn to take its usual course",
     "gap": "XMage never asks the yes-or-no question of Retriever Phoenix's replacement that the script answers, so the answer is left over and the test fails. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surtland Flinger",
+    "scenario": "generated 34: attack on the battlefield with filter partners",
+    "gap": "XMage offers the optional sacrifice as a choice of zero or one permanent, not as the yes/no question the script answers, so the script's answers do not make XMage sacrifice the creature that Vellum sacrifices."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surtland Flinger",
+    "scenario": "generated 41: attack a player with less life",
+    "gap": "XMage offers the optional sacrifice as a choice of zero or one permanent, not as the yes/no question the script answers, so the script's answers do not make XMage sacrifice the creature that Vellum sacrifices."
   }
 ]

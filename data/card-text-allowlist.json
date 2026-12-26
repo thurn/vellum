@@ -7309,5 +7309,97 @@
       "control",
       "your"
     ]
+  },
+  "Koma, Cosmos Serpent": {
+    "reason": "wording",
+    "note": "\"Until end of turn\" and \"this turn\" end the restriction at the same time.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Niko Aris": {
+    "reason": "wording",
+    "note": "The renderer uses the short name, and \"equal to twice the number of cards you've drawn this turn\" is the same damage as 2 for each of those cards.",
+    "missing": [],
+    "extra": [
+      "niko"
+    ]
+  },
+  "Righteous Valkyrie": {
+    "reason": "wording",
+    "note": "\"Your life total is at least 7 greater than\" and \"you have at least 7 life more than\" compare the same two numbers.",
+    "missing": [
+      "more"
+    ],
+    "extra": [
+      "greater"
+    ]
+  },
+  "Sarulf, Realm Eater": {
+    "reason": "wording",
+    "note": "Removing all the +1/+1 counters Sarulf has, one or more of them, and exiling by \"that many\" uses the same number.",
+    "missing": [
+      "removed"
+    ],
+    "extra": [
+      "+1/+1",
+      "many"
+    ]
+  },
+  "Skemfar Shadowsage": {
+    "reason": "wording",
+    "note": "The renderer defines X in the first mode only; both modes count the same number.",
+    "missing": [
+      "common",
+      "control",
+      "creature",
+      "greatest",
+      "type"
+    ],
+    "extra": [
+      "x"
+    ]
+  },
+  "Surtland Flinger": {
+    "reason": "wording",
+    "note": "If the sacrificed creature was a Giant, the first reflexive branch carries twice its power as \"that much\" damage; otherwise the second deals its power. Both deal the same damage as \"twice that much instead\".",
+    "missing": [
+      "double",
+      "instead",
+      "was"
+    ],
+    "extra": [
+      "card",
+      "much",
+      "otherwise"
+    ],
+    "order": "sacrifice, deal, deal, double -> sacrifice, deal, deal"
+  },
+  "Tergrid's Shadow": {
+    "reason": "wording",
+    "note": "Each player chooses what they sacrifice whether or not the text says \"of their choice\".",
+    "missing": [],
+    "extra": [
+      "choice"
+    ]
+  },
+  "Thornmantle Striker": {
+    "reason": "wording",
+    "note": "The renderer defines X in the first mode only; both modes count the same Elves.",
+    "missing": [
+      "elf",
+      "you"
+    ],
+    "extra": []
+  },
+  "Warchanter Skald": {
+    "reason": "wording",
+    "note": "\"An enchanted permanent or equipped permanent\" says that this creature is enchanted or equipped.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   }
 }
