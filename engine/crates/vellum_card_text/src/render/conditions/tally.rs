@@ -110,6 +110,7 @@ impl Ctx {
     }
 
     /// `tally` of `players` in `span` compared with `n`.
+    #[allow(clippy::too_many_lines, reason = "one arm per tally")]
     fn tally_compared(
         &mut self,
         players: Players,
@@ -201,6 +202,7 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::Unpaid
+            | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
@@ -460,6 +462,7 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::Unpaid
+            | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou

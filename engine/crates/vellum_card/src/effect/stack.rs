@@ -3,6 +3,7 @@
 
 use crate::effect::Objects;
 use crate::filter::Filter;
+use crate::mana::ManaCost;
 
 /// An instruction about a spell or ability on the stack: ward, changing the targets of a spell
 /// or ability, gaining control of a spell, giving a spell rebound, having one become plotted as it
@@ -70,6 +71,10 @@ pub enum StackEffect {
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
     DoubleX(Objects),
+    /// "For each spell and ability your opponents control, counter it unless its controller
+    /// pays [cost]" (see CR 118.12a). Each opponent in turn order decides which of theirs to
+    /// pay for, and then those nobody paid for are countered at once. Whirlwind Denial.
+    CounterOpponentsUnlessPaid(ManaCost),
 }
 
 /// How [`StackEffect::ChangeTargets`] changes the targets of a spell or ability.

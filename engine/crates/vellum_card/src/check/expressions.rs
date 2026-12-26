@@ -21,6 +21,7 @@ impl Scope<'_> {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::Unpaid
+            | Players::DidntDiscard(_)
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife => Ok(()),

@@ -2,6 +2,7 @@
 //! it", and the "choose target spell, then flip a coin" that comes before it where the flip
 //! decides what happens to the spell.
 
+use super::super::words::mana_text;
 use super::super::Ctx;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Condition, Effect, Objects, Players};
@@ -17,6 +18,11 @@ impl Ctx {
                 "counter that spell or ability unless that player pays the ward cost".to_owned()
             }
             StackEffect::ChangeTargets { of, how } => self.change_targets(of, how),
+            StackEffect::CounterOpponentsUnlessPaid(mana) => format!(
+                "for each spell and ability your opponents control, counter it unless its \
+                 controller pays {}",
+                mana_text(mana)
+            ),
             StackEffect::GainControl { of } => format!("gain control of {}", self.taken_spell(of)),
             StackEffect::CopyTargeting { of, to } => self.copy_targeting(of, to),
             StackEffect::GainsRebound(spells) => format!("{} gains rebound", self.objects(spells)),

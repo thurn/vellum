@@ -175,7 +175,9 @@ impl Effect {
             | Effect::CumulativeUpkeep
             | Effect::ForEachColor(_)
             | Effect::OneOf(_)
-            | Effect::OnStack(crate::StackEffect::Ward)
+            | Effect::OnStack(
+                crate::StackEffect::Ward | crate::StackEffect::CounterOpponentsUnlessPaid(_),
+            )
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
             | Effect::Proliferate

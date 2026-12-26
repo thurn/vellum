@@ -707,6 +707,7 @@ impl Scope<'_> {
             | Effect::AdditionalStep(_)
             | Effect::AdditionalPhases { .. }
             | Effect::RollAgain
+            | Effect::OnStack(crate::StackEffect::CounterOpponentsUnlessPaid(_))
             | Effect::ExtraTurn(_, None) => Ok(()),
         };
         let operands = if matches!(

@@ -457,6 +457,11 @@ pub enum Players {
     /// did not pay it, because they declined or could not. Nobody before one. Osseous
     /// Sticktwister.
     Unpaid,
+    /// "Each opponent who didn't discard a [filter] card this way": the opponents of the
+    /// effect's controller who own none of the cards that the last instruction to discard
+    /// discarded and that pass the filter, because they had no card or discarded something
+    /// else. Kroxa, Titan of Death's Hunger.
+    DidntDiscard(&'static Filter),
     /// The players to whom the ability's source dealt combat damage this turn, only as whose
     /// permanents a filter accepts: "each nonland permanent ... whose controller was dealt combat
     /// damage by this creature this turn" (Steel Hellkite). A source that has left the
@@ -681,6 +686,7 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::Unpaid
+            | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn
             | Players::AttackedByThisTurn(_)
             | Players::DefendingPlayer
@@ -710,6 +716,7 @@ impl Players {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::Unpaid
+            | Players::DidntDiscard(_)
             | Players::DealtCombatDamageByThisThisTurn
             | Players::OpponentsWhoAttackedYou
             | Players::Enchanted

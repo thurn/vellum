@@ -48,6 +48,13 @@ was not found and fixed in the same session. Newest first.
   opponent in one event. The scenario "Spitfire and Wildfire Elemental each
   trigger once for Lukka's damage" checks simultaneous damage and ordinary
   combat damage.
+- Kroxa, Titan of Death's Hunger would have drained an opponent who discarded
+  Obstinate Baloth, because a discard that a replacement effect put onto the
+  battlefield was read through `Objects::Discarded`, which keeps only cards now
+  in a graveyard or in exile. `Players::DidntDiscard` now reads every card the
+  discard moved (CR 701.9c). Guard: the scenario "A discard that puts Obstinate
+  Baloth onto the battlefield is a nonland discard". No type can find the class,
+  because both readings are lists of the same cards.
 
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned

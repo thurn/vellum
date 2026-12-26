@@ -101,6 +101,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
         StackEffect::CopyTargeting { of, to } => {
             return crate::objects::copy::targeting_instruction(run, of, to).map(Some);
         }
+        StackEffect::CounterOpponentsUnlessPaid(mana) => {
+            crate::casting::payment::counter_unless_paid(run, mana)?;
+        }
         StackEffect::Ward | StackEffect::ChangeTargets { .. } | StackEffect::GainControl { .. } => {
             unreachable!("dispatched by the interpreter")
         }

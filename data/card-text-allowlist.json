@@ -9000,5 +9000,16 @@
     "extra": [
       "entered"
     ]
+  },
+  "Kroxa, Titan of Death's Hunger": {
+    "reason": "wording",
+    "note": "\"Sacrifice it if it didn't escape\" is \"sacrifice it unless it escaped\", and the discard and the loss of life are two instructions in the same order whether joined by \"then\" or by a period.",
+    "missing": [
+      "escaped",
+      "unless"
+    ],
+    "extra": [
+      "escape"
+    ]
   }
 }
