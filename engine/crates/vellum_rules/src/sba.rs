@@ -263,6 +263,7 @@ fn perform<L: Layout>(
         s.clear_deathtouch_damage(graveyard);
     }
     let mut loose = s.permanents_in(loose);
+    attach::before_unattaching(s, t, loose)?;
     while let Some(attached) = s.next_permanent(&mut loose) {
         // A bestowed Aura is the only Aura here (see CR 702.103f).
         if s.bestowed(t, attached.slot()) {

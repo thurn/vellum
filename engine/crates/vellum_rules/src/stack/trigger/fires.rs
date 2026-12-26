@@ -546,9 +546,9 @@ pub(super) fn fires<L: Layout>(
             permanents::untapped_in_step(&subject, player, permanents, words)?
         }
         MatchedEvent::UntappedInStep { .. } => None,
-        MatchedEvent::BecomesAttached { attachment, host } => {
-            permanents::became_attached(&subject, &classified, attachment, host, words)
-        }
+        MatchedEvent::Attachment {
+            attachment, host, ..
+        } => permanents::attachment_changed(&subject, &classified, attachment, host, words),
         MatchedEvent::Crime { player } => {
             let ClassifiedTrigger::Crime = classified else {
                 return Ok(None);

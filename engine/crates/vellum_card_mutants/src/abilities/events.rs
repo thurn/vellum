@@ -99,6 +99,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::FullyUnlocksRoom
         // As the attachment enters, attached or not.
         | Event::BecomesAttached { .. }
+        | Event::BecomesUnattached
         // A card in exile listens for no other event of its own: with this one it never triggers.
         | Event::BecomesPlotted
         | Event::EntersTransformed

@@ -97,7 +97,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::TappedForMana { .. }
         | MatchedEvent::ManaAbilityResolved { .. }
         | MatchedEvent::ControlChanged { .. }
-        | MatchedEvent::BecomesAttached { .. }
+        | MatchedEvent::Attachment { .. }
         | MatchedEvent::DealtTotal { .. } => 1,
     }
 }
@@ -724,8 +724,8 @@ pub(super) fn batch<L: Layout>(
         {
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
-        // Each token of a stack that entered attached is an attachment of its own.
-        MatchedEvent::BecomesAttached { attachment, .. } => pair_count(
+        // Each attached token is an attachment of its own.
+        MatchedEvent::Attachment { attachment, .. } => pair_count(
             source,
             attachment,
             &trigger.subject,

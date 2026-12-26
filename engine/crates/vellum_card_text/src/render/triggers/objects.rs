@@ -88,3 +88,14 @@ impl Ctx {
         })
     }
 }
+
+/// Whether `filter` accepts only creatures and planeswalkers.
+pub(super) fn creature_or_planeswalker(filter: &crate::Filter) -> bool {
+    let both = crate::Types::CREATURE.union(crate::Types::PLANESWALKER);
+    match filter {
+        crate::Filter::Types(types) => both.contains(*types),
+        crate::Filter::All(parts) => parts.iter().any(creature_or_planeswalker),
+        crate::Filter::AnyOf(parts) => parts.iter().all(creature_or_planeswalker),
+        _ => false,
+    }
+}

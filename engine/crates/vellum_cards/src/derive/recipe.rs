@@ -415,6 +415,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::CountersRemoved(_)
         | TriggerEvent::ControlChanges { .. }
         | TriggerEvent::BecomesAttached { .. }
+        | TriggerEvent::BecomesUnattached
         | TriggerEvent::LeavesGraveyard
         | TriggerEvent::LeavesWithoutDying
         | TriggerEvent::ReturnedToHand

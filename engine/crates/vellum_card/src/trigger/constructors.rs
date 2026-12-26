@@ -522,6 +522,11 @@ impl Trigger {
         Trigger::of(TriggerEvent::ControlChanges { from }, subject).whose(gains)
     }
 
+    /// "Whenever [subject] becomes unattached from a permanent".
+    pub const fn becomes_unattached(subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::BecomesUnattached, subject)
+    }
+
     /// "Whenever [subject] becomes attached to [to]" ([`TriggerEvent::BecomesAttached`]), as
     /// Assimilation Aegis's "Whenever this Equipment becomes attached to a creature" says.
     pub const fn becomes_attached(subject: Subject, to: &'static Filter) -> Trigger {

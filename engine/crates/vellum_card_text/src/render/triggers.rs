@@ -184,6 +184,7 @@ impl Ctx {
             | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::DealtExcessDamage
             | TriggerEvent::BecomesUntapped
+            | TriggerEvent::BecomesUnattached
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::IsDealtDamageAtLeast(_)
             | TriggerEvent::IsDealtDamage {
@@ -543,6 +544,7 @@ impl Ctx {
             | TriggerEvent::BecomesTappedNotAttacking
             | TriggerEvent::Taps
             | TriggerEvent::BecomesUntapped
+            | TriggerEvent::BecomesUnattached
             | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::Sacrifices
             | TriggerEvent::ClassLevel(_)
@@ -682,7 +684,7 @@ impl Ctx {
                         trigger.subject,
                         Subject::A(filter) | Subject::Another(filter)
                             if need_not_be_creature(&filter)
-                                && !creature_or_planeswalker(&filter)
+                                && !objects::creature_or_planeswalker(&filter)
                     ) =>
             {
                 "is put into a graveyard from the battlefield".to_owned()
@@ -702,7 +704,7 @@ impl Ctx {
                 if matches!(
                     trigger.subject,
                     Subject::A(filter) | Subject::Another(filter)
-                        if need_not_be_creature(&filter) && !creature_or_planeswalker(&filter)
+                        if need_not_be_creature(&filter) && !objects::creature_or_planeswalker(&filter)
                 ) =>
             {
                 "is put into a graveyard from the battlefield or is put into exile from the \
@@ -760,6 +762,7 @@ impl Ctx {
                 no_greater_mana_value,
             } => self.becomes_attached(*to, no_greater_mana_value),
             TriggerEvent::BecomesUntapped => "becomes untapped".to_owned(),
+            TriggerEvent::BecomesUnattached => "becomes unattached from a permanent".to_owned(),
             TriggerEvent::Sacrifices => "is sacrificed".to_owned(),
             TriggerEvent::Cycles => "is cycled".to_owned(),
             TriggerEvent::Acts(acts) => super::acts::act_verb(acts),
@@ -840,16 +843,5 @@ impl Ctx {
             | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::State(_) => String::new(),
         }
-    }
-}
-
-/// Whether `filter` accepts only creatures and planeswalkers.
-fn creature_or_planeswalker(filter: &crate::Filter) -> bool {
-    let both = crate::Types::CREATURE.union(crate::Types::PLANESWALKER);
-    match filter {
-        crate::Filter::Types(types) => both.contains(*types),
-        crate::Filter::All(parts) => parts.iter().any(creature_or_planeswalker),
-        crate::Filter::AnyOf(parts) => parts.iter().all(creature_or_planeswalker),
-        _ => false,
     }
 }

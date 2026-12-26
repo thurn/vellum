@@ -251,6 +251,7 @@ const fn happens_again(event: TriggerEvent) -> bool {
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesTappedNotAttacking
             | TriggerEvent::BecomesUntapped
+            | TriggerEvent::BecomesUnattached
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto

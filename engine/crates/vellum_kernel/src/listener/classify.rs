@@ -248,6 +248,8 @@ pub enum ClassifiedTrigger {
     },
     /// A player untaps permanents in their untap step ([`TriggerEvent::UntapsInUntapStep`]).
     UntappedInStep,
+    /// An attachment comes off a permanent ([`TriggerEvent::BecomesUnattached`]).
+    BecomesUnattached,
     /// A permanent becomes untapped ([`TriggerEvent::BecomesUntapped`]).
     Untapped,
     /// A player sacrifices a permanent ([`TriggerEvent::Sacrifices`]), matched as the permanent
@@ -462,6 +464,7 @@ impl ClassifiedTrigger {
             TriggerEvent::DealtExcessNoncombatDamage => Self::ExcessDamage { combat_too: false },
             TriggerEvent::DealtExcessDamage => Self::ExcessDamage { combat_too: true },
             TriggerEvent::BecomesUntapped => Self::Untapped,
+            TriggerEvent::BecomesUnattached => Self::BecomesUnattached,
             TriggerEvent::UntapsInUntapStep => Self::UntappedInStep,
             TriggerEvent::Sacrifices => Self::Sacrificed,
             TriggerEvent::CommitsCrime => Self::Crime,
@@ -586,6 +589,7 @@ impl ClassifiedTrigger {
             Self::ManaAbilityResolved => EventKind::ManaAbilityResolved,
             Self::ControlChanged { .. } => EventKind::ControlChanged,
             Self::BecomesAttached { .. } => EventKind::BecomesAttached,
+            Self::BecomesUnattached => EventKind::BecomesUnattached,
         }
     }
 }
