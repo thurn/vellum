@@ -227,19 +227,34 @@ pub(crate) fn stats_of<'a>(
     })
 }
 
+/// Formats the wait label for a batch of check-history reads, naming up to four families so
+/// slow `hub` waits identify which records stalled without blowing up the summary text.
+fn check_history_wait_label(families: &[&str]) -> String {
+    const MAX_NAMED: usize = 4;
+    if families.is_empty() {
+        return "the hub for check history".to_owned();
+    }
+    let named = &families[..families.len().min(MAX_NAMED)];
+    let rest = families.len() - named.len();
+    if rest == 0 {
+        format!("the hub for check history ({})", named.join(", "))
+    } else {
+        format!(
+            "the hub for check history ({}, +{rest} more)",
+            named.join(", ")
+        )
+    }
+}
+
 /// Reads each family's record with `read`, in bounded parallel, as one wait for the hub.
 pub(super) fn read_in_parallel<'a>(
     families: impl Iterator<Item = &'a str>,
     read: impl Fn(&str) -> Result<CheckStatsReply> + Sync,
 ) -> BTreeMap<String, CheckStatsReply> {
-    let _waiting = crate::steps::waiting("the hub for check history");
-    let queue: std::sync::Mutex<Vec<&str>> =
-        std::sync::Mutex::new(families.collect::<BTreeSet<&str>>().into_iter().collect());
-    let workers = queue
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .len()
-        .min(MAX_CONCURRENT_STATS);
+    let families: Vec<&str> = families.collect::<BTreeSet<&str>>().into_iter().collect();
+    let _waiting = crate::steps::waiting(check_history_wait_label(&families));
+    let workers = families.len().min(MAX_CONCURRENT_STATS);
+    let queue: std::sync::Mutex<Vec<&str>> = std::sync::Mutex::new(families);
     std::thread::scope(|scope| {
         let handles: Vec<_> = (0..workers)
             .map(|_| {
@@ -436,7 +451,7 @@ impl CheckHistory for HubHistory {
 /// [`read_stats`] until `deadline`: each request may take what is left of it, at most
 /// [`REQUEST_TIMEOUT`], and no page is asked for after it. A record that is not complete by then
 /// is an error.
-pub(super) fn read_by(
+pub(crate) fn read_by(
     family: &str,
     areas: &[String],
     deadline: Deadline<'_>,
@@ -667,6 +682,23 @@ mod tests {
         assert_eq!(
             slow_read("replay", "the hub", 1140.0, 30_000).unwrap(),
             "ignite: the record of replay took 1140 s to read from the hub (30000 checks)"
+        );
+    }
+
+    #[test]
+    fn check_history_wait_label_names_up_to_four_families() {
+        assert_eq!(check_history_wait_label(&[]), "the hub for check history");
+        assert_eq!(
+            check_history_wait_label(&["a", "b"]),
+            "the hub for check history (a, b)"
+        );
+        assert_eq!(
+            check_history_wait_label(&["a", "b", "c", "d", "e", "f"]),
+            "the hub for check history (a, b, c, d, +2 more)"
+        );
+        assert_eq!(
+            crate::steps::waited::cause(&check_history_wait_label(&["a"]), false),
+            "hub"
         );
     }
 }

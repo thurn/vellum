@@ -627,3 +627,67 @@ fn cloud_check_history_stops_paginating_when_its_budget_runs_out() {
         "zero budget stops before sending unbounded pages"
     );
 }
+
+#[test]
+fn cloud_check_history_stats_by_stops_when_gate_deadline_is_spent() {
+    use crate::checks::Deadline;
+    use crate::checks::sources::CheckHistory as _;
+    use crate::cloud_hub::CloudHistory;
+    use ignite_core::fakes::FakeClock;
+    use ignite_core::time::Timestamp;
+
+    let hub = FakeHttpHub::start(|_, _, _| {
+        let page = serde_json::json!({
+            "family": "script",
+            "family_rate": 0.0,
+            "checks": [],
+            "next_after": null
+        });
+        (200, page.to_string())
+    });
+    let cloud = cloud_hub(hub.port);
+    let history = CloudHistory(std::sync::Arc::new(cloud));
+    let clock = FakeClock::new(Timestamp::from_millis(0));
+    let deadline = Deadline::after(&clock, std::time::Duration::ZERO);
+    let err = history.stats_by("script", &[], deadline).unwrap_err();
+    assert!(
+        err.to_string().contains("ran out"),
+        "expected deadline error, got: {err}"
+    );
+    assert!(
+        hub.seen.lock().unwrap().is_empty(),
+        "expired gate deadline stops before sending any request"
+    );
+}
+
+#[test]
+fn cloud_lookup_stops_retrying_once_lookup_budget_is_spent() {
+    use ignite_core::traits::Hub as _;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    let hits = Arc::new(AtomicUsize::new(0));
+    let seen = hits.clone();
+    let hub = FakeHttpHub::start(move |_, _, _| {
+        seen.fetch_add(1, Ordering::SeqCst);
+        (
+            503,
+            serde_json::json!({ "error": "busy", "retryable": true }).to_string(),
+        )
+    });
+    let mut cloud = cloud_hub(hub.port);
+    cloud.lookup_budget = std::time::Duration::ZERO;
+    cloud.retry_pause = std::time::Duration::ZERO;
+    let key = ignite_core::protocol::hub::ResultKey {
+        check: "unit:a".parse().unwrap(),
+        hash: "ab".repeat(32).parse().unwrap(),
+        platform: None,
+    };
+    let err = cloud.lookup(&[key]).unwrap_err();
+    assert!(err.to_string().contains("busy"), "got: {err}");
+    assert_eq!(
+        hits.load(Ordering::SeqCst),
+        1,
+        "exhausted lookup budget must not retry"
+    );
+}

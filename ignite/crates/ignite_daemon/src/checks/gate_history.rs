@@ -25,7 +25,7 @@ pub struct Deadline<'a> {
 }
 
 impl<'a> Deadline<'a> {
-    fn after(clock: &'a dyn Clock, left: Duration) -> Self {
+    pub(crate) fn after(clock: &'a dyn Clock, left: Duration) -> Self {
         let at = clock.now().plus_seconds(left.as_secs_f64());
         Self { clock, at }
     }

@@ -12,6 +12,7 @@ impl Details {
         let (cause, text) = match wait.cause.as_ref() {
             OTHER => (OTHER, &wait.what),
             "disk-space" => ("disk-space", &wait.what),
+            "hub" => ("hub", &wait.what),
             "cores" => {
                 let Some(reason) = &wait.core_blocker else {
                     return;

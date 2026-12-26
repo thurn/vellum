@@ -280,12 +280,21 @@ impl CloudHub {
     }
 
     pub(super) fn get_history<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
-        self.send_with(
+        self.get_history_within(path, HISTORY_TIMEOUT)
+    }
+
+    pub(super) fn get_history_within<T: DeserializeOwned>(
+        &self,
+        path: &str,
+        timeout: Duration,
+    ) -> Result<T> {
+        self.send_with_timeout(
             &self.history_agent,
             &self.session.tokens.work_token,
             "GET",
             path,
             None,
+            Some(timeout.min(HISTORY_TIMEOUT)),
         )
         .decode("GET", path)
     }
@@ -385,18 +394,42 @@ impl CloudHub {
         path: &str,
         body: Option<(&str, &[u8])>,
     ) -> Sent {
-        let _waiting = (path != "/staging-lease")
-            .then(|| crate::steps::waiting(format!("the hub for {method} {path}")));
+        self.send_with_timeout(agent, token, method, path, body, None)
+    }
+
+    fn send_with_timeout(
+        &self,
+        agent: &ureq::Agent,
+        token: &str,
+        method: &str,
+        path: &str,
+        body: Option<(&str, &[u8])>,
+        timeout: Option<Duration>,
+    ) -> Sent {
+        let endpoint = path.split('?').next().unwrap_or(path);
+        let _waiting = (endpoint != "/staging-lease")
+            .then(|| crate::steps::waiting(format!("the hub for {method} {endpoint}")));
         let url = self.session.url(path);
         let bearer = format!("Bearer {token}");
         let sent = match (method, body) {
-            ("GET", _) => agent.get(&url).header("Authorization", &bearer).call(),
+            ("GET", _) => {
+                let request = agent.get(&url);
+                let request = match timeout {
+                    Some(timeout) => request.config().timeout_global(Some(timeout)).build(),
+                    None => request.config().build(),
+                };
+                request.header("Authorization", &bearer).call()
+            }
             (_, body) => {
                 let (kind, bytes) = body.unwrap_or(("application/json", b"{}"));
                 let request = if method == "PUT" {
                     agent.put(&url)
                 } else {
                     agent.post(&url)
+                };
+                let request = match timeout {
+                    Some(timeout) => request.config().timeout_global(Some(timeout)).build(),
+                    None => request.config().build(),
                 };
                 request
                     .header("Authorization", &bearer)
@@ -489,7 +522,7 @@ impl Hub for CloudHub {
                 "/results/lookup",
                 Some(("application/json", &body)),
                 LANDING_TRIES,
-                Sent::retryable,
+                |sent| sent.retryable() && started.elapsed() < self.lookup_budget,
             );
             let reply: LookupReply = sent.decode("POST", "/results/lookup")?;
             if reply.results.len() != chunk.len() {

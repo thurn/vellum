@@ -224,7 +224,9 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
     let by = std::mem::take(&mut state.waited.by)
         .into_iter()
         .filter(|(cause, s)| {
-            if matches!(cause.as_ref(), "hub" | "listing") {
+            if cause.as_ref() == "hub" {
+                *s >= 15.0
+            } else if cause.as_ref() == "listing" {
                 *s >= 60.0
             } else {
                 *s >= 0.5 || (*cause == "disk-space" && !state.waited.disk_admissions.is_empty())
@@ -711,7 +713,7 @@ mod tests {
     }
 
     #[test]
-    fn hub_and_listing_waits_over_a_minute_are_recorded() {
+    fn hub_waits_over_15s_and_listing_waits_over_a_minute_are_recorded() {
         use ignite_core::fakes::FakeHub;
         use ignite_core::ids::MachineId;
 
@@ -728,7 +730,7 @@ mod tests {
             let verb = steps.begin(Kind::Verb("land".to_owned()), Work::default());
             let entered = verb.enter();
             {
-                let _h = waiting("the hub for check history");
+                let _h = waiting("the hub for POST /results/lookup");
                 clock.advance(hub_s);
             }
             {
@@ -737,7 +739,7 @@ mod tests {
             }
             // A read that gives up returns early, past the end of its wait.
             let _ = (|| -> Option<()> {
-                let _h = waiting("the hub for check history");
+                let _h = waiting("the hub for check history (unit)");
                 clock.advance(hub_s);
                 None?;
                 unreachable!()
@@ -745,20 +747,28 @@ mod tests {
             drop(entered);
             cache.record_waits_and_disk(&verb.test_snapshot(), "version");
         };
-        run_land(15.0, 45.0);
+        run_land(7.0, 45.0);
         assert!(hub.stored_records().iter().all(|r| r.verb != "wait"));
-        run_land(35.0, 75.0);
+        run_land(10.0, 75.0);
         let waits: Vec<_> = hub
             .stored_records()
             .into_iter()
             .filter(|r| r.verb == "wait")
-            .map(|r| (r.family.unwrap(), r.wall_s))
+            .map(|r| (r.family.unwrap(), r.wall_s, r.waiting_for))
             .collect();
         assert_eq!(
             waits,
             [
-                ("land:hub".to_owned(), 70.0),
-                ("land:listing".to_owned(), 75.0)
+                (
+                    "land:hub".to_owned(),
+                    20.0,
+                    Some(
+                        "10 s: the hub for POST /results/lookup; \
+                         10 s: the hub for check history (unit)"
+                            .to_owned()
+                    )
+                ),
+                ("land:listing".to_owned(), 75.0, None)
             ]
         );
     }
