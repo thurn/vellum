@@ -341,7 +341,8 @@ pub(super) struct OnStack {
     pub(super) x: Option<u64>,
     /// Its costs include a waterbend cost.
     pub(super) waterbends: bool,
-    /// The cost with a badge of its own (web-slinging, mayhem or a promised gift) that it was cast for.
+    /// The cost with a badge of its own (web-slinging, mayhem, spectacle or a promised
+    /// gift) that it was cast for.
     pub(super) cast_for: Option<&'static PaidCost>,
 }
 
@@ -376,6 +377,7 @@ impl OnStack {
                 PaidCost::WebSlinging => Some(&PaidCost::WebSlinging),
                 PaidCost::Mayhem => Some(&PaidCost::Mayhem),
                 PaidCost::Gift => Some(&PaidCost::Gift),
+                PaidCost::Spectacle => Some(&PaidCost::Spectacle),
                 _ => None,
             }),
         }

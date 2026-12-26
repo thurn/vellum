@@ -652,12 +652,14 @@ pub(super) fn chosen_counters<L: Layout>(
 }
 
 /// The question whether the permanent in `slot` enters with an additional counter of `kind`,
-/// asked of `player`: [`Purpose::EntryCounter`], about the entering permanent, with the
-/// counter kind's index in [`CounterKind::ALL`] as its `most`.
+/// asked of `player` about the entering permanent, with the counter kind's index in
+/// [`CounterKind::ALL`] as its `most`: [`Purpose::Riot`] where declining gives the keywords
+/// `otherwise`, and [`Purpose::EntryCounter`] where it gives nothing.
 fn question<L: Layout>(
     player: crate::ids::Seat,
     slot: L::Slot,
     kind: CounterKind,
+    otherwise: Keywords,
 ) -> Result<Decision<L>, Full> {
     let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();
     list.push(Opt::Yes)?;
@@ -666,7 +668,12 @@ fn question<L: Layout>(
         .iter()
         .position(|&k| k == kind)
         .unwrap_or(0);
-    let prompt = Prompt::new(Purpose::EntryCounter).most(u16::try_from(index).unwrap_or(0));
+    let purpose = if otherwise.is_empty() {
+        Purpose::EntryCounter
+    } else {
+        Purpose::Riot
+    };
+    let prompt = Prompt::new(purpose).most(u16::try_from(index).unwrap_or(0));
     Ok(Decision::options(player, DecisionKind::YesNo, list, prompt).about(Bitboard::single(slot)))
 }
 
@@ -753,7 +760,7 @@ pub(crate) fn adding_counter<L: Layout>(
     let choices = counter_choices(s, t, sink, &m)?;
     let player = super::entering_player(s, m.slot, m.entry.controller);
     for &(kind, otherwise) in choices.iter().flatten() {
-        let d = question(player, m.slot, kind)?;
+        let d = question(player, m.slot, kind, otherwise)?;
         if d.candidates.option(answer(s, sink, &d)?) == Some(Opt::Yes) {
             m.entry.enters_with(kind, L::Count::ONE)?;
         } else {

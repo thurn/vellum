@@ -10,7 +10,7 @@ use vellum_engine::table::{Capability, GameTable};
 use vellum_engine::{Layout, Seat, TurnStep};
 
 /// Whether `me` takes the additional counter the entering permanent `d` is about offers
-/// ([`vellum_engine::card::Purpose::EntryCounter`]). The counter is taken, except that riot's
+/// ([`vellum_engine::card::Purpose::EntryCounter`], [`vellum_engine::card::Purpose::Riot`]). The counter is taken, except that riot's
 /// haste is taken instead for a creature entering in `me`'s first main phase while no creature
 /// of an opponent's is untapped to block it, so that it attacks this turn.
 #[allow(

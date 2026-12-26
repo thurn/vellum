@@ -13,7 +13,7 @@ use std::time::Duration;
 use app_client::settings::Locale;
 use app_client::{Client, FontError, Input};
 use game_hud::art::{self, orb};
-use game_table::faces::{AdventureBox as ListedAdventureBox, FaceList};
+use game_table::faces::{AbilityKind, AdventureBox as ListedAdventureBox, FaceList};
 use kit_base::atlas::{AssetReady, FaceId, FaceSize, GlyphKey};
 use kit_base::data::{
     Data,
@@ -99,9 +99,11 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
             });
             let plate = face.plate.as_ref().map(|plate| Plate {
                 source: plate.source,
-                kind: if plate.triggered {
+                kind: if plate.ability == AbilityKind::Triggered {
                     PlateKind::Triggered
-                } else if vellum_protocol::protocol::special_action_words(&plate.rules).is_some() {
+                } else if plate.ability == AbilityKind::Static
+                    || vellum_protocol::protocol::special_action_words(&plate.rules).is_some()
+                {
                     PlateKind::Action
                 } else {
                     PlateKind::Activated

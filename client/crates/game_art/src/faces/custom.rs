@@ -3,7 +3,7 @@
 
 use kit_ui::input::FaceId;
 
-use super::{FaceList, ListedFace, Plate, PrintedText};
+use super::{AbilityKind, FaceList, ListedFace, Plate, PrintedText};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct CustomPlate {
@@ -73,6 +73,7 @@ impl FaceList {
         choice: bool,
         rules: &str,
         (title, rules_size, numeral): (Option<&str>, u8, Option<u8>),
+        static_ability: bool,
     ) -> bool {
         if self
             .custom_plate(source, (triggered, choice), rules, numeral)
@@ -95,7 +96,11 @@ impl FaceList {
             text: printed.text,
             plate: Some(Plate {
                 source,
-                triggered,
+                ability: if static_ability {
+                    AbilityKind::Static
+                } else {
+                    AbilityKind::on_stack(triggered)
+                },
                 choice,
                 scroll: false,
                 rules_size,

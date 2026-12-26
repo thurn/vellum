@@ -606,6 +606,12 @@
       "at": "500ms",
       "shows": "card \"Petty Theft\" stack"
     },
+    "Spectacle": {
+      "recording": "skewer-the-critics/cast-for-its-spectacle-cost-after-the-opponent-lost-life-it-deals-3",
+      "seat": "opponent",
+      "at": "end",
+      "shows": "card \"Skewer the Critics\" stack"
+    },
     "Web-slinging": {
       "recording": "web-slinging",
       "at": "step:3.0.0",

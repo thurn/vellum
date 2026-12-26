@@ -203,6 +203,7 @@ const NUMBERED: &[&str] = &[
     "throw",
     "process",
     "reveal-first-draw",
+    "riot",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

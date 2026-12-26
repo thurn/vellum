@@ -350,7 +350,7 @@ pub struct FaceText {
 pub enum PlateKind {
     Triggered,
     Activated,
-    /// A special action, labelled "Ability" as Arena labels plot's.
+    /// A special action, labelled "Ability" as Arena labels plot's, or a static ability.
     Action,
 }
 

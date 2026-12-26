@@ -35,6 +35,7 @@
     "evidence-chooser": "card \"Bite Down on Crime\"",
     "evidence-short": "card \"Forensic Researcher\"",
     "freerunning-chooser": "card \"Eagle Vision\"",
+    "spectacle-chooser": "card \"Skewer the Critics\"",
     "omen-chooser": "card \"Dirgur Island Dragon\"",
     "behold-optional": "card \"Osseous Exhale\""
   },
@@ -93,6 +94,13 @@
       "until": "first priority decision for seat 0",
       "where": ["controls 1 Control Magic"],
       "clicks": ["Spider-Man, Web-Slinger", "Grizzly Bears", "press confirm"]
+    },
+    {
+      "name": "spectacle-chooser",
+      "board": "spectacle-chooser",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Skewer the Critics"],
+      "clicks": ["Skewer the Critics"]
     },
     {
       "name": "freerunning-chooser",

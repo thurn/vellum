@@ -153,8 +153,8 @@ pub(crate) const ANSWER_RULES_SIZE: u8 = 105;
 pub struct Plate {
     /// The face whose picture the plate covers.
     pub source: FaceId,
-    /// A triggered ability rather than an activated one, which the plate's label says.
-    pub triggered: bool,
+    /// What kind of ability it is, which the plate's label says.
+    pub ability: AbilityKind,
     /// Whether this plate is read inside an ability choice button.
     pub choice: bool,
     /// Whether the picture is the scroll that shows a Saga while one of its chapter abilities is
@@ -170,6 +170,27 @@ pub struct Plate {
     /// The number drawn on a disc over the picture: the speed that speed's ability raises its
     /// player's to.
     pub numeral: Option<u8>,
+}
+
+/// The kind of ability that a [`Plate`] says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AbilityKind {
+    Triggered,
+    Activated,
+    /// One that a chooser asks about, such as riot. The plate's label calls it neither triggered
+    /// nor activated.
+    Static,
+}
+
+impl AbilityKind {
+    /// The kind of an ability that goes on the stack.
+    const fn on_stack(triggered: bool) -> AbilityKind {
+        if triggered {
+            AbilityKind::Triggered
+        } else {
+            AbilityKind::Activated
+        }
+    }
 }
 
 /// Every face of a match, in [`FaceId`] order: the card back, then each card's faces, then
