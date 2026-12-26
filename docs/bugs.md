@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A token that takes the triggered abilities of the cards exiled to create it
+  (Vecna) was first linked to them after it had entered, so an "enters" ability
+  among them never triggered, and the second link to a card already exiled with
+  the permanent that paid stopped debug builds on an assertion. The token now
+  shares the links as it arrives, and a card may be exiled with two sources.
+  Guard: `vecna_has_the_triggered_abilities_of_the_exiled_cards` in
+  `engine/crates/vellum_cards/tests/vecna.rs`.
+
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale
   controllers for the remaining permanents. The engine now refreshes the

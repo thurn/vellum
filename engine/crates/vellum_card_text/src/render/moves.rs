@@ -678,6 +678,11 @@ impl Ctx {
                     let exile = verb("exile", "exiles");
                     return format!("{library} library for {cards} that have different names, {exile} {it}, then {shuffle}");
                 }
+                Found::DifferentNamesRevealToHand => {
+                    let reveal = verb("reveal", "reveals");
+                    let cards = format!("up to {}", c.count_of(count, &one, &many));
+                    return format!("{library} library for {cards} that each have different names, {reveal} {it}, {put} {it} into {library} hand, then {shuffle}");
+                }
                 Found::DifferentNamesOntoBattlefieldTapped => {
                     // "Up to two basic land cards and/or Town cards with different names".
                     let cards = format!("up to {}", c.count_of(count, &one, &many));

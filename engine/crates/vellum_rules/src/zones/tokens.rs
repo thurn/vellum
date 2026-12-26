@@ -29,7 +29,8 @@ use crate::query::Copiable;
 use crate::replacement::event::{self, Entry, Event, Reason};
 use crate::resolution::Resolution;
 use crate::state::{AttackTarget, State, Zone};
-use crate::table::GameTable;
+use vellum_kernel::memos::Link;
+use crate::table::{Capability, GameTable};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// How a token is created.
@@ -297,6 +298,25 @@ pub(crate) fn create_instruction<L: Layout>(
     count: Amount,
     arrival: Arrival,
 ) -> Result<Outcome<L>, Stop> {
+    // A token that takes abilities from "the exiled cards" is exiled with those its ability's
+    // cost exiled, as it enters, so that its enters abilities among them trigger (see
+    // CR 607.2a).
+    let exiled_by = (run.game().table.can(Capability::LendsTriggers) && token.lends_exiled_with())
+        .then(|| run.resolution().entry.source().map(Link::to))
+        .flatten();
+    create_predefined(run, players, token, count, arrival, exiled_by)
+}
+
+/// [`create_instruction`] with the object whose exiled cards the tokens share, if they take
+/// abilities from them.
+fn create_predefined<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    token: &'static CardDef,
+    count: Amount,
+    arrival: Arrival,
+    exiled_by: Option<Link<L>>,
+) -> Result<Outcome<L>, Stop> {
     let count = run.scene().amount(count)?;
     if count.is_zero() {
         return Ok(Outcome::NOTHING);
@@ -319,7 +339,13 @@ pub(crate) fn create_instruction<L: Layout>(
             player,
             arrival,
             defending,
-            |game, entry, may_stack| create_batch(game, player, what, count, entry, may_stack),
+            |game, entry, may_stack| {
+                let entry = Entry {
+                    crafted: exiled_by,
+                    ..entry
+                };
+                create_batch(game, player, what, count, entry, may_stack)
+            },
         )?;
     }
     Ok(Outcome::acted_on(run.state(), tokens))

@@ -38,6 +38,7 @@ impl Ctx {
             | crate::Lends::NonloyaltyAnyColor
             | crate::Lends::ActivatedAnyColor => "all activated abilities",
             crate::Lends::ActivatedAndTriggered => "all activated and triggered abilities",
+            crate::Lends::Triggered => "all triggered abilities",
         };
         let kind = Kind::Card(None);
         let from = match lent.from {
@@ -73,7 +74,7 @@ impl Ctx {
             format!(
                 "{from}. You may spend mana as though it were mana of any color to activate those abilities"
             )
-        } else if lent.which.mana() {
+        } else if lent.which.mana() || !lent.which.activated() {
             from
         } else {
             format!("{from} except mana abilities")

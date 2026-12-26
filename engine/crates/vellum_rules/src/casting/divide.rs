@@ -98,6 +98,23 @@ pub(super) fn most_shares<L: Layout>(
     Ok(Some(u8::try_from(total).unwrap_or(u8::MAX)))
 }
 
+/// Whether every amount `ability` divides among "X target" things leaves at least one for each
+/// of them when X is `x`, since each target receives at least one (see CR 601.2d): Meteor
+/// Swarm's 8 damage can't be divided among nine targets.
+#[cold]
+#[inline(never)]
+pub(super) fn shares_allow_x(ability: &crate::card::Ability, x: u64) -> bool {
+    let Behavior::Data(effect) = ability.body() else {
+        return true;
+    };
+    (ability.targets().iter().enumerate())
+        .filter(|(_, spec)| spec.exactly_x)
+        .all(|(n, _)| {
+            let local = SpecIx::new(u8::try_from(n).expect("target spec index fits u8"));
+            !matches!(divided_by(effect, local), Some((_, DividedTotal::Fixed(total))) if x > u64::from(total))
+        })
+}
+
 /// The total divided, as the announcement reads it (see CR 601.2d).
 fn total_of<L: Layout>(
     state: &State<L>,

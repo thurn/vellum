@@ -388,7 +388,9 @@ pub(crate) fn instruction<L: Layout>(
             Found::DifferentQualityOpponentShuffles { shuffle, .. } => {
                 opponent_shuffles(run, player, cards, shuffle)?;
             }
-            Found::RevealToHand | Found::RevealOneOfEachToHand => {
+            Found::RevealToHand
+            | Found::RevealOneOfEachToHand
+            | Found::DifferentNamesRevealToHand => {
                 let order = game.state.in_game_order(game.table, cards)?;
                 for &slot in order.iter() {
                     reveal::reveal(game, player, slot);

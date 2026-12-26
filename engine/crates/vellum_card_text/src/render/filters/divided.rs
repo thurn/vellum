@@ -256,7 +256,9 @@ impl Ctx {
             let count = number(total);
             return format!("{count} {other}{target_word}{}", noun.plural(kind));
         }
-        let count = if let Some(limit) = limit {
+        let count = if spec.exactly_x {
+            "X".to_owned()
+        } else if let Some(limit) = limit {
             format!("up to {limit}")
         } else if total == 3 && spec.required() == 1 && spec.count == total {
             "one, two, or three".to_owned()

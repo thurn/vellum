@@ -113,7 +113,8 @@ pub struct Entry<L: Layout = Small> {
     /// ([`Memo::ConvokedBy`]) before any of its enters abilities reads the number.
     pub convoked: L::Count,
     /// The permanent this card was as craft exiled it, whose exiled cards are then exiled with
-    /// this permanent (see CR 702.167c) before anything reads them.
+    /// this permanent (see CR 702.167c) before anything reads them. For a token, the permanent
+    /// whose cost exiled the cards it takes abilities from, which it shares them with.
     pub crafted: Option<vellum_kernel::memos::Link<L>>,
     /// The mana value of the permanent its spell's cost returned to its owner's hand, for "X
     /// +1/+1 counters on him, where X is the mana value of the returned creature". Zero for a
@@ -227,7 +228,11 @@ pub(crate) fn arrive<L: Layout>(
         s.remember(slot, Memo::ConvokedBy(entry.convoked))?;
     }
     if let Some(from) = entry.crafted {
-        s.relink_exiled(from, s.object_ref(slot));
+        if s.object(slot).is_token() {
+            s.share_exiled(from, s.object_ref(slot))?;
+        } else {
+            s.relink_exiled(from, s.object_ref(slot));
+        }
     }
     if !entry.otherwise.is_empty() {
         super::entry_choice::gain_otherwise(s, t, permanent, entry.otherwise)?;
