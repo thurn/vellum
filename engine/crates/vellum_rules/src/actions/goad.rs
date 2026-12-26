@@ -136,7 +136,7 @@ pub(crate) fn obeyed_by_attacking<L: Layout>(
 
 /// The requirements to attack a player other than one of `goaders`, and those `toward` counts,
 /// that attacking `player` obeys: none if attacking them costs mana.
-fn of_a_player<L: Layout>(
+pub(crate) fn of_a_player<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     goaders: PlayerSet,

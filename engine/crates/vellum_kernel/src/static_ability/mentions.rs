@@ -42,6 +42,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
@@ -152,6 +153,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat
@@ -277,6 +279,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat

@@ -56,6 +56,10 @@ impl Ctx {
                 let by = self.met_earlier(*by);
                 noun.suffix(format!("not dealt damage this turn by {by}"));
             }
+            Filter::ControlledByDealtCombatDamageBy { sources, at_least } => {
+                let who = self.damaged_controller(*sources, at_least);
+                noun.suffix(format!("not {who}"));
+            }
             Filter::BlockedOrBlockedByMatchingThisTurn(by) => {
                 let by = self.met_earlier(*by);
                 noun.suffix(format!(

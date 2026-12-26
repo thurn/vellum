@@ -189,6 +189,12 @@ pub(super) fn combined<L: Layout>(
         Filter::DealtDamageByMatchingThisTurn(by) => s.has_met(t, slot, Met::DamagedBy(by), you),
         Filter::BlockedOrBlockedByMatchingThisTurn(by) => s.has_met(t, slot, Met::Blocked(by), you),
         Filter::DealtCombatDamageToYouThisTurn => s.combat_damaged(slot).contains(you),
+        // Counted as each source dealt the damage, whatever became of it since (see CR 608.2i).
+        Filter::ControlledByDealtCombatDamageBy { sources, at_least } => {
+            s.object(slot).on_battlefield()
+                && crate::layout::Number::to_i64(s.combat_damagers(t, sources, s.controller(slot)))
+                    >= i64::from(at_least)
+        }
         // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
@@ -576,6 +582,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat

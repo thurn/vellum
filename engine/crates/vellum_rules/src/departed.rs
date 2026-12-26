@@ -90,6 +90,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::DealtNoncombatDamageThisTurn
         | Filter::WasCast
         | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::HasDealtDamage

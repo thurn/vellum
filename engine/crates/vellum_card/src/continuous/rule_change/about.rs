@@ -211,6 +211,7 @@ impl Governed {
             | Governed::EnteringCausesNoTriggersOf { .. }
             | Governed::GetCounters(_)
             | Governed::VentureCap(_)
+            | Governed::MustAttackYouOrPlaneswalkers
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn

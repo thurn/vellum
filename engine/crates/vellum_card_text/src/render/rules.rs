@@ -542,6 +542,7 @@ impl Ctx {
             | Governed::BlocksAnyIfAble(_)
             | Governed::AttacksPlayerIfAble(_)
             | Governed::AttacksOthersIfAble(_)
+            | Governed::MustAttackYouOrPlaneswalkers
             | Governed::Goaded
             | Governed::Alone { .. }
             | Governed::CombatLimit { .. }
@@ -620,6 +621,7 @@ impl Ctx {
             what @ Governed::BlocksIfAble { .. } => self.blocks_if_able(what),
             Governed::AttacksPlayerIfAble(objects) => self.attacks_players(objects, who),
             Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
+            Governed::MustAttackYouOrPlaneswalkers => requirements::must_attack_you(who),
             // Only "goad [objects]" starts it, which says it so ([`Self::goad`]).
             Governed::Goaded => "goaded creatures attack each combat if able and attack a player \
                                  other than the goading player if able"

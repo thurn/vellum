@@ -53,17 +53,22 @@ pub const MOVE_PLACES: usize = 8;
 /// ([`Tally::CountersRemoved`]), each with a place for its count.
 pub const REMOVED_KIND_PLACES: usize = 4;
 
+/// How many different filters the cards of a game may count the sources that dealt a player combat
+/// damage by ([`Filter::ControlledByDealtCombatDamageBy`]), each with a place for its count.
+pub const DAMAGER_PLACES: usize = 2;
+
 /// How many places [`crate::Large`] keeps for each player: [`TALLY_PLACES`], and a place for the
 /// matching spells of each rule change and of each trigger's filter that counts them, for the
 /// matching permanents of each filter that counts those that entered, for each kind
-/// of move between zones that is counted, and for each kind of counter whose
-/// removals are counted.
+/// of move between zones that is counted, for each kind of counter whose
+/// removals are counted, and for each filter that counts the sources of combat damage.
 pub const LARGE_PLACES: usize = TALLY_PLACES
     + MATCHING_PLACES
     + CAST_FILTER_PLACES
     + ENTERED_FILTER_PLACES
     + MOVE_PLACES
-    + REMOVED_KIND_PLACES;
+    + REMOVED_KIND_PLACES
+    + DAMAGER_PLACES;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -111,6 +116,9 @@ pub struct Tallies {
     /// Each kind of counter whose removals from permanents a card counts
     /// ([`Tally::CountersRemoved`]), with the place of their count.
     removed: Vec<(CounterKind, u8)>,
+    /// Each filter by which a card counts the sources that dealt a player combat damage
+    /// ([`Filter::ControlledByDealtCombatDamageBy`]), with the place of their count.
+    damager_counts: Vec<(&'static Filter, u8)>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -182,6 +190,9 @@ pub(crate) struct HistoryFilters {
     pub(crate) moves: Vec<ZoneMoves>,
     /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
     pub(crate) removed: Vec<CounterKind>,
+    /// The kinds of source whose combat damage to a player is counted by source, at most
+    /// [`DAMAGER_PLACES`].
+    pub(crate) damager_counts: Vec<&'static Filter>,
     /// Whether some card asks whether another permanent entered.
     pub(crate) ranks_entries: bool,
     /// Whether some card asks whether a spell was the first of a kind.
@@ -215,6 +226,7 @@ impl Tallies {
         entered_matching: Vec::new(),
         moves: Vec::new(),
         removed: Vec::new(),
+        damager_counts: Vec::new(),
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -307,6 +319,12 @@ impl Tallies {
                 .expect("a place for each kind of counter whose removals are counted");
             tallies.removed.push((kind, free));
         }
+        for sources in history.damager_counts {
+            let free = tallies
+                .free()
+                .expect("a place for each filter that counts sources of combat damage");
+            tallies.damager_counts.push((sources, free));
+        }
         tallies
     }
 
@@ -326,13 +344,14 @@ impl Tallies {
 
     /// Whether `place` counts the spells some rule change's or trigger's filter accepts, or the
     /// permanents or the moves between zones that a tally's filter does, or the counters
-    /// removed that a tally's kind does.
+    /// removed that a tally's kind does, or the sources of combat damage that a filter counts.
     pub fn counts_matching(&self, place: usize) -> bool {
         (self.matching.iter().map(|&(_, at)| at))
             .chain(self.counted_casts.iter().map(|&(_, at)| at))
             .chain(self.entered_matching.iter().map(|&(_, at)| at))
             .chain(self.moves.iter().map(|&(_, at)| at))
             .chain(self.removed.iter().map(|&(_, at)| at))
+            .chain(self.damager_counts.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
     }
 
@@ -489,6 +508,14 @@ impl Tallies {
     #[inline]
     pub fn removed(&self) -> &[(CounterKind, u8)] {
         &self.removed
+    }
+
+    /// Each filter by which a card counts the sources that dealt a player combat damage
+    /// ([`Filter::ControlledByDealtCombatDamageBy`]), with the place of their count
+    /// ([`State::count_at`]).
+    #[inline]
+    pub(super) fn damager_counts(&self) -> &[(&'static Filter, u8)] {
+        &self.damager_counts
     }
 
     /// The filters of the spells the cards of the game ask whether a player cast this turn
@@ -667,7 +694,8 @@ impl<L: Layout> State<L> {
     /// Adds `by` to `player`'s count at `place`, that of the permanents a filter accepts which
     /// entered the battlefield this turn ([`Tallies::entered_matching`]) or of the moves
     /// between zones of one kind ([`Tallies::moves`]) or of the counters removed
-    /// from permanents ([`Tallies::removed`]). [`Full`] as
+    /// from permanents ([`Tallies::removed`]) or of the sources of a kind that dealt them combat
+    /// damage ([`State::combat_damagers`]). [`Full`] as
     /// [`State::count_by`] is.
     pub fn count_at(
         &mut self,
@@ -712,6 +740,18 @@ impl<L: Layout> State<L> {
     pub fn counters_removed(&self, t: &GameTable, kind: CounterKind, player: Seat) -> L::Count {
         (t.tallies().removed.iter())
             .find(|(counted, _)| *counted == kind)
+            .and_then(|&(_, place)| {
+                let row = self.trackers.counts[player.index()].as_ref();
+                row.get(usize::from(place)).copied()
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// How many sources that `sources` accepted as they dealt the damage dealt `player` combat
+    /// damage this turn, each once however often it did ([`State::note_damager_kinds`]).
+    pub fn combat_damagers(&self, t: &GameTable, sources: &Filter, player: Seat) -> L::Count {
+        (t.tallies().damager_counts.iter())
+            .find(|(counted, _)| *counted == sources)
             .and_then(|&(_, place)| {
                 let row = self.trackers.counts[player.index()].as_ref();
                 row.get(usize::from(place)).copied()

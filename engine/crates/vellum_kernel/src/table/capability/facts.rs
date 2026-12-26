@@ -421,6 +421,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsDamageTaken.bit() | Capability::ReadsSourceStats.bit()
         }
         Node::Filter(Filter::DealtDamageByThisThisTurn) => Capability::ReadsDamagedBy.bit(),
+        Node::Filter(Filter::ControlledByDealtCombatDamageBy { .. }) => {
+            Capability::CombatDamageDealt.bit()
+        }
         // Noted where a game notes any damage dealt to a player.
         Node::Amount(Amount::DamageDealtByThisToPlayerThisTurn(_)) => {
             Capability::DamageToPlayersBySource.bit() | Capability::DealtDamageThisTurn.bit()
@@ -581,10 +584,12 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
 /// ([`Condition::SacrificedThisTurn`]), of the creatures that crewed a Vehicle
 /// ([`Condition::CrewedThisTurnBy`]), the moves between zones that a tally
-/// counts ([`Tally::ZoneMoves`]), and the kinds of counter removed from permanents
-/// ([`Tally::CountersRemoved`]), each once, in the order the cards name them. No game is played
-/// with more of the last two than there are places for ([`crate::trackers::MOVE_PLACES`],
-/// [`crate::trackers::REMOVED_KIND_PLACES`]). What each
+/// counts ([`Tally::ZoneMoves`]), the kinds of counter removed from permanents
+/// ([`Tally::CountersRemoved`]), and the filters by which a card counts the sources that dealt a
+/// player combat damage ([`Filter::ControlledByDealtCombatDamageBy`]), each once, in the order the
+/// cards name them. No game is played with more of the last three than there are places for
+/// ([`crate::trackers::MOVE_PLACES`], [`crate::trackers::REMOVED_KIND_PLACES`],
+/// [`crate::trackers::DAMAGER_PLACES`]). What each
 /// face asks as its spell becomes cast ([`crate::trackers::AskedAsCast`]) is found with them.
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
     fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
@@ -626,7 +631,12 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Condition(&Condition::CrewedThisTurnBy(filter)) => {
                 add(&mut found.crewer, filter);
             }
-            Node::Filter(&filter) => Met::add_asked(filter, &mut found.met),
+            Node::Filter(&filter) => {
+                Met::add_asked(filter, &mut found.met);
+                if let Filter::ControlledByDealtCombatDamageBy { sources, .. } = filter {
+                    add(&mut found.damager_counts, sources);
+                }
+            }
             Node::Amount(&Amount::Tally(_, Tally::ZoneMoves(moves), _))
                 if !found.moves.contains(&moves) =>
             {
@@ -659,6 +669,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         }
         if found.moves.len() > crate::trackers::MOVE_PLACES
             || found.removed.len() > crate::trackers::REMOVED_KIND_PLACES
+            || found.damager_counts.len() > crate::trackers::DAMAGER_PLACES
         {
             return Err(TableError::Rule {
                 card: def.name,

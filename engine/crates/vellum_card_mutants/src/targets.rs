@@ -387,6 +387,7 @@ fn parts_with(
         Filter::SharesNameWithAnother(other) => shared_names::parts(other, rebuild, valid),
         Filter::EquippedWith(equipment) => modified::equipment_parts(equipment, rebuild, valid),
         Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_) => met::parts(filter, rebuild, valid),
         _ => leaf_parts(filter, scope)
             .into_iter()
@@ -543,6 +544,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat

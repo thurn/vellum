@@ -6,6 +6,7 @@ use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::render::conditions::without_you;
+use crate::render::words::number;
 use crate::target::TargetKind;
 
 impl Ctx {
@@ -55,5 +56,21 @@ impl Ctx {
             Some(yours) => format!("{} you controlled", self.noun(yours, kind).indefinite(kind)),
             None => self.noun(other, kind).indefinite(kind),
         }
+    }
+
+    /// "Controlled by a player who was dealt combat damage by three or more Pirates this turn"
+    /// ([`Filter::ControlledByDealtCombatDamageBy`]).
+    pub(super) fn damaged_controller(&mut self, sources: Filter, at_least: u8) -> String {
+        let noun = self.noun(sources, Kind::Permanent);
+        let by = if at_least <= 1 {
+            noun.indefinite(Kind::Permanent)
+        } else {
+            format!(
+                "{} or more {}",
+                number(at_least),
+                noun.plural(Kind::Permanent)
+            )
+        };
+        format!("controlled by a player who was dealt combat damage by {by} this turn")
     }
 }

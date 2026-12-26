@@ -187,6 +187,18 @@
 //! the declaration of attackers finds the creatures, so one that enters later has the
 //! requirements too.
 //!
+//! # `MustAttackYouOrPlaneswalkers`
+//!
+//! "Each opponent must attack you or a planeswalker you control with at least one creature each
+//! combat if able.": one requirement of the whole declaration of each player it applies to, and
+//! not of any one creature ([CR 508.1d]): "If the number of requirements that are being obeyed is
+//! fewer than the maximum possible number of requirements that could be obeyed without
+//! disobeying any restrictions, the declaration of attackers is illegal." One creature that
+//! attacks you, or a planeswalker you control, obeys it. An attack on a battle you protect doesn't.
+//! A creature that could attack you only by paying need not. Two permanents that say it make two
+//! requirements, which the same creature obeys. Made with [`When::AsUsual`] for each opponent, as
+//! a static ability of a permanent. Trove of Temptation.
+//!
 //! # `BeBlocked`
 //!
 //! Blocking these attacking creatures, as "This creature can't be blocked." and Kappa

@@ -215,3 +215,12 @@ impl Ctx {
         None
     }
 }
+
+/// "Each opponent must attack you or a planeswalker you control with at least one creature each
+/// combat if able" ([`Governed::MustAttackYouOrPlaneswalkers`]).
+pub(super) fn must_attack_you(who: &str) -> String {
+    format!(
+        "{who} must attack you or a planeswalker you control with at least one creature each \
+         combat if able"
+    )
+}

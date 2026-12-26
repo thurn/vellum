@@ -8,6 +8,10 @@
 //! permanent remembers the players whose filter accepted it ([`Memo::Met`]). The other object may
 //! leave or change afterward.
 //!
+//! One question is about the permanent itself: to which players it dealt combat damage as a source
+//! that a filter accepted. It keeps a source from being counted twice
+//! ([`State::combat_damagers`]).
+//!
 //! Implements: none. Stores what the combat and damage rules of `vellum_rules` note.
 
 use vellum_card::Filter;
@@ -29,6 +33,10 @@ pub enum Met {
     /// It blocked, or was blocked by, a creature this filter accepts
     /// ([`Filter::BlockedOrBlockedByMatchingThisTurn`]).
     Blocked(&'static Filter),
+    /// It dealt combat damage to the player as a source this filter accepts
+    /// ([`Filter::ControlledByDealtCombatDamageBy`]). The players it is remembered for are those
+    /// dealt the damage.
+    DealtCombatDamage(&'static Filter),
 }
 
 impl Met {
@@ -38,6 +46,8 @@ impl Met {
             Met::DamagedBy(by)
         } else if let Filter::BlockedOrBlockedByMatchingThisTurn(by) = filter {
             Met::Blocked(by)
+        } else if let Filter::ControlledByDealtCombatDamageBy { sources, .. } = filter {
+            Met::DealtCombatDamage(sources)
         } else {
             return;
         };
@@ -70,6 +80,22 @@ impl<L: Layout> State<L> {
             }
         }
         Ok(())
+    }
+
+    /// Has the permanent in `slot` remember the question `met`, one of the game's, for `player`
+    /// alone. [`Full`] as [`State::note_met`] is.
+    pub(crate) fn note_met_by(
+        &mut self,
+        t: &GameTable,
+        slot: L::Slot,
+        met: Met,
+        player: Seat,
+    ) -> Result<(), Full> {
+        let Some(number) = t.tallies().met().iter().position(|&asked| asked == met) else {
+            return Ok(());
+        };
+        let number = u8::try_from(number).map_err(|_| Full::here())?;
+        self.remember_met(slot, PlayerSet::only(player), number)
     }
 
     /// Adds `players` to those for whom the permanent in `slot` met the kind `number`.

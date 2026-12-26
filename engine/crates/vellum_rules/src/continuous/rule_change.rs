@@ -309,6 +309,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksPlayerIfAble(_)
         | Governed::AttacksOthersIfAble(_)
+        | Governed::MustAttackYouOrPlaneswalkers
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
@@ -383,6 +384,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::HasDealtDamage
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::DealtDamageByMatchingThisTurn(_)
+        | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::AttackedThisCombat

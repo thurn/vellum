@@ -121,6 +121,7 @@ impl RuleKind {
                 | RuleKind::BlockCost
                 | RuleKind::AttacksOthers
                 | RuleKind::AttacksHostsController
+                | RuleKind::MustAttackYouOrPlaneswalkers
                 | RuleKind::CantBeAttacked
                 | RuleKind::AttackersLimited
         )
@@ -167,6 +168,7 @@ impl RuleKind {
                 RuleKind::CantBeAttacked
                     | RuleKind::AttackersLimited
                     | RuleKind::AttacksHostsController
+                    | RuleKind::MustAttackYouOrPlaneswalkers
             ))
     }
 
@@ -186,6 +188,7 @@ impl RuleKind {
                 | RuleKind::LifeForLess
                 | RuleKind::ManaAbilitiesCostLife
                 | RuleKind::AttacksHostsController
+                | RuleKind::MustAttackYouOrPlaneswalkers
                 | RuleKind::LoyaltyCost
                 | RuleKind::ExtraDevotion
         )

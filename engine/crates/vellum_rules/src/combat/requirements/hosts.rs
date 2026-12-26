@@ -1,0 +1,429 @@
+//! "Each opponent must attack you or a planeswalker you control with at least one creature each
+//! combat if able." ([`vellum_card::Governed::MustAttackYouOrPlaneswalkers`]): requirements of the
+//! declaration of attackers as a whole, which count with those of each creature (see
+//! [CR 508.1d]): "If the number of requirements that are being obeyed is fewer than the maximum
+//! possible number of requirements that could be obeyed without disobeying any restrictions, the
+//! declaration of attackers is illegal."
+//!
+//! The controller of a permanent that says it is a *host* here. One creature that attacks the
+//! host, or a planeswalker the host controls, obeys the requirement of each permanent of that
+//! host. The creature may obey fewer requirements of its own there than elsewhere, as one that the
+//! host goaded does, so the most a declaration can obey is the best over the ways to send one
+//! creature to each host, or none ([`Hosts::best`]).
+//!
+//! A creature that could attack the host only at a cost is not sent (see [CR 508.1d]): "If a
+//! creature can't attack unless a player pays a cost, that player is not required to pay that
+//! cost, even if attacking with that creature would increase the number of requirements being
+//! obeyed." One the player chooses to pay for obeys the requirement all the same.
+//!
+//! In a game with no card that says it, [`unmet`] is one test and [`Hosts::best`] another.
+//!
+//! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+//!
+//! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
+
+use super::{
+    Aim, AttackBoard, AttackPick, Chosen, attack_limit, cant_attack_alone, free_places,
+    must_attack_count_at,
+};
+use crate::bitboard::Bitboard;
+use crate::combat::attack_cost::{self, AttackCosts};
+use crate::combat::unattackable::{keep_room, limits_possible};
+use crate::combat::{attackable, eligible_attackers};
+use crate::continuous::combat_rules::attack_cost_of;
+use crate::continuous::rule_change::makers;
+use crate::decision::{OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::ids::{Seat, SlotId};
+use crate::layout::{Layout, Queue};
+use crate::state::{AttackTarget, RuleKind, State};
+use crate::table::GameTable;
+use vellum_kernel::filter::is_for;
+use vellum_kernel::stacks::TokenMultiplicity as _;
+
+/// A defending player whom the active player must attack with at least one creature.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct Host {
+    player: Seat,
+    /// How many permanents of theirs say so, each a requirement of its own.
+    permanents: u8,
+}
+
+/// The hosts that none of `attackers` attacks yet. None, after one test, in a game with no card
+/// that makes a player one.
+#[inline]
+pub(super) fn unmet<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+) -> Vec<Host> {
+    if t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)
+        .is_empty()
+    {
+        Vec::new()
+    } else {
+        unmet_in_force(s, t, attackers)
+    }
+}
+
+/// [`unmet`] in a game with a card that says it.
+#[cold]
+#[inline(never)]
+fn unmet_in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+) -> Vec<Host> {
+    let active = s.turn().active();
+    let mut hosts: Vec<Host> = Vec::new();
+    for (_, id, you) in makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers) {
+        if !s.defending_players().contains(you) || !is_for(&t.rule(id).players, active, you) {
+            continue;
+        }
+        if let Some(host) = hosts.iter_mut().find(|host| host.player == you) {
+            host.permanents = host.permanents.saturating_add(1);
+        } else if !attackers.any(|slot| {
+            (s.object(slot).attack_target()).and_then(|target| attacked(s, target)) == Some(you)
+        }) {
+            hosts.push(Host {
+                player: you,
+                permanents: 1,
+            });
+        }
+    }
+    hosts
+}
+
+/// The player whose requirement a creature attacking `target` obeys: that player, or the
+/// controller of that planeswalker.
+fn attacked<L: Layout>(s: &State<L>, target: AttackTarget<L>) -> Option<Seat> {
+    match target {
+        AttackTarget::Player(player) => Some(player),
+        AttackTarget::Planeswalker(walker) => Some(s.controller(walker)),
+        AttackTarget::Battle(_) | AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => {
+            None
+        }
+    }
+}
+
+/// How many requirements of its own the creature in `slot` obeys by attacking `target`, which
+/// costs it nothing.
+fn obeyed_at<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    target: AttackTarget<L>,
+) -> Result<u8, Full> {
+    let aim = if let AttackTarget::Player(player) = target {
+        Aim::Player(player)
+    } else {
+        Aim::NoPlayer
+    };
+    must_attack_count_at(s, t, slot, aim)
+}
+
+/// A creature that can be sent to some host.
+struct Sent {
+    /// Its place in [`AttackBoard::eligible`].
+    at: usize,
+    /// Whether tapping it may take away mana that the declaration needs, so that no other creature
+    /// stands for it.
+    funds: bool,
+    /// For each host, how many of its own requirements it obeys by attacking them or a planeswalker
+    /// of theirs. `None` if it can't without paying.
+    toward: Vec<Option<u8>>,
+}
+
+/// The hosts no declared creature attacks, and the creatures that can still be sent to them.
+pub(super) struct Hosts {
+    unmet: Vec<Host>,
+    creatures: Vec<Sent>,
+}
+
+impl Hosts {
+    /// The hosts of `unmet`, with the creatures of `eligible` that can attack one for free. Each
+    /// token of a stack may be sent to a host of its own, so a stack is listed in `eligible` once
+    /// for each host it has a token for.
+    pub(super) fn of<L: Layout>(
+        s: &State<L>,
+        t: &GameTable,
+        unmet: Vec<Host>,
+        eligible: &mut Vec<AttackPick<L::Slot>>,
+        costs: Option<&AttackCosts<L>>,
+    ) -> Result<Hosts, Full> {
+        let mut creatures = Vec::new();
+        if unmet.is_empty() {
+            return Ok(Hosts { unmet, creatures });
+        }
+        if L::Multiplicity::SUPPORTED {
+            for at in 0..eligible.len() {
+                let tokens =
+                    usize::try_from(s.multiplicity(eligible[at].slot)).unwrap_or(usize::MAX);
+                for _ in 1..tokens.min(unmet.len()) {
+                    eligible.push(eligible[at]);
+                }
+            }
+        }
+        for (at, &AttackPick { slot, .. }) in eligible.iter().enumerate() {
+            let mut toward = vec![None; unmet.len()];
+            let mut targets = attackable::targets(s, t, slot)?;
+            if limits_possible(t) {
+                keep_room(s, t, slot, &mut targets);
+            }
+            for &opt in targets.as_slice() {
+                let target = attack_cost::target_of(s, opt);
+                let host = attacked(s, target)
+                    .and_then(|player| unmet.iter().position(|host| host.player == player));
+                let Some(host) = host else {
+                    continue;
+                };
+                if attack_cost_of(s, t, target)?.is_zero() {
+                    toward[host] = toward[host].max(Some(obeyed_at(s, t, slot, target)?));
+                }
+            }
+            if toward.iter().any(Option::is_some) {
+                let funds = costs.is_some_and(|costs| costs.tapped_source(s, t, slot).is_some());
+                creatures.push(Sent { at, funds, toward });
+            }
+        }
+        Ok(Hosts { unmet, creatures })
+    }
+
+    /// Whether every host is attacked, or there was none.
+    #[inline]
+    pub(super) fn is_empty(&self) -> bool {
+        self.unmet.is_empty()
+    }
+
+    /// [`AttackBoard::best`], with the requirements to attack each host counted too: the most over
+    /// each way to send one creature, or none, to each host.
+    #[inline]
+    pub(super) fn best<L: Layout>(
+        &self,
+        board: &AttackBoard<L::Slot>,
+        s: &State<L>,
+        t: &GameTable,
+        extra: Option<AttackPick<L::Slot>>,
+        costs: Option<&AttackCosts<L>>,
+    ) -> Result<Option<u8>, Full> {
+        if self.is_empty() {
+            board.best(s, t, extra, costs)
+        } else {
+            self.best_from(0, board, s, t, extra, costs, &mut Vec::new())
+        }
+    }
+
+    /// [`Hosts::best`] with the hosts before number `at` decided: each creature of `sent`, by its
+    /// place in [`AttackBoard::eligible`], attacks one of them, and `board` and `extra` count what it obeys there.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn best_from<L: Layout>(
+        &self,
+        at: usize,
+        board: &AttackBoard<L::Slot>,
+        s: &State<L>,
+        t: &GameTable,
+        extra: Option<AttackPick<L::Slot>>,
+        costs: Option<&AttackCosts<L>>,
+        sent: &mut Vec<usize>,
+    ) -> Result<Option<u8>, Full> {
+        let Some(host) = self.unmet.get(at) else {
+            return board.best(s, t, extra, costs);
+        };
+        let mut best = self.best_from(at + 1, board, s, t, extra, costs, sent)?;
+        // Of creatures alike in every way that counts, one is tried.
+        let mut tried: Vec<&Sent> = Vec::new();
+        let extra_at = extra
+            .and_then(|extra| (board.eligible.iter()).position(|pick| pick.slot == extra.slot));
+        let is_extra = |at| extra_at == Some(at);
+        for creature in &self.creatures {
+            let Some(own) = creature.toward[at] else {
+                continue;
+            };
+            let pick = board.eligible[creature.at];
+            let alike = |other: &&Sent| {
+                let its = board.eligible[other.at];
+                !creature.funds
+                    && !other.funds
+                    && (its.required, its.alone) == (pick.required, pick.alone)
+                    && other.toward == creature.toward
+                    && !is_extra(creature.at)
+                    && !is_extra(other.at)
+            };
+            if sent.contains(&creature.at) || tried.iter().any(alike) {
+                continue;
+            }
+            tried.push(creature);
+            let pick = AttackPick {
+                required: own.saturating_add(host.permanents),
+                ..pick
+            };
+            let mut board = board.clone();
+            board.eligible[creature.at] = pick;
+            let extra = if is_extra(creature.at) {
+                Some(pick)
+            } else {
+                extra
+            };
+            sent.push(creature.at);
+            best = best.max(self.best_from(at + 1, &board, s, t, extra, costs, sent)?);
+            sent.pop();
+        }
+        Ok(best)
+    }
+
+    /// The same without the creature at `at` in [`AttackBoard::eligible`].
+    fn without(&self, at: Option<usize>) -> Hosts {
+        let creatures = (self.creatures.iter())
+            .filter(|creature| Some(creature.at) != at)
+            .map(|creature| Sent {
+                at: creature.at,
+                funds: creature.funds,
+                toward: creature.toward.clone(),
+            })
+            .collect();
+        Hosts {
+            unmet: self.unmet.clone(),
+            creatures,
+        }
+    }
+}
+
+/// What tells whether a creature may join a band while some host is still to be attacked: the
+/// declaration so far and the most requirements it can still obey.
+pub(super) struct Joining<S: SlotId> {
+    pub(super) hosts: Hosts,
+    pub(super) board: AttackBoard<S>,
+    pub(super) goal: u8,
+}
+
+impl<S: SlotId> Joining<S> {
+    /// Whether the most requirements can still be obeyed once the creature in `slot` attacks what
+    /// `first`, a declared attacker, does.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn allows<L: Layout<Slot = S>>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: S,
+        first: S,
+        costs: Option<&AttackCosts<L>>,
+    ) -> Result<bool, Full> {
+        let Some(target) = s.object(first).attack_target() else {
+            return Ok(true);
+        };
+        let pick = AttackPick {
+            slot,
+            required: if attack_cost_of(s, t, target)?.is_zero() {
+                obeyed_at(s, t, slot, target)?
+            } else {
+                0
+            },
+            alone: cant_attack_alone(s, t, slot),
+        };
+        let at = (self.board.eligible.iter()).position(|pick| pick.slot == slot);
+        let best = (self.hosts.without(at)).best(&self.board, s, t, Some(pick), costs)?;
+        Ok(best.is_some_and(|best| best >= self.goal))
+    }
+}
+
+/// Keeps of the targets offered to `attacker`, just chosen, those that leave a declaration that
+/// obeys the most requirements, and returns whether it decided that: false when each host is
+/// attacked by another creature already, or when requirements ask nothing of this one, so that
+/// only its own count ([`crate::actions::goad::keep_targets`]).
+///
+/// A target that costs something obeys none of the creature's own requirements, as
+/// [`crate::actions::goad::keep_targets`] has it, and is measured by the free ones. The mana that
+/// a creature declared later would take away by tapping is left out: the next pick counts it.
+#[inline]
+pub(in crate::combat) fn keep_targets<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    targets: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<bool, Full> {
+    if (t.rules_of(RuleKind::MustAttackYouOrPlaneswalkers)).is_empty() || targets.len() < 2 {
+        return Ok(false);
+    }
+    keep_targets_in_force(s, t, attacker, targets)
+}
+
+/// [`keep_targets`] in a game with a card that makes a player a host.
+#[cold]
+#[inline(never)]
+fn keep_targets_in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    targets: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<bool, Full> {
+    let declared = attack_cost::attacking(s);
+    // The creature just chosen attacks the first defending player until its target is chosen.
+    let unmet = unmet(s, t, declared.filter(|slot| slot != attacker));
+    let costs = AttackCosts::of(s, t)?;
+    if unmet.is_empty() || costs.as_ref().is_some_and(AttackCosts::waives) {
+        return Ok(false);
+    }
+    let mut chosen = Chosen::default();
+    for &slot in (s.battlefield().iter()).filter(|&&slot| declared.contains(slot)) {
+        chosen = chosen.with(0, cant_attack_alone(s, t, slot));
+    }
+    let mut eligible = Vec::new();
+    for slot in eligible_attackers::<L, false>(s, t) {
+        if !attackable::always_pays(s, t, slot)? {
+            eligible.push(AttackPick::of(s, t, slot, true)?);
+        }
+    }
+    let free = if costs.is_some() && limits_possible(t) {
+        free_places(s, t)?
+    } else {
+        None
+    };
+    let mut board = AttackBoard {
+        declared,
+        chosen,
+        limit: attack_limit(s, t, s.turn().active()),
+        free,
+        paying: 0,
+        eligible,
+    };
+    let creatures = board.eligible.clone();
+    let mut values: Vec<(Opt<L>, u16)> = Vec::new();
+    let mut most_for_free = None;
+    for &opt in targets.as_slice() {
+        let target = attack_cost::target_of(s, opt);
+        let is_free = attack_cost_of(s, t, target)?.is_zero();
+        let host = attacked(s, target);
+        let (met, unmet): (Vec<Host>, Vec<Host>) =
+            (unmet.iter()).partition(|unmet| Some(unmet.player) == host);
+        // Each free place is a planeswalker with room for only so many, of which this takes one.
+        board.free = free.map(|places| places.saturating_sub(usize::from(is_free)));
+        board.eligible.clone_from(&creatures);
+        let hosts = Hosts::of(s, t, unmet, &mut board.eligible, None)?;
+        let rest = hosts.best(&board, s, t, None, None)?.unwrap_or(0);
+        let own = if is_free {
+            obeyed_at(s, t, attacker, target)?
+        } else {
+            0
+        };
+        let met: u16 = met.iter().map(|host| u16::from(host.permanents)).sum();
+        let value = u16::from(rest) + u16::from(own) + met;
+        if is_free {
+            most_for_free = most_for_free.max(Some(value));
+        }
+        values.push((opt, value));
+    }
+    let Some(most) = most_for_free else {
+        return Ok(false);
+    };
+    let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for (opt, value) in values {
+        if value >= most {
+            kept.push(opt)?;
+        }
+    }
+    *targets = kept;
+    Ok(true)
+}

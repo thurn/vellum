@@ -764,6 +764,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::PlayExiledWithThis
         | Governed::AttacksOthersIfAble(_)
+        | Governed::MustAttackYouOrPlaneswalkers
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }

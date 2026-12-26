@@ -520,6 +520,10 @@ pub enum RuleKind {
     /// A player's devotion to each color and each combination of colors is increased by a number
     /// (see CR 700.5). Asked inside devotion calculations only.
     ExtraDevotion,
+    /// Each opponent of the player whose permanent says it must attack that player or a planeswalker
+    /// they control with at least one creature, each combat if able (see CR 508.1d). Only a static
+    /// ability makes it, and the declaration of attackers reads the permanents that say it.
+    MustAttackYouOrPlaneswalkers,
 }
 
 impl RuleKind {
@@ -527,5 +531,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ExtraDevotion as usize + 1;
+    pub(super) const COUNT: usize = Self::MustAttackYouOrPlaneswalkers as usize + 1;
 }

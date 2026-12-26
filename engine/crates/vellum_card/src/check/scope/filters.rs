@@ -107,7 +107,8 @@ impl Scope<'_> {
     }
 
     /// Checks what a permanent met this turn ([`Filter::DealtDamageByMatchingThisTurn`],
-    /// [`Filter::BlockedOrBlockedByMatchingThisTurn`]). It is read as the damage is dealt or the
+    /// [`Filter::BlockedOrBlockedByMatchingThisTurn`]), or what dealt its controller combat damage
+    /// ([`Filter::ControlledByDealtCombatDamageBy`]). It is read as the damage is dealt or the
     /// blocks are declared, with no resolution and no value for X.
     const fn met(self, other: &Filter) -> Checked {
         if other.needs_a_resolution()
@@ -202,7 +203,8 @@ impl Scope<'_> {
             | Filter::SharesLandTypeWith(other) => self.compared_names(other),
             Filter::EquippedWith(equipment) => self.attached_equipment(equipment),
             Filter::DealtDamageByMatchingThisTurn(other)
-            | Filter::BlockedOrBlockedByMatchingThisTurn(other) => self.met(other),
+            | Filter::BlockedOrBlockedByMatchingThisTurn(other)
+            | Filter::ControlledByDealtCombatDamageBy { sources: other, .. } => self.met(other),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
             // Only amplify's entering choice passes the source it compares with.

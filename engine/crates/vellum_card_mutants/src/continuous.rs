@@ -727,6 +727,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::GetCounters(_)
         | G::DrawDuringDrawStepOf(_)
         | G::TargetGraveyardCards
+        | G::MustAttackYouOrPlaneswalkers
         | G::BeAttackedWithPlaneswalkers => Vec::new(),
         G::PreventDamageBy {
             combat_only,
