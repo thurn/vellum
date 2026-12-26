@@ -226,6 +226,7 @@ fn a_joined_guests_console_refuses_to_rewind_or_resume() {
         work: None,
         format: None,
         opponents: None,
+        ante: false,
     };
     assert_eq!(
         guest.run(SessionCommand::Start(start)),

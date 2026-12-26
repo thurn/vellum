@@ -66,6 +66,7 @@ fn plays_and_resumes_at(agent: &str, work: u64, recorded: &str) {
             deck: vellum_protocol::RANDOM_DECK.to_owned(),
             opponent_deck: None,
             work: Some(work),
+            ante: false,
         })
         .unwrap();
     next_view(&views, |status| matches!(status, Status::Deciding { .. }));

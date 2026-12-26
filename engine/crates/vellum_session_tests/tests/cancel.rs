@@ -27,6 +27,7 @@ fn new_game() -> Game {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     Game::new(&CARDS, &start, SESSION).unwrap()
 }

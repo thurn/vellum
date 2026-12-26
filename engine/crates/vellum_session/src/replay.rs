@@ -57,6 +57,10 @@ pub struct ReplayFile {
     /// field needs no format version.
     #[serde(default, skip_serializing_if = "no_sideboards")]
     pub sideboards: Vec<Vec<(u8, String)>>,
+    /// Whether the game is played for ante. A file without the field, as every file before
+    /// games for ante was, is of a game that was not, so it needs no format version.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ante: bool,
     /// The human seats, the local player's first, since version 20: empty in a game every seat
     /// of which an agent played. A file before it named one seat or none, as `human`.
     pub humans: Vec<u8>,
@@ -292,8 +296,15 @@ impl Entry {
                 } else {
                     owner
                 };
+                // In a game for ante a card can change owner, and then is in another's deck.
+                let others = (t.for_ante())
+                    .then(|| Seat::ALL[..usize::from(t.seats())].iter())
+                    .into_iter()
+                    .flatten()
+                    .flat_map(|&seat| t.deck(seat).chain(t.sideboard(seat)));
                 t.deck(deck_owner)
                     .chain(t.sideboard(owner))
+                    .chain(others)
                     .find(|&c: &LargeCardIx| t.def(c).name == card)
                     .ok_or_else(|| SessionError::BadReplay {
                         reason: Msg::error_replay_no_card(i64::from(owner.get()), card, verb),
@@ -366,6 +377,7 @@ impl ReplayFile {
                 .collect::<Result<_, SessionError>>()?,
             stops: self.stops,
             sideboards: self.sideboards.clone(),
+            ante: self.ante,
         })
     }
 
@@ -400,6 +412,7 @@ impl ReplayFile {
             format: start.format,
             decks: start.decks.clone(),
             sideboards: start.sideboards.clone(),
+            ante: start.ante,
             humans: start.humans.iter().map(|seat| seat.get()).collect(),
             agents: (start.agents.iter())
                 .map(|(seat, name)| (seat.get(), name.clone()))
@@ -477,7 +490,10 @@ impl ReplayFile {
                 &sideboards.iter().map(Vec::as_slice).collect::<Vec<_>>(),
             )
         };
-        let table = built.map_err(table_error)?;
+        let mut table = built.map_err(table_error)?;
+        if self.ante {
+            table.play_for_ante();
+        }
         let profile = with_stops_for(
             vellum_engine::Profile::SMART,
             self.stops,

@@ -211,6 +211,7 @@ fn islands_and_swamps() -> StartGame {
         agents: Vec::new(),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 

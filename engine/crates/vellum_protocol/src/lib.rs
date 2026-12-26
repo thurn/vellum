@@ -257,6 +257,11 @@ pub struct StartRequest {
     /// [`DECKS`] lists them, starting over when there are more opponents than decks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opponents: Option<u8>,
+    /// Whether the game is played for ante: each player puts a random card of their deck into
+    /// the ante zone, and the winner owns every card there
+    /// ([CR 407.2](https://yawgatog.com/resources/magic-rules/#R4072)). A shared deck can't be.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub ante: bool,
 }
 
 /// The deck key a [`StartRequest`] names when it names none: [`RANDOM_DECK`].

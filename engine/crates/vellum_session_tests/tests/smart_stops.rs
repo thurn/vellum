@@ -58,6 +58,7 @@ fn new_game(seed: u64, opponent: Vec<(u8, String)>, stops: StopsSetting) -> Game
         agents: StartGame::others(2, &[HUMAN], "random"),
         stops,
         sideboards: Vec::new(),
+        ante: false,
     };
     Game::new(&CARDS, &start, SESSION).unwrap()
 }

@@ -41,6 +41,7 @@ pub(super) fn start(
                 agents: StartGame::others(2, &[human], agents[other_of_two(human).index()].clone()),
                 stops,
                 sideboards: Vec::new(),
+                ante: false,
             };
             let stand_in = &agents[human.index()];
             if def.clicks.is_empty() {

@@ -630,6 +630,7 @@ fn an_opening_hand_appears_and_a_mulligans_goes_back_first() {
         agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     let mut scripts = Vec::new();
@@ -740,6 +741,7 @@ fn game_views() -> Vec<PlayerView> {
         agents: StartGame::others(2, &[Seat::P0], "greedy"),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     let mut views = Vec::new();

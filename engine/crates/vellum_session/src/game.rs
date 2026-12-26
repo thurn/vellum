@@ -444,6 +444,7 @@ impl Game {
             stalls: Vec::new(),
             edited: false,
             ended: false,
+            ante: table.for_ante(),
         };
         let shares_zones = state.shares_zones();
         let dealt = L::dealt(Box::new(state));

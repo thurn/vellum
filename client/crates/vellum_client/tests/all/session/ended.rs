@@ -27,6 +27,7 @@ fn make_conceded_save(dirs: &vellum_shell::Dirs) {
             deck: vellum_protocol::RANDOM_DECK.to_owned(),
             opponent_deck: None,
             work: None,
+            ante: false,
         })
         .unwrap();
     let mut conceded = false;

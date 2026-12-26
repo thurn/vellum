@@ -110,6 +110,7 @@ pub fn start_table(
         agents: StartGame::others(seats, &[Seat::P0], opponent),
         stops: StopsSetting::SMART,
         sideboards,
+        ante: false,
     })
 }
 
@@ -180,7 +181,23 @@ pub fn start_commander(
         agents: StartGame::others(seats, &[Seat::P0], opponent),
         stops: StopsSetting::SMART,
         sideboards: commanders,
+        ante: false,
     })
+}
+
+/// `start`, played for ante if `ante`.
+///
+/// # Errors
+///
+/// When `ante` and the game shares a deck, whose cards have no owner to ante them.
+pub(super) fn for_ante(mut start: StartGame, ante: bool) -> Result<StartGame, SessionError> {
+    if ante && start.format == Format::SHARED_DECK {
+        return Err(SessionError::Deck {
+            reason: Msg::error_cause("a shared deck can't be played for ante".to_owned()),
+        });
+    }
+    start.ante = ante;
+    Ok(start)
 }
 
 /// What `seed` is mixed with to pick the opponent's random deck.

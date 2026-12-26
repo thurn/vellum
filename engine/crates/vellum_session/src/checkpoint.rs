@@ -15,7 +15,9 @@
 
 use serde::{Deserialize, Serialize};
 use vellum_engine::additions::Addition;
-use vellum_engine::card::{CastingKind, CastingKinds, ExceptIx, FaceIx, Types};
+use vellum_engine::card::{CastingKind, CastingKinds, ExceptIx, Types};
+
+use crate::save::ZoneName;
 use vellum_engine::layout::Queue;
 use vellum_engine::query::Copiable;
 use vellum_engine::state::{Duration, Flag, Link, LinkKind, Memo, ObjectMarks};
@@ -25,14 +27,19 @@ use vellum_engine::{
 
 mod counters;
 mod diff;
+mod face;
 mod library;
 mod nameless;
+mod owners;
 mod start;
 
 pub use counters::{CounterName, PlayerCounter};
+pub use face::Face;
+pub use owners::Gained;
 pub use start::{clean, start};
 
-use library::{arrange_library, from_library, take_out};
+use library::{arrange_library, take_out};
+use owners::Owned;
 
 /// The board as a turn begins.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -86,6 +93,13 @@ pub struct Side {
     /// Counters on the player, by their names in the rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub counters: Vec<PlayerCounter>,
+    /// The cards of the ante zone this player owns, in name order
+    /// ([CR 407.2](https://yawgatog.com/resources/magic-rules/#R4072)).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ante: Vec<String>,
+    /// The cards of this player's, off the battlefield, that another player first owned.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gained: Vec<Gained>,
 }
 
 /// A card of a library that some player knows, as a look at the top puts it.
@@ -140,6 +154,10 @@ pub struct Permanent {
     /// The card's name, or the token's.
     pub card: String,
     pub owner: u8,
+    /// Who first owned it, where its owner has changed since
+    /// ([CR 108.3](https://yawgatog.com/resources/magic-rules/#R1083)).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub first: Option<u8>,
     /// Its controller before continuous effects.
     pub controller: u8,
     #[serde(default, skip_serializing_if = "is_default")]
@@ -261,59 +279,6 @@ impl Exception {
     }
 }
 
-/// Which face of a permanent is up.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Face {
-    #[default]
-    Front,
-    /// The back face of a double-faced card
-    /// ([CR 712.2](https://yawgatog.com/resources/magic-rules/#R7122)), or the prototyped
-    /// characteristics of a prototype card, which the definition holds in the same place
-    /// ([`FaceIx::PROTOTYPE`]).
-    Back,
-    /// Face down, a 2/2 with no name or text
-    /// ([CR 708.2](https://yawgatog.com/resources/magic-rules/#R7082)).
-    Down,
-    /// Face down with ward {2}, as a cloaked or disguised permanent is
-    /// ([CR 701.58a](https://yawgatog.com/resources/magic-rules/#R70158a)).
-    DownWard,
-    /// Face down as a 5/5 artifact creature ([`FaceIx::DOWN_ARTIFACT_5_5`]).
-    DownArtifact,
-    /// A Room with both doors unlocked. One with only its left or right door unlocked has
-    /// `Front` or `Back` up ([CR 709.5](https://yawgatog.com/resources/magic-rules/#R7095)).
-    BothDoors,
-    /// A Room with neither door unlocked.
-    Locked,
-}
-
-impl Face {
-    fn of(face: FaceIx) -> Face {
-        match face {
-            FaceIx::FRONT => Face::Front,
-            FaceIx::BACK => Face::Back,
-            FaceIx::DOWN => Face::Down,
-            FaceIx::DOWN_WARD => Face::DownWard,
-            FaceIx::DOWN_ARTIFACT_5_5 => Face::DownArtifact,
-            FaceIx::FUSED => Face::BothDoors,
-            FaceIx::LOCKED => Face::Locked,
-            face => unreachable!("no face {}", face.get()),
-        }
-    }
-
-    fn ix(self) -> FaceIx {
-        match self {
-            Face::Front => FaceIx::FRONT,
-            Face::Back => FaceIx::BACK,
-            Face::Down => FaceIx::DOWN,
-            Face::DownWard => FaceIx::DOWN_WARD,
-            Face::DownArtifact => FaceIx::DOWN_ARTIFACT_5_5,
-            Face::BothDoors => FaceIx::FUSED,
-            Face::Locked => FaceIx::LOCKED,
-        }
-    }
-}
-
 /// Counters of one kind on a permanent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -369,7 +334,7 @@ impl Checkpoint {
             battlefield: (0..battlefield.len())
                 .map(|at| permanent(t, s, at, &place))
                 .collect(),
-            lingering: s.off_board(t),
+            lingering: s.off_board(t).or_else(|| owners::unlisted(t, s)),
         }
     }
 
@@ -399,7 +364,8 @@ impl Checkpoint {
         if self.players.len() != s.seated().in_seat_order().count() {
             return Err(format!("a board of {} players", self.players.len()));
         }
-        for (p, side) in s.seated().in_seat_order().zip(&self.players) {
+        let mut owned: Vec<Owned> = self.players.iter().map(Owned::new).collect();
+        for ((p, side), owned) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut owned) {
             let life = L::Life::try_from_i64(i64::from(side.life)).ok_or("life out of range")?;
             s.board().set_life(p, life);
             for counter in &side.counters {
@@ -414,7 +380,7 @@ impl Checkpoint {
             }
             let mut shown = side.shown.clone();
             for name in &side.hand {
-                let slot = take_out(t, s, p, name)?;
+                let slot = owned.take(t, s, p, ZoneName::Hand, name)?;
                 s.board().place(slot, Zone::Hand).map_err(full)?;
                 if let Some(i) = shown.iter().position(|n| n == name) {
                     shown.swap_remove(i);
@@ -443,7 +409,10 @@ impl Checkpoint {
                     .place_token(owner, game_index_for(t, &b.card)?, b.face.ix(), &additions)
                     .map_err(full)?
             } else {
-                let slot = take_out(t, s, owner, &b.card)?;
+                let slot = match b.first {
+                    Some(first) => owners::take_gained(t, s, owner, seat(first)?, &b.card)?,
+                    None => take_out(t, s, owner, &b.card)?,
+                };
                 s.board().place(slot, Zone::Battlefield).map_err(full)?;
                 slot
             };
@@ -550,15 +519,15 @@ impl Checkpoint {
         // In the shared-deck format both sides list the one shared library and graveyard, so
         // they are arranged once, from the first side.
         let shared = t.format().zones() == ZoneRule::SharedLibraryAndGraveyard;
-        for (p, side) in s.seated().in_seat_order().zip(&self.players) {
+        for ((p, side), owned) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut owned) {
             let own_piles = !shared || p == Seat::P0;
             // Top first: the last placed is on top.
             for name in side.graveyard.iter().rev().filter(|_| own_piles) {
-                let slot = from_library(t, s, p, name)?;
+                let slot = owned.take(t, s, p, ZoneName::Graveyard, name)?;
                 s.board().place(slot, Zone::Graveyard).map_err(full)?;
             }
             for x in &side.exile {
-                let slot = take_out(t, s, p, &x.card)?;
+                let slot = owned.take(t, s, p, ZoneName::Exile, &x.card)?;
                 s.board().place(slot, Zone::Exile).map_err(full)?;
                 if let Some(i) = x.with {
                     let with = Memo::linked(LinkKind::ExiledWith, s.object_ref(permanent(i)?));
@@ -584,6 +553,17 @@ impl Checkpoint {
                     }
                 }
             }
+        }
+        for ((p, side), owned) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut owned) {
+            for name in &side.ante {
+                let slot = owned.take(t, s, p, ZoneName::Ante, name)?;
+                s.board().place(slot, Zone::Ante).map_err(full)?;
+            }
+        }
+        // A card another player first owned goes into its owner's library before any is put
+        // in order.
+        for (p, owned) in s.seated().in_seat_order().zip(owned) {
+            owned.finish(t, s, p)?;
         }
         // The libraries go last: in the shared-deck format the other side's exile comes out of
         // the one library too.
@@ -772,6 +752,8 @@ fn side<L: Layout>(
             .iter()
             .map(|&card| t.def(card).name.to_owned())
             .collect(),
+        ante: owners::ante(t, s, p),
+        gained: owners::gained(t, s, p),
     }
 }
 
@@ -791,6 +773,9 @@ fn permanent<L: Layout>(
         card: name(t, s, slot),
         // Every permanent has an owner: the battlefield is never shared.
         owner: o.owner().unwrap_or(controller).get(),
+        first: (s.first_owner(slot))
+            .filter(|&first| Some(first) != o.owner())
+            .map(Seat::get),
         controller: controller.get(),
         face,
         token: o.is_token(),

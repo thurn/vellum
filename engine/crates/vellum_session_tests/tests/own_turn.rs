@@ -20,6 +20,7 @@ fn each_players_first_turn_is_turn_one() {
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::default(),
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     let (mut last, mut taken) = (0, [0u16; 2]);

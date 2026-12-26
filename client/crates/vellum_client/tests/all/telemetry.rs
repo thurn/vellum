@@ -405,6 +405,7 @@ fn match_started_sends_built_in_decks_or_custom_effort_and_game_id_and_skips_res
         deck: "forgetful-fish".to_owned(),
         opponent_deck: None,
         work: Some(20_000_000),
+        ante: false,
     }));
     hooks.input(&Input::GameStarted {
         session: SessionId(1),
@@ -422,6 +423,7 @@ fn match_started_sends_built_in_decks_or_custom_effort_and_game_id_and_skips_res
         deck: "my-secret-brew".to_owned(),
         opponent_deck: None,
         work: None,
+        ante: false,
     }));
     hooks.input(&Input::GameStarted {
         session: SessionId(2),
@@ -466,6 +468,7 @@ fn match_started_reports_the_adaptive_opponents_effort() {
             deck: "forgetful-fish".to_owned(),
             opponent_deck: None,
             work: Some(work),
+            ante: false,
         }));
         hooks.input(&Input::GameStarted {
             session: SessionId(session),
@@ -638,6 +641,7 @@ fn match_and_game_events_are_not_sent_when_switches_are_off() {
         deck: "legacy-jeskai-control".to_owned(),
         opponent_deck: None,
         work: None,
+        ante: false,
     }));
     hooks.input(&Input::GameStarted {
         session: SessionId(1),
@@ -786,6 +790,7 @@ fn opening_with_the_renderers_adapter_label_sets_the_backend_property() {
         deck: "forgetful-fish".to_owned(),
         opponent_deck: None,
         work: None,
+        ante: false,
     }));
     hooks.input(&Input::GameStarted {
         session: SessionId(1),

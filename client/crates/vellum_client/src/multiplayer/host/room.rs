@@ -524,6 +524,7 @@ impl Room {
             agents,
             stops: vellum_protocol::StopsSetting::SMART,
             sideboards,
+            ante: false,
         })
     }
 

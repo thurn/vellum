@@ -35,6 +35,7 @@ fn start(seed: u64, decks: [Vec<(u8, String)>; 2], human: Seat, stops: StopsSett
         agents: StartGame::others(2, &[human], "random"),
         stops,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 

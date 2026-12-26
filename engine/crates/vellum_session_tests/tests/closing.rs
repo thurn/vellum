@@ -32,6 +32,7 @@ fn start(seed: u64, opponent: &str) -> StartGame {
         agents: StartGame::others(2, &[vellum_session::Seat::P0], opponent),
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
+        ante: false,
     }
 }
 

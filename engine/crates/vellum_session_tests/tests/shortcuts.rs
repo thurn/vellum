@@ -132,6 +132,7 @@ pub(crate) fn recorded_among(
         stalls: Vec::new(),
         edited: false,
         ended: false,
+        ante: false,
     };
     let (mut game, mut view) =
         Game::from_replay_with_shortcuts(&CARDS, &file, SESSION, Budget::DEFAULT, shortcuts)

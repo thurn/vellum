@@ -268,6 +268,7 @@ fn play_until(
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
+        ante: false,
     };
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
     let mut seen = BTreeSet::new();

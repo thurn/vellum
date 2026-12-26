@@ -150,6 +150,7 @@ fn a_private_look_captures_the_face_before_a_draw_and_shuffle_and_replays_withou
         agents: StartGame::others(2, &[Seat::P0], "random"),
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
+        ante: false,
     };
     let session = SessionId(1);
     let mut game = Game::new(&CARDS_WITH_LOOK, &start, session).unwrap();
