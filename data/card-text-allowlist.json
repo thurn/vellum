@@ -237,14 +237,6 @@
       "1"
     ]
   },
-  "Point the Way": {
-    "reason": "wording",
-    "note": "Oracle names the upper bound as X and defines X as your speed. The renderer describes that count directly. The definition makes one search that can find up to that many basic land cards and puts them onto the battlefield tapped.",
-    "missing": [
-      "up"
-    ],
-    "extra": []
-  },
   "Rite of the Moth": {
     "reason": "wording",
     "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
@@ -2479,14 +2471,6 @@
     ],
     "extra": []
   },
-  "Glorious Gale": {
-    "reason": "wording",
-    "note": "Both ask whether the countered spell was legendary.",
-    "missing": [
-      "was"
-    ],
-    "extra": []
-  },
   "Pippin's Bravery": {
     "reason": "wording",
     "note": "The target gets +4/+4 if a Food was sacrificed and +2/+2 otherwise.",
@@ -3260,15 +3244,6 @@
     "extra": [
       "many"
     ]
-  },
-  "Raze to the Ground": {
-    "reason": "wording",
-    "note": "The mana value is checked before destroy so a regenerated artifact still draws a card, and both branches destroy the target artifact first.",
-    "missing": [],
-    "extra": [
-      "otherwise"
-    ],
-    "order": "destroy, draw -> destroy, draw, destroy"
   },
   "Soul Partition": {
     "reason": "wording",
@@ -5844,16 +5819,6 @@
     ],
     "extra": []
   },
-  "Thunderous Orator": {
-    "reason": "wording",
-    "note": "The renderer spells \"the same is true for\" out as one conditional keyword grant per listed keyword.",
-    "missing": [
-      "same",
-      "true"
-    ],
-    "extra": [],
-    "order": "double -> double, double"
-  },
   "Verdant Mastery": {
     "reason": "wording",
     "note": "The renderer spells the search out as choosing up to four basic land cards in your library, then moving the chosen ones and returning the others to your hand, which gives the same results as the printed text.",
@@ -6723,19 +6688,6 @@
       "arni"
     ],
     "extra": []
-  },
-  "Avalanche Caller": {
-    "reason": "wording",
-    "note": "The renderer spells out \"becomes a 4/4 Elemental creature with hexproof and haste\" as the base power and toughness, keywords, card type and creature type it gives.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
   },
   "Blizzard Brawl": {
     "reason": "wording",
@@ -8318,7 +8270,8 @@
     "note": "Choosing is optional and the exile takes only the chosen card, so nothing happens when none is chosen, as \"if you do, that player exiles that card\" says.",
     "missing": [
       "if-done",
-      "player"
+      "player",
+      "was"
     ],
     "extra": [
       "1",
@@ -8874,17 +8827,6 @@
     ],
     "extra": []
   },
-  "Liliana's Defeat": {
-    "reason": "wording",
-    "note": "The planeswalker is checked before it moves and both branches destroy it, so it is destroyed once and its controller loses 3 life only if it was a Liliana planeswalker.",
-    "missing": [
-      "was"
-    ],
-    "extra": [
-      "otherwise"
-    ],
-    "order": "destroy, lose 3 -> destroy, lose 3, destroy"
-  },
   "Nicol Bolas, God-Pharaoh": {
     "reason": "wording",
     "note": "Each opponent chooses two cards from their own hand and exiles them.",
@@ -9172,17 +9114,6 @@
       "player"
     ]
   },
-  "Gideon's Defeat": {
-    "reason": "wording",
-    "note": "Whether the target is a Gideon planeswalker is read while it is still on the battlefield, and both branches exile it, so only the Gideon branch also gains 5 life.",
-    "missing": [
-      "was"
-    ],
-    "extra": [
-      "otherwise"
-    ],
-    "order": "exile -> exile, exile"
-  },
   "Hour of Eternity": {
     "reason": "wording",
     "note": "The token clause names the zone the targets left, which the targeting already limits to your graveyard.",
@@ -9190,17 +9121,6 @@
     "extra": [
       "zone"
     ]
-  },
-  "Hour of Glory": {
-    "reason": "wording",
-    "note": "Whether the target is a God is read while it is still on the battlefield, and both branches exile it, so only the God branch also reveals and exiles from its controller's hand.",
-    "missing": [
-      "was"
-    ],
-    "extra": [
-      "otherwise"
-    ],
-    "order": "exile, reveal, exile -> exile, reveal, exile, exile"
   },
   "Leave // Chance": {
     "reason": "wording",

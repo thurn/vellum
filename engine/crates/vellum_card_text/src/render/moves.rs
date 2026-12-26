@@ -432,6 +432,19 @@ impl Ctx {
                     .to_owned(),
             ];
         }
+        // "Return each creature card exiled with this land to the battlefield under its
+        // owner's control".
+        if under.is_none()
+            && !transformed
+            && let Objects::Matching(&Objects::ExiledWithThis, filter) = objects
+        {
+            let card = Kind::Card(None);
+            let noun = self.noun(filter, card).singular(card);
+            return vec![format!(
+                "return each {noun} exiled with {} to the battlefield under its owner's control",
+                self.this
+            )];
+        }
         // "Return target creature card from your graveyard to the battlefield": a permanent
         // enters under the control of the player who put it there unless the effect says
         // otherwise (CR 110.2), and a card from your own graveyard is yours.

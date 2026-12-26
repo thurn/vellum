@@ -10,6 +10,42 @@ use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "Tap this creature unless you sacrifice another creature." A definition says it as the
+    /// choice and then what follows from declining it, which is what "unless" means ([CR
+    /// 118.12a]), because a cost paid for "unless" can't say "another". `None` for any other
+    /// instructions.
+    ///
+    /// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
+    pub(in crate::render) fn tap_unless_another_is_sacrificed(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::MayPay {
+                player: Players::You,
+                cost,
+            },
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then: tap @ Effect::Tap(Objects::This),
+                otherwise: None,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let [CostPart::Chosen(CostAction::Sacrifice, chosen)] = cost.parts() else {
+            return None;
+        };
+        if !chosen.other {
+            return None;
+        }
+        let tapped = self.effect(tap).join(" ");
+        let paid = self.may_pay(Players::You, cost).join(" ");
+        let paid = paid.strip_prefix("you may ")?;
+        Some(vec![format!("{tapped} unless you {paid}")])
+    }
+
     /// "You may pay {1}", "you may pay an amount of {E} equal to that card's mana value", "you may collect evidence 3" (CR 701.59a), "you may tap two untapped
     /// creatures and/or Treasures you control", "you may sacrifice three other nonland permanents",
     /// "you may exile two cards from your graveyard", or "you may pay {4}{U}{U}{B}{B} and exile

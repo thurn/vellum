@@ -37,6 +37,7 @@ mod attached;
 mod attack_keywords;
 mod auras;
 mod base_pt;
+mod before_moving;
 mod block_keywords;
 mod blocked_by;
 mod bring;
@@ -308,6 +309,8 @@ struct Ctx {
     /// What the instruction before did to the cards it acted on, when a condition after it
     /// may say "[a card] was [done] this way" of them: "milled".
     done_this_way: Option<&'static str>,
+    /// Whether the condition being said asks what an object that has moved was.
+    asked_as_it_was: bool,
     /// Whether the last mill was another player's, so that a graveyard it filled is "their".
     milled_theirs: bool,
     /// Whether the trigger's condition says that this card is in your graveyard.
@@ -583,6 +586,7 @@ impl Ctx {
             put_from_hand: None,
             put_from_your_hand: false,
             done_this_way: None,
+            asked_as_it_was: false,
             milled_theirs: false,
             said_buried: false,
             revealed_yours: false,

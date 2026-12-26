@@ -51,6 +51,9 @@ impl Ctx {
         otherwise: Option<&Effect>,
         previous: Option<&Effect>,
     ) -> Vec<String> {
+        if let Some(clauses) = self.checked_before_moving(condition, then, otherwise) {
+            return clauses;
+        }
         if let Some(clauses) = self
             .two_conditions(condition, then, otherwise, previous)
             .or_else(|| self.unless_forms(condition, then, otherwise, previous))

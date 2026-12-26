@@ -966,3 +966,23 @@ def test_a_counter_for_each_of_another_kind_is_not_the_source_counters() -> None
         "You may put ~'s +1/+1 counters on target creature.",
     )
     assert not card_words.difference(diff).same
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "this spell costs {2} less to cast for each card you've cycled or discarded "
+            "this turn.",
+            "this spell costs {2} less to cast for each card you've discarded this turn.",
+        ),
+        (
+            "your life total becomes equal to your starting life total.",
+            "your life total becomes your starting life total.",
+        ),
+    ],
+)
+def test_cycled_cards_are_discarded_and_a_total_equal_to_a_number_is_it(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

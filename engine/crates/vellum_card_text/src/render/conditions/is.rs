@@ -329,7 +329,7 @@ impl Ctx {
                         .any(|&(_, word)| word == Reference::That(ReferenceNoun::Permanent))
                 });
                 let said = if permanent {
-                    head.that_permanent()
+                    "that permanent".to_owned()
                 } else {
                     format!("that {}", head.singular(Kind::Permanent))
                 };
@@ -387,6 +387,14 @@ impl Ctx {
         if filter == Filter::WithToxic && !self.is_plural(objects) {
             return format!("{what} has toxic");
         }
+        // "If it was a Jace planeswalker spell", of a targeted spell asked about as it was.
+        let of_spell = matches!(objects, Objects::Target(n)
+            if (self.targets.get(n.index())).is_some_and(|spec| spec.kind == TargetKind::Spell));
+        let kind = if self.asked_as_it_was && of_spell {
+            Kind::Spell
+        } else {
+            kind
+        };
         let noun = self.noun(filter, kind);
         // "If that creature has toughness 6 or greater": a permanent's size is what it has.
         if matches!(filter, Filter::Stat { .. })
@@ -401,7 +409,8 @@ impl Ctx {
             .unwrap_or_else(|| noun.indefinite(kind));
         // "If it was a permanent card": the card the instruction before moved is no longer
         // where it was, so its condition is said in the past.
-        let moved = matches!(objects, Objects::Paid(_))
+        let moved = self.asked_as_it_was
+            || matches!(objects, Objects::Paid(_))
             || objects == Objects::Those && permanent.is_none() && self.done_this_way.is_some();
         let verb = if moved {
             was(&what, self.is_plural(objects))

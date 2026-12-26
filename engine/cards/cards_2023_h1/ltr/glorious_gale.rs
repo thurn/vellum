@@ -14,13 +14,11 @@ pub static CARD: CardDef = Printed::GloriousGale
             TargetKind::Spell,
             Filter::Types(Types::CREATURE),
         ))
-        .effect(&sequence(&[
-            counter(target()),
-            if_then(
-                Condition::Is(those(), Filter::Supertypes(Supertypes::LEGENDARY)),
-                &ring_tempts(you()),
-            ),
-        ]))])
+        .effect(&if_else(
+            Condition::Is(target(), Filter::Supertypes(Supertypes::LEGENDARY)),
+            &sequence(&[counter(target()), ring_tempts(you())]),
+            &counter(target()),
+        ))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card()
     .creating(&[

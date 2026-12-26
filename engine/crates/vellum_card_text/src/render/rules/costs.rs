@@ -540,6 +540,10 @@ impl Ctx {
                 crate::Tally::CreaturesAttacked,
                 crate::Span::ThisTurn,
             ) => format!("{{1}} less to {action} for each creature that attacked this turn"),
+            Amount::Times(
+                n,
+                Amount::Tally(Players::You, crate::Tally::CardsDiscarded, crate::Span::ThisTurn),
+            ) => format!("{{{n}}} less to {action} for each card you've discarded this turn"),
             // Read before the spell itself is counted, as it becomes cast: "each other spell".
             Amount::Times(
                 n,

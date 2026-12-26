@@ -28,4 +28,5 @@ pub static CARD: CardDef = Printed::LilianasDefeat
             &sequence(&[destroy(target()), lose_life(controller_of(target()), 3)]),
             &destroy(target()),
         ))])
+    .wordings(&[Wording::of(0).refers(&[(0, Reference::That(ReferenceNoun::Permanent))])])
     .card();

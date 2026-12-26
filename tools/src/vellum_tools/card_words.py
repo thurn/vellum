@@ -58,6 +58,10 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"([^.]*?\bhalf [^.]*?) ?, rounded up ?\.",
         r"half \1 , then \2 , then \3 . round up each time .",
     ),
+    # Cycling a card discards it (CR 702.29a), so the cards cycled are among those discarded.
+    (r"\byou've cycled or discarded\b", "you've discarded"),
+    # A life total that becomes equal to a number becomes that number.
+    (r"\blife total becomes equal to\b", "life total becomes"),
     # Discarding your hand discards every card in it.
     (r"\bdiscard all the cards in your hand\b", "discard your hand"),
     # One life per card in hand is life equal to the size of that hand.
