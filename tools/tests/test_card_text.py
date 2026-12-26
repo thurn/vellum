@@ -910,3 +910,37 @@ def test_an_exile_trigger_and_the_life_of_the_damage_dealt_are_phrasing() -> Non
     assert card_words.spoken(
         "you gain life equal to the damage dealt this way."
     ) == card_words.spoken("you gain that much life.")
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "Search your library for up to X basic land cards, where X is your life total.",
+            "Search your library for X basic land cards, where X is your life total.",
+        ),
+        (
+            "You may put a -1/-1 counter on target creature for each -1/-1 counter on ~.",
+            "You may put ~'s -1/-1 counters on target creature.",
+        ),
+    ],
+)
+def test_a_search_of_up_to_x_basics_and_a_counter_for_each_are_phrasing(
+    oracle: str, rendered: str
+) -> None:
+    assert card_words.difference(compared(oracle, rendered)).same
+
+
+def test_up_to_x_cards_of_no_stated_quality_is_not_x_cards() -> None:
+    diff = compared(
+        "Search your library for up to X cards.", "Search your library for X cards."
+    )
+    assert not card_words.difference(diff).same
+
+
+def test_a_counter_for_each_of_another_kind_is_not_the_source_counters() -> None:
+    diff = compared(
+        "You may put a +1/+1 counter on target creature for each -1/-1 counter on ~.",
+        "You may put ~'s +1/+1 counters on target creature.",
+    )
+    assert not card_words.difference(diff).same
