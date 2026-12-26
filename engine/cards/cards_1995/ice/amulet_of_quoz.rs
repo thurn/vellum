@@ -73,11 +73,7 @@ pub mod scenarios {
             .titled("A lost flip makes you lose")
             .seed(2)
             .library(P1, &[])
-            .actions(&[
-                ME.activates(Card::AmuletOfQuoz, 1),
-                Resolve,
-                wins(THEM),
-            ]),
+            .actions(&[ME.activates(Card::AmuletOfQuoz, 1), Resolve, wins(THEM)]),
         Scenario::new("The targeted opponent loses among three players")
             .seats(3)
             .seed(0)
