@@ -24,10 +24,6 @@ fn main() -> ExitCode {
         println!("--recordings records only the exact recordings named.");
         return ExitCode::SUCCESS;
     }
-    if let Err(why) = vellum_inspect::data::checkout() {
-        eprintln!("record: {why}");
-        return ExitCode::FAILURE;
-    }
     let root = vellum_inspect::recordings::root();
     if arguments == [MANIFEST] || arguments == [MANIFEST, "--verify"] {
         return match recorder::manifest(&root, arguments.len() == 2) {
@@ -40,6 +36,10 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         };
+    }
+    if let Err(why) = vellum_inspect::data::checkout() {
+        eprintln!("record: {why}");
+        return ExitCode::FAILURE;
     }
     // The full pack holds every group and corpus/fixture recording, so one already built serves.
     if arguments

@@ -8,6 +8,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -783,82 +784,110 @@ def test_binary_build_and_tuning_leave_the_recorder_idle(
     assert "build took" in output.err and "recording pack" not in output.err
 
 
-def test_a_corpus_edit_reruns_the_corpus_check_alone(
+def test_tuning_inputs_cover_the_inspector_readers() -> None:
+    tuning_source = paths.REPO / "client/crates/kit_base/src/data/tuning.rs"
+    files = re.findall(r'^    \w+: \w+ = "([^"]+)";$', tuning_source.read_text(), re.M)
+    assert files
+    tuning = client_validation.checks()[0]
+    assert all(
+        any(Path("data/client", file).full_match(pattern) for pattern in tuning.inputs)
+        for file in files
+    )
+    assert {"data/client/profiles/**", "data/client/effects/**"} <= set(tuning.inputs)
+
+
+def test_validation_and_landing_replay_reuse_unchanged_results(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    """Ignite leaves a family's `digest_inputs` out of the input hash of a check that prints a
-    digest. This fixture keys the two checks that way and counts the commands they run.
-    """
-    patterns: list[str] = cast(
-        list[str], manifest()["family"]["client-validation"]["digest_inputs"]
-    )
-
-    def covered(path: str) -> bool:
-        return any(
-            path.startswith(p[:-2]) if p.endswith("/**") else path == p
-            for p in patterns
-        )
-
-    corpus_only: list[str] = [
-        "data/client/corpus.txt",
+    """Model Ignite's input hash with the inputs from both listings and the shared build."""
+    config = manifest()
+    family = config["family"]["client-validation"]
+    product = config["product"]["client-headless"]
+    patterns: list[str] = cast(list[str], family["digest_inputs"])
+    inherited: list[str] = cast(list[str], product["inputs"])
+    corpus_file: str = "data/client/corpus.txt"
+    fixture_file: str = "data/client/fixtures.json"
+    tuning_file: str = "data/client/card.json"
+    shared_file: str = "Cargo.lock"
+    corpus_sources = [
         "data/client/conventions/layout.json",
+        fixture_file,
         "engine/cards/one/set/card.rs",
         "engine/crates/vellum_rules/src/lib.rs",
     ]
-    tuning_file: str = "data/client/card.json"
-    tree: dict[str, str] = {}
-    for path in [
-        *corpus_only,
+    tuning_sources = [
         tuning_file,
         "data/client/profiles/desktop.json",
         "data/client/effects/palette.json",
-        "client/crates/kit_base/src/data/tuning.rs",
-        "Cargo.lock",
-    ]:
+    ]
+    tree: dict[str, str] = {}
+    for path in [*corpus_sources, *tuning_sources, shared_file]:
         tree[path] = "good"
-    commands: list[list[str]] = []
+    corpus: Path = tmp_path / "corpus.txt"
+    corpus.write_text("fixture\n")
+    monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
+    commands: list[str] = []
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
-        commands.append(command)
+        commands.append(command[1])
+        if command[1:] == [pack.MANIFEST, "--verify"]:
+            names = "" if tree[fixture_file] == "removed" else "fixture\t0\t2\n"
+            return subprocess.CompletedProcess[str](command, 0, names)
+        assert command[1:] == ["data"]
         bad = tree[tuning_file] == "bad"
         error = "card.json: width must be positive" if bad else ""
         return subprocess.CompletedProcess[str](command, int(bad), "", error)
 
-    (tmp_path / "corpus.txt").write_text("fixture\n")
-    monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
     monkeypatch.setattr(subprocess, "run", run)
-    monkeypatch.setattr(
-        client_validation,
-        "recording_manifest",
-        lambda _: set() if tree[corpus_only[0]] == "bad" else {("fixture", 0)},
-    )
     cache: dict[tuple[object, ...], Result] = {}
 
-    def gate_once() -> tuple[dict[str, str], int]:
+    def matches(path: str, globs: list[str]) -> bool:
+        return any(Path(path).full_match(pattern) for pattern in globs)
+
+    def landing_pass() -> tuple[dict[str, str], list[str]]:
         before = len(commands)
         outcomes: dict[str, str] = {}
+        files = {**tree, corpus_file: corpus.read_text()}
         for check in client_validation.checks():
             read = tuple(
-                (path, text)
-                for path, text in tree.items()
-                if not (check.digest and covered(path))
+                (path, contents)
+                for path, contents in files.items()
+                if matches(path, check.inputs)
+                or (
+                    (matches(path, inherited) or path == shared_file)
+                    and not (check.digest and matches(path, patterns))
+                )
             )
             key = (check.check, check.digest, read)
             if key not in cache:
                 cache[key] = client_validation.run(adapter.DEBUG, [check.check])[0]
             outcomes[check.check.split(":")[1]] = cache[key].outcome
-        return outcomes, len(commands) - before
+        return outcomes, commands[before:]
 
-    assert gate_once() == ({"tuning": "pass", "corpus": "pass"}, 1)
-    for path in corpus_only:
+    passed = {"tuning": "pass", "corpus": "pass"}
+    assert landing_pass() == (passed, ["data", pack.MANIFEST])
+    tree[tuning_file] = "edited"
+    assert landing_pass() == (passed, ["data"])
+    assert commands.count(pack.MANIFEST) == 1
+    assert landing_pass() == (passed, [])
+    for path in tuning_sources:
+        tree[path] = "changed again"
+        assert landing_pass() == (passed, ["data"]), path
+    for path in corpus_sources:
         tree[path] = "edited"
-        assert gate_once() == ({"tuning": "pass", "corpus": "pass"}, 0), path
-    tree[corpus_only[0]] = "bad"
-    assert gate_once() == ({"tuning": "pass", "corpus": "fail"}, 0)
-    tree[corpus_only[0]] = "good"
+        assert landing_pass() == (passed, [pack.MANIFEST]), path
+    tree[shared_file] = "edited"
+    assert landing_pass() == (passed, ["data", pack.MANIFEST])
+
+    corpus.write_text("missing\n")
+    assert landing_pass() == ({"tuning": "pass", "corpus": "fail"}, [pack.MANIFEST])
+    corpus.write_text("fixture\n")
+    tree[fixture_file] = "removed"
+    assert landing_pass() == ({"tuning": "pass", "corpus": "fail"}, [pack.MANIFEST])
+    tree[fixture_file] = "edited"
     tree[tuning_file] = "bad"
-    assert gate_once() == ({"tuning": "fail", "corpus": "pass"}, 1)
+    assert landing_pass() == ({"tuning": "fail", "corpus": "pass"}, ["data"])
 
 
 def test_a_landing_retry_reads_unchanged_card_references_once(

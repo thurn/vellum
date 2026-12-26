@@ -16,16 +16,37 @@ from .rust import asked
 
 FAMILY = "client-validation"
 PACK_CHECK = "client-recording-pack:corpus"
-# `client data`, which the tuning check runs, opens only the tuning files, profiles and effects
-# of `data/client`. It reads none of the family's `digest_inputs` (ignite/checks/client.toml),
-# so its digest of them never changes and Ignite leaves them out of its input hash.
-TUNING_DIGEST = "reads-no-corpus-file"
+# Runtime files opened by `client data` (TUNING_FILE_NAMES in kit_base, plus
+# inspection profiles and effects). Ignite hashes these as tuning inputs even
+# though both checks opt out of inheriting them from the shared build.
+TUNING_INPUTS: list[str] = [
+    "data/client/audit.json",
+    "data/client/badges.json",
+    "data/client/card.json",
+    "data/client/catch-up.json",
+    "data/client/flat.json",
+    "data/client/frame-rate.json",
+    "data/client/hud.json",
+    "data/client/input.json",
+    "data/client/light.json",
+    "data/client/lighting.json",
+    "data/client/notices.json",
+    "data/client/own.json",
+    "data/client/pointer.json",
+    "data/client/revealed.json",
+    "data/client/shown.json",
+    "data/client/slide.json",
+    "data/client/tier-probe.json",
+    "data/client/verbs.json",
+    "data/client/effects/**",
+    "data/client/profiles/**",
+]
 
 
 def checks() -> list[Listed]:
     return [
-        Listed(f"{FAMILY}:tuning", digest=TUNING_DIGEST),
-        Listed(f"{FAMILY}:corpus", pack.CORPUS_INPUTS),
+        Listed(f"{FAMILY}:tuning", TUNING_INPUTS, digest="tuning-inputs"),
+        Listed(f"{FAMILY}:corpus", pack.CORPUS_INPUTS, digest="corpus-inputs"),
     ]
 
 

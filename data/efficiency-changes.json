@@ -4340,5 +4340,10 @@
     "label": "A repeated landing builds Clippy only for packages whose inputs changed or whose previous build did not cover the requested features.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing replay that changes only client tuning reuses the corpus validation result. The recorder discovers names without loading tuning, and Ignite keys the tuning and corpus results by the files each one reads. A two-pass fixture with a tuning edit calls the verified recorder once, down from twice, and runs tuning validation on both passes.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
