@@ -355,6 +355,43 @@ was not found and fixed in the same session. Newest first.
   `library/land_entry_and_sacrifice.rs` also checks that the trigger still makes
   tokens.
 
+- A multiplayer game could stall when a player lost and a permanent returned
+  from exile as that player left. The engine treated the returning card's choice
+  as a capacity failure. It now passes the question back to the replay that is
+  applying the losses. A three-player scenario chooses a color for Coldsteel
+  Heart when the owner of Banishing Light leaves.
+
+- A multiplayer game could stall when a player lost and a permanent returned
+  from exile as that player left. The engine treated the returning card's choice
+  as a capacity failure. It now passes the question back to the replay that is
+  applying the losses. A three-player scenario chooses a color for Coldsteel
+  Heart when the owner of Banishing Light leaves.
+
+- A player could not order life gain replacements after Exquisite Archangel
+  saved them from lethal damage. The state-based check applied the first one
+  because it had no way to pause after moving the Angel. The check now replays
+  the player's recorded choices. A scenario adds one life before doubling the
+  gain and checks for 42 life.
+
+- A player with two Exquisite Archangels could lose one without choosing it when
+  a spell or ability made them lose the game. The engine could pause for the
+  choice only during state-based actions. The replacement index now also enables
+  choices during resolution. A scenario with Final Fortune requires the player
+  to choose which Angel goes to exile.
+
+- An Angel dealt lethal damage as its controller lost could go to the graveyard
+  even with a regeneration shield. Other dying creatures could trigger on the
+  life gain. The loss replacement moved the Angel separately from the other
+  state-based actions. It now uses the same destruction replacements and
+  simultaneous moves. Scenarios with Death Ward and Epicure of Blood check the
+  destination and the absence of a life gain trigger.
+
+- An Aura that left the battlefield together with the enchanted artifact could
+  fail to copy it. The copy instruction looked for a current permanent even when
+  the Aura's last known attachment identified a departed one. It now reads that
+  object's copiable values. A scenario with Nevinyrral's Disk checks the copy
+  after both permanents leave.
+
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
   it (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The
@@ -9910,6 +9947,9 @@ was not found and fixed in the same session. Newest first.
   does so with the last mining counter, when the land is sacrificed before the
   color is chosen. checks the draw. color is chosen. color is chosen. checks the
   draw. color is chosen. checks the draw. color is chosen.
+  draw.
+  color is chosen. checks the draw. color is chosen.
+  draw. color is chosen. checks the draw. checks the draw.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

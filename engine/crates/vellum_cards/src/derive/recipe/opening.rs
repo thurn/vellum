@@ -609,6 +609,17 @@ pub(in crate::derive) fn open_recipe(
             out.aim(P0, props::VANILLA.card);
             out
         }
+        Recipe::LethalDamage => {
+            let mut out = new("deal lethal damage to the controller");
+            out.start.setup.players[P0.index()].life = 2;
+            out.cast(def, P0, names::LIGHTNING_BOLT);
+            out.stimuli.push(Stimulus::Aim(Action::answer(
+                P0,
+                DecisionKind::Target,
+                vellum_scenario::Pick::Player { player: P0 },
+            )));
+            out
+        }
         Recipe::DamageCreature | Recipe::DamagePlayer => {
             let mut out = new(if recipe == Recipe::DamageCreature {
                 "deal damage to a creature"

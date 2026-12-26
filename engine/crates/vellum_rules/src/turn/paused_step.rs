@@ -87,7 +87,7 @@ fn begin_turn<L: Layout>(
     a: &mut dyn Answers<L>,
 ) -> Result<(), Full> {
     if crate::replacement::turn_start_may_ask(t) && !turn::at_turn_limit(s) {
-        run_pausing(s, t, x, a, PausedRun::TurnStart)
+        run_pausing(s, t, x, a, PausedRun::TurnStart).map(|_| ())
     } else {
         turn::begin_turn(s, t, &mut x.events)
     }
@@ -101,7 +101,7 @@ pub(crate) fn step_actions<L: Layout>(
     x: &mut Scratch<L>,
     a: &mut dyn Answers<L>,
 ) -> Result<(), Full> {
-    run_pausing(s, t, x, a, PausedRun::StepActions)
+    run_pausing(s, t, x, a, PausedRun::StepActions).map(|_| ())
 }
 
 /// Returns the cards exiled until a permanent left the battlefield that wait for a choice one
@@ -114,7 +114,19 @@ pub(crate) fn return_exiled<L: Layout>(
     x: &mut Scratch<L>,
     a: &mut dyn Answers<L>,
 ) -> Result<(), Full> {
-    run_pausing(s, t, x, a, PausedRun::Returning)
+    run_pausing(s, t, x, a, PausedRun::Returning).map(|_| ())
+}
+
+/// A state-based loss may require several choices, even after an earlier one
+/// has moved a permanent (see CR 616.1). Return whether the check took action.
+#[cold]
+pub(crate) fn replacing_loss<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+) -> Result<bool, Full> {
+    run_pausing(s, t, x, a, PausedRun::ReplacingLoss)
 }
 
 /// Runs the paused run of the open question again with its record.
@@ -125,13 +137,15 @@ pub(crate) fn run_again<L: Layout>(
     a: &mut dyn Answers<L>,
 ) -> Result<(), Full> {
     let which = which_paused(s);
-    run_pausing(s, t, x, a, which)
+    run_pausing(s, t, x, a, which).map(|_| ())
 }
 
 /// Which run outside a resolution the open question paused.
 fn which_paused<L: Layout>(s: &State<L>) -> PausedRun {
     if matches!(s.pending(), Pending::TurnStart(_)) {
         PausedRun::TurnStart
+    } else if matches!(s.pending(), Pending::ReplacingLoss(_)) {
+        PausedRun::ReplacingLoss
     } else if matches!(s.pending(), Pending::Returning(_)) {
         PausedRun::Returning
     } else {
@@ -148,7 +162,7 @@ fn run_pausing<L: Layout>(
     x: &mut Scratch<L>,
     a: &mut dyn Answers<L>,
     which: PausedRun,
-) -> Result<(), Full> {
+) -> Result<bool, Full> {
     let mut record = (s.pending().paused()).map_or_else(Default::default, |r| r.record.clone());
     let inline = a.inline();
     loop {
@@ -159,8 +173,14 @@ fn run_pausing<L: Layout>(
         // Events of a run that ends paused are discarded with it.
         let mark = sink.len();
         let question = match run(s, t, sink, record.as_slice(), which) {
-            Ok(None) => return Ok(()),
-            Ok(Some(question)) => question,
+            Ok(Progress {
+                acted,
+                question: None,
+            }) => return Ok(acted),
+            Ok(Progress {
+                question: Some(question),
+                ..
+            }) => question,
             Err(full) => {
                 s.clone_from(spare);
                 return Err(full);
@@ -176,13 +196,13 @@ fn run_pausing<L: Layout>(
                         record.push(word)
                     })?;
                 }
-                None => return Ok(()),
+                None => return Ok(true),
             }
             continue;
         }
         resolve::keep_what_was_seen(s, spare, chance::replaying(sink));
         s.pause_run(record, question, which);
-        return Ok(());
+        return Ok(true);
     }
 }
 
@@ -213,6 +233,13 @@ pub fn replay_to_question<'a, L: Layout>(
     Ok(spare)
 }
 
+/// A completed state-based check can find nothing to do when a player cannot lose.
+/// A paused check always counts as progress so the engine presents its question.
+struct Progress<L: Layout> {
+    acted: bool,
+    question: Option<Decision<L>>,
+}
+
 /// Runs `which` on `s`, a copy, answering from `record`. Returns the
 /// question they stopped at, if they did ([`crate::asking`]).
 ///
@@ -224,11 +251,13 @@ fn run<L: Layout>(
     sink: &mut Sink<L>,
     record: &[L::Index],
     which: PausedRun,
-) -> Result<Option<Decision<L>>, Full> {
+) -> Result<Progress<L>, Full> {
     sink.revealed = s.resume_resolution();
     sink.asking.begin(record, true)?;
     let scopes = sink.save_scopes();
+    let mut acted = true;
     let done = match which {
+        PausedRun::ReplacingLoss => crate::sba::check(s, t, sink).map(|did| acted = did),
         PausedRun::TurnStart => turn::replay_turn_replacements(s, t, sink),
         PausedRun::Returning => event::return_waiting(s, t, sink),
         PausedRun::StepActions if s.turn().number() == 0 => {
@@ -251,8 +280,14 @@ fn run<L: Layout>(
             sink.exiled.clear();
             sink.chosen_permanents.clear();
             sink.emblems.clear();
-            Ok(stopped)
+            Ok(Progress {
+                acted: true,
+                question: stopped,
+            })
         }
-        done => done.map(|()| None),
+        done => done.map(|()| Progress {
+            acted,
+            question: None,
+        }),
     }
 }

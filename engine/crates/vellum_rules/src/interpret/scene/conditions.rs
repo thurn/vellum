@@ -22,6 +22,8 @@ use crate::state::{AbilityTarget, AttackTarget, Count, State, Tracker};
 
 use super::Scene;
 
+mod past_controllers;
+
 impl<L: Layout> Scene<'_, L> {
     /// Echo's "if this permanent came under your control since the beginning of your last
     /// upkeep" (see CR 702.30a), a mark kept in a game with a card that has echo.
@@ -654,6 +656,7 @@ impl<L: Layout> Scene<'_, L> {
                 };
                 State::<L>::crewed_by_kind(self.t, filter, kinds)
             }
+            Condition::ShareNameAtLeast { among, count } => self.share_name_at_least(*among, count),
             Condition::ShareCardType(objects) => self.share_card_type(objects),
             Condition::FirstCastThisTurn {
                 filters,
@@ -793,36 +796,6 @@ impl<L: Layout> Scene<'_, L> {
         let who = self.players(players);
         let mut each = who.in_seat_order().peekable();
         each.peek().is_some() && each.all(|p| test(self.s, p))
-    }
-
-    /// "If you controlled it" uses the same controller as "its controller".
-    /// A moved target has a saved row. For the objects the last instruction
-    /// moved, the controller is in the resolution's registers. After exile the
-    /// owner can be a different player ([CR 608.2h]): "if it’s no longer in
-    /// that zone ... the effect uses the object’s last known information."
-    ///
-    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-    fn was_controlled_by(&self, names: Objects, players: &Players) -> bool {
-        let who = self.players(*players);
-        let mut moved = self.moved(names).peekable();
-        if moved.peek().is_some() {
-            return moved.all(|known| who.contains(known.controller));
-        }
-        let objects = self.objects(names);
-        !objects.is_empty()
-            && objects.all(|slot| who.contains(self.controller(slot, names == Objects::Those)))
-    }
-
-    /// [`Condition::AnyWasControlledBy`](vellum_card::Condition::AnyWasControlledBy): one of
-    /// the objects was, read as [`Self::was_controlled_by`] reads each (see CR 608.2h).
-    fn any_was_controlled_by(&self, names: Objects, players: &Players) -> bool {
-        let who = self.players(*players);
-        let mut moved = self.moved(names).peekable();
-        if moved.peek().is_some() {
-            return moved.any(|known| who.contains(known.controller));
-        }
-        self.objects(names)
-            .any(|slot| who.contains(self.controller(slot, names == Objects::Those)))
     }
 
     /// Whether the object in `slot` was cast: a permanent remembers it, and a spell on the stack

@@ -482,18 +482,28 @@ pub(crate) fn set_instruction<L: Layout>(
     change(
         run,
         players,
-        |game, player| {
-            let now = game.state.player(player).life().to_i64();
-            let by = i64::try_from(now.abs_diff(to)).map_err(|_| Full::here())?;
-            let by = L::Life::try_from_i64(by).ok_or(Full::here())?;
-            match now.cmp(&to) {
-                std::cmp::Ordering::Less => gain(game, player, by),
-                std::cmp::Ordering::Greater => lose(game, player, by),
-                std::cmp::Ordering::Equal => Ok(()),
-            }
-        },
+        |game, player| set_total(game, player, to),
         false,
     )
+}
+
+/// See [CR 119.5]: "the player gains or loses the necessary amount of life to end up
+/// with the new total." A replacement effect sets life the same way as an instruction.
+///
+/// [CR 119.5]: https://yawgatog.com/resources/magic-rules/#R1195
+pub(crate) fn set_total<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    to: i64,
+) -> Result<(), Full> {
+    let now = game.state.player(player).life().to_i64();
+    let by = i64::try_from(now.abs_diff(to)).map_err(|_| Full::here())?;
+    let by = L::Life::try_from_i64(by).ok_or(Full::here())?;
+    match now.cmp(&to) {
+        std::cmp::Ordering::Less => gain(game, player, by),
+        std::cmp::Ordering::Greater => lose(game, player, by),
+        std::cmp::Ordering::Equal => Ok(()),
+    }
 }
 
 /// [`Effect::ExchangeLife`](vellum_card::Effect::ExchangeLife): "exchange life totals with

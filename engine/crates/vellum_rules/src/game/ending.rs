@@ -79,7 +79,7 @@ pub(crate) fn win_for<L: Layout>(
     // See [CR 104.1](https://yawgatog.com/resources/magic-rules/#R1041):
     // "A game ends immediately when a player wins". An opponent who can't lose
     // can still have the game end this way.
-    sba::lose_game(game.state, game.table, game.sink, losers, cause);
+    sba::lose_game(game.state, game.table, game.sink, losers, cause)?;
     Ok(())
 }
 
@@ -95,7 +95,8 @@ pub(crate) fn lose_for<L: Layout>(
         // See CR 101.2. A concession bypasses effects and goes directly to sba::end_game.
         let losers = losers
             .filter(|p| !player_rule_any(game.state, game.table, p, PlayerRules::CANT_LOSE_GAME));
-        sba::lose_game(game.state, game.table, game.sink, losers, cause);
+        let losers = sba::losses::explicit(game, losers)?;
+        sba::lose_game(game.state, game.table, game.sink, losers, cause)?;
     }
     Ok(())
 }

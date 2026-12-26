@@ -477,6 +477,7 @@ impl<L: Layout> State<L> {
             Pending::Resolving(paused)
             | Pending::StepActions(paused)
             | Pending::TurnStart(paused)
+            | Pending::ReplacingLoss(paused)
             | Pending::Returning(paused) => Self::fits_paused::<M>(paused),
             Pending::CombatDamage { lethal, .. } => room(
                 "combat damage assignments",

@@ -3,7 +3,7 @@
 use vellum_engine::large::{apply, next};
 use vellum_engine::{
     CardTable, Choice, Decision, GameTable, Large, Layout, Profile, Relayout, Replay, Scratch,
-    State, Step,
+    Seat, State, Step, concede,
 };
 
 use super::snapshot::snapshot_from;
@@ -141,6 +141,10 @@ impl LayoutComparison {
 
     pub(super) fn set_profile(&mut self, profile: Profile) {
         self.large.set_profile(profile);
+    }
+
+    pub(super) fn concede(&mut self, player: Seat) {
+        concede(&mut self.large, &self.table, &mut self.scratch, player);
     }
 
     pub fn apply(&mut self, choice: Choice) {

@@ -13,12 +13,16 @@
 //! Implements: none. Checks whether the engine supports a replacement effect definition.
 
 use vellum_card::{
-    Ability, Behavior, CardDef, ChosenKind, DamageMatch, Draws, Effect, Filter, Objects, Players,
-    Recipients, Replaced, Replacement, Rewrite, Types, Zone,
+    Ability, Behavior, CardDef, ChosenKind, Draws, Effect, Filter, Objects, Players, Recipients,
+    Replaced, Replacement, Rewrite, Types, Zone,
 };
 
 use crate::event::{ReplacementKind, Replaces};
 use crate::filter::reads;
+
+mod damage;
+
+use damage::damage_match;
 
 /// Why the engine cannot apply a replacement effect: the part of it no code reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -30,58 +34,6 @@ pub enum Unreplaced {
     /// Players are read for other than "you", "each opponent" and "each player": a static
     /// ability has no targets, and nothing before it to name one.
     Players,
-}
-
-/// Whether the rules can read which damage `matching` is about. A source said to be one object is
-/// the permanent with the ability or the one it is attached to: a filter read without a
-/// resolution knows no other, and would accept no source.
-fn damage_match(matching: &DamageMatch) -> Result<(), Unreplaced> {
-    if let Filter::OneOf(objects) = matching.source
-        && !matches!(objects, Objects::This | Objects::AttachedTo)
-    {
-        return Err(Unreplaced::Rewrite);
-    }
-    damage_recipients(matching.to)
-}
-
-/// Whether the rules can read who a damage replacement's damage would be dealt to
-/// ([`vellum_card::DamageMatch::to`]): players read for the permanent's controller, and
-/// permanents on the battlefield a filter accepts, the permanent with the ability, or the one it
-/// is attached to ("dealt to enchanted creature"). A division is made by a spell as it is cast,
-/// which a static ability never is.
-fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
-    let permanents = |objects: Objects| {
-        // "Other permanents you control" leaves out the permanent with the ability.
-        if let Objects::This
-        | Objects::AttachedTo
-        | Objects::All {
-            zone: Zone::Battlefield,
-            ..
-        }
-        | Objects::Other(&Objects::All {
-            zone: Zone::Battlefield,
-            ..
-        }) = objects
-        {
-            Ok(())
-        } else {
-            Err(Unreplaced::Rewrite)
-        }
-    };
-    match to {
-        None => Ok(()),
-        Some(Recipients::Players(players)) => reads_players(players),
-        Some(
-            Recipients::PlayersWho(..)
-            | Recipients::AttackedBy(_)
-            | Recipients::TargetAndCreatures(_),
-        ) => Err(Unreplaced::Players),
-        Some(Recipients::Permanents(objects)) => permanents(objects),
-        Some(Recipients::Both(players, objects)) => {
-            reads_players(players)?;
-            permanents(objects)
-        }
-    }
 }
 
 /// [`reads`] as a result.
@@ -520,6 +472,11 @@ fn kinds(
                     mask = mask | ReplacementKind::LifeGainPlus;
                 }
             }
+            (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(
+                vellum_card::Amount::StartingLife(Players::You),
+            )) => {
+                mask = mask | ReplacementKind::LosingGame;
+            }
             (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(1..)) => {
                 mask = mask | ReplacementKind::LifeLoss | ReplacementKind::LethalLifeLoss;
             }
@@ -758,6 +715,7 @@ fn kinds(
                 | Replaced::ModularCounters(_)
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LosingGame(_)
                 | Replaced::LifeReducedToZeroOrLess
                 | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
@@ -775,6 +733,7 @@ fn kinds(
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped
                 | Rewrite::NoteLifeTotal
+                | Rewrite::ExileSourceAndSetLife(_)
                 | Rewrite::TransformAndSetLifeOrLose(_)
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
