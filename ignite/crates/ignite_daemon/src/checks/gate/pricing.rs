@@ -220,7 +220,9 @@ impl Builds for Meter {
     fn selected(&self, tree: &TreeId, product: &str, packages: &[String]) -> Vec<String> {
         let selected = self.builds.selected(tree, product, packages);
         if selected.is_empty() {
-            return self.covering_group(tree, product, packages).unwrap_or_default();
+            return self
+                .covering_group(tree, product, packages)
+                .unwrap_or_default();
         }
         selected
     }
