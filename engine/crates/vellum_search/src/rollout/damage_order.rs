@@ -83,7 +83,8 @@ impl<L: Layout> Policy<'_, L> {
                     | Rewrite::AtLeast(_)
                     | Rewrite::PreventAndMill(_)
                     | Rewrite::PreventAndMillTimes { .. }
-                    | Rewrite::PreventAndBothDrawHalf),
+                    | Rewrite::PreventAndBothDrawHalf
+                    | Rewrite::PreventAndPutCounter(_)),
                 )
                 | (
                     Replaced::DamageTo(_) | Replaced::DamageToThis,

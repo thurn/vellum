@@ -54,7 +54,8 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
 /// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), or prevent it
 /// ("prevent all combat damage that would be dealt to this",
-/// [`Rewrite::PreventAll`]) if it is `preventable`, or prevent it and have players mill cards
+/// [`Rewrite::PreventAll`]) if it is `preventable`, or prevent it and put one counter on its
+/// permanent ([`Rewrite::PreventAndPutCounter`]), have players mill cards
 /// ([`Rewrite::PreventAndMill`]) or two players draw them ([`Rewrite::PreventAndBothDrawHalf`]),
 /// each where its [`DamageMatch`] accepts the
 /// source, the recipient and whether it is combat damage (see CR 614.1a). Out of line: only a
@@ -77,6 +78,7 @@ pub(super) fn changed<L: Layout>(
                 | Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::PreventAndMillTimes { .. }
                 | Rewrite::PreventAndBothDrawHalf),
@@ -111,6 +113,11 @@ pub(super) fn changed<L: Layout>(
                 Change::AtLeast(n)
             } else if rewrite == Rewrite::PreventAll {
                 Change::PreventAll
+            } else if let Rewrite::PreventAndPutCounter(kind) = rewrite {
+                Change::PreventForCounter {
+                    kind,
+                    prevents: preventable,
+                }
             } else if let Rewrite::PreventAndMill(players) = rewrite {
                 Change::PreventForMill {
                     mills: (players, 1),

@@ -36,6 +36,19 @@ impl Replacement {
         }
     }
 
+    /// "If [a source] would deal [damage] to [a recipient], prevent that damage and put a [kind]
+    /// counter on [this permanent]." ([`Rewrite::PreventAndPutCounter`]), of the damage `matching`
+    /// accepts. (Ironscale Hydra)
+    pub const fn prevents_damage_matching_for_a_counter(
+        matching: &'static DamageMatch,
+        kind: CounterKind,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndPutCounter(kind),
+        }
+    }
+
     /// "If damage would be dealt to this permanent while it has a [kind] counter on it,
     /// prevent that damage and remove a [kind] counter from it" (see CR 615.5 and CR 615.12).
     pub const fn prevents_damage_remove_one_counter(kind: CounterKind) -> Replacement {

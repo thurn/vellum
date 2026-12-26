@@ -5,6 +5,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{number, with_article};
 use super::Count;
+use crate::continuous::DamageMatch;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
@@ -199,6 +200,37 @@ impl Ctx {
         };
         format!(
             "if {player} would get one or more {counters}, {they} get {many} {counters} instead"
+        )
+    }
+
+    /// "If a creature would deal combat damage to this creature, prevent that damage and put a
+    /// +1/+1 counter on this creature" ([`crate::Rewrite::PreventAndPutCounter`]).
+    pub(super) fn prevented_matching_for_a_counter(
+        &mut self,
+        matching: DamageMatch,
+        kind: CounterKind,
+    ) -> String {
+        // "A creature", not "a creature source".
+        let source = self
+            .noun(matching.source, Kind::Source)
+            .indefinite(Kind::Source)
+            .replace(" creature source", " creature");
+        let damage = super::super::prevention::damage_kind(matching.combat);
+        let to = matching.to.map_or_else(
+            || "a permanent or player".to_owned(),
+            |to| self.one_recipient(to),
+        );
+        let this = self.this_word();
+        let counter = with_article(kind.name());
+        if matching.source == Filter::Any {
+            return format!(
+                "if {damage} would be dealt to {to}, prevent that damage and put {counter} \
+                 counter on {this}"
+            );
+        }
+        format!(
+            "if {source} would deal {damage} to {to}, prevent that damage and put {counter} \
+             counter on {this}"
         )
     }
 }

@@ -5,7 +5,9 @@
 //!
 //! [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 
-use vellum_card::prelude::{Governed, RuleChange, When, card};
+use vellum_card::prelude::{
+    DamageMatch, Filter, Governed, Objects, Recipients, RuleChange, When, card,
+};
 use vellum_card::{Replaced, Replacement, Rewrite};
 
 use super::LAND;
@@ -55,8 +57,28 @@ static HULL: CardDef = card(
         })],
     )],
 );
+/// "If a creature would deal combat damage to this creature, prevent that damage and put a +1/+1
+/// counter on this creature."
+static HYDRA: CardDef = card(
+    "Test Hydra",
+    &[creature(
+        5,
+        5,
+        &[Ability::replacing(
+            &Replacement::prevents_damage_matching_for_a_counter(
+                &DamageMatch {
+                    source: Filter::Types(Types::CREATURE),
+                    to: Some(Recipients::Permanents(Objects::This)),
+                    combat: Some(true),
+                },
+                CounterKind::PlusOne,
+            ),
+        )],
+    )],
+);
 static BEAR: CardDef = card("Test Bear", &[creature(2, 2, &[])]);
 static OGRE: CardDef = card("Test Ogre", &[creature(3, 3, &[])]);
+static GIANT: CardDef = card("Test Giant", &[creature(5, 5, &[])]);
 /// "Prevent all damage that would be dealt to you."
 static CHASM: CardDef = card(
     "Test Chasm",
@@ -85,8 +107,10 @@ static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &HALO,
     &HULL,
+    &HYDRA,
     &BEAR,
     &OGRE,
+    &GIANT,
     &CHASM,
     &FURNACE,
     &UNPREVENTABLE,
@@ -95,8 +119,10 @@ const DECK: &Decklist = &[
     (20, LAND.name),
     (2, HALO.name),
     (2, HULL.name),
+    (2, HYDRA.name),
     (2, BEAR.name),
     (2, OGRE.name),
+    (2, GIANT.name),
     (1, CHASM.name),
     (1, FURNACE.name),
     (1, UNPREVENTABLE.name),
@@ -206,4 +232,86 @@ fn it_is_for_damage_to_its_controller_or_to_itself_alone() {
         assert_eq!(done.unwrap(), dealt, "{to:?}");
         assert_eq!([charges(&g, halo), charges(&g, hull)], counters, "{to:?}");
     }
+}
+
+/// Combat damage from a creature to Hydra is prevented and puts one +1/+1 counter per creature,
+/// while noncombat damage is dealt normally without putting a counter.
+#[test]
+fn combat_damage_from_creature_puts_one_counter_and_noncombat_is_not_prevented() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    let ogre = g.give(g.them, OGRE.name, Zone::Battlefield);
+    let giant = g.give(g.them, GIANT.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+
+    let to_hydra = Recipient::Permanent(g.s.object_ref(hydra));
+    let ogre_ref = g.s.object_ref(ogre);
+    let giant_ref = g.s.object_ref(giant);
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    assert_eq!(
+        crate::facade::combat::damage::deal(&mut game, ogre_ref, to_hydra, 3, false).unwrap(),
+        3,
+        "noncombat damage is not prevented"
+    );
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 0);
+
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    assert_eq!(
+        crate::facade::combat::damage::deal(&mut game, ogre_ref, to_hydra, 3, true).unwrap(),
+        0,
+        "combat damage from a creature is prevented"
+    );
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 1);
+
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    assert_eq!(
+        crate::facade::combat::damage::deal(&mut game, giant_ref, to_hydra, 5, true).unwrap(),
+        0,
+        "5 combat damage still puts only one counter"
+    );
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 2);
+}
+
+/// Unpreventable lethal combat damage (5 to a 5/5) is dealt and puts a +1/+1 counter before
+/// state-based actions check for lethal damage, so the Hydra survives as a 6/6 with 5 damage.
+#[test]
+fn unpreventable_lethal_combat_damage_puts_counter_before_sba() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let hydra = g.give(g.me, HYDRA.name, Zone::Battlefield);
+    let _unpreventable = g.give(g.me, UNPREVENTABLE.name, Zone::Battlefield);
+    let giant = g.give(g.them, GIANT.name, Zone::Battlefield);
+    // Guarantee `g.them` gets priority in PostcombatMain (before Cleanup clears damage).
+    let _land = g.give(g.them, LAND.name, Zone::Hand);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    g.at(g.them, TurnStep::BeginningOfCombat);
+    let mut attacked = false;
+    let mut blocked = false;
+    loop {
+        let d = g.decide();
+        if g.s.turn().step() == TurnStep::PostcombatMain && g.s.stack().is_empty() {
+            break;
+        }
+        match d.kind {
+            DecisionKind::Attacker => {
+                if attacked {
+                    g.pick(Opt::Done);
+                } else {
+                    attacked = true;
+                    g.pick(Opt::attack(giant));
+                }
+            }
+            DecisionKind::Blocker => {
+                if blocked {
+                    g.pick(Opt::Done);
+                } else {
+                    blocked = true;
+                    g.pick(Opt::Block(hydra));
+                }
+            }
+            _ => g.choose(Choice(0)),
+        }
+    }
+    assert_eq!(g.s.object(hydra).zone(), Zone::Battlefield);
+    assert_eq!(g.s.counters_of(hydra, CounterKind::PlusOne), 1);
+    assert_eq!(g.s.object(hydra).damage(), 5);
 }

@@ -120,6 +120,22 @@ fn prevented_damage_puts_counters() {
 }
 
 #[test]
+fn prevented_combat_damage_from_creature_puts_a_counter() {
+    static MATCH: crate::DamageMatch = crate::DamageMatch {
+        source: Filter::Types(Types::CREATURE),
+        to: Some(crate::Recipients::Permanents(Objects::This)),
+        combat: Some(true),
+    };
+    static PREVENTS: Replacement =
+        Replacement::prevents_damage_matching_for_a_counter(&MATCH, CounterKind::PlusOne);
+    assert_eq!(
+        render_ability(&Ability::replacing(&PREVENTS)),
+        "If a creature would deal combat damage to this permanent, prevent that damage and put a \
+         +1/+1 counter on this permanent."
+    );
+}
+
+#[test]
 fn an_object_with_no_color_becomes_colorless() {
     static FADE: crate::Effect = modify(
         this(),

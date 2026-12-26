@@ -638,7 +638,7 @@ fn asks_for_creatures(filter: Filter) -> bool {
 }
 
 /// "Damage", "combat damage" or "noncombat damage", as [`DamageMatch::combat`] says.
-fn damage_kind(combat: Option<bool>) -> &'static str {
+pub(super) fn damage_kind(combat: Option<bool>) -> &'static str {
     match combat {
         None => "damage",
         Some(true) => "combat damage",
@@ -788,7 +788,7 @@ impl Ctx {
     /// One player or permanent of `to`, as a replacement of damage names who would be dealt
     /// it: "an opponent", "a creature you control", "an opponent or a permanent an opponent
     /// controls".
-    fn one_recipient(&mut self, to: Recipients) -> String {
+    pub(super) fn one_recipient(&mut self, to: Recipients) -> String {
         let player = |players: Players| {
             if players == Players::You {
                 "you"

@@ -521,6 +521,7 @@ fn kinds(
                 Rewrite::PlusAmount(_)
                 | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
+                | Rewrite::PreventAndPutCounter(_)
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
                 damage_match(matching)?;

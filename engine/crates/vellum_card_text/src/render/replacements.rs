@@ -389,6 +389,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PreventAndBothDrawHalf) => {
                 vec![self.prevented_and_both_draw(*matching)]
             }
+            (Replaced::Damage(matching), Rewrite::PreventAndPutCounter(kind)) => {
+                vec![self.prevented_matching_for_a_counter(*matching, kind)]
+            }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
