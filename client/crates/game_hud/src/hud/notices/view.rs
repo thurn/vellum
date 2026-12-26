@@ -1,14 +1,12 @@
 use super::Inputs;
 use game_table::words::Words;
 use kit_base::tokens::{color, gradient, size, space, type_style};
-use kit_frame::frame::Role;
 use kit_ui::element::{Align, Element, Justify, Position, Shadow, Shown, column, holder, text};
-use kit_ui::widgets::icons;
 use vellum_messages::Msg;
 use vellum_protocol::protocol::Side;
 use vellum_protocol::script::Notice;
 
-use crate::art::turn;
+use crate::art::{self, turn};
 
 /// What the notice shows, with names from the table it is shown over.
 pub(super) fn element(input: &Inputs<'_>) -> Element {
@@ -42,19 +40,12 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
             };
             notice_banner(&title, Some(&words.format(&result)), max_width)
         }
-        // "Rolled 14 (d20)". A d20 shows its die above the
-        // words, which is the one die Vellum draws (Arena shows no die for its rolls).
-        Notice::DieRoll { sides, result, .. } => {
-            let words = words.format(&Msg::hud_notices_rolled(
-                result.to_string().as_str(),
-                i64::from(*sides),
-            ));
-            if *sides == 20 {
-                die_banner(&words)
-            } else {
-                notice_banner(&words, None, max_width)
-            }
-        }
+        Notice::DieRoll { sides: 20, .. } => die(),
+        // "Rolled 4 (d6)": a d20 is the only die Vellum draws.
+        Notice::DieRoll { sides, result, .. } => banner(Msg::hud_notices_rolled(
+            result.to_string().as_str(),
+            i64::from(*sides),
+        )),
         Notice::RingTempts { .. } => banner(Msg::hud_notices_ring_tempts()),
         Notice::Game { number } => banner(Msg::hud_notices_game(i64::from(*number))),
     }
@@ -140,21 +131,25 @@ fn notice_banner(title: &str, detail: Option<&str>, max_width: f32) -> Element {
     banner(title, detail, Some(max_width))
 }
 
-/// A banner of a d20's result: the die's face, then the words.
-fn die_banner(words: &str) -> Element {
-    let side = f32::from(icons::D20_SIDE);
-    let mut die = Element::new(Role::Icon)
-        .name("d20")
-        .width(side)
-        .height(side)
-        .color(color::TURN_BANNER_TITLE);
-    die.shows = Some(Shown::Icon(icons::D20, icons::D20_SIDE));
-    let title = column()
+/// A d20, which the float that shows it turns as it is thrown.
+fn die() -> Element {
+    let mut die = holder().width(art::die::SIZE).height(art::die::SIZE);
+    die.shows = Some(Shown::Layers(art::die::artwork()));
+    die
+}
+
+/// The number a d20 came up, in a float of its own over the die.
+pub(super) fn die_result(result: u8) -> Element {
+    column()
+        .background([0; 4])
+        .border(([0; 4], 0.0))
         .align_items(Align::Center)
-        .gap(space::S)
-        .child(die)
-        .child(text(words).style(type_style::TITLE));
-    banner(title, None, None)
+        .child(
+            text(&result.to_string())
+                .style(type_style::DIE_RESULT)
+                .color(color::TURN_BANNER_TITLE)
+                .drop_shadow(vec![Shadow::new(0.0, 2.0, 2.0, [0, 0, 0, 230])]),
+        )
 }
 
 /// A banner with `title` in the title style, and `detail` below it if any.

@@ -61,7 +61,7 @@ pub const SHIELD: IconId = IconId(59);
 /// [`D20_SIDE`].
 pub const D20: IconId = IconId(60);
 /// The atlas size of the die icon, in logical points.
-pub const D20_SIDE: u16 = 48;
+pub const D20_SIDE: u16 = kit_base::tokens::size::DIE as u16;
 /// A saddle seen from the side, the corner badge of a saddled Mount (`table::badges`).
 pub const SADDLED: IconId = IconId(61);
 /// A wrench, the About page's button that opens the developer tools.

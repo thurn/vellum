@@ -1,7 +1,8 @@
 //! The notices `announce` steps show, as floats of the flat layer (docs/vellum-3d.md, "Verbs"
 //! and "Floats"): the turn banner and the other banners across the middle of the window
 //! (`floats::BANNER`), the pill above a player's life total that says what their scry did
-//! (`floats::SCRY_PILL`), and a coin's flip (`floats::COIN`). The words are the web
+//! (`floats::SCRY_PILL`), a coin's flip (`floats::COIN`), and a rolled d20
+//! with its number (`floats::DIE`, `floats::DIE_RESULT`). The words are the web
 //! interface's (`ui/src/stage/notices.ts` and `ui/src/game/TurnBanner.tsx`).
 //!
 //! - `Prepare` lays out the element of every notice of the playing and waiting
@@ -32,8 +33,9 @@ use kit_scene::{Context, Feature, StateUpdate};
 use kit_ui::element::{Element, FloatId, floats};
 use kit_ui::layout::{FloatLook, Layer};
 
-/// Every float a notice is shown in, with the place that shows there.
-const FLOATS: [(FloatId, Place); 8] = [
+/// Every float a notice is shown in, with the place that shows there. A die takes two, because
+/// its number swells and shrinks while the die lies still.
+const FLOATS: [(FloatId, Place); 10] = [
     (floats::BANNER, Place::Banner),
     (floats::SCRY_PILL[0], Place::Pill(Side::YOU)),
     (floats::SCRY_PILL[1], Place::Pill(Side::OPPONENT)),
@@ -42,6 +44,8 @@ const FLOATS: [(FloatId, Place); 8] = [
     (floats::SCRY_PILL[3], Place::Pill(Side::new(3))),
     (floats::SCRY_PILL[4], Place::Pill(Side::new(4))),
     (floats::SCRY_PILL[5], Place::Pill(Side::new(5))),
+    (floats::DIE, Place::Die),
+    (floats::DIE_RESULT, Place::Die),
 ];
 
 /// The floats that show notices, and the key each shows now.
@@ -209,28 +213,34 @@ impl NoticeFloats {
                 let key = game_play::notice::key(script, run.step);
                 keys.push(key);
                 let place = Place::of(&run.notice);
-                let id = float_of(place);
-                if resized {
-                    if let Some(at) = FLOATS.iter().position(|(float, _)| *float == id)
-                        && self.shown[at] == Some(key)
-                    {
-                        layer.show_prepared(id, None);
-                        self.shown[at] = None;
+                for (at, (id, _)) in FLOATS
+                    .into_iter()
+                    .enumerate()
+                    .filter(|(_, (_, shows))| *shows == place)
+                {
+                    if resized {
+                        if self.shown[at] == Some(key) {
+                            layer.show_prepared(id, None);
+                            self.shown[at] = None;
+                        }
+                        layer.forget_prepared(id, |prepared| prepared != key);
                     }
-                    layer.forget_prepared(id, |prepared| prepared != key);
+                    layer.prepare(id, key, || match run.notice {
+                        Notice::DieRoll { result, .. } if id == floats::DIE_RESULT => {
+                            view::die_result(result).name("die result").passes(true)
+                        }
+                        _ => Self::view(
+                            self,
+                            Inputs {
+                                notice: &run.notice,
+                                view,
+                                turn_width: turn.width,
+                                window_width,
+                                words,
+                            },
+                        ),
+                    });
                 }
-                layer.prepare(id, key, || {
-                    Self::view(
-                        self,
-                        Inputs {
-                            notice: &run.notice,
-                            view,
-                            turn_width: turn.width,
-                            window_width,
-                            words,
-                        },
-                    )
-                });
             }
         }
         for (id, _) in FLOATS {
@@ -280,6 +290,14 @@ impl NoticeFloats {
             let Some(announced) = showing else {
                 continue;
             };
+            if let Some(roller) = announced.roller.filter(|_| place == Place::Die) {
+                let compact = self
+                    .turn
+                    .is_some_and(|turn| turn.size_class == SizeClass::Compact);
+                let (anchor, look) = die::pose(table, id, roller, compact, announced, now);
+                layer.anchor_float(id, anchor, look);
+                continue;
+            }
             let units = if announced.turn.is_some() {
                 self.turn.map_or(1.0, |turn| turn.scale)
             } else {
@@ -301,6 +319,7 @@ impl NoticeFloats {
                 (Place::Banner | Place::Coin, _) => {
                     HudAnchor::Middle.at(Vec2::splat(0.5), Vec2::splat(0.5), slide)
                 }
+                (Place::Die, _) => unreachable!("`die::pose` places every die"),
                 (Place::Pill(player), None) => orb_pill(layer, table, id, player, slide),
             };
             if let Place::Pill(player) = place {
@@ -565,15 +584,21 @@ impl NoticeFloats {
 struct TurnMetrics {
     width: f32,
     scale: f32,
+    size_class: SizeClass,
 }
 
 impl TurnMetrics {
     fn for_window(width: f32, size_class: SizeClass) -> Self {
         match size_class {
-            SizeClass::Regular => Self { width, scale: 1.0 },
+            SizeClass::Regular => Self {
+                width,
+                scale: 1.0,
+                size_class,
+            },
             SizeClass::Compact => Self {
                 width: size::TURN_BANNER_COMPACT_WIDTH,
                 scale: ratio::TURN_BANNER_COMPACT_SCALE,
+                size_class,
             },
         }
     }
@@ -592,14 +617,6 @@ const fn is_turn_key(key: u64) -> bool {
     key >= u64::MAX - 1
 }
 
-/// The float `place` is shown in.
-fn float_of(place: Place) -> FloatId {
-    FLOATS
-        .iter()
-        .find(|(_, shows)| *shows == place)
-        .map_or(floats::BANNER, |(id, _)| *id)
-}
-
 /// What the tree calls the float `place` is shown in: each its own name, since two notices may
 /// stand at once.
 const fn name_of(place: Place) -> &'static str {
@@ -614,6 +631,7 @@ const fn name_of(place: Place) -> &'static str {
             _ => "opponent 5's pill",
         },
         Place::Coin => "coin",
+        Place::Die => "die",
     }
 }
 
@@ -656,5 +674,6 @@ fn progress(announced: &Announced, now: u64) -> f32 {
     (now.saturating_sub(over.from)) as f32 / over.duration() as f32
 }
 
+mod die;
 mod view;
 pub use view::step_banner;

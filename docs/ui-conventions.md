@@ -2293,11 +2293,6 @@ recordings do not show them.
   does. The viewer closes when dismissed or when the prompt it was opened under
   ends. Cards fly to the pile and fan back out with the motions a row already
   has. Arena's recordings show no row this crowded.
-- **A d20 roll.** A d20 roll uses the d6 roll's notice and timing, with a d20
-  die face drawn in Vellum's icon style above the words "Rolled 14 (d20)".
-  Arena's recordings show no die for the rolls they have (Comet, Stellar Pup's
-  d6 and Arcane Investigator's d20): the result shows only in what the roll's
-  row does, so the notice is Vellum's own.
 - **A draw that does not happen.** A draw that a rule stops, such as an
   opponent's second card in a turn under Narset, Parter of Veils, shows nothing:
   only the cards really drawn fly to the hand, and the effect goes on. Arena's
@@ -4002,13 +3997,20 @@ plays that timing. `just client check` checks the motion in a recording, and
   and has the table to itself: it is thrown only once the turn's banner has
   gone, mid-table, rises a diameter and a half toward the viewer turning fast,
   falls back onto its plate quickening, lands with a swell and a flare, and only
-  then says who won, which stands for the rest of its step. "Your Turn" or
-  "Opponent's Turn" glows at the centre for about a second while cards move
-  under it. A pill above an avatar reads "Scry: 1 top, 1 bottom." for about 3 s.
-  A coin a card flips is tossed mid-table and lands in about 1.2 s (IEXcjBn3BXk
-  19:35.7, WCknTZNbraE 16:39.7, 0VsYGs88NXA 41:27.3, IHPV6yRaFlk 52:54.6,
-  SN9QFe2kM4Y 14:52.7, WCknTZNbraE 16:42.0). Vellum: 1200 ms, 116 ms after its
-  cause, in place.
+  then says who won, which stands for the rest of its step. A d20 is waited for
+  too: it is thrown from its roller's life total, turning, lands beside the
+  ability on the stack level with that player's creatures, shows its number
+  large over it, and then lies still with the number on its front face until its
+  step ends. "Your Turn" or "Opponent's Turn" glows at the centre for about a
+  second while cards move under it. A pill above an avatar reads "Scry: 1 top, 1
+  bottom." for about 3 s. A coin a card flips is tossed mid-table and lands in
+  about 1.2 s. A d20 is thrown from its roller's edge of the table and lands
+  left of the ability on the stack, level with that player's creatures, in about
+  0.33 s. Its number stands large over it for about 0.5 s and it then lies
+  still, gone about 1.9 s after it was thrown (IEXcjBn3BXk 19:35.7, WCknTZNbraE
+  16:39.7, 0VsYGs88NXA 41:27.3, IHPV6yRaFlk 52:54.6, SN9QFe2kM4Y 14:52.7,
+  WCknTZNbraE 16:42.0, QijTBGmUyTY 31:25.1, QijTBGmUyTY 47:46.2). Vellum: 1200
+  ms, 116 ms after its cause, in place.
 - **point.** An arrow or line between two things, from the step that begins it
   to the step that ends it: to a target, from an ability to its source, from an
   attacker to the planeswalker it attacks, from a blocker to its attacker. An

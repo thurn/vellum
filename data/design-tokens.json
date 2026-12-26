@@ -242,6 +242,13 @@
       }
     },
     "type_style": {
+      "DIE_RESULT": {
+        "font": "Cinzel",
+        "weight": 700,
+        "size": 66,
+        "line_height": 1,
+        "note": "The number a d20 came up, as large as it swells when the die lands. It rests on the die's front face at `ratio.DIE_RESULT_REST` of this."
+      },
       "WORDMARK": {
         "font": "Cinzel",
         "weight": 550,
@@ -617,6 +624,10 @@
       }
     },
     "size": {
+      "DIE": {
+        "value": 96,
+        "note": "The side of a rolled d20's box on a desktop table. Arena's die is about 0.12 of the window's height, near this size at 900 points (QijTBGmUyTY 31:25.4)."
+      },
       "FIELD_DEPTH": {
         "value": 1,
         "note": "The height of an inset field above the panel in logical points."
@@ -1301,6 +1312,22 @@
       }
     },
     "color": {
+      "DIE_BODY": {
+        "value": "#5b2fb0",
+        "note": "The faces of a rolled d20 around the one that shows its result."
+      },
+      "DIE_FACE": {
+        "value": "#8a5cf0",
+        "note": "The front face of a rolled d20, behind its result."
+      },
+      "DIE_EDGE": {
+        "value": "#2c1266",
+        "note": "The edges between a rolled d20's faces, dark so that the result over them stays readable."
+      },
+      "DIE_SHADE": {
+        "value": "rgb(5 3 12 / 80%)",
+        "note": "The shadow a rolled d20 casts on the table and the cards beneath it."
+      },
       "RULE": {
         "value": "rgb(195 204 231 / 10%)",
         "note": "Line between two settings."
@@ -1608,6 +1635,26 @@
       }
     },
     "ratio": {
+      "DIE_LANDS_AT": {
+        "value": 0.175,
+        "note": "How far through its run a thrown d20 comes to rest and shows its number: 0.33 s of Arena's 1.9 s (QijTBGmUyTY 31:25.1 to 31:25.43)."
+      },
+      "DIE_RESULT_HOLDS_TO": {
+        "value": 0.46,
+        "note": "How far through its run a d20's number stops standing large over the die (QijTBGmUyTY 31:25.97)."
+      },
+      "DIE_RESULT_RESTS_AT": {
+        "value": 0.6,
+        "note": "How far through its run a d20's number has shrunk onto the die's front face (QijTBGmUyTY 31:26.23)."
+      },
+      "DIE_RESULT_REST": {
+        "value": 0.44,
+        "note": "How large a d20's number is on the die's face against the size it swells to."
+      },
+      "DIE_COMPACT_SCALE": {
+        "value": 0.67,
+        "note": "The fraction of its desktop size at which a phone draws a rolled d20: 64 points."
+      },
       "TICK_SCALE": {
         "value": 0.78,
         "note": "Scale of a check within its square."

@@ -4781,11 +4781,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "A d20 roll",
-      "rule": "A d20 roll uses the d6 roll's notice and timing, with a d20 die face drawn in Vellum's icon style above the words \"Rolled 14 (d20)\". Arena's recordings show no die for the rolls they have (Comet, Stellar Pup's d6 and Arcane Investigator's d20): the result shows only in what the roll's row does, so the notice is Vellum's own."
-    },
-    {
-      "kind": "not-seen",
       "name": "A draw that does not happen",
       "rule": "A draw that a rule stops, such as an opponent's second card in a turn under Narset, Parter of Veils, shows nothing: only the cards really drawn fly to the hand, and the effect goes on. Arena's recordings show Narset's static ability stop no draw."
     },
@@ -7702,9 +7697,9 @@
     },
     {
       "name": "announce",
-      "shows": "A notice passes over the table: the turn banner, the pill that says what a scry did, the pill beside a library that names the end of it the opponent chose for a card, a coin tossed. Play goes on under the banner and the pill, which are drawn over the cards in flight and fade in, stand and fade out, the banner sinking toward its player as it goes. A coin is waited for, and has the table to itself: it is thrown only once the turn's banner has gone, mid-table, rises a diameter and a half toward the viewer turning fast, falls back onto its plate quickening, lands with a swell and a flare, and only then says who won, which stands for the rest of its step.",
+      "shows": "A notice passes over the table: the turn banner, the pill that says what a scry did, the pill beside a library that names the end of it the opponent chose for a card, a coin tossed. Play goes on under the banner and the pill, which are drawn over the cards in flight and fade in, stand and fade out, the banner sinking toward its player as it goes. A coin is waited for, and has the table to itself: it is thrown only once the turn's banner has gone, mid-table, rises a diameter and a half toward the viewer turning fast, falls back onto its plate quickening, lands with a swell and a flare, and only then says who won, which stands for the rest of its step. A d20 is waited for too: it is thrown from its roller's life total, turning, lands beside the ability on the stack level with that player's creatures, shows its number large over it, and then lies still with the number on its front face until its step ends.",
       "arena": {
-        "does": "\"Your Turn\" or \"Opponent's Turn\" glows at the centre for about a second while cards move under it. A pill above an avatar reads \"Scry: 1 top, 1 bottom.\" for about 3 s. A coin a card flips is tossed mid-table and lands in about 1.2 s.",
+        "does": "\"Your Turn\" or \"Opponent's Turn\" glows at the centre for about a second while cards move under it. A pill above an avatar reads \"Scry: 1 top, 1 bottom.\" for about 3 s. A coin a card flips is tossed mid-table and lands in about 1.2 s. A d20 is thrown from its roller's edge of the table and lands left of the ability on the stack, level with that player's creatures, in about 0.33 s. Its number stands large over it for about 0.5 s and it then lies still, gone about 1.9 s after it was thrown.",
         "evidence": [
           {
             "recording": "IEXcjBn3BXk",
@@ -7729,6 +7724,14 @@
           {
             "recording": "WCknTZNbraE",
             "time": "16:42.0"
+          },
+          {
+            "recording": "QijTBGmUyTY",
+            "time": "31:25.1"
+          },
+          {
+            "recording": "QijTBGmUyTY",
+            "time": "47:46.2"
           }
         ]
       },
@@ -7753,6 +7756,12 @@
         },
         "coin": {
           "duration": 1200,
+          "delay": 0,
+          "stagger": null,
+          "curve": null
+        },
+        "d20 roll": {
+          "duration": 1900,
           "delay": 0,
           "stagger": null,
           "curve": null

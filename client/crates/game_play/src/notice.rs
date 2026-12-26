@@ -35,6 +35,8 @@ pub enum Place {
     Pill(Side),
     /// Across the middle of the window, in a float of its own: a coin's flip.
     Coin,
+    /// Beside the stack, on the side of the player who rolled it: a d20.
+    Die,
 }
 
 impl Place {
@@ -47,6 +49,7 @@ impl Place {
             | Notice::TopOrBottom { player, .. }
             | Notice::Chosen { player, .. } => Self::Pill(*player),
             Notice::Coin { .. } => Self::Coin,
+            Notice::DieRoll { sides: 20, .. } => Self::Die,
             Notice::Turn { .. }
             | Notice::DieRoll { .. }
             | Notice::RingTempts { .. }
@@ -106,6 +109,8 @@ pub struct Announced {
     pub fade: Fade,
     /// The active player when this notice shows the start of their turn.
     pub turn: Option<Side>,
+    /// The player who rolled the die this notice shows.
+    pub roller: Option<Side>,
     pub key: u64,
     pub over: Interval,
     pub passes: bool,

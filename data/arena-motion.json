@@ -3579,6 +3579,29 @@
           "path": "same arc",
           "curve": null,
           "note": "Third flip, another recording and board. Faint ring at 00.70, hidden behind the turn banner, shadow only 01.10-01.70, falls 01.77-01.83, flat 01.90, golden burst 02.03 fading by 02.43. Same 1.2 s. The 4 fps scan agrees (burst at 23:02.0)."
+        },
+        {
+          "case": "d20 roll",
+          "recording": "QijTBGmUyTY",
+          "time": "31:24.3",
+          "span": 2.8,
+          "crop": [
+            1150,
+            60,
+            560,
+            540
+          ],
+          "method": "filmstrip",
+          "why": "tracker not applicable: the die turns as it flies and a number, a flash and a beam cross it",
+          "command": "just video film QijTBGmUyTY 31:24.3 --span 2.8 --fps 15 --cols 7 --width 280 --crop 1150,60,560,540",
+          "since": "",
+          "duration_ms": 1900,
+          "delay_ms": null,
+          "stagger_ms": null,
+          "peak": null,
+          "path": "from the roller's edge of the table straight to a place left of the ability on the stack, level with the roller's creatures",
+          "curve": null,
+          "note": "The opponent's Earth-Cult Elemental, one die. First seen at the top edge 25.10, at rest with 14 on its face 25.43, a triangle flares over it 25.50 and a beam joins it to the ability, the number stands about twice as large 25.57 to 25.97 and has faded by 26.23, the die lies still and is gone in smoke at 27.03. +-67 ms. The viewer's dice come from the bottom edge the same way (24:27.7 and 47:46.2), and with Pixie Guide several are thrown about 0.5 s apart into a row, the ignored ones going in smoke as the kept one flares."
         }
       ],
       "summary": {
@@ -3630,6 +3653,18 @@
               "median": 1200,
               "min": 1200,
               "max": 1200
+            },
+            "delay_ms": null,
+            "stagger_ms": null,
+            "peak": null,
+            "start": null,
+            "curve": null
+          },
+          "d20 roll": {
+            "duration_ms": {
+              "median": 1900,
+              "min": 1900,
+              "max": 1900
             },
             "delay_ms": null,
             "stagger_ms": null,

@@ -628,14 +628,67 @@ fn two_notices_at_once_do_not_overlap() {
 
 #[test]
 fn a_notice_lays_nothing_out_once_shown() {
-    let (mut client, steps) = client(scripted(vec![vec![turn(Side::YOU)]], |_| {}));
-    let (from, to) = steps[0];
-    let mut now = from;
-    while now <= to {
-        let work = client.frame(now).work;
-        assert_eq!(work.layout_nodes, 0, "layout at {now}");
-        assert_eq!(work.text_runs, 0, "text shaped at {now}");
-        now += 16 * MS;
+    let die = Act::Announce {
+        notice: Notice::DieRoll {
+            player: Side::YOU,
+            sides: 20,
+            result: 14,
+        },
+    };
+    for notice in [turn(Side::YOU), die] {
+        let (mut client, steps) = client(scripted(vec![vec![notice]], |_| {}));
+        let (from, to) = steps[0];
+        let mut now = from;
+        while now <= to {
+            let work = client.frame(now).work;
+            assert_eq!(work.layout_nodes, 0, "layout at {now}");
+            assert_eq!(work.text_runs, 0, "text shaped at {now}");
+            now += 16 * MS;
+        }
+    }
+}
+
+/// A d20 comes from its roller's side of the table, lands beside the stack on that side, and
+/// shows its number only once it has landed. A second roll straight after shows its own number.
+#[test]
+fn a_d20_shows_its_number_once_it_lands_on_its_rollers_side() {
+    let roll = |player, result| Act::Announce {
+        notice: Notice::DieRoll {
+            player,
+            sides: 20,
+            result,
+        },
+    };
+    let die = |frame: &Frame| {
+        let element = (frame.resolved.iter())
+            .find(|element| frame.name(element.name) == "die")
+            .expect("the die is shown");
+        element.corners.into_iter().sum::<Vec2>() / 4.0
+    };
+    let shown = |frame: &Frame, words: &str| {
+        (frame.resolved.iter())
+            .any(|element| frame.name(element.name) == words && element.opacity > 0.9)
+    };
+    for (roller, side) in [(Side::YOU, 1.0), (Side::OPPONENT, -1.0)] {
+        let (mut client, steps) = client(scripted(
+            vec![vec![roll(roller, 15)], vec![roll(roller, 7)]],
+            |_| {},
+        ));
+        assert!(steps[0].1 <= steps[1].0, "the second die waits: {steps:?}");
+        for ((from, to), result) in steps.into_iter().zip(["15", "7"]) {
+            let at = |share: u64| from + (to - from) * share / 100;
+            let thrown = client.frame(at(3));
+            let start = die(thrown);
+            assert!(!shown(thrown, result), "the number shows in flight");
+            let landed = client.frame(at(30));
+            let rest = die(landed);
+            assert!(shown(landed, result), "the number stands over the die");
+            assert!((rest.y - HEIGHT / 2.0) * side > 0.0, "it landed at {rest}");
+            assert!((start.y - rest.y) * side > 0.0, "from {start} to {rest}");
+            let still = client.frame(at(85));
+            assert_eq!(die(still), rest, "the die moved after it landed");
+            assert!(shown(still, result), "the number stays on the die");
+        }
     }
 }
 

@@ -393,6 +393,10 @@ pub mod floats {
     ];
     /// The coin shown when the game decides who plays first.
     pub const COIN: FloatId = FloatId(3);
+    /// A d20 a player rolled.
+    pub const DIE: FloatId = FloatId(85);
+    /// The number the d20 came up, over the die.
+    pub const DIE_RESULT: FloatId = FloatId(86);
     /// A player's life total.
     pub const LIFE: [FloatId; SIDES] = [
         FloatId(4),
@@ -454,8 +458,9 @@ pub mod floats {
     /// the trigger cards of an order prompt cover the banner instead of the banner covering
     /// their title lines. Notice pills (`SCRY_PILL`) sit over the table in the same way so a
     /// fading choice or scry pill cannot cover a prompt's shade or buttons. The turn banner
-    /// also goes beneath the screen so it cannot obscure a prompt that opens as it fades.
-    pub const UNDER_SCREEN: [FloatId; 10] = [
+    /// also goes beneath the screen so it cannot obscure a prompt that opens as it fades, and
+    /// so does a rolled die.
+    pub const UNDER_SCREEN: [FloatId; 12] = [
         BANNER,
         STEP_BANNER,
         THINKING,
@@ -466,6 +471,8 @@ pub mod floats {
         SCRY_PILL[3],
         SCRY_PILL[4],
         SCRY_PILL[5],
+        DIE,
+        DIE_RESULT,
     ];
     /// The word under the opponent's permanent that refused a click by holding the viewer to
     /// sorcery speed (`Client::refusal_frame`).

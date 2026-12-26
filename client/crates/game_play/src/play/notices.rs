@@ -32,6 +32,10 @@ impl Playing {
                     Notice::Turn { active } => Some(active),
                     _ => None,
                 },
+                roller: match run.notice {
+                    Notice::DieRoll { player, .. } => Some(player),
+                    _ => None,
+                },
                 key: notice::key(self.number, run.step),
                 over: self.real_interval(run.over),
                 passes: run.passes,

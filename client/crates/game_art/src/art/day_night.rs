@@ -106,6 +106,9 @@ const STARS: [[f32; 3]; 7] = [
     [96.0, 22.0, 10.0],
 ];
 
+/// The first icon id after the emblem's.
+pub(super) const END_ICON: u16 = super::spinner::END_ICON + PARTS.len() as u16;
+
 const fn icon(part: Part) -> IconId {
     IconId(super::spinner::END_ICON + part as u16)
 }

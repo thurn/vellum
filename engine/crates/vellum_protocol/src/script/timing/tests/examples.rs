@@ -682,6 +682,16 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             vec![],
         ),
         (
+            "d20 roll",
+            announce(Notice::DieRoll {
+                player: you,
+                sides: 20,
+                result: 14,
+            }),
+            &table,
+            vec![],
+        ),
+        (
             "coin",
             announce(Notice::Coin {
                 player: you,
