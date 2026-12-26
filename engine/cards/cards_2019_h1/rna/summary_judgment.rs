@@ -16,7 +16,10 @@ const ADDENDUM: Condition = Condition::AsCast(&Condition::During {
 
 pub static CARD: CardDef = Printed::SummaryJudgment
     .abilities(&[Ability::spell()
-        .target(&TargetSpec::permanent(Filter::All(&[creature(), Filter::Tapped])))
+        .target(&TargetSpec::permanent(Filter::All(&[
+            creature(),
+            Filter::Tapped,
+        ])))
         .effect(&if_else(
             ADDENDUM,
             &Effect::DealDamage {

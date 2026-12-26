@@ -10,8 +10,7 @@
 
 use crate::prelude::*;
 
-static INSTANT_IN_MAIN: Trigger =
-    Trigger::casts(Players::You, Filter::Types(Types::INSTANT));
+static INSTANT_IN_MAIN: Trigger = Trigger::casts(Players::You, Filter::Types(Types::INSTANT));
 
 pub static CARD: CardDef = Printed::DovinsAcuity
     .abilities(&[

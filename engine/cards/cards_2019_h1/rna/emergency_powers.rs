@@ -35,10 +35,7 @@ pub static CARD: CardDef = Printed::EmergencyPowers
                     cards_in(
                         Zone::Hand,
                         &Players::You,
-                        Filter::All(&[
-                            Filter::Types(Types::PERMANENT),
-                            mana_value_at_most(7),
-                        ]),
+                        Filter::All(&[Filter::Types(Types::PERMANENT), mana_value_at_most(7)]),
                     ),
                     Prompt::new(Purpose::Look)
                         .most(1)
