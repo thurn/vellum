@@ -267,8 +267,11 @@ fn dump_lines(
             (dump.named.is_empty() || dump.named.contains(def.name)) && dump.wants_card(def.name)
         })
         .collect();
-    let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> =
-        crew().map(&defs, |&def| (def, derive::of_card(def)));
+    let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> = Vec::new();
+    for part in defs.chunks(REPORTED) {
+        derived.extend(crew().map(part, |&def| (def, derive::of_card(def))));
+        report("generated scenarios for", derived.len(), defs.len());
+    }
     derived.retain(|(_, scenarios)| !scenarios.is_empty());
     for &def in vellum_cards::CARDS.from_store() {
         if dump.named.contains(def.name) && dump.wants_card(def.name) {
@@ -341,15 +344,32 @@ fn cores() -> usize {
 fn witnesses_of(
     derived: &[(&'static vellum_card::CardDef, &[Scenario])],
 ) -> Vec<(&'static str, Vec<Scenario>)> {
-    crew().map(derived, |&(def, generated)| {
-        let names = vellum_cards::mutation::witnesses_among(def, generated);
-        let kept = generated
-            .iter()
-            .filter(|s| names.contains(&s.name))
-            .copied()
-            .collect();
-        (def.name, kept)
-    })
+    let mut chosen = Vec::with_capacity(derived.len());
+    for part in derived.chunks(REPORTED) {
+        chosen.extend(crew().map(part, |&(def, generated)| {
+            let names = vellum_cards::mutation::witnesses_among(def, generated);
+            let kept = generated
+                .iter()
+                .filter(|s| names.contains(&s.name))
+                .copied()
+                .collect();
+            (def.name, kept)
+        }));
+        report("chose witnesses for", chosen.len(), derived.len());
+    }
+    chosen
+}
+
+/// How many cards a dump works through between two lines of progress ([`report`]).
+const REPORTED: usize = 500;
+
+/// Says on the standard error how far a dump of more than a few cards has come. It writes its
+/// first scenario only after it has worked through every card, which takes ten minutes on a slow
+/// machine, and Ignite ends a listing that prints nothing for 15 minutes.
+fn report(done: &str, cards: usize, of: usize) {
+    if of > REPORTED {
+        eprintln!("vellum_scenario: {done} {cards} of {of} cards");
+    }
 }
 
 /// The card called `name`: by Vellum's name, or by the card store's, which names a double-faced

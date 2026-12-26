@@ -31,6 +31,8 @@ import json, sys
 lines_file, args = sys.argv[1], sys.argv[2:]
 with open(lines_file + ".args", "a") as log:
     log.write(json.dumps(args) + "\\n")
+print("vellum_scenario: chose witnesses for 500 of 900 cards", file=sys.stderr)
+print("a mutant panicked", file=sys.stderr)
 names = None
 if "--names" in args:
     names = set(open(args[args.index("--names") + 1]).read().splitlines())
@@ -143,6 +145,15 @@ def test_a_second_listing_of_an_unchanged_dump_exports_nothing(
     assert fake.listed() == []
     assert fake.found == first
     assert len(first) == len(ENTRIES) * len(adapter.ENGINES)
+
+
+def test_a_listing_passes_on_the_progress_of_the_dump_and_nothing_else_it_says(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    Fake(tmp_path, monkeypatch, ENTRIES).listed()
+    said = capsys.readouterr().err
+    assert "vellum_scenario: chose witnesses for 500 of 900 cards\n" in said
+    assert "panicked" not in said
 
 
 def test_a_changed_line_reexports_only_its_scenario(

@@ -279,6 +279,22 @@ def dump_command(repo: Path) -> list[str]:
     return [str(binary(repo)), "dump"]
 
 
+def _relay_progress(stream: IO[bytes], kept: list[str]) -> None:
+    """Keep what the dump writes on its standard error for the message of a failure, and pass on
+    its lines of progress as they come. The dump writes its first scenario only after it has
+    worked through every card, and Ignite ends a listing that is silent for 15 minutes."""
+    with stream:
+        for raw in stream:
+            line = raw.decode(errors="replace")
+            kept.append(line)
+            if line.startswith(PROGRESS):
+                print(line, end="", file=sys.stderr, flush=True)
+
+
+# How a line of progress of `vellum_scenario dump` starts.
+PROGRESS = "vellum_scenario: "
+
+
 def dump_lines(
     repo: Path,
     generated: int,
@@ -306,21 +322,27 @@ def dump_lines(
             listed_cards = Path(work) / "cards.txt"
             listed_cards.write_text("".join(f"{card}\n" for card in cards))
             command += ["--cards", str(listed_cards)]
-        with (Path(work) / "stderr").open("w+") as err:
-            process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=err)
-            out = cast(IO[bytes], process.stdout)
-            try:
-                yield from out
-            except BaseException:
-                # The reader stopped early, or failed: the rest of the dump is not wanted.
-                process.kill()
-                process.wait()
-                raise
-            finally:
-                out.close()
-            if process.wait() != 0:
-                err.seek(0)
-                raise RuntimeError(f"{' '.join(command)} failed:\n{err.read()}")
+        process = subprocess.Popen(
+            command, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        )
+        out = cast(IO[bytes], process.stdout)
+        errors: list[str] = []
+        relay = threading.Thread(
+            target=_relay_progress, args=(cast(IO[bytes], process.stderr), errors)
+        )
+        relay.start()
+        try:
+            yield from out
+        except BaseException:
+            # The reader stopped early, or failed: the rest of the dump is not wanted.
+            process.kill()
+            process.wait()
+            raise
+        finally:
+            out.close()
+            relay.join()
+        if process.wait() != 0:
+            raise RuntimeError(f"{' '.join(command)} failed:\n{''.join(errors)}")
 
 
 def dump(
