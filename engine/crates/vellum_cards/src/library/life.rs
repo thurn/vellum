@@ -5,8 +5,9 @@ use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, wins};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, wins};
 
+use super::multiplayer::{ADELINE, POD, REKI, URZA};
 use crate::{names, props};
 
 /// A player who can't gain life gains none from lifelink, and the damage is still dealt
@@ -313,6 +314,99 @@ pub const LIFE_BECOMES: &[Scenario] = &[
         .actions(&[advance_to(1, TurnStep::End), Resolve, ME.life(3)]),
 ];
 
+const HOPE: &str = names::BLAZING_HOPE;
+const COURSER: &str = names::CENTAUR_COURSER;
+const GIANT: &str = names::HILL_GIANT;
+const BEARS: &str = names::GRIZZLY_BEARS;
+const RUMBLER: &str = names::CHAR_RUMBLER;
+
+/// Three seats at different life totals: P0 at 3, P1 at 2 and P2 at 40. Of the creatures, only
+/// the two with 3 power are targets for P0, whoever controls them, and the 2/2 would be one for
+/// its controller.
+const HOPEFUL_POD: Scenario = POD
+    .interaction(&[COURSER, GIANT, ADELINE, URZA, REKI])
+    .life(P0, 3)
+    .life(P1, 2)
+    .hand(P0, &[HOPE])
+    .battlefield(P0, &[GIANT, names::PLAINS])
+    .battlefield(P1, &[COURSER, BEARS]);
+
+/// "Target creature with power greater than or equal to your life total" reads the life total of
+/// the player who controls the spell, or the copy of it, as the target is chosen and again as the
+/// spell resolves ([CR 608.2b]): "If the spell or ability specifies targets, it checks whether
+/// the targets are still legal." A life total below zero compares as itself ([CR 107.1b]): "If a
+/// calculation or comparison needs to use a negative value, it does so."
+///
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+pub const POWER_AT_LEAST_YOUR_LIFE: &[Scenario] = &[
+    HOPEFUL_POD
+        .titled("Blazing Hope compares power with its caster's life, not the controller's")
+        .actions(&[
+            Player(P0).casts(HOPE),
+            Player(P0).deciding(DecisionKind::Target, 2),
+            Player(P0).targets(COURSER),
+            Resolve,
+            Player(P1).has(Zone::Exile, COURSER, 1),
+            Player(P1).controls(BEARS, 1),
+        ]),
+    HOPEFUL_POD
+        .titled("Blazing Hope can exile its caster's own creature")
+        .actions(&[
+            Player(P0).casts(HOPE),
+            Player(P0).targets(GIANT),
+            Resolve,
+            Player(P0).has(Zone::Exile, GIANT, 1),
+            Player(P1).controls(COURSER, 1),
+        ]),
+    Scenario::new("Blazing Hope does nothing once its caster has gained life in response")
+        .interaction(&[COURSER, names::REVITALIZE])
+        .life(P0, 3)
+        .hand(P0, &[HOPE, names::REVITALIZE])
+        .battlefield(P0, &[names::PLAINS; 3])
+        .battlefield(P1, &[COURSER])
+        .actions(&[
+            ME.casts(HOPE),
+            ME.casts(names::REVITALIZE),
+            Resolve,
+            ME.life(6),
+            Resolve,
+            ME.has(Zone::Graveyard, HOPE, 1),
+            THEM.controls(COURSER, 1),
+        ]),
+    Scenario::new("a copy of Blazing Hope reads the life total of the copy's controller")
+        .interaction(&[COURSER, names::TWINCAST])
+        .life(P0, 3)
+        .life(P1, 2)
+        .hand(P0, &[HOPE])
+        .hand(P1, &[names::TWINCAST])
+        .battlefield(P0, &[BEARS, names::PLAINS])
+        .battlefield(P1, &[COURSER, names::ISLAND, names::ISLAND])
+        .actions(&[
+            ME.casts(HOPE),
+            THEM.casts(names::TWINCAST),
+            Resolve,
+            THEM.targets(BEARS),
+            Resolve,
+            ME.has(Zone::Exile, BEARS, 1),
+            Resolve,
+            THEM.has(Zone::Exile, COURSER, 1),
+        ]),
+    Scenario::new("Blazing Hope compares a negative power with a negative life total")
+        .interaction(&[names::PLATINUM_ANGEL, RUMBLER])
+        .life(P0, -1)
+        .hand(P0, &[HOPE])
+        .battlefield(P0, &[names::PLATINUM_ANGEL, names::PLAINS])
+        .battlefield(P1, &[RUMBLER])
+        .actions(&[
+            ME.casts(HOPE),
+            ME.deciding(DecisionKind::Target, 2),
+            ME.targets(RUMBLER),
+            Resolve,
+            THEM.has(Zone::Exile, RUMBLER, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -322,4 +416,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::LIGHT_OF_PROMISE, GRANTED_GAINS_LIFE),
     (names::EXQUISITE_BLOOD, LOSES_LIFE),
     (names::THE_ENDSTONE, LIFE_BECOMES),
+    (HOPE, POWER_AT_LEAST_YOUR_LIFE),
 ];

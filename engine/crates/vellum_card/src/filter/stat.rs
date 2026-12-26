@@ -100,9 +100,10 @@ pub enum StatValue {
     /// the interpreter reads, a casting prohibition and a spell cost evaluate it, a rule that a
     /// resolving effect starts about the creatures that can't block, which keeps the number it had
     /// as the effect began ("with power less than or equal to that number"), and a target for
-    /// three amounts: the mana spent to cast its source, the counters on its source ("with mana
-    /// value equal to the number of coin counters on this artifact") and the mana value of what
-    /// its ability triggered on ("with lesser mana value").
+    /// the amounts that `check`'s `Scope::bounds_targets` lists, such as the counters on its
+    /// source ("with mana value equal to the number of coin counters on this artifact") and the
+    /// life total of the spell's controller ("with power greater than or equal to your life
+    /// total").
     Amount(&'static Amount),
     /// An odd number: "a source you control with an odd mana value". The object the filter tests
     /// answers it, so its reader passes no number for it. Written with [`Comparison::Equal`]

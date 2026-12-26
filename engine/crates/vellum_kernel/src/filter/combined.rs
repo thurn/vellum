@@ -5,8 +5,8 @@
 
 use core::cmp::Ordering;
 use vellum_card::{
-    CastingOption, CostKeyword, Face, GraveyardCopy, Objects, Players, Recipients, Stat, StatValue,
-    Subtype, Words, Zone,
+    Amount, CastingOption, CostKeyword, Face, GraveyardCopy, Objects, Players, Recipients, Stat,
+    StatValue, Subtype, Words, Zone,
 };
 
 use super::{Evaluate, Filter, graveyard_copy, is_for};
@@ -75,6 +75,10 @@ pub(super) fn combined<L: Layout>(
                 StatValue::XPlus(n) => {
                     i64::try_from(wide.saturating_add(u64::from(n))).unwrap_or(i64::MAX)
                 }
+                // A life total can be negative, and its reader passes it as two's complement. See
+                // CR 107.1b: "If a calculation or comparison needs to use a negative value, it
+                // does so."
+                StatValue::Amount(Amount::Life(_)) => wide.cast_signed(),
                 StatValue::BasePower => crate::layout::Number::to_i64(s.base_power(t, slot)),
                 StatValue::ControllerGraveyardCount => {
                     i64::try_from(s.graveyard(s.controller(slot)).len()).unwrap_or(i64::MAX)

@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The parent module owns the rules of legal targets.
 
-use vellum_card::{Amount, Objects};
+use vellum_card::{Amount, Objects, Players};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::Words;
@@ -67,6 +67,11 @@ pub(super) fn compared<L: Layout>(
             s.last_known(this)?.derived.toughness.to_i64()
         };
         u64::try_from(toughness).ok()
+    } else if let Amount::Life(Players::You) = amount {
+        // "Your life total", of the player who controls the spell or the copy of it, read as
+        // targets are chosen and again on resolution (see CR 608.2b). A negative total goes
+        // through as its two's complement, which the filter reads back as signed.
+        Some(s.player(you).life().to_i64().cast_unsigned())
     } else if let Amount::Counters(Objects::This, kind) = *amount {
         // "With mana value equal to the number of coin counters on this artifact".
         let this = source?;

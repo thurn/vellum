@@ -24,11 +24,15 @@ impl Scope<'_> {
     /// - "With power less than or equal to the amassed Army's power" or "with equal or lesser
     ///   mana value than that spell", in a reflexive or delayed ability that carries the number
     ///   or the object ([`Amount::Carried`], [`Objects::Carried`]; see CR 603.12).
+    /// - "With power greater than or equal to your life total", of the controller of the spell or
+    ///   ability.
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(amount, Amount::ManaSpent(Objects::This)) {
             self.ability.triggers_as_this_enters()
         } else if matches!(amount, Amount::ManaValue(Objects::TriggeredOn)) {
             self.objects(&Objects::TriggeredOn).is_ok()
+        } else if matches!(amount, Amount::Life(Players::You)) {
+            true
         } else if matches!(
             amount,
             Amount::Carried | Amount::ManaValue(Objects::Carried) | Amount::Power(Objects::Carried)
