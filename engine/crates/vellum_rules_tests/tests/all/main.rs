@@ -286,6 +286,7 @@ mod named;
 mod named_entering;
 mod namesakes;
 mod next_enter;
+mod next_time;
 mod ninjutsu;
 mod no_mana_cost;
 mod noncombat_damage_taken;

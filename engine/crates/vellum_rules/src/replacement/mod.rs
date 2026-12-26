@@ -250,8 +250,10 @@ type Destinations<S> = Fixed<Option<(Source<S>, Destination<S>)>, MOST>;
 /// applied by the instruction that asked for the move, before it got here. An entry copy is
 /// chosen before the first collection for a move to the battlefield ([CR 616.1c]): "If any
 /// of the replacement and/or prevention effects would cause an object to become a copy of
-/// another object as it enters the battlefield, one of them must be chosen." No replacement
-/// changes control or turns a face (CR 616.1b and 616.1d). Apply the remaining candidates
+/// another object as it enters the battlefield, one of them must be chosen." A permanent's
+/// own ability may have it enter under an opponent (CR 616.1b), who is chosen after the copy,
+/// because what it copies decides whether it has that ability. No replacement turns a face
+/// (CR 616.1d). Apply the remaining candidates
 /// under [CR 616.1e]: "Any of the applicable replacement and/or prevention effects may be chosen."
 /// Where two candidates differ, the affected player chooses which applies first.
 ///

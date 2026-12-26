@@ -320,6 +320,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::Compleated
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::EntersUnderChosenOpponent
             | Rewrite::ChoosePermanent { .. }
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }

@@ -3,6 +3,8 @@
 //!
 //! Implements: none. Coordinates with its parent module, which declares the move's rules.
 
+use vellum_card::{Condition, Node};
+
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::{Memo, State, Zone};
@@ -40,6 +42,50 @@ pub(super) fn was_cast_by_controller<L: Layout>(
     t.can(Capability::RemembersCast)
         && (!s.object(slot).is_token() || s.was_cast(slot))
         && s.spell_taken_from(slot).is_none()
+}
+
+/// What held as the spell in `slot` became cast, for an enters ability that asks "if you cast it
+/// during your main phase" ([`Memo::HeldAsCast`]): nothing for an object that is no spell, and for
+/// a spell another player took, which its controller did not cast. Read before the move, which ends
+/// the spell's memos.
+#[inline]
+pub(super) fn held_as_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    from: Zone,
+) -> u8 {
+    if from == Zone::Stack && t.can(Capability::HeldAsCast) && s.spell_taken_from(slot).is_none() {
+        s.conditions_held_as_cast(slot)
+    } else {
+        0
+    }
+}
+
+/// Has the permanent in `slot`, just entered and already a copy of what it entered as a copy of,
+/// remember what `held` as its spell became cast, if an ability of its own asks.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent entered with (see CR 614.12)"
+)]
+pub(super) fn remember_held<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    held: u8,
+) -> Result<(), Full> {
+    let mut asks = false;
+    for ability in s.copiable(slot).face(t).abilities {
+        ability.walk(&mut |node| {
+            asks |= matches!(node, Node::Condition(Condition::AsCast(_)));
+        });
+    }
+    if asks {
+        s.remember_held_as_cast(slot, held)?;
+    }
+    Ok(())
 }
 
 /// Has the permanent in `slot`, which just entered from `from`, remember where it came from.

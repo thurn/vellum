@@ -5,7 +5,7 @@ use crate::Players;
 use crate::ability::AbilityKind;
 use crate::effect::{Amount, Condition};
 use crate::filter::Filter;
-use crate::trigger::TriggerEvent;
+use crate::trigger::{Subject, TriggerEvent};
 
 /// Why a filter of a history question may not need a resolution: it is read as the thing
 /// happens, when nothing is resolving for it.
@@ -46,14 +46,30 @@ impl Scope<'_> {
 
     /// The checks of [`Condition::AsCast`], which the table keeps for the ability of a spell
     /// ([`AbilityKind::Spell`]) and reads as the spell becomes cast, when nothing is resolving
-    /// and no target is an instruction's yet.
+    /// and no target is an instruction's yet. The intervening "if" of a permanent's own enters
+    /// ability may ask it too, "if you cast it during your main phase".
     pub(super) const fn as_cast(self, condition: &Condition) -> Checked {
         if condition.needs_a_resolution() || condition.names_paid() {
             return Err(Malformed::NotYet(
                 "Condition::AsCast of something only a resolving spell has",
             ));
         }
+        if self.asks_as_it_enters() {
+            return self.condition(condition);
+        }
         both(self.remembers_its_casting(), self.condition(condition))
+    }
+
+    /// Whether the ability is "When this enters, if [what was so as it was cast], ...".
+    const fn asks_as_it_enters(self) -> bool {
+        let enters = match self.ability.trigger() {
+            Some(trigger) => {
+                matches!(trigger.event, TriggerEvent::Enters)
+                    && matches!(trigger.subject, Subject::This)
+            }
+            None => false,
+        };
+        enters && matches!(self.ability.condition(), Some(Condition::AsCast(_)))
     }
 
     /// The checks of [`Amount::AsCast`], which are those of [`Condition::AsCast`].

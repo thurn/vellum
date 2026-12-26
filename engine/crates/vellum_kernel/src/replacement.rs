@@ -308,6 +308,7 @@ fn kinds(
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
@@ -672,6 +673,7 @@ fn kinds(
                 | Rewrite::Compleated
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::ChoosePermanent { .. }
                 | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }

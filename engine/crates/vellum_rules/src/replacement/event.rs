@@ -675,6 +675,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         // The zone a spell was cast from, which the permanent it becomes remembers too.
         let cast_from = origin::cast_from(s, t, slot, from);
         let cast = from == Zone::Stack && origin::was_cast_by_controller(s, t, slot);
+        let held = origin::held_as_cast(s, t, slot, from);
         s.move_object(sink, slot, dest, place_of(slot))?;
         if dest == Zone::Graveyard && buried::asks(t) {
             buried::note(s, t, slot, from)?;
@@ -695,6 +696,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             origin::remember(s, t, slot, from, cast_from, cast)?;
             if !sink.copies.is_empty() {
                 start_copy(s, t, sink, permanent)?;
+            }
+            if held != 0 {
+                origin::remember_held(s, t, slot, held)?;
             }
             // After the copy starts: a copy has the face of what it copies, which the card
             // that entered may not have.

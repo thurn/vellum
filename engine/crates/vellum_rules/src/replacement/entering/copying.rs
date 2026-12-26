@@ -23,11 +23,17 @@ use crate::replacement::event::{Entry, Sink};
 use crate::state::{AbilityMask as _, Duration, State, Zone};
 use crate::table::{Capability, GameTable};
 
-/// The copy choice is possible only in games whose card table has one. A permanent that
+/// What the object of `proposal` chooses first as it enters: what to copy, its form, and then the
+/// opponent it enters under ([`super::control::under_chosen_opponent`]), which a copied ability
+/// may ask. The copy choice is possible only in games whose card table has one. A permanent that
 /// enters as a copy of an X/X token enters with the token's X, since the effect that created
 /// the token defined its size as a copiable value: the entry's X becomes the token's, which
 /// the permanent remembers as it arrives ([`super::event::arrive`]).
 #[inline]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
 pub(in crate::replacement) fn entering_copy<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -54,10 +60,16 @@ pub(in crate::replacement) fn entering_copy<L: Layout>(
         }
         taken = Some(chosen.values);
     }
-    let Some(form) = form_to_enter(s, t, sink, proposal, taken, listing)? else {
+    // Most permanents ask nothing as they enter: one look at the face spares both choices below.
+    let values = taken.map(|(values, _)| values);
+    let face = entering_values(s, t, proposal.slot, proposal.entry, values).face(t);
+    if !face.asks_as_enters() {
         return Ok(taken);
-    };
-    Ok(Some(form))
+    }
+    let form = form_to_enter(s, t, sink, proposal, taken, listing)?.or(taken);
+    let values = form.map(|(values, _)| values);
+    super::control::under_chosen_opponent(s, t, sink, proposal, values)?;
+    Ok(form)
 }
 
 /// The copiable values an entering permanent takes, and how long it has them.

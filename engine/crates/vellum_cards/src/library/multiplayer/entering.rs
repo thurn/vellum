@@ -1,7 +1,7 @@
 //! Permanents that one effect puts onto the battlefield under several players' control.
 
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, P2, Scenario};
 use vellum_scenario_types::{Player, Resolve, stack};
 
 use super::{ADELINE, POD, REKI, URZA};
@@ -36,4 +36,33 @@ pub const FOOD_FOR_EACH_PLAYER: &[Scenario] = &[POD
         Player(P0).tapped(FOOD, 2),
         Player(P0).life(42),
         Player(P1).life(38),
+    ])];
+
+const AUDIENCE: &str = names::CAPTIVE_AUDIENCE;
+
+/// "This enchantment enters under the control of an opponent of your choice." Its new controller's
+/// upkeep makes its ability trigger, and "each opponent" is every other player.
+pub const AUDIENCE_OPPONENT: &[Scenario] = &[POD
+    .titled("Captive Audience enters under the control of the opponent its caster chooses")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(
+        P0,
+        &[
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+            names::MOUNTAIN,
+        ],
+    )
+    .hand(P0, &[AUDIENCE])
+    .actions(&[
+        Player(P0).casts(AUDIENCE),
+        Resolve,
+        Player(P0).chooses_player(Player(P2)),
+        Player(P0).controls(AUDIENCE, 0),
+        Player(P1).controls(AUDIENCE, 0),
+        Player(P2).controls(AUDIENCE, 1),
     ])];

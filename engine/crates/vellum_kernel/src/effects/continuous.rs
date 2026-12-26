@@ -4,7 +4,7 @@
 //! Implements: none. Splits an effect as it starts.
 
 use super::control::Controlling;
-use super::{Affects, Continuous, Payload};
+use super::{Affects, Continuous, OneTime, Payload};
 use crate::layout::Layout;
 
 impl<L: Layout> Continuous<L> {
@@ -12,9 +12,9 @@ impl<L: Layout> Continuous<L> {
     #[inline]
     pub fn affected(self) -> Affects<L> {
         match self {
-            Continuous::Layer(permanent, _) | Continuous::Regeneration(permanent) => {
-                Affects::object(permanent.into())
-            }
+            Continuous::Layer(permanent, _)
+            | Continuous::Regeneration(permanent)
+            | Continuous::NextAdaptAsBare(permanent) => Affects::object(permanent.into()),
             Continuous::Cost(spell, _) | Continuous::EntersWith(spell, ..) => {
                 Affects::object(spell.into())
             }
@@ -33,6 +33,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Damage(player, _)
             | Continuous::Replacing(player, _)
             | Continuous::NextDraw(player, _)
+            | Continuous::SkipNextStep(player, _)
             | Continuous::DamageToPlayer(player, ..)
             | Continuous::DamageSource(player, _) => Affects::Player(player),
             Continuous::Mana(_) => Affects::Game,
@@ -67,6 +68,8 @@ impl<L: Layout> Continuous<L> {
             Continuous::DamageSource(_, source) => Payload::DamageSource(source),
             Continuous::DamageToPlayer(_, source, n) => Payload::DamageToPlayer(source, n),
             Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
+            Continuous::SkipNextStep(_, step) => Payload::OneTime(OneTime::SkipStep(step)),
+            Continuous::NextAdaptAsBare(_) => Payload::OneTime(OneTime::AdaptAsBare),
         }
     }
 }

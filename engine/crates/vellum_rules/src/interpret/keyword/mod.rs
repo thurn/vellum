@@ -22,6 +22,7 @@ mod investigate;
 mod learn;
 mod link_exiled;
 mod next_spell;
+mod next_time;
 mod pair;
 mod populate;
 mod renown;
@@ -120,6 +121,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ExtraTurn(extra) => {
             Ok(crate::continuous::turns::extra_turn_with_rule(run, extra)?)
         }
+        KeywordEffect::NextTime(next) => Ok(next_time::instruction(run, next)?),
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::CollectEvidenceX(player) => {
             crate::casting::payment::may_collect_evidence_x(run, player)

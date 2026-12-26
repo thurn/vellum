@@ -17,7 +17,9 @@ use crate::zones::counters::{self, Putter};
 /// Adapts `permanent` ([CR 701.46a]): "'Adapt N' means 'If this permanent has no +1/+1
 /// counters on it, put N +1/+1 counters on it.'" A permanent with a +1/+1 counter gets none,
 /// so nothing triggers; one whose counters were removed can adapt again. `player`, whom the
-/// instruction is to, puts them. Returns whether it was given counters.
+/// instruction is to, puts them. An effect may have it adapt this time "as though it had no +1/+1
+/// counters on it", which is used up either way ([`adapts_as_bare`](crate::state::State::adapts_as_bare)). Returns whether it
+/// was given counters.
 ///
 /// [CR 701.46a]: https://yawgatog.com/resources/magic-rules/#R70146a
 pub fn adapt<L: Layout>(
@@ -29,10 +31,12 @@ pub fn adapt<L: Layout>(
     let Some(permanent) = game.state.permanent(permanent.into()) else {
         return Ok(false);
     };
-    if !game
-        .state
-        .counters_of(permanent.slot(), CounterKind::PlusOne)
-        .is_zero()
+    let bare = game.state.adapts_as_bare(permanent.slot());
+    if !bare
+        && !game
+            .state
+            .counters_of(permanent.slot(), CounterKind::PlusOne)
+            .is_zero()
     {
         return Ok(false);
     }

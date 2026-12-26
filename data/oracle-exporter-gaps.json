@@ -6447,5 +6447,17 @@
     "card": "Unbounded Potential",
     "scenario": "Entwined Unbounded Potential proliferates the counter it just put",
     "gap": "Forge's harness has no answer for a count of targets (TargetCount) chosen for the first mode of the entwined spell, so the game ends before the first step."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Captive Audience",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "gap": "XMage's test setup puts a starting permanent onto the battlefield through its enters-the-battlefield effects, so Captive Audience's own replacement gives it to the other player before the script begins. Its ability then triggers in the wrong player's upkeep, and the script's mode is left unused. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Captive Audience",
+    "scenario": "generated 26: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage's test setup puts a starting permanent onto the battlefield through its enters-the-battlefield effects, so Captive Audience's own replacement gives it to the other player before the script begins. Its ability then triggers in the wrong player's upkeep, and the script's mode is left unused. Forge plays the scenario successfully."
   }
 ]

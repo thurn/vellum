@@ -357,7 +357,8 @@ pub enum Memo<L: Layout = Small> {
     /// Which of the conditions this spell's face asks "as you cast this spell"
     /// ([`vellum_card::Condition::AsCast`]) held as it became cast, a bit each
     /// ([`crate::GameTable::asked_as_cast`]). Never 0. A copy of the spell has none (see
-    /// CR 707.10), and neither has the permanent a spell becomes.
+    /// CR 707.10). The permanent a spell becomes has the memo of its spell if an enters ability of
+    /// its own asks it.
     HeldAsCast(u8),
     /// This card and the card the link names were put into a graveyard together by one
     /// manifest dread that could manifest neither (see [CR 701.62a]), so an ability that
@@ -485,7 +486,8 @@ pub enum Memo<L: Layout = Small> {
     /// Dealt noncombat damage this turn: only with [`crate::Capability::NoncombatDamaged`].
     NoncombatDamaged,
     /// How much, never 0, a [`vellum_card::Amount::AsCast`] of this spell's face was, by its bit
-    /// ([`crate::GameTable::asked_as_cast`]). Kept as [`Memo::HeldAsCast`] is.
+    /// ([`crate::GameTable::asked_as_cast`]). The spell alone has it, never the
+    /// permanent it becomes.
     AmountAsCast(u8, L::Count),
     /// An ability this player controlled exiled the card: only with [`crate::Capability::ReadsExilers`].
     ExiledBy(Seat),
@@ -680,6 +682,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Manifested
             | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
+            | Memo::HeldAsCast(_)
             | Memo::EnteredFrom(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
@@ -716,7 +719,6 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorsSpent(_)
             | Memo::Spliced(_)
             | Memo::CastRank(..)
-            | Memo::HeldAsCast(_)
             | Memo::AmountAsCast(..)
             | Memo::SpellTakenFrom(_)
             | Memo::SoleTarget(_)

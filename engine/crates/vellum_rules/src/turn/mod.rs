@@ -448,7 +448,9 @@ fn advance_plan<L: Layout>(
             layers::refresh(s, t, sink)?;
             skip = !combat::first_strike_step(s);
         }
-        if !skip && !rule_change::skips_step(s, t, sink, next)? {
+        // A step that a rule change skips never comes, so an effect on the player's next one
+        // still waits (see CR 614.10a).
+        if !skip && !rule_change::skips_step(s, t, sink, next)? && !s.skip_next_step(next) {
             if t.can(Capability::WaitsForAddedCombat) {
                 crate::stack::delayed_triggers::drop_skipped_phases(s, t);
             }
