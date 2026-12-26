@@ -89,6 +89,7 @@ was not found and fixed in the same session. Newest first.
   discard moved (CR 701.9c). Guard: the scenario "A discard that puts Obstinate
   Baloth onto the battlefield is a nonland discard". No type can find the class,
   because both readings are lists of the same cards.
+
 - A Pathway land, such as Brightclimb Pathway, could be played only as its front
   face, so its other color of mana was out of reach. `Opt::PlayLand` named only
   the card, and `land_face` took the first face that is a land, on the
@@ -307,6 +308,7 @@ was not found and fixed in the same session. Newest first.
   it targets, and only such an X can then be announced. Guard:
   `engine/crates/vellum_rules_tests/tests/all/modes_by_x.rs` covers modes whose
   targets X counts and modes whose targets are compared with X.
+
 - "Shares a creature type with it" found nothing once the source had left the
   battlefield (CR 608.2h): a Tajuru Paragon destroyed with its trigger on the
   stack took no card. A game keeps a departed source's last known types only if
