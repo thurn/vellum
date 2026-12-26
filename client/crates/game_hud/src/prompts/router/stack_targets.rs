@@ -11,7 +11,7 @@ use vellum_protocol::prompt::{Marked, ShapeBody};
 use vellum_protocol::protocol::{Candidate, CandidateIndex, DecisionView, StackItem, Status};
 use vellum_protocol::script::{Mark, Subject};
 
-use super::Router;
+use super::{Router, StackScroll};
 use crate::prompts::candidates::on_stack;
 
 /// The first candidate of `decision`, unless it is pressed on the stack.
@@ -46,7 +46,7 @@ fn place_of(view: &PlayerView, on: Subject, numbers: &[u32]) -> Option<usize> {
         }
         Subject::Object { slot } => (view.stack.iter())
             .position(|item| matches!(item, StackItem::Spell { slot: s, .. } if *s == slot)),
-        _ => None,
+        Subject::Player { .. } => None,
     }
 }
 
@@ -101,10 +101,12 @@ impl Router {
         let wanted = self.marked_on_stack(show);
         if !wanted.is_empty() {
             let scrolled = show.reveal_on_stack(&wanted);
-            self.revealed_stack |= scrolled;
+            if scrolled {
+                self.stack_scroll = StackScroll::AtTargets;
+            }
             return scrolled;
         }
-        std::mem::take(&mut self.revealed_stack) && show.show_stack_top()
+        std::mem::take(&mut self.stack_scroll) == StackScroll::AtTargets && show.show_stack_top()
     }
 
     /// Where on the stack, counted from the bottom, the items are that the open prompt marks as

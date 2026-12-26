@@ -72,11 +72,20 @@ pub struct Router {
     times: Vec<u64>,
     /// The choices in the Propose Shortcut modal while it is open over a priority.
     proposing: Option<Proposing>,
-    /// Whether the client scrolled the stack to a prompt's targets and has not scrolled it back.
-    revealed_stack: bool,
+    stack_scroll: StackScroll,
     /// The iteration the responder modal's stepper holds, while another player's shortcut asks
     /// the viewer to answer it.
     responding: Option<Responding>,
+}
+
+/// Where the client has left the stack's scroll.
+#[derive(Default, PartialEq, Eq)]
+enum StackScroll {
+    /// Wherever the player left it.
+    #[default]
+    Untouched,
+    /// Scrolled to a prompt's targets, and to be scrolled back to the top.
+    AtTargets,
 }
 
 /// A state of the table that changes how a prompt's marks look, now and before the change.
