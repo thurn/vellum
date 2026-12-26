@@ -73,7 +73,15 @@ pub(super) fn affordable<L: Layout>(
     let face = t.def(entry.card()).face(entry.face());
     let x = entry.x.to_u64();
     let itself = Itself::top(entry);
-    let prices = TargetPrices::of(s, t, c.player, itself.spell, face, itself.costs(), x)?;
+    let prices = TargetPrices::of(
+        s,
+        t,
+        c.player,
+        (itself.spell, itself.increased),
+        face,
+        itself.costs(),
+        x,
+    )?;
     let only_raise = targets_only_raise(t);
     // The cost before a target is chosen was payable only where no target lowers it.
     if prices.is_empty() && only_raise {
@@ -219,7 +227,15 @@ pub(in crate::casting) fn some_payable<L: Layout>(
             Ok(true)
         };
     }
-    let prices = TargetPrices::of(s, t, you, itself.spell, face, itself.costs(), x)?;
+    let prices = TargetPrices::of(
+        s,
+        t,
+        you,
+        (itself.spell, itself.increased),
+        face,
+        itself.costs(),
+        x,
+    )?;
     if prices.is_empty() {
         // Every choice leaves the cost as it is, and the caller found that there is one.
         return payable(Raise::NONE);
@@ -290,7 +306,15 @@ pub(in crate::casting) fn modes_payable<L: Layout>(
     if needs.is_empty() {
         return Ok(true);
     }
-    let prices = TargetPrices::of(s, t, you, itself.spell, face, itself.costs(), x)?;
+    let prices = TargetPrices::of(
+        s,
+        t,
+        you,
+        (itself.spell, itself.increased),
+        face,
+        itself.costs(),
+        x,
+    )?;
     if prices.is_empty() {
         return payable(Raise::NONE);
     }
@@ -403,7 +427,15 @@ pub(in crate::casting) fn life_added<L: Layout>(
     }
     let face = t.def(entry.card()).face(entry.face());
     let (x, itself) = (entry.x.to_u64(), Itself::top(entry));
-    let prices = TargetPrices::of(s, t, c.player, itself.spell, face, itself.costs(), x)?;
+    let prices = TargetPrices::of(
+        s,
+        t,
+        c.player,
+        (itself.spell, itself.increased),
+        face,
+        itself.costs(),
+        x,
+    )?;
     Ok(prices.raise(entry.targets.as_slice()).life)
 }
 
@@ -579,7 +611,15 @@ fn completes_with<L: Layout>(
 ) -> Result<bool, Full> {
     let face = t.def(entry.card()).face(entry.face());
     let (itself, x) = (Itself::top(entry), entry.x.to_u64());
-    let prices = TargetPrices::of(s, t, c.player, itself.spell, face, itself.costs(), x)?;
+    let prices = TargetPrices::of(
+        s,
+        t,
+        c.player,
+        (itself.spell, itself.increased),
+        face,
+        itself.costs(),
+        x,
+    )?;
     let mut chosen = entry.targets.as_slice().to_vec();
     let now = prices.raise(&chosen);
     let check = RaiseCheck::of(s, t, c, entry)?;

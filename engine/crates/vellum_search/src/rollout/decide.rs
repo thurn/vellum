@@ -201,7 +201,8 @@ impl RolloutPolicy {
                 if matches!(
                     d.prompt.purpose,
                     Purpose::Sacrifice | Purpose::ExileCost | Purpose::TapCost
-                ) && vellum_engine::giving_up_any_number(obs.shown(), t).is_some() =>
+                ) && vellum_engine::giving_up_any_number(obs.shown(), t)
+                    .is_some_and(|(given, _)| given.less > 0) =>
             {
                 p.reducing_sacrifice(d, pick)
             }

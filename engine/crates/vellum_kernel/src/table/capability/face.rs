@@ -811,6 +811,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 // A spell whose cast may sacrifice permanents chooses them as it is cast.
                 CastingOption::Reduced { .. }
                 | CastingOption::ReducingSacrifice { .. }
+                | CastingOption::OptionalSacrificeMany { .. }
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingTap { .. } => Capability::UsesPermanentToCast.bit(),
                 // Madness's exile trigger, blitz's end-step sacrifice and casualty's and

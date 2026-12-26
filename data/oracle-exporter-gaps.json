@@ -5003,5 +5003,23 @@
     "card": "Keldon Flamesage",
     "scenario": "attacking exiles a cheap instant from the top cards and casts it free",
     "gap": "XMage asks its own choice of which card to exile and cast; the script's yes and free-cast answers do not match it, so the run stops at a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "Plumb the Forbidden is copied for each creature sacrificed",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "Plumb the Forbidden with no creature sacrificed is not copied",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Plumb the Forbidden",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for the optional additional cost with choices of its own, first whether to pay it and then which creatures to sacrifice, where Vellum asks one question that ends when the player is done. The exporter has no answer to them. Forge plays the scenario."
   }
 ]

@@ -40,10 +40,12 @@ use super::permit::{Beyond, allows_face, grant};
 use super::steps;
 
 mod any_number;
+mod increase;
 mod kind;
 mod particular;
 
 use any_number::offer_any_number;
+pub(crate) use increase::increased_by_permission;
 
 /// Offers `player` one cast from `cards` during the resolution, with the option to decline.
 /// Returns the slot of the spell cast, if any.

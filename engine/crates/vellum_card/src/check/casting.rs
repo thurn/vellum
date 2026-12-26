@@ -92,11 +92,13 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         {
             return Err(Malformed::Cost);
         }
-        // One cost reduced by any number of objects, of at least {1} each, on a mana cost, and no emerge or
+        // One cost reduced by any number of objects, of at least {1} each unless only their number
+        // counts, on a mana cost, and no emerge or
         // harmonize, whose chosen object is remembered the same way.
         if let Some(crate::AnyNumber { less, .. }) = face.casting[i].any_number() {
             any_number += 1;
-            if less == 0 || !face.has_mana_cost || any_number > 1 {
+            let counted = matches!(face.casting[i], CastingOption::OptionalSacrificeMany { .. });
+            if (less == 0) != counted || !face.has_mana_cost || any_number > 1 {
                 return Err(Malformed::Cost);
             }
         }

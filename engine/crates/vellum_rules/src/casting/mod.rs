@@ -104,7 +104,7 @@ pub(crate) use spent::{
 };
 pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack, unstack};
 pub use start::permission_met;
-pub(crate) use start::search_cast_options;
+pub(crate) use start::{increased_by_permission, search_cast_options};
 pub(crate) use steps::{
     begin_activate, begin_cast, decision, from_elsewhere, note_played, perform, target_spec,
 };

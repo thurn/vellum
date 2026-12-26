@@ -4262,5 +4262,27 @@
     "extra": [
       "most"
     ]
+  },
+  "Academic Probation": {
+    "reason": "wording",
+    "note": "\"Detain\" is defined as exactly what the card spells out: until its controller's next turn, the permanent can't attack or block and its activated abilities can't be activated (CR 701.35a).",
+    "missing": [
+      "ability",
+      "activated",
+      "attack",
+      "block"
+    ],
+    "extra": [
+      "detain"
+    ],
+    "order": " -> detain"
+  },
+  "Radiant Scrollwielder": {
+    "reason": "wording",
+    "note": "\"A spell cast this way\" and \"that spell\" both name the spell that the exiled card is cast as, since only one card is exiled and it may be cast once.",
+    "missing": [
+      "spell"
+    ],
+    "extra": []
   }
 }

@@ -406,7 +406,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
-                | CastingOption::ReducingSacrifice { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
                 | CastingOption::Bargain
                 | CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } | CastingOption::Evidence(_)
                 | CastingOption::AdditionalForFlash { .. }

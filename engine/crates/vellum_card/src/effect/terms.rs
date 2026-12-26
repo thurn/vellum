@@ -18,6 +18,9 @@ mod library;
 mod permit;
 mod put;
 mod substitute;
+mod unless;
+
+pub use unless::Lowers;
 
 pub use arrival::Arrival;
 pub use library::{LibraryOrder, LibraryRest};
@@ -157,6 +160,13 @@ pub struct CastTerms {
     /// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): the total cost is
     /// the mana cost "plus all additional costs and cost increases". Generic mana.
     pub costs_more: u8,
+    /// "If that spell doesn't target a creature you control, it costs {N} more to cast this way":
+    /// what takes the increase of `costs_more` off again, a
+    /// [`Governed::SpellCosts`](crate::Governed) that lowers the cost by as much for the spells
+    /// that target such a creature ([`Filter::Targets`]). Only the spell cast under the permission
+    /// reads it, with its caster as "you", once its targets are chosen (see CR 601.2f). Made with
+    /// [`CastTerms::costing_more_unless`]. Mavinda, Students' Advocate.
+    pub costs_more_unless: Option<Lowers>,
     /// "Each land played this way enters tapped": a land played under the permission enters
     /// tapped ([CR 614.1c](https://yawgatog.com/resources/magic-rules/#R6141c)): "Effects
     /// that read ... are replacement effects."
@@ -273,6 +283,7 @@ impl CastTerms {
     /// A permission that says nothing more of the spell.
     pub const PLAIN: CastTerms = CastTerms {
         costs_more: 0,
+        costs_more_unless: None,
         lands_tapped: false,
         exiled_instead: false,
         bottomed_instead: false,
@@ -360,15 +371,6 @@ impl CastTerms {
     pub const fn waterbending_mana_value(self) -> CastTerms {
         CastTerms {
             waterbends_mana_value: true,
-            ..self
-        }
-    }
-
-    /// These terms, with "a spell cast this way costs {`generic`} more to cast".
-    #[must_use]
-    pub const fn costing_more(self, generic: u8) -> CastTerms {
-        CastTerms {
-            costs_more: generic,
             ..self
         }
     }

@@ -3,11 +3,12 @@
 //!
 //! Implements: none. Adds up the changes of the rules `spell_cost` names.
 
-use vellum_card::{Ability, Castings, Condition, Face, Governed};
+use vellum_card::{Ability, Castings, Condition, Face, Filter, Governed, SpellCost, Zone};
 use vellum_kernel::layout::Layout;
 
 use super::changes::CostChanges;
 use super::{cast_from_its_zone, chosen, count_of, targeted, would_be_the_nth};
+use crate::casting;
 use crate::continuous::rule_change::{Spelled, accepts_spelled};
 use crate::filter;
 use crate::fixed::Full;
@@ -118,5 +119,42 @@ pub(super) fn own_changes<L: Layout>(
         let by = count_of(s, t, spell, player, player, change)?;
         changes.add(change, by);
     }
+    if let Some((spells, change)) = by_permission(s, t, spell, player, face, false) {
+        let targets = chosen(s, spell);
+        if targeted(s, t, spells, face, spelled, x, spell, player, targets) {
+            changes.add(change, 0);
+        }
+    }
     Ok(())
+}
+
+/// What takes off the increase in cost of the permission that `player` casts `face` of `spell`
+/// under, and the spells it does so for, as "If that spell doesn't target a creature you control, it
+/// costs {8} more to cast this way." says ([`vellum_card::CastTerms::costs_more_unless`]). A spell
+/// on the stack remembers the card that gave the permission by its increase. A card not cast yet has
+/// the permission itself, read only where the cast is `increased` by one: with no target chosen,
+/// nothing is taken off, so only the prices of its possible targets ask that
+/// ([`super::TargetPrices`]).
+#[inline]
+pub(super) fn by_permission<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spell: L::Slot,
+    player: Seat,
+    face: &Face,
+    increased: bool,
+) -> Option<(Filter, SpellCost)> {
+    let source = if s.object(spell).zone() == Zone::Stack {
+        s.cost_increased_by(s.object_ref(spell))?
+    } else if increased {
+        casting::increased_by_permission(s, t, player, spell, face)?
+    } else {
+        return None;
+    };
+    let Governed::SpellCosts { spells, change, .. } =
+        t.def(source).permit_costs_more_unless()?.what
+    else {
+        unreachable!("the terms hold a change to what spells cost");
+    };
+    Some((spells, change))
 }

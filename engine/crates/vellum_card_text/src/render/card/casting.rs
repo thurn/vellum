@@ -63,6 +63,14 @@ pub(super) fn casting_line(
         CastingOption::ReducingSacrifice { filter, less } => {
             (true, reducing_sacrifice_line(ctx, filter, less))
         }
+        CastingOption::OptionalSacrificeMany { filter } => (true, {
+            let noun = ctx.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            let each = given_up(filter);
+            format!(
+                "As an additional cost to cast this spell, you may sacrifice one or more {noun}. \
+                 When you do, copy this spell for each {each} sacrificed this way."
+            )
+        }),
         CastingOption::ReducingExileFromHand { filter, less } => {
             let exiled = format!("exile any number of {}", ctx.cards_in_your_hand(filter));
             (true, reducing_line(&exiled, less, "card exiled"))

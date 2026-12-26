@@ -8,6 +8,8 @@ use crate::ids::Zone;
 /// [`filter`](Self::filter). This spell costs {[`less`](Self::less)} less to cast for each":
 /// what [`CastingOption::ReducingSacrifice`], [`CastingOption::ReducingExileFromHand`] and
 /// [`CastingOption::ReducingTap`] have in common, so that the casting steps are one path.
+/// [`CastingOption::OptionalSacrificeMany`] takes them too with a `less` of 0: nothing is taken off
+/// the cost, and the number given up is what counts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AnyNumber {
     pub action: CostAction,
@@ -43,6 +45,13 @@ impl CastingOption {
         } else {
             CostAction::Sacrifice
         };
+        if let CastingOption::OptionalSacrificeMany { filter } = self {
+            return Some(AnyNumber {
+                action,
+                filter,
+                less: 0,
+            });
+        }
         let (CastingOption::ReducingSacrifice { filter, less }
         | CastingOption::ReducingExileFromHand { filter, less }
         | CastingOption::ReducingTap { filter, less }) = self

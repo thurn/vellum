@@ -2,10 +2,12 @@
 //! that card without paying its mana cost", "you may cast a noncreature spell from your hand".
 
 use super::filters::{Kind, zone_name};
+use super::words::with_article;
 use super::{Ctx, EachObject};
+use crate::continuous::{Governed, RuleChange};
 use crate::effect::{
     Amount, CastSubstitute, CastTerms, Condition, Effect, LibraryPosition, Objects, Players, PutTo,
-    Taken,
+    Recipients, Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -496,4 +498,39 @@ fn without_owned(filter: Filter) -> (Vec<Filter>, bool) {
     let rest: Vec<Filter> = parts.into_iter().filter(|&part| part != YOU_OWN).collect();
     let yours = rest.len() < count;
     (rest, yours)
+}
+
+impl Ctx {
+    /// "A spell cast this way costs {2} more to cast", or "if that spell doesn't target a creature
+    /// you control, it costs {8} more to cast this way", where the terms raise the cost.
+    pub(super) fn costs_more(&mut self, terms: CastTerms) -> Option<String> {
+        let more = terms.costs_more;
+        if let Some(target) = terms.lowered_by().and_then(|rule| self.one_targeted(rule)) {
+            return Some(format!(
+                "if that spell doesn't target {target}, it costs {{{more}}} more to cast this way"
+            ));
+        }
+        (more > 0).then(|| format!("a spell cast this way costs {{{more}}} more to cast"))
+    }
+
+    /// What a change to the cost of spells that target something says they target: "a creature you
+    /// control".
+    fn one_targeted(&mut self, rule: &RuleChange) -> Option<String> {
+        if let Governed::SpellCosts {
+            spells:
+                Filter::Targets {
+                    what: Recipients::Permanents(Objects::All { filter, .. }),
+                    ..
+                },
+            ..
+        } = rule.what
+        {
+            let noun = self
+                .noun(*filter, Kind::Permanent)
+                .singular(Kind::Permanent);
+            Some(with_article(&noun))
+        } else {
+            None
+        }
+    }
 }

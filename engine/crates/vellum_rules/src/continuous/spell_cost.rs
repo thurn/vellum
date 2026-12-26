@@ -172,7 +172,10 @@ impl<L: Layout> SpellCosts<L> {
                 if matches!(spells, Filter::Any)
                     && !matches!(
                         change,
-                        SpellCost::LessBy(_) | SpellCost::MoreBy(_) | SpellCost::LessManaForEach(_)
+                        SpellCost::LessBy(_)
+                            | SpellCost::NextLessBy(_)
+                            | SpellCost::MoreBy(_)
+                            | SpellCost::LessManaForEach(_)
                     )
                 {
                     any.add(change, 0);
@@ -292,7 +295,10 @@ impl<L: Layout> SpellCosts<L> {
             };
             if applies {
                 let by = match change {
-                    SpellCost::LessBy(_) | SpellCost::MoreBy(_) | SpellCost::LessManaForEach(_) => {
+                    SpellCost::LessBy(_)
+                    | SpellCost::NextLessBy(_)
+                    | SpellCost::MoreBy(_)
+                    | SpellCost::LessManaForEach(_) => {
                         count_of(s, t, *source, s.derived(*source).controller, player, change)?
                     }
                     SpellCost::More(_)
@@ -314,6 +320,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
     match change {
         SpellCost::Less(_)
         | SpellCost::LessBy(_)
+        | SpellCost::NextLessBy(_)
         | SpellCost::LessMana(_)
         | SpellCost::LessManaForEach(_) => !before && after,
         SpellCost::More(_)
@@ -507,7 +514,9 @@ fn count_of<L: Layout>(
     change: SpellCost,
 ) -> Result<u32, Full> {
     match change {
-        SpellCost::LessBy(amount) | SpellCost::LessManaForEach((_, amount)) => {
+        SpellCost::LessBy(amount)
+        | SpellCost::NextLessBy(amount)
+        | SpellCost::LessManaForEach((_, amount)) => {
             interpret::amount_for(s, t, slot, controller, *amount)
         }
         SpellCost::MoreBy(&Amount::Tally(

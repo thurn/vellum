@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the amount such a change starts with, and adds up the entries.
 
-use vellum_card::{Amount, Face, Governed, Objects, RuleChange, SpellCost};
+use vellum_card::{Amount, Face, Governed, Named, Objects, RuleChange, SpellCost};
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::Rules;
 
@@ -52,7 +52,8 @@ pub(super) fn add<L: Layout>(
 /// The amount that `rule` counts, if it counts one, for the effect of `run` that starts it now:
 /// what it takes off what spells cost ("cost {X} less to cast, where X is the amount of life you
 /// lost this turn"), or the mana value of the spells it stops ("spells with the same mana value
-/// as that spell"), read of a spell that has left the stack as it last was. Whatever happens
+/// as that spell"), or the number of the card name just chosen, whose spells it stops
+/// ([`Named::SpellChosen`]). A mana value is read of a spell that has left the stack as it last was. Whatever happens
 /// later, the effect keeps this amount (see [CR 608.2h]): "If an
 /// effect requires information from the game (such as the number of creatures on the battlefield),
 /// the answer is determined only once, when the effect is applied."
@@ -63,11 +64,14 @@ pub(in super::super) fn amount<L: Layout>(
     rule: &RuleChange,
 ) -> Result<Option<u32>, Full> {
     let amount = if let Governed::SpellCosts {
-        change: SpellCost::LessBy(amount),
+        change: SpellCost::LessBy(amount) | SpellCost::NextLessBy(amount),
         ..
     } = rule.what
     {
         *amount
+    } else if let Governed::CastNamed(Named::SpellChosen) = rule.what {
+        // The name chosen earlier in the same resolution, as `ChosenValue::x` numbers it.
+        return Ok(Some(u32::from(run.chosen_name_number()) + 1));
     } else if let Governed::CastSpells(filter) = rule.what
         && filter.is_mana_value_of_that_spell()
     {

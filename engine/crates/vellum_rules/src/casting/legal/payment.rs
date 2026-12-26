@@ -621,11 +621,12 @@ pub(super) fn modes_refused<L: Layout, const TARGETS: bool>(
     face_index: FaceIx,
     face: &Face,
     costs: Castings,
+    increase: u8,
     picks: vellum_card::ModePicks,
     mut pays: impl FnMut(Raise) -> bool,
 ) -> Option<Refusal<L>> {
     let modal = face.spell_ability_with(costs)?.modes()?;
-    let itself = Itself::casting(slot, face_index, costs);
+    let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
     let found = target_costs::modes_payable(
         s,
         t,

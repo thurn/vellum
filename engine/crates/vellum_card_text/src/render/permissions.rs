@@ -682,12 +682,7 @@ impl Ctx {
             format!("{it}{after}{timing}{free}{only_if}")
         });
         let mut clauses = vec![format!("{before}{cast}")];
-        if terms.costs_more > 0 {
-            clauses.push(format!(
-                "a spell cast this way costs {{{}}} more to cast",
-                terms.costs_more
-            ));
-        }
+        clauses.extend(self.costs_more(terms));
         if terms.lands_tapped {
             clauses.push("each land played this way enters tapped".to_owned());
         }
