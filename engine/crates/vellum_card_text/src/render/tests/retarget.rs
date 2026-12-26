@@ -55,3 +55,31 @@ fn change_one_to_renders_its_new_target() {
         "{0}: Change a target of target spell or ability to this permanent."
     );
 }
+
+/// Unbound Flourishing: a spell's X doubled, and one ability about a spell or an ability whose
+/// cost contains {X}.
+#[test]
+fn a_doubled_x_and_a_cost_that_contains_x() {
+    use crate::effect::build::{copy_spell, double_x};
+    use crate::prelude::instant_or_sorcery;
+    use crate::{Condition, Players, Trigger};
+    static CAST: Trigger = Trigger::casts(Players::You, crate::Filter::ManaCostHasX);
+    static ACTIVATES: Trigger = Trigger::activates(Players::You);
+    static EITHER: Trigger = Trigger::casts(Players::You, instant_or_sorcery()).also(&ACTIVATES);
+    static DOUBLE: Effect = double_x(Objects::TriggeredOn);
+    static COPY: Effect = copy_spell(Objects::TriggeredOn);
+    assert_eq!(
+        crate::render::render_ability(&Ability::triggered(&CAST).effect(&DOUBLE)),
+        "Whenever you cast a spell with {X} in its mana cost, double the value of X."
+    );
+    assert_eq!(
+        crate::render::render_ability(
+            &Ability::triggered(&EITHER)
+                .only_if(&Condition::ActivationCostHasX)
+                .effect(&COPY)
+        ),
+        "Whenever you cast an instant or sorcery spell or activate an ability that isn't a mana \
+         ability, if that spell's mana cost or that ability's activation cost contains {X}, copy \
+         that spell or ability. You may choose new targets for the copy."
+    );
+}

@@ -49,13 +49,14 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         Effect::Meld(_) | Effect::CumulativeUpkeep => Some(&Objects::This),
         // Ward, unpaid, counters the spell or ability that targeted.
         Effect::OnStack(crate::StackEffect::Ward) => Some(&Objects::TriggeredOn),
-        // Changing a target, taking a spell and giving it rebound move nothing, and a spell to be
+        // Changing a target, taking a spell, doubling its X and giving it rebound move nothing, and a spell to be
         // plotted moves only as it resolves.
         Effect::OnStack(
             crate::StackEffect::ChangeTargets { .. }
             | crate::StackEffect::GainControl { .. }
             | crate::StackEffect::GainsRebound(_)
             | crate::StackEffect::PlotAsResolves(_)
+            | crate::StackEffect::DoubleX(_)
             | crate::StackEffect::CopyTargeting { .. },
         )
         | Effect::Sequence(_)

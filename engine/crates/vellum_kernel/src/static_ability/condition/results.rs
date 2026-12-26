@@ -36,6 +36,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::ActivationSpentFrom(_)
         | Condition::SpentSnowMana
         | Condition::SpentSnowManaOfSpellsColor
+        | Condition::ActivationCostHasX
+        | Condition::ExploitedByThis
         | Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
         | Condition::HasAnotherActivatedAbility

@@ -485,6 +485,9 @@ impl Ctx {
             let said = self.attached_said.as_ref();
             return said.map_or_else(|| "it".to_owned(), |noun| format!("that {noun}"));
         };
+        if super::acts::casts_or_activates(trigger) {
+            return "that spell or ability".to_owned();
+        }
         match trigger.event {
             // "When this creature becomes the target of a spell or ability, sacrifice it."
             // So too "Whenever this creature attacks and isn't blocked, it gets +2/+0 until end

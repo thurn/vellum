@@ -3,12 +3,13 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    counter, gain_life, modify, sacrifice_chosen, sequence, target, you,
+    add_counters, counter, gain_life, if_then, modify, sacrifice_chosen, sequence, target, you,
 };
+use vellum_card::prelude::creature_you_control;
 use vellum_card::{
-    Ability, Amount, CardDef, Colors, Cost, CostAction, CostPart, Duration, Effect, Face, Filter,
-    LayerSpec, ManaCost, Measure, Modification, Objects, PickLimit, Players, Prompt, Purpose,
-    SourceBound, Supertypes, TargetSpec, Types, Zone as CardZone,
+    Ability, Amount, CardDef, Colors, Condition, Cost, CostAction, CostPart, CounterKind, Duration,
+    Effect, Face, Filter, Keywords, LayerSpec, ManaCost, Measure, Modification, Objects, PickLimit,
+    Players, Prompt, Purpose, SourceBound, Supertypes, TargetSpec, Types, Zone as CardZone,
 };
 use vellum_kernel::format::Format;
 use vellum_kernel::ids::{LargeCardIx, LargeSlot};
@@ -673,4 +674,91 @@ fn up_to_three_are_chosen_from_one_stack_of_tokens() {
         .in_zone(Zone::Battlefield)
         .filter(|slot| s.object(slot).is_tapped());
     assert_eq!((picks, s.count_objects(tapped)), (3, 3));
+}
+
+/// "{0}: You may sacrifice a creature", as an exploit ability has it, and "Whenever another
+/// creature you control dies, put a +1/+1 counter on this creature. It gains haste until end of
+/// turn if it exploited that creature."
+static EXPLOITING_TOKEN: CardDef = CardDef {
+    name: "Test Exploiting Token",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(3),
+        has_mana_cost: true,
+        abilities: &[
+            Ability::activated(Cost::of(ManaCost::generic(0), &[]))
+                .effect(&Effect::Keyword(&vellum_card::KeywordEffect::Exploit)),
+            Ability::triggered(
+                &const {
+                    vellum_card::Trigger::of(
+                        vellum_card::TriggerEvent::Dies,
+                        vellum_card::Subject::Another(creature_you_control()),
+                    )
+                },
+            )
+            .effect(&sequence(&[
+                add_counters(Objects::This, CounterKind::PlusOne, 1),
+                if_then(
+                    Condition::ExploitedByThis,
+                    &modify(
+                        Objects::This,
+                        &[Modification::AddKeywords(Keywords::HASTE)],
+                        Duration::EndOfTurn,
+                    ),
+                ),
+            ])),
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static EXPLOIT_CARDS: CardTable = CardTable::new(&[&LAND, &WHITE_TOKEN_SOURCE, &EXPLOITING_TOKEN]);
+
+const EXPLOIT_DECK: &Decklist = &[
+    (52, "Test Land"),
+    (4, "Test White Token Source"),
+    (4, "Test Exploiting Token"),
+];
+
+/// One token of a stack exploits a creature: each of them saw it die and gets one counter, and
+/// only the one that exploited it gains haste (see CR 702.110b).
+#[test]
+fn one_token_of_a_stack_that_exploits_gains_haste_alone() {
+    let (t, mut s) = large_game_of(&EXPLOIT_CARDS, EXPLOIT_DECK);
+    let me = refresh_and_decide(&t, &mut s).player;
+    put_token_stack_on_battlefield(&t, &mut s, me, &EXPLOITING_TOKEN, 3);
+    let victim = put_token_stack_on_battlefield(&t, &mut s, me, &WHITE_TOKEN_SOURCE, 1);
+    let d = refresh_and_decide(&t, &mut s);
+    let activate = options(&d)
+        .position(|opt| matches!(opt, Opt::Activate { .. }))
+        .expect("the exploit ability");
+    let mut x = Scratch::new();
+    apply(&mut s, &t, &mut x, &mut Replay, Choice(activate as u16));
+    loop {
+        let d = refresh_and_decide(&t, &mut s);
+        if d.kind == DecisionKind::Priority && s.stack().is_empty() {
+            break;
+        }
+        // The marked trigger and the others go on the stack in either order.
+        let at = if d.kind == DecisionKind::TriggerOrder {
+            0
+        } else {
+            options(&d)
+                .position(|opt| opt == Opt::Object(victim) || matches!(opt, Opt::Pass))
+                .unwrap_or_else(|| panic!("the victim to sacrifice, or a pass: {d:?}"))
+        };
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(at as u16));
+    }
+    let mut found: Vec<_> = (s.battlefield().iter())
+        .map(|&slot| {
+            let haste = s.derived(slot).keywords.contains(Keywords::HASTE);
+            let counters = s.counters_of(slot, CounterKind::PlusOne);
+            (haste, counters, s.multiplicity(slot))
+        })
+        .collect();
+    found.sort_unstable();
+    assert_eq!(found, [(false, 1, 2), (true, 1, 1)]);
 }

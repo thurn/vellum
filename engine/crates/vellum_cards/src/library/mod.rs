@@ -82,6 +82,7 @@ pub mod do_once;
 pub mod door_costs;
 pub mod door_counts;
 pub mod doors;
+pub mod doubled_x_and_exploits;
 pub mod dungeons;
 pub mod duskmourn_clauses;
 pub mod effects_and_piles;
@@ -362,6 +363,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     designations::BY_CARD,
     devotion::BY_CARD,
     do_once::BY_CARD,
+    doubled_x_and_exploits::BY_CARD,
     dungeons::BY_CARD,
     completed_dungeons::BY_CARD,
     checks_and_targeting::BY_CARD,

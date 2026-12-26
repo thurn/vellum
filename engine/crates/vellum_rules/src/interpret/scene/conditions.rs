@@ -13,11 +13,11 @@ use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
-use crate::filter::matches_outside;
+use crate::filter::{mana_cost_has_x, matches_outside};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, Count, State, Tracker};
+use crate::state::{AbilityTarget, AttackTarget, Count, State, Tracker};
 
 use super::Scene;
 
@@ -28,6 +28,30 @@ impl<L: Layout> Scene<'_, L> {
         let objects = self.objects(Objects::This);
         !objects.is_empty()
             && objects.all(|slot| self.s.marks(slot).contains(ObjectMarks::ECHO_DUE))
+    }
+
+    /// Whether {X} is in the activation cost of the ability whose activation this one triggered on,
+    /// or in the mana cost of the spell whose casting it did. The trigger names the ability by its
+    /// place on the stack, so a later activation of the same permanent is never read for it (see
+    /// [CR 107.3k]): "If an object's activated ability has an {X}, [-X], or X in its activation
+    /// cost, the value of X for that ability is independent of any other values of X chosen for
+    /// that object or for other instances of abilities of that object."
+    ///
+    /// [CR 107.3k]: https://yawgatog.com/resources/magic-rules/#R1073k
+    #[cold]
+    #[inline(never)]
+    fn triggering_cost_has_x(&self) -> bool {
+        let info = self.subject.info;
+        match info.stack_entry() {
+            Some(AbilityTarget::At(place)) => (self.s.stack().get(place))
+                .and_then(|entry| entry.ability_in(self.t))
+                .is_some_and(|ability| ability.cost().has_x_symbol()),
+            Some(AbilityTarget::Gone) => (self.s.departed_ability(info))
+                .and_then(|row| row.entry.ability_in(self.t))
+                .is_some_and(|ability| ability.cost().has_x_symbol()),
+            None => (info.object.filter(|&spell| self.s.is_current(spell)))
+                .is_some_and(|spell| mana_cost_has_x(self.s, self.t, spell.slot)),
+        }
     }
 
     /// Whether some of the mana spent to activate this ability was made by a permanent of the
@@ -89,6 +113,9 @@ impl<L: Layout> Scene<'_, L> {
                 self.registers.outcome.did
             }
             Condition::RolledAtLeast(n) => self.subject.info.amount.to_i64() >= i64::from(n),
+            Condition::ActivationCostHasX => self.triggering_cost_has_x(),
+            // The exploit ability noted it on the trigger (`State::note_exploited`).
+            Condition::ExploitedByThis => self.subject.info.by_own_exploit(),
             Condition::DealtDamageToPlayer => self.registers.player_damaged,
             Condition::Paid(kind) => self.paid(kind),
             // See CR 732.1: the game has day or night, or neither.

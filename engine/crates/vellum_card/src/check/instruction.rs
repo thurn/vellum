@@ -121,6 +121,9 @@ impl Scope<'_> {
                     Err(Malformed::NotYet("a copy that targets something else"))
                 }
             }
+            Effect::OnStack(crate::StackEffect::DoubleX(spells)) => {
+                super::trigger::doubles_x(self.ability, spells)
+            }
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 if matches!(spells, Objects::TriggeredOn) {
                     Ok(())

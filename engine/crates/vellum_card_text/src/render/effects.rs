@@ -32,27 +32,7 @@ impl Ctx {
             // A card says only the choice before a `ChooseFor`: "Choose a creature card".
             Effect::MarkAbilityUsed | Effect::ChooseFor(_) => Vec::new(),
             Effect::Keyword(keyword) => self.keyword_effect(keyword),
-            // The keyword line says the whole ability; this is its reminder's effect.
-            Effect::OnStack(crate::StackEffect::Ward) => vec![
-                "counter that spell or ability unless that player pays the ward cost".to_owned(),
-            ],
-            Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => {
-                vec![self.change_targets(of, how)]
-            }
-            Effect::OnStack(crate::StackEffect::GainControl { of }) => {
-                vec![format!("gain control of {}", self.taken_spell(of))]
-            }
-            Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => {
-                vec![self.copy_targeting(of, to)]
-            }
-            Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
-                vec![format!("{} gains rebound", self.objects(spells))]
-            }
-            Effect::OnStack(crate::StackEffect::PlotAsResolves(spells)) => vec![format!(
-                "exile {} instead of putting it into your graveyard as it resolves. If you do, it \
-                 becomes plotted",
-                self.objects(spells)
-            )],
+            Effect::OnStack(instruction) => vec![self.on_stack(instruction)],
             Effect::Proliferate => vec!["proliferate".to_owned()],
             Effect::LoseLifeUnlessEach {
                 players,

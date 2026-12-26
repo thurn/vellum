@@ -9,6 +9,27 @@ use crate::filter::Filter;
 use crate::{StackEffect, TargetChange};
 
 impl Ctx {
+    /// An instruction about a spell or ability on the stack.
+    pub(super) fn on_stack(&mut self, instruction: StackEffect) -> String {
+        match instruction {
+            // The keyword line says the whole ability; this is its reminder's effect.
+            StackEffect::Ward => {
+                "counter that spell or ability unless that player pays the ward cost".to_owned()
+            }
+            StackEffect::ChangeTargets { of, how } => self.change_targets(of, how),
+            StackEffect::GainControl { of } => format!("gain control of {}", self.taken_spell(of)),
+            StackEffect::CopyTargeting { of, to } => self.copy_targeting(of, to),
+            StackEffect::GainsRebound(spells) => format!("{} gains rebound", self.objects(spells)),
+            // "Whenever you cast ... with a mana cost that contains {X}, double the value of X."
+            StackEffect::DoubleX(_) => "double the value of X".to_owned(),
+            StackEffect::PlotAsResolves(spells) => format!(
+                "exile {} instead of putting it into your graveyard as it resolves. If you do, it \
+                 becomes plotted",
+                self.objects(spells)
+            ),
+        }
+    }
+
     /// The spell a player gains control of: "target spell" the first time and "that spell"
     /// after.
     pub(super) fn taken_spell(&mut self, of: Objects) -> String {

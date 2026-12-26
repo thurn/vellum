@@ -178,7 +178,8 @@ impl Effect {
             Effect::OnStack(
                 crate::StackEffect::GainControl { of: spells }
                 | crate::StackEffect::GainsRebound(spells)
-                | crate::StackEffect::PlotAsResolves(spells),
+                | crate::StackEffect::PlotAsResolves(spells)
+                | crate::StackEffect::DoubleX(spells),
             ) => Operands::of_objects(spells),
             Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => Operands {
                 to: Some(to),

@@ -72,6 +72,7 @@ pub(super) fn trails(condition: Condition, otherwise: Option<&Effect>) -> bool {
             Condition::CastSpellOfColor(..)
                 | Condition::Compare(_, _, Amount::NotedLifeTotal(_))
                 | Condition::Compare(Amount::Fewest(..), ..)
+                | Condition::ExploitedByThis
                 | Condition::Compare(Amount::Power(Objects::This), Comparison::Equal, _)
         )
     }

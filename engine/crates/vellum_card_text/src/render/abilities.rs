@@ -278,6 +278,14 @@ impl Ctx {
         } else {
             for other in trigger.events().skip(1) {
                 let said = self.trigger_text(other);
+                // "Whenever you cast an instant or sorcery spell or activate an ability".
+                if super::acts::casts_or_activates(trigger)
+                    && let Some(rest) = said.strip_prefix("whenever you ")
+                {
+                    lead.push_str(" or ");
+                    lead.push_str(rest);
+                    continue;
+                }
                 // "Whenever a creature dies or a creature card is put into a graveyard from a
                 // library": two ways into a graveyard share one "whenever".
                 match said.strip_prefix("whenever ") {

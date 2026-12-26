@@ -18,5 +18,11 @@
     "mechanic": "modal triggered ability (modes chosen as the trigger goes on the stack)",
     "rule": "CR 700.2b",
     "text": "When this creature enters, choose one —\n• Untap target permanent you control.\n• Tap target permanent an opponent controls."
+  },
+  "Unbound Flourishing": {
+    "mechanic": "a trigger on activating a mana ability, and copying that ability onto the stack",
+    "rule": "CR 605.3b",
+    "text": "Whenever you cast an instant or sorcery spell or activate an ability, if that spell's mana cost or that ability's activation cost contains {X}, copy that spell or ability. You may choose new targets for the copy.",
+    "partial": true
   }
 }

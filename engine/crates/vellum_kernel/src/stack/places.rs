@@ -3,7 +3,7 @@
 //! Implements: none. Numbers the targets a stack entry holds.
 
 use crate::fixed::Full;
-use crate::layout::{Layout, Queue as _, Small, TargetRow};
+use crate::layout::{Layout, Number as _, Queue as _, Small, TargetRow};
 use crate::memos::Memo;
 use crate::reference::Spell;
 use crate::state::State;
@@ -146,6 +146,34 @@ impl<L: Layout> State<L> {
                 self.knowledge[sharer.index()].insert(slot);
             }
         }
+        self.flags.derived_dirty = true;
+        Ok(true)
+    }
+
+    /// Doubles the announced value of X of `spell`, on the stack, for an effect that says so (see
+    /// [CR 107.3a]): "While a spell is on the stack, any X in its mana cost or in any alternative
+    /// cost or additional cost it has equals the announced value." Its targets and what was paid
+    /// for it stay as they were. False, and nothing changes, when X is 0 or the spell is not on
+    /// the stack.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the layout cannot hold the new value.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    #[cold]
+    #[inline(never)]
+    pub fn double_x(&mut self, spell: Spell<L>) -> Result<bool, Full> {
+        let Some(place) = self.spell_position(spell) else {
+            return Ok(false);
+        };
+        let x = self.stack.as_slice()[place].x;
+        if x.is_zero() {
+            return Ok(false);
+        }
+        let doubled = x.checked_add(x).ok_or(Full::here())?;
+        self.stack.as_mut_slice()[place].x = doubled;
+        // An effect in force may read the spell's mana value.
         self.flags.derived_dirty = true;
         Ok(true)
     }
