@@ -139,7 +139,7 @@ pub(crate) fn match_lore<L: Layout>(
 /// Places the lore counters a Saga enters with (see CR 715.3a): one, the number chosen for
 /// read ahead (see CR 715.3b), or as many as the replacement effects of counters made of
 /// either as it entered
-/// (`replacement::entering::counters_entering`).
+/// (`replacement::settle_entering_counters`).
 #[cold]
 #[inline(never)]
 pub(crate) fn place_entry_lore<L: Layout>(

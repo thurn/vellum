@@ -126,6 +126,10 @@ pub(super) fn prepare_move<L: Layout>(
         m = replacement::adding_counter(s, t, sink, m)?;
         m = replacement::tribute(s, t, sink, m)?;
     }
+    // After every choice that adds a counter, so each replacement of counters sees the sum.
+    if m.to == Zone::Battlefield {
+        replacement::settle_entering_counters(s, t, sink, &mut m)?;
+    }
     // An Aura token created attached to an object it may not enchant is not created
     // (see CR 303.4i).
     if auras
