@@ -1,0 +1,194 @@
+//! Copying spells, including how many copies to make and who may choose new targets.
+
+use super::Ctx;
+use crate::effect::{Amount, CopyChange, Objects, Players};
+use crate::index::ExceptIx;
+
+impl Ctx {
+    /// How many copies: "", " twice", " 3 times", " X times" or " for each of [amount]".
+    fn copy_times(&mut self, count: Amount) -> String {
+        match count {
+            Amount::Fixed(1) => String::new(),
+            Amount::Fixed(2) => " twice".to_owned(),
+            Amount::Fixed(n) => format!(" {n} times"),
+            Amount::X => " X times".to_owned(),
+            Amount::YourInstantsAndSorceriesCastBefore => {
+                " for each other instant and sorcery spell you've cast before it this turn"
+                    .to_owned()
+            }
+            other @ (Amount::ThatMany
+            | Amount::CountersPaid
+            | Amount::TotalPowerPaid
+            | Amount::KeptOnTop
+            | Amount::Carried
+            | Amount::ThoseOf(_)
+            | Amount::Count(_)
+            | Amount::Times(..)
+            | Amount::DividedBy { .. }
+            | Amount::Half { .. }
+            | Amount::Plus(..)
+            | Amount::Difference(..)
+            | Amount::Sum(..)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
+            | Amount::Party(_)
+            | Amount::Power(_)
+            | Amount::Toughness(_)
+            | Amount::Devoured(_)
+            | Amount::TimesMutated(_)
+            | Amount::Divided { .. }
+            | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
+            | Amount::AbilitiesAmong(..)
+            | Amount::UnlockedDoors(_)
+            | Amount::ManaValue(_)
+            | Amount::TotalToxic(_)
+            | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
+            | Amount::Counters(..)
+            | Amount::AllCounters(_)
+            | Amount::BasePower(_)
+            | Amount::OfEach(_)
+            | Amount::PlayerCounters(..)
+            | Amount::Life(_)
+            | Amount::Most(..)
+            | Amount::Fewest(..)
+            | Amount::PlayersWithMore(..)
+            | Amount::PlayersWho(..)
+            | Amount::Devotion { .. }
+            | Amount::If { .. }
+            | Amount::Speed(_)
+            | Amount::CompletedDungeonsDistinct(_)
+            | Amount::PlayerCount(_)
+            | Amount::NotedLifeTotal(_)
+            | Amount::StartingLife(_)
+            | Amount::Tally(..)
+            | Amount::TimesResolvedThisTurn
+            | Amount::SpellsCastBefore
+            | Amount::ModesChosen
+            | Amount::ChosenNumber
+            | Amount::TimesReplicated
+            | Amount::TimesKicked
+            | Amount::DamageTakenThisTurn(_)
+            | Amount::AttacksThisTurn(_)
+            | Amount::DamageDealtByThisToPlayerThisTurn(_)
+            | Amount::AsCast(_)
+            | Amount::CrewersThisTurn
+            | Amount::ColorsSpent
+            | Amount::ColorsSpentOf(_)
+            | Amount::ActivationColorsSpent
+            | Amount::ManaSpentFrom { .. }
+            | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
+            | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
+            | Amount::ColorSpent(..)
+            | Amount::ManaSpent(_)) => format!(" for each of {}", self.amount(other)),
+        }
+    }
+
+    /// "Copy [spells], except that the copy is red. You may choose new targets for the copy."
+    pub(in crate::render) fn copy_spell(
+        &mut self,
+        spells: Objects,
+        count: Amount,
+        except: Option<ExceptIx>,
+        new_targets: bool,
+        controller: Players,
+    ) -> Vec<String> {
+        let times = self.copy_times(count);
+        let changes = except
+            .and_then(|ix| self.face?.excepts.get(ix.index()))
+            .map_or(&[][..], |exception| exception.0);
+        // The colors the last change that sets them sets (CR 707.9b).
+        let colors = changes.iter().rev().find_map(|change| match *change {
+            CopyChange::Colors(colors) => Some(colors.read(&self.words)),
+            CopyChange::AddColors(_)
+            | CopyChange::PowerToughness(..)
+            | CopyChange::SourcePowerToughness
+            | CopyChange::AddSubtype(_)
+            | CopyChange::AddCardTypes(_)
+            | CopyChange::SetCardTypes(_)
+            | CopyChange::Name(_)
+            | CopyChange::WithoutSupertypes(_)
+            | CopyChange::StartingLoyalty(_)
+            | CopyChange::StartingLoyaltyOfSacrificed
+            | CopyChange::WithSupertypes(_)
+            | CopyChange::CreatureType(_)
+            | CopyChange::Has(_)
+            | CopyChange::WithoutManaCost
+            | CopyChange::IfCreature { .. }
+            | CopyChange::AddKeywords(_) => None,
+        });
+        let without = changes
+            .iter()
+            .fold(crate::Supertypes::NONE, |all, change| match *change {
+                CopyChange::WithoutSupertypes(set) => all.union(set),
+                CopyChange::WithSupertypes(_)
+                | CopyChange::StartingLoyalty(_)
+                | CopyChange::StartingLoyaltyOfSacrificed
+                | CopyChange::CreatureType(_)
+                | CopyChange::PowerToughness(..)
+                | CopyChange::SourcePowerToughness
+                | CopyChange::Colors(_)
+                | CopyChange::AddColors(_)
+                | CopyChange::AddSubtype(_)
+                | CopyChange::AddCardTypes(_)
+                | CopyChange::SetCardTypes(_)
+                | CopyChange::Name(_)
+                | CopyChange::Has(_)
+                | CopyChange::WithoutManaCost
+                | CopyChange::IfCreature { .. }
+                | CopyChange::AddKeywords(_) => all,
+            });
+        // "Copy any number of target ... spells. You may choose new targets for the copies."
+        let single = count == Amount::Fixed(1)
+            && !(matches!(spells, Objects::Target(_)) && self.is_plural(spells));
+        let the_copy = if single { "the copy" } else { "the copies" };
+        let mut except = colors.map_or(String::new(), |colors| {
+            let words = super::super::words::colors(colors);
+            format!(
+                ", except that {the_copy} is {}",
+                super::super::words::list(&words, "and")
+            )
+        });
+        if without.contains(crate::Supertypes::LEGENDARY) {
+            except.push_str(", except ");
+            except.push_str(if single { "it" } else { "they" });
+            except.push_str(" isn't legendary if the spell is legendary");
+        }
+        for &change in changes {
+            if matches!(
+                change,
+                CopyChange::AddKeywords(_) | CopyChange::WithSupertypes(_)
+            ) {
+                except.push_str(", except ");
+                except.push_str(&self.copy_change(change, !single));
+            }
+        }
+        let rest = format!("{times}{except}");
+        // Demonstrate's "That player copies the spell": another player puts the copy on the
+        // stack and chooses its targets.
+        let copy = if controller == Players::You {
+            self.acts(("copy", "copies"), spells, &rest)
+        } else {
+            self.clause(controller, ("copy", "copies"), |c| {
+                format!("{}{rest}", c.moved(spells))
+            })
+        };
+        let mut clauses = vec![copy];
+        let inline = self.trigger.is_some_and(|t| t.this_turn) && self.records_and_or_nothing(0);
+        if new_targets && controller == Players::You && inline {
+            use std::fmt::Write as _;
+            let _ = write!(clauses[0], " and you may choose new targets for {the_copy}");
+        } else if new_targets && controller == Players::You {
+            clauses.push(format!("you may choose new targets for {the_copy}"));
+        } else if new_targets {
+            clauses.push(format!("they may choose new targets for {the_copy}"));
+        }
+        clauses
+    }
+}

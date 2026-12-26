@@ -3,6 +3,7 @@
 //! the game. Where it goes is named by `zones.rs`'s words for a zone and its owner.
 
 mod attached;
+mod graveyard;
 mod search;
 
 use super::Ctx;
@@ -10,9 +11,7 @@ use super::filters::{Kind, zone_name};
 use super::words::{counted, list, with_article};
 use super::zones::owners;
 use crate::counter::CounterKind;
-use crate::effect::{
-    Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, Quality, Regeneration,
-};
+use crate::effect::{Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, Quality};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::trigger::{Act, TriggerEvent};
@@ -92,50 +91,6 @@ impl Ctx {
             ),
         };
         vec![counter, second]
-    }
-
-    /// "Destroy target creature", with "It can't be regenerated" when no shield applies.
-    pub(super) fn destroy(&mut self, objects: Objects, regeneration: Regeneration) -> Vec<String> {
-        let destroy = self.acts(("destroy", "destroys"), objects, "");
-        match regeneration {
-            Regeneration::Allowed => vec![destroy],
-            Regeneration::Forbidden => vec![destroy, self.not_regenerated(objects)],
-        }
-    }
-
-    /// "It can't be regenerated", or "They can't be regenerated" after several
-    /// ([CR 701.19c](https://yawgatog.com/resources/magic-rules/#R70119c)). An overload card's
-    /// text serves both of its spells, so it names what was destroyed instead of using a
-    /// pronoun that "each" would make wrong: "A creature destroyed this way can't be
-    /// regenerated."
-    fn not_regenerated(&mut self, objects: Objects) -> String {
-        let overloaded = self.face.is_some_and(|face| {
-            face.casting.iter().any(|option| {
-                matches!(
-                    option,
-                    crate::CastingOption::Rewritten {
-                        keyword: crate::RewritingKeyword::Overload,
-                        ..
-                    }
-                )
-            })
-        });
-        if overloaded
-            && let Objects::Target(n) = objects
-            && let Some(&spec) = self.targets.get(n.index())
-        {
-            let noun = self.target_noun(spec);
-            return format!(
-                "{} destroyed this way can't be regenerated",
-                with_article(&noun)
-            );
-        }
-        let they = if self.is_plural(objects) {
-            "they"
-        } else {
-            "it"
-        };
-        format!("{they} can't be regenerated")
     }
 
     /// "Put a card from among those cards into your hand", of the cards milled before.
@@ -556,39 +511,6 @@ impl Ctx {
                 self.effect(effect).join(". ")
             )
         })
-    }
-
-    /// Damage counted from the exiled cards just put into a graveyard.
-    pub(super) fn bury_then_damage(&self, effects: &[Effect]) -> Option<Vec<String>> {
-        let [
-            Effect::PutIntoGraveyard(Objects::ExiledWithThis),
-            Effect::DealDamage {
-                to: crate::Recipients::Players(Players::EachOpponent),
-                amount:
-                    Amount::Count(Objects::Matching(Objects::Those, Filter::InZone(Zone::Graveyard))),
-            },
-        ] = effects
-        else {
-            return None;
-        };
-        Some(vec![format!(
-            "put them into their owner's graveyard, then {} deals that much damage to each opponent",
-            self.this
-        )])
-    }
-
-    /// "Put target card into its owner's graveyard".
-    pub(super) fn put_into_graveyard(&mut self, objects: Objects) -> Vec<String> {
-        // The token's "return the exiled card to its owner's graveyard" (Hofri Ghostforge).
-        if objects == Objects::ExiledWithThis && self.links_what_it_exiles() {
-            return vec!["return the exiled card to its owner's graveyard".to_owned()];
-        }
-        let to = if objects == Objects::Those && self.revealed_yours {
-            "your graveyard".to_owned()
-        } else {
-            owners(self.is_plural(objects), "graveyard")
-        };
-        vec![self.acts(("put", "puts"), objects, &format!(" into {to}"))]
     }
 
     /// "An instant card or a card with flash": one card of a type or of a keyword is two
