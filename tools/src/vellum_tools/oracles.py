@@ -565,17 +565,27 @@ def apply_gaps(oracle: str, result: dict[str, object]) -> list[str]:
     return sorted(stale)
 
 
-def dump_scenarios(path: Path, log: Path, cards: list[str]) -> list[card_store.Json]:
+def dump_scenarios(
+    path: Path, log: Path, cards: list[str], *, scenario_built: bool = False
+) -> list[card_store.Json]:
     """Every card scenario and the generated ones, as `vellum_scenario dump` writes them, and
     those generated for each of `cards` complete from the card store (store_cards.py). The
     binary is the one `paths.CLI_BUILD` builds, at opt-level 1: `cargo run -p vellum_cards`
     built an unoptimized one, whose dump took 48 s against 4.5 s, and compiled the rules and
     card crates a second time.
     """
-    run(paths.CLI_BUILD, log, paths.ENGINE, True, **paths.run_target_vars())
+    if not scenario_built:
+        run(paths.CLI_BUILD, log, paths.ENGINE, True, **paths.run_target_vars())
     binary = system.exe(paths.RUN_TARGET / "debug" / "vellum_scenario")
-    named = [arg for card in cards for arg in ("--card", card)]
-    run([str(binary), "dump", str(path), "--generated", str(GENERATED), *named], log)
+    command = [str(binary), "dump", str(path), "--generated", str(GENERATED)]
+    if cards:
+        # --card includes generated witnesses for named store cards. --cards limits
+        # all dump sources, including the hand-written and random scenarios.
+        selection = path.with_suffix(".cards")
+        selection.write_text("\n".join(cards) + "\n", encoding="utf-8")
+        command.extend(["--cards", str(selection)])
+        command.extend(arg for card in cards for arg in ("--card", card))
+    run(command, log)
     return [json.loads(line) for line in path.read_text().splitlines() if line]
 
 
@@ -722,9 +732,14 @@ def oracle(args: argparse.Namespace) -> int:
         with oracle_batch.timed(timings, "dump_seconds"):
             with tempfile.TemporaryDirectory(prefix="vellum-oracle-") as dump:
                 path, log = Path(dump) / "scenarios.json", log_dir() / "dump.log"
+                options = (
+                    {"scenario_built": True}
+                    if getattr(args, "scenario_built", False)
+                    else {}
+                )
                 found = oracle_batch.dumped(
                     args.cards,
-                    lambda cards: dump_scenarios(path, log, cards),
+                    lambda cards: dump_scenarios(path, log, cards, **options),
                     StepFailed,
                 )
         try:
@@ -797,6 +812,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p.add_argument(
         "--no-sim", action="store_true", help="skip Forge's AI games of the deck"
     )
+    p.add_argument("--scenario-built", action="store_true", help=argparse.SUPPRESS)
     p.add_argument(
         "--lock-wait",
         type=float,

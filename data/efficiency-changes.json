@@ -5,6 +5,11 @@
     "expect": "down"
   },
   {
+    "label": "Named oracle runs export only requested cards. Set checks reuse the scenario binary for that export and keep completed card verdicts when a scenario process crashes.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Ignite lists script fixtures from the checkout before requesting a CLI build. A fixture with fixed decks and enumerable card inputs can reuse its result after an unrelated card edit.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

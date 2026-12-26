@@ -169,6 +169,62 @@ def test_fast_stops_before_the_oracles(
     assert check(sources, KEPT, fast=True, mark=True) == 2
 
 
+@pytest.mark.parametrize("fast", [False, True])
+def test_retry_keeps_completed_checks_and_a_new_run_checks_fresh_inputs(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    fast: bool,
+) -> None:
+    shared: Path = sources.cards / "shared.txt"
+    shared.write_text("before")
+    path: Path = tree.path(LOSING)
+    original: str = path.read_text()
+    batches: list[list[str]] = []
+
+    def command(
+        args: list[str],
+        cwd: Path = paths.ENGINE,
+        env: dict[str, str] | None = None,
+    ) -> subprocess.CompletedProcess[str]:
+        if args[:2] != [*build.COMMAND_RUN, "check"]:
+            return tree(args, cwd, env)
+        names = args[3::2]
+        batches.append(names)
+        if LOSING in names and path.read_text() == original:
+            completed = tree([*build.COMMAND_RUN, "check", "--card", KEPT])
+            done = completed.stdout if KEPT in names else ""
+            return subprocess.CompletedProcess(
+                args, 1, done + "{", "panicked at failing card"
+            )
+        result = tree(args, cwd, env)
+        if shared.read_text() == "after":
+            result.stdout = result.stdout.replace("life 18, not 20", "shared failure")
+        else:
+            result.stdout = result.stdout.replace('"life 18, not 20"', "")
+        return result
+
+    monkeypatch.setattr(card_check, "command", command)
+    assert check(sources, KEPT, LOSING, fast=fast) == 1
+    assert "play:crashed" in capsys.readouterr().out
+    assert batches == [[KEPT, LOSING], [LOSING]]
+    calls = tree.ran.copy()
+    assert sum(args == build.COMMAND for args in calls) == 1
+    oracle_calls = [args for args in calls if "oracle" in args]
+    assert len(oracle_calls) == int(not fast)
+    assert all("--scenario-built" in args for args in oracle_calls)
+
+    path.write_text(original + "// Correction\n")
+    assert check(sources, KEPT, LOSING, fast=fast) == 0
+    assert "play:crashed" not in capsys.readouterr().out
+    shared.write_text("after")
+    assert check(sources, KEPT, LOSING, fast=fast) == 1
+    assert "shared failure" in capsys.readouterr().out
+    assert batches == [[KEPT, LOSING], [LOSING], [KEPT, LOSING], [KEPT, LOSING]]
+    assert sum(args == build.COMMAND for args in tree.ran) == 3
+
+
 def test_a_card_that_was_settled_may_not_become_unproven(
     sources: card.Sources, tree: HandCommands, monkeypatch: pytest.MonkeyPatch
 ) -> None:
