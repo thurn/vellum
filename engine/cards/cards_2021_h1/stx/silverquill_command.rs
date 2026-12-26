@@ -8,6 +8,7 @@
 //! • Target player draws a card and loses 1 life.
 //! • Target opponent sacrifices a creature of their choice.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! As an additional cost to cast this spell, exile a creature you control.
 //! Exile target creature or planeswalker.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

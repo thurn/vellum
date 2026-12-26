@@ -8,6 +8,7 @@
 //! • Lorehold Command deals 3 damage to any target. Target player gains 3 life.
 //! • Sacrifice a permanent, then draw two cards.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

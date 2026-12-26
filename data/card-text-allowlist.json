@@ -6434,17 +6434,5 @@
     "missing": [],
     "extra": [],
     "order": "exile, exile, learn -> exile, learn"
-  },
-  "Teachings of the Archaics": {
-    "reason": "wording",
-    "note": "The renderer spells out 'an opponent has more cards in hand' as a comparison with the opponent who has the most; both conditions and both draws are the same.",
-    "missing": [],
-    "extra": [
-      "among",
-      "every-opponent",
-      "greatest",
-      "plu",
-      "your"
-    ]
   }
 }

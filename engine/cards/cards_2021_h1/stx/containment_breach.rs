@@ -5,6 +5,7 @@
 //! Destroy target artifact or enchantment. If its mana value is 2 or less, create a 1/1 black and
 //! green Pest creature token with "When this token dies, you gain 1 life."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Containment Breach

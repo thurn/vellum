@@ -5,6 +5,7 @@
 //! Discard any number of cards, then draw that many cards. Then if there are seven or more cards in
 //! your graveyard, create a 3/2 red and white Spirit creature token.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Illuminate History
