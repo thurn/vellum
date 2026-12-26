@@ -393,8 +393,7 @@ impl Ctx {
                 noun.suffix("that dealt combat damage to you this turn".to_owned());
             }
             Filter::DealtDamageByMatchingThisTurn(by) => {
-                let by = self.met_earlier(*by);
-                noun.suffix(format!("dealt damage this turn by {by}"));
+                noun.suffix(format!("dealt damage {}", self.damaged_by(*by)));
             }
             Filter::ControlledByDealtCombatDamageBy { sources, at_least } => {
                 let who = self.damaged_controller(*sources, at_least);

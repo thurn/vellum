@@ -221,6 +221,21 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 && matches!(trigger.subject, Subject::A(_))))
 }
 
+/// Whether the event a delayed ability waits for is about the object it carries: something that
+/// object does, or the death of a creature it dealt damage to
+/// ([`Filter::DEALT_DAMAGE_BY_CARRIED`]).
+pub(super) const fn watches_carried(trigger: &crate::Trigger) -> bool {
+    match trigger.subject {
+        Subject::Carried(_) => true,
+        Subject::A(filter) => filter.reads_damaged_by_carried(),
+        Subject::This
+        | Subject::AttachedTo
+        | Subject::AttackingYouOrYourPlaneswalkers
+        | Subject::Another(_)
+        | Subject::ThisOr(_) => false,
+    }
+}
+
 /// Whether a delayed ability watches a carried object deal damage, as "whenever it deals combat
 /// damage to a player this turn" does. Its number is the damage, so it can carry no other.
 pub(super) const fn counts_damage(trigger: &crate::Trigger) -> bool {
@@ -668,7 +683,7 @@ pub(super) const fn granted(
                         }
                     ))
                 // Nothing is remembered for it to watch: `Effect::Delay` does that.
-                && !matches!(t.subject, Subject::Carried(_))
+                && !watches_carried(t)
                 && !matches!(
                     t.until,
                     Some(

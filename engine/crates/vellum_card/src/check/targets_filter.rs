@@ -146,6 +146,29 @@ impl Scope<'_> {
     }
 }
 
+/// Whether `filter`, a trigger's subject, asks what a carried object dealt damage to
+/// ([`Filter::DEALT_DAMAGE_BY_CARRIED`]) only where it is read: the matcher of a permanent about to
+/// die alone knows what a delayed ability carries, and it passes no X.
+const fn damaged_by_carried(trigger: &crate::Trigger, filter: &Filter) -> Checked {
+    let read = matches!(
+        (trigger.event, trigger.subject, trigger.until),
+        (
+            TriggerEvent::Dies,
+            Subject::A(_),
+            Some(crate::Duration::EndOfTurn)
+        )
+    ) && trigger.delayed
+        && !trigger.batched
+        && filter.chosen_values() == 0
+        && filter.stat_values() == 0;
+    if filter.reads_damaged_by_carried() && !read {
+        return Err(Malformed::NotYet(
+            "a creature dealt damage by a carried object outside a delayed \"dies this turn\" trigger",
+        ));
+    }
+    Ok(())
+}
+
 /// Whether a triggered ability's subject asks what a spell or ability targets only where its
 /// matcher passes the source: as the subject of a cast trigger, "whenever you cast a spell that
 /// targets this creature", or as the whole subject of a trigger on activating an ability,
@@ -198,6 +221,9 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
         return Err(Malformed::NotYet(
             "a creature dealt damage by this or in a block with it in a trigger other than \"dies\"",
         ));
+    }
+    if let Err(malformed) = damaged_by_carried(trigger, &filter) {
+        return Err(malformed);
     }
     // The matchers of these events alone read a permanent that cannot have left, and nothing keeps
     // the base power of one that has.

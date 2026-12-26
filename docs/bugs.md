@@ -22,6 +22,16 @@ was not found and fixed in the same session. Newest first.
   that a phased-in permanent has no last-known information, exercised by the
   generated Pooling Venom scenario with regeneration shields in
   `exhaust::every_scenario::part_44`.
+- When a creature dealt combat damage to one token of a stack of blocking
+  tokens, every token of the stack remembered that creature as a source that
+  damaged it. An undamaged one that something else killed later in the turn then
+  triggered "whenever a creature dealt damage by this creature this turn dies".
+  `note_permanent` in `engine/crates/vellum_rules/src/combat/damage/records.rs`
+  noted the source on the stack before the damaged tokens were split from it. It
+  now leaves the note to `mark_stacked_blocker_damage`, as the kinds of source
+  already did, and both are written by the one function `note_damager`. Guard:
+  `a_token_dealt_none_of_the_damage_does_not_remember_its_source` in
+  `engine/crates/vellum_rules_tests/tests/all/combat/stacks/dealt.rs`.
 
 - Cycling Resounding Thunder offered Bloodfeather Phoenix's return from the
   graveyard, although the damage came from a card that was no spell. The
