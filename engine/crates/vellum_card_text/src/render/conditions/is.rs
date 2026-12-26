@@ -11,6 +11,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
+use crate::{Reference, ReferenceNoun};
 
 impl Ctx {
     /// "If a Rat is attacking": a count of at least one attacking permanent of a creature type.
@@ -280,10 +281,19 @@ impl Ctx {
         let (what, kind) = match permanent {
             Some(spec) => {
                 let head = self.noun(kind_of(spec.filter), Kind::Permanent);
-                (
-                    self.naming(objects, format!("that {}", head.singular(Kind::Permanent))),
-                    Kind::Permanent,
-                )
+                // A card that says "that permanent" of a target of two types says it of both.
+                let permanent = self.wording.is_some_and(|wording| {
+                    wording
+                        .references()
+                        .iter()
+                        .any(|&(_, word)| word == Reference::That(ReferenceNoun::Permanent))
+                });
+                let said = if permanent {
+                    head.that_permanent()
+                } else {
+                    format!("that {}", head.singular(Kind::Permanent))
+                };
+                (self.naming(objects, said), Kind::Permanent)
             }
             // "If Hydro-Man is a creature": a permanent's own ability, not a card's in a
             // graveyard.
@@ -338,6 +348,14 @@ impl Ctx {
             return format!("{what} has toxic");
         }
         let noun = self.noun(filter, kind);
+        // "If that creature has toughness 6 or greater": a permanent's size is what it has.
+        if matches!(filter, Filter::Stat { .. })
+            && kind == Kind::Permanent
+            && !self.is_plural(objects)
+            && let Some(size) = noun.indefinite(kind).strip_prefix("a permanent with ")
+        {
+            return format!("{what} has {size}");
+        }
         let noun = noun
             .adjectives_only()
             .unwrap_or_else(|| noun.indefinite(kind));

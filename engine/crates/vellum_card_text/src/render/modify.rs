@@ -118,6 +118,26 @@ impl Ctx {
         text
     }
 
+    /// "Each creature you control with flying, deathtouch, and/or lifelink": permanents with
+    /// any of three or more keywords, which are said one at a time.
+    fn each_with_any_keyword(&mut self, objects: Objects) -> Option<String> {
+        let Objects::All {
+            filter: Filter::All(all),
+            ..
+        } = objects
+        else {
+            return None;
+        };
+        let several = all.iter().any(|part| {
+            matches!(part, Filter::AnyOf(any) if any.len() >= 3
+                && any.iter().all(|each| matches!(each, Filter::Keywords(_))))
+        });
+        several.then(|| {
+            let one = self.one_of_counted(objects).replace(", or ", ", and/or ");
+            format!("each {one}")
+        })
+    }
+
     /// What a resolving spell's continuous effect does, its parts in one sentence with its
     /// subject once ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)).
     #[allow(clippy::too_many_lines)] // One pass over the parts of one sentence.
@@ -173,7 +193,9 @@ impl Ctx {
             let becomes = super::chosen::becomes("becomes", false, (kind, set), true);
             return format!("{} {becomes}", self.each_of(objects));
         }
-        let in_block = self.each_in_block(objects);
+        let in_block = self
+            .each_in_block(objects)
+            .or_else(|| self.each_with_any_keyword(objects));
         let one_at_a_time = in_block.is_some();
         let who = in_block.unwrap_or_else(|| self.modified_objects(objects));
         // "Other creatures" are said together, where "each other creature" is one at a time.

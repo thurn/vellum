@@ -11,9 +11,8 @@ use crate::definition::Face;
 /// uncleaved text: "Destroy target [attacking] creature." ([CR 702.148a]): "If this spell’s
 /// cleave cost was paid, change its text by removing all text found within square brackets
 /// in the spell’s rules text." The face lists both texts, and the bracketed words are what
-/// the longer adds to the shorter. Only one bracketed span is supported: texts that differ
-/// otherwise print the longer text unchanged, so `card-text` fails rather than showing a
-/// guess.
+/// the longer adds to the shorter. Texts that differ by more than added words print the longer
+/// text unchanged, so `card-text` fails rather than showing a guess.
 ///
 /// [CR 702.148a]: https://yawgatog.com/resources/magic-rules/#R702148a
 pub(super) fn bracketed(ctx: &mut Ctx, face: &Face, index: usize, text: String) -> String {
@@ -39,41 +38,55 @@ pub(super) fn bracketed(ctx: &mut Ctx, face: &Face, index: usize, text: String) 
     with_brackets(&text, &shorter).unwrap_or(text)
 }
 
-/// `longer` with the one span of whole words it adds to `shorter` in square brackets, or
-/// `None` if `longer` is not `shorter` with one such span inserted.
+/// `longer` with each run of words it adds to `shorter` in square brackets, or `None` if
+/// `longer` is not `shorter` with words inserted. Where either of two runs could be the added
+/// one, the later is, so that "card, [reveal it,] put" keeps the first comma.
 fn with_brackets(longer: &str, shorter: &str) -> Option<String> {
-    let extra = longer.len().checked_sub(shorter.len())?;
-    if extra == 0 {
+    let mut kept = tokens(shorter)
+        .into_iter()
+        .map(|(start, end)| &shorter[start..end])
+        .peekable();
+    let mut spans: Vec<(usize, usize)> = Vec::new();
+    let mut inside = false;
+    for (start, end) in tokens(longer) {
+        if kept.next_if_eq(&&longer[start..end]).is_some() {
+            inside = false;
+        } else if let Some(span) = spans.last_mut().filter(|_| inside) {
+            span.1 = end;
+        } else {
+            spans.push((start, end));
+            inside = true;
+        }
+    }
+    if spans.is_empty() || kept.next().is_some() {
         return None;
     }
-    // Each place the span could start, from the last: the span is `longer[start..start +
-    // extra]`, and removing it must leave `shorter`.
-    (0..=shorter.len())
-        .rev()
-        .filter(|&start| longer.is_char_boundary(start) && longer.is_char_boundary(start + extra))
-        .find_map(|start| {
-            let (before, rest) = longer.split_at(start);
-            let (span, after) = rest.split_at(extra);
-            if !shorter.starts_with(before) || !shorter.ends_with(after) {
-                return None;
+    let mut out = longer.to_owned();
+    for (start, end) in spans.into_iter().rev() {
+        out.insert(end, ']');
+        out.insert(start, '[');
+    }
+    Some(out)
+}
+
+/// The byte ranges of the words of `text`, with each comma, period, colon and semicolon a
+/// word of its own.
+fn tokens(text: &str) -> Vec<(usize, usize)> {
+    let mut found = Vec::new();
+    let mut start = None;
+    for (at, c) in text.char_indices() {
+        let mark = matches!(c, ',' | '.' | ':' | ';');
+        if mark || c.is_whitespace() {
+            found.extend(start.take().map(|from| (from, at)));
+            if mark {
+                found.push((at, at + c.len_utf8()));
             }
-            // The brackets hold words: any space at either end of the span stays outside.
-            let lead = span.len() - span.trim_start().len();
-            let trail = span.len() - span.trim_end().len();
-            let words = span.trim();
-            let starts_word =
-                lead > 0 || before.is_empty() || before.ends_with(char::is_whitespace);
-            let ends_word = after.is_empty()
-                || trail > 0
-                || after.starts_with(|c: char| c.is_whitespace() || c.is_ascii_punctuation());
-            (!words.is_empty() && starts_word && ends_word).then(|| {
-                format!(
-                    "{before}{}[{words}]{}{after}",
-                    &span[..lead],
-                    &span[span.len() - trail..]
-                )
-            })
-        })
+        } else {
+            start.get_or_insert(at);
+        }
+    }
+    found.extend(start.map(|from| (from, text.len())));
+    found
 }
 
 #[cfg(test)]
@@ -101,11 +114,25 @@ mod tests {
     }
 
     #[test]
-    fn refuses_texts_that_differ_by_more_than_one_span() {
+    fn brackets_each_run_of_added_words() {
         assert_eq!(
             with_brackets(
-                "Return target creature you control to its owner's hand tapped.",
-                "Return target creature to its owner's hand."
+                "Search your library for a basic land card, reveal it, put it into your hand.",
+                "Search your library for a card, put it into your hand."
+            )
+            .as_deref(),
+            Some(
+                "Search your library for a [basic land] card, [reveal it,] put it into your hand."
+            )
+        );
+    }
+
+    #[test]
+    fn refuses_texts_that_differ_by_more_than_insertions() {
+        assert_eq!(
+            with_brackets(
+                "Return target creature to its owner's hand.",
+                "Exile target creature."
             ),
             None
         );

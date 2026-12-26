@@ -1,7 +1,8 @@
 //! Wording for a comparison that asks what the instruction before did, or how far a life total
 //! is above the starting one.
 
-use crate::{Amount, Comparison, Objects, Players};
+use crate::target::TargetKind;
+use crate::{Amount, Comparison, Objects, Players, SpecIx};
 
 use super::super::filters::Kind;
 use super::Ctx;
@@ -17,6 +18,13 @@ impl Ctx {
             return None;
         }
         match (left, right) {
+            // "If a land card is milled this way": asked of the milled cards themselves, so
+            // that it still holds after another instruction.
+            (Amount::Count(&Objects::Matching(&Objects::Milled, filter)), Amount::Fixed(1)) => {
+                let kind = Kind::Card(None);
+                let card = self.noun(filter, kind).indefinite(kind);
+                Some(format!("{card} is milled this way"))
+            }
             (Amount::OTHER_SPELLS_CAST, Amount::Fixed(1)) => {
                 Some("you've cast another spell this turn".to_owned())
             }
@@ -29,8 +37,18 @@ impl Ctx {
                 if self.done_this_way == Some("exiled") =>
             {
                 let kind = Kind::Card(None);
-                let card = self.noun(filter, kind).singular(kind);
-                Some(format!("at least one {card} was exiled this way"))
+                // Of the one graveyard card an instruction targeted, "a creature card".
+                let one = self.targets.first().is_some_and(|spec| {
+                    spec.kind == TargetKind::GraveyardCard
+                        && !self.is_plural(Objects::Target(SpecIx::new(0)))
+                });
+                if one {
+                    let card = self.noun(filter, kind).indefinite(kind);
+                    Some(format!("{card} was exiled this way"))
+                } else {
+                    let card = self.noun(filter, kind).singular(kind);
+                    Some(format!("at least one {card} was exiled this way"))
+                }
             }
             (Amount::Life(Players::You), Amount::NotedLifeTotal(objects)) => Some(format!(
                 "your life total is greater than or equal to the last noted life total for {}",

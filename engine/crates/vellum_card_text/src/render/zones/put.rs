@@ -59,6 +59,17 @@ impl Ctx {
             ("puts", "it")
         };
         let (whose, it) = match spec {
+            // "Target creature's owner", where a longer description reads "the owner of".
+            Some(spec)
+                if !spec.optional
+                    && !plural
+                    && matches!(
+                        what.as_str(),
+                        "target creature" | "target artifact or creature"
+                    ) =>
+            {
+                (format!("{what}'s owner"), them.to_owned())
+            }
             Some(spec) if !spec.optional => {
                 let owner = if plural {
                     "the owners of"
@@ -516,8 +527,20 @@ impl Ctx {
         else {
             return None;
         };
-        if onto.under.is_some() || onto.attacking.is_some() || onto.changed.is_empty() {
+        if onto.under.is_some() || onto.attacking.is_some() {
             return None;
+        }
+        // "Return all land cards from your graveyard to the battlefield tapped".
+        if onto.changed.is_empty() {
+            if !onto.counters.is_empty() {
+                return None;
+            }
+            let kind = Kind::Card(None);
+            let cards = self.noun(filter, kind).plural(kind);
+            self.plural = true;
+            return Some(format!(
+                "return all {cards} from your graveyard to the battlefield{tapped}"
+            ));
         }
         let Filter::Types(types) = filter else {
             return None;

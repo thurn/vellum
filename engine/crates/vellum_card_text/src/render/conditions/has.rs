@@ -17,7 +17,12 @@ impl Ctx {
                 filter,
             }) => {
                 let noun = self.noun_without_you(*filter, Kind::Permanent)?;
-                Some(("control", noun.plural(Kind::Permanent)))
+                // Each of several is measured against its own power.
+                let several = noun.plural(Kind::Permanent).replace(
+                    " with toughness greater than its power",
+                    " that each have toughness greater than their power",
+                );
+                Some(("control", several))
             }
             Amount::Count(&Objects::Other(&Objects::All {
                 zone: Zone::Battlefield,

@@ -548,14 +548,6 @@
       "Vengeful Villagers: whenever ~ attacks , [-choose-] {+tap+} target creature an opponent controls . [-tap it , then-] you may sacrifice an artifact or creature . if you do , put a stun counter on [-the chosen creature-] {+it+} ."
     ]
   },
-  "Aunt May": {
-    "reason": "wording",
-    "note": "\"It's a Spider\" asks whether the creature that entered is a Spider; the renderer says \"that creature is a Spider card\" of the same subtype test on the same creature.",
-    "missing": [],
-    "extra": [
-      "card"
-    ]
-  },
   "Cheering Crowd": {
     "reason": "wording",
     "note": "\"You\" in \"if you do\" is the player just asked, whom Oracle calls \"they\", as it does for the mana added.",
@@ -1054,14 +1046,6 @@
     ],
     "extra": []
   },
-  "Tezzeret, Cruel Captain": {
-    "reason": "wording",
-    "note": "\"If that artifact or creature is a creature artifact\" is Oracle's \"if it's an artifact creature\", and \"if it isn't a creature card\" is its \"if it's not a creature\".",
-    "missing": [],
-    "extra": [
-      "card"
-    ]
-  },
   "Magmatic Hellkite": {
     "reason": "wording",
     "note": "The renderer calls the destroyed land's controller \"that player\"; the destroy instruction before names only that land, so it is its controller.",
@@ -1499,16 +1483,6 @@
   "Shepherd of the Clouds": {
     "reason": "wording",
     "note": "The renderer says the Mount branch first and the return to hand after \"otherwise\". Exactly one of the two returns happens, under the same condition as \"instead\".",
-    "missing": [
-      "instead"
-    ],
-    "extra": [
-      "otherwise"
-    ]
-  },
-  "Throw from the Saddle": {
-    "reason": "wording",
-    "note": "The renderer says the Mount branch first and the +1/+1 after \"otherwise\". The creature gets exactly one of the two, under the same condition as \"instead\", and then deals the damage.",
     "missing": [
       "instead"
     ],
@@ -2217,14 +2191,6 @@
       "Rona, Tolarian Obliterator: whenever a source deals damage to ~ , {+exile a card at random from+} that source's [-controller exiles a card from their-] {+controller's+} hand [-at random-] . if it's a land card , you may [-put-] {+return+} it [-onto-] {+to+} the battlefield under your control . otherwise , you may cast that card without paying its mana cost ."
     ]
   },
-  "Eagle of Deliverance": {
-    "reason": "wording",
-    "note": "The renderer puts the power condition before the draw; it is still read from the target creature after the counter is put on it.",
-    "missing": [],
-    "extra": [
-      "permanent"
-    ]
-  },
   "Éomer of the Riddermark": {
     "reason": "wording",
     "note": "A creature you control with power at least the greatest power among all creatures is one with the greatest power on the battlefield.",
@@ -2320,14 +2286,6 @@
     ],
     "extra": [
       "less"
-    ]
-  },
-  "Strider, Ranger of the North": {
-    "reason": "wording",
-    "note": "The renderer reads the power condition of the targeted creature as \"a permanent with\" it.",
-    "missing": [],
-    "extra": [
-      "permanent"
     ]
   },
   "The Balrog, Durin's Bane": {
@@ -3322,8 +3280,7 @@
       "instead"
     ],
     "extra": [
-      "otherwise",
-      "permanent"
+      "otherwise"
     ]
   },
   "Monument to Perfection": {
@@ -3381,15 +3338,6 @@
       "much"
     ]
   },
-  "Fade from History": {
-    "reason": "wording",
-    "note": "The renderer phrases the per-player check awkwardly, but for_each_player checks each player individually for an artifact or enchantment before creating their Bear token and then destroys all artifacts and enchantments.",
-    "missing": [],
-    "extra": [
-      "1",
-      "least"
-    ]
-  },
   "Gix's Command": {
     "reason": "wording",
     "note": "Each non-targeting optional choice matches \"up to one\" and \"up to two\" on resolution, and \"all creatures\" means the same as \"each creature\".",
@@ -3430,8 +3378,7 @@
     "note": "The mana value is checked before destroy so a regenerated artifact still draws a card, and both branches destroy the target artifact first.",
     "missing": [],
     "extra": [
-      "otherwise",
-      "permanent"
+      "otherwise"
     ],
     "order": "destroy, draw -> destroy, draw, destroy"
   },
@@ -5187,5 +5134,14 @@
       "red",
       "token"
     ]
+  },
+  "Corpse Appraiser": {
+    "reason": "wording",
+    "note": "Exiling up to one card puts at most one into exile, so \"a card was exiled this way\" asks whether one was.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
   }
 }
