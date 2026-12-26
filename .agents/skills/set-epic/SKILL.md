@@ -370,9 +370,10 @@ wreck the game, such as paying life to death.
 > writing stops compiling when this one lands.
 >
 > A clause, Wordings or mechanic ticket that drops a card files one ticket for it under
-> the epic, because the leftovers ticket does not wait for this one. When you know that
-> your change leaves a rule wrong, fix it or file a ticket for it before you land. A
-> comment on another ticket is not enough: nobody works on it until that ticket starts.
+> the epic with `no-provider:codex`, because the leftovers ticket does not wait for
+> this one. When you know that your change leaves a rule wrong, fix it or file a
+> ticket for it before you land. Nobody works on a comment on another ticket until
+> that ticket starts.
 > An older engine fault that you find goes in a ticket too, with `--independent`. File it
 > under the Proven epic, unless it gives a wrong result in ordinary two-player play.
 
@@ -602,8 +603,21 @@ were P1, and most were in shared code and not in the set's cards.
   left out when you added none. It needs a source Mac, so label it
   `machine:jarvis` or `machine:multivac`.
 
-Labels: `set-epic` on both epics, with the set's code in their titles: `The Hobbit
-(hob), playable` and `The Hobbit (hob), proven`. The vizier and the Phase epic find
+**Provider exclusions.** Codex workers have returned card implementation tickets
+without writing the cards. Add `no-provider:codex` to each ticket that writes,
+ingests or corrects a card definition. This includes foundations, Wordings,
+Ingest, routine cards, engine mechanics, clause groups, mechanic cards, leftovers
+and follow-ups for dropped cards. Apply the same rule to work under Proven that
+requires a card implementation change. A ticket that only tests or displays a
+card can still go to Codex.
+
+Put the label on the individual ticket. Tickets inherit exclusions from their
+ancestors, so keep this label off both epics. It excludes local and cloud Codex
+workers. Keep the ticket's tier, design and capability labels so that other
+eligible providers can take the work.
+
+Label both epics `set-epic` and include the set's code in their titles. For example,
+use `The Hobbit (hob), playable` and `The Hobbit (hob), proven`. The vizier and the Phase epic find
 the sets by that label. `needs:arena` on tickets that study recordings, and `needs:oracle` on those that
 run the oracles. Cloud workers offer both. Add no other pin unless the work needs the
 machine. Every ticket has a tier, an `estimate_minutes` and at least one `design:`
@@ -641,7 +655,10 @@ Acceptance of the Proven epic:
    lists are checked and not typed.
 2. Check with the script: every unwritten card is in exactly one ticket, every
    `design:` label resolves in the ticket's parent, and every ticket has a tier and an
-   estimate. The Playable epic has no `acceptance`. Every path the tickets name is a full path that exists, and every
+   estimate. Check that every ticket assigned card definitions has
+   `no-provider:codex` in its own labels, including the ingest and leftovers
+   tickets. Neither epic carries that label. The Playable epic has no `acceptance`.
+   Every path the tickets name is a full path that exists, and every
    `Type::Name` is in the code or is one that the design adds. Nothing waits for a
    person.
    Then give one card batch and one UI ticket, each with only its text and the design
