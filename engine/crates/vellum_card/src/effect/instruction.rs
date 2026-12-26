@@ -657,7 +657,7 @@ pub enum Effect {
         player: Players,
         cards: Objects,
         terms: &'static CastTerms,
-        max: u8,
+        max: super::CastBudget,
     },
     /// "[Player] untaps up to [count] [permanents]" ([`super::build::untap_up_to`]).
     UntapUpTo {

@@ -6,7 +6,7 @@ use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
 use super::super::words::number;
 use super::put::{dig_rest, other_place};
-use crate::effect::{Amount, Choose, LibraryRest, Players, PutTo, Taken};
+use crate::effect::{Amount, Choose, ChooseTotal, LibraryRest, Players, PutTo, Taken};
 use crate::filter::Filter;
 
 /// "Up to " before the number of cards a dig puts on top, when that number is a most.
@@ -15,6 +15,29 @@ const fn up_to(optional: bool) -> &'static str {
 }
 
 impl Ctx {
+    /// "Put any number of nonland permanent cards with total mana value 4 or less from among
+    /// them onto the battlefield" ([`crate::Taken::ChooseTotal`]).
+    pub(in crate::render) fn dig_choose_total(
+        &mut self,
+        player: Players,
+        choose: ChooseTotal,
+    ) -> String {
+        let any = Choose {
+            count: u8::MAX,
+            up_to: true,
+            filter: choose.filter,
+            to: choose.to,
+            different: None,
+        };
+        let total = format!(
+            " with total {} {} or less from among them",
+            choose.stat.name(),
+            choose.total
+        );
+        self.dig_choose(player, any)
+            .replacen(" from among them", &total, 1)
+    }
+
     /// "Look at the top four cards of your library. Put two of them into your hand and the
     /// rest on the bottom of your library in any order." With `top_optional`, the cards put
     /// on top are "up to" `top`: "Put up to one of them on top of your library and the rest
@@ -188,6 +211,7 @@ impl Ctx {
             }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
             Taken::ChooseAmount(&choose, &amount) => self.dig_choose_amount(player, choose, amount),
+            Taken::ChooseTotal(&choose) => self.dig_choose_total(player, choose),
             // "Put any number of Dinosaur creature cards from among them onto the battlefield
             // and the rest on the bottom of your library in a random order": any number is
             // already a choice, and one sentence moves every card.

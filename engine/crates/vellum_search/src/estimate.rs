@@ -307,7 +307,7 @@ impl Effects {
                 player: Players::You,
                 max,
                 ..
-            } => e.free_casts = max.into(),
+            } => e.free_casts = max.spells.into(),
             _ => {}
         }
         e
@@ -453,6 +453,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::ChooseAmount(..)
         | Taken::ChooseLooked(_)
         | Taken::ChooseRevealed(_)
+        | Taken::ChooseTotal(_)
         | Taken::OneOfEach(..)
         | Taken::ChooseThen(..)
         | Taken::ChooseThenRevealed(..) => 0,

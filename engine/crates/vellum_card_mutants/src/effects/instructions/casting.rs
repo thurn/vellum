@@ -1,5 +1,6 @@
 //! Neighbours of stack instructions, cast offers and casting permissions.
 
+use vellum_card::CastBudget;
 use vellum_card::{
     CastFace, CastTerms, Duration, Effect, FlashbackCost, GraveyardKeyword, ManaCost, Objects,
     StackEffect, TargetChange,
@@ -461,7 +462,8 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
     }
 }
 
-/// [`Effect::MayCastUpTo`]: one cast more and one fewer, and no offer at all.
+/// [`Effect::MayCastUpTo`]: one cast more and one fewer, a total mana value one more and one
+/// less where it has one, and no offer at all.
 pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let Effect::MayCastUpTo {
         player,
@@ -472,14 +474,24 @@ pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, 
     else {
         return;
     };
-    for max in [max.saturating_add(1), max.saturating_sub(1)] {
-        let effect = Effect::MayCastUpTo {
-            player,
-            cards,
-            terms,
-            max,
-        };
-        add(Kind::Amount, format!("up to {max}"), effect);
+    let with = |max| Effect::MayCastUpTo {
+        player,
+        cards,
+        terms,
+        max,
+    };
+    for spells in [max.spells.saturating_add(1), max.spells.saturating_sub(1)] {
+        let effect = with(CastBudget { spells, ..max });
+        add(Kind::Amount, format!("up to {spells}"), effect);
+    }
+    if let Some(total) = max.total_mana_value {
+        for total in [total.saturating_add(1), total.saturating_sub(1)] {
+            let effect = with(CastBudget {
+                total_mana_value: Some(total),
+                ..max
+            });
+            add(Kind::Amount, format!("total mana value {total}"), effect);
+        }
     }
     let omitted = "omit the casts".to_owned();
     add(Kind::SequenceStep, omitted, Effect::NOTHING);

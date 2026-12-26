@@ -91,6 +91,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::Sorted { .. }
         | Found::ByType(_)
         | Found::TappedWithCounters { .. }
+        | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::ToHand
         | Found::ItToHand
@@ -128,6 +129,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::Sorted { .. }
         | Found::ByType(_)
         | Found::TappedWithCounters { .. }
+        | Found::OntoBattlefieldAttachedToThis
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::OneOfEach(to) => library::put_to(game, searcher, cards, to)?,
         Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,

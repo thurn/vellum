@@ -4,6 +4,7 @@
 use super::filters::{Kind, zone_name};
 use super::words::with_article;
 use super::{Ctx, EachObject};
+use crate::CastBudget;
 use crate::continuous::{Governed, RuleChange};
 use crate::effect::{
     Amount, CastSubstitute, CastTerms, Condition, Effect, LibraryPosition, Objects, Players, PutTo,
@@ -175,21 +176,47 @@ impl Ctx {
         player: Players,
         cards: Objects,
         terms: CastTerms,
-        most: u8,
-    ) -> String {
+        most: CastBudget,
+    ) -> Vec<String> {
         self.may = true;
-        self.clause(player, ("cast", "casts"), |c| {
-            let cards = c.objects(cards);
+        let cast = self.clause(player, ("cast", "casts"), |c| {
             let free = if terms.free {
                 " without paying their mana costs"
             } else {
                 ""
             };
+            let number = super::words::number(most.spells);
+            let Some(total) = most.total_mana_value else {
+                let cards = c.objects(cards);
+                return format!("up to {number} spells from among {cards}{free}");
+            };
+            // "Up to two instant and/or sorcery spells with total mana value 6 or less from
+            // your graveyard and/or hand".
+            let spells = terms.spell.map_or_else(
+                || "spells".to_owned(),
+                |kind| {
+                    let noun = c.noun(*kind, Kind::Spell).plural(Kind::Spell);
+                    noun.replace(" or ", " and/or ")
+                },
+            );
+            let from = if let Objects::CardsIn { players, zones } = cards {
+                let zones: Vec<&str> = zones.iter().map(|&zone| zone_name(zone)).collect();
+                format!("{} {}", c.zone_owner(*players), zones.join(" and/or "))
+            } else {
+                c.objects(cards)
+            };
             format!(
-                "up to {} spells from among {cards}{free}",
-                super::words::number(most)
+                "up to {number} {spells} with total mana value {total} or less from {from}{free}"
             )
-        })
+        });
+        let mut clauses = vec![cast];
+        if terms.exiled_instead {
+            let graveyard = self.possessive(player);
+            clauses.push(format!(
+                "if those spells would be put into {graveyard} graveyard, exile them instead"
+            ));
+        }
+        clauses
     }
 
     /// "Copy them. You may cast any number of the copies": copies of several cards, offered one

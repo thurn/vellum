@@ -1,5 +1,6 @@
 //! Neighbours of a look at the top of a library ([`Effect::Dig`]).
 
+use vellum_card::ChooseTotal;
 use vellum_card::{Amount, Choose, Condition, Effect, Filter, Players, PutTo, Taken, Types};
 
 use super::super::super::operands::{amounts_matching, conditions_matching, recipients};
@@ -72,6 +73,17 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 filters_matching(choose.filter, Scope::Card, &|f| accepted(build(f)))
             {
                 add(Kind::SearchFilter, name, build(changed));
+            }
+        }
+        // A total one more and one less.
+        Taken::ChooseTotal(choose) => {
+            for total in [
+                choose.total.saturating_add(1),
+                choose.total.saturating_sub(1),
+            ] {
+                let changed = leak(ChooseTotal { total, ..*choose });
+                let take = with_take(Taken::ChooseTotal(changed));
+                add(Kind::Amount, format!("total {total}"), take);
             }
         }
         // Its filter, and the same choice among cards only looked at.

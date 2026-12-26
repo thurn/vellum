@@ -93,10 +93,7 @@ impl Scope<'_> {
                         targets[i].kind,
                         TargetKind::SpellOrTriggeredAbility | TargetKind::SpellOrAbility
                     )
-                    && !matches!(
-                        targets[i].filter,
-                        Filter::Any | Filter::Whose(Players::You | Players::EachOpponent)
-                    ))
+                    && !of_abilities(targets[i].filter))
                 || super::movement::misrestricted(targets, i)
             {
                 return Err(Malformed::Target);
@@ -785,4 +782,29 @@ impl Scope<'_> {
         }
         self.permitted(terms)
     }
+}
+
+/// Whether a spec that targets only abilities may have this filter: whose they are, what card
+/// types their source has ("from an enchantment source"), or both.
+const fn of_abilities(filter: Filter) -> bool {
+    if let Filter::All(parts) = filter {
+        let mut i = 0;
+        while i < parts.len() {
+            if !of_one_ability_quality(parts[i]) {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    } else {
+        matches!(filter, Filter::Any) || of_one_ability_quality(filter)
+    }
+}
+
+/// Whose an ability is, or what card types its source has.
+const fn of_one_ability_quality(filter: Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Whose(Players::You | Players::EachOpponent) | Filter::Types(_)
+    )
 }

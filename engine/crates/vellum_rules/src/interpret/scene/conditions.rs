@@ -155,6 +155,14 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Cast(Objects::This) if self.source().is_none() => (self.subject.of.source)
                 .and_then(|source| self.s.last_known(source))
                 .is_some_and(vellum_kernel::state::LastKnown::was_cast),
+            // The same of "that Aura", which an enters trigger names and which has left since.
+            Condition::Cast(Objects::TriggeredOn)
+                if self.objects(Objects::TriggeredOn).is_empty() =>
+            {
+                (self.subject.info.object)
+                    .and_then(|object| self.s.last_known(object))
+                    .is_some_and(vellum_kernel::state::LastKnown::was_cast)
+            }
             Condition::Cast(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.was_cast(slot))

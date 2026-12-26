@@ -29,6 +29,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         | Found::ItToHand
         | Found::RevealToHand
         | Found::OntoBattlefield
+        | Found::OntoBattlefieldAttachedToThis
         | Found::ThatCardOntoBattlefield
         | Found::OntoBattlefieldTapped
         | Found::IntoGraveyard

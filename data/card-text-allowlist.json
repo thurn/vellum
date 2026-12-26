@@ -5187,5 +5187,24 @@
       "red",
       "token"
     ]
+  },
+  "Ao, the Dawn Sky": {
+    "reason": "wording",
+    "note": "\"Each creature and Vehicle you control\" is every permanent you control that is a creature or a Vehicle.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Light-Paws, Emperor's Voice": {
+    "reason": "wording",
+    "note": "A card that doesn't have the same name as any Aura you control has a different name than each of them, and \"its mana value\" is that Aura's.",
+    "missing": [
+      "different"
+    ],
+    "extra": [
+      "not",
+      "same"
+    ]
   }
 }

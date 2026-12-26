@@ -8,8 +8,10 @@ use vellum_card::{
     StatValue, Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
+mod targets;
 mod triggers;
 
+use targets::kept_target_facts;
 use triggers::{abilities_watched, cast_facts, draw_facts, source_and_phase_facts};
 
 use super::super::TableError;
@@ -37,9 +39,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::XTargets.bit();
     }
-    if ability.targets().iter().any(compares_kept_targets) {
-        found |= Capability::SharingTargets.bit();
-    }
+    found |= kept_target_facts(ability.targets());
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
     // once that has left, and "enchanted creature deals damage equal to its power" reads a
     // creature that has left (see CR 608.2h).
@@ -139,15 +139,6 @@ fn facts_read_by_the_layers(spec: &vellum_card::LayerSpec) -> Capabilities {
             reads_player_counters(spec),
             Capability::LayersReadPlayerCounters,
         )
-}
-
-/// Whether `spec` compares its targets in a way that still reads one that has left: by creature
-/// type or by controller.
-fn compares_kept_targets(spec: &vellum_card::TargetSpec) -> bool {
-    spec.sharing.is_some()
-        || spec.different == Some(vellum_card::Quality::Controller)
-        // "That player" is read of a first target that has left.
-        || spec.controlled_by_target.is_some()
 }
 
 /// Whether a trigger says "one or more" of the objects that change zones together, or of the
@@ -324,6 +315,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::ActivatedThisTurn) => Capability::ReadsActivated.bit(),
         Node::Filter(Filter::AttackedThisCombat) => Capability::AttackedThisCombat.bit(),
         Node::Condition(Condition::AttackedBattleThisTurn(_)) => Capability::AttackedBattle.bit(),
+        // "If you cast it", of what triggered: asked of its last known information once it
+        // has left.
+        Node::Condition(Condition::Cast(Objects::TriggeredOn)) => {
+            Capability::RemembersCast.bit() | Capability::ReadsTriggeringController.bit()
+        }
         Node::Condition(Condition::Cast(_)) | Node::Filter(Filter::WasCast) => {
             Capability::RemembersCast.bit()
         }

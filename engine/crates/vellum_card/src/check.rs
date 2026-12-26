@@ -50,6 +50,7 @@ mod flanking;
 mod history;
 mod instruction;
 mod lasting_replacement;
+mod look_places;
 mod malformed;
 mod modes;
 mod modifications;

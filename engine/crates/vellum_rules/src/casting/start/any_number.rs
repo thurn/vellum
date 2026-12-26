@@ -12,6 +12,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::resolution::Resolution;
 
+use vellum_card::{CastBudget, Stat};
+
 use super::offer_spell;
 
 /// "You may cast any number of spells from among them": offers `player` one of `cards` after
@@ -21,7 +23,8 @@ use super::offer_spell;
 /// cast any number of the copies": each spell is a copy of its card, made as it is chosen, and one
 /// copy of each is offered. With [`CastFace::Played`], "you may play lands and cast spells from
 /// among them": a land is offered while its player has a land play left on their own turn. With
-/// `most`, "up to": no offer follows that many casts. The slots of the spells cast and the lands
+/// `most`, "up to": no offer follows that many casts, and with a total mana value each offer
+/// is of the spells that still fit beside those cast. The slots of the spells cast and the lands
 /// played.
 #[cold]
 #[inline(never)]
@@ -36,14 +39,26 @@ pub(super) fn offer_any_number<L: Layout>(
     copy: bool,
     face: CastFace,
     shared: u64,
-    most: Option<u8>,
+    most: Option<CastBudget>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut cast = Bitboard::EMPTY;
-    while most.is_none_or(|most| cast.count() < u32::from(most))
-        && let Some(spell) = offer_spell(
+    let mut left = most.and_then(|most| most.total_mana_value).map(i64::from);
+    while most.is_none_or(|most| cast.count() < u32::from(most.spells)) {
+        // A spell fits if its mana value is below one more than what is left of the total.
+        let fits = left.map(|left| left.saturating_add(1));
+        let below = fits.map_or(below, |fits| Some(below.map_or(fits, |b| b.min(fits))));
+        let Some(spell) = offer_spell(
             game, resolution, cards, player, terms, below, copy, face, None, shared,
         )?
-    {
+        else {
+            break;
+        };
+        if let Some(left) = &mut left {
+            let spent = game
+                .state
+                .filter_stat(game.table, spell.slot, Stat::ManaValue);
+            *left = left.saturating_sub(spent);
+        }
         cast.insert(spell.slot);
         cards.remove(spell.card);
     }

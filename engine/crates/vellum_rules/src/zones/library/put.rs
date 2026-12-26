@@ -4,7 +4,7 @@
 //! Implements: none. Uses the zone mutators and the library's ordering.
 
 use vellum_card::{
-    Choose, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality, Types, prompt,
+    Choose, ChooseTotal, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality, Types, prompt,
 };
 use vellum_kernel::effects::LayerChange;
 use vellum_kernel::store::Duration;
@@ -224,6 +224,53 @@ pub(super) fn choose_from_look<L: Layout>(
         }
     }
     Ok(taken)
+}
+
+/// [`vellum_card::Taken::ChooseTotal`]: `player` takes any number of the cards `looked` at
+/// that its filter accepts and whose numbers add up to no more than its total, one pick at a
+/// time, each offering the cards that still fit (see [CR 608.2d]): "the player announces these
+/// while applying the effect." They go where it names together. Returns them.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+#[cold]
+#[inline(never)]
+pub(super) fn choose_total<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    looked: Bitboard<L::Slot>,
+    choose: ChooseTotal,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut left = run.scene().passing(looked, choose.filter);
+    let (game, resolution) = run.resolving();
+    let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
+    let prompt = Prompt::new(Purpose::Look)
+        .count(count)
+        .most(u16::try_from(left.count()).unwrap_or(u16::MAX))
+        .places(place_of(choose.to), prompt::Place::None);
+    let taken = resolution.described_by(choose.filter, |resolution| {
+        let mut taken = Bitboard::EMPTY;
+        let mut spent = 0_i64;
+        loop {
+            left = left.filter(|slot| {
+                let number = game.state.filter_stat(game.table, slot, choose.stat);
+                spent.saturating_add(number) <= i64::from(choose.total)
+            });
+            if left.is_empty() {
+                break;
+            }
+            let Some(slot) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
+                break;
+            };
+            spent = spent.saturating_add(game.state.filter_stat(game.table, slot, choose.stat));
+            left.remove(slot);
+            taken.insert(slot);
+        }
+        Ok::<_, Stop>(taken)
+    })?;
+    put_to(game, player, taken, choose.to)?;
+    // A card that couldn't enter, such as an Aura with nothing to enchant, stays in the library
+    // (see CR 303.4g) and goes with the rest.
+    Ok(taken & !game.state.in_zone(Zone::Library))
 }
 
 /// [`vellum_card::Taken::ChooseThen`]: `player` chooses among the cards `looked` at as `first`

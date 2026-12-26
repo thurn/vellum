@@ -98,7 +98,7 @@ fn domain_of_kind<L: Layout>(
         }
         TargetKind::ExiledCard => s.in_zone(Zone::Exile),
         TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
-            return ability_domain(s, spec, you, itself);
+            return ability_domain(s, t, spec, you, itself);
         }
         TargetKind::SpellOrTriggeredAbility | TargetKind::SpellOrAbility => {
             let mut within = s.in_zone(Zone::Stack);

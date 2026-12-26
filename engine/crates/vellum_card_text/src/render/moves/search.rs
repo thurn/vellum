@@ -72,6 +72,7 @@ impl Ctx {
             | Found::ItToHand
             | Found::RevealToHand
             | Found::OntoBattlefield
+            | Found::OntoBattlefieldAttachedToThis
             | Found::ThatCardOntoBattlefield
             | Found::OntoBattlefieldTapped
             | Found::IntoGraveyard
@@ -190,6 +191,11 @@ impl Ctx {
                 }
                 Found::OntoBattlefieldTapped => {
                     format!("{} {it} onto the battlefield tapped", c.verb("put", "puts"))
+                }
+                Found::OntoBattlefieldAttachedToThis => {
+                    let this = c.objects(Objects::This);
+                    let put = c.verb("put", "puts");
+                    format!("{put} that card onto the battlefield attached to {this}")
                 }
                 Found::Split { .. } | Found::SplitMany { .. } => {
                     let put = c.verb("put", "puts");

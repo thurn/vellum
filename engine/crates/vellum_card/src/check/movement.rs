@@ -1,5 +1,6 @@
 //! Tracks references that an earlier instruction in the resolution could have moved.
 
+use super::look_places::{misplaced_take, misplaced_total};
 use crate::PerPlayer;
 use crate::continuous::Duration;
 use crate::effect::{
@@ -427,25 +428,6 @@ impl super::Scope<'_> {
     }
 }
 
-/// Whether a look's choice names a destination that its way of choosing doesn't have. Only a
-/// choice from cards revealed puts the lands among its cards after the rest, and a look's cards
-/// are its looker's own, so none enters under another's control.
-const fn misplaced_take(take: &Taken) -> bool {
-    matches!(
-        take,
-        Taken::Choose(Choose {
-            to: PutTo::BattlefieldLandsTapped | PutTo::BattlefieldUnderYours { .. },
-            ..
-        }) | Taken::ChooseLooked(Choose {
-            to: PutTo::BattlefieldLandsTapped,
-            ..
-        }) | Taken::ChooseRevealed(Choose {
-            to: PutTo::BattlefieldUnderYours { .. },
-            ..
-        })
-    )
-}
-
 /// A look at the top of a library ([`Effect::Dig`]). Only the exile of cards face down is
 /// built for a library apart from the looker's: every other way takes cards into the looker's
 /// own hand or puts them in an order.
@@ -461,7 +443,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
     else {
         return Ok(());
     };
-    if misplaced_take(take) {
+    if misplaced_take(take) || misplaced_total(take, *top) {
         return Err(Malformed::Dig);
     }
     match (take, rest) {

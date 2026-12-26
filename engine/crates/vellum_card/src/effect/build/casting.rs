@@ -1,5 +1,6 @@
 //! Builders for instructions that let a player cast a card.
 
+use crate::CastBudget;
 use crate::continuous::{Duration, FlashbackCost};
 use crate::effect::{Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players};
 
@@ -315,6 +316,30 @@ pub const fn may_cast_up_to_free(player: Players, cards: Objects, max: u8) -> Ef
         player,
         cards,
         terms: &CastTerms::FREE,
-        max,
+        max: CastBudget {
+            spells: max,
+            total_mana_value: None,
+        },
+    }
+}
+
+/// [`may_cast_up_to_free`] on `terms`, limited also by what the spells' mana values add up to:
+/// "[player] may cast up to [max] spells with total mana value [total] or less from among
+/// [cards] without paying their mana costs". Invoke Calamity.
+pub const fn may_cast_up_to_total(
+    player: Players,
+    cards: Objects,
+    terms: &'static CastTerms,
+    max: u8,
+    total: u8,
+) -> Effect {
+    Effect::MayCastUpTo {
+        player,
+        cards,
+        terms,
+        max: CastBudget {
+            spells: max,
+            total_mana_value: Some(total),
+        },
     }
 }
