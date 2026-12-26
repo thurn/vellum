@@ -41,6 +41,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::XTargets.bit();
     }
+    if ability.cost().spend_only_on_x().is_some() {
+        found |= Capability::SpendOnlyOnX.bit();
+    }
     found |= kept_target_facts(ability.targets());
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
     // once that has left, and "enchanted creature deals damage equal to its power" reads a

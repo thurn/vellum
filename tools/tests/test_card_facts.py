@@ -5,6 +5,7 @@ stands for a difference between Vellum's questions and XMage's, read from what a
 import pytest
 
 from vellum_tools.card_facts import Cards, Json, Unsupported, payment_position
+from vellum_tools.forge_abilities import ability_selector
 from vellum_tools.trigger_facts import (
     first_trigger_text,
     forge_trigger_pick,
@@ -547,6 +548,22 @@ def test_an_ability_is_named_by_a_cost_of_life_or_the_hand(
     cards = Cards({"Gadget": card(draws)}, {"Gadget": oracle})
     text = cards.ability_text("Gadget", "Own", 0)
     assert text is not None and text.startswith(f"{{X}}{{B}}, {{T}}, {words}:")
+
+
+def test_spending_restriction_leaves_the_activation_cost_prefix_unchanged() -> None:
+    damage = ability(
+        0,
+        "Activated",
+        does("DealDamage"),
+        cost={"mana": "{X}", "parts": [{"action": "SpendOnlyOnX"}]},
+    )
+    oracle = (
+        "{X}: This artifact deals X damage to each player. Spend only blue mana on X."
+    )
+    cards = Cards({"Gadget": card(damage)}, {"Gadget": oracle})
+    text = cards.ability_text("Gadget", "Own", 0)
+    assert text is not None and text.startswith("{X}:")
+    assert ability_selector(cards, "Gadget", "Own", 0) == "{X}:"
 
 
 def test_priced_mana_ability_uses_its_cost_and_production() -> None:

@@ -20,6 +20,7 @@ mod paid_targets;
 mod prompts;
 mod replay;
 mod restricted_mana;
+mod restricted_x;
 mod sacrifice_costs;
 mod shared_zones;
 mod source_that_stays;

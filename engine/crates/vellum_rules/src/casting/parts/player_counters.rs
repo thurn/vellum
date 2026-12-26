@@ -142,6 +142,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::Mill(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::Granter(_) => unreachable!("a part its player pays with no object"),
     };

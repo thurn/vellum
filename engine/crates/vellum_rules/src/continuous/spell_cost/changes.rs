@@ -228,6 +228,29 @@ mod tests {
     static FIVE: ManaCost = mana("{W}{U}{B}{R}{G}");
 
     #[test]
+    fn a_reduction_of_each_color_respects_the_chosen_hybrid_halves() {
+        let mut changes = CostChanges::default();
+        changes.add(SpellCost::LessColoredMana(&FIVE), 0);
+        for (cost, left) in [
+            ("{4}{R}{W}{W}", "{4}{W}"),
+            ("{2}{W/U}{W/U}", "{2}"),
+            ("{2}{W/U}{W/U}{W/U}", "{2}{W/U}"),
+            ("{0}", "{0}"),
+        ] {
+            assert_eq!(
+                changes.apply(mana(cost).map_generic(u64::from)),
+                mana(left).map_generic(u64::from),
+                "{cost}"
+            );
+        }
+        changes.add(SpellCost::LessColoredMana(&FIVE), 0);
+        assert_eq!(
+            changes.apply(mana("{4}{R}{W}{W}").map_generic(u64::from)),
+            mana("{4}").map_generic(u64::from)
+        );
+    }
+
+    #[test]
     fn a_color_reduces_its_symbols_and_the_rest_reduces_generic_mana() {
         for (cost, left) in [
             ("{4}{W}", "{0}"),

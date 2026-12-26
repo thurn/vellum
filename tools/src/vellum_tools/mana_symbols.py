@@ -587,6 +587,10 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         # CR 107.6: the untap symbol.
         words.append("{Q}")
     for part in parts:
+        if part["action"] == "SpendOnlyOnX":
+            # Both engines select the ability by the cost before the colon. The spending
+            # restriction appears after the effect, and the activation still costs {X}.
+            continue
         if part["action"] == "Mill":
             # CR 701.17b: milling as a cost, "Mill a card" or "Mill N cards".
             count = cast(int, part["count"])

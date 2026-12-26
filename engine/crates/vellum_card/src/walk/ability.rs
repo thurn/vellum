@@ -460,6 +460,7 @@ impl CostPart {
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
             | CostPart::DiscardHand
+            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::DiscardAtRandom(_) => {}
             CostPart::Granter(_) => visit(Node::Objects(&Objects::Granter)),

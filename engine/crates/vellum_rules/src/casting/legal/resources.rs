@@ -59,6 +59,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::DiscardHand
         | CostPart::DiscardAtRandom(_)
         // `granter_payable` says whether it is there.
+        | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::Granter(_) => true,
     });
@@ -147,6 +148,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::Behold(_)
+        | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::Granter(_) => true,
     })

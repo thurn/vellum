@@ -60,6 +60,10 @@ impl Ctx {
     /// Timing, limits and cost changes printed after an activated ability's effect.
     pub(super) fn activation_instructions(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
+        if let Some(color) = ability.cost().spend_only_on_x() {
+            let kind = super::words::mana_color(color);
+            let _ = write!(text, " Spend only {kind} mana on X.");
+        }
         text.push_str(match (ability.refuses_copies(), ability.least_x() > 0) {
             (true, true) => " This ability can't be copied and X can't be 0.",
             (true, false) => " This ability can't be copied.",
@@ -468,6 +472,7 @@ impl Ctx {
             CostPart::Granter(CostAction::Sacrifice) => format!("sacrifice {}", self.name),
             CostPart::Granter(CostAction::Unattach) => format!("unattach {}", self.name),
             CostPart::Granter(_) => format!("exile {}", self.name),
+            CostPart::SpendOnlyOnX(_) => return None,
             CostPart::ItsManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::Mill(1) => "mill a card".to_owned(),

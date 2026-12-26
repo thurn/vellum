@@ -227,6 +227,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             counter: Some(variant(&kind)),
             ..PartFacts::default()
         },
+        // The oracles apply their own restriction to the mana the scenario supplies.
+        CostPart::SpendOnlyOnX(_) => PartFacts {
+            action: "SpendOnlyOnX".to_owned(),
+            ..PartFacts::default()
+        },
         CostPart::PayCountersX(kind) => PartFacts {
             action: "PayCountersX".to_owned(),
             counter: Some(variant(&kind)),

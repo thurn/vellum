@@ -389,8 +389,9 @@ fn raised_by_symbol<L: Layout>(
         (_, Some(ability)) => {
             let a = face.ability(ability);
             let mut cost = activations::before_reductions(s, t, entry, c, a);
+            let mut reduction = 0;
             if t.can(Capability::AbilityCostReduction) {
-                let reduction = activations::reduction(s, t, entry, c, a, cost)?;
+                reduction = activations::reduction(s, t, entry, c, a, cost)?;
                 cost = ability_cost::reduced(cost, reduction);
             }
             if let Some((color, symbols)) = c.life_for() {
@@ -403,6 +404,9 @@ fn raised_by_symbol<L: Layout>(
             }
             let mut cost = fit_cost::<L>(cost)?;
             less_symbols_paid::<L>(&mut cost, c);
+            if t.can(Capability::SpendOnlyOnX) && !c.pays_nothing() {
+                activations::restrict_x(&mut cost, a, entry.x.to_u64(), reduction)?;
+            }
             cost
         }
         (_, None) => unreachable!("an ability's entry names its ability"),

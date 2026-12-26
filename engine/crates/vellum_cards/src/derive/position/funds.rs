@@ -53,7 +53,16 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
                 abilities
                     .iter()
                     .filter(|ability| ability.zones().contains(Zone::Battlefield))
-                    .map(|ability| u16::from(ability.cost().mana.symbols[color.index()])),
+                    .map(|ability| {
+                        let cost = ability.cost();
+                        // Leave enough mana of the required kind to announce a nonzero X.
+                        let x = if cost.spend_only_on_x() == Some(color) {
+                            cost.mana.x
+                        } else {
+                            0
+                        };
+                        u16::from(cost.mana.symbols[color.index()]) + u16::from(x)
+                    }),
             )
             .max()
             .unwrap_or(0)

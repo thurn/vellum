@@ -564,4 +564,6 @@ with_first_capabilities! {
     /// that spell exiled afterwards ([`vellum_card::Ability::exiles_graveyard_cast`]), so the cast
     /// uses the permission as it begins.
     ExilesGraveyardCasts = 264,
+    /// An ability restricts which mana can pay for its {X} symbols.
+    SpendOnlyOnX = 265,
 }

@@ -722,6 +722,7 @@ fn other_parts_payable<L: Layout>(
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::Behold(_)
+        | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
         | CostPart::Granter(_) => {
             unreachable!("the card table refuses unsupported morph costs")
@@ -778,6 +779,7 @@ fn pay_other_parts<L: Layout>(
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::Behold(_)
+            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::Granter(_) => {
                 unreachable!("the card table refuses unsupported morph costs")

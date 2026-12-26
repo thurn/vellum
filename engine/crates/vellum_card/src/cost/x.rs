@@ -4,6 +4,18 @@ use super::{Chosen, Cost, CostAction, CostPart, Measure, Removed, kinds};
 use crate::counter::CounterKind;
 
 impl Cost {
+    /// The kind of mana that alone may pay for the {X} symbols in this cost.
+    pub fn spend_only_on_x(&self) -> Option<crate::ManaColor> {
+        if self.has_x_symbol() && self.kinds & kinds::OTHER != 0 {
+            for part in self.parts {
+                if let CostPart::SpendOnlyOnX(color) = part {
+                    return Some(*color);
+                }
+            }
+        }
+        None
+    }
+
     /// Whether an ability with this cost has its controller announce X: an {X} in its mana,
     /// "Pay X life" ([`CostPart::LifeX`]), "Pay X {E}" ([`CostPart::PayCountersX`]), a number of
     /// counters of its permanent ([`Cost::removes_x`]), or a part paid with objects that X counts
@@ -149,6 +161,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::SpendOnlyOnX(_)
             | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,

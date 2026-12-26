@@ -164,6 +164,7 @@ pub mod linked_search_and_attached;
 mod locked_and_returned;
 mod lose_hold_choose;
 pub mod mana;
+pub mod mana_colors;
 mod mana_priced_riders;
 mod mana_riders;
 mod mana_sources;
@@ -442,6 +443,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     given_rules::BY_CARD,
     grants_and_reveals::BY_CARD,
     group_bans::BY_CARD,
+    mana_colors::BY_CARD,
     gains_and_surcharges::BY_CARD,
     granted_prevention::BY_CARD,
     granted_cascade::BY_CARD,

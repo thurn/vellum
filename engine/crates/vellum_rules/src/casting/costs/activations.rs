@@ -321,6 +321,11 @@ fn changed_mana<L: Layout>(
         }
     }
     if !reduces {
+        if t.can(Capability::SpendOnlyOnX)
+            && let Some((x, _)) = with
+        {
+            restrict_x(&mut cost, ability, x, 0)?;
+        }
         return Ok(cost);
     }
     let own = own_reduction(s, t, player, slot, ability)?;
@@ -335,5 +340,46 @@ fn changed_mana<L: Layout>(
         let aimed = best_aimed_reduction(s, t, player, slot, ability);
         reduction = reduction.saturating_add(aimed.into());
     }
-    Ok(cost.map_generic(|n| n.saturating_sub(u8::try_from(reduction).unwrap_or(u8::MAX))))
+    cost.generic = cost
+        .generic
+        .saturating_sub(u8::try_from(reduction).unwrap_or(u8::MAX));
+    if t.can(Capability::SpendOnlyOnX)
+        && let Some((x, _)) = with
+    {
+        restrict_x(&mut cost, ability, x, reduction)?;
+    }
+    Ok(cost)
+}
+
+/// Reserve the required mana only when matching a payment. See [CR 107.4b]: "Numerical
+/// symbols (such as {1}) and variable symbols (such as {X}) represent generic mana in costs."
+/// See [CR 602.2b]: "The remainder of the process for activating an ability is identical to
+/// the process for casting a spell listed in rules 601.2b–i." Under [CR 601.2f], "Then the
+/// resulting total cost becomes 'locked in.'" Apply generic reductions to X first, leaving
+/// increases payable with any mana. The mana solver pays the reserved amount before generic
+/// mana, so a tax cannot take the last mana that could pay for X.
+///
+/// [CR 107.4b]: https://yawgatog.com/resources/magic-rules/#R1074b
+/// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[cold]
+pub(super) fn restrict_x<N: vellum_card::mana::SymbolCount>(
+    cost: &mut ManaCost<N, N>,
+    ability: &Ability,
+    x: u64,
+    reduction: u64,
+) -> Result<(), Full> {
+    let Some(color) = ability.cost().spend_only_on_x() else {
+        return Ok(());
+    };
+    let announced = x.saturating_mul(ability.cost().mana.x.into());
+    let needed = announced.saturating_sub(reduction).min(cost.generic.into());
+    let symbols = &mut cost.symbols[color.index()];
+    let total = (*symbols)
+        .into()
+        .checked_add(needed)
+        .ok_or_else(Full::here)?;
+    *symbols = N::try_from(total).map_err(|_| Full::here())?;
+    cost.generic -= N::try_from(needed).map_err(|_| Full::here())?;
+    Ok(())
 }

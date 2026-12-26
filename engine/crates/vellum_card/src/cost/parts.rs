@@ -125,6 +125,7 @@ impl CostPart {
             | Self::Mill(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::Granter(_) => false,
         }
@@ -155,6 +156,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Behold(_)
             | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::Granter(_) => false,
         }
@@ -214,6 +216,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::Granter(_)
             | Self::Behold(_) => None,
@@ -747,6 +750,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
+            | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::Granter(_)
             | Self::Behold(_) => &[],
