@@ -209,6 +209,18 @@ impl Ctx {
             Taken::Choose(&choose) if matches!(choose.to, PutTo::BattlefieldOrHandIf { .. }) => {
                 return self.dig_offered(player, looks, choose, rest);
             }
+            // "Put any number of permanent cards from among them onto the battlefield and the rest
+            // into your hand."
+            Taken::Choose(&choose)
+                if choose.count == u8::MAX
+                    && matches!(choose.to, PutTo::Battlefield { .. })
+                    && top == 0
+                    && rest == LibraryRest::Hand =>
+            {
+                let takes = self.dig_choose(player, choose);
+                let rest = dig_rest_place(rest, &self.possessive(player));
+                return vec![looks, format!("{takes} and the rest {rest}")];
+            }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
             Taken::ChooseAmount(&choose, &amount) => self.dig_choose_amount(player, choose, amount),
             Taken::ChooseTotal(&choose) => self.dig_choose_total(player, choose),

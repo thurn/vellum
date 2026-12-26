@@ -182,9 +182,11 @@ pub(super) fn passes<L: Layout>(
         | Filter::ChosenNumberIs(_)
         | Filter::CastFromOwnersHand
         | Filter::HasDisguise
+        | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasKicker
         | Filter::ProtectedBy(_)
+        | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
@@ -390,8 +392,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // the other abilities.
         Filter::Keywords(_)
         | Filter::HasDisguise
+        | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasKicker
+        | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::WithToxic => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)

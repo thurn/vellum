@@ -777,6 +777,7 @@ pub(super) fn dig_rest_place(rest: LibraryRest, library: &str) -> String {
         LibraryRest::Top => format!("on top of {library} library in any order"),
         LibraryRest::Graveyard => format!("into {library} graveyard"),
         LibraryRest::Exile => "into exile".to_owned(),
+        LibraryRest::Hand => format!("into {library} hand"),
         LibraryRest::Shuffled => format!("back into {library} library"),
     }
 }

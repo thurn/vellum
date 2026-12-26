@@ -103,6 +103,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasAdventure
         | Filter::HasFreerunning
         | Filter::HasForetell
+        | Filter::HasMutate
         | Filter::Stat {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,
@@ -165,6 +166,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasDisguise
         | Filter::HasDisturb
         | Filter::HasKicker
+        | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::Modal
         | Filter::CastFromOwnersHand

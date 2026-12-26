@@ -3,10 +3,11 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{number, symbol};
+use super::words::{mana_set, number, symbol};
+use crate::characteristics::Colors;
 use crate::effect::{Amount, ColorChooser, Effect, OneColorTerms, Players};
 use crate::filter::Filter;
-use crate::mana::{AlsoPays, ManaColor, ManaRestriction};
+use crate::mana::{AlsoPays, ManaColor, ManaRestriction, ManaSet};
 
 impl Ctx {
     /// "Add four mana of any one color. Spend this mana only to activate abilities." or
@@ -19,6 +20,14 @@ impl Ctx {
         terms: OneColorTerms,
     ) -> Vec<String> {
         let mut clauses = match (terms.chooser, amount) {
+            // "Add {U}, {R}, or {W}."
+            (ColorChooser::Recipient, Amount::Fixed(n)) if terms.colors != Colors::ALL => {
+                let mana = mana_set(ManaSet {
+                    colors: terms.colors.0,
+                    amount: n,
+                });
+                vec![self.clause(player, ("add", "adds"), |_| mana)]
+            }
             (ColorChooser::Recipient, _) => {
                 self.add_mana_with_color_choice(player, amount, "of any one color")
             }

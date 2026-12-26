@@ -371,6 +371,12 @@ impl<L: Layout> Scene<'_, L> {
                 (spell.copiable.excepted_subtypes(self.t))
                     .contains(self.t.subtypes(), word.read(&self.words()))
             }
+            // "If it has mutate", asked again after the spell was countered (see CR 608.2h).
+            Condition::Is(Objects::TriggeredOn, Filter::HasMutate)
+                if let Some(had) = self.departed_spell_had_mutate() =>
+            {
+                had
+            }
             // "If it shares a card type with the exiled card", asked again after the spell cast or
             // the land played has left (see CR 603.4). See CR 608.2h: "the effect uses the
             // object’s last known information."

@@ -7144,5 +7144,16 @@
       "permanent"
     ],
     "order": " -> deal"
+  },
+  "Narset of the Ancient Way": {
+    "reason": "wording",
+    "note": "The amount of damage is settled as the reflexive ability triggers, as the mana value of the nonland card discarded, so the ability says \"that much damage\". The emblem calls itself by its own name.",
+    "missing": [
+      "mana",
+      "value"
+    ],
+    "extra": [
+      "much"
+    ]
   }
 }

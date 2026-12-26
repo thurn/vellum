@@ -140,8 +140,10 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasFreerunning
         | Filter::HasDisguise
+        | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasKicker
+        | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasAdventure
         | Filter::DoubleFaced

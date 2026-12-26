@@ -201,6 +201,16 @@ fn one_color(
         let changed = build(player, amount, OneColorTerms { chooser, ..terms });
         add(Kind::ManaProduct, name.to_owned(), changed);
     }
+    // Each color in turn left out of "{U}, {R}, or {W}".
+    if terms.colors != Colors::ALL {
+        for color in Colors::EACH {
+            if terms.colors.contains(color) && terms.colors != color {
+                let colors = terms.colors.minus(color);
+                let changed = build(player, amount, terms.among(colors));
+                add(Kind::ManaProduct, format!("no {color:?}"), changed);
+            }
+        }
+    }
     if let Some(until) = terms.kept {
         let with = |kept| build(player, amount, OneColorTerms { kept, ..terms });
         let lost = "lost as the step ends".to_owned();

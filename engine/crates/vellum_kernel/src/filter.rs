@@ -7,6 +7,7 @@ mod activated;
 mod adventure;
 mod amounts;
 mod combined;
+mod cycling;
 mod double_faced;
 mod foretell;
 mod keyword_cost;
@@ -19,7 +20,7 @@ mod players;
 mod shared;
 mod toxic;
 mod warp;
-use parity::parity_holds;
+pub use parity::parity_holds;
 
 pub use vellum_card::Filter;
 use vellum_card::{
@@ -36,6 +37,7 @@ pub use self::combined::{
 };
 use self::combined::{combined, on_either, unblocked};
 pub(crate) use self::combined::{passes_so_far, printed_flashback};
+pub use self::cycling::prints_cycling;
 pub use self::foretell::{foretold_you_own, prints_foretell};
 pub use self::kicked::prints_kicker;
 pub use self::mana_cost::{mana_cost_has_x, mana_cost_is};
@@ -307,8 +309,10 @@ impl Evaluate for Filter {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMutate
             | Filter::HasDisturb
             | Filter::HasKicker
+            | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced
@@ -516,6 +520,8 @@ fn matches_printed(
         Filter::HasDisturb => front.has_disturb(),
         Filter::HasKicker => on_either(front, back, prints_kicker),
         Filter::HasUnearth => combined::prints_unearth(front),
+        Filter::HasCycling => on_either(front, back, prints_cycling),
+        Filter::HasMutate => front.has_mutate(),
         Filter::HasForetell => on_either(front, back, prints_foretell),
         Filter::HasAdventure => front.has_adventure,
         Filter::DoubleFaced => double_faced,

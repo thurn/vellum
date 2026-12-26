@@ -354,6 +354,7 @@ pub(crate) fn add_in_combination_of_instruction<L: Layout>(
 /// [`Effect::AddManaOfOneColor`](vellum_card::Effect::AddManaOfOneColor):
 /// each player chooses one color while the effect resolves (see [CR 608.2d]):
 /// "the player announces these while applying the effect."
+/// The choice is among [`OneColorTerms::colors`]: "add {U}, {R}, or {W}".
 /// If several players choose, they do so in turn order before any mana is added
 /// (see [CR 101.4]): "Then the actions happen simultaneously."
 /// Where the controller of the spell or ability chooses ([`ColorChooser::You`]), they choose
@@ -398,8 +399,14 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
         let chosen = if let Some(chosen) = yours {
             chosen
         } else if optional {
-            let Some(chosen) =
-                choices::optional_mana_color(game, resolution, chooser, prompt, about)?
+            let Some(chosen) = choices::optional_mana_color(
+                game,
+                resolution,
+                chooser,
+                prompt,
+                about,
+                terms.colors,
+            )?
             else {
                 continue;
             };
@@ -412,7 +419,7 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
                 ChosenKind::Color,
                 prompt,
                 about,
-                |_| true,
+                |number| terms.colors.0 & (1 << number) != 0,
             )?
         };
         if terms.chooser == ColorChooser::You {

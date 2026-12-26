@@ -288,6 +288,10 @@ impl Ctx {
         if filter == Filter::HasUnearth && !self.is_plural(objects) {
             return format!("{} has unearth", self.objects(objects));
         }
+        // "Whenever you cast a creature spell, if it has mutate".
+        if objects == Objects::TriggeredOn && filter == Filter::HasMutate {
+            return format!("{} has mutate", self.naming(objects, "it".to_owned()));
+        }
         // "If this creature isn't saddled": a status said by its adjective alone. Oracle says
         // "is untapped" rather than "isn't tapped".
         if let Filter::Not(inner) = filter

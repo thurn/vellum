@@ -632,6 +632,20 @@ pub enum Filter {
     ///
     /// [CR 702.84a]: https://yawgatog.com/resources/magic-rules/#R70284a
     HasUnearth,
+    /// Has a cycling ability ([CR 702.29a]): "Cycling is an activated ability that functions only
+    /// while the card with cycling is in a player's hand." Typecycling is one too (see CR 702.29f).
+    /// It is read as [`Filter::HasUnearth`] is, with a cycling ability that an effect gives a card,
+    /// in any zone: the ability exists where it can't be activated. Zenith Flare's "cards with a
+    /// cycling ability in your graveyard".
+    ///
+    /// [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
+    HasCycling,
+    /// Has mutate ([CR 702.140a]): "Mutate appears on some creature cards." It is read as
+    /// [`Filter::HasDisguise`] is, and of a spell whether or not it was cast for its mutate cost.
+    /// Pollywog Symbiote's "creature spell ... if it has mutate".
+    ///
+    /// [CR 702.140a]: https://yawgatog.com/resources/magic-rules/#R702140a
+    HasMutate,
     /// "With toxic" ([CR 702.164a]): "Toxic is a static ability. It is written “toxic N,” where N
     /// is a number." It takes an object with a toxic ability of any N, its own or one an effect
     /// gave it, that it has not lost. A static ability may have it in an effect with no part in a

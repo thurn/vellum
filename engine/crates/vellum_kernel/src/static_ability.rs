@@ -736,8 +736,10 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // layer 7 writes power.
         | Filter::Stat { .. }
         | Filter::HasDisguise
+        | Filter::HasMutate
         | Filter::HasDisturb
         | Filter::HasKicker
+        | Filter::HasCycling
         | Filter::HasUnearth
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility

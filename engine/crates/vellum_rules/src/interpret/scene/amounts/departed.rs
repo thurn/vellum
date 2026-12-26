@@ -28,6 +28,19 @@ impl<L: Layout> Scene<'_, L> {
             .flatten()
     }
 
+    /// Whether the spell the ability triggered on had mutate, where it has left the stack without
+    /// resolving. `None` while it is there.
+    #[cold]
+    #[inline(never)]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "a spell has the one face it was cast with"
+    )]
+    pub(crate) fn departed_spell_had_mutate(&self) -> Option<bool> {
+        let spell = self.s.departed_spell(self.subject.info.object?)?;
+        Some(spell.copiable.face(self.t).has_mutate())
+    }
+
     pub(super) fn departed_triggered_on(
         &self,
         read: impl Fn(&vellum_kernel::state::LastKnown<L>) -> i64,

@@ -368,6 +368,7 @@ impl Ctx {
                 rest @ (LibraryRest::Bottom(_)
                 | LibraryRest::Top
                 | LibraryRest::Exile
+                | LibraryRest::Hand
                 | LibraryRest::Shuffled) => {
                     format!("the rest {}", dig_rest_place(rest, &library))
                 }
@@ -815,7 +816,7 @@ pub(super) fn other_place(rest: LibraryRest, library: &str) -> String {
     match rest {
         LibraryRest::Bottom(_) => format!("on the bottom of {library} library"),
         LibraryRest::Top => format!("on top of {library} library"),
-        LibraryRest::Graveyard | LibraryRest::Exile | LibraryRest::Shuffled => {
+        LibraryRest::Graveyard | LibraryRest::Exile | LibraryRest::Hand | LibraryRest::Shuffled => {
             dig_rest_place(rest, library)
         }
     }

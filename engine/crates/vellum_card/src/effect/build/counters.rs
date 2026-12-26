@@ -391,6 +391,21 @@ pub const fn add_restricted_mana_of_one_color(
     }
 }
 
+/// [`Effect::AddManaOfOneColor`] among some colors, with a restriction on what it pays for: "add
+/// {U}, {R}, or {W}. Spend this mana only to [...]" (Narset of the Ancient Way).
+pub const fn add_restricted_mana_of_one_of(
+    player: Players,
+    colors: crate::Colors,
+    amount: Amount,
+    spent_only: &'static crate::ManaRestriction,
+) -> Effect {
+    Effect::AddManaOfOneColor {
+        player,
+        amount,
+        terms: OneColorTerms::PLAIN.among(colors).spent_only_on(spent_only),
+    }
+}
+
 /// [`Effect::AddManaOfOneColor`] whose color you choose: "Choose a color. [player] adds [amount]
 /// mana of the chosen color" (Radiant Lotus).
 pub const fn choose_color_and_add_mana(player: Players, amount: Amount) -> Effect {

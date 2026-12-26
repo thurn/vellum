@@ -316,8 +316,10 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::HasFlashback
             | Filter::HasFreerunning
             | Filter::HasDisguise
+            | Filter::HasMutate
             | Filter::HasDisturb
             | Filter::HasKicker
+            | Filter::HasCycling
             | Filter::HasUnearth
             | Filter::HasAdventure
             | Filter::DoubleFaced

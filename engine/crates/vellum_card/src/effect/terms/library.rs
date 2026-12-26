@@ -27,6 +27,11 @@ pub enum LibraryRest {
     Graveyard,
     /// "Exile the rest": into exile, face up, together.
     Exile,
+    /// "Into [their] hand", together. They are not revealed ([CR 402.3]): "A player may arrange
+    /// their hand in any convenient fashion and look at it at any time."
+    ///
+    /// [CR 402.3]: https://yawgatog.com/resources/magic-rules/#R4023
+    Hand,
     /// "Then shuffle": they stay in the library, which is shuffled once, also when nothing
     /// was taken ([CR 701.24a]): "To shuffle a library or a face-down pile of cards, randomize
     /// the cards within it". Only beside a [`Taken::Choose`].

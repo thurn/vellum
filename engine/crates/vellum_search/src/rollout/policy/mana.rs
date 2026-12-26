@@ -217,9 +217,8 @@ fn produced_colors(a: &Ability) -> u8 {
             Effect::AddManaKept { color, .. } | Effect::AddManaKeptRestricted { color, .. },
         ) => 1 << color.index(),
         Behavior::Data(Effect::AddManaInAnyCombination { colors, .. }) => colors.0,
-        Behavior::Data(Effect::AddManaOfOneColor { .. } | Effect::AddManaInAnyCombinationOf(_)) => {
-            0b1_1111
-        }
+        Behavior::Data(Effect::AddManaOfOneColor { terms, .. }) => terms.colors.0,
+        Behavior::Data(Effect::AddManaInAnyCombinationOf(_)) => 0b1_1111,
         _ => 0b11_1111,
     }
 }
