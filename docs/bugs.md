@@ -28,6 +28,7 @@ was not found and fixed in the same session. Newest first.
   scenarios guard this path. Sevinne's Reclamation returns a second land after
   flashback, and the opponent copies String of Disappearances to return a
   different creature.
+
 - A Bronze Tablet that a creature had mutated onto gave the other player one of
   its cards and let its controller own the other. The effect finds "this card"
   in exile with `Objects::ThisIn`, which named one slot, although an effect that
