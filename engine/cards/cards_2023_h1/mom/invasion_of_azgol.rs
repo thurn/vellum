@@ -22,22 +22,24 @@ pub static CARD: CardDef = card_with_shape(
     Card::InvasionOfAzgol,
     PrintedShape::InvasionOfAzgol,
     &[
-        Printed::InvasionOfAzgol.abilities(&[
-            Ability::siege(),
-            Ability::triggered(&Trigger::ENTERS)
-                .target(&TargetSpec::player())
-                .effect(&sequence(&[
-                    sacrifice_chosen(
-                        target_player(),
-                        Filter::AnyOf(&[
-                            Filter::Types(Types::CREATURE),
-                            Filter::Types(Types::PLANESWALKER),
-                        ]),
-                        1,
-                    ),
-                    lose_life(target_player(), 1),
-                ])),
-        ]),
+        Printed::InvasionOfAzgol
+            .abilities(&[
+                Ability::siege(),
+                Ability::triggered(&Trigger::ENTERS)
+                    .target(&TargetSpec::player())
+                    .effect(&sequence(&[
+                        sacrifice_chosen(
+                            target_player(),
+                            Filter::AnyOf(&[
+                                Filter::Types(Types::CREATURE),
+                                Filter::Types(Types::PLANESWALKER),
+                            ]),
+                            1,
+                        ),
+                        lose_life(target_player(), 1),
+                    ])),
+            ])
+            .wordings(&[Wording::of(1).joined(&[Join::And])]),
         Printed::AshenReaper
             .keywords(Keywords::MENACE)
             .abilities(&[

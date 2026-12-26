@@ -599,7 +599,16 @@ impl Ctx {
         } else if let Some(each) = &each_exiled {
             what.clone_from(each);
             (("put", "puts"), "onto")
-        } else if self.puts_what_it_exiled(onto) {
+        } else if self.puts_what_it_exiled(onto)
+            || (onto.under.is_some()
+                && matches!(
+                    onto.objects,
+                    Objects::All {
+                        zone: crate::Zone::Graveyard,
+                        ..
+                    }
+                ))
+        {
             (("put", "puts"), "onto")
         } else {
             (("return", "returns"), "to")

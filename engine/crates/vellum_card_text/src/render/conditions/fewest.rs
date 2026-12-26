@@ -92,9 +92,9 @@ pub(super) fn fewest_has(
     None
 }
 
-/// "An opponent has eight or more cards in their graveyard" or "an opponent has three or more
-/// poison counters": the most any of `players` has of `inner`, held against `n`. `None` for a
-/// shape cards don't print, which the caller words generically.
+/// "A graveyard has twenty or more cards in it", "an opponent has eight or more cards in
+/// their graveyard", or "an opponent has three or more poison counters": the most any of
+/// `players` has of `inner`, held against `n`.
 pub(super) fn most_has(
     players: Players,
     inner: Amount,
@@ -109,7 +109,11 @@ pub(super) fn most_has(
     };
     match inner {
         Amount::Count(objects) if whole_zone(*objects)? == (Players::You, Zone::Graveyard) => {
-            Some(format!("{who} has {many} cards in their graveyard"))
+            if players == Players::EachPlayer {
+                Some(format!("a graveyard has {many} cards in it"))
+            } else {
+                Some(format!("{who} has {many} cards in their graveyard"))
+            }
         }
         Amount::PlayerCounters(Players::You, kind)
             if comparison == Comparison::AtLeast && n > 1 =>

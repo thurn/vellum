@@ -2901,14 +2901,6 @@
     ],
     "extra": []
   },
-  "Doors of Durin": {
-    "reason": "wording",
-    "note": "\"If it's a creature card, return it\" is \"if a creature card is revealed this way, put it\": the renderer says \"return\" for a card put onto the battlefield.",
-    "missing": [
-      "revealed"
-    ],
-    "extra": []
-  },
   "Ezio Auditore da Firenze": {
     "reason": "wording",
     "note": "\"Ezio\" is the card's short name for itself.",
@@ -3546,17 +3538,6 @@
     ],
     "extra": []
   },
-  "Sheoldred // The True Scriptures": {
-    "reason": "wording",
-    "note": "The greatest graveyard among your opponents has eight or more cards exactly when some opponent's graveyard does.",
-    "missing": [
-      "opponent"
-    ],
-    "extra": [
-      "among",
-      "greatest"
-    ]
-  },
   "Wicked Slumber": {
     "reason": "wording",
     "note": "Either of the two tapped creatures is one of them, chosen as each counter is put.",
@@ -3824,19 +3805,6 @@
       "end",
       "until"
     ]
-  },
-  "Jace, the Perfected Mind": {
-    "reason": "wording",
-    "note": "The condition compares the largest graveyard of any player with 20, which is the same as some graveyard having twenty or more cards, and -X mills three times X cards as printed; the +1 only states its duration after the effect.",
-    "missing": [
-      "twenty"
-    ],
-    "extra": [
-      "20",
-      "among",
-      "greatest"
-    ],
-    "order": "mill 3, draw 3, draw, mill 3 -> mill 3, draw 3, draw, mill"
   },
   "Invasion of New Phyrexia // Teferi Akosa of Zhalfir": {
     "reason": "wording",

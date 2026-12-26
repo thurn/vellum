@@ -184,12 +184,13 @@ impl Ctx {
             let under = self.moved_under(players);
             return format!("{what} died{under} {when}");
         }
-        // "A permanent with an oil counter on it was put into a graveyard this turn": a permanent
-        // is on the battlefield, so the text need not say where it came from.
+        // A singular condition on a permanent with a counter can leave its origin implicit.
+        // Bare types and "a permanent" spell out where the object came from.
         if players == Players::EachPlayer
             && one
             && moves.to == Zone::Graveyard
             && moves.from == Some(Zone::Battlefield)
+            && matches!(*moves.filter, Filter::WithCounter(_))
         {
             return format!("{what} was put into a graveyard {when}");
         }

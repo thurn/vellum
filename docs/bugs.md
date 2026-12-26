@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When a player took control of The True Scriptures, chapter III returned
+  Sheoldred under the card owner's control. The definition left the controller
+  implicit, which Vellum's battlefield instruction reads as the owner.
+  Chapter III now puts Sheoldred under the control of the player resolving the
+  ability, as CR 110.2a requires. The scenario "The True Scriptures returns
+  Sheoldred to the player who controlled chapter III" checks the result after
+  Steal Enchantment changes who controls the Saga.
+
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
   game with "a spell offered is payable". Where a rule lets mana be spent as
