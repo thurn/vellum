@@ -4066,7 +4066,10 @@ def test_ability_text_stops_before_card_self_reference(
         # CR 702.6c: "Equip [quality] creature" may target only such a creature, and
         # XMage's rule text of the ability has the quality.
         ("Equip legendary creature {2}", "Equip legendary creature {2}"),
-        ("Equip Knight {2} ({2}: Attach to target Knight you control.)", "Equip Knight {2}"),
+        (
+            "Equip Knight {2} ({2}: Attach to target Knight you control.)",
+            "Equip Knight {2}",
+        ),
     ],
 )
 def test_the_selector_of_an_only_equip_line(oracle: str, expected: str) -> None:

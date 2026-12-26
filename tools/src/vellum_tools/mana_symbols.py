@@ -806,7 +806,8 @@ def equip_line(
     its quality, "Equip legendary creature {3}" (CR 702.6c), which both oracles'
     descriptions repeat, on a card with several equip lines; None on a card with one, or
     where no one line has the cost. `keyword` is "Equip" and the cost. With `lone_quality`,
-    also a card's only equip line when it has a quality, which XMage's rule text repeats."""
+    also a card's only equip line when it has a quality, which XMage's rule text repeats.
+    """
     lines = [
         p.split(" (")[0] for p in paragraphs if p.startswith(("Equip ", "Equip\u2014"))
     ]
