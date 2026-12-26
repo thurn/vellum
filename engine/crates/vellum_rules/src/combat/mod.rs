@@ -438,6 +438,9 @@ fn declare_attacker<L: Layout>(
             vellum_kernel::memos::ObjectMarks::ATTACKED_THIS_COMBAT,
         )?;
     }
+    if t.can(Capability::RemembersAttacks) {
+        s.count_attack(attacker.slot())?;
+    }
     let active = s.turn().active();
     // What kind of creature attacked is read with the effects on attacking creatures up to date.
     if !t.tallies().attack_filters().is_empty() {

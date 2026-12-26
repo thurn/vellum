@@ -69,6 +69,12 @@ pub(super) fn defined<L: Layout>(
                 .expect("a layer changes a permanent on the battlefield");
             s.rows()[at].subtypes.creature_type_count(t.subtypes())
         }
+        // "For each time it has attacked this turn", of each permanent the ability affects.
+        Amount::AttacksThisTurn(Objects::Those) => {
+            use vellum_kernel::Number as _;
+            usize::try_from(s.attacks_this_turn(read_member(member)).to_i64())
+                .map_err(|_| Full::here())?
+        }
         // "The number of [kind] counters on it", of each permanent the ability affects.
         Amount::Counters(Objects::Those, kind) => s.counters_on_each(read_member(member), kind),
         Amount::AtMost(most, amount) => defined(s, t, amount, by, member)?.min(usize::from(most)),
@@ -303,6 +309,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::DamageTakenThisTurn(_)
+        | Amount::AttacksThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn

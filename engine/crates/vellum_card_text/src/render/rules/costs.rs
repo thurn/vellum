@@ -48,6 +48,7 @@ impl Ctx {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::AttackedByThisTurn(_)
             | Players::OpponentsWhoAttackedYou
             | Players::EachOther(_) => format!("{who} casts"),
         };
@@ -562,6 +563,7 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::DamageTakenThisTurn(_)
+            | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn

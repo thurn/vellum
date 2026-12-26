@@ -445,6 +445,15 @@ pub enum Players {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     DealtCombatDamageByThisThisTurn,
+    /// "Players this object attacked this turn": those it was declared as an attacker attacking,
+    /// in any combat of the turn ([CR 508.6]). The controller of a planeswalker it attacked and
+    /// the protector of a battle are none of them. Of [`Objects::This`] alone, which is read as it
+    /// last existed once it has left ([CR 608.2h]): "the effect uses the object's last known
+    /// information." Angel of Destiny's "each player this creature attacked this turn".
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    AttackedByThisTurn(Objects),
     /// "Each opponent who attacked you or a planeswalker you control this turn" ([CR 508.6]): "A
     /// player has “attacked [a player]” if the first player declared one or more creatures as
     /// attackers attacking the second player". An attack on a planeswalker counts for the player
@@ -633,6 +642,7 @@ impl Players {
             | Players::Unable
             | Players::Unpaid
             | Players::DealtCombatDamageByThisThisTurn
+            | Players::AttackedByThisTurn(_)
             | Players::DefendingPlayer
             | Players::GiftRecipient => true,
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
@@ -647,7 +657,9 @@ impl Players {
     /// Whether it reads what a cost took ([`Objects::Paid`]).
     pub const fn names_paid(&self) -> bool {
         match self {
-            Players::ControllerOf(objects) | Players::OwnerOf(objects) => objects.names_paid(),
+            Players::ControllerOf(objects)
+            | Players::OwnerOf(objects)
+            | Players::AttackedByThisTurn(objects) => objects.names_paid(),
             Players::EachOther(players) => players.names_paid(),
             Players::You
             | Players::EachOpponent

@@ -30,6 +30,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::Unable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
+        | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
         | Players::EachOther(_) => None,
     }

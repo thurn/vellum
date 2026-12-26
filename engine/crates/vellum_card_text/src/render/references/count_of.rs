@@ -83,6 +83,7 @@ impl Ctx {
                     | Players::Unable
                     | Players::Unpaid
                     | Players::DealtCombatDamageByThisThisTurn
+                    | Players::AttackedByThisTurn(_)
                     | Players::OpponentsWhoAttackedYou
                     | Players::EachOther(_)) => {
                         if self.subject == Some(other) {
@@ -255,6 +256,7 @@ impl Ctx {
             | Amount::Distinct(..)
             | Amount::ExcessDamage(_)
             | Amount::DamageTakenThisTurn(_)
+            | Amount::AttacksThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::UnspentMana(_)

@@ -150,6 +150,9 @@ pub(super) fn announce_attack<L: Layout>(
             note_attacked(s, t, attackers, count)?;
         }
     }
+    if t.can(Capability::RemembersAttacks) {
+        note_players_attacked(s, attackers);
+    }
     // Read with the effects on attacking creatures up to date, and only of those declared: one put
     // onto the battlefield attacking never "attacked" (see CR 508.4).
     if (t.tally_place(Count::AttackedPowerThisCombat, Span::ThisTurn)).is_some() {
@@ -183,6 +186,21 @@ fn note_attacks_on_battles<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Has each of `attackers` that attacks a player remember them ([`State::note_player_attacked`]).
+/// One that attacks a planeswalker or a battle has not attacked its controller or protector.
+#[cold]
+#[inline(never)]
+fn note_players_attacked<L: Layout>(s: &mut State<L>, attackers: Bitboard<L::Slot>) {
+    for i in 0..s.battlefield().len() {
+        let slot = s.battlefield()[i];
+        if attackers.contains(slot)
+            && let Some(AttackTarget::Player(player)) = s.object(slot).attack_target()
+        {
+            s.note_player_attacked(slot, player);
+        }
+    }
 }
 
 /// Notes whom the active player attacks with `attackers` (see [CR 508.6]): "A player has

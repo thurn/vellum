@@ -62,6 +62,7 @@ pub(super) fn keep<L: Layout>(
         Capability::ReadsCrewedBy,
         Capability::ReadsCrewerKinds,
         Capability::ReadsDamagedPlayers,
+        Capability::RemembersAttacks,
         Capability::AttackedThisCombat,
         Capability::ReadsTappedSource,
     ]) {
@@ -366,7 +367,8 @@ fn keep_sharing_targets<L: Layout>(
 
 /// Keeps the last-known information of each departing permanent that was tapped, saddled,
 /// suspected, crewed this turn
-/// or cast, attacked this combat, or dealt combat damage to a player this turn, and is the source of an ability waiting
+/// or cast, attacked this combat, attacked a player this turn
+/// ([`vellum_card::Players::AttackedByThisTurn`]), or dealt combat damage to a player this turn, and is the source of an ability waiting
 /// or on the stack, which asks that of it once it has left, or how many creatures crewed it
 /// ([`vellum_card::Amount::CrewersThisTurn`]) and of what kinds
 /// ([`vellum_card::Condition::CrewedThisTurnBy`]), or whom it damaged
@@ -393,6 +395,7 @@ fn keep_marked_sources<L: Layout>(
             && s.crewers(slot) == 0
             && s.crewer_kinds(slot) == L::Count::ZERO
             && s.combat_damaged(slot).is_empty()
+            && s.players_attacked(slot).is_empty()
             && !(tapped && s.object(slot).is_tapped())
             && !s.marks(slot).intersects(
                 vellum_kernel::memos::ObjectMarks::SADDLED

@@ -444,6 +444,9 @@ fn advance_plan<L: Layout>(
             skip = !combat::first_strike_step(s);
         }
         if !skip && !rule_change::skips_step(s, t, sink, next)? {
+            if t.can(Capability::WaitsForAddedCombat) {
+                crate::stack::delayed_triggers::drop_skipped_phases(s, t);
+            }
             return Ok(s.take_planned_step(t));
         }
         let _skipped = s.remove_step(next);

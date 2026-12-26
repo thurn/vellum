@@ -38,6 +38,7 @@ pub(super) fn each_total<L: Layout>(
         | Players::Unable
         | Players::Unpaid
         | Players::DealtCombatDamageByThisThisTurn
+        | Players::AttackedByThisTurn(_)
         | Players::OpponentsWhoAttackedYou
         | Players::EachOther(_) => s.opponents_of(controller),
     };

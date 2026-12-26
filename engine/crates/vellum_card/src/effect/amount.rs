@@ -349,6 +349,15 @@ pub enum Amount {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     DamageTakenThisTurn(&'static Objects),
+    /// "The number of times this permanent was declared as an attacker this turn." A static ability
+    /// that raises "each creature" reads it of [`Objects::Those`], each permanent it affects, and
+    /// counts attacks made before the ability's source entered. A permanent put onto the
+    /// battlefield attacking was not declared ([CR 508.4]): "for the purposes of trigger events
+    /// and effects, they never "attacked."" A change of controller keeps the number, and a
+    /// permanent that leaves and returns is a new object with none. Moraug, Fury of Akoum.
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    AttacksThisTurn(Objects),
     /// "The number of creatures in [player]'s party" ([CR 700.8]): "A player's party consists of
     /// up to one Cleric creature that player controls, up to one Rogue creature they control, up
     /// to one Warrior creature they control, and up to one Wizard creature they control." A
@@ -667,6 +676,7 @@ impl Amount {
             | Amount::Devoured(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
+            | Amount::AttacksThisTurn(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
         }
     }
@@ -752,6 +762,7 @@ impl Amount {
             | Amount::ExcessDamage(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
+            | Amount::AttacksThisTurn(objects)
             | Amount::CreatureTypesOf(objects) => objects.names_paid(),
         }
     }

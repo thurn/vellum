@@ -605,6 +605,21 @@ impl Trigger {
         }
     }
 
+    /// "At the beginning of that combat": a delayed ability of the combat phase that the
+    /// instruction just before its [`crate::Effect::Delay`] added
+    /// ([`crate::Effect::AdditionalPhases`]), the first of the phases it added. Another combat of
+    /// the turn never triggers it, and it ends unused if that one is skipped ([CR 603.7b]): "A
+    /// delayed triggered ability will trigger only once—the next time its trigger event occurs".
+    /// Nothing is created where no combat was added. Moraug, Fury of Akoum.
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+    pub const fn beginning_of_that_combat() -> Trigger {
+        Trigger {
+            that_phase: true,
+            ..Trigger::step(TurnStep::BeginningOfCombat, Players::EachPlayer).next_this_turn()
+        }
+    }
+
     /// "At the beginning of that turn's [step]": a delayed ability scheduled with an
     /// extra turn, expiring with it if that step never begins (CR 603.7b and CR 614.10a).
     pub const fn during_extra_turn(step: TurnStep) -> Trigger {

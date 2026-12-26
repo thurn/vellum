@@ -36,6 +36,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if let Err(malformed) = measured_damage(trigger.event) {
         return Err(malformed);
     }
+    if let Err(malformed) = that_phase(trigger) {
+        return Err(malformed);
+    }
     if let Err(malformed) = chosen_value(trigger) {
         return Err(malformed);
     }
@@ -434,6 +437,31 @@ const fn chosen_value(trigger: &crate::Trigger) -> Checked {
         ));
     }
     Ok(())
+}
+
+/// "At the beginning of that combat" is written only as
+/// [`crate::Trigger::beginning_of_that_combat`]: the phase added is the one a delayed ability of
+/// this turn is made to wait for. The ability carries the phase in the place of a number, so its
+/// [`crate::Effect::Delay`] carries no other.
+const fn that_phase(trigger: &crate::Trigger) -> Checked {
+    if !trigger.that_phase
+        || (trigger.delayed
+            && trigger.this_turn
+            && trigger.until.is_none()
+            && !trigger.next_turn
+            && !trigger.exact_turn
+            && matches!(trigger.whose, crate::Players::EachPlayer)
+            && matches!(
+                trigger.event,
+                TriggerEvent::Step(crate::TurnStep::BeginningOfCombat)
+            ))
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "\"that phase\" of a trigger other than a delayed one on the beginning of combat",
+        ))
+    }
 }
 
 /// Only a triggered ability notes a creature type: as its source leaves, it carries the types

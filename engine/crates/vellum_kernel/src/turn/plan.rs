@@ -497,6 +497,24 @@ impl<L: Layout> State<L> {
         Ok(Some(first))
     }
 
+    /// The number of the first step of the phase after the current one, if that is a combat
+    /// phase, which [`State::step_lies_ahead`] follows. A combat an effect has just added after the
+    /// current phase is that one (see [CR 500.8]): "the most recently created phase will occur
+    /// first."
+    ///
+    /// [CR 500.8]: https://yawgatog.com/resources/magic-rules/#R5008
+    pub fn next_phase_if_combat(&self) -> Option<u32> {
+        let plan = &self.turn_plan;
+        let next = plan.remaining.as_slice().get(plan.phase_end(0))?;
+        (next.name() == TurnStep::BeginningOfCombat).then(|| next.id())
+    }
+
+    /// Whether the step numbered `id` in this turn's plan is still to come: it has been neither
+    /// played nor skipped.
+    pub fn step_lies_ahead(&self, id: u32) -> bool {
+        self.turn_plan.schedules(id)
+    }
+
     /// Adds `count` of `step` after the current phase, each in a phase of its own, and says
     /// whether it added any ([CR 500.10]): "In that case, that effect first creates the phase
     /// which normally contains that step directly after the specified phase. Any other steps that

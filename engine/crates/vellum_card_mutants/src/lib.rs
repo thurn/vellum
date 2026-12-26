@@ -589,6 +589,8 @@ fn every_time(face: &Face, index: usize, ability: &Ability) -> Option<Face> {
     let standing = vellum_card::Trigger {
         delayed: false,
         next_turn: false,
+        this_turn: trigger.this_turn && !trigger.that_phase,
+        that_phase: false,
         ..*trigger
     };
     let changed = preserve(ability, Ability::triggered(leak(standing)));

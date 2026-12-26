@@ -178,6 +178,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             damage_taken: number(self.damage_taken),
             standing: self.standing,
             combat_damaged: self.combat_damaged,
+            players_attacked: self.players_attacked,
             modes_chosen: self.modes_chosen,
             copiable: self.copiable.relayout(),
         }

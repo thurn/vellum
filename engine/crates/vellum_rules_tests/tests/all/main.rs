@@ -21,6 +21,7 @@ mod activated_and_transformed;
 mod activation_costs;
 mod activation_limits;
 mod activation_locks;
+mod added_combat;
 mod added_to_types;
 mod adventures;
 mod affinity;

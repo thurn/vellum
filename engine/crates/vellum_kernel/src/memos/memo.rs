@@ -515,6 +515,10 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 607.5]: https://yawgatog.com/resources/magic-rules/#R6075
     ExiledFor(Link<L>),
+    /// The players this permanent attacked this turn, and how many times, never 0, it was declared
+    /// as an attacker ([`State::count_attack`]). The layers read the number. Only with
+    /// [`crate::Capability::RemembersAttacks`], and ended as the next turn begins.
+    Attacks(PlayerSet, L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -573,6 +577,7 @@ impl<L: Layout> Memo<L> {
             | Memo::FirstCast(..)
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::CombatDamaged(_)
+            | Memo::Attacks(..)
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_)
@@ -674,6 +679,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::FirstCast(..)
             | Memo::CombatDamaged(_)
+            | Memo::Attacks(..)
             | Memo::Met(..)
             | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
@@ -714,6 +720,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Solved
             | Memo::Monstrous
             | Memo::AttackedBattle
+            | Memo::Attacks(..)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::ChosenAsEntered(_)

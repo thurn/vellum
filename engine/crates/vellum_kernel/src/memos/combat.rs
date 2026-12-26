@@ -161,6 +161,7 @@ impl<L: Layout> State<L> {
                 | Memo::WasBlockedBy(_)
                 | Memo::PutIntoGraveyardThisTurn(_)
                 | Memo::CombatDamaged(_)
+                | Memo::Attacks(..)
                 | Memo::Met(..)
                 | Memo::Modes(_)
                 | Memo::ColorsSpent(_)

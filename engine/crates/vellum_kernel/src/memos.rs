@@ -37,6 +37,7 @@ use crate::store::{Duration, Ended, Store};
 use crate::table::GameTable;
 use vellum_card::OneAtATime;
 
+mod attacks;
 mod blocks;
 mod combat;
 mod control;
@@ -247,6 +248,9 @@ impl<L: Layout> Store<L> for Memos<L> {
             }
             if let Memo::ConvokedBy(creatures) = e.memo {
                 crate::fit::fits_number::<M::Count>("convoking creatures", creatures.to_i64())?;
+            }
+            if let Memo::Attacks(_, times) = e.memo {
+                crate::fit::fits_number::<M::Count>("attacks this turn", times.to_i64())?;
             }
             if let Memo::DamageTaken(amount) = e.memo {
                 crate::fit::fits_number::<M::Count>("damage taken this turn", amount.to_i64())?;

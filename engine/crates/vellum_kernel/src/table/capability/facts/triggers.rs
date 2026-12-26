@@ -20,11 +20,24 @@ pub(super) fn draw_facts(trigger: &Trigger) -> Capabilities {
     Capabilities::NONE
 }
 
+/// Whether a trigger asks what a source of damage is ([`reads_damage_source`]), and whether it waits
+/// for a combat its effect added ([`Trigger::beginning_of_that_combat`]).
+pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
+    let mut found = Capabilities::NONE;
+    if reads_damage_source(trigger) {
+        found |= Capability::DamageTriggersReadSource.bit();
+    }
+    if trigger.that_phase {
+        found |= Capability::WaitsForAddedCombat.bit();
+    }
+    found
+}
+
 /// Whether `trigger` asks what a source of damage is, so that one which has left is matched by
 /// its last-known information. "This creature" and "enchanted creature" name a permanent that
 /// must still be there, and "a source" is any, unless the ability acts on the source's
 /// controller.
-pub(super) fn reads_damage_source(trigger: &Trigger) -> bool {
+fn reads_damage_source(trigger: &Trigger) -> bool {
     let of_source = matches!(
         trigger.event,
         TriggerEvent::DealsDamage { .. }

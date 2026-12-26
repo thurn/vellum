@@ -10,7 +10,7 @@ use vellum_card::{
 
 mod triggers;
 
-use triggers::{abilities_watched, cast_facts, draw_facts, reads_damage_source};
+use triggers::{abilities_watched, cast_facts, draw_facts, source_and_phase_facts};
 
 use super::super::TableError;
 use super::keywords::counter_capabilities;
@@ -53,8 +53,8 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.explores(Objects::This) || ability.explores(Objects::TriggeredOn) {
         found |= Capability::ExploresAfterLeaving.bit();
     }
-    if (ability.trigger()).is_some_and(reads_damage_source) {
-        found |= Capability::DamageTriggersReadSource.bit();
+    if let Some(trigger) = ability.trigger() {
+        found |= source_and_phase_facts(trigger);
     }
     found |= Capabilities::when(ability.is_for_opponents(), Capability::OpponentsActivate);
     if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
@@ -422,6 +422,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::DamageDealtByThisToPlayerThisTurn(_)) => {
             Capability::DamageToPlayersBySource.bit() | Capability::DealtDamageThisTurn.bit()
         }
+        Node::Amount(Amount::AttacksThisTurn(_))
+        | Node::Players(Players::AttackedByThisTurn(_)) => Capability::RemembersAttacks.bit(),
         // Combat damage to a player is noted only in a game that counts it.
         Node::Players(Players::DealtCombatDamageByThisThisTurn)
         | Node::Filter(Filter::DealtCombatDamageToYouThisTurn) => {

@@ -46,10 +46,34 @@ impl Ctx {
             .or_else(|| self.exiled_with_counter(effect, next))
             .or_else(|| self.this_way_pair(effect, next))
             .or_else(|| for_each_kept_on_top(previous, effect, next))
+            .or_else(|| self.both_gain_life(effect, next))
     }
 }
 
 impl Ctx {
+    /// "You and that player each gain that much life": the same gain for you and another player.
+    fn both_gain_life(&mut self, effect: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::GainLife {
+                player: Players::You,
+                amount,
+            },
+            &Effect::GainLife {
+                player: other @ Players::ThatPlayer,
+                amount: theirs,
+            },
+        ) = (effect, next)
+        else {
+            return None;
+        };
+        if amount != theirs {
+            return None;
+        }
+        let other = self.player(other);
+        let life = self.quantity(amount, "life");
+        Some(format!("you and {other} each gain {life}"))
+    }
+
     /// "Target creature you control explores, then it explores again": the same object
     /// exploring twice in a row. One that the instruction before returned to the battlefield
     /// is "that creature".

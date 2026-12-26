@@ -419,7 +419,9 @@ impl Scope<'_> {
             } => Ok(()),
             Effect::Fateseal { .. } => Err(Malformed::Fateseal),
             Effect::Delay {
-                ability, object, ..
+                ability,
+                carrying,
+                object,
             } => {
                 let abilities = self.face.abilities;
                 let delayed = ability.index() < abilities.len()
@@ -427,6 +429,7 @@ impl Scope<'_> {
                         Some(trigger) => {
                             trigger.delayed
                                 && !trigger.exact_turn
+                                && (!trigger.that_phase || carrying.is_none())
                                 // Nobody is remembered for it: `delay_about` does that.
                                 && !matches!(trigger.whose, Players::ThatPlayer)
                                 && (trigger.until.is_none()

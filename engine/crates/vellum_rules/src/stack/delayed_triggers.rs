@@ -9,6 +9,7 @@ use std::num::NonZeroU16;
 
 use vellum_card::{Amount, Condition, Objects, Players, Trigger};
 
+use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
 use crate::bitboard::Bitboard;
@@ -25,7 +26,7 @@ use crate::state::{
     AbilityRef, DelayedTrigger, Duration, ObjectRef, PendingTrigger, State, TriggerInfo,
     TriggeredAbility, TurnStep, Zone,
 };
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 pub(crate) mod returned;
 
@@ -133,9 +134,20 @@ pub(crate) fn instruction<L: Layout>(
     };
     // "Of that type" ([`Trigger::of_the_chosen_type`]): the ability keeps the type's number.
     let chosen = run.chosen_value();
+    let added = run.outcome().number;
     let (game, resolution) = run.resolving();
     let of = source(resolution, ability);
-    let amount = if (trigger::ability(game.table, &of).trigger()).is_some_and(|t| t.chosen_type) {
+    let waits_for_a_phase =
+        (trigger::ability(game.table, &of).trigger()).is_some_and(|t| t.that_phase);
+    let amount = if waits_for_a_phase {
+        // "That combat" ([`Trigger::beginning_of_that_combat`]): the ability keeps the number of
+        // the added phase's first step. If the instruction before added none there is no such
+        // combat, and nothing to wait for.
+        let Some(phase) = (game.state.next_phase_if_combat()).filter(|_| !added.is_zero()) else {
+            return Ok(run.outcome());
+        };
+        L::Count::try_from_i64(phase.into()).ok_or(Full::here())?
+    } else if (trigger::ability(game.table, &of).trigger()).is_some_and(|t| t.chosen_type) {
         // With no type chosen there is nothing "that type" could mean, and nothing to wait for.
         let Some(value @ ChosenValue::CreatureType(_)) = chosen else {
             return Ok(run.outcome());
@@ -535,6 +547,33 @@ pub(crate) fn fire_on_leaving<L: Layout>(
     Ok(())
 }
 
+/// Whether `d` is an ability of "that combat" ([`Trigger::beginning_of_that_combat`]).
+fn waits_for_added_phase<L: Layout>(t: &GameTable, d: &DelayedTrigger<L>) -> bool {
+    (trigger::ability(t, &d.of).trigger()).is_some_and(|trigger| trigger.that_phase)
+}
+
+/// Whether the phase an ability of "that combat" ([`Trigger::beginning_of_that_combat`]) waits for
+/// is still to come. The ability carries the number of the phase's first step.
+fn phase_lies_ahead<L: Layout>(s: &State<L>, d: &DelayedTrigger<L>) -> bool {
+    u32::try_from(d.info.amount.to_i64()).is_ok_and(|step| s.step_lies_ahead(step))
+}
+
+/// Drops each ability of "that combat" whose combat was skipped, as the turn is about to take its
+/// next step: it was removed from the turn's plan and never began (see [CR 614.10a]).
+///
+/// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+#[cold]
+#[inline(never)]
+pub(crate) fn drop_skipped_phases<L: Layout>(s: &mut State<L>, t: &GameTable) {
+    let skipped: Vec<_> = (s.delayed().iter())
+        .filter(|d| waits_for_added_phase(t, d) && !phase_lies_ahead(s, d))
+        .copied()
+        .collect();
+    if !skipped.is_empty() {
+        s.retain_delayed(|d| !skipped.contains(d));
+    }
+}
+
 /// Fires the delayed triggers waiting for this step, each once ([CR 603.7b]) "unless it has a
 /// stated duration": "at the beginning of each combat this turn" waits on for the turn's next
 /// combat, until [`expire`] ends it.
@@ -562,22 +601,36 @@ pub(crate) fn fire_step<L: Layout>(
         (owner != active).then_some(object.slot)
     });
     let others: Bitboard<L::Slot> = waiting.collect();
+    // The combats still to come that abilities of "that combat" wait for.
+    let later: Vec<L::Count> = (t
+        .can(Capability::WaitsForAddedCombat)
+        .then(|| s.delayed().iter()))
+    .into_iter()
+    .flatten()
+    .filter(|d| waits_for_added_phase(t, d) && phase_lies_ahead(s, d))
+    .map(|d| d.info.amount)
+    .collect();
     let due = |d: &DelayedTrigger<L>| match trigger::ability(t, &d.of).trigger() {
         Some(trigger) if trigger.delayed => {
-            d.turn.is_none_or(|due| {
-                turn == due.get() || (turn > due.get() && waits_for_your_turn(trigger))
-            }) && matches!(
-                vellum_kernel::listener::ClassifiedTrigger::classify(trigger.event),
-                Ok(vellum_kernel::listener::ClassifiedTrigger::Step(kind))
-                    if trigger::begins(kind, step, || false)
-            ) && if trigger.whose == Players::ThatPlayer {
-                // "That player's next end step": the player it carries ([`grant`]).
-                active == d.info.player()
-            } else if trigger.whose == Players::OwnerOf(Objects::Carried) {
-                (d.info.object).is_none_or(|carried| !others.contains(carried.slot))
-            } else {
-                is_for(&trigger.whose, active, d.of.controller.seat())
-            }
+            // "That combat" is the one beginning now once its first step has been taken from the
+            // turn's plan: one that was skipped has no ability left ([`drop_skipped_phases`]).
+            !(trigger.that_phase && later.contains(&d.info.amount))
+                && d.turn.is_none_or(|due| {
+                    turn == due.get() || (turn > due.get() && waits_for_your_turn(trigger))
+                })
+                && matches!(
+                    vellum_kernel::listener::ClassifiedTrigger::classify(trigger.event),
+                    Ok(vellum_kernel::listener::ClassifiedTrigger::Step(kind))
+                        if trigger::begins(kind, step, || false)
+                )
+                && if trigger.whose == Players::ThatPlayer {
+                    // "That player's next end step": the player it carries ([`grant`]).
+                    active == d.info.player()
+                } else if trigger.whose == Players::OwnerOf(Objects::Carried) {
+                    (d.info.object).is_none_or(|carried| !others.contains(carried.slot))
+                } else {
+                    is_for(&trigger.whose, active, d.of.controller.seat())
+                }
         }
         _ => unreachable!("a delayed trigger's ability is a delayed one"),
     };

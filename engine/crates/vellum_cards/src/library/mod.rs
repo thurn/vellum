@@ -15,6 +15,7 @@ pub mod amounts;
 pub mod announced_costs;
 mod attach_and_instruct;
 pub mod attached_bans;
+mod attack_history;
 mod attacked_players;
 pub mod attackers_count;
 pub mod attacking;
@@ -293,6 +294,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     amounts::BY_CARD,
     amount_into_hand::BY_CARD,
     attached_bans::BY_CARD,
+    attack_history::BY_CARD,
     attacked_players::BY_CARD,
     attackers_count::BY_CARD,
     attacking::BY_CARD,

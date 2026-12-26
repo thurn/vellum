@@ -484,4 +484,11 @@ with_first_capabilities! {
     /// A card has a mana ability with a mana price that works from its owner's graveyard
     /// ([`crate::table::is_graveyard_mana`]), so the mana solver looks there for sources.
     GraveyardMana = 241,
+    /// A card asks how often a permanent attacked this turn ([`vellum_card::Amount::AttacksThisTurn`])
+    /// or whom ([`vellum_card::Players::AttackedByThisTurn`]), kept in [`crate::Memo::Attacks`].
+    RemembersAttacks = 242,
+    /// An ability triggers at the beginning of a combat its effect added
+    /// ([`vellum_card::Trigger::beginning_of_that_combat`]), so the turn asks whether that combat
+    /// is still to come.
+    WaitsForAddedCombat = 243,
 }
