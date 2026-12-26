@@ -31,12 +31,18 @@ pub static CARD: CardDef = Printed::MasterOfWinds
             &one_of(&[
                 modify(
                     this(),
-                    &[Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(1))],
+                    &[Modification::SetBasePt(
+                        &Amount::Fixed(4),
+                        &Amount::Fixed(1),
+                    )],
                     Duration::EndOfTurn,
                 ),
                 modify(
                     this(),
-                    &[Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(4))],
+                    &[Modification::SetBasePt(
+                        &Amount::Fixed(1),
+                        &Amount::Fixed(4),
+                    )],
                     Duration::EndOfTurn,
                 ),
             ]),

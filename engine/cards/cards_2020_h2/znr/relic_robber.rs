@@ -28,7 +28,12 @@ static GOBLIN_CONSTRUCT: CardDef = Token::GoblinConstructToken
 
 pub static CARD: CardDef = Printed::RelicRobber
     .keywords(Keywords::HASTE)
-    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-        .effect(&create_tokens(that_player(), &GOBLIN_CONSTRUCT, 1))])
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&create_tokens(
+            that_player(),
+            &GOBLIN_CONSTRUCT,
+            1,
+        )),
+    ])
     .card()
     .creating(&[&GOBLIN_CONSTRUCT]);
