@@ -8604,6 +8604,7 @@ was not found and fixed in the same session. Newest first.
   now routed to the emblem branch alongside sourceless abilities. Guard:
   `a creature dying triggers the ability of your emblem twice` in
   `engine/crates/vellum_cards/src/library/again.rs`.
+
 - Evolving Door ("Count the colors of the sacrificed creature, then search your
   library for a creature card that's exactly that many colors plus one") found a
   creature card of one color whatever was sacrificed. `Amount::ColorsOf` of what
@@ -8615,6 +8616,7 @@ was not found and fixed in the same session. Newest first.
   other amount that counts an object a cost took after it has left, and
   `a_sacrificed_creatures_colors_are_counted_as_it_last_was` in
   `engine/crates/vellum_rules_tests/tests/all/paid.rs` covers colors.
+
 - A token whose copy exception gives it "When this token leaves the battlefield"
   (Hofri Ghostforge) left without the ability triggering. A trigger that looks
   back in time is matched before the permanent moves, on a path that read the

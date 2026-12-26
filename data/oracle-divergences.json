@@ -6377,8 +6377,7 @@
       "left the battlefield. Forge makes the Zombie."
     ],
     "code": [
-      "Mage.Sets/src/mage/cards/s/SkullSkaab.java",
-      "#SkullSkaabTriggeredAbility"
+      "Mage.Sets/src/mage/cards/s/SkullSkaab.java#SkullSkaabTriggeredAbility"
     ],
     "cr": [
       "CR 702.110b (https://yawgatog.com/resources/magic-rules/#R702110b): ",
