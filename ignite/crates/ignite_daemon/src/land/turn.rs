@@ -22,6 +22,11 @@
 //! nearly every recheck: in a simulation of the landings of 2026-12-23 that made the others wait
 //! up to 45% longer for the lease and landed nothing sooner.
 //!
+//! A protected landing that conflicts with a pass keeps it from pushing, so the pass waits before
+//! its checks and without the lease (see `super::protection`). It takes the turn it is due after
+//! that wait, and replays onto the tip it then finds. Such a pass used to run its checks without
+//! the lease although its turn was due, and could lose the tip once more.
+//!
 //! A turn's recheck builds only what the commits since its last one changed, in the landing tree
 //! of that pass, which it keeps ([`Kept`]). Landings that wait each keep one tree at most, and
 //! the one whose turn it is already has its own, so they cannot block each other.
@@ -99,8 +104,7 @@ use super::lease::{HeldLease, Pass, Want};
 use super::possibly_fixed::Doubted;
 use super::protection::Seen;
 use super::stale::{Heeds, Stale};
-use super::timeline::Timeline;
-use super::turn_cores::{self, Marked};
+use super::turn_cores::Marked;
 use super::{Landing, Stop, line, stop};
 use crate::checks::GateRun;
 use crate::server::Context;
@@ -161,6 +165,20 @@ pub(super) enum Limit {
     CutOff,
 }
 
+/// How a pass whose turn waits for a protected landing asks for it (see [`Turns::deferred`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Asks {
+    /// It joins the queue for the lease.
+    Queues,
+    /// It takes the lease only when that is free.
+    IfFree,
+}
+
+/// How many times in a row a recheck may end after its checks were listed and before one began.
+/// The next one then runs, so that a `staging` that moves during every listing cannot keep the
+/// checks from ever running.
+const MAX_SKIPPED: u32 = 2;
+
 /// How long a pass of this landing took.
 #[derive(Clone, Copy)]
 struct Measured {
@@ -217,6 +235,12 @@ pub(super) struct Turns {
     next_heeds: Option<Heeds>,
     /// Whether this landing has had a turn.
     had_turn: bool,
+    /// The turn that this pass was due, or gave back before its checks, while a protected landing
+    /// conflicted with it. It asks for the lease once nothing conflicts (see
+    /// `Landing::past_protected`).
+    pub(super) deferred: Option<Asks>,
+    /// The rechecks in a row that ended after their listing, before a check began.
+    skipped: u32,
     /// The turn, while the landing has one. Behind a lock so that the checks that run in it can
     /// end it as soon as one fails.
     turn: Mutex<Option<Turn>>,
@@ -239,8 +263,8 @@ impl Turns {
     }
 
     /// Notes that this pass is lost to a moved tip while a protected landing still conflicts with
-    /// it, and whether it `waited` for that landing first. The next pass is then no turn: it would
-    /// probably hold the lease through its checks and give it back without a push. A pass that
+    /// it, and whether it `waited` for that landing first. The next pass then takes its turn only
+    /// once nothing conflicts with it: before, it would hold the lease for nothing. A pass that
     /// waited does not count towards giving up. Each of those uses up some of [`PROTECTED_S`], so
     /// there cannot be many.
     pub(super) fn lost_to_protected(&mut self, waited: bool) {
@@ -249,9 +273,11 @@ impl Turns {
     }
 
     /// Notes that this pass gave its turn back before its checks began, to wait for a protected
-    /// landing. The next pass that may be a turn is one.
+    /// landing. It asks for the lease again after the wait. If it does not get it, the next pass
+    /// that may be a turn is one.
     pub(super) fn turn_unused(&mut self) {
         self.since_turn = LOST_PASSES;
+        self.deferred = Some(Asks::Queues);
     }
 
     /// Notes that this pass waited for a protected landing and begins its checks `now`, so that
@@ -314,6 +340,7 @@ impl Turns {
     /// that was cut off repeats only what the turn did not finish, so its time is no measure.
     pub(super) fn note_recheck(&mut self, seconds: f64) {
         self.next_heeds = None;
+        self.skipped = 0;
         if !std::mem::take(&mut self.cut_off) {
             self.recheck_s = Some(seconds);
             self.outlasted = false;
@@ -332,10 +359,18 @@ impl Turns {
         self.next_heeds.unwrap_or(Heeds::Always)
     }
 
+    /// Whether the recheck about to run compares its listed checks with the newest tip before the
+    /// first of them begins, however short it has been so far.
+    pub(super) fn may_skip(&self) -> bool {
+        self.skipped < MAX_SKIPPED
+    }
+
     /// Notes that this pass gave its recheck up because `staging` moved from `onto`, and says so
     /// as the reason the pass ended. The time its checks had run is the least a complete recheck
     /// takes. When they had not begun, the pass has built nothing, so it brings the landing no nearer to its turn: the turn
-    /// would hold the lease for a cold build.
+    /// would hold the lease for a cold build. When only the listing had run, the pass counts,
+    /// because the listing may have built what the turn needs, but its time says nothing about
+    /// the checks.
     pub(super) fn went_stale(&mut self, staging: &str, onto: &Commit, stale: &Stale) -> String {
         let (onto, tip) = (super::short(onto), super::short(&stale.tip));
         let Some(seconds) = stale.ran_s else {
@@ -345,6 +380,15 @@ impl Turns {
                 "{staging} moved from {onto} to {tip} before the recheck began, so nothing ran"
             );
         };
+        if stale.only_listed {
+            self.skipped += 1;
+            if seconds <= TURN_LIMIT_S {
+                return format!(
+                    "{staging} moved from {onto} to {tip} and changed what the recheck reads, so \
+                     none of its checks began after {seconds:.0} s of listing them"
+                );
+            }
+        }
         self.next_heeds = Some(Heeds::BeforeItBegins);
         self.recheck_s = Some(self.recheck_s.unwrap_or(0.0).max(seconds));
         format!(
@@ -598,94 +642,6 @@ impl Landing {
         }
     }
 
-    /// Begins a pass of the push loop. A landing that has lost enough passes since it began, or
-    /// since its last turn (see [`Turns::lost_passes`]), first takes the lease for its turn,
-    /// which `timeline` notes. After a short recheck it already has the lease if it took it for
-    /// the lost pass's push ([`Turns::keep_lease`]). Otherwise, with fewer than [`LOST_PASSES`]
-    /// lost passes, it takes its turn only if the lease is free.
-    /// When `limit` says that this pass may not be a turn, the next one that may be is. So it is
-    /// when the landing gave its tree up while it waited for the lease, and when a protected
-    /// landing held up the last pass ([`Turns::lost_to_protected`]).
-    pub(super) fn begin_pass(
-        &self,
-        ctx: &Context,
-        holder: &str,
-        ticket: &TicketId,
-        turns: &mut Turns,
-        timeline: &mut Timeline,
-        limit: Limit,
-    ) -> Result<()> {
-        turns.end();
-        let rechecks_first = turns.kept.begins_recheck();
-        let kept = turns.kept_lease.take();
-        if turns.began.is_some() {
-            self.remember_lost_passes(ctx, ticket, turns);
-        }
-        turns.passes += 1;
-        turns.began = Some(ctx.clock.now());
-        let held_up = std::mem::take(&mut turns.held_up.last);
-        if held_up || turns.since_turn < turns.lost_passes() {
-            turns.since_turn += 1;
-            return Ok(());
-        }
-        match limit {
-            Limit::Turn => {}
-            Limit::WholeGate => return Ok(()),
-            Limit::TooLong(seconds) => {
-                timeline.forgoes_turn(Some(seconds), TURN_LIMIT_S);
-                turns.forgone += u32::from(seconds > LONG_RECHECK_S);
-                turns.kept.may_give_again();
-                return Ok(());
-            }
-            Limit::CutOff => {
-                timeline.forgoes_turn(None, TURN_LIMIT_S);
-                turns.kept.may_give_again();
-                return Ok(());
-            }
-        }
-        if rechecks_first {
-            turns.since_turn += 1;
-            return Ok(());
-        }
-        let lost = turns.passes - 1;
-        // A kept lease that is no longer this landing's is dropped before it asks for another.
-        let kept = kept.and_then(|mut lease| lease.begins_turn(ctx, ticket, lost).then_some(lease));
-        let lease = if let Some(lease) = kept {
-            lease
-        } else if turns.since_turn < LOST_PASSES && !turns.fits() {
-            let Some(lease) = Self::acquire_free_turn(ctx, holder, ticket, lost)? else {
-                turns.since_turn += 1;
-                return Ok(());
-            };
-            lease
-        } else {
-            let want = Want::Turn(&mut turns.kept);
-            let Some(lease) = self.acquire(ctx, holder, ticket, lost, want)? else {
-                turns.kept.begins_recheck();
-                turns.since_turn += 1;
-                return Ok(());
-            };
-            lease
-        };
-        turns.kept.may_give_again();
-        turns.since_turn = 0;
-        turns.forgone = 0;
-        let began = ctx.clock.now();
-        let until = began.plus_seconds(TURN_LIMIT_S);
-        turns.began = Some(began);
-        turns.had_turn = true;
-        *turns.turn() = Some(Turn {
-            lease,
-            began,
-            _cores: self
-                .emergency_db
-                .as_ref()
-                .map(|db| turn_cores::mark(db, ticket, until)),
-        });
-        timeline.takes_turn();
-        Ok(())
-    }
-
     /// The lease for the push: the turn's, or one taken now. The inner `Err` says why the pass is
     /// lost instead: another landing has taken the lease over, or `staging` has moved from the
     /// pass's tip while this one waited. It leaves the queue for that only when it would not keep
@@ -756,5 +712,6 @@ impl Landing {
     }
 }
 
+mod begin;
 #[cfg(test)]
 mod tests;

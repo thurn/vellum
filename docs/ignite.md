@@ -4002,6 +4002,14 @@ A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of
 its checks' inputs, the next pass builds nothing and pushes at once.
 
+Once a recheck has listed its checks and before the first of them begins, it
+reads the newest tip. If a commit since the replay's base touches a file one of
+the checks reads, none of them begins, however short the recheck has been: the
+next pass would run them again. Only the rest of the recheck's rules depend on
+its time. Such a pass counts as lost, so it brings the landing nearer to its
+turn. After two of them in a row the checks begin whatever the tip is, so a
+`staging` that moves during every listing cannot put them off for ever.
+
 A recheck that needs more than 4 minutes ends early when `staging` moves under
 it. Once it has run longer than 4 minutes without the lease, the landing reads
 the tip every 10 seconds. Listing checks can take that long on its own, so the
@@ -4012,9 +4020,10 @@ next pass replays the change onto the new tip in the same tree. The reply
 reports the stop even if that pass fails a check. What had passed is kept, and
 so are the crates Cargo had compiled. A recheck whose files no new commit
 touches goes on, because the next pass uses all its results. One of at most 4
-minutes also goes on, because its time is what gives the landing its turn. The
-pass after one that ended early runs to its end, so that a `staging` that moves
-all the time cannot stop the same long compile twice in a row. And when the tip
+minutes also goes on, because its time is what gives the landing its turn. In
+the pass after one that ended early, checks that have begun run to their end, so
+that a `staging` that moves all the time cannot stop the same long compile twice
+in a row. And when the tip
 has moved before the recheck begins, for instance while the landing waited for a
 tree, the pass begins again at once and does not count towards a turn. From 8:04
 to 10:13 PM Pacific on December 25, 2026, 38 of the 41 passes that did not land
@@ -4180,9 +4189,9 @@ session):
 - A landing waits 30 minutes in all for protected ones, however many follow each
   other, and then pushes. It reads the tip every 10 seconds of the wait, from
   the remote every 30. Once `staging` has moved, its pass is lost, so it begins
-  the next one at once, even if the protected landing goes on. That pass is
-  never a turn. Passes lost during a wait do not count towards the most a
-  landing may lose.
+  the next one at once, even if the protected landing goes on. That pass takes
+  no lease before its own wait is over. Passes lost during a wait do not count
+  towards the most a landing may lose.
 - Every pass after the first asks for the protected commits before its checks
   run too. If one still conflicts, the landing waits there, without the lease,
   for what is left of the 30 minutes. When `staging` moves meanwhile, it only
@@ -4191,6 +4200,12 @@ session):
   from 4:01 to 4:06 AM Pacific on December 26, 2026, one landing lost three
   rechecks so, 326 seconds in all. The first pass still runs its checks beside
   the protected landing.
+- When such a pass is due a turn, or gave one back for the wait, it asks for the
+  lease once nothing conflicts. It then reads the tip again, replays onto it and
+  runs its checks in the turn. It used to run them without the lease, and a
+  landing that had already waited could lose the tip once more. A landing whose
+  recheck is too long for a turn, or that gave its landing tree away during the
+  wait, still runs its checks without the lease.
 - Repairs of release trains and of regressions, incident and justiciar tickets,
   and every landing that an emergency allows never wait.
 - When the hub or the remote does not answer, a landing goes on as if none was

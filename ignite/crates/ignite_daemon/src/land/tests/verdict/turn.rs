@@ -9,9 +9,12 @@ use std::time::Duration;
 
 use ignite_core::ids::{Oid, TreeId};
 use ignite_core::protocol::client::Exit;
+use ignite_core::protocol::hub::ProtectionStep;
+use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
 
 use super::super::fakes::{LeaseHub, TestGit, hex};
+use super::super::protection::{ask, blocked, head, in_each_pause};
 use super::super::watch::in_activity;
 use super::{World, base_of, in_verdict_mode, store_verdict, world};
 use crate::land::env::GateTree;
@@ -565,4 +568,86 @@ fn a_commit_that_keeps_the_policy_does_not_restart_the_gate() {
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(gates(&world), 1);
     assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// `t.2` rechecks for `seconds` and then waits for the protected `t.1`, which it conflicts with.
+/// `staging` moves in the third pause, which ends its first pass, and in the sixth, while the
+/// second pass waits. `t.1` ends in the ninth. Another machine tries to land during the recheck
+/// that follows. Returns the holder of the lease during each recheck.
+fn advances_twice_during_protection(seconds: f64) -> (World, Arc<Mutex<Vec<Option<String>>>>) {
+    let mut world = blocked(true);
+    let (hub, git) = (world.hub.clone(), world.git.clone());
+    in_each_pause(&mut world, move |n| {
+        assert_eq!(hub.holder("staging"), None);
+        if n == 2 || n == 5 {
+            assert!(other_lands(&hub, &git, n));
+        }
+        if n == 8 {
+            let landing = Timestamp::EPOCH;
+            ask(&hub, "t.1", ProtectionStep::End { landing });
+        }
+    });
+    let holders = Arc::new(Mutex::new(Vec::new()));
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let (slot, commit) = (holders.clone(), head(&world, "tree-01"));
+    world.gate.during_recheck(move || {
+        let holder = hub.holder("staging");
+        let mut seen = slot.lock().unwrap();
+        seen.push(holder);
+        match seen.len() {
+            1 => {
+                clock.advance(seconds);
+                // `t.1` renews its protection meanwhile.
+                let landing = Timestamp::EPOCH;
+                let commit = commit.clone();
+                ask(&hub, "t.1", ProtectionStep::Protect { landing, commit });
+            }
+            2 if other_lands(&hub, &git, 20) => clock.advance(seconds),
+            _ => {}
+        }
+    });
+    (world, holders)
+}
+
+/// The turn that the lost pass earned begins after the wait, so the commit that would have moved
+/// the tip a third time cannot, and the checks run once more and not twice.
+#[test]
+fn a_landing_takes_its_turn_after_the_wait_for_a_protected_one() {
+    let (world, holders) = advances_twice_during_protection(SHORT_S);
+    // The tip moves once more just as the lease is asked for.
+    let (git, first) = (world.git.clone(), AtomicBool::new(true));
+    world.hub.on_acquire(move |said| {
+        if said["ticket"] == "t.2" && first.swap(false, Ordering::SeqCst) {
+            git.land_other(&[("b.txt", "as the turn began")]);
+        }
+    });
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    let own = Some("m-1:t.2".to_owned());
+    assert_eq!(*holders.lock().unwrap(), [None, own]);
+    assert_eq!(world.hub.turns_taken(), 1);
+    // The check passed on the very commit that was pushed.
+    let runs = world.gate.checks_runs.lock().unwrap();
+    assert_eq!(runs[1].1, ["unit:both"]);
+    let pushes = world.git.pushes();
+    let checked = world.git.repo.lock().unwrap().checked_out[&runs[1].0].clone();
+    assert_eq!(checked, pushes[0].1);
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+#[test]
+fn a_long_recheck_after_the_wait_for_a_protected_landing_runs_without_the_lease() {
+    let (world, holders) = advances_twice_during_protection(LONG_S);
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    // Another landing got the lease during the second recheck, so a third one was needed.
+    assert_eq!(*holders.lock().unwrap(), [None, None, None]);
+    assert!(reply.text.contains("in pass 3 ("), "{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
 }

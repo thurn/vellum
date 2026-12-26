@@ -98,11 +98,14 @@ enum Gave {
 pub(super) struct Kept {
     tree: Option<KeptTree>,
     gave: Gave,
+    /// Whether the last tree it kept went to another landing during a wait for a protected one.
+    freed: bool,
 }
 
 impl Kept {
     pub(super) fn set(&mut self, tree: KeptTree) {
         self.tree = Some(tree);
+        self.freed = false;
     }
 
     pub(super) fn take(&mut self) -> Option<KeptTree> {
@@ -118,7 +121,13 @@ impl Kept {
     pub(super) fn free_if_wanted(&mut self) {
         if (self.tree.as_ref()).is_some_and(|kept| kept.trees.replay_waits()) {
             self.tree = None;
+            self.freed = true;
         }
+    }
+
+    /// Whether [`Kept::free_if_wanted`] freed the tree and the landing has kept none since.
+    pub(super) fn was_freed(&self) -> bool {
+        self.freed
     }
 
     pub(super) fn is_some(&self) -> bool {

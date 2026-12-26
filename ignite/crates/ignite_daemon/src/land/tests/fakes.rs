@@ -397,7 +397,7 @@ pub struct CacheGate {
     pub checks_runs: Mutex<Vec<(PathBuf, Vec<String>)>>,
     pub on_historical_check: Mutex<Option<Hook>>,
     /// Runs while the first replay lists its checks, before their inputs are known.
-    pub on_replay_listing: Mutex<Option<Hook>>,
+    pub on_replay_listing: Mutex<VecDeque<Hook>>,
     /// Run during each run of checks on a replay or its base (see [`CacheGate::during_recheck`]).
     pub on_recheck: Mutex<Option<During>>,
     /// The fixes the hub recorded, which `fixes` answers for each check by name.
@@ -596,7 +596,7 @@ impl LandGate for CacheGate {
         reads: &ReadPaths,
     ) -> Vec<CheckVerdict> {
         let _covered = crate::steps::uncovered::covered();
-        if let Some(listing) = self.on_replay_listing.lock().unwrap().take() {
+        if let Some(listing) = self.on_replay_listing.lock().unwrap().pop_front() {
             listing();
         }
         let named = self.selected(checks, families, Some(sides));

@@ -167,6 +167,11 @@ impl Timeline {
         ", in this landing's turn".clone_into(&mut self.turn);
     }
 
+    /// The pass running now gave its turn back before its checks and goes on without one.
+    pub(super) fn gives_turn_back(&mut self) {
+        ", without its turn, given back for a protected landing".clone_into(&mut self.turn);
+    }
+
     /// The pass running now would be the landing's turn, but a turn lasts `limit_s` at most, and
     /// the checks of one took `seconds` the last time. Without `seconds`, the landing's last turn
     /// was cut off at that limit and its checks have not been timed since.
