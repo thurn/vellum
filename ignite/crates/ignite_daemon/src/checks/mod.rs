@@ -86,9 +86,9 @@ mod time_lines;
 mod tip_stats;
 pub(crate) use time_lines::Stopwatch;
 mod unaffected;
-mod unselected;
 mod units;
 mod unmeasured;
+mod unselected;
 mod unstarted;
 mod verdict;
 

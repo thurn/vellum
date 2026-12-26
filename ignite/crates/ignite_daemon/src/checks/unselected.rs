@@ -20,6 +20,7 @@ use crate::server::Context;
 impl Checks {
     /// Takes out of `among` each family that this gate could run no check of, and names it in
     /// `run`. A train's round selects its own families, and a tip run lists what it verifies.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn leave_unselectable<'a>(
         &self,
         ctx: &Context,
@@ -48,12 +49,9 @@ impl Checks {
                 || family.digest_changes_run_in_gate
                 || changes.need_listing(name, family)
                 || changes.repairs(name)
-                || catches
-                    .regressions
-                    .iter()
-                    .any(|(check, ticket)| {
-                        check.family() == name && options.ticket.as_ref() == Some(ticket)
-                    })
+                || catches.regressions.iter().any(|(check, ticket)| {
+                    check.family() == name && options.ticket.as_ref() == Some(ticket)
+                })
                 || ctx.config.rules.protected.iter().any(|entry| {
                     entry == name || entry.split_once(':').is_some_and(|(f, _)| f == name)
                 })

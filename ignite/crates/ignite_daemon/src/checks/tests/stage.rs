@@ -80,7 +80,7 @@ fn an_explicit_test_runs_a_check_of_a_family_the_gate_does_not_list() {
 
     let gated = world.checks.gate(&world.ctx, &tree, &landing);
     assert_eq!(gated.run.unselectable, ["doc"]);
-    assert!(world.launcher.commands.lock().unwrap().is_empty());
+    assert!(world.launcher.commands("lister").is_empty());
     let ran = world
         .checks
         .run(&world.ctx, &tree, &[name("doc:a")], &options(true));
