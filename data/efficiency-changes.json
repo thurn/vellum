@@ -4280,5 +4280,10 @@
     "label": "`just card ingest` renders, compares and generates scenarios with the `vellum_scenario` binary its build step compiled. Its three `cargo run` calls had compiled every card crate and the engine a second time, in the `dev` profile, which took 373 s on 2 cores in one measurement on December 26, 2026.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Named Rust test requests use current test names to avoid listing unrelated edited packages.",
+    "metric": "bead.core-minutes",
+    "expect": "down"
   }
 ]

@@ -253,8 +253,9 @@ pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, 
 /// runs their checks.
 ///
 /// When every bare word matched, a `nextest` family found through its newest listing alone is
-/// listed for the packages of its matching checks only, and the packages the branch changes
-/// ([`Checks::test_scope`]). Listing a Rust test family builds every test binary it lists.
+/// listed for the packages that can hold the names. For broad patterns or when source
+/// discovery cannot narrow the request, include every package the branch changes alongside
+/// the known matches ([`Checks::test_scope`]).
 ///
 /// Where the listings cannot say whether a `nextest` family holds a word (it was never listed
 /// here, or a word is in no listing), the files that name each word say which of its packages
@@ -488,18 +489,31 @@ pub(crate) fn test_families<'a>(
     matched.retain(|name, packages| {
         !packages.is_empty() && !words.iter().any(|w| prefixed(w) == Some(name.as_str()))
     });
-    let changed = if matched.is_empty() {
-        Vec::new()
-    } else {
-        changed_paths(checks, ctx, tree).unwrap_or_else(|_| {
-            matched.clear();
-            Vec::new()
-        })
-    };
-    let mut scopes: BTreeMap<String, Vec<String>> = matched
+    let mut scopes = BTreeMap::new();
+    let changed = OnceCell::new();
+    let focused = bare
         .iter()
-        .map(|(name, packages)| (name.clone(), Checks::test_scope(tree, packages, &changed)))
-        .collect();
+        .all(|word| located::test_name_tail(word).is_some());
+    for (name, packages) in matched {
+        let Some(family) = all
+            .iter()
+            .find_map(|&(own, family)| (own == name).then_some(family))
+        else {
+            continue;
+        };
+        // A library edit can require rebuilding a test that depends on it without adding
+        // any matching test names in the library's own package.
+        let scope = if focused {
+            located::named_scope(checks, tree, (&name, family), &bare)
+        } else {
+            None
+        };
+        if let Some(scope) = scope {
+            scopes.insert(name, scope);
+        } else if let Ok(changed) = changed.get_or_init(|| changed_paths(checks, ctx, tree)) {
+            scopes.insert(name, Checks::test_scope(tree, &packages, changed));
+        }
+    }
     scopes.extend(narrowed());
     if families.is_empty() && deferred.is_empty() {
         return Err(no_match(&all, &bare, &[]));

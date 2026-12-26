@@ -118,7 +118,7 @@ pub(super) fn workspace_world_in(
     (world, checks)
 }
 
-fn workspace_trees(world: &World, extra: &[&str]) -> FakeTrees {
+pub(super) fn workspace_trees(world: &World, extra: &[&str]) -> FakeTrees {
     let package = |name: &str, deps: &[&str]| ignite_core::inputs::Package {
         name: name.to_owned(),
         dir: format!("game/{name}"),
@@ -497,6 +497,38 @@ fn a_dependent_manifest_lists_the_packages_whose_features_it_can_enable() {
         changed_packages(&world, &checks),
         Some(vec!["cards".to_owned(), "core".to_owned()])
     );
+}
+
+#[test]
+fn a_named_relist_keeps_feature_changes_and_skips_unrelated_edits() {
+    let (world, checks) = three_member_world();
+    change_file(
+        &world,
+        "game/cards/Cargo.toml",
+        Some("game/cards"),
+        "[dependencies]\ncore = { features = [\"extra\"] }\n",
+        'd',
+    );
+    change_file(
+        &world,
+        "game/tools/src/lib.rs",
+        Some("game/tools"),
+        "#[test]\nfn another_test() {}\n",
+        'e',
+    );
+    let (checks, tree) = checks
+        .open(&world.ctx, &TreeId::new("tree-01").unwrap())
+        .unwrap();
+    let family = checks.families().find(|(name, _)| *name == "rs").unwrap().1;
+    let reuse = checks.reuse(&world.ctx, &tree, "rs", family).unwrap();
+    let Reuse::Partial { changed, .. } = &reuse else {
+        panic!("expected a partial listing");
+    };
+    assert_eq!(changed, &["cards", "core", "tools"]);
+    let Reuse::Named { changed, .. } = reuse.within(Some(&vec!["core".into()])) else {
+        panic!("expected a named listing");
+    };
+    assert_eq!(changed, ["core"]);
 }
 
 #[test]
