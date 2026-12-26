@@ -404,7 +404,7 @@ impl Scope<'_> {
                 Malformed::NotYet("a card returned attached to one of several hosts"),
             ),
             Effect::PutOntoAttached { put, .. }
-                if super::movement::attaches_one(put, self.ability) =>
+                if super::movement::attaches_each(put, self.ability) =>
             {
                 self.instruction(&Effect::PutOntoBattlefield(put))
             }

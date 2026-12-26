@@ -1,12 +1,125 @@
-//! Templates for what is said only of Auras: an enchant ability, and the card an Aura
-//! enchants in a graveyard.
+//! Templates for what is said only of Auras: an enchant ability, the card an Aura enchants in a
+//! graveyard, a card that returns as an Aura, and Aura cards that return attached.
 
 use super::effects::says_nothing;
+use super::filters::Kind;
 use super::{Attached, Ctx};
 use crate::ability::{Ability, AbilityKind};
-use crate::effect::Objects;
+use crate::continuous::Modification;
+use crate::effect::{Amount, Departure, Effect, Objects, PickLimit, Players, PutOnto};
+use crate::{Types, Zone};
 
 impl Ctx {
+    /// "Return it to the battlefield. It's an Aura enchantment with enchant creature you control
+    /// and "...," and it loses all other abilities": a card that died and enters as an Aura
+    /// ([`crate::enters_as_aura`]). Its controller chooses what it enchants, so it enters under
+    /// that player's control, which the text leaves out.
+    pub(super) fn returns_as_aura(&mut self, onto: &PutOnto) -> Option<String> {
+        let PutOnto {
+            objects: Objects::TriggeredOnIn(Zone::Graveyard),
+            under: Some(Players::You),
+            tapped: false,
+            linked: false,
+            attacking: None,
+            counters: [],
+            changed:
+                changed @ [
+                    Modification::SetTypes(Types::ENCHANTMENT),
+                    Modification::SetSubtypeWord(_),
+                    Modification::LoseAllAbilities,
+                    Modification::Grant(enchant),
+                    Modification::Grant(other),
+                ],
+            ..
+        } = *onto
+        else {
+            return None;
+        };
+        if !crate::enters_as_aura(changed) {
+            return None;
+        }
+        let ability = self.face?.grants.get(enchant.index())?;
+        let filter = ability.targets().first()?.filter;
+        let enchant = super::words::uncapitalized(&self.enchant(ability)?);
+        // The other ability is one of an Aura: "enchanted creature gains indestructible".
+        let noun = super::enchanted_noun(filter);
+        let attached = std::mem::replace(&mut self.attached, Attached::Aura { noun, card: false });
+        // A comma stands in place of the quoted sentence's period, inside the quotation.
+        let granted = self.granted(*other).replace(".\"", ",\"");
+        self.attached = attached;
+        Some(format!(
+            "return it to the battlefield. It's an Aura enchantment with {enchant} and {granted} \
+             and it loses all other abilities"
+        ))
+    }
+
+    /// "Return any number of Aura cards from your graveyard to the battlefield attached to
+    /// creatures you control. Exile those Auras at the beginning of your next end step. If those
+    /// Auras would leave the battlefield, exile them instead of putting them anywhere else."
+    pub(super) fn any_number_returned_attached(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let &[
+            Effect::ChooseCards {
+                player: Players::You,
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        players: Players::You,
+                        filter,
+                    },
+                count: Amount::Fixed(u8::MAX),
+                limit: PickLimit::UpTo,
+                ..
+            },
+            Effect::PutOntoAttached { put, host },
+            ref rest @ ..,
+        ] = effects
+        else {
+            return None;
+        };
+        let &PutOnto {
+            objects: Objects::Those,
+            under: None,
+            tapped: false,
+            linked: false,
+            counters: [],
+            changed: [],
+            ..
+        } = put
+        else {
+            return None;
+        };
+        let (card, permanent) = (Kind::Card(None), Kind::Permanent);
+        let cards = self.noun(filter, card).plural(card);
+        let hosts = self.noun(*host, permanent).plural(permanent);
+        let those = format!("those {}", self.noun(filter, permanent).plural(permanent));
+        let mut clauses = vec![format!(
+            "return any number of {cards} from your graveyard to the battlefield attached to {hosts}"
+        )];
+        for effect in rest {
+            self.plural = true;
+            let said = self.effect(effect);
+            clauses.extend(said.into_iter().map(|clause| {
+                match effect {
+                    Effect::Delay {
+                        object: Some(Objects::Those),
+                        ..
+                    } => clause.replacen("that card", &those, 1),
+                    Effect::ExiledInstead {
+                        objects: Objects::Those,
+                        of: Departure::Leaving,
+                    } => clause
+                        .replacen("if they", &format!("if {those}"), 1)
+                        .replacen("if them", &format!("if {those}"), 1),
+                    _ => clause,
+                }
+            }));
+        }
+        Some(clauses)
+    }
+
     /// An Aura's enchant ability, such as "Enchant creature card in a graveyard" or "Enchant
     /// creature put onto the battlefield with this Aura": what its spell ability targets, with
     /// no effect ([CR 303.4a](https://yawgatog.com/resources/magic-rules/#R3034a)): "An Aura

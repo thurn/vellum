@@ -828,10 +828,11 @@ pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
                 && !targets[owner].optional))
 }
 
-/// Whether [`Effect::PutOntoAttached`] can carry out `put`, which names one card: the player
-/// chooses one host, for that card, before it moves. An attachment is never attacking.
-pub(super) const fn attaches_one(put: &PutOnto, ability: &crate::Ability) -> bool {
-    let one = if let Objects::Target(spec) = put.objects {
+/// Whether [`Effect::PutOntoAttached`] can carry out `put`, which names one card or the cards an
+/// instruction before chose: the player chooses a host for each before any moves. An attachment
+/// is never attacking.
+pub(super) const fn attaches_each(put: &PutOnto, ability: &crate::Ability) -> bool {
+    let named = if let Objects::Target(spec) = put.objects {
         let targets = ability.targets();
         spec.index() >= targets.len() || !targets[spec.index()].several()
     } else {
@@ -843,8 +844,9 @@ pub(super) const fn attaches_one(put: &PutOnto, ability: &crate::Ability) -> boo
                 | Objects::TriggeredOnIn(_)
                 | Objects::TriggeringSpellTarget
                 | Objects::Each
+                | Objects::Those
                 | Objects::LastOfThose
         )
     };
-    one && put.attacking.is_none() && put.attacking_if.is_none()
+    named && put.attacking.is_none() && put.attacking_if.is_none()
 }

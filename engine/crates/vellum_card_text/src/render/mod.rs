@@ -438,6 +438,19 @@ fn enchanted_type(filter: crate::Filter) -> Option<Types> {
     })
 }
 
+/// What an Aura calls what it enchants: the card type `filter`, its enchant ability, asks for, or
+/// "permanent".
+fn enchanted_noun(filter: crate::Filter) -> &'static str {
+    match enchanted_type(filter) {
+        Some(Types::CREATURE) => "creature",
+        Some(Types::LAND) => "land",
+        Some(Types::ARTIFACT) => "artifact",
+        Some(Types::ENCHANTMENT) => "enchantment",
+        Some(Types::PLANESWALKER) => "planeswalker",
+        _ => "permanent",
+    }
+}
+
 impl Ctx {
     /// A rendering of an ability of `face`, named `name`.
     fn of_face(face: &'static Face, name: &str) -> Ctx {
@@ -451,14 +464,7 @@ impl Ctx {
             } else {
                 face.enchant_spec()
             };
-            let noun = match enchant.and_then(|spec| enchanted_type(spec.filter)) {
-                Some(Types::CREATURE) => "creature",
-                Some(Types::LAND) => "land",
-                Some(Types::ARTIFACT) => "artifact",
-                Some(Types::ENCHANTMENT) => "enchantment",
-                Some(Types::PLANESWALKER) => "planeswalker",
-                _ => "permanent",
-            };
+            let noun = enchant.map_or("permanent", |spec| enchanted_noun(spec.filter));
             let card = enchant.is_some_and(|spec| spec.kind == crate::TargetKind::GraveyardCard);
             Attached::Aura { noun, card }
         } else if subtypes.contains(Subtype::Equipment) {

@@ -21,7 +21,7 @@ use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Entry, Sink};
+use crate::replacement::event::{Entry, EntryChange, Sink};
 use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -48,8 +48,9 @@ pub(crate) enum Enchants<S> {
 /// of its own put anything onto the battlefield with. It is not a target, so a creature with
 /// shroud may be chosen.
 ///
-/// Only an object whose face up is an Aura's is asked of the copy of the state that takes, so
-/// another permanent entering costs one test of its face.
+/// Only an object whose face up is an Aura's, or that the effect putting it there makes one, is
+/// asked of the copy of the state that takes, so another permanent entering costs one test of its
+/// face.
 ///
 /// [`Full`] if the copy ran out of room, or as [`answer`] gives it.
 ///
@@ -140,7 +141,10 @@ fn legal_hosts<L: Layout>(
 ) -> Result<Option<Hosts<L::Slot>>, Full> {
     let copied = selected_copy(sink, slot);
     let face = entering_values(s, t, slot, entry, copied).face(t);
-    if !face.subtypes.read(&Words::NONE).contains(Subtype::Aura) {
+    let becomes = |change: EntryChange<L>| vellum_card::enters_as_aura(change.modifications);
+    if !face.subtypes.read(&Words::NONE).contains(Subtype::Aura)
+        && !entry.changed.is_some_and(becomes)
+    {
         return Ok(None);
     }
     let found = layers::entered(s, t, slot, entry, copied, |copy| {

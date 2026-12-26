@@ -6015,5 +6015,47 @@
     "card": "Jack-o'-Lantern",
     "scenario": "in the graveyard it turns an Island's mana green to cast a creature",
     "gap": "The exporter names a mana source of a payment as an untapped permanent, so it does not find the mana ability of a card in a graveyard ('no untapped Jack-o'-Lantern of PlayerA has {1}, Exile')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storm Herald",
+    "scenario": "Auras return together, and one that leaves the battlefield is exiled",
+    "gap": "Forge first asks \"Search your graveyard?\" before the choice of Auras. Vellum asks no such question, so the script has no answer, and Forge's AI declines and returns no Aura."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storm Herald",
+    "scenario": "an Aura that can enchant no creature of yours stays in the graveyard",
+    "gap": "Forge first asks \"Search your graveyard?\" before the choice of Auras. Vellum asks no such question, so the script has no answer, and Forge's AI declines and returns no Aura."
+  },
+  {
+    "oracle": "forge",
+    "card": "Storm Herald",
+    "scenario": "two like creatures may take an Aura each or one of them both",
+    "gap": "Forge first asks \"Search your graveyard?\" before the choice of Auras. Vellum asks no such question, so the script has no answer, and Forge's AI declines and returns no Aura."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Storm Herald",
+    "scenario": "Auras return together, and one that leaves the battlefield is exiled",
+    "gap": "XMage asks which Aura cards to return as a choice of targets, though the card targets nothing. The exporter writes no target for it, so XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Storm Herald",
+    "scenario": "an Aura that can enchant no creature of yours stays in the graveyard",
+    "gap": "XMage asks which Aura cards to return as a choice of targets, though the card targets nothing. The exporter writes no target for it, so XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Storm Herald",
+    "scenario": "two like creatures may take an Aura each or one of them both",
+    "gap": "XMage asks which Aura cards to return as a choice of targets, though the card targets nothing. The exporter writes no target for it, so XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Storm Herald",
+    "scenario": "the Auras returned go on creatures of your choice until your next end step",
+    "gap": "XMage asks which Aura cards to return as a choice of targets, though the card targets nothing. The exporter writes no target for it, so XMage stops with \"Missing TARGET def\"."
   }
 ]

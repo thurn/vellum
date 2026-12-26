@@ -222,6 +222,7 @@ impl Ctx {
             .or_else(|| self.one_of_each_from_milled(effects))
             .or_else(|| self.any_number_sacrificed_then_matched(effects))
             .or_else(|| self.any_number_exiled_then_reflexive(effects))
+            .or_else(|| self.any_number_returned_attached(effects))
             .or_else(|| self.draw_for_each_who_did_not_discard(effects))
             .or_else(|| self.said_together(effects))
             .or_else(|| self.two_tokens(effects))

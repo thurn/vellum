@@ -20,11 +20,12 @@ use crate::stack::StackEntry;
 use crate::state::Zone;
 use crate::store::Duration;
 
-/// What is one token's own as the tokens of one instruction enter together ([`Sink::kinds`]).
+/// What is one object's own as the tokens or cards of one instruction enter together
+/// ([`Sink::kinds`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct OwnEntry<L: Layout = Small> {
     pub token: L::Slot,
-    /// The face up, that of what it copies (see CR 707.8a).
+    /// The face up, for a token copy that of what it copies (see CR 707.8a).
     pub face: FaceIx,
     /// The X of an X/X token it copies.
     pub x: L::Count,
@@ -206,8 +207,8 @@ pub struct Sink<L: Layout = Small> {
     /// attacking or with counters, but have none of what is each other token's own. Empty but
     /// while they enter.
     pub added: Bitboard<L::Slot>,
-    /// What is each token's own of the batch under way, where tokens of several kinds enter
-    /// together, as copies of several permanents do. Empty but while they enter, and without
+    /// What is each object's own of the batch under way, where tokens of several kinds enter
+    /// together, as copies of several permanents do, or cards each attached to its own host. Empty but while they enter, and without
     /// allocating, as `linked` is: tokens of one kind say it in how they enter.
     pub kinds: Vec<OwnEntry<L>>,
     /// The counters put so far of those that count as put at one time, only while they are being

@@ -193,7 +193,7 @@ pub enum Effect {
     ReturnToBattlefield(Objects),
     /// [`PutOnto`]: [`super::build::put_onto_battlefield`].
     PutOntoBattlefield(&'static PutOnto),
-    /// "... attached to [a host]" its controller chooses: [`super::build::put_onto_attached`].
+    /// "... attached to [a host]" its controller chooses for each: [`super::build::put_onto_attached`].
     PutOntoAttached {
         put: &'static PutOnto,
         host: &'static Filter,

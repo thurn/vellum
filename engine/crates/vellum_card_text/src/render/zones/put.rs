@@ -420,6 +420,9 @@ impl Ctx {
     /// it", "put this card from your hand onto the battlefield": an ability that works in the
     /// zone its card is in, and puts the card itself onto the battlefield.
     fn put_itself_onto(&mut self, onto: &PutOnto, tapped: &str) -> Option<String> {
+        if let Some(said) = self.returns_as_aura(onto) {
+            return Some(said);
+        }
         // "If this card is exiled, put it onto the battlefield attacking": a triggered ability
         // that works only in exile, which says where the card must be.
         if onto.objects == Objects::This

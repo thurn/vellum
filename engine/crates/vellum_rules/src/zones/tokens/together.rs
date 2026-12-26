@@ -325,7 +325,7 @@ pub(super) fn make_kind<L: Layout>(
     Ok((made, face))
 }
 
-/// Has the token in `slot`, one of several kinds entering together, enter with the face up, the X
+/// Has the object in `slot`, one of several that enter together each in its own way, enter with the face up, the X
 /// and the host of its own kind ([`Sink::kinds`]).
 #[cold]
 #[inline(never)]

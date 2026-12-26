@@ -204,9 +204,9 @@ fn all_pass<L: Layout>(
 /// this is: Animate Dead's "enchant creature put onto the battlefield with this Aura" and
 /// "that creature" read it.
 ///
-/// With `host`, the one card enters attached to a permanent that filter accepts, which the player
-/// chooses before it moves ([`Effect::PutOntoAttached`](vellum_card::Effect::PutOntoAttached),
-/// [`attached::entry`]).
+/// With `host`, each card enters attached to a permanent that filter accepts, which the player
+/// chooses before any moves ([`Effect::PutOntoAttached`](vellum_card::Effect::PutOntoAttached),
+/// [`attached::entry`], or [`attached::several`] for more than one).
 pub(crate) fn put_onto_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     onto: &PutOnto,
@@ -282,13 +282,28 @@ pub(crate) fn put_onto_instruction<L: Layout>(
         counters_if: onto.counters_if,
         ..entry
     };
+    let mut together = None;
     if let Some(host) = host {
-        match attached::entry(run, onto.objects, host, entry)? {
-            Some(attached) => entry = attached,
-            None => return Ok(Outcome::NOTHING),
+        let cards = run.elsewhere_than(onto.objects, Zone::Battlefield);
+        if let Some(card) = cards.sole() {
+            match attached::entry(run, card, host, entry, Bitboard::EMPTY)? {
+                Some(attached) => entry = attached,
+                None => return Ok(Outcome::NOTHING),
+            }
+        } else {
+            together = Some(attached::several(
+                run,
+                cards,
+                host,
+                entry,
+                reason_to_put(run, onto.objects),
+            )?);
         }
     }
-    let outcome = onto_battlefield(run, onto.objects, entry)?;
+    let outcome = match together {
+        Some(outcome) => outcome,
+        None => onto_battlefield(run, onto.objects, entry)?,
+    };
     if let Some((arriving, attacker)) = &aimed {
         let (game, resolution) = run.resolving();
         arrival::aim(game, resolution, *attacker, outcome.objects, arriving)?;
@@ -329,8 +344,28 @@ fn onto_battlefield<L: Layout>(
     objects: Objects,
     entry: Entry<L>,
 ) -> Result<Outcome<L>, Full> {
-    let hidden_pick = matches!(objects, Objects::Those) && run.outcome_hidden();
+    let reason = reason_to_put(run, objects);
     let objects = run.elsewhere_than(objects, Zone::Battlefield);
+    cards_onto_battlefield(run, objects, reason, entry)
+}
+
+/// Why the cards `objects` names move onto the battlefield: a player picked them where the others
+/// can't see, or an effect puts them there.
+fn reason_to_put<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Reason {
+    if matches!(objects, Objects::Those) && run.outcome_hidden() {
+        Reason::HiddenPick
+    } else {
+        Reason::Effect
+    }
+}
+
+/// [`onto_battlefield`] for the cards in `objects`.
+fn cards_onto_battlefield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Bitboard<L::Slot>,
+    reason: Reason,
+    entry: Entry<L>,
+) -> Result<Outcome<L>, Full> {
     // "Under its owner's control" of a card in a shared zone, which has no owner, is under the
     // control of the player who performs the instruction.
     let taker = run.taker();
@@ -346,11 +381,6 @@ fn onto_battlefield<L: Layout>(
     }
     // See CR 608.2h: "the effect uses the object's last known information."
     run.remember(objects)?;
-    let reason = if hidden_pick {
-        Reason::HiddenPick
-    } else {
-        Reason::Effect
-    };
     let to = Zone::Battlefield;
     let game = run.game();
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);

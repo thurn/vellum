@@ -430,7 +430,8 @@ pub enum Malformed {
     /// ([`Effect::Modify`]) or an [`Effect::BecomeCopy`], or kept by other objects than
     /// [`crate::Objects::This`] and [`crate::Objects::Carried`].
     WhileAttachedToIt,
-    /// An [`Effect::PutOntoAttached`] that may name several cards, or has one attack.
+    /// An [`Effect::PutOntoAttached`] that names several cards other than those an instruction
+    /// before chose, or has one attack.
     PutOntoAttached,
     /// [`crate::Duration::WhileSource`] on a spell's or a static ability's instruction, which
     /// has no permanent as its source to follow, or on an instruction other than

@@ -271,9 +271,12 @@ pub const fn put_onto_battlefield(onto: &'static PutOnto) -> Effect {
 }
 
 /// [`Effect::PutOntoAttached`]: "return target Aura or Equipment card from your graveyard to the
-/// battlefield attached to a creature you control" (One Last Job). `put` names the one card, and
-/// `host` what the player who puts it there chooses among as the effect is applied: a choice and
-/// no target. Only a permanent the card can legally be attached to may be chosen, and the player
+/// battlefield attached to a creature you control" (One Last Job). `put` names the one card, or
+/// with [`Objects::Those`] the cards the instruction before chose, as in "return any number of Aura
+/// cards from your graveyard to the battlefield attached to creatures you control". `host` is what
+/// the player who puts it there chooses among as the effect is applied: a choice and no target.
+/// Each of several cards gets a host of its own choosing, the same one or another, and then all
+/// enter at once. Only a permanent the card can legally be attached to may be chosen, and the player
 /// may not decline. With none, an Aura stays where it is ([CR 303.4i]): "If an effect attempts to
 /// put an Aura onto the battlefield attached to either an object or player it can't legally
 /// enchant or an object or player that is undefined, the Aura remains in its current zone". An

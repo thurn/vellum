@@ -157,7 +157,11 @@ impl Capability {
         {
             found |= Capability::SeveralRestrictedAbilities.bit();
         }
-        if face.subtypes.read(&Words::NONE).contains(Subtype::Aura) {
+        // "Return it to the battlefield. It's an Aura enchantment": it chooses as any Aura does.
+        let makes_aura = || {
+            (face.abilities.iter().chain(face.grants)).any(vellum_card::Ability::makes_aura_enter)
+        };
+        if face.subtypes.read(&Words::NONE).contains(Subtype::Aura) || makes_aura() {
             found |= Capability::ChoosesAsEnters.bit();
             if face.abilities.iter().chain(face.grants).any(|ability| {
                 ability.kind() == AbilityKind::Spell

@@ -6,20 +6,26 @@
 
 use vellum_card::{Filter, Objects, Prompt, Purpose};
 use vellum_kernel::Attachment;
+use vellum_kernel::event::OwnEntry;
 
+use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::interpret::{Run, choices};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::replacement::event::Entry;
+use crate::replacement::event::{Entry, Reason};
 use crate::replacement::{Attaches, may_enter_attached};
 use crate::state::Zone;
 
-/// `entry` with what the one card `objects` names enters attached to: a permanent `host` accepts
+/// `entry` with what `card` enters attached to: a permanent `host` accepts
 /// that the card, as it would exist on the battlefield, can legally enchant or equip. The player
 /// who puts it there chooses among them as the effect is applied (see CR 608.2d) and may not
 /// decline. Nothing is a target, so hexproof and shroud allow it.
 ///
-/// `None` if nothing enters: there is no such card, or it is an Aura that can enchant none of them
+/// `taken` are the hosts already chosen for cards that enter with this one. Such a host is not
+/// interchangeable with an identical permanent, to which something else or nothing will be
+/// attached, so each is offered.
+///
+/// `None` if the card doesn't enter: it is an Aura that can enchant none of them
 /// (see CR 303.4i), which stays where it is. An Equipment enters all the same ([CR 301.5e]): "If
 /// an effect attempts to put an Equipment that isn’t also an Aura (see rule 303.4i) onto the
 /// battlefield attached to either an object it can’t legally equip or an object that is undefined,
@@ -30,13 +36,11 @@ use crate::state::Zone;
 #[inline(never)]
 pub(super) fn entry<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    objects: Objects,
+    card: L::Slot,
     host: &'static Filter,
     entry: Entry<L>,
+    taken: Bitboard<L::Slot>,
 ) -> Result<Option<Entry<L>>, Stop> {
-    let Some(card) = run.elsewhere_than(objects, Zone::Battlefield).sole() else {
-        return Ok(None);
-    };
     let scene = run.scene();
     let named = scene.objects(Objects::All {
         zone: Zone::Battlefield,
@@ -63,9 +67,9 @@ pub(super) fn entry<L: Layout>(
     } else {
         Purpose::AttachTo
     };
-    let about = crate::bitboard::Bitboard::single(card);
+    let about = Bitboard::single(card);
     let player = resolution.entry.controller();
-    let hosts = crate::engine::collapse(game.state, hosts);
+    let hosts = crate::engine::collapse(game.state, hosts & !taken) | (hosts & taken);
     let prompt = Prompt::new(purpose).most(1);
     let chosen = resolution.described_by(*host, |resolution| {
         choices::pick_prepared(game, resolution, player, hosts, prompt, about)
@@ -74,4 +78,43 @@ pub(super) fn entry<L: Layout>(
         attach: Some(Attachment::Object(chosen)),
         ..entry
     }))
+}
+
+/// Puts `cards` onto the battlefield as `entry` says, each attached to a permanent `host` accepts
+/// that its player chooses for it ([`entry`]): "return any number of Aura cards from your
+/// graveyard to the battlefield attached to creatures you control". The hosts are chosen for one
+/// card after another, in the order the cards were picked, and only then do all the cards enter,
+/// at once. So what one card would give its host, such as protection, is not there yet as the
+/// others are attached. An Aura that can enchant nothing stays where it is. The outcome is the
+/// permanents they are.
+#[cold]
+#[inline(never)]
+pub(super) fn several<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    cards: Bitboard<L::Slot>,
+    host: &'static Filter,
+    entry: Entry<L>,
+    reason: Reason,
+) -> Result<Outcome<L>, Stop> {
+    let (mut entering, mut taken) = (Bitboard::EMPTY, Bitboard::EMPTY);
+    let mut own = Vec::new();
+    for card in run.in_picked_order(cards)? {
+        let Some(each) = self::entry(run, card, host, entry, taken)? else {
+            continue;
+        };
+        if let Some(Attachment::Object(host)) = each.attach {
+            taken.insert(host);
+        }
+        entering.insert(card);
+        own.push(OwnEntry {
+            token: card,
+            face: each.face,
+            x: each.x,
+            attach: each.attach,
+        });
+    }
+    run.game().sink.kinds = own;
+    let entered = super::cards_onto_battlefield(run, entering, reason, entry);
+    run.game().sink.kinds.clear();
+    Ok(entered?)
 }

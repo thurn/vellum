@@ -548,7 +548,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         // A token a replacement effect added to those of the batch (see CR 614.1a).
         let added = from == Zone::Nowhere && sink.added.contains(slot);
         let mut entry = if added { entry.of_added() } else { entry };
-        if from == Zone::Nowhere && !sink.kinds.is_empty() {
+        if !sink.kinds.is_empty() {
             crate::zones::tokens::enter_as_its_kind(sink, slot, &mut entry);
         }
         if to == Zone::Battlefield {

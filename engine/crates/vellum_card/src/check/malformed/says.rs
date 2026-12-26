@@ -337,7 +337,7 @@ impl Malformed {
                 "`Duration::WhileAttachedToIt` (\"for as long as that Aura is attached to it\") works only with `Effect::BecomeCopy` and an `Effect::Modify` that only changes control, and names `Objects::This` or `Objects::Carried`"
             }
             Malformed::PutOntoAttached => {
-                "`Effect::PutOntoAttached` puts one card onto the battlefield, never attacking: name one target, or wrap it in `for_each_object(...)` with `Objects::Each`"
+                "`Effect::PutOntoAttached` puts one card, or the cards chosen before it, onto the battlefield, never attacking: name one target or `Objects::Those`, or wrap it in `for_each_object(...)` with `Objects::Each`"
             }
             Malformed::WhileSource => {
                 "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"

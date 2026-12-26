@@ -721,7 +721,9 @@ pub struct PutOnto {
     /// permanent enters with and keeps as long as it stays. "It's an enchantment" sets its card
     /// types, and "each of them is a 1/1 Spirit in addition to its other types" sets base power
     /// and toughness and adds a subtype. "It's a Treasure artifact with "..."" sets both and
-    /// grants an ability of the face that says it. It never has what they take away on
+    /// grants an ability of the face that says it. "It's an Aura enchantment with enchant creature
+    /// you control" does the same with a granted enchant ability, and the player whose control it
+    /// enters under chooses what it enchants ([`crate::enters_as_aura`]). It never has what they take away on
     /// the battlefield, so nothing that says about entering happens
     /// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)): "check the
     /// characteristics of the permanent as it would exist on the battlefield". Empty for none.
