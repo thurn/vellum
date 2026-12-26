@@ -2988,6 +2988,13 @@ recordings do not show them.
 - **Exiling a red or black permanent.** Celestial Purge uses the standard
   battlefield targeting prompt. Only eligible red and black permanents can be
   picked. Both players see the target move to exile on resolution.
+- **Exiling one of your own permanents or cards.** An effect that exiles "a
+  permanent you control or a card from your hand or graveyard", as Lich's
+  Mastery's does, asks for one object at a time. The browser that asks for cards
+  in a graveyard lays out everything the player may exile, headed "Choose One"
+  over "Exile a permanent or card.", with Submit and no way to decline. When
+  only permanents are left, each is picked where it lies. Each chosen object
+  goes to exile before the next is asked for. No recording shows such a choice.
 - **Exiling permanents for an exact total mana value.** A cost that exiles
   permanents “with total mana value X” first asks for X in the number prompt,
   which offers only the totals the player's permanents can make. After the

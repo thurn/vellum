@@ -1,5 +1,7 @@
 //! Records what an oracle exporter needs about the position before each scripted action.
 
+use std::collections::BTreeMap;
+
 use vellum_card::FlashbackCost;
 use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::Random;
@@ -354,31 +356,37 @@ impl<L: Layout> Runner<L> {
             .collect()
     }
 
-    /// The permanents and the cards offered at a choice of a sacrifice or a discard.
+    /// The permanents and the cards offered at a choice of a sacrifice or a discard, or of one of a
+    /// player's own objects to exile.
     fn gives_up(&self, step: &Step<L>) -> Option<GivesUp> {
         let Step::Decide(d) = step else {
             return None;
         };
-        if d.prompt.purpose != Purpose::SacrificeOrDiscard {
+        if d.prompt.purpose != Purpose::SacrificeOrDiscard && !d.prompt.exiles_one_of_own() {
             return None;
         }
         let mut gives = GivesUp {
             permanents: Vec::new(),
             cards: Vec::new(),
+            graveyard: Vec::new(),
+            picked_from: BTreeMap::new(),
             left: d.prompt.most,
         };
-        for i in 0..d.len() {
-            if let Some(Opt::Object(slot)) = d.candidates.option(Choice::at(i)) {
-                if self.s.object(slot).zone() == Zone::Battlefield {
-                    gives.permanents.push(self.name(slot));
-                } else {
-                    gives.cards.push(self.name(slot));
-                }
+        for slot in (0..d.len()).filter_map(|i| d.candidates.object(Choice::at(i))) {
+            let (zone, offered) = match self.s.object(slot).zone() {
+                Zone::Battlefield => ("permanents", &mut gives.permanents),
+                Zone::Graveyard => ("graveyard", &mut gives.graveyard),
+                _ => ("cards", &mut gives.cards),
+            };
+            offered.push(self.name(slot));
+            if d.prompt.exiles_one_of_own() {
+                gives.picked_from.entry(self.name(slot)).or_insert(zone);
             }
         }
         // By name, since the order of the options follows how the slots are numbered.
         gives.permanents.sort_unstable();
         gives.cards.sort_unstable();
+        gives.graveyard.sort_unstable();
         Some(gives)
     }
 

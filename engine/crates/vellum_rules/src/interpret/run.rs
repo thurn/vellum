@@ -28,6 +28,7 @@ use crate::state::{
 use crate::table::Capability;
 
 mod choices;
+pub(in crate::interpret) use choices::exile_times;
 mod dealing;
 mod discarded;
 mod each_object;

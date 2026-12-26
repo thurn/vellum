@@ -48,6 +48,26 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
+    /// What exiling the seat's own object in `slot` is worth, where an effect makes it exile one of
+    /// its permanents or cards ([`vellum_engine::card::Prompt::exile_one_of_own`]). A card in the
+    /// graveyard goes first, then what is worth least to hold or control, and the source of the
+    /// effect only when nothing else is left, since its leaving may lose the game.
+    pub(super) fn own_exile(&self, slot: L::Slot) -> i32 {
+        let object = self.obs.object(slot);
+        let source = self
+            .obs
+            .resolving_entry()
+            .and_then(vellum_engine::state::StackEntry::source);
+        if source.is_some_and(|source| source.slot == slot) {
+            return -FIRST;
+        }
+        match object.zone() {
+            Zone::Graveyard => 0,
+            Zone::Hand => -1 - self.in_hand(slot).max(0),
+            _ => -1 - self.value(slot).max(0),
+        }
+    }
+
     /// The permanent or card given so that life is not lost: a token or a land card in hand
     /// first, then anything cheap where the life saved is worth it, and anything at all where
     /// the life lost would be lethal. Otherwise the end.

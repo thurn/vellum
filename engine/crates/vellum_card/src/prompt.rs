@@ -441,6 +441,21 @@ impl Prompt {
         self.purpose == Purpose::RemoveCounterKind && self.most == 1
     }
 
+    /// The object a player exiles of their own permanents, hand and graveyard
+    /// ([`crate::ChoiceEffect::ExileOneOfOwn`]). The count is the one object exiled, which tells it
+    /// from a choice of a card that an effect exiles for its controller's good.
+    pub const fn exile_one_of_own() -> Prompt {
+        Self::new(Purpose::Choose)
+            .count(1)
+            .most(1)
+            .places(Place::Exile, Place::None)
+    }
+
+    /// Whether this is [`Prompt::exile_one_of_own`].
+    pub fn exiles_one_of_own(self) -> bool {
+        self == Self::exile_one_of_own()
+    }
+
     /// The choice of one of two piles of permanents `player` controls, `count` in all
     /// ([`Purpose::ChooseRevealedPile`]): the most is one more than their seat, which tells it from
     /// a choice of cards on top of a library.

@@ -963,6 +963,9 @@ prompt-search-distinct-powers =
 # the battlefield.
 prompt-choose-graveyard = Choose cards to put into their owner's graveyard.
 
+# Composed: the line under "Choose One" where a player exiles one of their own permanents or cards.
+prompt-choose-exile-own = Exile a permanent or card.
+
 # Composed: for a choice between taking damage and losing a permanent.
 prompt-accept-damage = Have { $source } deal { $damage } damage to you?
 # Composed: the line under `prompt-accept-damage`.

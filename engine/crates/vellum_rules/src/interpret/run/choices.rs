@@ -17,6 +17,7 @@ use vellum_kernel::reference::Permanent;
 mod colors;
 mod graveyard;
 mod kinds;
+mod own;
 mod piles;
 
 use crate::actions::reveal::reveal;
@@ -32,6 +33,8 @@ use crate::zones::{
     counters::{self, Putter},
     tokens,
 };
+
+pub(in crate::interpret) use own::exile_times;
 
 /// Carries out an [`Effect::Choice`](vellum_card::Effect::Choice). Out of line: a game without a
 /// card that chooses so never comes here.
@@ -107,6 +110,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
             graveyard::keep_and_exile_rest(run, players, keep)
         }
+        ChoiceEffect::ExileOneOfOwn { player, zones } => own::exile_one(run, player, zones),
     }
 }
 

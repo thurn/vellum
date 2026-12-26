@@ -11,13 +11,13 @@
 //! restricts card types ("artifact or land").
 
 use super::{Objects, Players};
-use crate::Zone;
 use crate::characteristics::Subtype;
 use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::filter::Filter;
 use crate::prompt::Prompt;
+use crate::{Zone, ZoneSet};
 
 /// A choice made as an instruction is reached ([CR 608.2d]): "If an effect of a spell or ability
 /// offers any choices other than choices already made as part of casting the spell, activating
@@ -221,4 +221,14 @@ pub enum ChoiceEffect {
     ///
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     KeepInGraveyardExileRest { players: Players, keep: u8 },
+    /// "Exile a permanent you control or a card from your hand or graveyard": `player` chooses
+    /// one object as the instruction is reached ([CR 608.2d]), among the permanents they control
+    /// and the cards in their own hand and graveyard, as far as `zones` lists those zones, and
+    /// it is exiled. The ability's own source is one of them. It is no target. With nothing to
+    /// choose, nothing happens ([CR 609.3]). Under [`super::Stop::Times`] each pass chooses from
+    /// what is left. Lich's Mastery.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+    ExileOneOfOwn { player: Players, zones: ZoneSet },
 }

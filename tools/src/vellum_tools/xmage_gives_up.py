@@ -66,6 +66,35 @@ def queue_gives_up(
     return True
 
 
+def queue_exiles_own(
+    exporter: Exporter, p: Position, purpose: object, pick: Json, who: str
+) -> bool:
+    """Queues XMage's answers to "exile a permanent you control or a card from your hand or
+    graveyard", which Vellum asks as one pick, and returns whether the pick was one.
+
+    `LichsMasteryLoseLifeEffect` asks "Exile permanent you control?" of a player who has both a
+    permanent and a card, and after a no "Exile a card from your hand?" of one with cards in both
+    zones, then for the object."""
+    offers = p.gives_up
+    if purpose != "choose" or offers is None or pick["pick"] != "Card":
+        return False
+    card = cast(str, pick["card"])
+    permanents, hand, graveyard = (
+        cast("list[str]", offers.get(zone, []))
+        for zone in ("permanents", "cards", "graveyard")
+    )
+    zone = cast("dict[str, str]", offers["picked_from"])[card]
+    answers: list[bool] = []
+    if permanents and (hand or graveyard):
+        answers.append(zone == "permanents")
+    if zone != "permanents" and hand and graveyard:
+        answers.append(zone == "cards")
+    for yes in answers:
+        exporter.emit(f"setChoice({who}, {'true' if yes else 'false'});")
+    exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+    return True
+
+
 def discard_first(exporter: Exporter, resolving: str) -> bool:
     """Whether the card offers the discard before the sacrifice, the order of XMage's costs."""
     for instruction in exporter.cards.instructions(resolving):

@@ -2,6 +2,7 @@
 
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop};
 use crate::render::Ctx;
+use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// "Exile a card, then [do something with it]. If the exiled card is a [kind] card, repeat
@@ -80,6 +81,17 @@ impl Ctx {
         {
             let body = clauses.join(" and ");
             return vec![format!("for each {group} spent to cast it, {body}")];
+        }
+        // "Whenever you lose life, for each 1 life you lost, exile a permanent you control".
+        if let Stop::Times(Amount::Carried) = stop
+            && self.trigger.is_some_and(|trigger| {
+                trigger.event == TriggerEvent::LosesLife && trigger.whose == Players::You
+            })
+        {
+            return vec![format!(
+                "for each 1 life you lost, {}",
+                clauses.join(" and ")
+            )];
         }
         if let Stop::Times(times) = stop {
             let times = format!("{} times", self.amount(*times));
