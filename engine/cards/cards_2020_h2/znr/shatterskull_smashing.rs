@@ -69,18 +69,17 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
-        BASE.titled("with X five it divides five damage")
-            .actions(&[
-                ME.casts(SPELL),
-                ME.x(5),
-                ME.target_count(2),
-                ME.targets(GIANT),
-                ME.targets(AIR),
-                share(3),
-                Resolve,
-                THEM.has(Zone::Graveyard, GIANT, 1),
-                THEM.controls(AIR, 1),
-            ]),
+        BASE.titled("with X five it divides five damage").actions(&[
+            ME.casts(SPELL),
+            ME.x(5),
+            ME.target_count(2),
+            ME.targets(GIANT),
+            ME.targets(AIR),
+            share(3),
+            Resolve,
+            THEM.has(Zone::Graveyard, GIANT, 1),
+            THEM.controls(AIR, 1),
+        ]),
         BASE.titled("with X six it divides twelve damage")
             .actions(&[
                 ME.casts(SPELL),
@@ -93,18 +92,17 @@ pub mod scenarios {
                 THEM.has(Zone::Graveyard, GIANT, 1),
                 THEM.has(Zone::Graveyard, AIR, 1),
             ]),
-        BASE.titled("a target gets at least one damage")
-            .actions(&[
-                ME.casts(SPELL),
-                ME.x(5),
-                ME.target_count(2),
-                ME.targets(BEARS),
-                ME.targets(AIR),
-                share(1),
-                Resolve,
-                THEM.controls(BEARS, 1),
-                THEM.has(Zone::Graveyard, AIR, 1),
-            ]),
+        BASE.titled("a target gets at least one damage").actions(&[
+            ME.casts(SPELL),
+            ME.x(5),
+            ME.target_count(2),
+            ME.targets(BEARS),
+            ME.targets(AIR),
+            share(1),
+            Resolve,
+            THEM.controls(BEARS, 1),
+            THEM.has(Zone::Graveyard, AIR, 1),
+        ]),
         BASE.titled("it may have no target").actions(&[
             ME.casts(SPELL),
             ME.x(6),
