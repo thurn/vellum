@@ -6475,5 +6475,25 @@
       "until"
     ],
     "extra": []
+  },
+  "Canopy Stalker": {
+    "reason": "wording",
+    "note": "Life equal to the number of creatures that died this turn is 1 life for each of them.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Siege Striker": {
+    "reason": "wording",
+    "note": "Choosing any number of untapped creatures, which may be none, then tapping them and counting that many is the optional tap and the bonus for each creature tapped.",
+    "missing": [
+      "may",
+      "tapped",
+      "thi"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

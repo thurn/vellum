@@ -6623,5 +6623,11 @@
     "card": "Captive Audience",
     "scenario": "generated 26: reach P0's upkeep before drawing on the battlefield",
     "gap": "XMage's test setup puts a starting permanent onto the battlefield through its enters-the-battlefield effects, so Captive Audience's own replacement gives it to the other player before the script begins. Its ability then triggers in the wrong player's upkeep, and the script's mode is left unused. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Siege Striker",
+    "scenario": "generated 36: attack a player with less life and on to the next upkeep",
+    "gap": "XMage's attack trigger is optional and asks whether to use it before asking which creatures to tap. Vellum asks only which creatures to tap, where choosing none declines, so the script has no answer to the first question and XMage taps nothing."
   }
 ]
