@@ -71,6 +71,7 @@ fn domain_of_kind<L: Layout>(
         | TargetKind::SpellPermanentOrGraveyardCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility
+        | TargetKind::LoyaltyAbility
         | TargetKind::TriggeredAbility
         | TargetKind::SpellOrTriggeredAbility
         | TargetKind::SpellOrAbility => PlayerSet::NOBODY,
@@ -97,7 +98,10 @@ fn domain_of_kind<L: Layout>(
             source.map_or(Bitboard::EMPTY, |source| s.exiled_with(t, source))
         }
         TargetKind::ExiledCard => s.in_zone(Zone::Exile),
-        TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
+        TargetKind::Ability
+        | TargetKind::ActivatedAbility
+        | TargetKind::LoyaltyAbility
+        | TargetKind::TriggeredAbility => {
             return ability_domain(s, t, spec, you, itself);
         }
         TargetKind::SpellOrTriggeredAbility | TargetKind::SpellOrAbility => {

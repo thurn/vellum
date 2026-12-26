@@ -564,7 +564,9 @@ impl<L: Layout> Paying<L> {
         let colors = match entry.item {
             StackItem::Spell { card, face, .. } => {
                 let facts = t.facts(card, face);
-                facts.reads_colors_spent() || facts.reads_color_spent()
+                facts.reads_colors_spent()
+                    || facts.reads_color_spent()
+                    || t.can(Capability::ColorsSpentOnAnySpell)
             }
             StackItem::Activated { .. } => {
                 (entry.ability_in(t)).is_some_and(vellum_card::Ability::reads_activation_colors)

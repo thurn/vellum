@@ -39,7 +39,7 @@ mod takes;
 pub(super) mod together;
 pub(super) mod x;
 
-pub(crate) use change::{changed_targets, kept_target, new_targets};
+pub(crate) use change::{changed_targets, kept_target, new_targets, selectable_targets};
 use face_down::{face_down_targets, ordered_face_down_targets};
 pub(crate) use on_stack::spells;
 pub(crate) use players::player_matches;

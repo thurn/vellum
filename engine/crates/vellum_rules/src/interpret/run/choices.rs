@@ -14,6 +14,8 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::event::Event;
 use vellum_kernel::reference::Permanent;
 
+mod kinds;
+
 use crate::actions::reveal::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -66,6 +68,10 @@ pub(super) fn instruction<L: Layout>(
             chooser,
         } => separate_permanents(run, (separator, chooser), whose, among),
         ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => land_guess(run),
+        ChoiceEffect::ChooseLandOrNonlandRevealUntil => kinds::land_or_nonland_until(run),
+        ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
+            kinds::each_chooses_creature_type(run, among)
+        }
         ChoiceEffect::ChooseUnchosenCardCopy(names) => copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
     }

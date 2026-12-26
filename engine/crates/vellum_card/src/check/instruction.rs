@@ -22,7 +22,14 @@ const fn change_targets_ok(
     how: &crate::TargetChange,
 ) -> bool {
     let Objects::Target(n) = of else {
-        return false;
+        // The copies the instruction before made, whose targets are reselected with the spell's.
+        return matches!(
+            (of, how),
+            (
+                Objects::Those,
+                crate::TargetChange::ReselectAtRandomExcluding(_)
+            )
+        );
     };
     let targets = ability.targets();
     if n.index() >= targets.len() {
@@ -33,7 +40,9 @@ const fn change_targets_ok(
     on_stack
         && match how {
             crate::TargetChange::ChangeTheTarget => spec.single_target,
-            crate::TargetChange::ChooseNew | crate::TargetChange::ChangeOneTo(_) => true,
+            crate::TargetChange::ChooseNew
+            | crate::TargetChange::ChangeOneTo(_)
+            | crate::TargetChange::ReselectAtRandomExcluding(_) => true,
         }
 }
 

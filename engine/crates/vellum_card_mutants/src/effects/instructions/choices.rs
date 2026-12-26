@@ -53,7 +53,16 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         }
         // It has no field to change.
         ChoiceEffect::NoteUnnotedCreatureType
-        | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => {}
+        | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+        | ChoiceEffect::ChooseLandOrNonlandRevealUntil => {}
+        ChoiceEffect::EachPlayerChoosesCreatureType { among } => {
+            let build =
+                |among| Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among });
+            let valid = |filter: Filter| accepted(build(filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(changed));
+            }
+        }
         ChoiceEffect::ChooseOneForEachPlayer {
             players,
             among,

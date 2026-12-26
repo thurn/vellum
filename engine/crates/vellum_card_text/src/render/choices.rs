@@ -7,6 +7,7 @@ use super::words::{list, with_article};
 use crate::characteristics::Types;
 use crate::effect::{
     Amount, Arrival, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players,
+    StackEffect, TargetChange,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -88,6 +89,15 @@ impl Ctx {
                      or remove one from it"
                 )
             }
+            ChoiceEffect::ChooseLandOrNonlandRevealUntil => {
+                "choose land or nonland. Reveal cards from the top of your library until you \
+                 reveal a card of the chosen kind. Put that card into your hand and the rest on \
+                 the bottom of your library in a random order"
+                    .to_owned()
+            }
+            ChoiceEffect::EachPlayerChoosesCreatureType { .. } => {
+                "each player chooses a creature type".to_owned()
+            }
             ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => {
                 "choose land or nonland. An opponent guesses whether the top card of your \
                  library is the chosen kind. Reveal that card"
@@ -116,6 +126,9 @@ impl Ctx {
             return Some(clauses);
         }
         if let Some(clauses) = self.pile_sacrificed(effects) {
+            return Some(clauses);
+        }
+        if let Some(clauses) = self.chosen_types_returned(effects) {
             return Some(clauses);
         }
         let [
@@ -210,6 +223,68 @@ impl Ctx {
             self.choice(choice),
             format!("each player sacrifices all {permanents} they control not chosen this way"),
         ])
+    }
+}
+
+impl Ctx {
+    /// "Each player chooses a creature type. Each player returns all creature cards of a type
+    /// chosen this way from their graveyard to the battlefield."
+    fn chosen_types_returned(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(choice @ ChoiceEffect::EachPlayerChoosesCreatureType { among }),
+            Effect::ReturnToBattlefield(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let card = Kind::Card(None);
+        let cards = self.noun(*among, card).plural(card);
+        Some(vec![
+            self.choice(choice),
+            format!(
+                "each player returns all {cards} of a type chosen this way from their \
+                 graveyard to the battlefield"
+            ),
+        ])
+    }
+
+    /// "Copy it, then reselect the targets at random for the spell and the copy. The new targets
+    /// can't be you or a permanent you control": the copy's targets and the spell's.
+    pub(super) fn reselected_together(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            before @ ..,
+            Effect::OnStack(StackEffect::ChangeTargets {
+                of: Objects::Those,
+                how: TargetChange::ReselectAtRandomExcluding(copys),
+            }),
+            Effect::OnStack(StackEffect::ChangeTargets {
+                of: Objects::Target(_),
+                how: TargetChange::ReselectAtRandomExcluding(excluding),
+            }),
+        ] = effects
+        else {
+            return None;
+        };
+        if copys != excluding {
+            return None;
+        }
+        let mut clauses = self.sequence(before);
+        let excluded = self.excluded_targets(**excluding);
+        let copy = clauses.pop()?;
+        clauses.push(format!(
+            "{copy}, then reselect the targets at random for the spell and the copy. The new \
+             targets can't be {excluded}"
+        ));
+        Some(clauses)
+    }
+
+    /// What "the new targets can't be".
+    pub(super) fn excluded_targets(&mut self, excluding: Filter) -> String {
+        if excluding == Filter::Whose(&Players::You) {
+            return "you or a permanent you control".to_owned();
+        }
+        let kind = Kind::Permanent;
+        with_article(&self.noun(excluding, kind).singular(kind))
     }
 }
 

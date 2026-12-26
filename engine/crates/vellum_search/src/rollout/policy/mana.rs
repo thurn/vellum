@@ -245,6 +245,7 @@ fn requires_stack_target(a: &Ability) -> bool {
                 TargetKind::Spell
                     | TargetKind::Ability
                     | TargetKind::ActivatedAbility
+                    | TargetKind::LoyaltyAbility
                     | TargetKind::TriggeredAbility
                     | TargetKind::SpellOrTriggeredAbility
                     | TargetKind::SpellOrAbility

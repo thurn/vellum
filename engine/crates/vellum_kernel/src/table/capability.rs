@@ -538,4 +538,7 @@ with_first_capabilities! {
     /// A change to what spells cost asks if the spell is kicked ([`vellum_card::Filter::WasKicked`]), so a
     /// spell's cost is determined with the kicker its caster announces.
     PricesKicked = 257,
+    /// A card reads the colors of mana spent on any spell, not only its own, as Void Mirror
+    /// does, so each cast records them.
+    ColorsSpentOnAnySpell = 258,
 }

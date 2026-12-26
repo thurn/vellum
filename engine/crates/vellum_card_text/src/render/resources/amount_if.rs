@@ -105,6 +105,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }

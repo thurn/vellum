@@ -85,6 +85,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn
         | Amount::ColorsSpent
+        | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }

@@ -372,6 +372,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
@@ -783,6 +784,13 @@ impl Ctx {
             }
             crate::TargetChange::ChooseNew => {
                 format!("you may choose new targets for {}", self.objects(of))
+            }
+            crate::TargetChange::ReselectAtRandomExcluding(excluding) => {
+                let of = self.objects(of);
+                let excluded = self.excluded_targets(*excluding);
+                format!(
+                    "reselect the targets of {of} at random. The new targets can't be {excluded}"
+                )
             }
             crate::TargetChange::ChangeOneTo(to) => {
                 self.clause(Players::You, ("change", "changes"), |c| {

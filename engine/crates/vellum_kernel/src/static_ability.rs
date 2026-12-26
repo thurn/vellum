@@ -647,6 +647,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
+        | Amount::ColorsSpentOf(_)
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }

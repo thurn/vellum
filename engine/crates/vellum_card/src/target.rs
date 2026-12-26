@@ -70,6 +70,12 @@ pub enum TargetKind {
     ActivatedAbility,
     /// A triggered ability on the stack: "target triggered ability".
     TriggeredAbility,
+    /// A loyalty ability of a planeswalker on the stack: "target loyalty ability of a
+    /// planeswalker" ([CR 606.2]): "An activated ability with a loyalty symbol in its cost is a
+    /// loyalty ability." Verdant Command.
+    ///
+    /// [CR 606.2]: https://yawgatog.com/resources/magic-rules/#R6062
+    LoyaltyAbility,
     /// A triggered ability on the stack or a spell on the stack, such as "target triggered
     /// ability or colorless spell". The filter applies to spells on the stack only; every
     /// triggered ability on the stack may be chosen regardless of its source.
@@ -89,6 +95,7 @@ impl TargetKind {
                 Some(Abilities::ActivatedOrTriggered)
             }
             TargetKind::ActivatedAbility => Some(Abilities::Activated),
+            TargetKind::LoyaltyAbility => Some(Abilities::Loyalty),
             TargetKind::TriggeredAbility | TargetKind::SpellOrTriggeredAbility => {
                 Some(Abilities::Triggered)
             }
@@ -133,6 +140,8 @@ pub enum Abilities {
     ActivatedOrTriggered,
     Activated,
     Triggered,
+    /// A planeswalker's loyalty abilities, a kind of activated ability.
+    Loyalty,
 }
 
 impl Abilities {
@@ -140,7 +149,7 @@ impl Abilities {
     pub const fn include(self, triggered: bool) -> bool {
         match self {
             Abilities::ActivatedOrTriggered => true,
-            Abilities::Activated => !triggered,
+            Abilities::Activated | Abilities::Loyalty => !triggered,
             Abilities::Triggered => triggered,
         }
     }
@@ -151,6 +160,7 @@ impl Abilities {
             Abilities::ActivatedOrTriggered => "activated or triggered ability",
             Abilities::Activated => "activated ability",
             Abilities::Triggered => "triggered ability",
+            Abilities::Loyalty => "loyalty ability of a planeswalker",
         }
     }
 }

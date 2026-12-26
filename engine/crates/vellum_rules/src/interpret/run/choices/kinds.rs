@@ -1,0 +1,80 @@
+//! Choices of a kind of card: land or nonland, then revealing until one, and a creature type for
+//! each player.
+//!
+//! Implements: none. The rule on choices made on resolution belongs to the choices module.
+
+use vellum_card::{
+    ChosenKind, Filter, LibraryOrder, LibraryRest, Players, Prompt, Purpose, PutTo, Revealed, Types,
+};
+use vellum_kernel::event::Event;
+
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
+use crate::filter::Evaluate as _;
+use crate::interpret::{Outcome, Run, choices};
+use crate::layout::Layout;
+use crate::state::{Zone, ZoneKey};
+
+/// "Choose land or nonland. Reveal cards from the top of your library until you reveal a card of
+/// the chosen kind." The controller chooses as the instruction is reached (see CR 608.2d).
+#[cold]
+#[inline(never)]
+pub(super) fn land_or_nonland_until<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+) -> Result<Outcome<L>, Stop> {
+    static THEN: Revealed = Revealed {
+        matches: 1,
+        found: PutTo::Hand { reveal: false },
+        rest: LibraryRest::Bottom(LibraryOrder::Random),
+    };
+    let you = run.you();
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::ChooseLandOrNonland);
+    let land = choices::yes_no(game, resolution, you, prompt, Bitboard::EMPTY)?;
+    let filter = if land {
+        Filter::Types(Types::LAND)
+    } else {
+        Filter::Not(&Filter::Types(Types::LAND))
+    };
+    crate::actions::reveal::until_instruction(run, Players::You, filter, Some(&THEN), None)
+}
+
+/// "Each player chooses a creature type." Each chooses in turn order from the active player (see
+/// CR 101.4), as the instruction is reached (see CR 608.2d). The outcome is every card in every
+/// graveyard that `among` accepts and that has a chosen type, for the next instruction to move
+/// at once.
+#[cold]
+#[inline(never)]
+pub(super) fn each_chooses_creature_type<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let kind = ChosenKind::CreatureType;
+    let mut types = Vec::new();
+    let players = run.in_turn_order(Players::EachPlayer);
+    for player in players.clone() {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(kind.purpose());
+        let about = Bitboard::EMPTY;
+        let value =
+            choices::catalog_among(game, resolution, player, kind, prompt, about, |_| true)?;
+        game.sink.note(Event::ValueChosen { player, value });
+        // "Another creature type" too, which a card with every creature type has.
+        types.push(value.x());
+    }
+    let mut chosen = Bitboard::EMPTY;
+    for player in players {
+        let graveyard = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
+        let theirs = run
+            .scene()
+            .passing(run.state().only_cards(graveyard), among);
+        let (game, resolution) = run.resolving();
+        let words = resolution.words(game);
+        let of_a_type = Filter::Chosen(kind);
+        chosen |= theirs.filter(|slot| {
+            let has = |&n| of_a_type.matches_x(game.state, game.table, slot, player, &words, n);
+            types.iter().any(has)
+        });
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}

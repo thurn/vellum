@@ -13,6 +13,8 @@
 //! [CR 115.7]: https://yawgatog.com/resources/magic-rules/#R1157
 //! [`StackEffect::ChangeTargets`]: vellum_card::StackEffect::ChangeTargets
 
+mod random;
+
 use vellum_card::{Objects, TargetChange};
 
 use crate::bitboard::Bitboard;
@@ -35,13 +37,18 @@ pub(crate) fn instruction<L: Layout>(
     of: Objects,
     how: TargetChange,
 ) -> Flow {
+    // Read first: "those", as the copies are, is what the instruction before did.
+    let place = entry_place(run, of);
     run.carry_out_or_nothing(None)?;
-    let Some(place) = entry_place(run, of) else {
+    let Some(place) = place else {
         return Ok(());
     };
     let changed = match how {
         TargetChange::ChangeTheTarget => change_every_target(run, place)?,
         TargetChange::ChooseNew => choose_new_targets(run, place)?,
+        TargetChange::ReselectAtRandomExcluding(excluding) => {
+            random::reselect(run, place, excluding)?
+        }
         TargetChange::ChangeOneTo(to) => {
             let to = run.scene().objects(to);
             change_one_to(run, place, to)?

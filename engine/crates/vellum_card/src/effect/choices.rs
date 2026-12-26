@@ -126,6 +126,24 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     ChooseLandOrNonlandOpponentGuesses,
+    /// "Choose land or nonland. Reveal cards from the top of your library until you reveal a card
+    /// of the chosen kind. Put that card into your hand and the rest on the bottom of your library
+    /// in a random order." The ability's controller chooses the kind as the instruction is reached
+    /// ([CR 608.2d]). With no card of that kind the whole library is revealed and goes back.
+    /// Abundant Harvest.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ChooseLandOrNonlandRevealUntil,
+    /// "Each player chooses a creature type. Each player returns all [cards `among` accepts] of a
+    /// type chosen this way from their graveyard": each player in turn order from the active
+    /// player chooses a creature type ([CR 608.2d], [CR 101.4]), one that another has chosen if
+    /// they like. The next instruction acts on every card in every graveyard that `among` accepts
+    /// and that has a chosen type, at once, as [`Objects::Those`](super::Objects::Those).
+    /// Patriarch's Bidding.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    EachPlayerChoosesCreatureType { among: Filter },
     /// "Choose a card name that hasn't been chosen from among [names]. Create a copy of the card
     /// with the chosen name. You may cast the copy." The ability's controller chooses one of
     /// these card names as the instruction is reached ([CR 608.2d]), of those not chosen for this

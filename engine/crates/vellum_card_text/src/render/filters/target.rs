@@ -12,6 +12,7 @@ impl Ctx {
     /// What one instance of the word "target" says, such as "target creature", "up to one
     /// other target nonland permanent" or "two target players"
     /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)).
+    #[allow(clippy::too_many_lines, reason = "one arm per target kind")]
     pub(in crate::render) fn target_phrase(&mut self, spec: TargetSpec) -> String {
         let (kind, prefix) = match spec.kind {
             TargetKind::Permanent
@@ -27,7 +28,10 @@ impl Ctx {
             TargetKind::ExiledCard if spec.with_this => (Kind::Card(Some(Zone::Exile)), ""),
             TargetKind::ExiledCard => (Kind::Card(Some(Zone::Exile)), "exiled "),
             TargetKind::Player => (Kind::Player, ""),
-            TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => (
+            TargetKind::Ability
+            | TargetKind::ActivatedAbility
+            | TargetKind::LoyaltyAbility
+            | TargetKind::TriggeredAbility => (
                 Kind::Ability(spec.kind.abilities().expect("an ability")),
                 "",
             ),
@@ -316,7 +320,10 @@ impl Ctx {
                 Kind::Card(Some(Zone::Exile))
             }
             TargetKind::Player => Kind::Player,
-            TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
+            TargetKind::Ability
+            | TargetKind::ActivatedAbility
+            | TargetKind::LoyaltyAbility
+            | TargetKind::TriggeredAbility => {
                 Kind::Ability(spec.kind.abilities().expect("an ability"))
             }
             TargetKind::Permanent

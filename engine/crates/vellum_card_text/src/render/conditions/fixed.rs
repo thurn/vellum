@@ -289,6 +289,15 @@ impl Ctx {
                 ))
             }
             Amount::Most(players, inner) => super::fewest::most_has(players, *inner, comparison, n),
+            // "If no colored mana was spent to cast it", as Void Mirror says.
+            Amount::ColorsSpentOf(objects) if n == 0 && comparison == Comparison::Equal => {
+                let subject = if matches!(objects, Objects::This | Objects::TriggeredOn) {
+                    self.naming(objects, "it".to_owned())
+                } else {
+                    self.condition_subject(objects)
+                };
+                Some(format!("no colored mana was spent to cast {subject}"))
+            }
             // "If no mana was spent to cast it", as Lavinia, Azorius Renegade says, and "if
             // at least four mana was spent to cast it", as Sahagin says.
             Amount::ManaSpent(objects)
@@ -371,6 +380,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ColorsSpentOf(_)
             | Amount::ActivationColorsSpent
             | Amount::WereAttached(_)
             | Amount::ManaSpentOnEntrants => None,

@@ -49,6 +49,18 @@ was not found and fixed in the same session. Newest first.
   Guard: `a_copy_that_left_had_the_toxic_its_exception_gave` in
   `engine/crates/vellum_rules_tests/tests/all/poison.rs`. No type says which
   parts of the copiable values a reader must ask.
+- Chef's Kiss, while being written, reselected the targets of the spell but not
+  of its copy: the instruction cleared what the instruction before had made
+  ("those", the copies) before it read which spell it changed. Nothing stops an
+  instruction from reading its operands too late. Guard: the Lightning Bolt
+  scenario in `engine/cards/cards_2021_h1/mh2/chefs_kiss.rs`.
+
+- Patriarch's Bidding, while being written, returned no card for a chosen
+  creature type: the resolution passed a filter the value's number where it
+  takes `ChosenValue::x`, the number plus one, and it dropped a choice of
+  "another creature type", so a changeling stayed in the graveyard. A bare `u32`
+  let the two be confused. Guard: the changeling scenario in
+  `engine/cards/cards_2002/ons/patriarchs_bidding.rs`.
 
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale

@@ -186,6 +186,7 @@ impl Effect {
                 | crate::ChoiceEffect::CreateOneOf { .. }
                 | crate::ChoiceEffect::ChooseUnchosenCardCopy(_)
                 | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+                | crate::ChoiceEffect::ChooseLandOrNonlandRevealUntil
                 | crate::ChoiceEffect::FlipCoinsRange(_),
             )
             | Effect::RollAgain
@@ -193,7 +194,15 @@ impl Effect {
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => Operands {
                 to: match how {
                     crate::TargetChange::ChangeOneTo(to) => Some(to),
-                    crate::TargetChange::ChangeTheTarget | crate::TargetChange::ChooseNew => None,
+                    crate::TargetChange::ChangeTheTarget
+                    | crate::TargetChange::ChooseNew
+                    | crate::TargetChange::ReselectAtRandomExcluding(_) => None,
+                },
+                filter: match how {
+                    crate::TargetChange::ReselectAtRandomExcluding(filter) => Some(filter),
+                    crate::TargetChange::ChangeTheTarget
+                    | crate::TargetChange::ChooseNew
+                    | crate::TargetChange::ChangeOneTo(_) => None,
                 },
                 ..Operands::of_objects(of)
             },
@@ -570,6 +579,9 @@ impl Effect {
                 | crate::ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
             ) => {
                 Operands::of_players(players).filter(Some(among))
+            }
+            Effect::Choice(crate::ChoiceEffect::EachPlayerChoosesCreatureType { among }) => {
+                Operands::NONE.filter(Some(among))
             }
             Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto }) => {
                 Operands::of_objects(among).objects(onto)

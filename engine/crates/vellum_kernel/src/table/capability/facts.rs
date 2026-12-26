@@ -270,6 +270,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
             Capability::ColorsSpent.bit()
         }
+        Node::Amount(Amount::ColorsSpentOf(_)) => {
+            Capability::ColorsSpent.bit() | Capability::ColorsSpentOnAnySpell.bit()
+        }
         Node::Amount(
             Amount::ManaSpentFrom { .. } | Amount::ManaSpentFromType { .. } | Amount::SnowManaSpent,
         )
