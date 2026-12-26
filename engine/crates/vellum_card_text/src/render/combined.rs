@@ -422,6 +422,12 @@ impl Ctx {
         let rest = second
             .strip_prefix(&who)
             .filter(|rest| rest.starts_with(' '))?;
+        // A permission following two predicates completes the same list.
+        if rest.starts_with(" can block ")
+            && let Some((stats, keywords)) = first.split_once(" and has ")
+        {
+            return Some(format!("{stats}, has {keywords}, and{rest}"));
+        }
         Some(format!("{first} and{rest}"))
     }
 }

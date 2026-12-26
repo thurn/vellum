@@ -223,13 +223,13 @@ pub(crate) fn any_rule_in_force<L: Layout>(
     t: &GameTable,
     creature: L::Slot,
     of_kind: Rules,
-    visit: &mut dyn FnMut(Governed, Seat, &Words) -> bool,
+    visit: &mut dyn FnMut(RuleId, Seat, &Words) -> bool,
 ) -> bool {
     let own = combat_rules_on(s, t, creature).common(of_kind);
     if !own.is_empty() {
         let you = s.controller(creature);
         let words = s.words_of(creature);
-        if own.iter().any(|id| visit(t.rule(id).what, you, &words)) {
+        if own.iter().any(|id| visit(id, you, &words)) {
             return true;
         }
     }
@@ -239,7 +239,7 @@ pub(crate) fn any_rule_in_force<L: Layout>(
         let Some(Objects::All { filter, .. }) = what.about() else {
             return false;
         };
-        filter.matches(s, t, creature, you, words) && visit(what, you, words)
+        filter.matches(s, t, creature, you, words) && visit(id, you, words)
     };
     let lost = s.any_abilities_lost();
     let by_permanent = s.permanents_with_derived().any(|(maker, d)| {
@@ -301,7 +301,7 @@ pub(crate) fn blocks_only_allows<L: Layout>(
 
 /// The Auras and Equipment attached to the creature in `slot` that make the rule `id` about it
 /// now: each still has the static ability, whose condition holds.
-fn attached_makers<'a, L: Layout>(
+pub(super) fn attached_makers<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
     slot: L::Slot,

@@ -11,8 +11,9 @@
 //!
 //! [CR 509.1a]: https://yawgatog.com/resources/magic-rules/#R5091a
 
-use vellum_card::Governed;
+use vellum_card::{Governed, Objects};
 
+use super::super::combat_rules::attached_makers;
 use super::{can_block_any_number, maker_of, object_rules, own_condition_holds};
 use crate::layout::Layout;
 use crate::state::{RuleKind, State};
@@ -51,17 +52,21 @@ fn additional<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
     if of_kind.is_empty() {
         return 0;
     }
-    (object_rules(s, t, slot).common(of_kind).iter())
-        .filter(|&id| {
-            (!s.abilities_may_be_lost() || maker_of(s, t, slot, id).is_some())
-                && own_condition_holds(s, t, slot, id)
-        })
-        .map(|id| {
-            if let Governed::BlockAdditional(_, more) = t.rule(id).what {
-                usize::from(more)
-            } else {
-                0
-            }
-        })
-        .sum()
+    let own = object_rules(s, t, slot);
+    let mut total = 0;
+    for id in of_kind.iter() {
+        let Governed::BlockAdditional(who, more) = t.rule(id).what else {
+            unreachable!("a rule of kind BlockAdditional");
+        };
+        if who == Objects::AttachedTo {
+            // Two copies share a rule number but each raises the limit (see CR 509.1a).
+            total += usize::from(more) * attached_makers(s, t, slot, id).count();
+        } else if own.contains(id)
+            && (!s.abilities_may_be_lost() || maker_of(s, t, slot, id).is_some())
+            && own_condition_holds(s, t, slot, id)
+        {
+            total += usize::from(more);
+        }
+    }
+    total
 }

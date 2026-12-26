@@ -41,8 +41,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::BeBlocked)
         }
-        // A filter of the blockers is read as blockers are declared, never with a resolution's
-        // targets or the source's power.
+        // A target paired with the source is remembered at resolution. Other filters are read
+        // as blockers are declared, without the resolution's targets or the source's power.
+        Governed::BlockedBy {
+            attackers: Objects::This,
+            by,
+        } if by.targeted_blocker().is_some() => for_controller(rule, RuleKind::BlockedBy),
         Governed::BlockedBy { by, .. } => {
             if by
                 .filter()

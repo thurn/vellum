@@ -5,8 +5,8 @@
 //! earlier scenario numbers stay unchanged.
 
 use vellum_card::{
-    Ability, AbilityKind, CardDef, CostAction, CostedAbilities, Filter, Governed, Objects,
-    PermanentRule, PlayerRules, Seat, TriggerEvent, Types, When,
+    Ability, AbilityKind, Behavior, CardDef, CostAction, CostedAbilities, Effect, Filter, Governed,
+    Objects, PermanentRule, PlayerRules, Seat, TriggerEvent, Types, When,
 };
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1};
@@ -24,6 +24,19 @@ use crate::{names, props};
 
 pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
     for place in Place::of(def) {
+        if place == Place::Hand
+            && def.front().abilities.iter().any(|a| {
+                matches!(
+                    a.rule().map(|r| r.what),
+                    Some(Governed::BlockAdditional(Objects::AttachedTo, _))
+                )
+            })
+            && let Some(mut opening) = open_recipe(def, place, Recipe::EnchantThenAttack(P1))
+        {
+            // Let the enchanted blocker choose the second attacker too.
+            opening.permanent(P0, props::VANILLA.card);
+            out.push(opening);
+        }
         let Place::Battlefield(face) = place else {
             continue;
         };
@@ -56,6 +69,26 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     Governed::UnlockCosts(_) => unlock_cost_openings(def, place, out),
                     _ => {}
                 }
+            }
+            if ability.kind() == AbilityKind::Activated
+                && let Behavior::Data(effect) = ability.body()
+                && effect.any(&|instruction| {
+                    matches!(instruction,
+                    Effect::ChangeRule { rule, .. } if matches!(rule.what,
+                        Governed::BlockedBy { by, .. } if by.targeted_blocker().is_some()))
+                })
+                && let Some(mut opening) = open_recipe(def, place, Recipe::Attack(P0))
+            {
+                opening.permanent(P0, props::GREEN_CREATURE.card);
+                opening.stimuli.splice(
+                    0..0,
+                    [
+                        Stimulus::Try(Action::activate(P0, source_name(def, place), index)),
+                        Stimulus::Aim(ME.targets(props::FLIER.card)),
+                    ],
+                );
+                opening.label = "restrict one blocker and attack with two creatures".to_owned();
+                out.push(opening);
             }
             if grants_unblockable(ability) {
                 extra_unblockable_openings(def, place, ability, index, out);

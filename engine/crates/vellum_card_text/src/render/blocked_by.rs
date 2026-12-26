@@ -33,6 +33,11 @@ impl Ctx {
         by: BlockedBy,
         when: &str,
     ) -> String {
+        if let Some(blocker) = by.targeted_blocker() {
+            let blocker = self.objects(blocker);
+            let attacker = self.objects(attackers);
+            return format!("{blocker} can't block {attacker}{when}");
+        }
         // "Each creature you control can't be blocked by more than one creature.": how many may
         // block is counted for each attacker. A quality of the blockers is said of them together,
         // "Creatures you control can't be blocked ...", with no "all".

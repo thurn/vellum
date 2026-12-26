@@ -22,7 +22,8 @@
 //! [CR 509.1a], "For each of the chosen creatures, the defending player chooses one creature
 //! for it to block", and two abilities that say it add up. Use with [`When::AsUsual`]. Each
 //! blocked attacker is blocked on its own: the creature divides its combat damage among them.
-//! Knight of Sorrows.
+//! For `Objects::AttachedTo`, count each attachment on the blocker at declaration, even
+//! when several copies of the same Aura grant the permission.
 //!
 //! # `Attack`
 //!

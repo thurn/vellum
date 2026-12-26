@@ -30,6 +30,7 @@ pub mod behold_and_anchors;
 pub mod bending;
 pub mod blighted_lands;
 pub mod block_triggers;
+mod blocking_permissions;
 mod cant_be_attacked;
 pub mod caps_and_thresholds;
 pub mod cases_and_combats;
@@ -313,6 +314,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     amounts::BY_CARD,
     amount_into_hand::BY_CARD,
     attached_bans::BY_CARD,
+    blocking_permissions::BY_CARD,
     attack_history::BY_CARD,
     attacked_players::BY_CARD,
     attackers_count::BY_CARD,

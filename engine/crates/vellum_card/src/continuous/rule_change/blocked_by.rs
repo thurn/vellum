@@ -49,6 +49,18 @@ pub enum BlockedBy {
 }
 
 impl BlockedBy {
+    /// "Target creature can't block this creature this turn." The effect remembers the
+    /// targeted creature as it resolves, before the declaration of blockers.
+    pub const fn targeted_blocker(self) -> Option<crate::Objects> {
+        if let Self::Matching(Filter::OneOf(objects)) = self
+            && matches!(objects, crate::Objects::Target(_))
+        {
+            Some(**objects)
+        } else {
+            None
+        }
+    }
+
     /// Whether this is "can't be blocked by creatures of that color", of a color chosen in the
     /// resolution that says it ([`BlockedBy::Matching`]).
     pub const fn names_a_chosen_color(self) -> bool {

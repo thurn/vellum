@@ -398,7 +398,7 @@ impl RuleKind {
             (Governed::BlockAnyNumber(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
             }
-            (Governed::BlockAdditional(Objects::This, 1..), When::AsUsual) => {
+            (Governed::BlockAdditional(Objects::This | Objects::AttachedTo, 1..), When::AsUsual) => {
                 for_controller(RuleKind::BlockAdditional)
             }
             // Its controller declares the attack (see CR 508.1a), so the change is asked of the

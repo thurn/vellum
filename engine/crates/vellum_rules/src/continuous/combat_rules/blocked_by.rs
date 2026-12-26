@@ -15,7 +15,7 @@ use super::any_rule_in_force;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{RuleKind, Rules, State};
+use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::GameTable;
 
 /// Whether a restriction on `attacker` refuses `blocker` as one of its blockers: "can't be
@@ -45,7 +45,10 @@ fn refused_in_force<L: Layout>(
     blocker: L::Slot,
     of_kind: Rules,
 ) -> bool {
-    any_in_force(s, t, attacker, of_kind, |by, you, words| match by {
+    any_in_force(s, t, attacker, of_kind, |id, by, you, words| match by {
+        BlockedBy::Matching(_) if by.targeted_blocker().is_some() => s
+            .rule_partners(s.object_ref(attacker), id)
+            .any(|partner| partner == s.object_ref(blocker)),
         BlockedBy::Matching(_) if by.names_a_chosen_color() => {
             // The color is the one each effect on the attacker began with.
             let chosen = s.object_rule_numbers(s.object_ref(attacker), of_kind);
@@ -115,7 +118,7 @@ fn bounds_in_force<L: Layout>(
     of_kind: Rules,
 ) -> (u16, u16) {
     let (mut least, mut most) = (1, u16::MAX);
-    any_in_force(s, t, attacker, of_kind, |by, _, _| {
+    any_in_force(s, t, attacker, of_kind, |_, by, _, _| {
         match by {
             BlockedBy::AtLeast(n) => least = least.max(u16::from(n)),
             BlockedBy::AtMost(n) => most = most.min(u16::from(n)),
@@ -137,12 +140,12 @@ fn any_in_force<L: Layout>(
     t: &GameTable,
     attacker: L::Slot,
     of_kind: Rules,
-    mut visit: impl FnMut(BlockedBy, Seat, &Words) -> bool,
+    mut visit: impl FnMut(RuleId, BlockedBy, Seat, &Words) -> bool,
 ) -> bool {
-    any_rule_in_force(s, t, attacker, of_kind, &mut |what, you, words| {
-        let Governed::BlockedBy { by, .. } = what else {
+    any_rule_in_force(s, t, attacker, of_kind, &mut |id, you, words| {
+        let Governed::BlockedBy { by, .. } = t.rule(id).what else {
             unreachable!("a rule of kind `BlockedBy`");
         };
-        visit(by, you, words)
+        visit(id, by, you, words)
     })
 }
