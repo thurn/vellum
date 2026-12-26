@@ -35,7 +35,7 @@ ALONE: dict[frozenset[str], str] = {
     frozenset({"Attack", "Block"}): "attack or block",
 }
 TOUGHNESS_SAID = "combat damage equal to its toughness rather than its power"
-BAN_SAID = re.compile(r"can't attack you or planeswalkers you control\.$")
+BAN_SAID: re.Pattern[str] = re.compile(r"can't attack you or planeswalkers you control\.$")
 WAIVER = "CanAttackWithDefender"
 
 
