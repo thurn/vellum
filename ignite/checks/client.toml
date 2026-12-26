@@ -988,6 +988,22 @@ needs = ["python-env", "client-headless"]
 always = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-validation list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-validation run {checks}"
+# What only the corpus check reads. `client-headless` lists or compiles most of these, so both
+# checks would hash them. The tuning check prints a `digest`, so it leaves them out of its input
+# hash, and an edit to a card, an engine crate or the corpus does not run it again. The corpus
+# check prints no digest and hashes them whole. Do not add a file that `client data` opens or
+# that changes how it parses one, such as a client crate or `Cargo.lock`.
+digest_inputs = [
+  "client/crates/vellum_record/**",
+  "data/card-store.tsv",
+  "data/client/conventions/**",
+  "data/client/corpus.txt",
+  "data/client/fixtures.json",
+  "data/set-groups.json",
+  "docs/sample-decks/**",
+  "engine/cards/**",
+  "engine/crates/**",
+]
 inputs = [
   "tools/src/vellum_tools/cache_prune.py",
   "tools/src/vellum_tools/client/pack.py",

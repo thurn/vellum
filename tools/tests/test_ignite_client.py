@@ -782,6 +782,82 @@ def test_binary_build_and_tuning_leave_the_recorder_idle(
     assert "build took" in output.err and "recording pack" not in output.err
 
 
+def test_a_corpus_edit_reruns_the_corpus_check_alone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ignite leaves a family's `digest_inputs` out of the input hash of a check that prints a
+    digest. This fixture keys the two checks that way and counts the commands they run."""
+    patterns = cast(list[str], manifest()["family"]["client-validation"]["digest_inputs"])
+
+    def covered(path: str) -> bool:
+        return any(
+            path.startswith(p[:-2]) if p.endswith("/**") else path == p
+            for p in patterns
+        )
+
+    corpus_only = [
+        "data/client/corpus.txt",
+        "data/client/conventions/layout.json",
+        "engine/cards/one/set/card.rs",
+        "engine/crates/vellum_rules/src/lib.rs",
+    ]
+    tuning_file = "data/client/card.json"
+    tree = dict.fromkeys(
+        [
+            *corpus_only,
+            tuning_file,
+            "data/client/profiles/desktop.json",
+            "data/client/effects/palette.json",
+            "client/crates/kit_base/src/data/tuning.rs",
+            "Cargo.lock",
+        ],
+        "good",
+    )
+    commands: list[list[str]] = []
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        commands.append(command)
+        bad = tree[tuning_file] == "bad"
+        error = "card.json: width must be positive" if bad else ""
+        return subprocess.CompletedProcess[str](command, int(bad), "", error)
+
+    def references(_repo: Path) -> list[str]:
+        return ["unknown recording"] if tree[corpus_only[0]] == "bad" else []
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(
+        client_validation.recording_references, "static_problems", references
+    )
+    monkeypatch.setattr(client_validation, "recordings", lambda _debug: Path("pack"))
+    monkeypatch.setattr(pack, "check_corpus", lambda _data, _current: [])
+    cache: dict[tuple[object, ...], Result] = {}
+
+    def gate_once() -> tuple[dict[str, str], int]:
+        before = len(commands)
+        outcomes: dict[str, str] = {}
+        for check in client_validation.checks():
+            read = tuple(
+                (path, text)
+                for path, text in tree.items()
+                if not (check.digest and covered(path))
+            )
+            key = (check.check, check.digest, read)
+            if key not in cache:
+                cache[key] = client_validation.run(adapter.DEBUG, [check.check])[0]
+            outcomes[check.check.split(":")[1]] = cache[key].outcome
+        return outcomes, len(commands) - before
+
+    assert gate_once() == ({"tuning": "pass", "corpus": "pass"}, 1)
+    for path in corpus_only:
+        tree[path] = "edited"
+        assert gate_once() == ({"tuning": "pass", "corpus": "pass"}, 0), path
+    tree[corpus_only[0]] = "bad"
+    assert gate_once() == ({"tuning": "pass", "corpus": "fail"}, 0)
+    tree[corpus_only[0]] = "good"
+    tree[tuning_file] = "bad"
+    assert gate_once() == ({"tuning": "fail", "corpus": "pass"}, 1)
+
+
 @pytest.mark.parametrize("verb", ["list", "next"])
 def test_frame_trend_discovery_needs_no_recorder(
     verb: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
