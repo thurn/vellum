@@ -288,13 +288,45 @@ def completion_rows() -> list[dict[str, object]]:
     return rows
 
 
-def completion_list() -> list[Listed]:
-    from .client import cards_by_recording
+def cards_for_recordings(
+    moments: list[str] | set[str], path: Path | None = None
+) -> dict[str, list[str]]:
+    """Like `client.cards_by_recording`, but when the full `ignite-cards-<pack>.json` cache is
+    absent, scans only entries whose name is in `moments` without rewriting the full seen cache.
+    """
+    from ..client import pack
+    from ..client import paths as client_paths
+    from . import client
 
-    cards = cards_by_recording()
+    if not moments:
+        return {}
+    wanted = set(moments)
+    if path is None:
+        path = client.pack_path()
+    kept = client_paths.cache() / f"ignite-cards-{path.name}.json"
+    if kept.exists():
+        cached: dict[str, list[str]] = json.loads(kept.read_text())
+        return {name: cached[name] for name in wanted if name in cached}
+    names = client.card_names()
+    by_deck = client.fixture_deck_cards(names)
+    try:
+        entries = pack.read(path.read_bytes())
+    except ValueError as error:
+        raise SystemExit(f"{path}: {error}") from error
+    selected = [entry for entry in entries if entry.name in wanted]
+    return client.recording_cards(
+        pack.names_seen(selected, names, keep=False), names, by_deck
+    )
+
+
+def completion_list() -> list[Listed]:
+    from .client_build import recordings
+
+    checks = completion_checks(completion_rows())
+    wanted = sorted({moment for moment, _, _ in checks.values()})
+    cards = cards_for_recordings(wanted, path=recordings(BINARY.parent))
     return [
-        Listed(check, cards.get(moment, []))
-        for check, (moment, _, _) in completion_checks(completion_rows()).items()
+        Listed(check, cards.get(moment, [])) for check, (moment, _, _) in checks.items()
     ]
 
 

@@ -155,6 +155,33 @@ pub(crate) fn entry_names() -> Result<Vec<(String, Seat)>, String> {
         .collect())
 }
 
+/// Calls `f` on the decompressed message JSON of every pack entry accepted by `keep`, in parallel
+/// at the granted core count, returning results in pack order (sorted by name and seat).
+///
+/// # Errors
+///
+/// When the pack cannot be built or read.
+pub fn scan_json<R: Send>(
+    keep: impl Fn(&str, Seat) -> bool + Sync,
+    f: impl Fn(&str, Seat, Result<&[u8], String>) -> R + Sync,
+) -> Result<Vec<R>, String> {
+    let matching: Vec<&Entry<'static>> = entries()?
+        .iter()
+        .filter(|entry| keep(entry.name, entry.seat()))
+        .collect();
+    Ok(crate::runner::each(&matching, |entry| {
+        let json = entry.messages.map_err(str::to_owned).and_then(|deflated| {
+            miniz_oxide::inflate::decompress_to_vec(deflated)
+                .map_err(|e| format!("{}: not deflated: {e}", entry.name))
+        });
+        f(
+            entry.name,
+            entry.seat(),
+            json.as_deref().map_err(Clone::clone),
+        )
+    }))
+}
+
 /// The name and seat of every recording, stress boards included, sorted by name and seat,
 /// without playing any.
 ///

@@ -575,6 +575,59 @@ fn completion_list_reports_the_first_valid_decision_for_each_seat_in_order() {
 }
 
 #[test]
+fn completion_list_reports_distinct_decisions_across_both_seats() {
+    use serde_json::json;
+    use vellum_inspect::pack::Recorded;
+    use vellum_protocol::ipc::{FixtureMessage, GAME_UPDATE};
+
+    let session = SyncSession::scenario("ponder", "notion-thief-replaces-ponders-draw-0", Seat::P0)
+        .expect("the scenario starts");
+    let mut update = session.sessions().current().expect("a view");
+    let first_value = serde_json::to_value(&update).unwrap();
+    let Status::Deciding { decision } = &mut update.view.status else {
+        panic!("the viewer must arrange the cards");
+    };
+    let count = decision.candidates.len();
+    decision.candidates.clear();
+    let second_value = serde_json::to_value(&update).unwrap();
+    update.view.status = Status::Thinking;
+    let waiting = FixtureMessage::game_update(&update);
+    let first = FixtureMessage::Event {
+        event: GAME_UPDATE.to_owned(),
+        payload: first_value,
+    };
+    let second = FixtureMessage::Event {
+        event: GAME_UPDATE.to_owned(),
+        payload: second_value,
+    };
+    let output = completion_list(vec![
+        Recorded {
+            name: "card/multi".to_owned(),
+            seat: Seat::P0,
+            messages: Ok(vec![waiting.clone(), first]),
+        },
+        Recorded {
+            name: "card/multi".to_owned(),
+            seat: Seat::P1,
+            messages: Ok(vec![waiting, second]),
+        },
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let rows: Vec<serde_json::Value> = String::from_utf8(output.stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            json!({"name": "card/multi", "seat": 0, "shape": "split", "purpose": "arrange", "candidates": count}),
+            json!({"name": "card/multi", "seat": 1, "shape": "split", "purpose": "arrange", "candidates": 0}),
+        ]
+    );
+}
+
+#[test]
 fn completion_list_reports_a_recording_error_even_when_there_are_no_views() {
     let output = completion_list(vec![vellum_inspect::pack::Recorded {
         name: "card/broken".to_owned(),

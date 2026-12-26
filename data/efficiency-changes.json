@@ -4180,5 +4180,10 @@
     "label": "Full oracle listings stream contiguous uncached pages from one `vellum_scenario dump --pages` process instead of starting a new process and re-enumerating all cards, static scenarios and definitions for each page. On a cold 512-card sample split into 8 pages of 64 cards on 2 cores, process count fell from 8 to 1, wall time from 25.17 s to 23.96 s, system CPU from 0.64 s to 0.26 s, and total CPU from 47.30 s to 45.47 s with byte-for-byte identical output. On a full cold listing, repeated enumeration across pages drops from one pass per page to one pass total.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "Cold `client-completion` listing scans pack entries in parallel at the granted core count (`vellum_inspect::recordings::scan_json`), skips allocating JSON DOMs for non-`game-update` events and non-deciding views before validating deciding `GameUpdate` messages, and looks up card inputs only for the winning representative moments (`cards_for_recordings`) instead of scanning the entire pack. On `recordings-952b6625780c28a1.bin` (20,295 entries, 19,485 card-moment rows, 151 checks, 141 unique moments), `vellum --completion-list` fell from 76.35 s wall and 64.54 CPU-seconds to 13.96 s wall and 40.60 CPU-seconds with zero diff across all 19,485 lines, and cold card lookup fell from 47.44 s wall (20,295 entries scanned) to 3.08 s wall (141 moments scanned) with zero mismatches.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
