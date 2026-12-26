@@ -385,6 +385,7 @@ impl<L: Layout> State<L> {
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)
+            | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }

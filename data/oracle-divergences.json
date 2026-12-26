@@ -6738,5 +6738,23 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skull Skaab",
+    "scenario": "Skull Skaab exploiting itself makes a Zombie",
+    "reason": [
+      "Skull Skaab sacrifices itself to its own exploit ability, and XMage ",
+      "makes no Zombie: its ability does not look back at the Skaab that has ",
+      "left the battlefield. Forge makes the Zombie."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SkullSkaab.java#SkullSkaabTriggeredAbility"
+    ],
+    "cr": [
+      "CR 702.110b (https://yawgatog.com/resources/magic-rules/#R702110b): ",
+      "\"A creature with exploit 'exploits a creature' when the controller of ",
+      "the exploit ability sacrifices a creature as that ability resolves.\""
+    ]
   }
 ]

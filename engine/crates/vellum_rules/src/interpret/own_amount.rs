@@ -61,6 +61,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::Life(_)
         | Amount::Most(..)
         | Amount::Fewest(..)
+        | Amount::PlayersWithMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::If { .. }

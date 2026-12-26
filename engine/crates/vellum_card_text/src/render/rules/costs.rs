@@ -583,6 +583,7 @@ impl Ctx {
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)
+            | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }) => {

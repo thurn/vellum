@@ -1,6 +1,7 @@
 //! Wording for the players that a condition is true of ([`Amount::PlayersWho`](crate::Amount::PlayersWho)).
 
-use crate::effect::{Amount, Comparison, Condition, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, Players};
+use crate::{Filter, Zone};
 
 use super::Ctx;
 
@@ -8,6 +9,33 @@ impl Ctx {
     /// The players an [`Amount::PlayersWho`](crate::Amount::PlayersWho) counts, one and many: "opponent who lost life
     /// this turn", "opponents who lost life this turn". The condition is read of each of them
     /// in the place of "you", so its "you" is left out.
+    pub(in crate::render) fn players_with_more(
+        &mut self,
+        players: Players,
+        amount: Amount,
+    ) -> (String, String) {
+        let (one, many) = self.players_who(players, Condition::All(&[]));
+        // `players_who` words a condition that always holds: keep only the noun.
+        let noun = |said: String| {
+            said.split_once(" who ")
+                .or_else(|| said.split_once(" for whom "))
+                .map_or(said.clone(), |(noun, _)| noun.to_owned())
+        };
+        let more = match amount {
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Hand,
+                players: Players::You,
+                filter: Filter::Any,
+            }) => "more cards in their hand than you".to_owned(),
+            Amount::Life(Players::You) => "more life than you".to_owned(),
+            other => format!("a greater {} than you", self.amount(other)),
+        };
+        (
+            format!("{} who has {more}", noun(one)),
+            format!("{} who have {more}", noun(many)),
+        )
+    }
+
     pub(in crate::render) fn players_who(
         &mut self,
         players: Players,

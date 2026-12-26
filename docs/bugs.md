@@ -12,6 +12,12 @@ was not found and fixed in the same session. Newest first.
   battlefield before asking for an inline answer. The replay tests in
   `vellum_rules_tests` check that every such answer sees current layer results.
   [Fix](https://github.com/thurn/vellum/commit/243505e7a8b4d8cd3126e8f8aa288e0cbdd1838e).
+- A creature that sacrificed itself to its own exploit ability was seen by no
+  "whenever a creature you control exploits a creature" ability, not even one on
+  another permanent: the code stopped once the exploiting creature had left the
+  battlefield. It now matches the creature as it last existed there. Guard: the
+  self-exploit scenario in `engine/cards/cards_2021_h2/vow/skull_skaab.rs`. No
+  type stops the class.
 
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate

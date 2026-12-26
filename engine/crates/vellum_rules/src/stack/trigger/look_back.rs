@@ -312,7 +312,11 @@ pub(super) fn look_back<L: Layout>(
             s.controller(left.slot),
             of.controller.seat(),
         );
-    if trigger.event == TriggerEvent::Exploits || !sacrificer_heard || !goes_there(trigger, to) {
+    let exploit = matches!(
+        trigger.event,
+        TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_)
+    );
+    if exploit || !sacrificer_heard || !goes_there(trigger, to) {
         return Ok(());
     }
     let subject = MatchSubject {

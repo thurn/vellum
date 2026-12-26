@@ -246,6 +246,7 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(
                 kind,
                 &amount @ (Amount::Tally(..)
+                | Amount::PlayersWithMore(..)
                 | Amount::PlayersWho(..)
                 | Amount::Greatest(..)
                 // Count the battlefield before this permanent enters, including when

@@ -157,6 +157,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)
+            | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }

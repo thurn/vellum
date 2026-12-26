@@ -41,6 +41,12 @@ impl Ctx {
             Amount::Times(n, &Amount::Tally(players, Tally::ZoneMoves(moves), Span::ThisTurn)) => {
                 self.for_each_moved(n, unit, players, moves)
             }
+            Amount::PlayersWithMore(players, amount) => {
+                format!(
+                    "1 {unit} for each {}",
+                    self.players_with_more(players, *amount).0
+                )
+            }
             Amount::PlayersWho(players, condition) => {
                 format!(
                     "1 {unit} for each {}",

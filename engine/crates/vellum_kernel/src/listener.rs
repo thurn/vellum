@@ -219,7 +219,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The cards put into exile together, and whose library or graveyard they left.
         | ClassifiedTrigger::PutIntoExile { .. }
         // The land or the spell, and who played it.
-        | ClassifiedTrigger::PlaysFrom(_) => (About::Filtered, true),
+        | ClassifiedTrigger::PlaysFrom(_)
+        // The card played, and who played it.
+        | ClassifiedTrigger::PlaysExiledWithThis => (About::Filtered, true),
         // The permanent whose loyalty ability is activated, and the player who activates it.
         ClassifiedTrigger::Acted(acts) if acts == Acts::of(Act::ActivatesLoyalty) => {
             (About::Filtered, true)

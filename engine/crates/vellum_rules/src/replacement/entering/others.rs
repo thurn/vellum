@@ -52,6 +52,7 @@ fn others_entering<L: Layout>(
                     kind,
                     amount @ (Amount::Fixed(_)
                     | Amount::Tally(..)
+                    | Amount::PlayersWithMore(..)
                     | Amount::PlayersWho(..)
                     | Amount::Count(_)),
                 ),

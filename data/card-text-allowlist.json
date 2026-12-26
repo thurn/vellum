@@ -5867,5 +5867,16 @@
       "exiled"
     ],
     "extra": []
+  },
+  "Consuming Tide": {
+    "reason": "wording",
+    "note": "\"All nonland permanents not chosen this way\" and \"all other nonland permanents\", said after the choices, leave out the same permanents.",
+    "missing": [
+      "chosen",
+      "not"
+    ],
+    "extra": [
+      "other"
+    ]
   }
 }

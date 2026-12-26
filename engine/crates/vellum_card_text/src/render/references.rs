@@ -721,6 +721,10 @@ impl Ctx {
             Amount::PlayersWho(Players::EachOpponent, crate::Condition::All([])) => {
                 "the number of opponents you have".to_owned()
             }
+            Amount::PlayersWithMore(players, amount) => {
+                let (_, plural) = self.players_with_more(players, *amount);
+                format!("the number of {plural}")
+            }
             Amount::PlayersWho(players, condition) => {
                 let (_, plural) = self.players_who(players, *condition);
                 format!("the number of {plural}")

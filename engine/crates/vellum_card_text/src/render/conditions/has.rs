@@ -88,6 +88,7 @@ impl Ctx {
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)
+            | Amount::PlayersWithMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }

@@ -392,6 +392,10 @@ pub enum Amount {
     /// Bloodghast's "as long as an opponent has 10 or less life" holds the lowest life total
     /// among its controller's opponents against ten. Zero with no such player.
     Fewest(Players, &'static Amount),
+    /// "The number of [players] who have more [amount] than you": each player's amount is read
+    /// in your place and compared with your own. Unlike [`Amount::PlayersWho`], "you" stays
+    /// you: "for each opponent who has more cards in their hand than you".
+    PlayersWithMore(Players, &'static Amount),
     /// "Your speed" ([CR 702.179f]): "If that player has no speed, their speed is 0 for the
     /// purpose of an effect that refers to speed." Of several players, their total. Walking
     /// Sarcophagus's max speed compares it with 4, and Point the Way and Samut, the Driving
@@ -654,7 +658,9 @@ impl Amount {
             | Amount::Tally(players, ..)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => players.needs_a_resolution(),
-            Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
+            Amount::Most(players, amount)
+            | Amount::Fewest(players, amount)
+            | Amount::PlayersWithMore(players, amount) => {
                 players.needs_a_resolution() || amount.needs_a_resolution()
             }
             Amount::Difference(from, less) | Amount::Sum(from, less) => {
@@ -747,7 +753,9 @@ impl Amount {
             | Amount::Tally(players, ..)
             | Amount::DamageDealtByThisToPlayerThisTurn(players)
             | Amount::Party(players) => players.names_paid(),
-            Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
+            Amount::Most(players, amount)
+            | Amount::Fewest(players, amount)
+            | Amount::PlayersWithMore(players, amount) => {
                 players.names_paid() || amount.names_paid()
             }
             Amount::PlayersWho(players, condition) => {

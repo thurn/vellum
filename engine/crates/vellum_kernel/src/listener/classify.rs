@@ -220,6 +220,9 @@ pub enum ClassifiedTrigger {
     /// sacrifices, so that only a game with a listener for them finds its listeners, but no
     /// game event matches it: an exploit ability that sacrificed a creature makes it trigger.
     Exploits,
+    /// A card exiled with the source is played ([`TriggerEvent::PlaysExiledWithThis`]). No
+    /// event matches it: the rules queue it as the card is played.
+    PlaysExiledWithThis,
     /// A permanent becomes tapped ([`TriggerEvent::BecomesTapped`]), classified from a tap by
     /// [`crate::event::Event::matched_secondary`].
     Tapped,
@@ -422,7 +425,8 @@ impl ClassifiedTrigger {
             TriggerEvent::LastCounterRemoved(kind) => Self::CountersRemoved(kind),
             TriggerEvent::IsDealtDamage { to, combat } => Self::DealtDamage { to, combat },
             TriggerEvent::IsDealtDamageAtLeast(n) => Self::DealtDamageAtLeast(n),
-            TriggerEvent::Exploits => Self::Exploits,
+            TriggerEvent::Exploits | TriggerEvent::ExploitsMatching(_) => Self::Exploits,
+            TriggerEvent::PlaysExiledWithThis => Self::PlaysExiledWithThis,
             TriggerEvent::Trains => Self::Trains,
             TriggerEvent::BecomesTapped => Self::Tapped,
             TriggerEvent::BecomesTappedNotAttacking => Self::TappedNotAttacking,
@@ -525,7 +529,7 @@ impl ClassifiedTrigger {
             Self::RolledDice | Self::RolledNatural(_) => EventKind::DieRolled,
             Self::FlipWon => EventKind::FlipWon,
             Self::CastOrCopy => EventKind::SpellCopied,
-            Self::PlaysFrom(_) => EventKind::Played,
+            Self::PlaysFrom(_) | Self::PlaysExiledWithThis => EventKind::Played,
             Self::LifeGained => EventKind::LifeGained,
             Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,

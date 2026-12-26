@@ -621,6 +621,18 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
+        Amount::PlayersWithMore(who, of) => {
+            let mut out: Neighbours<Amount> = chooser(who)
+                .into_iter()
+                .map(|(name, who)| (name, Amount::PlayersWithMore(who, of)))
+                .collect();
+            out.extend(
+                amounts(*of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::PlayersWithMore(who, leak(of)))),
+            );
+            out
+        }
         Amount::PlayersWho(who, cond) => {
             let mut out: Neighbours<Amount> = chooser(who)
                 .into_iter()

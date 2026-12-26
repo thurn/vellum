@@ -198,6 +198,7 @@ pub(crate) fn begin_cast<L: Layout>(
         s.admit_offered(t, slot);
     }
     // The player who casts a card from a shared library or graveyard takes it.
+    crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
     event::move_one_by(s, t, sink, player, slot, Zone::Stack, Reason::Cast)?;
     let card = if let Some(knew) = down {
         hide_face_down(s, sink, player, slot, from, knew);

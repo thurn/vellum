@@ -219,6 +219,11 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 kind.name()
             ),
+            Amount::PlayersWithMore(players, amount) => format!(
+                "{} for each {}",
+                super::super::words::with_article(singular),
+                self.players_with_more(players, *amount).0
+            ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",
                 super::super::words::with_article(singular),

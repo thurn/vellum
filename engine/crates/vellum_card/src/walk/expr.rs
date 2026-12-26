@@ -300,7 +300,9 @@ impl Amount {
                 from.walk(visit);
                 less.walk(visit);
             }
-            Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
+            Amount::Most(players, amount)
+            | Amount::Fewest(players, amount)
+            | Amount::PlayersWithMore(players, amount) => {
                 players.walk(visit);
                 amount.walk(visit);
             }
