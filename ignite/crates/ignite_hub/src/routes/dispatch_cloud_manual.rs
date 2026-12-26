@@ -2,7 +2,7 @@
 //! <ticket>` sends: it reserves one named ticket for the cloud pseudo-machine whatever the
 //! fleet's cloud policy says, so that the operator can try the cloud on a known ticket before
 //! turning it on. The launcher's next `POST /next` with `cloud: true` is given the reservation
-//! before the policy is read (see `dispatch_cloud.rs`), and turns it into a session as it does
+//! when its account has room (see `dispatch_cloud.rs`), and turns it into a session as it does
 //! one from dispatch.
 //!
 //! The ticket must be one dispatch could send to the cloud: open and ready, neither claimed nor
@@ -90,7 +90,7 @@ fn launch(conn: &mut Connection, request: &Request, now: Timestamp) -> Answer {
     let policy = fleet_settings::settings(&tx)
         .map_err(|e| store_failure(&e))?
         .cloud();
-    if policy.max_sessions == 0 {
+    if body.provider == CloudProvider::Claude && policy.max_sessions == 0 {
         return Err(failure(409, "the cloud's cap is 0 sessions, so none start"));
     }
     let machine = MachineId::new(CLOUD_MACHINE).map_err(|e| failure(500, &e.to_string()))?;
@@ -98,9 +98,9 @@ fn launch(conn: &mut Connection, request: &Request, now: Timestamp) -> Answer {
         cloud_launches::reserve(&tx, &ticket, &machine, body.provider, &writer.actor, now)
             .map_err(|e| store_failure(&e))?;
     let open = super::machines::cloud::open_sessions(&tx, now).map_err(|e| store_failure(&e))?;
-    // A manual launch starts in the first account, so only its sessions fill its cap.
+    // A manual Claude launch starts in the first account, so only its sessions fill its cap.
     let first = super::machines::cloud::count_account(&open, CloudProvider::Claude.as_str());
-    let waiting = if first >= policy.max_sessions {
+    let waiting = if body.provider == CloudProvider::Claude && first >= policy.max_sessions {
         cloud_launches::mark_waited(&tx, &ticket).map_err(|e| store_failure(&e))?;
         let queue = cloud_launches::waiting_queue(&tx, CLOUD_MACHINE, now)
             .map_err(|e| store_failure(&e))?;
@@ -108,12 +108,8 @@ fn launch(conn: &mut Connection, request: &Request, now: Timestamp) -> Answer {
             .iter()
             .position(|item| item.ticket == ticket)
             .map_or(1, |index| u32::try_from(index + 1).unwrap_or(u32::MAX));
-        let on = match body.provider {
-            CloudProvider::Claude => "",
-            CloudProvider::Codex => " on codex",
-        };
         let comment = format!(
-            "Cloud launch{on} is waiting behind the session cap (position {position} in queue; held by {}).",
+            "Cloud launch is waiting behind the session cap (position {position} in queue; held by {}).",
             format_holding_sessions(&open)
         );
         let batch = BatchRequest {

@@ -12,7 +12,7 @@
 //!
 //! A manual launch (`ignite fleet cloud launch <ticket>`, in `dispatch_cloud_manual.rs`) comes
 //! first: while the cloud holds a manual reservation the launcher has not launched, each ask is
-//! given it before the policy is read. It counts as an open session of its provider, but neither
+//! given it when its account has room. It counts as an open session of its provider, but neither
 //! the off switch nor `codex_sessions` refuses it. The launcher is given only manual reservations
 //! of the providers its ask offers (each `room.providers` name that is a [`CloudProvider`]; an
 //! ask without room is Claude's). Next, if the ask offers Codex and fewer Codex sessions are open
@@ -105,9 +105,12 @@ pub(in crate::routes::dispatch) fn ask(
     let sessions = open_sessions(conn, now)?;
     let open_claude = count_account(&sessions, CloudProvider::Claude.as_str());
     let open_codex = count_provider(&sessions, CloudProvider::Codex);
-    let providers = launcher_providers(free);
-    if policy.max_sessions > 0
-        && open_claude < policy.max_sessions
+    let mut providers = launcher_providers(free);
+    // A waiting Claude reservation must not block a manual Codex launch behind it.
+    if open_claude >= policy.max_sessions {
+        providers.retain(|provider| *provider != CloudProvider::Claude);
+    }
+    if !providers.is_empty()
         && let Some(reservation) = cloud_launches::waiting(conn, CLOUD_MACHINE, &providers)?
     {
         return Ok(Ok(Ask::Manual(Box::new(reservation))));

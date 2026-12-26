@@ -620,3 +620,28 @@ fn manual_codex_launch_bypasses_the_codex_share_and_usage_hold() {
     assert_eq!(manual["ticket"], solo.as_str(), "{manual}");
     assert_eq!(manual["provider"], "codex");
 }
+
+#[test]
+fn a_manual_codex_launch_skips_a_full_or_disabled_claude_account() {
+    for limit in [0, 1] {
+        let mut conn = hub_with_cloud();
+        add_codex(&mut conn, ignite_core::config::CODEX_CLIENT_VERSION);
+        set_cloud_policy(&mut conn, true, limit, 0);
+        if limit == 1 {
+            let active = ticket(&mut conn, "First task", &[], "engine/src/rules.rs");
+            let first = ask_offering(&mut conn, &["claude"], at(1.0));
+            assert_eq!(first["ticket"], active.as_str(), "{first}");
+            let queued = ticket(&mut conn, "Second task", &[], "engine/src/rules.rs");
+            let (_, reply) = manual_launch(&mut conn, "ignite", &queued, at(2.0));
+            assert_eq!(reply["waiting"]["position"], 1, "{reply}");
+        }
+        let work = ticket(&mut conn, "Manual trial", &[], "engine/src/rules.rs");
+        let body = json!({"ticket": work, "provider": "codex"});
+        let (status, reply) = private_call(&mut conn, "/fleet/cloud/launch", &body, at(3.0));
+        assert_eq!(status, 200, "{reply}");
+        assert!(reply["waiting"].is_null(), "{reply}");
+        let offered = ask_offering(&mut conn, &["claude", "codex"], at(4.0));
+        assert_eq!(offered["ticket"], work.as_str(), "{offered}");
+        assert_eq!(offered["provider"], "codex");
+    }
+}
