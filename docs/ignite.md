@@ -11500,8 +11500,9 @@ to the hub as they are made:
   have their own phases, such as `listing` and `planning`. Comparison checks at
   the landing's base have the phase `baseline`. A landing by verdict's checks on
   its replayed commit have the phase `replay`, switched-off checks the ticket
-  holds have `held`, and a check run alone before the gate has `recheck`. These intervals overlap child
-  commands and waits, so use their interval union to measure coverage.
+  holds have `held`, and a check run alone before the gate has `recheck`. These
+  intervals overlap child commands and waits, so use their interval union to
+  measure coverage.
 - The `verb-timing` source records when a ticket's `land`, `check`, `test`,
   `run` or `sync` handle started and finished, even when a stop leaves no gate
   summary. The JSON includes `handle`, `session`, `ticket`, `started`, `at`,
