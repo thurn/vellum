@@ -38,6 +38,7 @@ import json
 import os
 import sqlite3
 from collections.abc import Sequence
+from compression import zstd  # pyre-ignore[21]: its stubs predate Python 3.14
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -833,6 +834,10 @@ class MirrorTickets(HubTickets):
                     "SELECT whole_json FROM versions WHERE id IN "
                     "(SELECT max(id) FROM versions GROUP BY ticket) ORDER BY ticket"
                 ):
+                    # A version is a zstd frame, or text if it was stored before the mirror
+                    # compressed them.
+                    if isinstance(data, bytes):
+                        data = zstd.decompress(data)
                     whole = json.loads(data)
                     ticket = {
                         field: whole.get(field)
@@ -864,7 +869,7 @@ class MirrorTickets(HubTickets):
                         value = whole.get(field)
                         ticket[field] = json.dumps(value) if value is not None else None
                     found.append(ticket)
-        except (sqlite3.Error, ValueError, TypeError) as e:
+        except (sqlite3.Error, zstd.ZstdError, ValueError, TypeError) as e:
             raise SourceError(f"reading Ignite's ticket mirror: {e}") from e
         return json.dumps(found, sort_keys=True).encode()
 

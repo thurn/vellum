@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Iterator
+from compression import zstd  # pyre-ignore[21]: its stubs predate Python 3.14
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -95,7 +96,8 @@ def ignite_daemon(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
                     json.dumps({**ticket, "title": "Earlier title", "status": "open"}),
                 ),
                 ("t", json.dumps(epic)),
-                ("t.1", json.dumps(ticket)),
+                # Newer versions are compressed; the earlier ones stay as text.
+                ("t.1", zstd.compress(json.dumps(ticket).encode())),
             ],
         )
     with closing(sqlite3.connect(home / "daemon.db")) as db, db:
