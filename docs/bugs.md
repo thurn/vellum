@@ -14,6 +14,7 @@ was not found and fixed in the same session. Newest first.
   "Bloodfeather Phoenix stays when a cycled card that is no spell does damage".
   No check catches the class, because the filter for a card type cannot tell
   whether the Oracle text says "spell" or "card".
+
 - A full `vellum_scenario dump`, the listing the `oracle` check plays, died
   before writing any scenario on The World Tree: "player 0's deck has 102 cards,
   more than the 100 this layout holds". The generator builds a library with one
@@ -48,6 +49,7 @@ was not found and fixed in the same session. Newest first.
   opponent in one event. The scenario "Spitfire and Wildfire Elemental each
   trigger once for Lukka's damage" checks simultaneous damage and ordinary
   combat damage.
+
 - Kroxa, Titan of Death's Hunger would have drained an opponent who discarded
   Obstinate Baloth, because a discard that a replacement effect put onto the
   battlefield was read through `Objects::Discarded`, which keeps only cards now
