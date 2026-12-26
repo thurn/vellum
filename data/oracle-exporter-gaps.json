@@ -7874,5 +7874,11 @@
     "card": "Burning-Rune Demon",
     "scenario": "cards of one name only are not found",
     "gap": "XMage still asks the searcher for targets when no two cards have different names. Vellum asks nothing, so the exporter has no answer to the question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Guild Summit",
+    "scenario": "generated 4: cast from hand with filter partners",
+    "gap": "XMage's enters trigger is optional and asks whether to use it before asking which Gates to tap. Vellum asks only which Gates to tap, where choosing none declines, so the script has no answer to the first question and XMage taps nothing. Forge plays the scenario successfully."
   }
 ]

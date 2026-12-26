@@ -2232,17 +2232,6 @@
     ],
     "extra": []
   },
-  "Minas Tirith Garrison": {
-    "reason": "wording",
-    "note": "Choosing any number of untapped Humans, which may be none, then tapping them and drawing that many is the optional tap and the draw for each.",
-    "missing": [
-      "may",
-      "tapped"
-    ],
-    "extra": [
-      "many"
-    ]
-  },
   "Rangers of Ithilien": {
     "reason": "wording",
     "note": "\"Power less than this creature's\" is what \"lesser power\" means.",
@@ -6360,18 +6349,6 @@
     ],
     "extra": []
   },
-  "Siege Striker": {
-    "reason": "wording",
-    "note": "Choosing any number of untapped creatures, which may be none, then tapping them and counting that many is the optional tap and the bonus for each creature tapped.",
-    "missing": [
-      "may",
-      "tapped",
-      "thi"
-    ],
-    "extra": [
-      "many"
-    ]
-  },
   "Chamber Sentry": {
     "reason": "wording",
     "note": "Sunburst is the keyword for this ability: a creature with it enters with a +1/+1 counter for each color of mana spent to cast it.",
@@ -9061,6 +9038,24 @@
     "note": "\"You gain control of those creatures\" and the renderer's \"gain control of it\" give the spell's controller control of every creature the opponents chose.",
     "missing": [
       "you"
+    ],
+    "extra": []
+  },
+  "Lazav, the Multifarious": {
+    "reason": "wording",
+    "note": "CopyChange::WithSupertypes adds legendary and keeps the other supertypes and types, which is what \"in addition to its other types\" says.",
+    "missing": [
+      "addition",
+      "other",
+      "type"
+    ],
+    "extra": []
+  },
+  "Lotleth Giant": {
+    "reason": "wording",
+    "note": "Damage equal to the number of creature cards in your graveyard, dealt once, is 1 damage for each of them in a single event.",
+    "missing": [
+      "1"
     ],
     "extra": []
   }

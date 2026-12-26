@@ -100,6 +100,22 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bdamage equal to twice the number of (\w+?)s\b",
         r"2 damage for each \1",
     ),
+    # Any number includes none, so "you may tap any number" is choosing any number and
+    # tapping them, and what is then counted for each one tapped is "that many". The whole
+    # instruction is matched, so that a tap that is left out still differs.
+    (
+        r"\bchoose any number of (untapped (\w+?)s) you control ?\. tap them ?\."
+        r" draw that many cards\b",
+        r"you may tap any number of \1 you control. draw a card for each \2 tapped this way",
+    ),
+    (
+        r"\bchoose any number of untapped creatures you control ?\. tap them ?\."
+        r" ~ gets \+x/\+x until end of turn ?, where x? ?is that many\b",
+        # The comparison has already read Oracle's "for each" as a defined X with its
+        # nouns singular, and `spoken` has dropped the X itself.
+        r"you may tap any number of untapped creatures you control. ~ gets +x/+x until end"
+        r" of turn, where is the number of creature tapped thi way",
+    ),
     # These two come first, so that the rewrites below read the result on both sides.
     # A card that goes back into its owner's library is shuffled there by its owner, or
     # just shuffled into it (Lembas, Dread).

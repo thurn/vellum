@@ -804,6 +804,31 @@ def test_you_may_before_up_to_is_phrasing() -> None:
     assert card_words.difference(compared(oracle, rendered)).same
 
 
+@pytest.mark.parametrize(
+    ("counted", "chosen"),
+    [
+        (
+            "draw a card for each gate tapped this way .",
+            "draw that many cards .",
+        ),
+        (
+            "~ gets +1/+1 until end of turn for each creature tapped this way .",
+            "~ gets +x/+x until end of turn , where x is that many .",
+        ),
+    ],
+)
+def test_tapping_any_number_is_choosing_them_and_tapping_them(
+    counted: str, chosen: str
+) -> None:
+    kind = "gates" if "gate" in counted else "creatures"
+    oracle = f"you may tap any number of untapped {kind} you control . {counted}"
+    said = f"choose any number of untapped {kind} you control ."
+    rendered = f"{said} tap them . {chosen}"
+    assert card_words.difference(compared(oracle, rendered)).same
+    untapped = f"{said} {chosen}"
+    assert not card_words.difference(compared(oracle, untapped)).same
+
+
 def test_the_holder_of_an_ability_an_aura_gives_an_equipment_is_phrasing() -> None:
     oracle = (
         "as long as enchanted permanent is an equipment, it has "
