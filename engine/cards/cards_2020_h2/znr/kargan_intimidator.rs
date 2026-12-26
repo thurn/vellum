@@ -39,14 +39,10 @@ static MODES: Modal = Modal::choose(
 
 pub static CARD: CardDef = Printed::KarganIntimidator
     .abilities(&[
-        Ability::rule_change(&RuleChange {
-            players: Players::You,
-            what: Governed::BlocksOnly {
-                blockers: permanents(Filter::Subtype(Subtype::Coward)),
-                attackers: &Filter::Not(&Filter::Subtype(Subtype::Warrior)),
-            },
-            when: When::AsUsual,
-        }),
+        Ability::rule_change(&blocked_by(
+            permanents(Filter::Subtype(Subtype::Warrior)),
+            BlockedBy::Matching(&Filter::Subtype(Subtype::Coward)),
+        )),
         Ability::activated_modal(Cost::mana(mana("{1}")), &MODES),
     ])
     .card();

@@ -5,6 +5,7 @@
 //! Whenever this creature attacks, target creature an opponent controls with power less than or
 //! equal to the number of Warriors you control can't block this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

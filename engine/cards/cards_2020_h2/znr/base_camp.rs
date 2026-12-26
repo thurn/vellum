@@ -7,6 +7,7 @@
 //! {T}: Add one mana of any color. Spend this mana only to cast a Cleric, Rogue, Warrior, or Wizard
 //! spell or to activate an ability of a Cleric, Rogue, Warrior, or Wizard.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! {2}, {T}, Remove all charge counters from this artifact: It deals that much damage to target
 //! creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::casts(

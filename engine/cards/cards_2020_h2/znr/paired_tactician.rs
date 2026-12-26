@@ -5,6 +5,7 @@
 //! Whenever this creature and at least one other Warrior attack, put a +1/+1 counter on this
 //! creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

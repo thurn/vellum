@@ -7240,5 +7240,15 @@
       "you"
     ],
     "extra": []
+  },
+  "Kargan Intimidator": {
+    "reason": "wording",
+    "note": "\"Warriors can't be blocked by Cowards\" is the same restriction as \"Cowards can't block Warriors\".",
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
+    ]
   }
 }

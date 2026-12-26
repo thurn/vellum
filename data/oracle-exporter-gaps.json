@@ -6893,5 +6893,65 @@
     "card": "Shifting Ceratops",
     "scenario": "generated 4: activate ability 2 on the battlefield",
     "gap": "The exporter's script does not get Forge to put the keyword-choice ability on the stack, so its Resolve step finds the stack empty."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Acquisitions Expert",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the opponent which cards to reveal, and the exporter does not answer that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Akiri, Fearless Voyager",
+    "scenario": "generated 45: activate ability 1 on the battlefield with an equipped creature",
+    "gap": "XMage asks yes or no and then for an Equipment, while Vellum chooses the creature and then its Equipment, so the exporter's answers do not unattach it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Akiri, Fearless Voyager",
+    "scenario": "generated 50: activate ability 1 and on to the next upkeep on the battlefield with an equipped creature",
+    "gap": "XMage asks yes or no and then for an Equipment, while Vellum chooses the creature and then its Equipment, so the exporter's answers do not unattach it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Linvala, Shield of Sea Gate",
+    "scenario": "generated 13: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks for hexproof or indestructible as a yes-or-no question, which the exporter does not answer with Vellum's choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Linvala, Shield of Sea Gate",
+    "scenario": "generated 13: activate ability 1 on the battlefield with filter partners",
+    "gap": "The exporter cannot drive Forge through the choice of hexproof or indestructible after the sacrifice, and Forge's stack is empty when the script resolves it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nahiri, Heir of the Ancients",
+    "scenario": "generated 28: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks yes or no before it takes the Equipment to attach, and the exporter does not answer yes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nahiri, Heir of the Ancients",
+    "scenario": "generated 100: take the last of 6 cards looked at on the battlefield",
+    "gap": "The exporter's answer to the look at six cards does not take the card in XMage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Resolute Strike",
+    "scenario": "generated 5: cast from hand with filter partners",
+    "gap": "XMage asks yes or no before it takes the Equipment to attach, and the exporter does not answer yes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tazri, Beacon of Unity",
+    "scenario": "generated 25: take the last of 6 cards looked at on the battlefield",
+    "gap": "The exporter adds a target skip that XMage's choice of up to two cards never reads."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thwart the Grave",
+    "scenario": "generated 7: cast from hand with exclusive partners",
+    "gap": "XMage takes both cards with one combined target, so the exporter's second target is never used."
   }
 ]
