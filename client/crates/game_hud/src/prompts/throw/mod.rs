@@ -241,7 +241,9 @@ impl Feature for Throw {
         key.cells = (1..=surface.cards)
             .zip(pictures.by_ref())
             .map(|(number, face)| {
-                let name = input.words.format(&Msg::prompt_throw_cell(i64::from(number)));
+                let name = input
+                    .words
+                    .format(&Msg::prompt_throw_cell(i64::from(number)));
                 (name, face.unwrap_or(CARD_BACK))
             })
             .collect();
@@ -283,10 +285,7 @@ impl Feature for Throw {
         let mut screen = row().name(NAME).waits().child(shade);
         for (index, (name, face)) in (0..layout.mat.cards).zip(key.cells) {
             let rect = layout.cell(index);
-            let mut cell = row()
-                .name(&name)
-                .width(rect.width)
-                .height(rect.height);
+            let mut cell = row().name(&name).width(rect.width).height(rect.height);
             cell.anchor = Some(Anchor::Point(rect.centre(), Vec2::splat(0.5)));
             cell.shows = Some(Shown::Face(face, FaceSize::Full));
             screen = screen.child(cell);
