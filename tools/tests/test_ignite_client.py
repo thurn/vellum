@@ -864,15 +864,15 @@ def test_a_landing_retry_reads_unchanged_card_references_once(
     """A second landing pass after `staging` moved an engine crate reruns the corpus check
     against the new pack, but not the card and fixture references, which did not change.
     """
-    source = "client-source:corpus-references"
-    corpus = "client-validation:corpus"
-    card = "engine/cards/one/set/card.rs"
-    crate = "engine/crates/vellum_rules/src/lib.rs"
-    inputs = {
+    source: str = "client-source:corpus-references"
+    corpus: str = "client-validation:corpus"
+    card: str = "engine/cards/one/set/card.rs"
+    crate: str = "engine/crates/vellum_rules/src/lib.rs"
+    inputs: dict[str, list[str]] = {
         source: adapter.SOURCE_INPUTS["corpus-references"],
         corpus: pack.CORPUS_INPUTS,
     }
-    tree = {card: "good", crate: "good"}
+    tree: dict[str, str] = {card: "good", crate: "good"}
     scans: list[str] = []
 
     def references(_repo: Path) -> list[str]:
