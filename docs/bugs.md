@@ -35,7 +35,10 @@ was not found and fixed in the same session. Newest first.
 - Players could name Bonecrusher Giant but could not name Stomp. The card name
   catalog omitted the alternative names of adventurer, omen and flip cards. It
   now includes those names. A Runed Halo scenario chooses Stomp and checks the
-  legal targets when the opponent casts the Adventure.
+  legal targets when the opponent casts the Adventure. Meddling Mage scenarios
+  choose each name of an adventurer card and an omen card and check that the
+  opponent can cast only the other spell.
+  [Fix](https://github.com/thurn/vellum/commit/f7bdc26564fb4ab4bf96d931072bc45d26b0ccba).
 
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale

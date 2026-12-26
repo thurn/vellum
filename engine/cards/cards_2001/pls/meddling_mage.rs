@@ -25,6 +25,20 @@ pub mod scenarios {
 
     const MAGE: &str = Card::MeddlingMage;
     const BOLT: &str = Card::LightningBolt;
+    const GIANT: &str = Card::BonecrusherGiant;
+    const FERAL: &str = Card::StormshriekFeral;
+
+    const MAGE_SETUP: Scenario = Scenario::setup()
+        .battlefield(P0, &[Card::Plains, Card::Island])
+        .hand(P0, &[MAGE]);
+    const ADVENTURE: Scenario = MAGE_SETUP
+        .interaction(&[GIANT])
+        .battlefield(P1, &[Card::Mountain; 3])
+        .library(P1, &[GIANT]);
+    const OMEN: Scenario = MAGE_SETUP
+        .interaction(&[FERAL])
+        .battlefield(P1, &[Card::Mountain; 5])
+        .library(P1, &[FERAL]);
 
     pub const SCENARIOS: &[Scenario] = &[
         // Every player is stopped, the Mage's controller too: neither player can cast
@@ -62,6 +76,55 @@ pub mod scenarios {
                 ME.deciding(DecisionKind::ChooseObject, 3),
                 ME.names_another_card(),
                 ME.controls(MAGE, 1),
+            ]),
+        // The opponent draws the card and has mana to cast either spell. The only
+        // priority choices are to pass or to cast the spell whose name the Mage did not choose.
+        ADVENTURE
+            .titled("Naming Stomp leaves Bonecrusher Giant castable")
+            .actions(&[
+                ME.casts(MAGE),
+                Resolve,
+                ME.names("Stomp"),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.deciding(DecisionKind::Priority, 2),
+                THEM.casts(GIANT),
+                Resolve,
+                THEM.controls(GIANT, 1),
+            ]),
+        ADVENTURE
+            .titled("Naming Bonecrusher Giant leaves Stomp castable")
+            .actions(&[
+                ME.casts(MAGE),
+                Resolve,
+                ME.names(GIANT),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.deciding(DecisionKind::Priority, 2),
+                THEM.casts_face(GIANT, FaceIx::BACK),
+                THEM.targets_player(ME),
+                Resolve,
+                ME.life(18),
+            ]),
+        OMEN.titled("Naming Flush Out leaves Stormshriek Feral castable")
+            .actions(&[
+                ME.casts(MAGE),
+                Resolve,
+                ME.names("Flush Out"),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.deciding(DecisionKind::Priority, 2),
+                THEM.casts(FERAL),
+                Resolve,
+                THEM.controls(FERAL, 1),
+            ]),
+        OMEN.titled("Naming Stormshriek Feral leaves Flush Out castable")
+            .actions(&[
+                ME.casts(MAGE),
+                Resolve,
+                ME.names(FERAL),
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.deciding(DecisionKind::Priority, 2),
+                THEM.casts_face(FERAL, FaceIx::BACK),
+                Resolve,
+                THEM.has(Zone::Library, FERAL, 1),
             ]),
     ];
 }
