@@ -78,6 +78,10 @@ fn hover_each_of_a_hand(count: usize) {
         };
         let mut faults = reachable(page.frame(), &context);
         faults.extend(text_overlap(page.frame(), &context));
-        assert!(faults.is_empty(), "{count} held, card #{}: {faults:?}", slot.0);
+        assert!(
+            faults.is_empty(),
+            "{count} held, card #{}: {faults:?}",
+            slot.0
+        );
     }
 }
