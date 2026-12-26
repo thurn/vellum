@@ -14,6 +14,7 @@ stage = "gate"
 cpu_minutes = 0.05
 # Project names and the input patterns for each check are constants.
 list_inputs = ["tools/src/vellum_tools/ignite/python.py"]
+list_inputs_complete = true
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -47,6 +48,7 @@ stage = "gate"
 cpu_minutes = 0.2
 # Project names and the input patterns for each check are constants.
 list_inputs = ["tools/src/vellum_tools/ignite/python.py"]
+list_inputs_complete = true
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"

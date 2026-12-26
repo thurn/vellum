@@ -261,6 +261,7 @@ list_inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/workspace.py",
 ]
+list_inputs_complete = true
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"

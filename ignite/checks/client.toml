@@ -219,6 +219,7 @@ builds = true
 needs = ["python-env", "client-boundary"]
 list_needs = ["python-env"]
 list_inputs = ["tools/src/vellum_tools/ignite/client.py"]
+list_inputs_complete = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-boundary list"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.client client-boundary run {checks}"
 inputs = [
@@ -399,6 +400,7 @@ list_inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/workspace.py",
 ]
+list_inputs_complete = true
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
@@ -492,6 +494,7 @@ list_inputs = [
   "tools/src/vellum_tools/ignite/rust.py",
   "tools/src/vellum_tools/workspace.py",
 ]
+list_inputs_complete = true
 native_tier = "candidate"
 kind = "regression"
 # Reported when one landing's gate spends past it, and never refuses the landing. In the 7 days

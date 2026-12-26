@@ -234,6 +234,10 @@ pub struct Family {
     /// Remove this key or set it to [] to use the full family and product inputs again.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub list_inputs: Vec<String>,
+    /// What `list` prints, each check's inputs included, depends on `list_inputs` alone. A
+    /// kept listing then still holds after a change to the files its checks read.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub list_inputs_complete: bool,
     /// A gate may ask this JSONL adapter for the affected checks only. Its list
     /// command receives a JSON array of live edited paths in `IGNITE_GATE_PATHS`.
     /// A full candidate listing and a gate rollback omit the variable.
