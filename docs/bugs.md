@@ -48,8 +48,6 @@ was not found and fixed in the same session. Newest first.
   "Magma Pummeler loses its counters after both halves of a fight"; no type says
   which damage is dealt at the same time.
 
-- "The exiled cards" left out a card that a search had exiled earlier in the same
-  effect, so an instruction about them, such as Kotose, the Silent Spider's
 - "The exiled cards" left out a card that a search had exiled earlier in the
   same effect, so an instruction about them, such as Kotose, the Silent Spider's
   permission to play one, would have missed it. Only the exile instructions
@@ -89,6 +87,15 @@ was not found and fixed in the same session. Newest first.
   `read_ahead.rs`, all in `vellum_rules_tests/tests/all/`. No type says which
   runs can stop, because `replacement::answer` takes the first option where the
   run can't.
+
+- Vesuvan Duplimancy made no token when the targeted creature died before its
+  trigger resolved. Which last-known information the game keeps is decided by a
+  scan of the card definitions in `vellum_kernel`'s capability tables, and that
+  scan named `Objects::TriggeredOn` alone, not the new
+  `Objects::TriggeringSpellTarget`. It now names both. Guard: the scenario
+  "Vesuvan Duplimancy copies a target that has left as it last existed"; no type
+  ties a new `Objects` variant to the information it needs kept, because the
+  scan matches the variants it cares about.
 
 - When a cost with Phyrexian symbols gained a symbol of another color, such as a
   {W} additional cost beside {B/P}, 2 life could pay for the wrong symbol. A

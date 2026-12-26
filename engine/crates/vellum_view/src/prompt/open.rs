@@ -296,6 +296,9 @@ fn word_selection<L: Layout>(
         Purpose::SearchDifferentNames if let Some(filter) = holes.what => {
             view.title = Msg::prompt_search_distinct(holes.most.into(), filter);
         }
+        Purpose::SearchDifferentPowers if let Some(filter) = holes.what => {
+            view.title = Msg::prompt_search_distinct_powers(holes.most.into(), filter);
+        }
         _ => {}
     }
 }

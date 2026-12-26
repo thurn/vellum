@@ -170,6 +170,7 @@ impl Effect {
             | Effect::MayCastUpTo { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Meld(_)

@@ -52,8 +52,7 @@ impl ToneAcc {
 }
 
 impl Effect {
-    /// Whether this effect helps or harms what was chosen for the `target`th instance of the
-    /// word "target" (`kind`), or `None` when the effect is neutral, mixed, or unrecognized.
+    /// Whether it helps or harms the `target`th "target" (`kind`); `None` if mixed or unknown.
     pub fn target_tone(&self, target: SpecIx, kind: TargetKind) -> Option<TargetTone> {
         self.tone_acc(target, kind).finish()
     }
@@ -420,6 +419,7 @@ impl Effect {
             | Effect::BecomeCopy { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { kind: None, .. }
@@ -789,6 +789,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Each
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::ExiledWithThis

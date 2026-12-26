@@ -156,6 +156,7 @@ impl Effect {
                 | Effect::DistributeCountersBy { .. }
                 | Effect::MayPayAnyLife { .. }
                 | Effect::MayPayUpTo { .. }
+                | Effect::MayPayBoundedX { .. }
                 | Effect::MayPayAnyCounters { .. }
                 | Effect::MayPay { .. }
                 | Effect::RemoveCounters { .. }
@@ -279,6 +280,7 @@ impl Effect {
             | Effect::RemoveAllCounters(_)
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Sequence(_)

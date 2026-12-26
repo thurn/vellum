@@ -128,6 +128,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
+        | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }

@@ -144,13 +144,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 crate::stack::control::instruction(self, of)?;
                 self.registers.outcome
             }
-            Effect::OnStack(vellum_card::StackEffect::GainsRebound(spells)) => {
-                crate::casting::gain_rebound(self, spells)?;
-                self.registers.outcome
-            }
-            Effect::OnStack(vellum_card::StackEffect::PlotAsResolves(spells)) => {
-                crate::casting::plot_as_resolves(self, spells)?;
-                self.registers.outcome
+            Effect::OnStack(other) => {
+                crate::stack::of_a_spell(self, other)?.unwrap_or(self.registers.outcome)
             }
             Effect::ForEachPlayer {
                 players,
@@ -482,6 +477,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::MayPayAnyCounters { .. }
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPay { .. }
             | Effect::MayCast { .. }
             | Effect::MayCastUpTo { .. }
@@ -497,8 +493,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 let outcome = payment::may_pay_any_life(self, player)?;
                 self.optional_taken(outcome)?
             }
-            Effect::MayPayUpTo { player, cost, most } => {
-                let outcome = payment::may_pay_up_to(self, player, cost, most)?;
+            Effect::MayPayUpTo { .. } | Effect::MayPayBoundedX { .. } => {
+                let outcome = payment::may_pay_repeated(self, *effect)?;
                 self.optional_taken(outcome)?
             }
             Effect::MayPay { player, cost } => {
@@ -819,6 +815,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::DistributeCountersBy { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPayUpTo { .. }
+            | Effect::MayPayBoundedX { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }

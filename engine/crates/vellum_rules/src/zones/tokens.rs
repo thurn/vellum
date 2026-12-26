@@ -486,7 +486,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     // What the ability triggered on, "that creature" that died or has left since, as it last
     // existed on the battlefield.
     if originals.is_empty()
-        && matches!(of, Objects::TriggeredOn)
+        && matches!(of, Objects::TriggeredOn | Objects::TriggeringSpellTarget)
         && let Some(row) = run.scene().departed_triggered_on_row()
     {
         let what = row.copiable;

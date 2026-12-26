@@ -565,6 +565,27 @@ pub(super) fn fire_through<L: Layout>(
     fire_granted(s, t, trigger, of, e, words, None)
 }
 
+/// The object the trigger keeps: `object`, what the event was about, or for an ability that
+/// says "that artifact or creature" of the spell's target ([`Objects::TriggeringSpellTarget`]),
+/// that target, read as the ability triggers (see CR 603.2). The trigger's shape is read first,
+/// so that other triggers walk no effect.
+///
+/// [`Objects::TriggeringSpellTarget`]: vellum_card::Objects::TriggeringSpellTarget
+fn triggered_object<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    of: &AbilityRef<L, TriggeredAbility>,
+    object: Option<ObjectRef<L>>,
+) -> Option<ObjectRef<L>> {
+    if !(trigger.names_one_target() && ability(t, of).names_triggering_spell_target()) {
+        return object;
+    }
+    let entry = (s.stack().iter())
+        .find(|entry| entry.spell().is_some_and(|spell| Some(spell) == object))?;
+    entry.targets.as_slice().first()?.as_object()
+}
+
 /// [`fire_through`] for an ability that names `granter`, the permanent that granted it
 /// ([`vellum_card::Objects::Granter`]), which the trigger keeps as its object.
 pub(super) fn fire_granted<L: Layout>(
@@ -591,7 +612,7 @@ pub(super) fn fire_granted<L: Layout>(
     if let Some(mut info) = fires(s, t, trigger, &mut of, e, words)?
         && !times::entering_is_silent(s, t, trigger, &of, e)
     {
-        info.object = granter.or(info.object);
+        info.object = triggered_object(s, t, trigger, &of, granter.or(info.object));
         times::note_entering(t, &mut of, trigger, e);
         let mut pending = PendingTrigger {
             of,

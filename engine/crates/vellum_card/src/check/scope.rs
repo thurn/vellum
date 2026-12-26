@@ -200,6 +200,7 @@ impl Scope<'_> {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -456,6 +457,11 @@ impl Scope<'_> {
             Objects::Each => Err(Malformed::Each),
             // The attacking creature is "this creature" there, and the object the trigger
             // keeps is its granter.
+            // Only a spell cast "that targets only" one permanent has one to name.
+            Objects::TriggeringSpellTarget => match self.ability.trigger() {
+                Some(trigger) if trigger.names_one_target() => Ok(()),
+                _ => Err(Malformed::TriggeredOn),
+            },
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) if self.granted_attack() => {
                 Err(Malformed::TriggeredOn)
             }

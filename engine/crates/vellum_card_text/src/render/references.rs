@@ -111,6 +111,7 @@ impl Ctx {
                 .to_owned(),
             Objects::TriggeredOn => self.triggered_on(),
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
+            Objects::TriggeringSpellTarget => self.spell_target(),
             Objects::ThisIn(_) => "this card".to_owned(),
             // The granting card names itself (see CR 201.5a).
             Objects::Granter => self.name.clone(),
@@ -276,6 +277,7 @@ impl Ctx {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -381,7 +383,9 @@ impl Ctx {
             Objects::TriggeredOn if let Some(its) = super::acts::act_possessive(self.trigger) => {
                 its
             }
-            Objects::TriggeredOn | Objects::TriggeredOnIn(_) => "its".to_owned(),
+            Objects::TriggeredOn | Objects::TriggeredOnIn(_) | Objects::TriggeringSpellTarget => {
+                "its".to_owned()
+            }
             Objects::This if self.this_possessive_is_its() => "its".to_owned(),
             Objects::Target(n)
                 if let Some((target, name)) = &self.named_condition_target
@@ -477,6 +481,7 @@ impl Ctx {
             | Objects::Sacrificed
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Carried

@@ -62,6 +62,9 @@ impl Ctx {
         if let Taken::RevealedPiles { chooser } = take {
             return self.dig_piles(player, look, *chooser, true);
         }
+        if let Taken::OpponentSeparatesPiles = take {
+            return self.dig_opponent_separates(player, look);
+        }
         if let Taken::SeparatedBy { separator } = take {
             return self.dig_separated_by(look, *separator);
         }
@@ -239,6 +242,7 @@ impl Ctx {
             Taken::ChooseLooked(_) => unreachable!("worded as a `Taken::Choose` is"),
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
             Taken::SeparatedBy { .. } => unreachable!("worded by `dig_separated_by`"),
+            Taken::OpponentSeparatesPiles => unreachable!("worded by `dig_opponent_separates`"),
             Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } => {
                 unreachable!("worded by `dig_piles`")
             }
@@ -353,6 +357,17 @@ impl Ctx {
             format!(
                 "they look at {cards} and separate them into a face-down pile and a face-up pile"
             ),
+            "put one pile into your hand and the other into your graveyard".to_owned(),
+        ]
+    }
+
+    /// "Reveal the top X cards of your library. An opponent separates those cards into two
+    /// piles. Put one pile into your hand and the other into your graveyard."
+    fn dig_opponent_separates(&mut self, player: Players, look: Amount) -> Vec<String> {
+        let reveals = self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look));
+        vec![
+            reveals,
+            "an opponent separates those cards into two piles".to_owned(),
             "put one pile into your hand and the other into your graveyard".to_owned(),
         ]
     }

@@ -5171,5 +5171,35 @@
     "card": "The Long Reach of Night",
     "scenario": "generated 14: reach chapter 1 on the battlefield",
     "gap": "Forge does not offer the opponent's discard in the order the exporter answers it: it asks which creature to sacrifice while the script is answering with the card to discard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shanna, Purifying Blade",
+    "scenario": "generated 22: wait for a step on the battlefield",
+    "gap": "XMage asks for X with its own announcement, without a yes-or-no question first. The exporter queues the answers to Vellum's two questions and has none for the announcement. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphinx of Clear Skies",
+    "scenario": "generated 140: target the source with exactly the ward cost of ability 0 on the battlefield",
+    "gap": "The exporter queues a choice for the opponent paying ward that XMage never asks for. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shanna, Purifying Blade",
+    "scenario": "Shanna pays X up to the life gained and draws that many",
+    "gap": "XMage asks for X with its own announcement, without a yes-or-no question first. The exporter queues the answers to Vellum's two questions and has none for the announcement. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sphinx of Clear Skies",
+    "scenario": "Sphinx of Clear Skies gives the pile its controller picks",
+    "gap": "XMage has the opponent separate the piles with its own pile questions, which the exporter does not answer for revealed cards an opponent separates. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Threats Undetected",
+    "scenario": "Threats Undetected finds different powers and keeps what is not chosen",
+    "gap": "XMage takes the cards of this search as targets of one library search, and the exporter queues them as choices. Forge plays the scenario."
   }
 ]

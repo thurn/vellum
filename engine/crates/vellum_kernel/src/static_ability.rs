@@ -193,6 +193,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::ExiledThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::Carried

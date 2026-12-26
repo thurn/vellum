@@ -146,6 +146,7 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::FaceDownPile { .. } => Value::from("FaceDownPile"),
         Taken::RevealedPiles { .. } => Value::from("RevealedPiles"),
         Taken::SeparatedBy { .. } => Value::from("SeparatedBy"),
+        Taken::OpponentSeparatesPiles => Value::from("OpponentSeparatesPiles"),
         Taken::FaceDown(1) => Value::from("ExileFaceDown"),
         Taken::FaceDown(n) => serde_json::json!({ "face_down": n }),
     }

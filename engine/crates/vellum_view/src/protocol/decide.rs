@@ -774,7 +774,10 @@ fn resolved_filter_what<L: Layout>(
             // A look or a search that takes several names them in the plural.
             let several = matches!(
                 d.prompt.purpose,
-                Purpose::Look | Purpose::Search | Purpose::SearchDifferentNames
+                Purpose::Look
+                    | Purpose::Search
+                    | Purpose::SearchDifferentNames
+                    | Purpose::SearchDifferentPowers
             );
             if several && d.prompt.most > 1 {
                 Some(render_card_filter_plural(filter, &words, x))

@@ -1,6 +1,6 @@
 //! Where the cards a search finds go.
 
-use super::PutTo;
+use super::{PutTo, Quality};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::ids::Zone;
@@ -137,6 +137,10 @@ pub enum Found {
     /// [`crate::Amount::ThatMany`]. Only a search of several zones finds these. Deadly
     /// Cover-Up.
     ExileCounting { from: Zone },
+    /// "Search your library for up to [count] [filter] cards with different [quality]s and
+    /// reveal them. An opponent chooses [shuffle] of those cards. Shuffle the chosen cards
+    /// into your library and put the rest into your hand." Threats Undetected.
+    DifferentQualityOpponentShuffles { quality: Quality, shuffle: u8 },
 }
 
 impl Found {
