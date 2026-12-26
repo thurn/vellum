@@ -559,9 +559,10 @@ pub(super) fn looking_ahead<L: Layout>(
     }
     let mut extra_creatures: Taps<L> = Table::filled(0);
     for (i, e) in sources.extras.iter().enumerate() {
-        let creatures_of = e
-            .members
-            .filter(|m| s.derived(m).types.intersects(Types::CREATURE));
+        // Nor is a card in a graveyard that makes mana there.
+        let creatures_of = e.members.filter(|m| {
+            s.object(m).on_battlefield() && s.derived(m).types.intersects(Types::CREATURE)
+        });
         extra_creatures[i] = u8::try_from(creatures_of.count()).unwrap_or(u8::MAX);
     }
     let mut memo = Memo::default();

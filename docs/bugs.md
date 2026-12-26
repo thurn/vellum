@@ -51,6 +51,13 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/casting/legal/library_top.rs`). Guard: two
   scenarios of Xanathar, Guild Kingpin, one beside Assemble the Players and one
   with a shared library.
+- Corpse Cobble made a 0/0 Zombie however many creatures were sacrificed to cast
+  it. The size of an X/X token is a second amount of its instruction
+  (`Operands::size`), and `Operands::names_paid` did not ask it whether it reads
+  what a cost took. The spell therefore kept nothing, and the card table
+  accepted the definition instead of refusing it. Guard:
+  `a_token_sized_by_what_a_cost_took_needs_a_cost_that_keeps_it` in
+  `engine/crates/vellum_kernel/src/payable/paid_power.rs`.
 
 - The card check of Evermind reported that no scenario exercised "Draw a card",
   although its splice scenario drew that card. Splicing a card marked only its

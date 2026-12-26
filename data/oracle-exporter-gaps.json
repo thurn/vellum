@@ -6009,5 +6009,11 @@
     "card": "Angelic Quartermaster",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "The exporter gives the up-to-two targets as one chosen creature and a skip, which XMage's test player reports as unused for this enters trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jack-o'-Lantern",
+    "scenario": "in the graveyard it turns an Island's mana green to cast a creature",
+    "gap": "The exporter names a mana source of a payment as an untapped permanent, so it does not find the mana ability of a card in a graveyard ('no untapped Jack-o'-Lantern of PlayerA has {1}, Exile')."
   }
 ]

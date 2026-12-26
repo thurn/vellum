@@ -596,7 +596,8 @@ fn take_action<L: Layout>(
         }
         Opt::Activate { slot, ability } if mana::is_instant(s, t, slot, ability) => {
             let Some(permanent) = s.permanent_at(slot) else {
-                return Ok(());
+                // A card in the player's graveyard whose mana ability exiles it for a price.
+                return mana::begin_in_graveyard(s, t, &mut x.events, slot, ability);
             };
             mana::begin_instant(s, t, &mut x.events, permanent, ability)
         }

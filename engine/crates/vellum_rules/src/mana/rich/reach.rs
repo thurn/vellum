@@ -70,6 +70,12 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
             return false;
         }
     }
+    if t.can(Capability::GraveyardMana) {
+        most = most.saturating_add(super::graveyard::most_made(s, t, player));
+        if most >= need {
+            return false;
+        }
+    }
     // Where the sources do not fit the layout (`Full`) there is nothing to check the bound
     // against: a `Small` game whose sources outgrow it widens to `Large`, which checks it.
     debug_assert!(

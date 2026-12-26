@@ -286,6 +286,9 @@ pub fn standalone_options<L: Layout>(
     if t.can(Capability::HandMana) {
         super::hand::options(s, t, player, out);
     }
+    if t.can(Capability::GraveyardMana) {
+        super::graveyard::options(s, t, player, out);
+    }
 }
 
 /// The mana abilities `player` may activate only while they have priority
@@ -484,7 +487,7 @@ pub(crate) fn activate_chosen<L: Layout>(
 
 /// Whether `ability` of the permanent in `slot` is a standalone mana ability offered as
 /// `Opt::Activate` only to a seat `Profile::floats_for` names: a sacrifice alternative, a
-/// `{T}`-only multi-term mana ability, or a mana-priced mana ability.
+/// `{T}`-only multi-term mana ability, a mana-priced mana ability, or one of a card in a graveyard.
 pub(crate) fn is_standalone_activate<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -504,6 +507,7 @@ pub(crate) fn is_standalone_activate<L: Layout>(
                         && source(s, t, player, slot, s.derived(slot)).is_none()
                         && tapped_sacrifice(s, t, player, slot) == Some(ability))
             })))
+        || super::graveyard::is_ability(s, t, slot, ability)
         || (t.can_either(Capability::PricedMana, Capability::ManaChanges)
             && s.abilities(t, slot).any(|(a, printed)| {
                 a == ability

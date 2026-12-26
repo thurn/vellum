@@ -23,7 +23,9 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::Paying;
 use crate::state::{State, Zone};
-use crate::table::{Capability, GameTable, counted_removal, is_hand_mana, removed_counter};
+use crate::table::{
+    Capability, GameTable, counted_removal, is_graveyard_mana, is_hand_mana, removed_counter,
+};
 
 use super::sequences::{
     Activation, activation_on, intrinsic_activations, live_mana_changes, payments,
@@ -92,6 +94,10 @@ fn collect_permanents<L: Layout>(
     player: Seat,
     paying: Paying<L>,
 ) -> Option<Board<L>> {
+    // It reads no card that makes mana in a graveyard, which an outlet may take too.
+    if super::sequences::graveyard::has_source(s, t, player) {
+        return None;
+    }
     let mut permanents: Vec<Permanent<L>> = Vec::new();
     let mut counters: Vec<u8> = Vec::new();
     let mut counter_owners: Vec<(usize, Uses)> = Vec::new();
@@ -454,6 +460,7 @@ fn permanent<L: Layout>(
     for (ability, a) in s.abilities(t, slot) {
         let words = s.ability_words(t, slot, ability);
         if a.kind() != AbilityKind::Mana
+            || is_graveyard_mana(a)
             || a.timing() == Timing::AsInstant
             || crate::reference::limits::used_up(s, t, slot, ability, a)
             || !spendable(s, t, paying, slot, a)

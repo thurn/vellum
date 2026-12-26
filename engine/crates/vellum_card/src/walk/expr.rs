@@ -234,6 +234,7 @@ impl Amount {
             | Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::Carried
             | Amount::TimesResolvedThisTurn

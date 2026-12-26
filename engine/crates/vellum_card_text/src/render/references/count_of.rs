@@ -316,6 +316,7 @@ impl Ctx {
             | Amount::ChosenNumber
             | Amount::TimesReplicated
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)

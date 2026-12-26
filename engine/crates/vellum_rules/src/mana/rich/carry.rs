@@ -21,7 +21,7 @@ use super::super::remembered::{self, Paying};
 use super::super::resolved;
 use super::super::solver::Plan;
 use super::super::sources::{Sources, allowed};
-use super::super::{KINDS, hand};
+use super::super::{KINDS, graveyard, hand};
 use super::{RichActivation, Sequence, Step};
 
 /// Carries out a rich plan's sequence inside the payment's event group (`mana::pay`).
@@ -141,7 +141,11 @@ impl<L: Layout> Slots<L> {
                 extra.push(vec![slot; usize::from(extra_counts[i])]);
                 continue;
             }
-            let slots = if human {
+            // The copies of one card in a graveyard are interchangeable, as those in a hand are.
+            let in_graveyard = !e.members.any(|slot| s.object(slot).on_battlefield());
+            let slots = if in_graveyard {
+                hand::members::<L>(e.members, extra_counts[i])?
+            } else if human {
                 human_taps(s, e.members, e.count, extra_counts[i])?
             } else {
                 s.mana_payment_sources(e.members, extra_counts[i])?
@@ -372,6 +376,9 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         }
     }
     settle_unspent(s, t, sink)?;
+    if !s.object(slot).on_battlefield() {
+        return graveyard::activate_planned(s, t, sink, player, slot, made);
+    }
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     let permanent = tapped_source(s, slot);
     let ability = act.ability.map(|id| {

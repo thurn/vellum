@@ -592,7 +592,8 @@ impl CostPart {
 
     /// "Sacrifice N or more [filter]s", as many as the player likes, sacrificed together:
     /// Radiant Lotus's "Sacrifice one or more artifacts". The effect counts them as
-    /// [`crate::Amount::Count`] of [`Objects::Paid`].
+    /// [`crate::Amount::Count`] of [`Objects::Paid`]. Any number, none included, is
+    /// [`CostPart::sacrifice_any_number`].
     pub const fn sacrifice_at_least(filter: Filter, n: u8) -> CostPart {
         assert!(n > 0, "a cost of any number takes at least one");
         CostPart::Chosen(

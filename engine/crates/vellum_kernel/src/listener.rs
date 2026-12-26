@@ -775,7 +775,8 @@ pub(crate) fn changes_ability_costs(ability: &Ability) -> bool {
 /// and exile, and a card's own permissions in its graveyard. Casting reads a spell's own
 /// cost changes, limits on its X and its targets and mana spending prohibition on the stack, and priority its split second. A search finds the casting permissions
 /// of cards in the library. The mana solver finds a mana ability that exiles its card from its
-/// owner's hand ([`crate::table::is_hand_mana`]) in the payer's hand. Other abilities are found
+/// owner's hand ([`crate::table::is_hand_mana`]) in the payer's hand, and one that exiles it from
+/// its owner's graveyard ([`crate::table::is_graveyard_mana`]) in the payer's graveyard. Other abilities are found
 /// in the usual zone for their kind.
 ///
 /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
@@ -830,7 +831,9 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                 || (ability.splice().is_some() && ability.zones() == ZoneSet::of(Zone::Hand))
         }
         AbilityKind::Mana => {
-            ability.works_where_its_kind_does() || crate::table::is_hand_mana(ability)
+            ability.works_where_its_kind_does()
+                || crate::table::is_hand_mana(ability)
+                || crate::table::is_graveyard_mana(ability)
         }
         // A discard reads madness of the card it moves from a hand (see CR 702.35a), and "if an
         // opponent causes you to discard this card" as well, and a

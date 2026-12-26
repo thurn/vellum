@@ -166,7 +166,8 @@ pub(super) fn completable_choices<L: Layout>(
     let mut completable = Bitboard::EMPTY;
     for &slot in s.in_game_order(t, able)?.as_slice() {
         let mut next = *paying;
-        next.left -= 1;
+        // One more than the fewest that "any number" takes leaves none to pick.
+        next.left = next.left.saturating_sub(1);
         if chosen.zone == Zone::Graveyard {
             remember_cost_pick(s.graveyard(player), &mut next, slot);
         } else {
@@ -267,7 +268,8 @@ impl<L: Layout> Payment<'_, L> {
             parts.split_first()
             && supplies_cost_objects(part)
         {
-            let Measure::Count(n) = chosen.measure else {
+            // "Any number" is paid with the fewest it takes, none.
+            let (Measure::Count(n) | Measure::AtLeast(n)) = chosen.measure else {
                 unreachable!("a spell's moving cost is counted");
             };
             let able = candidates(s, self.t, self.player, self.spell, *action, chosen);

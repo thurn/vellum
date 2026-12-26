@@ -673,14 +673,14 @@ fn distinct(names: &[&'static str]) -> Vec<&'static str> {
     out
 }
 
-/// The player who activates a mana ability of a permanent at priority with `action`, as a
-/// player may whenever they have priority
+/// The player who activates a mana ability of a permanent, or of a card in their graveyard that
+/// makes mana there, at priority with `action`, as a player may whenever they have priority
 /// ([CR 605.3a](https://yawgatog.com/resources/magic-rules/#R6053a)): "A player may activate an
 /// activated mana ability whenever they have priority". The exact profile offers no such
 /// activation, since a payment taps for itself, so a caller that is about to take `action`
 /// names this player in its profile ([`vellum_engine::Profile::taps_mana`]). A scenario stops
 /// with that mana in the pool, where the oracles compare its color and amount. It reads each
-/// permanent's face, not its layer results, which may be stale before the next decision.
+/// object's face, not its layer results, which may be stale before the next decision.
 pub fn mana_activation<L: Layout>(t: &GameTable, s: &State<L>, action: &Action) -> Option<Seat> {
     let Action::Activate {
         player,
@@ -690,12 +690,13 @@ pub fn mana_activation<L: Layout>(t: &GameTable, s: &State<L>, action: &Action) 
     else {
         return None;
     };
-    s.battlefield()
-        .iter()
-        .any(|&slot| {
-            let face = s.definition(slot).face(t);
-            face.name == card
-                && (face.abilities.get(i.index())).is_some_and(|a| a.kind() == AbilityKind::Mana)
-        })
-        .then_some(player)
+    let makes_mana = |slot: L::Slot, zone: Zone| {
+        let face = s.definition(slot).face(t);
+        face.name == card
+            && (face.abilities.get(i.index()))
+                .is_some_and(|a| a.kind() == AbilityKind::Mana && a.zones().contains(zone))
+    };
+    ((s.battlefield().iter()).any(|&slot| makes_mana(slot, Zone::Battlefield))
+        || (s.graveyard(player).iter()).any(|&slot| makes_mana(slot, Zone::Graveyard)))
+    .then_some(player)
 }

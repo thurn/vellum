@@ -19,12 +19,15 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{RuleKind, State, Zone};
-use crate::table::{GameTable, MOST_X_IN_PAYMENT, announces_x, counted_removal, removed_counter};
+use crate::table::{
+    GameTable, MOST_X_IN_PAYMENT, announces_x, counted_removal, is_graveyard_mana, removed_counter,
+};
 
 use super::{UNITS, controls, reference_pays, spendable};
 use crate::mana::Paying;
 
 mod changes;
+pub(super) mod graveyard;
 pub(super) mod life;
 mod production;
 
@@ -284,6 +287,7 @@ fn activations<L: Layout>(
         for (ability, a) in s.abilities(t, slot) {
             let words = s.ability_words(t, slot, ability);
             if a.kind() != AbilityKind::Mana
+                || is_graveyard_mana(a)
                 || (!can_tap && a.cost().does(CostAction::Tap))
                 || (!can_untap && a.cost().untaps())
                 || a.timing() == Timing::AsInstant
@@ -458,6 +462,12 @@ fn activations<L: Layout>(
             permanents.push(options);
         }
     }
+    permanents.extend(graveyard::activations(
+        s,
+        t,
+        player,
+        exclude | paying.spared(s, player),
+    ));
     for (source, slot, ability, amount) in counted {
         let less = without_each(s, t, slot, ability, amount, &gone)?;
         for activation in permanents.iter_mut().flatten() {

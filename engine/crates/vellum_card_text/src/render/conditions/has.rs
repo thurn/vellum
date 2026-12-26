@@ -51,6 +51,7 @@ impl Ctx {
             | Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)

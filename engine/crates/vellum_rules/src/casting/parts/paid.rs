@@ -70,6 +70,26 @@ pub(in crate::casting) fn casualty_x<L: Layout>(
     L::Count::try_from_u64(u64::try_from(power).unwrap_or(0)).ok_or_else(Full::here)
 }
 
+/// The total power of `chosen`, the permanents that a spell's additional cost is about to
+/// sacrifice together, for its effect to read once they are gone
+/// ([`vellum_card::Amount::TotalPowerPaid`]). Each has its power as it last is on the battlefield
+/// (see CR 608.2h), so one that raises the others' power counts for all of them. A creature whose
+/// power is negative lowers the total, which is never less than 0 (see CR 107.1b).
+#[cold]
+#[inline(never)]
+pub(super) fn sacrificed_power<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    chosen: Bitboard<L::Slot>,
+) -> Result<u64, Full> {
+    crate::continuous::layers::refresh(s, t, sink)?;
+    let total = chosen.fold(0i64, |sum, slot| {
+        sum.saturating_add(s.power(t, slot).to_i64())
+    });
+    Ok(u64::try_from(total).unwrap_or(0))
+}
+
 /// Whether the stack keeps what the part of `entry`'s cost that does `action` took
 /// ([`vellum_card::Objects::Paid`]). An activated ability keeps it where its effect reads it,
 /// which the card table allows only of an ability whose cost has one chosen part, of one object
@@ -80,7 +100,8 @@ pub(in crate::casting) fn casualty_x<L: Layout>(
 /// reads it, as "If the sacrificed permanent was a Vehicle", "If the discarded card wasn't a land
 /// card" and "damage equal to the exiled card's power" do. The part of a keyword, such as bargain's
 /// sacrifice, is none that an effect names, but casualty X's, whose copy reads the power of what
-/// it sacrificed ([`casualty_x`]).
+/// it sacrificed ([`casualty_x`]). Of any number of permanents that a spell sacrificed it keeps
+/// the total power ([`sacrificed_power`]).
 #[inline]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(in crate::casting) fn keeps_paid<L: Layout>(

@@ -105,6 +105,9 @@ impl<'a> Operands<'a> {
         let amount = match self.amount {
             Some(amount) => amount.names_paid(),
             None => false,
+        } || match self.size {
+            Some(size) => size.names_paid(),
+            None => false,
         };
         // "Mana value equal to 1 plus the sacrificed artifact's mana value", and "shares a card
         // type with the sacrificed permanent".

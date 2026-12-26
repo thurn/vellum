@@ -189,7 +189,9 @@ impl<L: Layout> Scene<'_, L> {
     pub(crate) fn value(&self, amount: Amount) -> Result<i64, Full> {
         Ok(match amount {
             Amount::Fixed(n) => i64::from(n),
-            Amount::X => vellum_kernel::Number::to_i64(self.x),
+            // The spell keeps the total power of what it sacrificed as its X
+            // (`casting::parts::object_picks`).
+            Amount::X | Amount::TotalPowerPaid => vellum_kernel::Number::to_i64(self.x),
             // See CR 608.2d, see CR 614.12a: this resolution's chosen number, else the source's.
             Amount::ChosenNumber => {
                 let chosen = match self.registers.chosen {

@@ -61,6 +61,15 @@ pub enum Amount {
     ///
     /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
     CountersPaid,
+    /// "The total power of the sacrificed creatures": of all the permanents that the additional
+    /// cost of a spell sacrificed, as many as its caster liked
+    /// ([`crate::cost::CostPart::sacrifice_any_number`]), the powers they had as they last were on
+    /// the battlefield, added together ([CR 608.2h]): "the effect uses the object's last known
+    /// information." It is 0 where none was sacrificed. The spell keeps the total as its X, so a
+    /// copy of it has it too, and no other cost of the spell has an {X}. Corpse Cobble.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    TotalPowerPaid,
     /// "For each card you put on top of your library" after a surveil: how many cards the last
     /// [`crate::Effect::Surveil`] of the resolution left on top, however many instructions have
     /// followed it, and 0 with no surveil before ([CR 701.25a]): "To “surveil N” means to look at
@@ -586,6 +595,7 @@ impl Amount {
             Amount::X
             | Amount::ThatMany
             | Amount::CountersPaid
+            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::Carried
             | Amount::ThoseOf(_)
@@ -666,6 +676,7 @@ impl Amount {
     /// Whether it reads what a cost took ([`Objects::Paid`]).
     pub const fn names_paid(&self) -> bool {
         match self {
+            Amount::TotalPowerPaid => true,
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany

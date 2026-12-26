@@ -481,4 +481,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Bring::PlayFromOutsideThisTurn`]), which then has an object
     /// ([`crate::State::offer_sideboard`]).
     OffersSideboard = 240,
+    /// A card has a mana ability with a mana price that works from its owner's graveyard
+    /// ([`crate::table::is_graveyard_mana`]), so the mana solver looks there for sources.
+    GraveyardMana = 241,
 }

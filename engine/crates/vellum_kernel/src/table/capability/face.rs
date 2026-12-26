@@ -453,6 +453,11 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if crate::table::is_hand_mana(a) {
         found |= Capability::HandMana.bit();
     }
+    // A cost that takes cards from a graveyard must leave the card that made its mana gone, so it is
+    // checked together with its mana, as it is beside an outlet that takes such cards.
+    if crate::table::is_graveyard_mana(a) {
+        found |= Capability::GraveyardMana.bit() | Capability::CardOutlet.bit();
+    }
     if crate::table::is_priced(a) {
         found |= Capability::PricedMana.bit();
         found |= Capabilities::when(

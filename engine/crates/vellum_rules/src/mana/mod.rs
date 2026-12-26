@@ -25,6 +25,7 @@ mod colored;
 mod colorless;
 mod colors;
 mod counted;
+mod graveyard;
 mod hand;
 mod limits;
 mod lookahead;
@@ -72,6 +73,7 @@ pub(crate) use add::{
     add_of_one_color_instruction, add_product_instruction,
 };
 pub(crate) use changes::Product as ManaProduct;
+pub(crate) use graveyard::{begin as begin_in_graveyard, offered as offered_in_graveyard};
 pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};
 pub use manual::{ManualOption, manual_options, manual_pay};
 pub(crate) use manual::{each_kind, manual_candidates, manual_float};
@@ -92,7 +94,7 @@ pub use pool::payable;
 pub(crate) use pool::{
     CastingSources, life_symbols, life_symbols_of_action, pay_unit, payable_without_outlets, payers,
 };
-pub(crate) use price::{mana_price_decision, pay_mana_price, pay_price, price_terms};
+pub(crate) use price::{mana_price_decision, pay_mana_price, pay_price, payer, price_terms};
 pub use printed::{FixedPayment, FixedSource, FixedTap, fixed_payment};
 pub use priority::instant_options;
 pub use priority::standalone_options;
