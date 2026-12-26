@@ -3950,7 +3950,7 @@
     {
       "published_at": "2004-10-04",
       "hash": "4b8f94101f57",
-      "covered": "Effect::Throw builds the mat from phased-in permanents only."
+      "covered": "Effect::Throw"
     },
     {
       "published_at": "2004-10-04",
