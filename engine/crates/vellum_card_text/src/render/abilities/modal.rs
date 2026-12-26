@@ -47,10 +47,24 @@ impl Ctx {
         }
     }
 
+    /// "Choose one at random" and the modes: by the characteristics of the tokens they create
+    /// where each creates one ([`Ctx::random_tokens`]), and otherwise a bullet for each.
+    pub(in crate::render) fn random_modes(&mut self, modal: &crate::Modal) -> String {
+        if let Some(text) = self.random_tokens(modal) {
+            return text;
+        }
+        let mut text = "Choose one at random —".to_owned();
+        for mode in modal.modes {
+            text.push_str("\n• ");
+            text.push_str(&self.paragraph_here(&mode.ability()));
+        }
+        text
+    }
+
     /// "Choose one at random. Create a red and white creature token with those
     /// characteristics.", and a line of characteristics for each mode, where every mode of
     /// `modal` creates one creature token of the same colors.
-    pub(in crate::render) fn random_tokens(&mut self, modal: &crate::Modal) -> Option<String> {
+    fn random_tokens(&mut self, modal: &crate::Modal) -> Option<String> {
         let tokens = modal.modes.iter().map(|mode| match mode.effect {
             Effect::CreateTokens {
                 token,
