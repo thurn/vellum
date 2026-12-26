@@ -369,6 +369,7 @@ impl Ctx {
                 return format!("{who} {verb} {whose} {step}s");
             }
             Governed::Player(changes) => return self.player_rules(rule.players, changes, false),
+            Governed::PlayerProtection(from) => return self.player_protection(from, &who),
             Governed::SpellCosts {
                 spells,
                 change,
@@ -493,6 +494,7 @@ impl Ctx {
             | Governed::LifeForLess { .. }
             | Governed::PayLifeToCastOrActivate
             | Governed::ManaAbilitiesCostLife { .. } => return self.life_rule(rule, &who),
+            Governed::LoyaltyCosts(added) => return super::paid::loyalty_rule(added, &who),
             Governed::GrantEmerge { spells } => return self.granted_emerge(spells, &who),
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
@@ -690,6 +692,8 @@ impl Ctx {
             | Governed::ManaAbilitiesCostLife { .. }
             | Governed::GrantEmerge { .. }
             | Governed::Player(_)
+            | Governed::PlayerProtection(_)
+            | Governed::LoyaltyCosts(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)
             | Governed::PayLifeFromLibrary

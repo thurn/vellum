@@ -26,6 +26,10 @@ pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Opti
 }
 
 fn as_one(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+    // Ahead of the joins of a rule and a layer, which would name the permanents alone.
+    if let Some(text) = ctx.you_and_permanents_protected(before, ability) {
+        return Some(text);
+    }
     if prohibitions_join(before, ability) {
         return ctx.joined_prohibitions(before, ability);
     }

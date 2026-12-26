@@ -8,8 +8,8 @@
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::{Ability, AbilityKind, Cost, CostAction, CostPart, Face, Measure};
-use crate::continuous::rule_change;
 use crate::continuous::spell_cost::{Raise, SpellCosts};
+use crate::continuous::{ability_cost, rule_change};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -254,10 +254,19 @@ pub(super) fn resources_cover_x<L: Layout>(
     cost: &Cost,
     x: u64,
 ) -> bool {
-    if let Some(kind) = cost.removes_x()
-        && source.is_none_or(|slot| s.counters_of(slot, kind).to_u64() < x)
-    {
-        return false;
+    if let Some(kind) = cost.removes_x() {
+        let Some(slot) = source else {
+            return false;
+        };
+        let mut most = s.counters_of(slot, kind).to_u64();
+        // An addition to a loyalty ability's "−X" is combined with it, so X may be that much
+        // more than the counters there (see CR 606.5 and CR 606.6).
+        if cost.is_loyalty() {
+            most = most.saturating_add_signed(ability_cost::loyalty_added(s, t, player, slot));
+        }
+        if most < x {
+            return false;
+        }
     }
     if cost.pays_x_life() && !life_covers(s, t, player, x.saturating_add(fixed_life(cost.parts())))
     {

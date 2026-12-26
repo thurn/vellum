@@ -346,6 +346,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Unattach(_)
         | Effect::ExiledInstead { .. }
         | Effect::PhaseOut(_)
+        | Effect::PhaseOutUntilThisLeaves(_)
         | Effect::Goad(_)
         | Effect::SetPrepared { .. }
         | Effect::ExileUntilThisLeaves(_)

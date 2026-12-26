@@ -652,6 +652,9 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         // change an object's card type, subtype, and/or supertype."
         LayerChange::AddTypes(types) => so_far.types = so_far.types.union(types),
         LayerChange::AddSupertypes(set) => so_far.supertypes = so_far.supertypes.union(set),
+        LayerChange::RemoveSupertypes(set) => {
+            so_far.supertypes = so_far.supertypes.minus(set);
+        }
         // see CR 205.1a: "If an object's card type is removed, the subtypes correlated with that
         // card type will remain if they are also the subtypes of a card type the object
         // currently has; otherwise, they are also removed".

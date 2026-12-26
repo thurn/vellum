@@ -4864,5 +4864,23 @@
       "dealt"
     ],
     "order": "deal, deal, destroy -> deal, destroy"
+  },
+  "Aeve, Progenitor Ooze": {
+    "reason": "wording",
+    "note": "\"Aeve isn't legendary if it's a token\" and \"as long as it's a token\" both say it of the permanent for as long as it is one, and nothing stops being a token.",
+    "missing": [],
+    "extra": [
+      "long"
+    ]
+  },
+  "Out of Time": {
+    "reason": "wording",
+    "note": "\"Untap all creatures, then those creatures phase out\" and \"untap all creatures. All creatures phase out\" name the same creatures, since nothing happens between the two. \"That many\" is the number of creatures that phased out.",
+    "missing": [
+      "phased"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

@@ -493,6 +493,10 @@ pub enum RuleKind {
     /// Some players can't venture into the dungeon more than a number of times each turn (see
     /// CR 701.49). Asked as an instruction would have a player venture.
     VentureCap,
+    /// The loyalty abilities the players this applies to activate cost more or fewer loyalty
+    /// counters (see CR 606.4). Asked of each permanent that says it, since two of them add up, as
+    /// a loyalty ability is offered and as it is paid for.
+    LoyaltyCost,
 }
 
 impl RuleKind {
@@ -500,5 +504,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::VentureCap as usize + 1;
+    pub(super) const COUNT: usize = Self::LoyaltyCost as usize + 1;
 }

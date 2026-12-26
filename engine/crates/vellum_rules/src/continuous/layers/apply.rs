@@ -219,6 +219,7 @@ pub(super) fn settle<L: Layout>(
         change @ (LayerChange::Control(_)
         | LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
+        | LayerChange::RemoveSupertypes(_)
         | LayerChange::RemoveTypes(_)
         | LayerChange::SetTypes(_)
         | LayerChange::AddSubtype(_)
@@ -350,6 +351,7 @@ fn read<L: Layout>(
         Modification::Control
         | Modification::AddTypes(_)
         | Modification::AddSupertypes(_)
+        | Modification::RemoveSupertypes(_)
         | Modification::RemoveTypes(_)
         | Modification::SetTypes(_)
         | Modification::AddSubtypeWord(_)
@@ -420,6 +422,7 @@ pub(super) fn apply<L: Layout>(
         LayerChange::Control(_)
         | LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
+        | LayerChange::RemoveSupertypes(_)
         | LayerChange::RemoveTypes(_)
         | LayerChange::SetTypes(_)
         | LayerChange::AddSubtype(_)
@@ -576,6 +579,7 @@ fn modify<L: Layout>(
         // change an object's card type, subtype, and/or supertype."
         LayerChange::AddTypes(types) => d.types = d.types.union(types),
         LayerChange::AddSupertypes(set) => d.supertypes = d.supertypes.union(set),
+        LayerChange::RemoveSupertypes(set) => d.supertypes = d.supertypes.minus(set),
         // CR 205.1a: "Some effects set an object's card type. In most such cases, the new
         // card type(s) replaces any existing card types. ... If an object's card type is
         // removed, the subtypes correlated with that card type will remain if they are also

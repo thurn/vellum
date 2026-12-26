@@ -10,6 +10,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, Chosen, Cost, CostAction, CostPart, Face, Measure, Prompt, Purpose};
+use crate::continuous::ability_cost;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::{collapse, collapse_in_order};
 use crate::fixed::Full;
@@ -20,11 +21,12 @@ use crate::layout::{Layout, Queue};
 use crate::mana::{self, Funds};
 use crate::replacement::event::{self, Sink};
 use crate::state::{
-    CastKind, CastStep, Casting, CounterKind, PayingObjects, Pending, StackEntry, StackItem, State,
-    Zone,
+    CastKind, CastStep, Casting, CounterKind, PayingObjects, Pending, RuleKind, StackEntry,
+    StackItem, State, Zone,
 };
 use crate::table::{Capability, GameTable};
 use crate::zones::counters;
+use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
 
@@ -162,6 +164,47 @@ fn part_listed<L: Layout>(
     }
     let part = moving::ordered_parts(t, face, costs).nth(index)?;
     Some(graveyard::with_targets(part, entry.x.to_u8_saturating()))
+}
+
+/// The loyalty counters that static abilities add to the cost of the ability on top of the
+/// stack, for the player activating it. 0 once its source has left the battlefield.
+fn loyalty_added_to_top<L: Layout>(s: &State<L>, t: &GameTable) -> i64 {
+    if t.rules_of(RuleKind::LoyaltyCost).is_empty() {
+        return 0;
+    }
+    let entry = top(s);
+    let source = entry.object().expect("an activated ability's source");
+    if s.permanent(source).is_none() {
+        return 0;
+    }
+    ability_cost::loyalty_added(s, t, entry.controller(), source.slot)
+}
+
+/// Pays `change`, the total loyalty cost of the ability on top of the stack: counters put on its
+/// source, or removed from it, all at once.
+fn change_loyalty<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    change: i64,
+) -> Result<(), Full> {
+    let source = top(s).object().expect("an activated ability's source");
+    let Some(source) = s.permanent(source) else {
+        return Ok(());
+    };
+    if change == 0 {
+        return Ok(());
+    }
+    let amount = L::Count::try_from_u64(change.unsigned_abs()).ok_or(Full::here())?;
+    let game = &mut Game::new(s, t, sink);
+    if change > 0 {
+        // A cost puts these counters, not an effect, so a replacement of only the counters an
+        // effect puts does not apply.
+        let by = counters::Putter::other(game.state.controller(source.slot()));
+        counters::add(game, source, CounterKind::Loyalty, amount, by)
+    } else {
+        counters::remove(game, source, CounterKind::Loyalty, amount)
+    }
 }
 
 /// The object the cost of `entry` is on: the spell's card, or the ability's source.
@@ -474,29 +517,27 @@ pub(super) fn pay<L: Layout>(
                 return Ok(());
             }
             CostPart::This(action) => pay_with_source(s, t, sink, action)?,
+            // CR 606.4: "The cost to activate a loyalty ability of a permanent is to put on or
+            // remove from that permanent a certain number of loyalty counters". CR 606.5: what
+            // is added to that cost is combined with it, so one change pays both.
             CostPart::Loyalty(n) => {
-                // CR 606.4: "The cost to activate a loyalty ability of a permanent is to put
-                // on or remove from that permanent a certain number of loyalty counters".
-                let source = top(s).object().expect("an activated ability's source");
-                let Some(source) = s.permanent(source) else {
-                    index += 1;
-                    continue;
-                };
-                let (game, amount) = (&mut Game::new(s, t, sink), n.unsigned_abs());
-                if n > 0 {
-                    // A cost puts these counters, not an effect, so a replacement of only
-                    // the counters an effect puts does not apply.
-                    let by = counters::Putter::other(game.state.controller(source.slot()));
-                    counters::add(game, source, CounterKind::Loyalty, amount.into(), by)?;
-                } else if n < 0 {
-                    counters::remove(game, source, CounterKind::Loyalty, amount.into())?;
-                }
+                let total = i64::from(n).saturating_add(loyalty_added_to_top(s, t));
+                change_loyalty(s, t, sink, total)?;
             }
-            // X was announced as the ability was activated, and is no more than its counters.
+            // X was announced as the ability was activated, and is no more than its counters
+            // and what is added.
             CostPart::LoyaltyX => {
-                let action =
-                    CostAction::RemoveCounters(Some(CounterKind::Loyalty), vellum_card::Removed::X);
-                pay_with_source(s, t, sink, action)?;
+                let added = loyalty_added_to_top(s, t);
+                if added == 0 {
+                    let action = CostAction::RemoveCounters(
+                        Some(CounterKind::Loyalty),
+                        vellum_card::Removed::X,
+                    );
+                    pay_with_source(s, t, sink, action)?;
+                } else {
+                    let x = i64::try_from(top(s).x.to_u64()).unwrap_or(i64::MAX);
+                    change_loyalty(s, t, sink, added.saturating_sub(x))?;
+                }
             }
             CostPart::Chosen(
                 action,

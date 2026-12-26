@@ -400,6 +400,59 @@ fn life_added<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Ru
     life
 }
 
+/// The loyalty counters that static abilities add to the cost of each loyalty ability `player`
+/// activates of the object in `source`, as "Planeswalkers' loyalty abilities you activate cost
+/// an additional [+1] to activate." says ([`vellum_card::Governed::LoyaltyCosts`]). The caller
+/// combines it with the printed cost into one change (see [CR 606.5]: "those costs are combined
+/// into a single cost"). 0, and no search, in a game whose cards make no such change.
+///
+/// [CR 606.5]: https://yawgatog.com/resources/magic-rules/#R6065
+#[inline]
+pub fn loyalty_added<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, source: L::Slot) -> i64 {
+    let of_kind = t.rules_of(RuleKind::LoyaltyCost);
+    if of_kind.is_empty() {
+        0
+    } else {
+        loyalty_in_force(s, t, player, source, of_kind)
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn loyalty_in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    of_kind: Rules,
+) -> i64 {
+    // "Planeswalkers' loyalty abilities": no other permanent's cost changes.
+    if !s.types(t, source).intersects(Types::PLANESWALKER) {
+        return 0;
+    }
+    let lost = s.abilities_may_be_lost();
+    let mut added = 0i64;
+    for (maker, d) in s.permanents_with_derived() {
+        for id in object_rules(s, t, maker).common(of_kind).iter() {
+            let rule = t.rule(id);
+            if let vellum_card::Governed::LoyaltyCosts(more) = rule.what
+                && filter::is_for(&rule.players, player, d.controller)
+                && (!lost || maker_of(s, t, maker, id).is_some())
+                && own_condition_holds(s, t, maker, id)
+            {
+                #[cfg(debug_assertions)]
+                if let Some((_, ability)) = maker_of(s, t, maker, id) {
+                    crate::coverage::hit(ability);
+                }
+                // Each of a stack of identical tokens makes the change.
+                let makers = i64::try_from(s.multiplicity(maker)).unwrap_or(i64::MAX);
+                added = added.saturating_add(i64::from(more).saturating_mul(makers));
+            }
+        }
+    }
+    added
+}
+
 /// The mana in the cost of `ability` of the object in `source`, X as printed, once the
 /// increases that static abilities make for `player` are added and their reductions taken off: what a mana ability's
 /// price is as the mana that pays a cost is found, where the activation path's

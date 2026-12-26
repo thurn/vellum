@@ -106,6 +106,7 @@ impl Effect {
             | Effect::Unattach(_)
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
+            | Effect::PhaseOutUntilThisLeaves(_)
             | Effect::Goad(_)
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)
@@ -347,6 +348,7 @@ impl Effect {
             | Effect::Unattach(_)
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
+            | Effect::PhaseOutUntilThisLeaves(_)
             | Effect::Goad(_)
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)
@@ -702,6 +704,7 @@ impl Effect {
             | Effect::Unattach(_)
             | Effect::ExiledInstead { .. }
             | Effect::PhaseOut(_)
+            | Effect::PhaseOutUntilThisLeaves(_)
             | Effect::SetPrepared { .. }
             | Effect::Exile(_)
             | Effect::Airbend(_)

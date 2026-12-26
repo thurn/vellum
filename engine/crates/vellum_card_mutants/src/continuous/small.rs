@@ -8,6 +8,19 @@ use vellum_card::{
 
 use super::{Kind, Neighbours, costs, filters, leak, objects_of};
 
+/// "Loyalty abilities cost an additional [+N]": one more, and the opposite.
+pub(super) fn loyalty_costs(added: i8) -> Neighbours<Governed> {
+    let opposite = added.checked_neg().filter(|&other| other != added);
+    ([added.checked_add(1), opposite].into_iter().flatten())
+        .map(|other| {
+            (
+                format!("loyalty costs {other:+}"),
+                Governed::LoyaltyCosts(other),
+            )
+        })
+        .collect()
+}
+
 pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governed> {
     let bits = [
         PlayerRules::LIFE_CANT_CHANGE,

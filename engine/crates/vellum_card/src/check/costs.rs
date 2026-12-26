@@ -521,6 +521,10 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     {
         matches!(rule.when, crate::When::AsUsual) && matches!(of, crate::Objects::This) && life > 0
     } else if let Some(rule) = rule
+        && let crate::Governed::LoyaltyCosts(added) = rule.what
+    {
+        matches!(rule.when, crate::When::AsUsual) && added != 0
+    } else if let Some(rule) = rule
         && let crate::Governed::Equip(equip) = rule.what
     {
         // Both are said of "you", the player who activates.

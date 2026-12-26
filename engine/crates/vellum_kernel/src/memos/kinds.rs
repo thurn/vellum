@@ -15,6 +15,8 @@ impl Kinds {
     pub(super) const X: u32 = 1 << 0;
     /// Shared by [`Memo::ExiledWith`] and [`Memo::LastChosenBy`], both of a card in exile.
     pub(super) const EXILED_WITH: u32 = 1 << 9;
+    /// Shared by [`Memo::ExiledUntil`] and [`Memo::PhasedOutUntil`], both of what waits for a
+    /// permanent to leave the battlefield.
     pub(super) const EXILED_UNTIL: u32 = 1 << 10;
     pub(super) const CHOSEN: u32 = 1 << 11;
     /// Shared by [`Memo::Really`] and [`Memo::Doors`], both of a permanent that is a copy.

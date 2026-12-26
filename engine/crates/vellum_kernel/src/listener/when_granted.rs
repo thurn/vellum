@@ -116,12 +116,13 @@ pub fn replaces_own_damage(ability: &Ability) -> bool {
 pub fn changes_player_rules(ability: &Ability) -> bool {
     ability.kind() == AbilityKind::Static
         && ability.rule().is_some_and(|rule| {
-            matches!(rule.what, Governed::Player(_))
-                && matches!(
-                    rule.players,
-                    Players::You | Players::EachOpponent | Players::EachPlayer
-                )
-                && rule.when == When::AsUsual
+            matches!(
+                rule.what,
+                Governed::Player(_) | Governed::PlayerProtection(_)
+            ) && matches!(
+                rule.players,
+                Players::You | Players::EachOpponent | Players::EachPlayer
+            ) && rule.when == When::AsUsual
         })
         && ability.condition().is_none()
         && ability.designation() == Designation::None

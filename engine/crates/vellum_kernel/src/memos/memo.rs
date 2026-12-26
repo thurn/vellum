@@ -503,6 +503,11 @@ pub enum Memo<L: Layout = Small> {
     NotedLife(super::PackedLife<L::Life>),
     /// The physical face of a double-faced permanent under a copy effect (see CR 701.27c).
     FaceUnderCopy(vellum_card::FaceIx),
+    /// The permanent phased out until this one leaves the battlefield, which phases it in at once
+    /// ([`State::phase_in`]). Until then the untap step doesn't phase it in. The source may
+    /// itself be phased out, and the permanent then waits on, since that is no leaving
+    /// (see CR 702.26d). It names one object ([`Link`]), and may name the permanent itself.
+    PhasedOutUntil(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -513,7 +518,7 @@ impl<L: Layout> Memo<L> {
             Memo::Paid(paid) => Kinds::paid(paid),
             Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) => Kinds::X,
             Memo::ExiledWith(_) | Memo::LastChosenBy(_) | Memo::CraftMaterial => Kinds::EXILED_WITH,
-            Memo::ExiledUntil(_) => Kinds::EXILED_UNTIL,
+            Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) => Kinds::EXILED_UNTIL,
             Memo::Chosen(_)
             | Memo::ModeChosen { .. }
             | Memo::SecretChoice { .. }
@@ -604,6 +609,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::PhasedOutUnder(_)
+            | Memo::PhasedOutUntil(_)
             | Memo::ControlledBy(_)
             | Memo::FaceDownUnder(_)
             | Memo::Morphed
@@ -714,6 +720,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::PhasedOutUnder(_)
+            | Memo::PhasedOutUntil(_)
             | Memo::PartOf(_)
             | Memo::FaceDownUnder(_)
             | Memo::ExiledFromPileOf(_)

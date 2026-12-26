@@ -23,6 +23,7 @@ const fn needs_source(effect: &Effect) -> bool {
                 ..
             }
             | Effect::ExileUntilThisLeaves(_)
+            | Effect::PhaseOutUntilThisLeaves(_)
             | Effect::Mutate(_)
             | Effect::Search {
                 found: crate::Found::ExileWithThis | crate::Found::DifferentNamesExileWithThis,

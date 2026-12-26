@@ -841,4 +841,20 @@ pub enum Governed {
     ///
     /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
     CantPhaseIn(Objects),
+    /// "You have protection from [quality]" ([CR 702.16a]), of these players, for a quality that
+    /// [`PlayerRules`] has no bit for. They can't be targeted by spells with the quality or by
+    /// abilities from sources with it, can't be enchanted by Auras with it, and damage from sources
+    /// with it is prevented. A static ability alone says it, and reads "the chosen card type" off
+    /// its own permanent. Serra's Emissary says it.
+    ///
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    PlayerProtection(super::Protection),
+    /// "Planeswalkers' loyalty abilities you activate cost an additional [+N] to activate."
+    /// ([CR 606.4]): "This cost may be modified by other effects." The number joins the loyalty
+    /// symbol's into one cost ([CR 606.5]), so with 1, [−3] becomes [−2] and [0] becomes [+1].
+    /// Made with [`crate::When::AsUsual`]. Carth the Lion says it.
+    ///
+    /// [CR 606.4]: https://yawgatog.com/resources/magic-rules/#R6064
+    /// [CR 606.5]: https://yawgatog.com/resources/magic-rules/#R6065
+    LoyaltyCosts(i8),
 }

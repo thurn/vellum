@@ -132,11 +132,9 @@ pub enum Effect {
         /// Whether a regeneration shield may replace the destruction.
         regeneration: Regeneration,
     },
-    /// "Regenerate [permanents]": the next time each would be destroyed this turn, a
-    /// regeneration shield replaces the destruction
-    /// ([CR 701.19a](https://yawgatog.com/resources/magic-rules/#R70119a)): "If the effect of a
-    /// resolving spell or ability regenerates a permanent, it creates a replacement effect that
-    /// protects the permanent the next time it would be destroyed this turn."
+    /// "Regenerate [permanents]" ([CR 701.19a](https://yawgatog.com/resources/magic-rules/#R70119a)):
+    /// "If the effect of a resolving spell or ability regenerates a permanent, it creates a
+    /// replacement effect that protects the permanent the next time it would be destroyed this turn."
     Regenerate(Objects),
     /// "Tap [permanents]" ([CR 701.26a](https://yawgatog.com/resources/magic-rules/#R70126a)).
     Tap(Objects),
@@ -148,6 +146,8 @@ pub enum Effect {
     /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
     /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
     PhaseOut(Objects),
+    /// "[Permanents] phase out until this leaves the battlefield" (`build::phase_out_until_this_leaves`).
+    PhaseOutUntilThisLeaves(Objects),
     /// "Untap [permanents]" (CR 701.26b).
     Untap(Objects),
     /// "Exile [objects]" (see CR 701.13a, quoted on `build::exile`).

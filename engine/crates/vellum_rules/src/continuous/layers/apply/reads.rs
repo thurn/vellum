@@ -196,6 +196,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         LayerChange::Control(_) => return Characteristics::CONTROLLER,
         LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
+        | LayerChange::RemoveSupertypes(_)
         | LayerChange::RemoveTypes(_)
         | LayerChange::SetTypes(_)
         | LayerChange::AddSubtype(_)

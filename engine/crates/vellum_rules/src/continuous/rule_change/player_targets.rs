@@ -5,6 +5,7 @@
 use vellum_card::{Colors, Governed, PlayerRules};
 
 use crate::PlayerSet;
+use crate::replacement::protection::{Threat, player_protection_giver};
 
 use super::{GameTable, Layout, RuleKind, Rules, Seat, State};
 
@@ -13,6 +14,8 @@ use super::{GameTable, Layout, RuleKind, Rules, Seat, State};
 /// control." Its color variants only apply to matching spells or ability sources
 /// (see CR 702.11d). Protection from each opponent
 /// stops what an opponent controls (see CR 702.16k). Protection from everything blocks every source (see CR 702.16j).
+/// Protection from a quality stops the sources that have it, which `threat` describes (see
+/// CR 702.16b).
 /// The same table mask gates these rules for games that use none of them.
 ///
 /// [CR 702.11c]: https://yawgatog.com/resources/magic-rules/#R70211c
@@ -22,10 +25,11 @@ pub(crate) fn player_targeting_blocked<L: Layout>(
     t: &GameTable,
     player: Seat,
     you: Seat,
+    threat: Threat<L>,
     colors: impl FnOnce() -> Colors,
 ) -> bool {
     let of_kind = t.rules_of(RuleKind::Player);
-    !of_kind.is_empty() && blocks(s, t, player, you, of_kind, colors)
+    !of_kind.is_empty() && blocks(s, t, player, you, of_kind, threat, colors)
 }
 
 /// Reads the table mask once for the whole set of candidates.
@@ -35,13 +39,14 @@ pub(crate) fn filter_player_targets<L: Layout>(
     t: &GameTable,
     players: PlayerSet,
     you: Seat,
+    threat: Threat<L>,
     colors: impl Fn() -> Colors,
 ) -> PlayerSet {
     let of_kind = t.rules_of(RuleKind::Player);
     if of_kind.is_empty() {
         players
     } else {
-        filter_blocked(s, t, players, you, of_kind, colors)
+        filter_blocked(s, t, players, you, of_kind, threat, colors)
     }
 }
 
@@ -53,9 +58,10 @@ fn filter_blocked<L: Layout>(
     players: PlayerSet,
     you: Seat,
     of_kind: Rules,
+    threat: Threat<L>,
     colors: impl Fn() -> Colors,
 ) -> PlayerSet {
-    players.filter(|player| !blocks(s, t, player, you, of_kind, &colors))
+    players.filter(|player| !blocks(s, t, player, you, of_kind, threat, &colors))
 }
 
 #[cold]
@@ -66,14 +72,21 @@ fn blocks<L: Layout>(
     player: Seat,
     you: Seat,
     of_kind: Rules,
+    threat: Threat<L>,
     colors: impl FnOnce() -> Colors,
 ) -> bool {
     let rules = s.rules_for(player).common(of_kind);
+    let mut quality = false;
     let changes = rules.iter().fold(PlayerRules::default(), |all, id| {
-        let Governed::Player(changes) = t.rule(id).what else {
-            unreachable!("a player rule");
-        };
-        all.union(changes)
+        if let Governed::Player(changes) = t.rule(id).what {
+            return all.union(changes);
+        }
+        assert!(
+            matches!(t.rule(id).what, Governed::PlayerProtection(_)),
+            "a player rule"
+        );
+        quality = true;
+        all
     });
     // See [CR 702.18a](https://yawgatog.com/resources/magic-rules/#R70218a):
     // "This permanent or player can't be the target of spells or abilities."
@@ -83,4 +96,5 @@ fn blocks<L: Layout>(
                 .intersects(PlayerRules::HEXPROOF.union(PlayerRules::PROTECTION_FROM_OPPONENTS))
                 || (!changes.hexproof_colors().is_empty()
                     && changes.hexproof_colors().intersects(colors()))))
+        || (quality && player_protection_giver(s, t, player, threat).is_some())
 }

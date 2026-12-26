@@ -185,6 +185,7 @@ impl Effect {
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
             | Effect::PhaseOut(_)
+            | Effect::PhaseOutUntilThisLeaves(_)
             | Effect::PreventDamage { .. }
             | Effect::PutAnyOnBottom { .. }
             | Effect::PutBack { .. }

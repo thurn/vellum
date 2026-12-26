@@ -47,6 +47,7 @@ impl<L: Layout> State<L> {
                 | Memo::Really(_)
                 | Memo::PutOntoBattlefieldWith(_)
                 | Memo::PhasedOutUnder(_)
+                | Memo::PhasedOutUntil(_)
                 | Memo::ControlledBy(_)
                 | Memo::PartOf(_)
                 | Memo::FaceDownUnder(_)

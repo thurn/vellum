@@ -4,13 +4,14 @@
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{Governed, HandSize, ManaColor, PlayerRules, UnspentMana};
+use vellum_card::{Governed, HandSize, ManaColor, PlayerRules, Protection, UnspentMana};
 use vellum_kernel::effects::{Affects, Payload};
 
 use super::{maker_of, merged_rules, object_rules, own_condition_holds};
 
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::protection::{Threat, player_protection_giver};
 use crate::state::{Count, RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
@@ -55,10 +56,11 @@ pub fn protected_from_everything<L: Layout>(s: &State<L>, t: &GameTable, player:
     player_rule(s, t, player, PlayerRules::PROTECTION_FROM_EVERYTHING)
 }
 
-/// Whether `player` has protection from everything `by` controls: from everything, or from each
-/// of their opponents if `by` is one (see [CR 702.16k]): "A permanent or player with protection
-/// from a specific player has protection from each object that player controls". One AND while
-/// no card in the game makes a change to players.
+/// Whether `player` has protection from `threat`, which `by` controls: from everything, from
+/// each of their opponents if `by` is one (see [CR 702.16k]): "A permanent or player with
+/// protection from a specific player has protection from each object that player controls", or
+/// from a quality of it ([`player_protection_giver`]). One AND while no card in the game makes a
+/// change to players.
 ///
 /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
 #[inline]
@@ -66,6 +68,7 @@ pub(crate) fn protected_from<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    threat: Threat<L>,
     by: impl FnOnce() -> Option<Seat>,
 ) -> bool {
     let of_kind = t.rules_of(RuleKind::Player);
@@ -75,7 +78,9 @@ pub(crate) fn protected_from<L: Layout>(
     let rules = s.rules_for(player).common(of_kind);
     let protections =
         PlayerRules::PROTECTION_FROM_EVERYTHING.union(PlayerRules::PROTECTION_FROM_OPPONENTS);
-    !rules.is_empty() && makes_any(t, rules, protections) && protected(s, t, player, rules, by)
+    !rules.is_empty()
+        && gives_protection(t, rules, protections)
+        && protected(s, t, player, rules, threat, by)
 }
 
 /// [`protected_from`] while `rules`, changes to `player`, are in force.
@@ -86,14 +91,58 @@ fn protected<L: Layout>(
     t: &GameTable,
     player: Seat,
     rules: Rules,
+    threat: Threat<L>,
     by: impl FnOnce() -> Option<Seat>,
 ) -> bool {
     makes(t, rules, PlayerRules::PROTECTION_FROM_EVERYTHING)
         || (makes(t, rules, PlayerRules::PROTECTION_FROM_OPPONENTS)
             && by().is_some_and(|by| s.opponents_of(player).contains(by)))
+        || player_protection_giver(s, t, player, threat).is_some()
 }
 
-/// What gives `player` the protection from what `by` controls that [`protected_from`] finds:
+/// Whether one of `rules`, which change players, gives a protection from a quality, or one of
+/// those in `mask`. Out of line, as [`makes`] is.
+#[inline(never)]
+fn gives_protection(t: &GameTable, rules: Rules, mask: PlayerRules) -> bool {
+    rules.iter().any(|id| {
+        let what = t.rule(id).what;
+        matches!(what, Governed::PlayerProtection(_))
+            || matches!(what, Governed::Player(changes) if changes.intersects(mask))
+    })
+}
+
+/// The first permanent with a static ability in force that gives `player` a protection from a
+/// quality that `accepts` takes, asked of the permanent, its controller and the protection.
+#[cold]
+#[inline(never)]
+pub(crate) fn player_protection_maker<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    accepts: impl Fn(L::Slot, Seat, Protection) -> bool,
+) -> Option<L::Slot> {
+    let active = s.rules_for(player).common(t.rules_of(RuleKind::Player));
+    // Most changes to players give none, and then no permanent is read.
+    if !gives_protection(t, active, PlayerRules::default()) {
+        return None;
+    }
+    let found = s.permanents_with_derived().find(|&(slot, derived)| {
+        object_rules(s, t, slot).common(active).iter().any(|id| {
+            let rule = t.rule(id);
+            let Governed::PlayerProtection(from) = rule.what else {
+                return false;
+            };
+            crate::filter::is_for(&rule.players, player, derived.controller)
+                && (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
+                && own_condition_holds(s, t, slot, id)
+                && accepts(slot, derived.controller, from)
+        })
+    });
+    found.map(|(slot, _)| slot)
+}
+
+/// What gives `player` the protection from `threat`, which `by` controls, that
+/// [`protected_from`] finds:
 /// the first permanent whose static ability does, or else (as the error) the card of the first
 /// resolved effect that does. Out of line: only a choice between that protection and another
 /// prevention of damage asks.
@@ -103,6 +152,7 @@ pub(crate) fn protection_giver<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    threat: Threat<L>,
     by: Option<Seat>,
 ) -> Option<Result<L::Slot, L::Card>> {
     let opponent = by.is_some_and(|by| s.opponents_of(player).contains(by));
@@ -122,7 +172,10 @@ pub(crate) fn protection_giver<L: Layout>(
                 && own_condition_holds(s, t, slot, id)
         })
     });
-    if let Some((slot, _)) = permanent {
+    let permanent = permanent
+        .map(|(slot, _)| slot)
+        .or_else(|| player_protection_giver(s, t, player, threat));
+    if let Some(slot) = permanent {
         return Some(Ok(slot));
     }
     s.effects()

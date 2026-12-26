@@ -270,6 +270,7 @@ impl Effect {
             | Effect::AddCounterKinds { objects, .. }
             | Effect::ExiledInstead { objects, .. }
             | Effect::PhaseOut(objects)
+            | Effect::PhaseOutUntilThisLeaves(objects)
             | Effect::Goad(objects)
             | Effect::SetPrepared { objects, .. }
             | Effect::Exile(objects)

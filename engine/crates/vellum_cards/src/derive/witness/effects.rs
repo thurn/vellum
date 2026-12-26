@@ -125,7 +125,9 @@ fn clash_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
 /// Advance past the opponent's next untap step after phasing a creature out so any earlier
 /// step in the sequence (such as placing a counter before phasing out) is visible again.
 fn phase_out_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
-    let has_phase = |a: &Ability| has_effect(a, &|e| matches!(e, Effect::PhaseOut(_)));
+    let phases_out =
+        |e: &Effect| matches!(e, Effect::PhaseOut(_) | Effect::PhaseOutUntilThisLeaves(_));
+    let has_phase = |a: &Ability| has_effect(a, &phases_out);
     if def
         .front()
         .abilities

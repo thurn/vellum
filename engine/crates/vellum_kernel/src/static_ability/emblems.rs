@@ -160,6 +160,7 @@ fn changes_a_group(face: &Face, m: Modification) -> bool {
             | Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_))
             | Modification::AddKeywords(_)
             | Modification::AddSupertypes(_)
+            | Modification::RemoveSupertypes(_)
     )
 }
 

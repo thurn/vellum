@@ -15,6 +15,7 @@ use vellum_messages::{Arg, Msg};
 use super::ObjectId;
 use super::costs::{
     casting_options, cost_text, for_counters, for_life, granted_flashback, option_cost,
+    total_loyalty,
 };
 use super::{
     Candidate, CandidateView, CastingCost, CastingName, Side, WayKeyword, ability_order, face_name,
@@ -778,6 +779,7 @@ fn activated_cost<L: Layout>(
         cost = vellum_card::Cost::mana(ManaCost::NONE);
     }
     cost.mana = activation_mana(t, obs, slot, ability).unwrap_or(cost.mana);
+    cost = total_loyalty(t, obs, slot, cost);
     Some(cost_text(
         &cost,
         ability.exiles_permanent(),

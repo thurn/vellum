@@ -116,6 +116,7 @@ impl<L: Layout> State<L> {
                     Modification::Control
                     | Modification::AddTypes(_)
                     | Modification::AddSupertypes(_)
+                    | Modification::RemoveSupertypes(_)
                     | Modification::RemoveTypes(_)
                     | Modification::SetTypes(_)
                     | Modification::AddSubtypeWord(_)

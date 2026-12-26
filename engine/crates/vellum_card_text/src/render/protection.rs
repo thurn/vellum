@@ -3,9 +3,10 @@
 
 use super::Ctx;
 use super::words::{colors_in_pair_order, list, plural, supertypes, types};
+use crate::ability::Ability;
 use crate::characteristics::{Colors, Subtype};
 use crate::continuous::ChosenKind;
-use crate::continuous::{Modification, Protection, SparedAuras};
+use crate::continuous::{Governed, Modification, Protection, SparedAuras};
 use crate::effect::{Comparison, Objects, Players};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
@@ -66,6 +67,43 @@ impl Ctx {
             Protection::Sparing(protection, _) => return self.protection(*protection, by),
         };
         format!("protection from {from}")
+    }
+
+    /// "You have protection from the chosen card type" ([`Governed::PlayerProtection`]), of
+    /// `who`.
+    pub(super) fn player_protection(&mut self, from: Protection, who: &str) -> String {
+        let have = if who == "you" { "have" } else { "has" };
+        let protection = self.protection(from, SaidBy::Static);
+        format!("{who} {have} {protection}")
+    }
+
+    /// "You and creatures you control have protection from the chosen card type.": your
+    /// protection, and the same one that a static ability of the same paragraph gives a group
+    /// of permanents.
+    pub(super) fn you_and_permanents_protected(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (rule, layer) = before.rule().zip(ability.layer())?;
+        let Governed::PlayerProtection(from) = rule.what else {
+            return None;
+        };
+        let same = matches!(
+            layer.modifications,
+            [Modification::AddProtection(given)] if *given == from
+        );
+        if !same
+            || rule.players != Players::You
+            || before.condition().is_some()
+            || layer.condition.is_some()
+            || !matches!(layer.affected, Objects::All { .. })
+        {
+            return None;
+        }
+        let permanents = self.modified_objects(layer.affected);
+        let protection = self.protection(from, SaidBy::Static);
+        Some(format!("You and {permanents} have {protection}."))
     }
 
     /// The quality of [`Protection::From`]: "multicolored", "Goblins", "each of your opponents".

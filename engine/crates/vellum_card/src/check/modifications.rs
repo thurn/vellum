@@ -132,6 +132,9 @@ impl Scope<'_> {
         if let Governed::MaximumHandSize(size) = rule.what {
             return self.hand_size(size, rule.when);
         }
+        if let Governed::PlayerProtection(protection) = rule.what {
+            return self.player_protection(&protection, rule.when);
+        }
         if self.limits_nothing(rule.what) || unlock_cost_of_a_spell(rule.what) {
             return Err(Malformed::Rules);
         }
@@ -338,9 +341,7 @@ impl Scope<'_> {
                     toughness,
                 } if power || toughness => Ok(()),
                 Modification::MultiplyPt { .. } => Err(Malformed::MultiplyPt),
-                // "It loses [an ability of its own]": a resolving effect may name an ability
-                // of the face of the permanent it is on, as Animate Dead's enters ability
-                // does of its enchant ability.
+                // "It loses [an ability of its own]": of the face of the permanent it is on.
                 Modification::LoseAbility(ability) => {
                     if matches!(objects, Objects::This)
                         && ability.index() < self.face.abilities.len()
@@ -365,6 +366,7 @@ impl Scope<'_> {
                 Modification::Control
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
+                | Modification::RemoveSupertypes(_)
                 | Modification::RemoveTypes(_)
                 | Modification::SetTypes(_)
                 | Modification::AddSubtypeWord(_)
@@ -467,11 +469,9 @@ impl Scope<'_> {
                 self.amount(amount)
             }
             // Only a resolving effect names the player who gains control, and the layers read no
-            // name: [`Scope::resolved_modifications`] and [`Scope::layer`] admit each where it
-            // belongs.
+            // name: `resolved_modifications` and `layer` admit each where it belongs.
             Modification::ControlBy(_) | Modification::SetName(_) => Err(Malformed::NameOrControl),
-            // A resolving effect names an ability of its own permanent's face only of that
-            // permanent (`resolved_modifications`).
+            // A resolving effect names it only of its own permanent (`resolved_modifications`).
             Modification::LoseAbility(_) => Err(Malformed::Lost),
             Modification::AddProtection(protection) => self.static_protection(protection),
             Modification::LoseKeywords(keywords) | Modification::CantHaveKeywords(keywords)
@@ -504,6 +504,7 @@ impl Scope<'_> {
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
+            | Modification::RemoveSupertypes(_)
             | Modification::RemoveTypes(_)
             | Modification::SetTypes(_)
             | Modification::AddSubtypeWord(_)

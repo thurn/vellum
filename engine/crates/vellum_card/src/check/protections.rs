@@ -1,6 +1,7 @@
 //! What the card table refuses of the protection an effect gives.
 
 use super::{Checked, Malformed, Scope};
+use crate::continuous::When;
 use crate::effect::Objects;
 use crate::{Filter, Protection, SparedAuras, Zone};
 
@@ -34,6 +35,21 @@ impl Scope<'_> {
                 self.static_protection(protection)
             }
         }
+    }
+
+    /// A player's protection from a quality ([`crate::Governed::PlayerProtection`]) is read off
+    /// the permanent whose static ability gives it, so no resolving effect gives one, and it
+    /// spares no Aura.
+    pub(super) const fn player_protection(self, protection: &Protection, when: When) -> Checked {
+        if !matches!(self.ability.kind(), crate::AbilityKind::Static) {
+            return Err(Malformed::NotYet(
+                "a resolving effect that gives a player protection from a quality",
+            ));
+        }
+        if !matches!(when, When::AsUsual) || matches!(protection, Protection::Sparing(..)) {
+            return Err(Malformed::Rules);
+        }
+        self.static_protection(protection)
     }
 
     /// Protection that a resolving spell or ability gives. It has no permanent of its

@@ -583,7 +583,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             &mut bottomed,
         )?;
         if prepared.is_some() && proposal.from == Zone::Battlefield {
-            returning |= s.exiled_until(slot);
+            returning |= s.waiting_for(slot);
         }
         Ok(prepared)
     };

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Filters targets under the rules declared by the parent module.
 
-use vellum_card::{Colors, Keywords, TargetSpec, Types};
+use vellum_card::{Colors, FaceIx, Keywords, TargetSpec, Types};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -11,7 +11,7 @@ use crate::continuous::rule_change;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::protection;
+use crate::replacement::protection::{self, Threat};
 use crate::state::{ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -45,10 +45,7 @@ pub(super) fn targetable_objects<L: Layout>(
     itself: Itself<L>,
     you: Seat,
 ) -> Bitboard<L::Slot> {
-    let cast_face = match itself.preview {
-        Some(SpellPreview::Cast(face)) => Some(face),
-        Some(SpellPreview::Copy(_)) | None => None,
-    };
+    let cast_face = cast_face(&itself);
     let objects = if t.can(Capability::LimitsCastTargets) {
         as_cast(s, t, objects, itself, you)
     } else {
@@ -141,6 +138,24 @@ fn quality_refuses<L: Layout>(
     keywords.hexproof_from_source(colors, types)
 }
 
+/// The face a spell not yet on the stack will be cast with.
+fn cast_face<L: Layout>(itself: &Itself<L>) -> Option<FaceIx> {
+    match itself.preview {
+        Some(SpellPreview::Cast(face)) => Some(face),
+        Some(SpellPreview::Copy(_)) | None => None,
+    }
+}
+
+/// The spell or ability that is choosing targets, for a player's protection.
+fn threat<L: Layout>(source: Option<ObjectRef<L>>, itself: &Itself<L>, you: Seat) -> Threat<L> {
+    Threat::Choosing {
+        source,
+        spell: itself.spell,
+        cast_face: cast_face(itself),
+        you,
+    }
+}
+
 /// The players the target spec and their rules let the spell or ability target.
 #[inline]
 pub(super) fn targetable_players<L: Layout>(
@@ -154,7 +169,10 @@ pub(super) fn targetable_players<L: Layout>(
     let players = s
         .players()
         .filter(|p| player_matches(spec, p, you, itself.carried));
-    rule_change::filter_player_targets(s, t, players, you, || source_colors(s, t, source, itself))
+    let threat = threat(source, &itself, you);
+    rule_change::filter_player_targets(s, t, players, you, threat, || {
+        source_colors(s, t, source, itself)
+    })
 }
 
 /// Whether the target spec accepts this player and their rules permit the target.
@@ -169,9 +187,14 @@ pub(super) fn player_targetable<L: Layout>(
     source: Option<ObjectRef<L>>,
 ) -> bool {
     player_matches(spec, player, you, itself.carried)
-        && !rule_change::player_targeting_blocked(s, t, player, you, || {
-            source_colors(s, t, source, itself)
-        })
+        && !rule_change::player_targeting_blocked(
+            s,
+            t,
+            player,
+            you,
+            threat(source, &itself, you),
+            || source_colors(s, t, source, itself),
+        )
 }
 
 /// The colors of the spell or ability's source ([`source_qualities`]).

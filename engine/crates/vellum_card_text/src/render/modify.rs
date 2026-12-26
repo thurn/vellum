@@ -326,6 +326,7 @@ impl Ctx {
                 Modification::Control
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
+                | Modification::RemoveSupertypes(_)
                 | Modification::RemoveTypes(_)
                 | Modification::SetTypes(_)
                 | Modification::AddSubtypeWord(_)
@@ -422,6 +423,10 @@ impl Ctx {
             Modification::AddSupertypes(set) => {
                 let set = super::words::supertypes(set).join(" ");
                 format!("{} {set}", verb("is", "are"))
+            }
+            Modification::RemoveSupertypes(set) => {
+                let set = super::words::supertypes(set).join(" ");
+                format!("{} {set}", verb("isn't", "aren't"))
             }
             Modification::RemoveTypes(set) => {
                 format!("{} {}", verb("stops being", "stop being"), a_types(set))

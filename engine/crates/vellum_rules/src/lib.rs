@@ -318,6 +318,7 @@ pub use casting::{
     targets_together, waterbends,
 };
 pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_damage};
+pub use continuous::ability_cost::loyalty_added;
 pub use continuous::combat_rules::{CombatBans, combat_bans_from_effects, defender_stops};
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;

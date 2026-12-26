@@ -184,6 +184,7 @@ impl RuleKind {
                 | RuleKind::LifeForLess
                 | RuleKind::ManaAbilitiesCostLife
                 | RuleKind::AttacksHostsController
+                | RuleKind::LoyaltyCost
         )
     }
 }

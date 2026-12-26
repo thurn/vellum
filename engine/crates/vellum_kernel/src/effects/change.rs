@@ -123,6 +123,8 @@ pub enum LayerChange<L: Layout = Small> {
     /// Layer 4: "is [supertypes] in addition to its other types"
     /// ([`Modification::AddSupertypes`]).
     AddSupertypes(vellum_card::Supertypes),
+    /// Layer 4: "isn't [supertypes]" ([`Modification::RemoveSupertypes`]).
+    RemoveSupertypes(vellum_card::Supertypes),
     /// Layer 7a: "toughness is equal to [amount]", the number a characteristic-defining
     /// ability defines for the toughness alone, read as the layer applies, as People of the
     /// Woods's and Daxos, Blessed by the Sun's. Last, for the same reason as
@@ -227,6 +229,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::Control => LayerChange::Control(you),
             Modification::AddTypes(types) => LayerChange::AddTypes(types),
             Modification::AddSupertypes(set) => LayerChange::AddSupertypes(set),
+            Modification::RemoveSupertypes(set) => LayerChange::RemoveSupertypes(set),
             Modification::RemoveTypes(types) => LayerChange::RemoveTypes(types),
             Modification::SetTypes(types) => LayerChange::SetTypes(types),
             Modification::AddSubtypeWord(word) => LayerChange::AddSubtype(word.read(words)),
@@ -384,6 +387,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::Control(_) => Layer::Control,
             LayerChange::AddTypes(_)
             | LayerChange::AddSupertypes(_)
+            | LayerChange::RemoveSupertypes(_)
             | LayerChange::RemoveTypes(_)
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
@@ -446,6 +450,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::Control(_)
             | LayerChange::AddTypes(_)
             | LayerChange::AddSupertypes(_)
+            | LayerChange::RemoveSupertypes(_)
             | LayerChange::RemoveTypes(_)
             | LayerChange::SetTypes(_)
             | LayerChange::AddSubtype(_)
@@ -487,6 +492,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::Control(p) => LayerChange::Control(p),
             LayerChange::AddTypes(t) => LayerChange::AddTypes(t),
             LayerChange::AddSupertypes(set) => LayerChange::AddSupertypes(set),
+            LayerChange::RemoveSupertypes(set) => LayerChange::RemoveSupertypes(set),
             LayerChange::RemoveTypes(t) => LayerChange::RemoveTypes(t),
             LayerChange::SetTypes(t) => LayerChange::SetTypes(t),
             LayerChange::AddSubtype(s) => LayerChange::AddSubtype(s),
@@ -623,7 +629,9 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::AddTypes(_) | LayerChange::RemoveTypes(_) | LayerChange::SetTypes(_) => {
                 Characteristics::TYPES.union(Characteristics::SUBTYPES)
             }
-            LayerChange::AddSupertypes(_) => Characteristics::SUPERTYPES,
+            LayerChange::AddSupertypes(_) | LayerChange::RemoveSupertypes(_) => {
+                Characteristics::SUPERTYPES
+            }
             // A land that becomes a basic land type gains its mana ability (see CR 305.6).
             // One that loses its land types loses their mana abilities, which change no static
             // ability, as `LoseKeywords` below.
@@ -690,6 +698,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         Modification::Control
         | Modification::AddTypes(_)
         | Modification::AddSupertypes(_)
+        | Modification::RemoveSupertypes(_)
         | Modification::RemoveTypes(_)
         | Modification::SetTypes(_)
         | Modification::AddSubtypeWord(_)

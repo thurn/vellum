@@ -152,6 +152,9 @@ fn take_turn<L: Layout>(
     // See CR 302.6: the active player's permanents have now been under their control since their
     // most recent turn began.
     s.reset_permanents_for_turn(active);
+    if !s.phased_out().is_empty() {
+        s.reset_phased_out_for_turn(active);
+    }
     for &object in untaps {
         let Some(permanent) = s.permanent(object) else {
             continue;

@@ -127,6 +127,13 @@ impl Ctx {
             Effect::Tap(objects) => vec![self.tap(objects)],
             Effect::Untap(objects) => vec![self.acts(("untap", "untaps"), objects, "")],
             Effect::PhaseOut(objects) => vec![self.phase_out(objects)],
+            Effect::PhaseOutUntilThisLeaves(objects) => {
+                let clause = self.phase_out(objects);
+                vec![format!(
+                    "{clause} until {} leaves the battlefield",
+                    self.this
+                )]
+            }
             Effect::SkipNextUntap(objects) => vec![self.skip_next_untap(objects)],
             Effect::Unattach(objects) => vec![format!("unattach {}", self.objects(objects))],
             Effect::ExiledInstead { objects, of } => vec![self.exiled_instead(objects, of)],

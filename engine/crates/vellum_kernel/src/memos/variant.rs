@@ -106,7 +106,10 @@ impl<L: Layout> Memo<L> {
             // The card of the permanent it was under left a card or a token in its slot.
             Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
             // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).
-            Memo::ExiledUntil(by) => zone(by.slot) == Zone::Battlefield,
+            // One phased out until then phases in as it leaves.
+            Memo::ExiledUntil(by) | Memo::PhasedOutUntil(by) => {
+                zone(by.slot) == Zone::Battlefield
+            }
             // A card is part of a permanent only while it is on the battlefield.
             Memo::PartOf(of) => zone(of) == Zone::Battlefield,
             Memo::Prepared(copy) => {
@@ -209,6 +212,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledWith(link) => Memo::ExiledWith(link.relayout()),
             Memo::LastChosenBy(link) => Memo::LastChosenBy(link.relayout()),
             Memo::ExiledUntil(by) => Memo::ExiledUntil(by.relayout()),
+            Memo::PhasedOutUntil(by) => Memo::PhasedOutUntil(by.relayout()),
             Memo::Chosen(value) => Memo::Chosen(value.relayout()),
             Memo::Really(card) => Memo::Really(crate::relayout::card(card)),
             Memo::PutOntoBattlefieldWith(link) => Memo::PutOntoBattlefieldWith(link.relayout()),
