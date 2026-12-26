@@ -7,6 +7,7 @@
 //! When this creature dies, learn. (You may reveal a Lesson card you own from outside the game and
 //! put it into your hand, or discard a card to draw a card.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -8,6 +8,7 @@
 //! • Put two +1/+1 counters on target creature.
 //! • Target player shuffles up to three target cards from their graveyard into their library.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
