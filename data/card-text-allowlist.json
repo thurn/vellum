@@ -9453,5 +9453,42 @@
     "extra": [
       "card"
     ]
+  },
+  "Bishop of Binding": {
+    "reason": "wording",
+    "note": "The renderer says \"the total power of the cards exiled with\" this; only one card is ever exiled with it, so the total is that card's power.",
+    "missing": [],
+    "extra": [
+      "total"
+    ]
+  },
+  "Path of Mettle // Metzali, Tower of Triumph": {
+    "reason": "wording",
+    "note": "The renderer says \"isn't a permanent with\" for \"doesn't have\"; the damage already reaches only creatures on the battlefield.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Sea Legs": {
+    "reason": "wording",
+    "note": "The renderer writes \"otherwise\" as a second static ability with the negated condition, which applies exactly when the first does not.",
+    "missing": [
+      "otherwise"
+    ],
+    "extra": [
+      "card",
+      "not"
+    ]
+  },
+  "Tilonalli's Summoner": {
+    "reason": "wording",
+    "note": "The renderer says \"if you don't have the city's blessing, exile them\" for \"exile those tokens unless you have the city's blessing\"; both check once as the delayed ability resolves.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "not"
+    ]
   }
 }

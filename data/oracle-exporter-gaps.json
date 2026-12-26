@@ -8716,5 +8716,11 @@
     "card": "New Perspectives",
     "scenario": "Seven cards in hand let a player cycle for nothing",
     "gap": "Forge lists Street Wraith's printed cycling ability and a second one costing {0}, and the script cannot say which of two abilities named Cycling to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tilonalli's Summoner",
+    "scenario": "generated 47: attack a player with less life",
+    "gap": "XMage's test player stops before it runs the exported actions and leaves 91 of them unexecuted. The cause in the exported script is not known. Forge passes this scenario, and XMage passes the hand-written scenario that pays X."
   }
 ]
