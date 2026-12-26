@@ -89,6 +89,7 @@ impl Capability {
         if capabilities.intersects(
             Self::SpellsCast.bit()
                 | Self::SpellsCastThisGame.bit()
+                | Self::NamedCastsThisGame.bit()
                 | Self::NoncreatureSpellsCast.bit()
                 | Self::SpellColorsCast.bit()
                 | Self::NoncreatureSpellTypesCast.bit()

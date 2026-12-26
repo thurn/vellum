@@ -5,6 +5,7 @@
 use super::Ctx;
 pub(super) use super::words::zone_name;
 use super::words::{colors, keywords, list, plural, supertypes, types, with_article};
+use super::zone_moves::DISCARDED;
 use crate::ChosenKind;
 use crate::Types;
 use crate::effect::{Objects, Players};
@@ -403,11 +404,14 @@ impl Ctx {
             }
             // "Creature card in your graveyard that was put there from anywhere this turn" says it
             // after the graveyard ([`super::zone_moves::put_there`]).
-            Filter::PutIntoGraveyardThisTurn { .. } | Filter::PutIntoGraveyardThisCombat
+            Filter::PutIntoGraveyardThisTurn { .. }
+            | Filter::PutIntoGraveyardThisCombat
+            | Filter::DiscardedByYouThisTurn
                 if kind == Kind::Card(Some(Zone::Graveyard)) => {}
             Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that was put into a graveyard this turn".to_owned());
             }
+            Filter::DiscardedByYouThisTurn => noun.suffix(DISCARDED.to_owned()),
             Filter::AttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisCombat

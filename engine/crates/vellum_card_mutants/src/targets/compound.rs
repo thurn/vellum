@@ -90,6 +90,7 @@ pub(super) fn not_parts(
                 | Filter::EnteredThisTurn
                 | Filter::PutIntoGraveyardThisCombat
                 | Filter::PutIntoGraveyardThisTurn { .. }
+                | Filter::DiscardedByYouThisTurn
                 | Filter::DealtDamageThisTurn
                 | Filter::DealtNoncombatDamageThisTurn
                 | Filter::WasCast

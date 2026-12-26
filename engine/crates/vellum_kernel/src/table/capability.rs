@@ -162,7 +162,7 @@ with_first_capabilities! {
     /// brings the layer results up to date after each change to the pool.
     ReadsUnspentMana = 136,
     /// A card asks whether a player discarded it this turn ([`Condition::YouDiscarded`]), as
-    /// mayhem does, so each discarded card remembers its discarder
+    /// mayhem does, or which cards they did ([`vellum_card::Filter::DiscardedByYouThisTurn`]), so each discarded card remembers its discarder
     /// ([`crate::Memo::DiscardedOn`]).
     Mayhem = 137,
     /// A card asks whether a player played a land or cast a spell from anywhere other than
@@ -564,4 +564,8 @@ with_first_capabilities! {
     /// that spell exiled afterwards ([`vellum_card::Ability::exiles_graveyard_cast`]), so the cast
     /// uses the permission as it begins.
     ExilesGraveyardCasts = 264,
+    /// A spell asks whether its controller cast another with its name this game
+    /// ([`Condition::CastAnotherOfThisName`]), so the Trackers store counts each player's casts
+    /// of that name ([`crate::State::note_named_cast`]).
+    NamedCastsThisGame = 265,
 }

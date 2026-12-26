@@ -114,6 +114,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
@@ -210,6 +211,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
@@ -298,6 +300,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
@@ -515,6 +518,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
@@ -823,6 +827,7 @@ pub fn holds<L: Layout>(
         | Condition::DealtExcessDamage(_)
         | Condition::ActivatedAtLeastThisTurn(_)
         | Condition::CycledThisNameAtLeast(_)
+        | Condition::CastAnotherOfThisName
         | Condition::CrewedThisTurnBy(_)
         | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }

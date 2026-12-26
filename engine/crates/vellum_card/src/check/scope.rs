@@ -601,6 +601,7 @@ impl Scope<'_> {
             Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)
+            | Condition::CastAnotherOfThisName
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -624,6 +625,13 @@ impl Scope<'_> {
             {
                 Err(Malformed::NeedsSource)
             }
+            Condition::CastAnotherOfThisName
+                if !matches!(self.ability.kind(), crate::AbilityKind::Spell) =>
+            {
+                Err(Malformed::NotYet(
+                    "Condition::CastAnotherOfThisName of no spell",
+                ))
+            }
             Condition::CycledThisNameAtLeast(n) if *n > Condition::CYCLES_COUNTED => {
                 Err(Malformed::NotYet(
                     "Condition::CycledThisNameAtLeast of more than Condition::CYCLES_COUNTED",
@@ -641,6 +649,7 @@ impl Scope<'_> {
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)
+            | Condition::CastAnotherOfThisName
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid

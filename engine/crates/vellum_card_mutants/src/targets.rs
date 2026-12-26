@@ -519,8 +519,8 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         }
         // Blocking still.
         Filter::BlockedThisTurn => vec![("filter blocking".to_owned(), Filter::Blocking)],
-        // Put there at any time in the turn.
-        Filter::PutIntoGraveyardThisCombat => vec![(
+        // Put there at any time in the turn, discarded or not.
+        Filter::PutIntoGraveyardThisCombat | Filter::DiscardedByYouThisTurn => vec![(
             "put there this turn".to_owned(),
             Filter::PutIntoGraveyardThisTurn { from: None },
         )],

@@ -93,6 +93,9 @@ pub(super) fn count_spell<L: Layout>(
         }
     }
     s.count_cast_filters(t, controller, object.slot)?;
+    if t.can(Capability::NamedCastsThisGame) {
+        s.note_named_cast(t, controller, object.slot)?;
+    }
     if (t.tally_place(Count::SpellsCastFromHand, vellum_card::Span::ThisTurn)).is_some()
         && !from_elsewhere(s, controller, object.slot, from)
     {

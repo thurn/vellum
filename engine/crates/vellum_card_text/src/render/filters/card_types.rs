@@ -126,7 +126,8 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
-        | Filter::PutIntoGraveyardThisTurn { .. } => None,
+        | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn => None,
     }
 }
 
@@ -211,6 +212,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn
         | Filter::HasWarp
         | Filter::HasForetell
         | Filter::WasKicked

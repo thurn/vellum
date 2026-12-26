@@ -86,6 +86,7 @@ pub mod designations;
 mod detain_and_piles;
 pub mod devotion;
 mod different_names_exiled;
+mod discards_and_named_casts;
 pub mod do_once;
 pub mod door_costs;
 pub mod door_counts;
@@ -485,6 +486,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     multiplayer::BY_CARD,
     named_groups::BY_CARD,
     mutations_and_cycles::BY_CARD,
+    discards_and_named_casts::BY_CARD,
     names_and_origins::BY_CARD,
     no_abilities::BY_CARD,
     toxic::BY_CARD,

@@ -84,6 +84,9 @@ impl Ctx {
             Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that wasn't put into a graveyard this turn".to_owned());
             }
+            Filter::DiscardedByYouThisTurn => {
+                noun.suffix("that you didn't discard this turn".to_owned());
+            }
             Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();
                 noun.numbered_suffix(

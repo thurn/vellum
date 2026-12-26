@@ -200,6 +200,9 @@ impl Ctx {
     }
 }
 
+/// What is said of cards that you discarded this turn ([`Filter::DiscardedByYouThisTurn`]).
+pub(super) const DISCARDED: &str = "that you cycled or discarded this turn";
+
 /// "That was put there from the battlefield this turn", or "that were" of several, after the
 /// graveyard the cards `filter` accepts are in, where it says so
 /// ([`Filter::PutIntoGraveyardThisTurn`]). Or "that wasn't put there this combat"
@@ -211,6 +214,9 @@ pub(super) fn put_there(filter: Filter, several: bool) -> Option<String> {
     }
     if filter.requires(Filter::PutIntoGraveyardThisCombat) {
         return Some(format!("that {were} put there this combat"));
+    }
+    if filter.requires(Filter::DiscardedByYouThisTurn) {
+        return Some(DISCARDED.to_owned());
     }
     let from = match filter.put_there_from()? {
         // The graveyard before it says whose library it was.

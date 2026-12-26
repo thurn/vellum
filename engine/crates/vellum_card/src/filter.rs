@@ -316,6 +316,16 @@ pub enum Filter {
     /// Is a card that was put into the graveyard it is in, from anywhere, in the combat phase in
     /// progress. It is false again once that phase ends. Storrev, Devkarin Lich.
     PutIntoGraveyardThisCombat,
+    /// Is a card in a graveyard that you discarded this turn, for any reason, and that has stayed
+    /// there since: "all cards in your graveyard that you cycled or discarded this turn". To cycle a
+    /// card is to discard it for a cost ([CR 702.29a]): "“Cycling [cost]” means “[Cost], Discard
+    /// this card: Draw a card.”" A card with madness that was exiled and then not cast counts too
+    /// ([CR 702.35c]): "effects referencing the discarded card can find that card." Kept only in a
+    /// game with a card that asks (`vellum_kernel`'s `Memo::DiscardedOn`).
+    ///
+    /// [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
+    /// [CR 702.35c]: https://yawgatog.com/resources/magic-rules/#R70235c
+    DiscardedByYouThisTurn,
     /// Is renowned ([CR 702.112b]): "Renowned is a designation that has no rules meaning other
     /// than to act as a marker that the renown ability and other spells and abilities can
     /// identify." Only a permanent can be, as Enshrouding Mist's "If it's renowned" and

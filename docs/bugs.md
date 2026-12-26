@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A card with madness that its owner discarded and then chose not to cast was not
+  remembered as discarded, so nothing that asks "you discarded this turn" (mayhem,
+  Shadow of the Grave) found it in the graveyard. The engine noted a discard only
+  for a card that went straight from the hand to the graveyard, and madness exiles
+  the card first. CR 702.35c says that such effects can find the card. Madness's
+  triggered ability now notes the discard as it puts the card into the graveyard
+  (`remember_uncast` in `engine/crates/vellum_rules/src/keywords/madness.rs`).
+  Guard: the scenario "Shadow of the Grave returns a card whose madness was
+  declined" in `engine/crates/vellum_cards/src/library/discards_and_named_casts.rs`.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents
@@ -66,6 +76,7 @@ was not found and fixed in the same session. Newest first.
   library scenarios of the same name. No lint finds the class: code that calls
   `State::add_counters` directly may be right, as it is for a permanent that is
   only entering.
+
 - Two creatures with infect that dealt combat damage to one creature at the same
   time put their -1/-1 counters on it one after the other, so an effect that
   replaces counters applied to each: Vizier of Remedies took away two counters

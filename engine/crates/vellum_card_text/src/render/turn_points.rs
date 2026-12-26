@@ -50,6 +50,12 @@ impl Ctx {
         format!("Cast this spell only {phrase}.")
     }
 
+    /// "You've cast another spell named [this spell's name] this game", or that it isn't so.
+    pub(super) fn cast_another_of_this_name(&self, held: bool) -> String {
+        let have = if held { "you've" } else { "you haven't" };
+        format!("{have} cast another spell named {} this game", self.name)
+    }
+
     /// "You have begun three or fewer turns of the game", or that it isn't so.
     pub(super) fn cycled_this_name(&self, n: u8, held: bool) -> String {
         let name = &self.name;

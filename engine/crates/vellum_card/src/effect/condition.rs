@@ -479,6 +479,14 @@ pub enum Condition {
     ///
     /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
     CycledThisNameAtLeast(u8),
+    /// "If you've cast another spell named [this spell's name] this game", asked by a spell as it
+    /// resolves: its controller cast a spell with that name at any time this game, other than this
+    /// one, whatever became of it ([CR 601.2i]): "then the spell becomes cast." A copy that was not
+    /// cast never counts ([CR 707.10]): "a copy of a spell isn't cast".
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    CastAnotherOfThisName,
     /// "If you controlled it": each of the objects is, or was as it last existed on the
     /// battlefield, controlled by one of the players. An object an earlier instruction moved
     /// is read from its last known information ([CR 608.2h]): "if it's no longer in that zone,
@@ -628,6 +636,7 @@ impl Condition {
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)
+            | Condition::CastAnotherOfThisName
             | Condition::EchoDue
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
@@ -819,6 +828,7 @@ impl Condition {
                 | Condition::DealtExcessDamage(_)
                 | Condition::ActivatedAtLeastThisTurn(_)
                 | Condition::CycledThisNameAtLeast(_)
+                | Condition::CastAnotherOfThisName
                 | Condition::CrewedThisTurnBy(_)
                 | Condition::ShareCardType(_)
                 | Condition::FirstCastThisTurn { .. }

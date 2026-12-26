@@ -149,6 +149,9 @@ pub struct Tallies {
     /// The cards that ask how often a player cycled a card with their name this game
     /// ([`Tallies::cycled`]).
     cycled: Vec<usize>,
+    /// The cards that ask whether a player cast another spell with their name this game
+    /// ([`Tallies::named_casts`]).
+    named_casts: Vec<usize>,
     /// Whether some card asks what left the battlefield or went to a graveyard this turn
     /// ([`Tallies::notes_departures`]).
     departures: bool,
@@ -186,6 +189,9 @@ pub(crate) struct HistoryFilters {
     /// The cards that ask how often a player cycled a card with their name, by their place in the
     /// game's table.
     pub(crate) cycled: Vec<usize>,
+    /// The cards that ask whether a player cast another spell with their name, by their place in
+    /// the game's table.
+    pub(crate) named_casts: Vec<usize>,
     /// The moves between zones that tallies count, at most [`MOVE_PLACES`].
     pub(crate) moves: Vec<ZoneMoves>,
     /// The kinds of counter tallies count the removals of, at most [`REMOVED_KIND_PLACES`].
@@ -237,6 +243,7 @@ impl Tallies {
         crewer_filters: Vec::new(),
         met: Vec::new(),
         cycled: Vec::new(),
+        named_casts: Vec::new(),
         departures: false,
         ranks_entries: false,
         first_casts: false,
@@ -271,6 +278,7 @@ impl Tallies {
         tallies.crewer_filters = history.crewer;
         tallies.met = history.met;
         tallies.cycled = history.cycled;
+        tallies.named_casts = history.named_casts;
         tallies.ranks_entries = history.ranks_entries;
         tallies.first_casts = history.first_casts;
         tallies.ranks_casts = history.ranks_casts;
@@ -504,6 +512,14 @@ impl Tallies {
         &self.cycled
     }
 
+    /// The cards of the game that ask whether a player cast another spell with their name
+    /// (`vellum_card`'s `Condition::CastAnotherOfThisName`), by their place in the table. The
+    /// place of one in this list finds its count ([`State::named_casts`]).
+    #[inline]
+    pub(crate) fn named_casts(&self) -> &[usize] {
+        &self.named_casts
+    }
+
     /// Each kind of counter whose removals from permanents a card counts
     /// ([`Tally::CountersRemoved`]), with the place of their count ([`State::count_at`]).
     #[inline]
@@ -639,6 +655,12 @@ impl GameTable {
     #[cfg(test)]
     pub(crate) fn ask_cycles(&mut self, cards: &[usize]) {
         self.tallies.cycled = cards.to_vec();
+    }
+
+    /// Has the cards at these places ask whether a player cast another spell with their name.
+    #[cfg(test)]
+    pub(crate) fn ask_named_casts(&mut self, cards: &[usize]) {
+        self.tallies.named_casts = cards.to_vec();
     }
 }
 

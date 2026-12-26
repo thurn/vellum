@@ -85,6 +85,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
+        | Filter::DiscardedByYouThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander

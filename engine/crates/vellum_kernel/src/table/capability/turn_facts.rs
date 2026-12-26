@@ -89,10 +89,25 @@ pub(super) fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
 /// The places in `defs` of the cards that ask how often a player cycled a card with their name
 /// ([`Condition::CycledThisNameAtLeast`]).
 pub(super) fn asking_cycles(defs: &[&CardDef]) -> Vec<usize> {
+    asking(defs, |condition| {
+        matches!(condition, Condition::CycledThisNameAtLeast(_))
+    })
+}
+
+/// The places in `defs` of the cards that ask whether a player cast another spell with their name
+/// ([`Condition::CastAnotherOfThisName`]).
+pub(super) fn asking_named_casts(defs: &[&CardDef]) -> Vec<usize> {
+    asking(defs, |condition| {
+        matches!(condition, Condition::CastAnotherOfThisName)
+    })
+}
+
+/// The places in `defs` of the cards that ask a condition `asked` accepts.
+fn asking(defs: &[&CardDef], asked: fn(&Condition) -> bool) -> Vec<usize> {
     let asks = |def: &CardDef| {
         let mut asks = false;
         def.walk(&mut |node| {
-            asks |= matches!(node, Node::Condition(Condition::CycledThisNameAtLeast(_)));
+            asks |= matches!(node, Node::Condition(condition) if asked(condition));
         });
         asks
     };
