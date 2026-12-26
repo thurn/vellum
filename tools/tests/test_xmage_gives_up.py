@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 from typing import Any, cast
 
-from vellum_tools.xmage_gives_up import queue_gives_up
+from vellum_tools.xmage_gives_up import queue_exiles_own, queue_gives_up
 from vellum_tools.xmage_stack import ward_triggers
 
 
@@ -86,3 +86,46 @@ def test_only_a_trigger_over_an_opponents_spell_is_a_ward_trigger() -> None:
 
     assert on(trigger) == []
     assert on(bolt, trigger) == [trigger]
+
+
+def exiled(
+    card: str, permanents: list[str], hand: list[str], yard: list[str], zone: str = ""
+) -> list[str]:
+    """What the exporter writes for player A's pick of `card` among their own objects, the one in
+    `zone` where several zones hold one of that name."""
+    lines: list[str] = []
+    zones = {"permanents": permanents, "cards": hand, "graveyard": yard}
+    held = next(name for name, cards in zones.items() if card in cards)
+    position = SimpleNamespace(
+        gives_up={**zones, "left": 1, "picked_from": {card: zone or held}},
+        object_name=lambda name: name,
+    )
+    exporter = SimpleNamespace(emit=lines.append)
+    pick: dict[str, object] = {"pick": "Card", "card": card}
+    assert queue_exiles_own(
+        cast(Any, exporter), cast(Any, position), "choose", pick, "playerA"
+    )
+    return [line.removeprefix("setChoice(playerA, ")[:-2] for line in lines]
+
+
+def test_an_exile_of_ones_own_names_the_zone_and_then_the_object() -> None:
+    zones = (["Hill Giant"], ["Forest"], ["Shock"])
+    assert exiled("Hill Giant", *zones) == ["true", '"Hill Giant"']
+    assert exiled("Forest", *zones) == ["false", "true", '"Forest"']
+    assert exiled("Shock", *zones) == ["false", "false", '"Shock"']
+    # XMage asks of a zone only while the player has something in another.
+    assert exiled("Hill Giant", ["Hill Giant"], [], []) == ['"Hill Giant"']
+    assert exiled("Forest", [], ["Forest"], []) == ['"Forest"']
+    assert exiled("Shock", ["Hill Giant"], [], ["Shock"]) == ["false", '"Shock"']
+    # Two objects of one name are told apart by the zone Vellum took the first of them from.
+    swamps = (["Swamp"], ["Swamp"], ["Swamp"])
+    assert exiled("Swamp", *swamps, "graveyard") == ["false", "false", '"Swamp"']
+    assert exiled("Swamp", *swamps, "cards") == ["false", "true", '"Swamp"']
+
+
+def test_another_choice_is_left_to_the_other_answers() -> None:
+    exporter, position = SimpleNamespace(), SimpleNamespace(gives_up=None)
+    pick: dict[str, object] = {"pick": "Card", "card": "Forest"}
+    assert not queue_exiles_own(
+        cast(Any, exporter), cast(Any, position), "choose", pick, "playerA"
+    )

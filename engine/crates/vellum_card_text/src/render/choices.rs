@@ -12,7 +12,7 @@ use crate::effect::{
     StackEffect, TargetChange,
 };
 use crate::filter::Filter;
-use crate::ids::Zone;
+use crate::ids::{Zone, ZoneSet};
 use crate::index::ExceptIx;
 
 impl Ctx {
@@ -56,6 +56,30 @@ impl Ctx {
         let who = self.player(players);
         let cards = self.count_of(Amount::Fixed(keep), "card", "cards");
         format!("{who} chooses {cards} in their graveyard and exiles the rest")
+    }
+
+    /// "Exile a permanent you control or a card from your hand or graveyard"
+    /// ([`ChoiceEffect::ExileOneOfOwn`]).
+    fn exiles_own(&mut self, player: Players, zones: ZoneSet) -> String {
+        let who = self.player(player);
+        let (verb, control, whose) = if player == Players::You {
+            ("exile".to_owned(), "you control", "your")
+        } else {
+            (format!("{who} exiles"), "they control", "their")
+        };
+        let mut what = Vec::new();
+        if zones.contains(Zone::Battlefield) {
+            what.push(format!("a permanent {control}"));
+        }
+        let cards: Vec<String> = [(Zone::Hand, "hand"), (Zone::Graveyard, "graveyard")]
+            .into_iter()
+            .filter(|&(zone, _)| zones.contains(zone))
+            .map(|(_, name)| name.to_owned())
+            .collect();
+        if !cards.is_empty() {
+            what.push(format!("a card from {whose} {}", list(&cards, "or")));
+        }
+        format!("{verb} {}", list(&what, "or"))
     }
 
     /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
@@ -147,6 +171,7 @@ impl Ctx {
             }
             &ChoiceEffect::FlipCoinForEach { among } => self.coin_for_each(among),
             &ChoiceEffect::KeepInGraveyardExileRest { players, keep } => self.keeps(players, keep),
+            &ChoiceEffect::ExileOneOfOwn { player, zones } => self.exiles_own(player, zones),
             &ChoiceEffect::PutOrRemoveCounter { on, kind } => {
                 let on = self.objects(on);
                 let counter = with_article(&format!("{} counter", kind.name()));

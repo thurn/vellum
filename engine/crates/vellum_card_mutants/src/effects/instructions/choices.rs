@@ -4,6 +4,7 @@
 
 use vellum_card::{
     Amount, ChoiceEffect, CoinFlips, Effect, Filter, Modification, Objects, Players, Prompt,
+    ZoneSet,
 };
 
 use super::super::super::leak_slice;
@@ -74,6 +75,23 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 if near > 0 && near != keep {
                     let name = format!("keep {near}");
                     add(Kind::Amount, name, build(players, near));
+                }
+            }
+        }
+        // The same exile by other players, and with one zone fewer to choose from.
+        ChoiceEffect::ExileOneOfOwn { player, zones } => {
+            let build =
+                |player, zones| Effect::Choice(ChoiceEffect::ExileOneOfOwn { player, zones });
+            let (name, others) = if player == Players::You {
+                ("each opponent", Players::EachOpponent)
+            } else {
+                ("you", Players::You)
+            };
+            add(Kind::EffectPlayers, name.to_owned(), build(others, zones));
+            for zone in zones.iter() {
+                let fewer = build(player, zones.without(ZoneSet::of(zone)));
+                if accepted(fewer) {
+                    add(Kind::EffectObjects, format!("not from {zone:?}"), fewer);
                 }
             }
         }

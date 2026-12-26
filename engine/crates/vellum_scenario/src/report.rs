@@ -1,5 +1,7 @@
 //! The results of running a scenario, including the decisions in its trace.
 
+use std::collections::BTreeMap;
+
 use serde::Serialize;
 use vellum_engine::card::{ManaColor, Purpose};
 use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
@@ -80,8 +82,9 @@ pub struct Position {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sole_unless_candidate: Option<&'static str>,
     /// At a choice of a permanent to sacrifice or a card to discard
-    /// ([`Purpose::SacrificeOrDiscard`]), what is offered: an oracle asks which of the two to
-    /// do before it asks for the object.
+    /// ([`Purpose::SacrificeOrDiscard`]), or of one of a player's own objects to exile
+    /// ([`vellum_card::Prompt::exile_one_of_own`]), what is offered: an oracle asks which of them to
+    /// do, or from which zone, before it asks for the object.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gives_up: Option<GivesUp>,
     /// At a choice of which kind of counter to remove next ([`Purpose::RemoveCounterKind`]), the
@@ -431,13 +434,21 @@ pub struct AutomaticTake {
     pub after_forced: usize,
 }
 
-/// What a choice of a sacrifice or a discard offers ([`Position::gives_up`]).
+/// What a choice of a sacrifice or a discard offers, or of one of a player's own objects to
+/// exile ([`Position::gives_up`]).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct GivesUp {
-    /// The permanents that may be sacrificed.
+    /// The permanents that may be sacrificed, or exiled.
     pub permanents: Vec<&'static str>,
-    /// The cards that may be discarded.
+    /// The cards in hand that may be discarded, or exiled.
     pub cards: Vec<&'static str>,
+    /// The cards in the graveyard that may be exiled.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub graveyard: Vec<&'static str>,
+    /// For an exile, each name offered with the zone of the first candidate of that name, which is
+    /// the one a pick of the name takes.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub picked_from: BTreeMap<&'static str, &'static str>,
     /// How many picks are left, this one among them.
     pub left: u16,
 }

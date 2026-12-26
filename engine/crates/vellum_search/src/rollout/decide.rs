@@ -187,6 +187,7 @@ impl RolloutPolicy {
                             p.value(slot) - 2 * crate::bounded::WORTH
                         }
                         Purpose::ReturnToHandCost => p.return_cost(slot),
+                        Purpose::Choose if d.prompt.exiles_one_of_own() => p.own_exile(slot),
                         // A cost that only chooses, or reveals a card in hand, takes nothing, so
                         // it chooses the greatest power, which is what such a spell reads.
                         Purpose::Choose

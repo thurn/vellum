@@ -68,7 +68,7 @@ from .xmage_java import (
     return_cost_choice,
 )
 from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom
-from .xmage_gives_up import queue_gives_up
+from .xmage_gives_up import queue_exiles_own, queue_gives_up
 from .xmage_stack import ward_triggers
 from .xmage_payment import offered_cast_choices
 from .xmage_take import (
@@ -201,7 +201,9 @@ def queue_answer(
         exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     if xmage_rooms.answered(exporter, who, pick, p, purpose):
         return
-    if xmage_behold.answered(exporter, who, pick, p, purpose):
+    if xmage_behold.answered(exporter, who, pick, p, purpose) or queue_exiles_own(
+        exporter, p, purpose, pick, who
+    ):
         return
     if kind == "Mode" and purpose == "learn" and what == "Number":
         # XMage's `LearnEffect` asks whether to reveal a Lesson (`WishEffect`, whose Lesson pick

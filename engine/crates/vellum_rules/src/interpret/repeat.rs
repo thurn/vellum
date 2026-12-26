@@ -10,13 +10,13 @@
 //!
 //! Implements: none. It repeats instructions that other modules carry out.
 
-use vellum_card::{Effect, Objects, Players, Prompt, Purpose, Stop as Until};
+use vellum_card::{ChoiceEffect, Effect, Objects, Players, Prompt, Purpose, Stop as Until};
 
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
 use crate::interpret::Outcome;
 use crate::interpret::choices;
-use crate::interpret::run::Run;
+use crate::interpret::run::{Run, exile_times};
 use crate::layout::Layout;
 
 /// The question asked before each further pass of a [`Until::PlayerChooses`] repeat.
@@ -75,6 +75,13 @@ fn times_over<L: Layout>(
     times: vellum_card::Amount,
 ) -> Flow {
     let times = run.scene().count_amount(times)?;
+    // Its passes are carried out by the instruction itself, which knows when all that a player has
+    // must go.
+    if let Effect::Choice(ChoiceEffect::ExileOneOfOwn { player, zones }) = *body {
+        let outcome = exile_times(run, player, zones, times)?;
+        run.set_outcome(outcome);
+        return Ok(());
+    }
     let mut outcome = Outcome::NOTHING;
     for _ in 0..times {
         if chooses_from_nothing(run, body) {

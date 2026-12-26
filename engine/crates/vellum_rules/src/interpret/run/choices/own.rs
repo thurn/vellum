@@ -1,0 +1,90 @@
+//! "Exile a permanent you control or a card from your hand or graveyard"
+//! ([`vellum_card::ChoiceEffect::ExileOneOfOwn`]).
+//!
+//! Implements: none. The rules on these choices and on exile belong to other modules.
+
+use vellum_card::{Players, Prompt, ZoneSet};
+
+use crate::actions::exile::exile;
+use crate::bitboard::Bitboard;
+use crate::card::Stop;
+use crate::ids::Seat;
+use crate::interpret::{Outcome, Run, choices};
+use crate::layout::Layout;
+use crate::state::{Zone, ZoneKey};
+
+/// What `player` may choose now: the permanents they control, whoever owns them, and the cards of
+/// their own hand and graveyard, as far as `zones` lists those zones.
+fn candidates<L: Layout>(run: &Run<'_, '_, L>, player: Seat, zones: ZoneSet) -> Bitboard<L::Slot> {
+    let state = run.state();
+    let mut found = Bitboard::EMPTY;
+    if zones.contains(Zone::Battlefield) {
+        let permanents = state.permanents().slots();
+        found |= permanents.filter(|slot| state.controller(slot) == player);
+    }
+    for zone in [Zone::Hand, Zone::Graveyard] {
+        if zones.contains(zone) {
+            found |= state.only_cards(state.zone(ZoneKey::Of(player, zone)));
+        }
+    }
+    found
+}
+
+/// `player` chooses one of their own objects (see CR 608.2d) and it is exiled. The ability's source
+/// is offered with the rest. A player with nothing is asked nothing (see CR 609.3). The outcome is
+/// what is in exile.
+pub(super) fn exile_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    zones: ZoneSet,
+) -> Result<Outcome<L>, Stop> {
+    exile_times(run, player, zones, 1)
+}
+
+/// The most objects a player is still asked about one at a time when all of them must be exiled.
+const ASKED: u64 = 8;
+
+/// [`exile_one`] `times` times, each choice made of what the player has then, so that a pass never
+/// offers what the one before exiled. It ends once nothing is left (see CR 609.3), however much
+/// larger `times` is.
+///
+/// When every object must go, only the order is left to choose. With more than [`ASKED`] of them
+/// they are exiled together and unasked, since each answer takes one of the 32 entries of the
+/// resolution's record ([`vellum_kernel::asking`]) and a loss of 40 life would need more than that.
+pub(in crate::interpret) fn exile_times<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    zones: ZoneSet,
+    times: u32,
+) -> Result<Outcome<L>, Stop> {
+    let mut exiled = Outcome::NOTHING;
+    let Some(player) = run.one(player) else {
+        return Ok(exiled);
+    };
+    let mut left = u64::from(times);
+    while left > 0 {
+        let own = candidates(run, player, zones);
+        if own.is_empty() {
+            break;
+        }
+        let all = run.state().count_objects(own);
+        let going = if all > ASKED && all <= left {
+            left -= all;
+            own
+        } else {
+            left -= 1;
+            let (game, resolution) = run.resolving();
+            // Another player's copy of the game may hold other cards in this hand, so the answer
+            // is recorded as the object taken.
+            let prompt = Prompt::exile_one_of_own();
+            Bitboard::single(choices::pick_shown(game, resolution, player, own, prompt)?)
+        };
+        run.remember(going)?;
+        let found = run.with_piles(going);
+        exile(run.game(), player, going)?;
+        let outcome = run.now_exiled(found)?;
+        run.keep_exiled(outcome.objects);
+        exiled = exiled.with(outcome)?;
+    }
+    Ok(exiled)
+}

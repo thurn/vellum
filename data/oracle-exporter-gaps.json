@@ -8565,5 +8565,11 @@
     "card": "Traxos, Scourge of Kroog",
     "scenario": "generated 16: cast a matching spell before using the triggered effect on the battlefield",
     "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so Traxos starts tapped. The exporter does not untap it, and Vellum starts it untapped. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lich's Mastery",
+    "scenario": "A loss of more life than there are objects exiles them all at once",
+    "gap": "XMage asks for each object to exile even when all of them must go. Vellum exiles more than 8 such objects together without asking, so the exporter has no answers to these choices."
   }
 ]

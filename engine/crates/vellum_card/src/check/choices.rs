@@ -8,6 +8,7 @@ use crate::continuous::{ChosenKind, Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::definition::CardDef;
 use crate::effect::{Amount, Branches, ChoiceEffect, Effect};
+use crate::ids::ZoneSet;
 use crate::prompt::Shape;
 
 /// Whether `choice` is one the engine asks: a secret choice among two or more creature types,
@@ -47,6 +48,18 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         // Keeping no card would be "exile all graveyards".
         ChoiceEffect::KeepInGraveyardExileRest { keep, .. } => {
             if *keep > 0 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
+        // Those are the zones whose objects a player has: what they control on the battlefield,
+        // and the cards of their own hand and graveyard.
+        ChoiceEffect::ExileOneOfOwn { zones, .. } => {
+            let own = ZoneSet::BATTLEFIELD
+                .union(ZoneSet::HAND)
+                .union(ZoneSet::GRAVEYARD);
+            if !zones.is_empty() && own.includes(*zones) {
                 Ok(())
             } else {
                 Err(Malformed::Chosen)

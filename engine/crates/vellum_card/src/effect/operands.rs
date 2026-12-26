@@ -7,7 +7,8 @@ use super::taken_filters::{first_taken_of, taken_of};
 use crate::PutOnto;
 use crate::cost::CostPart;
 use crate::effect::{
-    Amount, Arrival, Attacking, Condition, Effect, Objects, Players, Recipients, Taken,
+    Amount, Arrival, Attacking, ChoiceEffect, Condition, Effect, Objects, Players, Recipients,
+    Taken,
 };
 use crate::filter::Filter;
 
@@ -171,15 +172,15 @@ impl Effect {
             | Effect::Proliferate
             | Effect::Adapt(_)
             | Effect::Choice(
-                crate::ChoiceEffect::ChooseSecretly { .. }
-                | crate::ChoiceEffect::NoteUnnotedCreatureType
-                | crate::ChoiceEffect::CreateOneOf { .. }
-                | crate::ChoiceEffect::ChooseUnchosenCardCopy(_)
-                | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
-                | crate::ChoiceEffect::ChooseLandOrNonlandRevealUntil
-                | crate::ChoiceEffect::ChooseColors
-                | crate::ChoiceEffect::FlipCoinsRange(_)
-                | crate::ChoiceEffect::FlipUntilLoss,
+                ChoiceEffect::ChooseSecretly { .. }
+                | ChoiceEffect::NoteUnnotedCreatureType
+                | ChoiceEffect::CreateOneOf { .. }
+                | ChoiceEffect::ChooseUnchosenCardCopy(_)
+                | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
+                | ChoiceEffect::ChooseLandOrNonlandRevealUntil
+                | ChoiceEffect::ChooseColors
+                | ChoiceEffect::FlipCoinsRange(_)
+                | ChoiceEffect::FlipUntilLoss,
             )
             | Effect::RollAgain
             | Effect::EndTurn => Operands::NONE,
@@ -600,33 +601,31 @@ impl Effect {
             Effect::KeepByPowerSacrificeRest { players, among, .. }
             | Effect::KeepByTypeSacrificeRest { players, among, .. }
             | Effect::Choice(
-                crate::ChoiceEffect::ChooseForEachPlayer { players, among, .. }
-                | crate::ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
-                | crate::ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
-            ) => {
-                Operands::of_players(players).filter(Some(among))
-            }
-            Effect::Choice(crate::ChoiceEffect::KeepInGraveyardExileRest { players, .. }) => {
-                Operands::of_players(players)
-            }
-            Effect::Choice(crate::ChoiceEffect::EachPlayerChoosesCreatureType { among }) => {
-                Operands::NONE.filter(Some(among))
-            }
+                ChoiceEffect::ChooseForEachPlayer { players, among, .. }
+                | ChoiceEffect::ChooseOneForEachPlayer { players, among, .. }
+                | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. },
+            ) => Operands::of_players(players).filter(Some(among)),
             Effect::Choice(
-                crate::ChoiceEffect::RemoveAnyCountersAmong { among, .. }
-                | crate::ChoiceEffect::FlipCoinForEach { among },
+                ChoiceEffect::KeepInGraveyardExileRest { players, .. }
+                | ChoiceEffect::ExileOneOfOwn {
+                    player: players, ..
+                },
+            ) => Operands::of_players(players),
+            Effect::Choice(ChoiceEffect::EachPlayerChoosesCreatureType { among }) =>
+                Operands::NONE.filter(Some(among)),
+            Effect::Choice(
+                ChoiceEffect::RemoveAnyCountersAmong { among, .. }
+                | ChoiceEffect::FlipCoinForEach { among },
             ) => Operands::of_objects(among),
-            Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto }) => {
+            Effect::Choice(ChoiceEffect::PutEachKindAmong { among, onto }) => {
                 Operands::of_objects(among).objects(onto)
             }
             Effect::Choice(
-                crate::ChoiceEffect::PutOrRemoveCounter { on, .. }
-                | crate::ChoiceEffect::AdjustEachCounterKind { on }
-                | crate::ChoiceEffect::ModifyOneOf { objects: on, .. },
-            ) => {
-                Operands::of_objects(on)
-            }
-            Effect::Choice(crate::ChoiceEffect::SeparatePermanents {
+                ChoiceEffect::PutOrRemoveCounter { on, .. }
+                | ChoiceEffect::AdjustEachCounterKind { on }
+                | ChoiceEffect::ModifyOneOf { objects: on, .. },
+            ) => Operands::of_objects(on),
+            Effect::Choice(ChoiceEffect::SeparatePermanents {
                 whose,
                 among,
                 chooser,
@@ -635,9 +634,7 @@ impl Effect {
                 others: Some(chooser),
                 ..Operands::of_players(whose).filter(Some(among))
             },
-            Effect::Choice(choice @ crate::ChoiceEffect::SeparateObjects { .. }) => {
-                separated(choice)
-            }
+            Effect::Choice(choice @ ChoiceEffect::SeparateObjects { .. }) => separated(choice),
             Effect::SacrificeChosen {
                 player,
                 filter,

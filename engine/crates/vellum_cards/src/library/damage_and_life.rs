@@ -1,6 +1,6 @@
 //! Damage dealt to a permanent instead of a player ([CR 614.9]), the total damage a source deals
 //! at one time, the greatest power among a player's creatures as one of them dies, exchanged
-//! life totals ([CR 701.12c]), damage from a source that has left and the cards two players each
+//! life totals ([CR 701.12c]), one object exiled for each point of life lost, damage from a source that has left and the cards two players each
 //! reveal.
 //!
 //! [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
@@ -9,7 +9,7 @@
 use vellum_card::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack, wins};
 
 use crate::names;
 
@@ -22,6 +22,8 @@ const SPINNERET: &str = names::SPINNERET_AND_SPIDERLING;
 const KRAVEN: &str = names::KRAVEN_THE_HUNTER;
 const NEGATIVE: &str = names::MISTER_NEGATIVE;
 const LUCK: &str = names::PARKER_LUCK;
+const MASTERY: &str = names::LICHS_MASTERY;
+const GREED: &str = names::GREED;
 const FLAMECALLER: &str = names::VALLEY_FLAMECALLER;
 const PYROMANCER: &str = names::VIASHINO_PYROMANCER;
 const BOLT: &str = names::LIGHTNING_BOLT;
@@ -466,7 +468,244 @@ const DEPARTED_SOURCE: &[Scenario] =
             ]),
     ];
 
+/// "For each 1 life you lost, exile a permanent you control or a card from your hand or
+/// graveyard" ([CR 608.2c]): "The controller of the spell or ability follows its instructions in
+/// the order written." Each point is one choice among what its player has left ([CR 609.3]): "If
+/// an effect attempts to do something impossible, it does only as much as possible."
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+/// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+const EXILED_FOR_LIFE: &[Scenario] = &[
+    Scenario::new("Lich's Mastery exiles from the battlefield, the hand and the graveyard")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[MASTERY, MOUNTAIN, BEARS])
+        .hand(P0, &[BOLT, FOREST])
+        .graveyard(P0, &[GIANT])
+        .battlefield(P1, &[WURM])
+        .hand(P1, &[SWAMP])
+        .graveyard(P1, &[FOREST])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets_player(ME),
+            Resolve,
+            Resolve,
+            ME.picks(BEARS),
+            ME.picks(FOREST),
+            ME.picks(GIANT),
+            ME.life(17),
+            ME.has(Zone::Exile, BEARS, 1),
+            ME.has(Zone::Exile, FOREST, 1),
+            ME.has(Zone::Exile, GIANT, 1),
+            ME.has(Zone::Graveyard, BOLT, 1),
+            ME.controls(MASTERY, 1),
+            ME.controls(MOUNTAIN, 1),
+            THEM.controls(WURM, 1),
+            THEM.has(Zone::Hand, SWAMP, 1),
+            THEM.has(Zone::Graveyard, FOREST, 1),
+        ]),
+    Scenario::new("Lich's Mastery keeps a player at less than 0 life in the game")
+        .interaction(&[BOLT])
+        .life(P0, 2)
+        .battlefield(P0, &[MASTERY])
+        .graveyard(P0, &[GIANT, BEARS, WURM])
+        .battlefield(P1, &[MOUNTAIN])
+        .hand(P1, &[BOLT])
+        .at(1, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            Resolve,
+            Resolve,
+            ME.picks(GIANT),
+            ME.picks(BEARS),
+            ME.picks(WURM),
+            ME.life(-1),
+            ME.has_cards(Zone::Graveyard, 0),
+            ME.controls(MASTERY, 1),
+        ]),
+    Scenario::new("Lich's Mastery exiles itself when nothing else is left")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[MASTERY, BEARS])
+        .battlefield(P1, &[MOUNTAIN])
+        .hand(P1, &[BOLT])
+        .at(1, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            Resolve,
+            Resolve,
+            ME.picks(BEARS),
+            ME.has(Zone::Exile, MASTERY, 1),
+            Resolve,
+            wins(THEM),
+        ]),
+    Scenario::new("A loss of more life than there are objects exiles them all at once")
+        .battlefield(P0, &[MASTERY, SWAMP])
+        .hand(P0, &[FOREST, ISLAND])
+        .graveyard(P0, &[GIANT, GIANT, GIANT, BEARS, BEARS, BEARS, BEARS])
+        .battlefield(P1, &[WURM, WURM])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.attacks_with(WURM),
+            THEM.attacks_with(WURM),
+            advance_to(2, TurnStep::CombatDamage),
+            Resolve,
+            ME.life(8),
+            ME.has_cards(Zone::Exile, 11),
+            ME.has_cards(Zone::Hand, 0),
+            ME.has_cards(Zone::Graveyard, 0),
+            Resolve,
+            wins(THEM),
+        ]),
+    Scenario::new("Lich's Mastery may exile itself first and the rest follows")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[MASTERY, BEARS, FOREST, GIANT])
+        .battlefield(P1, &[MOUNTAIN])
+        .hand(P1, &[BOLT])
+        .at(1, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            Resolve,
+            Resolve,
+            ME.picks(MASTERY),
+            ME.picks(BEARS),
+            ME.picks(FOREST),
+            ME.has(Zone::Exile, MASTERY, 1),
+            ME.controls(GIANT, 1),
+            stack(1),
+            Resolve,
+            wins(THEM),
+        ]),
+    Scenario::new("Life paid to Greed exiles one object for each point")
+        .interaction(&[GREED])
+        .battlefield(P0, &[MASTERY, GREED, SWAMP, BEARS])
+        .graveyard(P0, &[GIANT])
+        .library(P0, &[WURM, ISLAND])
+        .actions(&[
+            ME.activates(GREED, 0),
+            // The life was paid as the ability was activated, so the trigger resolves first.
+            Resolve,
+            ME.picks(GIANT),
+            ME.picks(BEARS),
+            ME.life(18),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, WURM, 1),
+            ME.has(Zone::Exile, BEARS, 1),
+            ME.has(Zone::Exile, GIANT, 1),
+        ]),
+    Scenario::new("Lich's Mastery exiles a stolen permanent to its owner's exile")
+        .interaction(&[BOLT, names::ACT_OF_TREASON])
+        .battlefield(P0, &[MASTERY, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[BOLT, names::ACT_OF_TREASON])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(names::ACT_OF_TREASON),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(ME),
+            Resolve,
+            Resolve,
+            ME.picks(BEARS),
+            ME.picks(names::ACT_OF_TREASON),
+            ME.picks(BOLT),
+            THEM.has(Zone::Exile, BEARS, 1),
+            ME.has(Zone::Exile, BOLT, 1),
+            ME.controls(MASTERY, 1),
+            ME.controls(MOUNTAIN, 4),
+        ]),
+];
+
+/// "Whenever you gain life, draw that many cards" ([CR 119.9]): "If a player gains 0 life, no
+/// life gain event has occurred, and these abilities won't trigger."
+///
+/// [CR 119.9]: https://yawgatog.com/resources/magic-rules/#R1199
+const DRAWN_FOR_LIFE: &[Scenario] = &[
+    Scenario::new("Lich's Mastery draws a card for each point of life gained")
+        .interaction(&[names::GERRARDS_WISDOM])
+        .battlefield(P0, &[MASTERY, PLAINS, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[names::GERRARDS_WISDOM, SWAMP])
+        .library(P0, &[BEARS, FOREST, GIANT])
+        .actions(&[
+            ME.casts(names::GERRARDS_WISDOM),
+            Resolve,
+            Resolve,
+            ME.life(22),
+            ME.has_cards(Zone::Hand, 3),
+        ]),
+    Scenario::new("Lich's Mastery draws nothing for a gain of 0 life")
+        .interaction(&[names::GERRARDS_WISDOM])
+        .battlefield(P0, &[MASTERY, PLAINS, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[names::GERRARDS_WISDOM])
+        .library(P0, &[BEARS, FOREST, GIANT])
+        .actions(&[
+            ME.casts(names::GERRARDS_WISDOM),
+            Resolve,
+            stack(0),
+            ME.life(20),
+            ME.has_cards(Zone::Hand, 0),
+        ]),
+];
+
+/// "When Lich's Mastery leaves the battlefield, you lose the game" does nothing while another
+/// "You can't lose the game" holds ([CR 101.2]): "When a rule or effect allows or directs
+/// something to happen, and another effect states that it can't happen, the 'can't' effect takes
+/// precedence." With several opponents, only the player who loses leaves, and only that player
+/// chooses.
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+const LEAVES_THE_GAME: &[Scenario] = &[
+    Scenario::new("A second Lich's Mastery keeps the loss of the first from happening")
+        .battlefield(P0, &[MASTERY, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[MASTERY])
+        .actions(&[
+            ME.casts(MASTERY),
+            Resolve,
+            ME.picks(MASTERY),
+            ME.has(Zone::Graveyard, MASTERY, 1),
+            stack(1),
+            Resolve,
+            ME.controls(MASTERY, 1),
+            ME.life(20),
+        ]),
+    Scenario::new("One player of three loses with Lich's Mastery and the others play on")
+        .interaction(&[
+            BOLT,
+            names::ADELINE_RESPLENDENT_CATHAR,
+            names::URZA_LORD_HIGH_ARTIFICER,
+            names::REKI_THE_HISTORY_OF_KAMIGAWA,
+        ])
+        .seats(3)
+        .format(GameFormat::Commander)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .command_zone(P0, &[names::ADELINE_RESPLENDENT_CATHAR])
+        .command_zone(P1, &[names::URZA_LORD_HIGH_ARTIFICER])
+        .command_zone(P2, &[names::REKI_THE_HISTORY_OF_KAMIGAWA])
+        .battlefield(P0, &[MOUNTAIN, WURM])
+        .hand(P0, &[BOLT])
+        .battlefield(P1, &[MASTERY, BEARS])
+        .battlefield(P2, &[GIANT])
+        .actions(&[
+            Player(P0).casts(BOLT),
+            Player(P0).targets_player(Player(P1)),
+            Resolve,
+            Resolve,
+            Player(P1).picks(BEARS),
+            Player(P1).life(37),
+            Resolve,
+            Player(P0).controls(WURM, 1),
+            Player(P2).controls(GIANT, 1),
+            Player(P2).life(40),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (MASTERY, EXILED_FOR_LIFE),
+    (MASTERY, DRAWN_FOR_LIFE),
+    (MASTERY, LEAVES_THE_GAME),
     (ADAMANTOISE, DAMAGE_STAYS),
     (ADAMANTOISE, REDIRECTED_FROM_PERMANENTS),
     (GREAT_POWER, REDIRECTED),
