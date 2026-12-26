@@ -288,6 +288,8 @@ pub const TREASURE: &[Scenario] = &[Scenario::new("A Treasure is sacrificed to p
 /// that card's ([`crate::library::by_card`]).
 const CHORUS: &str = names::CRAWLING_CHORUS;
 const SHEPHERD: &str = names::BASILICA_SHEPHERD;
+const OVERSEER: &str = names::MITE_OVERSEER;
+const HIVEMASTER: &str = names::STINGING_HIVEMASTER;
 const MITE: &str = "Phyrexian Mite Token";
 
 /// Toxic 1 of the Mite that Crawling Chorus leaves as it dies (CR 702.164c).
@@ -336,6 +338,63 @@ const SHEPHERD_MITE: &[Scenario] =
             ]),
     ];
 
+/// Toxic 1 of the Mite that Mite Overseer's ability creates (CR 702.164c), which has +1/+0 on
+/// its controller's turn.
+const OVERSEER_MITE: &[Scenario] =
+    &[
+        Scenario::new("A Phyrexian Mite of Mite Overseer gives a poison counter")
+            // It can't attack yet, so that turn 1 asks for no attack.
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(OVERSEER).sick(),
+                    Permanent::new(names::PLAINS),
+                    Permanent::new(names::PLAINS),
+                    Permanent::new(names::PLAINS),
+                    Permanent::new(names::PLAINS),
+                ],
+            )
+            .library(P0, &[names::PLAINS, names::PLAINS])
+            .library(P1, &[names::SWAMP, names::SWAMP])
+            .actions(&[
+                ME.activates(OVERSEER, 1),
+                // {W/P} is paid with mana, not life.
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                Resolve,
+                ME.controls(MITE, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(MITE),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::PostcombatMain),
+                THEM.player_counters(Poison, 1),
+                THEM.life(18),
+            ]),
+    ];
+
+/// Toxic 1 of the Mite that Stinging Hivemaster leaves as it dies (CR 702.164c).
+const HIVEMASTER_MITE: &[Scenario] =
+    &[
+        Scenario::new("The Phyrexian Mite of a dead Stinging Hivemaster gives a poison counter")
+            .battlefield(P0, &[HIVEMASTER])
+            .battlefield(P1, &[names::MOUNTAIN])
+            .hand(P1, &[names::LIGHTNING_BOLT])
+            .library(P0, &[names::SWAMP, names::SWAMP])
+            .library(P1, &[names::MOUNTAIN, names::MOUNTAIN])
+            .interaction(&[names::LIGHTNING_BOLT])
+            .actions(&[
+                THEM.casts(names::LIGHTNING_BOLT),
+                THEM.targets(HIVEMASTER),
+                ME.controls(MITE, 1),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(MITE),
+                advance_to(3, TurnStep::PostcombatMain),
+                THEM.player_counters(Poison, 1),
+                THEM.life(19),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TREASURE_TOKEN, TREASURE),
     (names::ADELINE_RESPLENDENT_CATHAR, ATTACKING),
@@ -345,4 +404,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::PARALLEL_LIVES, DOUBLED),
     (CHORUS, CHORUS_MITE),
     (SHEPHERD, SHEPHERD_MITE),
+    (OVERSEER, OVERSEER_MITE),
+    (HIVEMASTER, HIVEMASTER_MITE),
 ];

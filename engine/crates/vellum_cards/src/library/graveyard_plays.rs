@@ -19,6 +19,12 @@ const THOPTER: &str = props::COLORLESS_CREATURE.card;
 const SQUEE: &str = names::SQUEE_DUBIOUS_MONARCH;
 /// A 2/1 creature for {1}{U}.
 const ELK: &str = props::VANILLA.card;
+const GISA_AND_GERALF: &str = names::GISA_AND_GERALF;
+/// A Zombie creature for {B}.
+const GHOUL: &str = names::DIREGRAF_GHOUL;
+const DANITHA: &str = names::DANITHA_NEW_BENALIAS_LIGHT;
+/// An Equipment for {1}, with equip {1}.
+const EQUIPMENT: &str = props::EQUIPMENT.card;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const SWAMP: &str = names::SWAMP;
@@ -202,4 +208,61 @@ const ALTERNATIVE_COST: &[Scenario] = &[
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(PARAGON, PLAYS), (SQUEE, ALTERNATIVE_COST)];
+/// Gisa and Geralf's permission covers one Zombie creature spell each turn.
+const ZOMBIE_CAST: &[Scenario] =
+    &[
+        Scenario::new("Gisa and Geralf cast one Zombie from the graveyard a turn")
+            .interaction(&[GHOUL])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(GISA_AND_GERALF).sick(),
+                    Permanent::new(SWAMP),
+                    Permanent::new(SWAMP),
+                    Permanent::new(ISLAND),
+                ],
+            )
+            .graveyard(P0, &[GHOUL, GHOUL, ELK])
+            .actions(&[
+                // Passing, or a Zombie: not the creature that isn't one.
+                ME.deciding(DecisionKind::Priority, 2),
+                ME.casts(GHOUL),
+                Resolve,
+                ME.controls(GHOUL, 1),
+                ME.has(Zone::Graveyard, GHOUL, 1),
+                // The permission is used: only passing is left.
+                ME.deciding(DecisionKind::Priority, 1),
+            ]),
+    ];
+
+/// Danitha's permission covers one Aura or Equipment spell each turn.
+const EQUIPMENT_CAST: &[Scenario] =
+    &[
+        Scenario::new("Danitha casts one Equipment from the graveyard a turn")
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(DANITHA).sick(),
+                    Permanent::new(ISLAND),
+                    Permanent::new(ISLAND),
+                ],
+            )
+            .graveyard(P0, &[EQUIPMENT, EQUIPMENT, ELK])
+            .actions(&[
+                // Passing, or an Equipment: not the creature.
+                ME.deciding(DecisionKind::Priority, 2),
+                ME.casts(EQUIPMENT),
+                Resolve,
+                ME.controls(EQUIPMENT, 1),
+                ME.has(Zone::Graveyard, EQUIPMENT, 1),
+                // The permission is used: passing, or equipping Danitha.
+                ME.deciding(DecisionKind::Priority, 2),
+            ]),
+    ];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (PARAGON, PLAYS),
+    (SQUEE, ALTERNATIVE_COST),
+    (GISA_AND_GERALF, ZOMBIE_CAST),
+    (DANITHA, EQUIPMENT_CAST),
+];

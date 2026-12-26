@@ -5761,5 +5761,12 @@
     "card": "Endless Detour",
     "scenario": "Endless Detour moves a spell to the bottom of its owner's library",
     "gap": "XMage's test player does not use the target command for a spell chosen by the target that takes a spell, a permanent or a card in a graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Coiling Stalker",
+    "scenario": "generated 14: activate ability 0 after blockers from hand",
+    "failure": "Missing TARGET def for turn 1, step COMBAT_DAMAGE, PlayerA",
+    "gap": "The scenario ends in the declare blockers step, but XMage's test plays on into combat damage, where Coiling Stalker's trigger asks for a target. The scenario has no answer for a decision after its last step. Forge plays it."
   }
 ]
