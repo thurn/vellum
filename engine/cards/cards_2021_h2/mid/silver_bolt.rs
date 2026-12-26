@@ -7,7 +7,6 @@
 // End of the generated card header.
 
 use crate::prelude::*;
-use vellum_card::SpecIx;
 pub static CARD: CardDef = Printed::SilverBolt
     .abilities(&[Ability::activated(Cost::of(
         mana("{3}"),
@@ -16,7 +15,7 @@ pub static CARD: CardDef = Printed::SilverBolt
     .target(&TargetSpec::creature())
     .effect(&sequence(&[
         Effect::DealDamage {
-            to: Recipients::target(SpecIx::new(0)),
+            to: Recipients::Permanents(target()),
             amount: Amount::Fixed(3),
         },
         if_then(
