@@ -1,0 +1,2111 @@
+{
+ "archfiend of ifnir": {
+  "name": "Archfiend of Ifnir",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhenever you cycle or discard another card, put a -1/-1 counter on each creature your opponents control.\nCycling {2} ({2}, Discard this card: Draw a card.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying",
+   {
+    "Cycling": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": true
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "activation_zone": "Hand",
+    "ability_tag": {
+     "type": "Cycling"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "consumes_source": true
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "CycledOrDiscarded",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounterAll",
+      "counter_type": "M1M1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "Opponent",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": null,
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cycle or discard another card, put a -1/-1 counter on each creature your opponents control.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "535e2af0-7b08-4026-b1bf-87626407dd42",
+  "metadata": {
+   "source_printing_ids": [
+    "33176679-d571-47a1-ae05-bed9b748491d",
+    "83057af6-cb88-4401-92ef-5b5d10463140",
+    "9656903f-bd3e-4944-9f5f-f2d372a19f56"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AKH",
+   "AKR",
+   "DRC",
+   "ECC",
+   "PAKH",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2017-04-18",
+    "text": "An ability that triggers whenever you \"cycle or discard\" a card triggers only once if you cycle a card. The ability \"Whenever you discard a card\" is functionally identical to this ability; cycling is mentioned for clarity."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "An ability that triggers whenever you discard a card doesn't give you permission to discard cards. You'll need another effect that instructs or allows you to discard them."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "If a player discards a card during their cleanup step due to having too many cards in hand, any appropriate abilities that trigger on discarding that card trigger. If this happens, those triggered abilities are put onto the stack and players receive priority in that cleanup step to cast spells or activate abilities (normally, no players may take actions during a cleanup step). Another cleanup step is created following that one."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "Some cards have an ability that triggers whenever you cycle any card. These triggered abilities resolve before you draw from the cycling ability."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "drake haven": {
+  "name": "Drake Haven",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever you cycle or discard a card, you may pay {1}. If you do, create a 2/2 blue Drake creature token with flying.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "CycledOrDiscarded",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Drake",
+       "power": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "types": [
+        "Creature",
+        "Drake"
+       ],
+       "colors": [
+        "Blue"
+       ],
+       "keywords": [
+        "Flying"
+       ],
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cycle or discard a card, you may pay {1}. If you do, create a 2/2 blue Drake creature token with flying.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "86d3def3-53fa-4cad-bb25-d3275af1e3f5",
+  "metadata": {
+   "related_token_ids": [
+    "11af66ce-2ebe-568c-b865-2ff6fbddcc14",
+    "2311a216-8dd8-52b4-b96c-45bc5579862c"
+   ],
+   "source_printing_ids": [
+    "4318da9d-dadf-444b-a0d4-fd270b216f5b",
+    "e2502a3a-2c1d-490e-b958-969dfc7f875a"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AKH",
+   "AKR",
+   "C20",
+   "PAKH"
+  ],
+  "rulings": [
+   {
+    "date": "2017-04-18",
+    "text": "An ability that triggers whenever you discard a card doesn’t give you permission to discard cards. You’ll need another effect that instructs or allows you to discard them."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "An ability that triggers whenever you “cycle or discard” a card triggers only once if you cycle a card. The ability “Whenever you discard a card” is functionally identical to this ability; cycling is mentioned for clarity."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "If a player discards a card during their cleanup step due to having too many cards in hand, any appropriate abilities that trigger on discarding that card trigger. If this happens, those triggered abilities are put onto the stack and players receive priority in that cleanup step to cast spells or activate abilities (normally, no players may take actions during a cleanup step). Another cleanup step is created following that one."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "Some cards have an ability that triggers whenever you cycle any card. These triggered abilities resolve before you draw from the cycling ability."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "While resolving Drake Haven’s triggered ability, you can’t pay {1} multiple times to get multiple Drakes."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "burning-tree shaman": {
+  "name": "Burning-Tree Shaman",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Centaur",
+    "Shaman"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever a player activates an ability that isn't a mana ability, this creature deals 1 damage to that player.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "AbilityActivated",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "TriggeringPlayer"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a player activates an ability that isn't a mana ability, ~ deals 1 damage to that player.",
+    "constraint": null,
+    "condition": {
+     "type": "ActivatedAbilityIsNonMana"
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Green",
+   "Red"
+  ],
+  "color_identity": [
+   "Green",
+   "Red"
+  ],
+  "scryfall_oracle_id": "8593e899-8e6f-4d40-96ab-98788b3d9486",
+  "metadata": {
+   "source_printing_ids": [
+    "7ca772c7-ed84-4222-a221-16e95a8c0ba8"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "GK2",
+   "GPT"
+  ],
+  "rulings": [
+   {
+    "date": "2006-02-01",
+    "text": "A mana ability is an ability that adds mana, not one that costs mana to activate."
+   },
+   {
+    "date": "2013-04-15",
+    "text": "A mana ability is an ability that (1) isn't a loyalty ability, (2) doesn't target, and (3) could add mana when it resolves."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "rings of brighthearth": {
+  "name": "Rings of Brighthearth",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "AbilityActivated",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "CopySpell",
+       "target": {
+        "type": "ParentTarget"
+       },
+       "retarget": {
+        "type": "MayChooseNewTargets"
+       },
+       "starting_loyalty_from_casualty_sacrifice": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you activate an ability, if it isn't a mana ability, you may pay {2}. If you do, copy that ability. You may choose new targets for the copy.",
+    "constraint": null,
+    "condition": {
+     "type": "ActivatedAbilityIsNonMana"
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "bbf9494c-c4bb-4d36-98fe-8387846b342e",
+  "metadata": {
+   "source_printing_ids": [
+    "1dbc00c6-5df2-4953-95c2-6c79dc86f409",
+    "730d64cf-e71b-46dd-8e26-d2dec2608fc0",
+    "838ffc87-517a-4d94-8ce0-bc9ed01ecc52",
+    "851f0e08-2c39-4ce9-a181-e106ca9e5fc1",
+    "ee977d30-f37d-4879-be52-c57d50922465",
+    "fbfd3898-cb06-4bb9-9d52-b319e1fa2217"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CMR",
+   "LRW",
+   "LTC",
+   "MPS",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2020-11-10",
+    "text": "An activated mana ability is one that produces mana as it resolves, not one that costs mana to activate."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "If paying the activation cost of the ability includes sacrificing Rings of Brighthearth, the ability won't be copied. At the time the ability is considered activated (after all costs are paid), Rings of Brighthearth is no longer on the battlefield."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "If the ability has {X} in its cost, the copy uses the same value of X."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "The copy will have the same targets as the ability it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. If, for one of the targets, you can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "The triggered ability of Rings of Brighthearth and the copy it creates both resolve before the ability that caused it to trigger. They resolve even if that ability is countered."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "You can't pay {2} more than once for each time the triggered ability of Rings of Brighthearth resolves."
+   }
+  ],
+  "rarities": [
+   "rare",
+   "mythic"
+  ]
+ },
+ "battle strain": {
+  "name": "Battle Strain",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever a creature blocks, this enchantment deals 1 damage to that creature's controller.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Blocks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "ParentTargetController"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a creature blocks, ~ deals 1 damage to that creature's controller.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "c4d49ecc-8650-4e91-9a39-a4a25213a5f7",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ODY"
+  ]
+ },
+ "dwindle": {
+  "name": "Dwindle",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant creature\nEnchanted creature gets -6/-0.\nWhen enchanted creature blocks, destroy it. (The attacking creature remains blocked.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Blocks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Destroy",
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When enchanted creature blocks, destroy it.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": -6
+     },
+     {
+      "type": "AddToughness",
+      "value": 0
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature gets -6/-0."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "48a8fce6-b493-4b1d-8ac8-2a4f4b4781b5",
+  "metadata": {
+   "source_printing_ids": [
+    "cb38f190-30f0-49ca-99c3-d3cdf21075e8"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "M19"
+  ],
+  "rulings": [
+   {
+    "date": "2018-07-13",
+    "text": "Once the enchanted creature is destroyed, the attacking creature won’t assign or deal combat damage unless it has trample or is being blocked by another creature."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "sorin, solemn visitor": {
+  "name": "Sorin, Solemn Visitor",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Planeswalker"
+   ],
+   "subtypes": [
+    "Sorin"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": "4",
+  "defense": null,
+  "oracle_text": "[+1]: Until your next turn, creatures you control get +1/+0 and gain lifelink.\n[−2]: Create a 2/2 black Vampire creature token with flying.\n[−6]: You get an emblem with \"At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.\"",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       },
+       "modifications": [
+        {
+         "type": "AddPower",
+         "value": 1
+        },
+        {
+         "type": "AddToughness",
+         "value": 0
+        },
+        {
+         "type": "AddKeyword",
+         "keyword": "Lifelink"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "get +1/+0 and gain lifelink"
+      }
+     ],
+     "duration": {
+      "UntilNextTurnOf": {
+       "player": {
+        "type": "Controller"
+       }
+      }
+     },
+     "target": null
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": 1
+    },
+    "sub_ability": null,
+    "duration": {
+     "UntilNextTurnOf": {
+      "player": {
+       "type": "Controller"
+      }
+     }
+    },
+    "description": "[+1]: Until your next turn, creatures you control get +1/+0 and gain lifelink.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Token",
+     "name": "Vampire",
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "types": [
+      "Creature",
+      "Vampire"
+     ],
+     "colors": [
+      "Black"
+     ],
+     "keywords": [
+      "Flying"
+     ],
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": -2
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "[−2]: Create a 2/2 black Vampire creature token with flying.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "CreateEmblem",
+     "statics": [],
+     "triggers": [
+      {
+       "mode": "Phase",
+       "execute": {
+        "kind": "Spell",
+        "effect": {
+         "type": "Sacrifice",
+         "target": {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": "ScopedPlayer",
+          "properties": []
+         },
+         "count": {
+          "type": "Fixed",
+          "value": 1
+         }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "valid_card": null,
+       "origin": null,
+       "destination": null,
+       "trigger_zones": [
+        "Command"
+       ],
+       "phase": "Upkeep",
+       "optional": false,
+       "damage_kind": "Any",
+       "secondary": false,
+       "valid_target": {
+        "type": "Opponent"
+       },
+       "valid_source": null,
+       "description": "At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice",
+       "constraint": {
+        "type": "OnlyDuringOpponentsTurn"
+       },
+       "condition": null,
+       "batched": false
+      }
+     ]
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": -6
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "[−6]: You get an emblem with \"At the beginning of each opponent's upkeep, that player sacrifices a creature of their choice.\"",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Black",
+   "White"
+  ],
+  "color_identity": [
+   "Black",
+   "White"
+  ],
+  "scryfall_oracle_id": "1f1f1ae7-dd00-4825-832e-3a049cf8ce73",
+  "brawl_commander": true,
+  "is_oathbreaker": true,
+  "metadata": {
+   "related_token_ids": [
+    "658c8c34-5aeb-5ffc-adee-d69d421b4d34",
+    "ad98a0db-9d20-5b48-acae-40bd74f5137b"
+   ],
+   "source_printing_ids": [
+    "a1cb8205-e08a-4d32-8912-cb1203350be6",
+    "da1a9643-34d6-4b4b-b896-2d4626eca40a"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "KTK",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2014-09-20",
+    "text": "Only creatures you control as the first ability resolves will get the bonuses. Creatures you come to control after that happens will not."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "When the emblem’s ability resolves, if the player controls no creatures, the player won’t sacrifice anything."
+   }
+  ],
+  "rarities": [
+   "mythic"
+  ]
+ },
+ "rat king, pale piper": {
+  "name": "Rat King, Pale Piper",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Rat",
+    "Avatar"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Menace\nWhenever Rat King or another nontoken creature you control leaves the battlefield, create a 1/1 black Rat creature token.\n{2}, Sacrifice a token: Draw a card.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Menace"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Token"
+         }
+        ]
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}, Sacrifice a token: Draw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "LeavesBattlefield",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Rat",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Rat"
+      ],
+      "colors": [
+       "Black"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "SelfRef"
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "NonToken"
+        },
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield",
+     "Graveyard",
+     "Exile"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ or another nontoken creature you control leaves the battlefield, create a 1/1 black Rat creature token.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "da359f85-7a11-4575-848d-642d1ae0ddbb",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "related_token_ids": [
+    "763ca9d9-42ca-5695-b6f6-d39d9a1c4abc"
+   ],
+   "source_printing_ids": [
+    "9b215ce4-a085-4627-99b1-f4f1344ad41b"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TMC"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "radagast, wizard of wilds": {
+  "name": "Radagast, Wizard of Wilds",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Avatar",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Ward {1}\nBeasts and Birds you control have ward {1}.\nWhenever you cast a spell with mana value 5 or greater, choose one —\n• Create a 3/3 green Beast creature token.\n• Create a 2/2 blue Bird creature token with flying.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Ward": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 1
+     }
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "SpellCast",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [],
+      "duration": null,
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "modal": {
+      "min_choices": 1,
+      "max_choices": 1,
+      "mode_count": 2,
+      "mode_descriptions": [
+       "Create a 3/3 green Beast creature token.",
+       "Create a 2/2 blue Bird creature token with flying."
+      ],
+      "allow_repeat_modes": false,
+      "chooser": {
+       "type": "Controller"
+      }
+     },
+     "mode_abilities": [
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "Token",
+        "name": "Beast",
+        "power": {
+         "type": "Fixed",
+         "value": 3
+        },
+        "toughness": {
+         "type": "Fixed",
+         "value": 3
+        },
+        "types": [
+         "Creature",
+         "Beast"
+        ],
+        "colors": [
+         "Green"
+        ],
+        "keywords": [],
+        "tapped": false,
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "owner": {
+         "type": "Controller"
+        },
+        "enters_attacking": false
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "Token",
+        "name": "Bird",
+        "power": {
+         "type": "Fixed",
+         "value": 2
+        },
+        "toughness": {
+         "type": "Fixed",
+         "value": 2
+        },
+        "types": [
+         "Creature",
+         "Bird"
+        ],
+        "colors": [
+         "Blue"
+        ],
+        "keywords": [
+         "Flying"
+        ],
+        "tapped": false,
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "owner": {
+         "type": "Controller"
+        },
+        "enters_attacking": false
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      }
+     ],
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": null,
+     "properties": [
+      {
+       "type": "Cmc",
+       "comparator": "GE",
+       "value": {
+        "type": "Fixed",
+        "value": 5
+       }
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cast a spell with mana value 5 or greater",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature",
+        {
+         "Subtype": "Beast"
+        }
+       ],
+       "controller": "You",
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature",
+        {
+         "Subtype": "Bird"
+        }
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddKeyword",
+      "keyword": {
+       "Ward": {
+        "type": "Mana",
+        "data": {
+         "type": "Cost",
+         "shards": [],
+         "generic": 1
+        }
+       }
+      }
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Beasts and Birds you control have ward {1}."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "50f144f8-29eb-4af7-9a50-eded3b9c83c2",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "related_token_ids": [
+    "4ac2c44b-84bf-515d-aed3-50a78c8502ee",
+    "a1e17184-60b2-5b33-8cf4-a99742336219"
+   ],
+   "source_printing_ids": [
+    "8dc1b381-fbc4-451c-a468-2beaa344a581",
+    "9573ee62-4fdf-4fca-90e2-10a7d8161764",
+    "c7ea6b4f-36bb-4c84-a3cb-f962ece41b2b"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LTC"
+  ],
+  "rulings": [
+   {
+    "date": "2023-06-16",
+    "text": "A creature that is both a Beast and a Bird still only gets one instance of ward {1} from Radagast, Wizard of Wilds's first ability."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "If Radagast, Wizard of Wilds is a Beast or a Bird, it will have two instances of ward {1}."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Radagast, Wizard of the Wilds's last triggered ability will resolve before the spell that caused it to trigger resolves. It will resolve even if the spell that caused it to trigger is countered or has otherwise left the stack."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "sontaran general": {
+  "name": "Sontaran General",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Alien",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Trample, haste\nBattalion — Whenever this creature and at least two other creatures attack, for each opponent, goad up to one target creature that player controls. Those creatures can't block this turn. (Until your next turn, they attack each combat if able and attack a player other than you if able.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Haste",
+   "Trample"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Goad",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "TargetPlayer",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "CantBlock",
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "modifications": [
+          {
+           "type": "AddStaticMode",
+           "mode": "CantBlock"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "can't block"
+        }
+       ],
+       "duration": "UntilEndOfTurn",
+       "target": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Ref",
+       "qty": {
+        "type": "PlayerCount",
+        "filter": {
+         "type": "Opponent"
+        }
+       }
+      }
+     },
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "Whenever ~ and at least two other creatures attack, for each opponent, goad up to one target creature that player controls. Those creatures can't block this turn.",
+    "constraint": null,
+    "condition": {
+     "type": "MinCoAttackers",
+     "minimum": 2
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "76a416fa-d97b-4c24-af41-b2382f1fd546",
+  "metadata": {
+   "source_printing_ids": [
+    "010e983d-e84c-4fb1-82c1-fab0885934f7",
+    "cb70fa62-fea1-4e91-a8a1-64b43b777091"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "WHO"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "shield of the righteous": {
+  "name": "Shield of the Righteous",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Equipped creature gets +0/+2 and has vigilance.\nWhenever equipped creature blocks a creature, that creature doesn't untap during its controller's next untap step.\nEquip {2}",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Attach",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "selection": {
+      "at_resolution": {}
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Equip {2}",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Blocks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "CantUntap",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddStaticMode",
+          "mode": "CantUntap"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "doesn't untap during its controller's next untap step"
+       }
+      ],
+      "duration": {
+       "UntilNextStepOf": {
+        "step": "Untap",
+        "player": {
+         "type": "Controller"
+        }
+       }
+      },
+      "target": {
+       "type": "TriggeringSource"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": {
+      "UntilNextStepOf": {
+       "step": "Untap",
+       "player": {
+        "type": "Controller"
+       }
+      }
+     },
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever equipped creature blocks a creature, that creature doesn't untap during its controller's next untap step.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EquippedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 0
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     },
+     {
+      "type": "AddKeyword",
+      "keyword": "Vigilance"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Equipped creature gets +0/+2 and has vigilance."
+   }
+  ],
+  "replacements": [],
+  "color_override": [
+   "Blue",
+   "White"
+  ],
+  "color_identity": [
+   "Blue",
+   "White"
+  ],
+  "scryfall_oracle_id": "6d9aaa70-b2cc-424c-8095-a0b2fa272db3",
+  "metadata": {
+   "source_printing_ids": [
+    "9e6474b6-1e1a-4c29-8f01-1cabf729b34f"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ARB"
+  ],
+  "rulings": [
+   {
+    "date": "2009-05-01",
+    "text": "If the blocked creature is already untapped at the time its controller’s next untap step begins, this ability has no effect. It won’t apply at some later time when that creature is tapped."
+   },
+   {
+    "date": "2009-05-01",
+    "text": "Shield of the Righteous’s second ability doesn’t track the blocked creature’s controller. If that creature changes controllers before its old controller’s next untap step, this ability will prevent it from untapping during its new controller’s next untap step."
+   },
+   {
+    "date": "2009-05-01",
+    "text": "When the equipped creature blocks a creature, Shield of the Righteous’s second ability doesn’t tap the blocked creature (in case it happens to be untapped due to vigilance, for example). It just causes that creature to not untap during its controller’s next untap step."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ }
+}

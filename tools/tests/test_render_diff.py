@@ -84,6 +84,15 @@ def test_unify_whitespace_collapses_spaces_and_drops_empty_lines() -> None:
     )
 
 
+def test_cycle_or_discard_is_discard_and_a_non_mana_if_is_a_that() -> None:
+    assert render_diff.unify_cycle_or_discard(
+        "Whenever you cycle or discard a card, scry 1.", PLAIN
+    ) == ("Whenever you discard a card, scry 1.")
+    assert render_diff.unify_not_for_mana(
+        "Whenever you activate an ability, if it isn't a mana ability, draw.", PLAIN
+    ) == ("Whenever you activate an ability that isn't a mana ability, draw.")
+
+
 def test_neuter_pronouns_writes_a_character_as_it() -> None:
     text = "Return him under his owner's control. Activate her loyalty abilities. Exile her."
     assert render_diff.neuter_pronouns(text, PLAIN) == (
