@@ -513,15 +513,16 @@ fn a_use_of_an_ability_lent_on_names_the_whole_way() {
         name.push(AbilityKey::end(ability));
         name
     };
-    let [used, also] = [way(&[slots[1], last]), way(&[slots[1], slots[0], last])];
-    for &key in used.iter().chain(&also) {
+    let short_chain = way(&[slots[1], last]);
+    let long_chain = way(&[slots[1], slots[0], last]);
+    for &key in short_chain.iter().chain(&long_chain) {
         let memo = Memo::AbilityUsedThisTurn(key);
         small.remember(slots[0], memo).unwrap();
     }
     derive(&t, &mut small);
     let holds = |name: &[AbilityKey]| small.memos_name_uses(slots[0], false, name) == 1;
-    assert!(holds(&used) && holds(&also));
-    assert_eq!(small.memos_name_uses(slots[0], true, &used), 0);
+    assert!(holds(&short_chain) && holds(&long_chain));
+    assert_eq!(small.memos_name_uses(slots[0], true, &short_chain), 0);
     for other in [way(&[slots[1]]), way(&[last]), way(&[slots[0], last])] {
         assert!(!holds(&other), "{other:?}");
     }
