@@ -119,22 +119,23 @@ def test_an_optional_trigger_of_the_start_step_is_declined() -> None:
     assert declined("Required", "PrecombatMain") == []
 
 
-def test_only_a_card_that_asks_regardless_has_its_reveal_skipped() -> None:
-    """XMage asks Fortified Beachhead's controller which card to reveal even with none to
-    reveal, and a strict test fails on the unanswered question."""
-    assert xmage_start.reveal_skip("Fortified Beachhead", "playerB") == [
+def test_only_a_soldier_reveal_is_skipped() -> None:
+    """XMage asks which Soldier card to reveal even with none to reveal, and a strict test
+    fails on the unanswered question."""
+    soldier = (
+        "As this land enters, you may reveal a Soldier card from your hand. This land "
+        "enters tapped unless you revealed a Soldier card this way."
+    )
+    assert xmage_start.reveal_skip(soldier, "playerB") == [
         "addTarget(playerB, TestPlayer.TARGET_SKIP);"
     ]
-    assert xmage_start.reveal_skip("Port Town", "playerB") == []
+    other = "As this land enters, you may reveal a Forest card from your hand."
+    assert xmage_start.reveal_skip(other, "playerB") == []
 
 
 def test_a_land_that_taps_for_the_chosen_color_is_given_one() -> None:
     """With no color chosen, XMage finds no payable mana at all."""
-    oracle = {
-        "Sunken Citadel": "This land enters tapped. As it enters, choose a color.\n"
-        "{T}: Add one mana of the chosen color.",
-        "Wall": "As this creature enters, choose a color.",
-    }
-    cards = Cards({}, oracle)
-    assert cards.skipped_enter_choice("Sunken Citadel") == "White"
-    assert cards.skipped_enter_choice("Wall") == "[choice_skip]"
+    land = "As it enters, choose a color.\n{T}: Add one mana of the chosen color."
+    wall = "As this creature enters, choose a color."
+    assert xmage_start.setup_choice(land, "[choice_skip]") == "White"
+    assert xmage_start.setup_choice(wall, "[choice_skip]") == "[choice_skip]"

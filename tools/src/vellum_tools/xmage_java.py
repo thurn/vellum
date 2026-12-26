@@ -638,8 +638,8 @@ def battlefield_card(
         )
     from . import xmage_start  # It reads this module's names.
 
-    lines += xmage_start.reveal_skip(name, who)
     oracle = cards.oracle.get(name, "")
+    lines += xmage_start.reveal_skip(oracle, who)
     if "enters, look at an opponent's hand" in oracle:
         # XMage asks which opponent, then for an OK once their hand is seen.
         opponent = "PlayerB" if who == "playerA" else "PlayerA"
@@ -651,7 +651,8 @@ def battlefield_card(
         # Vellum's setup chooses no type, which pays as a type no card names does: changelings.
         lines.append(f'setChoice({who}, "Kithkin");')  # As `creature_type` does.
     elif choice := cards.skipped_enter_choice(name):
-        lines.append(f"setChoice({who}, {java_string(choice)});")
+        answer = xmage_start.setup_choice(oracle, choice)
+        lines.append(f"setChoice({who}, {java_string(answer)});")
     elif mode := cards.mode_chosen_as_it_enters(name):
         # XMage asks for one of the two modes; Vellum's setup chooses neither, so the test
         # player forgets the answer before any mode can do something.
