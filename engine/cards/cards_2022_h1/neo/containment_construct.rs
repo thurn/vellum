@@ -14,16 +14,18 @@ use crate::prelude::*;
 static EXILE_IT: Effect = exile(Objects::TriggeredOnIn(Zone::Graveyard));
 
 pub static CARD: CardDef = Printed::ContainmentConstruct
-    .abilities(&[Ability::triggered(&Trigger::discards(Players::You)).effect(&sequence(&[
-        may(you(), &EXILE_IT),
-        if_then(
-            Condition::Did,
-            &permit_cast(
-                you(),
-                those(),
-                Duration::EndOfTurn,
-                CastTerms::PLAIN.played().worded_this_turn(),
+    .abilities(&[
+        Ability::triggered(&Trigger::discards(Players::You)).effect(&sequence(&[
+            may(you(), &EXILE_IT),
+            if_then(
+                Condition::Did,
+                &permit_cast(
+                    you(),
+                    those(),
+                    Duration::EndOfTurn,
+                    CastTerms::PLAIN.played().worded_this_turn(),
+                ),
             ),
-        ),
-    ]))])
+        ])),
+    ])
     .card();
