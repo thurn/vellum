@@ -462,8 +462,8 @@ pub(crate) fn opened_with_messages(
     Ok(page)
 }
 
-/// The messages of the recording `name` as `seat` is sent them. A stress board is seen from
-/// the first seat only.
+/// The messages of the recording or replayable story `name` as `seat` is sent them.
+/// Stories and stress boards are seen from the first seat only.
 ///
 /// # Errors
 ///
@@ -504,7 +504,9 @@ fn recording_with(
         return crate::fixture_file::read(name, seat).map(Arc::new);
     }
     let seat = Seat::new(u8::try_from(seat.index()).expect("a few seats"));
-    if let Some(story_name) = stories::recording_story(name) {
+    if let Some(story_name) =
+        stories::recording_story(name).or_else(|| stories::is_story(name).then_some(name))
+    {
         if seat != Seat::P0 {
             return Err(format!(
                 "the recording {name:?} has one seat; use --seat you"

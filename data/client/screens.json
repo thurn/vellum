@@ -20,6 +20,7 @@
     "number": "shape-number",
     "mode": "shape-mode",
     "catalog": "shape-catalog",
-    "divide": "shape-divide"
+    "divide": "shape-divide",
+    "throw": "story/game_hud/throw-1"
   }
 }
