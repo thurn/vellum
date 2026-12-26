@@ -349,6 +349,15 @@ list = "cargo nextest list --locked {packages} --tests --cargo-message-format js
 listing_ignores_comments = true
 run = "cargo nextest run --locked --cargo-quiet {packages} --tests --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
 inputs = ["crate-closure", "ignite/.config/nextest.toml"]
+# Only `ignite_cli` and `ignite_sim` enable `clap`'s derive features, which widen `proc-macro2`,
+# `quote` and `syn` beyond what the other six crates request alone. Without a dependent that
+# pulls in those features, `BuildManager::selected_packages` sees feature differences for any
+# edit to `ignite_core`, `ignite_os`, `ignite_git`, `ignite_store`, `ignite_hub` or
+# `ignite_daemon` and falls back to building `--workspace --tests` (61 test targets). Including
+# `ignite_cli` when a crate it depends on changes aligns the resolved features with the
+# workspace and narrows an `ignite_daemon` change from 61 test targets to 3, while tip
+# verification still runs the full `ignite` family on a Mac before `master` moves.
+scope_dependents = ["ignite_cli"]
 
 # What one package's tests read beyond their own crates and do not open through
 # `ignite_core::test_files`, which records each read. ignite_cli's tests read ignite.toml and
