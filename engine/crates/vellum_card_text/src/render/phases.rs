@@ -460,7 +460,8 @@ impl Ctx {
     pub(super) fn get_emblem(&mut self, player: Players, emblem: &'static CardDef) -> Vec<String> {
         let this = self.this.clone();
         vec![self.stated(player, ("get", "gets"), |_| {
-            format!("an emblem with \"{}\"", emblem_text(emblem, &this))
+            let text = emblem_text(emblem, &this).replace('"', "'");
+            format!("an emblem with \"{text}\"")
         })]
     }
 

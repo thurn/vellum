@@ -74,3 +74,87 @@ fn a_requirement_for_the_turn_says_this_turn() {
         "Target creature attacks this turn if able."
     );
 }
+
+#[test]
+fn discarding_any_number_then_drawing_keeps_the_draw_in_the_same_instruction() {
+    use crate::prelude::{Amount, Effect, hand_of};
+
+    static EFFECT: Effect = sequence(&[
+        Effect::DiscardUpTo {
+            player: you(),
+            count: Amount::Count(&hand_of(&Players::You)),
+        },
+        Effect::Draw {
+            player: Players::You,
+            count: Amount::ThatMany,
+        },
+    ]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&EFFECT)),
+        "Discard any number of cards, then draw that many cards."
+    );
+}
+
+#[test]
+fn counting_cards_after_milling_names_the_mill() {
+    use crate::prelude::{Amount, Effect, Types, mill};
+
+    static EFFECT: Effect = sequence(&[
+        mill(you(), 2),
+        Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Count(&Objects::Matching(
+                &Objects::Those,
+                Filter::Types(Types::LAND),
+            )),
+        },
+    ]);
+    let text = render_ability(&Ability::spell().effect(&EFFECT));
+    assert!(
+        text.contains("for each land card milled this way"),
+        "{text}"
+    );
+}
+
+#[test]
+fn the_owner_of_a_spell_or_permanent_chooses_where_it_goes_in_the_library() {
+    use crate::prelude::{Colors, Effect, LibraryPosition, TargetKind, put_into_library};
+
+    static TARGET: TargetSpec = TargetSpec::one(
+        TargetKind::SpellOrPermanent,
+        Filter::Colors(Colors::BLUE.union(Colors::GREEN)),
+    );
+    static EFFECT: Effect = put_into_library(target(), LibraryPosition::TopOrBottom);
+    let text = render_ability(&Ability::spell().target(&TARGET).effect(&EFFECT));
+    assert_eq!(
+        text,
+        "Choose target spell or permanent that's blue or green. Its owner puts it on their \
+         choice of the top or bottom of their library."
+    );
+}
+
+#[test]
+fn the_next_turn_duration_applies_to_the_size_and_keyword_changes() {
+    use crate::prelude::{Cost, Effect, Keywords, Modification, modify};
+
+    static EFFECT: Effect = modify(
+        target(),
+        &[
+            Modification::ModifyPt(-1, 0),
+            Modification::LoseKeywords(Keywords::HASTE),
+        ],
+        Duration::UntilYourNextTurn,
+    );
+    static TARGET: TargetSpec = TargetSpec::creature();
+    let ability = Ability::activated(Cost::loyalty(1))
+        .target(&TARGET)
+        .effect(&EFFECT);
+    assert_eq!(
+        render_ability(&ability),
+        "+1: Target creature gets -1/-0 and loses haste until your next turn."
+    );
+    assert_eq!(
+        crate::render::render_worded(&ability, crate::Wording::of(0).with_duration_first()),
+        "+1: Until your next turn, target creature gets -1/-0 and loses haste."
+    );
+}

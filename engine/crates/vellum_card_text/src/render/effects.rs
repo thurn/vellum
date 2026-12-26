@@ -525,7 +525,6 @@ impl Ctx {
                     });
                 let clause = self.cards(player, ("mill", "mills"), count);
                 self.done_this_way = Some("milled");
-                self.milled_by_you = player == Players::You;
                 self.lost_this_way = false;
                 self.destroyed_this_way = None;
                 vec![clause]

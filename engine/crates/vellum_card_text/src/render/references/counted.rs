@@ -155,12 +155,10 @@ impl Ctx {
             }
             Objects::Matching(&Objects::Those, filter) => {
                 let card = Kind::Card(None);
-                let how = match self.done_this_way {
-                    Some("exiled") => "exiled",
-                    Some("milled") if self.milled_by_you => "put into your graveyard",
-                    Some("milled") => "put into their graveyard",
-                    _ => "revealed",
-                };
+                let how = self
+                    .done_this_way
+                    .filter(|&how| matches!(how, "exiled" | "milled"))
+                    .unwrap_or("revealed");
                 format!("{} {how} this way", self.noun(filter, card).singular(card))
             }
             Objects::Matching(&Objects::ExiledWithThis, filter) => {

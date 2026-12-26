@@ -93,6 +93,7 @@ pub struct Wording {
     /// The ability, one the face has or one it grants.
     pub ability: FaceAbility,
     names_you: bool,
+    duration_first: bool,
     you_at: &'static [u8],
     joins: &'static [Join],
     references: &'static [(u8, Reference)],
@@ -114,6 +115,7 @@ impl Wording {
         Wording {
             ability,
             names_you: false,
+            duration_first: false,
             you_at: &[],
             joins: &[],
             references: &[],
@@ -156,6 +158,20 @@ impl Wording {
     #[must_use]
     pub const fn refers(self, references: &'static [(u8, Reference)]) -> Wording {
         Wording { references, ..self }
+    }
+
+    /// Put the duration before what the ability changes.
+    #[must_use]
+    pub const fn with_duration_first(self) -> Wording {
+        Wording {
+            duration_first: true,
+            ..self
+        }
+    }
+
+    /// Whether the text leads with the duration of its change.
+    pub const fn duration_first(&self) -> bool {
+        self.duration_first
     }
 
     /// Whether the text names "you" ([`Wording::says_you`]).

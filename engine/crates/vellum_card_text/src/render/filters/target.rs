@@ -2,7 +2,7 @@
 //! permanent", or the bare noun after "Enchant".
 
 use super::super::Ctx;
-use super::super::words::{number, types as type_names};
+use super::super::words::{colors, number, types as type_names};
 use super::super::zone_moves::put_there;
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
 use crate::PerPlayer;
@@ -61,6 +61,16 @@ impl Ctx {
                 })
                 .collect();
             ("", list(&each, "or"))
+        } else if spec.kind == TargetKind::SpellOrPermanent
+            && let Filter::ColorWords(set) = spec.filter
+        {
+            let color = list(&colors(set.read(&self.words)), "or");
+            let objects = if several {
+                "spells or permanents that are"
+            } else {
+                "spell or permanent that's"
+            };
+            ("", format!("{objects} {color}"))
         } else {
             let mut noun = self.noun(spec.filter, kind);
             if spec.kind == TargetKind::GraveyardCard {

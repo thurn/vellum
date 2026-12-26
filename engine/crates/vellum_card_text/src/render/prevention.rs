@@ -237,6 +237,18 @@ impl Ctx {
             Recipients::Both(Players::Target(a), Objects::Target(b)) if a == b => {
                 self.objects(Objects::Target(b))
             }
+            Recipients::Both(
+                Players::EachOpponent,
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::All(parts),
+                },
+            ) if parts.len() == 2
+                && parts.contains(&Filter::Types(Types::PLANESWALKER))
+                && parts.contains(&Filter::Whose(&Players::EachOpponent)) =>
+            {
+                "each opponent and each planeswalker they control".to_owned()
+            }
             Recipients::Both(players, objects) => {
                 // "Each creature and each player".
                 format!("{} and {}", self.each_of(objects), self.player(players))

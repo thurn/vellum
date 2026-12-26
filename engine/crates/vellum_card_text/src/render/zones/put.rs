@@ -57,6 +57,14 @@ impl Ctx {
             ("puts", "it")
         };
         let (whose, it) = match spec {
+            Some(spec)
+                if spec.kind == crate::TargetKind::SpellOrPermanent
+                    && matches!(spec.filter, Filter::ColorWords(_))
+                    && !plural =>
+            {
+                clauses.push(format!("choose {what}"));
+                ("its owner".to_owned(), "it".to_owned())
+            }
             // "Target creature's owner", where a longer description reads "the owner of".
             Some(spec)
                 if !spec.optional

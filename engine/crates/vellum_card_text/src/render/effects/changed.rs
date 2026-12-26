@@ -83,6 +83,11 @@ impl Ctx {
             return vec![format!("until end of turn, {text}")];
         }
         let after = self.duration_after(duration);
+        if self.wording.is_some_and(|wording| wording.duration_first())
+            && let Some(duration) = after.strip_prefix(' ')
+        {
+            return vec![format!("{duration}, {text}")];
+        }
         vec![crate::render::modify::with_duration(
             &text,
             modifications,
