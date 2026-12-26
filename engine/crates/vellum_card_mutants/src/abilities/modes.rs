@@ -70,6 +70,44 @@ fn escalate_neighbours(
     .to_vec()
 }
 
+/// The neighbours of the amount a modal chooses "up to".
+fn up_to_neighbours(
+    ability: &Ability,
+    modal: &'static Modal,
+    at: &str,
+    valid: &Placed,
+    out: &mut Vec<(String, Kind, String, Ability)>,
+) {
+    // The amount of "choose any number instead" says nothing: it only marks the wording.
+    let Some(&amount) = modal.choose.up_to else {
+        return;
+    };
+    if modal.any_number_if_kicked() {
+        return;
+    }
+    let choosing = |choose| ability.with_modes(leak(Modal { choose, ..*modal }));
+    let found = at_node(&format!("{at}, modes"), || {
+        operands::amounts_matching(amount, &|changed| {
+            valid(choosing(ModeCount {
+                up_to: Some(leak(changed)),
+                ..modal.choose
+            }))
+            .is_ok()
+        })
+    });
+    for (name, changed) in found {
+        out.push((
+            format!("{at}, modes"),
+            Kind::Amount,
+            format!("up to {name}"),
+            choosing(ModeCount {
+                up_to: Some(leak(changed)),
+                ..modal.choose
+            }),
+        ));
+    }
+}
+
 /// A mode numbers its targets from zero. Rebuild only that mode when checking a
 /// target or instruction, leaving the other modes and their targets alone.
 pub(super) fn mode_neighbours(
@@ -109,31 +147,7 @@ pub(super) fn mode_neighbours(
         ));
     }
     out.extend(price_neighbours(ability, modal, at, valid));
-    // The amount of "choose any number instead" says nothing: it only marks the wording.
-    if let Some(&amount) = modal.choose.up_to
-        && !modal.any_number_if_kicked()
-    {
-        let found = at_node(&format!("{at}, modes"), || {
-            operands::amounts_matching(amount, &|changed| {
-                valid(choosing(ModeCount {
-                    up_to: Some(leak(changed)),
-                    ..modal.choose
-                }))
-                .is_ok()
-            })
-        });
-        for (name, changed) in found {
-            out.push((
-                format!("{at}, modes"),
-                Kind::Amount,
-                format!("up to {name}"),
-                choosing(ModeCount {
-                    up_to: Some(leak(changed)),
-                    ..modal.choose
-                }),
-            ));
-        }
-    }
+    up_to_neighbours(ability, modal, at, valid, out);
     if let Some(shared) = modal.shared {
         let base = *ability;
         let with_shared = move |shared: &'static Effect| {

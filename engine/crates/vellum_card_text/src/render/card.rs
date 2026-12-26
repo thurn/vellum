@@ -606,6 +606,43 @@ impl Ctx {
         })
     }
 
+    /// "Choose one. If [a condition], choose [more] instead." ([`crate::ExtraModes`]).
+    fn extra_modes(&mut self, modal: &crate::Modal, extra: &crate::ExtraModes) -> String {
+        let count = super::words::number(modal.choose.min);
+        let condition = self.condition(extra.condition);
+        let max_word = if modal.modes.len() == 2 && extra.max == 2 {
+            "both".to_owned()
+        } else {
+            super::words::number(extra.max)
+        };
+        // With more than two modes, any number of them is "one or more".
+        let any_number = extra.optional
+            && count == "one"
+            && modal.modes.len() > 2
+            && usize::from(extra.max) == modal.modes.len();
+        let choose = if modal.any_number_if_kicked() {
+            "choose any number instead".to_owned()
+        } else if any_number {
+            "choose one or more instead".to_owned()
+        } else if extra.optional {
+            format!("you may choose {max_word} instead")
+        } else {
+            format!("choose {max_word} instead")
+        };
+        // A triggered ability's modes are chosen as it is put on the stack.
+        // Whether you descended this turn can't stop being true, so no card says when.
+        let descended = matches!(
+            extra.condition,
+            crate::Condition::Compare(Amount::Tally(_, crate::Tally::Descended, _), _, _)
+        );
+        let when = if self.trigger.is_some() || descended || modal.any_number_if_kicked() {
+            ""
+        } else {
+            " as you cast this spell"
+        };
+        format!("Choose {count}. If {condition}{when}, {choose}.")
+    }
+
     pub(super) fn modal(
         &mut self,
         modal: &crate::Modal,
@@ -650,38 +687,7 @@ impl Ctx {
             };
             format!("Choose {count} or {most} —")
         } else if let Some(extra) = modal.extra {
-            let condition = self.condition(extra.condition);
-            let max_word = if modal.modes.len() == 2 && extra.max == 2 {
-                "both".to_owned()
-            } else {
-                super::words::number(extra.max)
-            };
-            // With more than two modes, any number of them is "one or more".
-            let any_number = extra.optional
-                && count == "one"
-                && modal.modes.len() > 2
-                && usize::from(extra.max) == modal.modes.len();
-            let choose = if modal.any_number_if_kicked() {
-                "choose any number instead".to_owned()
-            } else if any_number {
-                "choose one or more instead".to_owned()
-            } else if extra.optional {
-                format!("you may choose {max_word} instead")
-            } else {
-                format!("choose {max_word} instead")
-            };
-            // A triggered ability's modes are chosen as it is put on the stack.
-            // Whether you descended this turn can't stop being true, so no card says when.
-            let descended = matches!(
-                extra.condition,
-                crate::Condition::Compare(Amount::Tally(_, crate::Tally::Descended, _), _, _)
-            );
-            let when = if self.trigger.is_some() || descended || modal.any_number_if_kicked() {
-                ""
-            } else {
-                " as you cast this spell"
-            };
-            format!("Choose {count}. If {condition}{when}, {choose}.")
+            self.extra_modes(modal, extra)
         } else if modal.choose.or_none {
             format!("You may choose {count}.")
         } else if modal.repeat {
