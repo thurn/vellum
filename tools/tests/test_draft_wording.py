@@ -1,5 +1,6 @@
 from vellum_tools import render_diff
 from vellum_tools.draft_wording import (
+    body,
     join_marks,
     reference_marks,
     same_but_for_wordings,
@@ -107,3 +108,18 @@ def test_a_verb_that_two_counters_share_is_recorded() -> None:
         "target Merfolk.",
     )
     assert join_marks(lines) == ".joined(&[Join::AndShared])"
+
+
+def test_a_colon_inside_a_quoted_ability_ends_no_cost() -> None:
+    line = 'You draw a card. Create a token with "Sacrifice this token: Add {C}."'
+    assert body(line) == line
+    assert body('{2}: You draw a card.') == "You draw a card."
+
+
+def test_a_granted_ability_that_names_you_is_worded() -> None:
+    dagger = (
+        'Enchanted creature has "{T}: This creature deals 1 damage to target player or '
+        'planeswalker. You draw a card."'
+    )
+    assert wordings([], 1, dagger) == ".wordings(&[Wording::of_grant(0).says_you()])"
+    assert wordings([], 2, dagger) == ""

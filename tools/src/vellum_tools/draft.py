@@ -304,7 +304,7 @@ def definition(
     build = build if build is not None else Build()
     face = render_diff.oracle_faces(record)[0]
     return (
-        face_expression(face.name, abilities, keywords, build)
+        face_expression(face.name, abilities, keywords, build, face.text)
         + ".card()"
         + creating(build)
     )
@@ -316,7 +316,11 @@ def creating(build: Build) -> str:
 
 
 def face_expression(
-    name: str, abilities: list[Ability], keywords: list[str], build: Build
+    name: str,
+    abilities: list[Ability],
+    keywords: list[str],
+    build: Build,
+    text: str = "",
 ) -> str:
     """The `Printed::<Face>` expression of the face called `name`. The abilities `build`
     hoisted for `delay(n)` follow the face's own, and each other part of `build` is emitted
@@ -343,7 +347,8 @@ def face_expression(
         listed = [*listed, "Ability::flanking()"]
     if listed:
         lines = "\n".join(f"    {ability}," for ability in listed)
-        expression += f".abilities(&[\n{lines}\n])" + wordings(abilities)
+        expression += f".abilities(&[\n{lines}\n])"
+        expression += wordings(abilities, len(build.grants), text)
     if flavored := b15_instead.face_words(abilities):
         expression += f".flavor_words(&[{', '.join(flavored)}])"
     for method, parts in (
@@ -634,7 +639,7 @@ def compose_face(
     try:
         covered = phase_draft.registry.finished_face(face, covered, build)
         code = (
-            face_expression(oracle.name, covered, keywords, build)
+            face_expression(oracle.name, covered, keywords, build, oracle.text)
             if covered
             or keywords
             or build.flags

@@ -48,6 +48,58 @@ impl Ctx {
         noun
     }
 
+    /// "Vampire or Wizard creature card you own": alternatives that differ only in a subtype,
+    /// said before the card type and owner they share. Returns whether `filters` are such.
+    fn add_differing_subtypes(&mut self, noun: &mut Noun, filters: &[Filter], kind: Kind) -> bool {
+        let parts = |filter: Filter| {
+            if let Filter::All(parts) = filter {
+                parts.to_vec()
+            } else {
+                vec![filter]
+            }
+        };
+        let Some((&first, others)) = filters.split_first() else {
+            return false;
+        };
+        let shared: Vec<Filter> = (parts(first).into_iter())
+            .filter(|part| others.iter().all(|&f| parts(f).contains(part)))
+            .collect();
+        if !shared.iter().any(|p| matches!(p, Filter::Types(_))) {
+            return false;
+        }
+        let differing: Option<Vec<Filter>> = (filters.iter())
+            .map(|&f| {
+                let rest: Vec<Filter> = (parts(f).into_iter())
+                    .filter(|p| !shared.contains(p))
+                    .collect();
+                match rest[..] {
+                    [subtype @ Filter::SubtypeWord(_)] => Some(subtype),
+                    _ => None,
+                }
+            })
+            .collect();
+        let Some(differing) = differing else {
+            return false;
+        };
+        let mut kinds = Vec::new();
+        for each in differing {
+            let mut one = Noun::default();
+            self.add(&mut one, each, kind);
+            kinds.extend(one.kinds);
+        }
+        // The card type is the head noun, so the subtypes stand before it as adjectives.
+        let (types, rest): (Vec<Filter>, Vec<Filter>) = (shared.into_iter())
+            .partition(|part| matches!(part, Filter::Types(_)));
+        for part in types {
+            self.add(noun, part, kind);
+        }
+        noun.kind_or_adjective(kinds);
+        for part in rest {
+            self.add(noun, part, kind);
+        }
+        true
+    }
+
     /// Adds what every alternative says once, and returns whether it could: "artifact or
     /// enchantment an opponent controls" where each alternative says who controls it, and
     /// "blue or red creature" and "Elf or Soldier creature" where each names the same type.
@@ -64,6 +116,9 @@ impl Ctx {
         };
         let typed = |f: &Filter| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_));
         let in_all = |part: &Filter| others.iter().all(|&f| parts(f).contains(part));
+        if self.add_differing_subtypes(noun, filters, kind) {
+            return true;
+        }
         let whose = |f: &Filter| matches!(f, Filter::Whose(_) | Filter::Not(Filter::Whose(_)));
         if let Some(shared) = parts(first).into_iter().find(|p| whose(p) && in_all(p)) {
             let rest: Vec<Vec<Filter>> = (filters.iter())

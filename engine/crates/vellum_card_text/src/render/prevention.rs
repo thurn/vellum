@@ -114,6 +114,11 @@ impl Ctx {
             to
         {
             self.each_of(objects)
+        } else if let Recipients::Both(Players::Target(a), Objects::Target(b)) = to
+            && a == b
+        {
+            // "Deals 2 damage to each of two targets".
+            self.each_of(Objects::Target(b))
         } else if to == Recipients::Permanents(Objects::This) {
             // The object deals the damage, so it is dealt to "itself", as Stuffy Doll's
             // "{T}: This creature deals 1 damage to itself."

@@ -446,6 +446,12 @@ impl Ctx {
             " from all graveyards",
             1,
         );
+        // "Return all cards exiled with it to the battlefield".
+        let clause = clause.replacen(
+            "return the cards exiled with",
+            "return all cards exiled with",
+            1,
+        );
         let control = match under {
             Some(player) => format!("{} control", self.possessive(player)),
             None if implicit_owner => return vec![format!("{clause} to the battlefield{how}")],
@@ -523,7 +529,14 @@ impl Ctx {
             return None;
         };
         let keyword = |kind: &Filter| matches!(kind, Filter::Keywords(_));
-        if count != Amount::Fixed(1) || !kinds.iter().any(keyword) || kinds.iter().all(keyword) {
+        // "A basic land card or a Gate card" takes both articles too.
+        let basic_land_or = matches!(
+            kinds,
+            [Filter::All(parts), Filter::SubtypeWord(_)]
+                if parts.contains(&Filter::Supertypes(crate::Supertypes::BASIC))
+        );
+        let keyworded = kinds.iter().any(keyword) && !kinds.iter().all(keyword);
+        if count != Amount::Fixed(1) || !(keyworded || basic_land_or) {
             return None;
         }
         let each: Vec<String> = (kinds.iter())
@@ -571,7 +584,11 @@ impl Ctx {
             let cards = if let Some(each) = c.card_or_card_with(filter, count) {
                 each
             } else if matches!(count, Amount::Carried | Amount::ThatMany)
+                // A search for cards of any kind says no "up to": "search your library for
+                // three cards".
                 || matches!(count, Amount::Fixed(n) if n > 1 && n != u8::MAX)
+                    && filter != Filter::Any
+                || matches!(count, Amount::X) && filter == Filter::Any
             {
                 format!("up to {}", c.count_of(count, &one, &many))
             } else {

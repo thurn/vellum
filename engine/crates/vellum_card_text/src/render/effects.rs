@@ -116,7 +116,10 @@ impl Ctx {
                 new_targets,
                 controller,
             } => self.copy_spell(spells, count, except, new_targets, controller),
-            // Permanents, where they are.
+            // "Regenerate each creature you control": each gets its own shield.
+            Effect::Regenerate(objects @ Objects::All { .. }) => {
+                vec![format!("regenerate {}", self.each_of(objects))]
+            }
             Effect::Regenerate(objects) => {
                 vec![self.acts(("regenerate", "regenerates"), objects, "")]
             }
@@ -126,6 +129,9 @@ impl Ctx {
             Effect::SkipNextUntap(objects) => vec![self.skip_next_untap(objects)],
             Effect::Unattach(objects) => vec![format!("unattach {}", self.objects(objects))],
             Effect::ExiledInstead { objects, of } => vec![self.exiled_instead(objects, of)],
+            Effect::Goad(objects @ Objects::All { .. }) => {
+                vec![format!("goad {}", self.each_of(objects))]
+            }
             Effect::Goad(objects) => vec![self.goad(objects)],
             Effect::SetPrepared { objects, prepared } => {
                 vec![self.set_prepared(objects, prepared)]
@@ -585,7 +591,7 @@ impl Ctx {
                 kind,
                 count,
             } => {
-                let said = self.counters(objects, kind, count, true);
+                let said = values::on_each_of(objects, self.counters(objects, kind, count, true));
                 // "Put a +1/+1 counter on each other creature you control. They gain flying."
                 if let Objects::Other(Objects::All { .. }) = objects {
                     self.plural = true;

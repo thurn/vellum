@@ -111,6 +111,26 @@ impl Ctx {
                     }
                 ) && let Some((verb, noun)) = self.holding(left)
                 {
+                    // "You control exactly one creature".
+                    let noun = if n == 1 && comparison == Comparison::Equal && verb == "control" {
+                        match *objects {
+                            Objects::All { filter, .. } => {
+                                let kind = super::super::filters::Kind::Permanent;
+                                (self.noun_without_you(filter, kind))
+                                    .unwrap_or_else(|| self.noun(filter, kind))
+                                    .singular(kind)
+                            }
+                            _ => self.one_of_counted(*objects),
+                        }
+                    } else {
+                        noun
+                    };
+                    // "Exactly thirteen cards in your hand".
+                    let noun = if comparison == Comparison::Equal {
+                        noun.replacen(" in hand", " in your hand", 1)
+                    } else {
+                        noun
+                    };
                     return Some(format!("you {verb} {many} {noun}"));
                 }
                 // "There's a Lesson card in your graveyard".
@@ -156,7 +176,8 @@ impl Ctx {
             // "There are five colors among permanents you control": five is every color
             // (CR 105.1), so "at least five" goes unsaid.
             Amount::Distinct(Quality::Color, objects)
-                if n == 5 && comparison == Comparison::AtLeast =>
+                if n == 5
+                    && matches!(comparison, Comparison::AtLeast | Comparison::Equal) =>
             {
                 let among = self.counted_objects(*objects);
                 Some(format!("there are five colors among {among}"))
@@ -213,6 +234,10 @@ impl Ctx {
             }
             Amount::Life(Players::ThatPlayer) if comparison == Comparison::AtMost && n > 0 => {
                 Some(format!("that player has {n} or less life"))
+            }
+            // "If you have exactly 1 life": a total is a figure here too.
+            Amount::Life(Players::You) if comparison == Comparison::Equal => {
+                Some(format!("you have exactly {n} life"))
             }
             Amount::Life(Players::You) => Some(format!("you have {many} life")),
             // "As long as you have six or more unspent mana".

@@ -100,6 +100,8 @@ impl Ctx {
         self.plural = true;
         Some(self.clause(player, verb, |c| {
             let said = listed.unwrap_or_else(|| c.several(among, unsaid));
+            // "Any number of Auras", never "any number of all Auras".
+            let said = said.strip_prefix("all ").unwrap_or(&said);
             format!("{before}any number of {said}{after}")
         }))
     }
