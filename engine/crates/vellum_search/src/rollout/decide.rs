@@ -164,7 +164,7 @@ impl RolloutPolicy {
                         // creatures and the unblocked attacker a ninjutsu cost returns to its
                         // owner's hand are the least valuable too.
                         Purpose::RemoveCountersAmong => -p.value(slot),
-                        Purpose::Crew | Purpose::Saddle => p.crew_pick(slot),
+                        purpose @ (Purpose::Crew | Purpose::Saddle) => p.crew_pick(slot, purpose),
                         // Beholding a permanent shows the opponent nothing new.
                         Purpose::Behold => i32::from(o.zone() == Zone::Battlefield),
                         Purpose::Station => p.station_pick(slot),

@@ -6738,5 +6738,29 @@
       "retain all of its prior card types and subtypes other than creature ",
       "types, but replace any existing creature types.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hotshot Mechanic",
+    "scenario": [
+      "generated 4: fail to saddle Caustic Bronco with it alone on the ",
+      "battlefield"
+    ],
+    "reason": [
+      "XMage's canPay lists creatures without their source, so 'another' is ",
+      "ignored and the Mount's own power of 2 counts beside Hotshot ",
+      "Mechanic's 2 toward saddle 3; paying the cost does leave the Mount out ",
+      "(Forge and Vellum agree)."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/keyword/SaddleAbility.java#canPay"
+    ],
+    "cr": [
+      "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): ",
+      "\"Saddle is an activated ability. 'Saddle N' means 'Tap any number of ",
+      "other untapped creatures you control with total power N or greater: ",
+      "This permanent becomes saddled until end of turn. Activate only as a ",
+      "sorcery.'\""
+    ]
   }
 ]

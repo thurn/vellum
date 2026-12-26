@@ -623,7 +623,7 @@ pub enum Governed {
     StationsWith { creatures: Objects, by: Assigns },
     /// These creatures saddle Mounts and crew Vehicles with an amount other than their power, as
     /// [`CrewPower`] says: "This creature saddles Mounts and crews Vehicles as though its power
-    /// were 2 greater." The other rules keep reading the creature's real power ([CR 609.4]):
+    /// were 2 greater." With [`CrewPower::PlusToCrew`] they only crew so. The other rules keep reading the creature's real power ([CR 609.4]):
     /// "Some effects state that a player may do something 'as though' some condition were true or
     /// a creature can do something 'as though' some condition were true. This applies only to the
     /// stated effect." It counts toward the total that a crew or a saddle cost asks for

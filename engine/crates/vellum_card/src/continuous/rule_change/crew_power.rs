@@ -7,7 +7,8 @@
 ///
 /// Several apply together ([CR 609.4a]): "If one 'as though' effect satisfies the requirements
 /// for another 'as though' effect, then both effects will apply." So every
-/// [`CrewPower::Plus`] is added, to the toughness where [`CrewPower::Toughness`] says so.
+/// [`CrewPower::Plus`] is added, to the toughness where [`CrewPower::Toughness`] says so, and a
+/// crew cost adds every [`CrewPower::PlusToCrew`] as well.
 ///
 /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
 /// [CR 609.4a]: https://yawgatog.com/resources/magic-rules/#R6094a
@@ -15,6 +16,31 @@
 pub enum CrewPower {
     /// "As though its power were N greater": Cloudspire Captain, the Pilot tokens of Aetherdrift.
     Plus(u8),
+    /// "Crews Vehicles as though its power were N greater", without a word about Mounts: Hotshot
+    /// Mechanic, the Pilot tokens of Kamigawa: Neon Dynasty. A saddle cost doesn't count it
+    /// ([CR 609.4]): "This applies only to the stated effect."
+    ///
+    /// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
+    PlusToCrew(u8),
     /// "Using its toughness rather than its power": Interface Ace.
     Toughness,
+}
+
+impl CrewPower {
+    /// What the rule change says of the creatures, in the words of the messages about a rule.
+    pub(super) fn words(self) -> String {
+        match self {
+            CrewPower::Plus(n) => {
+                format!(
+                    "with creatures that saddle and crew as though their power were {n} greater"
+                )
+            }
+            CrewPower::PlusToCrew(n) => {
+                format!("with creatures that crew as though their power were {n} greater")
+            }
+            CrewPower::Toughness => {
+                "with creatures that saddle and crew using their toughness".to_owned()
+            }
+        }
+    }
 }

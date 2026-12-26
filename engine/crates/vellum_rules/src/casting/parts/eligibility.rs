@@ -183,10 +183,12 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             let able = candidates_through(s, t, player, itself, action, chosen, words);
             super::different_names::payable(s, t, able, n)
         }
+        // Crew's and saddle's cost are alike, so each creature counts here as for crew, which is
+        // never less. [`super::crew::has_crew`] then asks which of the two the ability is.
         Measure::TotalPower(n) => {
             s.sum_objects(
                 candidates_through(s, t, player, itself, action, chosen, words),
-                |slot| crew_power(s, t, slot),
+                |slot| crew_power(s, t, slot, Purpose::Crew),
             ) >= u64::from(n)
         }
         Measure::CardTypes(n) => super::totals::payable(

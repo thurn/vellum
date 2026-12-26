@@ -17,8 +17,8 @@ use super::super::parts;
 use super::super::x_options::counters_cover_x;
 
 /// Whether `player` has the objects to pay every part of the cost of the ability `a` of the object
-/// in `slot` that is paid with objects, and for a crew ability enough creatures that can crew
-/// ([`parts::has_crew`]).
+/// in `slot` that is paid with objects, and for a crew or saddle ability enough creatures that can
+/// crew or saddle ([`parts::has_crew`]).
 pub(super) fn ability_payable<L: Layout>(
     s: &State<L>,
     t: &GameTable,

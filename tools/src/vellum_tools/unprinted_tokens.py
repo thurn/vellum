@@ -1,4 +1,4 @@
-"""Tokens and emblems that no Scryfall printing has."""
+"""Tokens and emblems that no Scryfall printing has, and type lines that a printing has wrong."""
 
 from __future__ import annotations
 
@@ -56,4 +56,16 @@ UNPRINTED_TOKENS: dict[str, list[Json]] = {
             ],
         }
     ],
+}
+
+# Token type lines that Scryfall has not brought up to date with the Oracle text of the card
+# that makes the token, by the token's name: the line Scryfall has, and the line the maker's text
+# gives. "Create Tamiyo's Notebook, a legendary colorless Book artifact token": Tamiyo,
+# Compleated Sage, whose token was printed before Book was an artifact type. An entry changes
+# nothing once Scryfall's own line is right.
+TOKEN_TYPE_LINES: dict[str, tuple[str, str]] = {
+    "Tamiyo's Notebook": (
+        "Token Legendary Artifact",
+        "Token Legendary Artifact — Book",
+    ),
 }

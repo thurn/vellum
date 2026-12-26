@@ -22,12 +22,24 @@ fn a_look_at_another_library_only_exiles_face_down() {
     }
     const RANDOM: LibraryRest = LibraryRest::Bottom(LibraryOrder::Random);
     const TWO: &[Ability] = &[Ability::spell().effect(&look(Taken::FaceDown(2), RANDOM))];
+    const ANY: LibraryRest = LibraryRest::Bottom(LibraryOrder::Any);
+    const ORDERED: &[Ability] = &[Ability::spell().effect(&look(Taken::FaceDown(1), ANY))];
+    const OWN_ORDERED: &[Ability] = &[Ability::spell().effect(&Effect::Dig {
+        player: you(),
+        library: Some(&Players::You),
+        look: Amount::Fixed(3),
+        take: Taken::FaceDown(1),
+        top: 0,
+        top_optional: false,
+        rest: ANY,
+    })];
     const NONE: &[Ability] = &[Ability::spell().effect(&look(Taken::FaceDown(0), RANDOM))];
     const TO_HAND: &[Ability] = &[Ability::spell().effect(&look(taken_into_hand(1), RANDOM))];
     const ON_TOP: &[Ability] =
         &[Ability::spell().effect(&look(Taken::FaceDown(2), LibraryRest::Top))];
     assert_eq!(checked(TWO), Ok(()));
-    for refused in [NONE, TO_HAND, ON_TOP] {
+    assert_eq!(checked(OWN_ORDERED), Ok(()));
+    for refused in [ORDERED, NONE, TO_HAND, ON_TOP] {
         assert_eq!(checked(refused), Err(Malformed::Dig));
     }
 }

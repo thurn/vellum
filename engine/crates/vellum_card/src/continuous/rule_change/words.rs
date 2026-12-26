@@ -2,8 +2,7 @@
 
 use super::spell_cost::cost_words;
 use super::{
-    Assigns, BlockedBy, CrewPower, EquipRule, Governed, HandSize, PlayerRules, RuleChange,
-    SpellCost, When,
+    Assigns, BlockedBy, EquipRule, Governed, HandSize, PlayerRules, RuleChange, SpellCost, When,
 };
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
@@ -496,14 +495,7 @@ impl RuleChange {
             (Governed::StationsWith { .. }, _) => {
                 "with creatures that station permanents using their toughness".to_owned()
             }
-            (Governed::CrewsWith { by, .. }, _) => match by {
-                CrewPower::Plus(n) => format!(
-                    "with creatures that saddle and crew as though their power were {n} greater"
-                ),
-                CrewPower::Toughness => {
-                    "with creatures that saddle and crew using their toughness".to_owned()
-                }
-            },
+            (Governed::CrewsWith { by, .. }, _) => by.words(),
             (Governed::BlockAnyNumber(_) | Governed::BlockAdditional(..), _) => {
                 "with creatures that can block more than one creature".to_owned()
             }

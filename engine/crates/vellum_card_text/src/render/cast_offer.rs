@@ -312,6 +312,17 @@ impl Ctx {
             let this = self.objects(Objects::This);
             return format!("{spell} from among cards{own} exiled with {this}");
         }
+        // "A creature spell from among cards you own in exile with hatching counters on them".
+        if let Objects::All {
+            zone: Zone::Exile,
+            filter,
+        } = card
+            && let Some(kind) = kind
+        {
+            let spell = self.spell_of(vec![kind]);
+            let cards = self.noun(filter, Kind::Card(None)).plural(Kind::Card(None));
+            return format!("{spell} from among {cards} in exile");
+        }
         let named = self.objects(card);
         if self.targets_a_graveyard_card(card) {
             return from_graveyard(named);

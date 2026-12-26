@@ -58,7 +58,7 @@ from . import (
     set_groups,
 )
 from .deck_printings import DeckPrinting, deck_printings
-from .unprinted_tokens import UNPRINTED_TOKENS
+from .unprinted_tokens import TOKEN_TYPE_LINES, UNPRINTED_TOKENS
 
 # Scryfall's card back images: /<size>/<id[0]>/<id[1]>/<card_back_id>.jpg.
 DATA: Path = paths.REPO / "data"
@@ -539,6 +539,10 @@ def store_faces(card: Json, token: bool) -> list[Json]:
                 record[key] = face[key]
         if printed and "printed_text" in face:
             record["oracle_text"] = face["printed_text"]
+        if token and name in TOKEN_TYPE_LINES:
+            stale, current = TOKEN_TYPE_LINES[name]
+            if record.get("type_line") == stale:
+                record["type_line"] = current
         # Scryfall can list combined colors on a split card without listing each half's.
         # A spell on the stack uses the chosen half's mana symbols (CR 709.3b, 202.2).
         if card.get("layout") == "split" and "colors" not in face:
