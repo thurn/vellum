@@ -491,6 +491,12 @@ impl Ctx {
                 Some(t) if t.event == crate::TriggerEvent::ManaAbilityResolves => {
                     format!("the amount of mana {} produced", self.this)
                 }
+                Some(t) if t.event == crate::TriggerEvent::CombatDamageBatch => {
+                    "the amount of damage those creatures dealt to that player".to_owned()
+                }
+                Some(t) if t.event == crate::TriggerEvent::CombatDamageBatchOrBattle => {
+                    "the amount of damage those creatures dealt to that player or battle".to_owned()
+                }
                 _ => "that amount".to_owned(),
             },
             Amount::CountersPaid if let Some((kind, _)) = self.counters_removed() => {

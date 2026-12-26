@@ -39,10 +39,11 @@ impl Ctx {
                     let what = noun.indefinite(Kind::Permanent);
                     let mana = match added {
                         Added::Of(set) => format!("an additional {}", super::words::mana_set(set)),
-                        Added::TypeProduced => format!(
-                            "one mana of any type that {} produced",
-                            noun.singular(Kind::Permanent)
-                        ),
+                        Added::TypeProduced => {
+                            let singular = noun.singular(Kind::Permanent);
+                            let referent = singular.strip_prefix("nonland ").unwrap_or(&singular);
+                            format!("one mana of any type that {referent} produced")
+                        }
                         Added::ChosenColor => {
                             "an additional one mana of the chosen color".to_owned()
                         }

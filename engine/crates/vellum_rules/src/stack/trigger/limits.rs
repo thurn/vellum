@@ -233,6 +233,28 @@ pub(super) fn first_time<L: Layout>(
             .to_i64()
             == amount.to_i64());
     }
+    if let MatchedEvent::DiscardBatch { player, cards } = *e {
+        return Ok(s
+            .counted(
+                t,
+                crate::state::Count::CardsDiscarded,
+                vellum_card::Span::ThisTurn,
+                player,
+            )
+            .to_i64()
+            == i64::from(cards.count()));
+    }
+    if let MatchedEvent::Cycled { player, .. } = *e {
+        return Ok(s
+            .counted(
+                t,
+                crate::state::Count::CardsCycled,
+                vellum_card::Span::ThisTurn,
+                player,
+            )
+            .to_i64()
+            == 1);
+    }
     if let MatchedEvent::Targeted { object, .. } = *e
         && let Some(trigger) = super::ability(t, of).trigger()
         && trigger.event.targets_with_either()

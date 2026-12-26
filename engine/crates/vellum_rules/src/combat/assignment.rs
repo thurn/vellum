@@ -646,7 +646,7 @@ fn deal_keeping<L: Layout>(
             tally.lifelink(source, controller, amount)?;
         }
         if batches && !amount.is_zero() {
-            dealt_to.note(source, to)?;
+            dealt_to.note(source, to, amount)?;
         }
         Ok(())
     };

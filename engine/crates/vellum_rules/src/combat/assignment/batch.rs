@@ -4,13 +4,15 @@
 //!
 //! Implements: none. The combat damage module declares the rule of dealing it at once.
 
+use vellum_kernel::Number as _;
+
 use crate::bitboard::Bitboard;
 use crate::card::Types;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Queue, Table};
-use crate::replacement::event::{Event, Recipient, Sink};
+use crate::replacement::event::{Recipient, Sink};
 use crate::stack::trigger;
 use crate::stack::trigger::damage::battle_protector;
 use crate::state::{ObjectRef, State};
@@ -26,6 +28,9 @@ pub(super) struct Batches<L: Layout> {
     /// dealt it. None until one is dealt some, so that a combat on players alone keeps nothing
     /// for them. A game with more of them at once than `Small` holds goes on in `Large`.
     dealt: Option<Battles<L>>,
+    /// Combat damage dealt by each source to each player or battle in this step, kept only when
+    /// `note` is called (a game with a `CombatDamageBatch` listener).
+    amounts: Vec<(Recipient<L>, L::Slot, L::Count)>,
 }
 
 type Battles<L> = <L as Layout>::Queue<(ObjectRef<L>, Bitboard<<L as Layout>::Slot>), 8>;
@@ -42,22 +47,54 @@ impl<L: Layout> Batches<L> {
                 Bitboard::EMPTY
             },
             dealt: None,
+            amounts: Vec::new(),
         }
     }
 
-    /// Notes that `source` dealt combat damage to `to`.
+    /// Notes that `source` dealt `amount` combat damage to `to`.
     #[inline]
-    pub(super) fn note(&mut self, source: ObjectRef<L>, to: Recipient<L>) -> Result<(), Full> {
+    pub(super) fn note(
+        &mut self,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        amount: L::Count,
+    ) -> Result<(), Full> {
         match to {
             Recipient::Player(player) => {
                 self.players[player.index()].insert(source.slot);
-                Ok(())
+                self.note_amount(to, source.slot, amount)
             }
             Recipient::Permanent(object) if self.battles.contains(object.slot) => {
-                self.note_battle(source, object)
+                self.note_battle(source, object)?;
+                self.note_amount(to, source.slot, amount)
             }
             Recipient::Permanent(_) => Ok(()),
         }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn note_amount(
+        &mut self,
+        to: Recipient<L>,
+        slot: L::Slot,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        if let Some((_, _, total)) = self
+            .amounts
+            .iter_mut()
+            .find(|(recipient, source, _)| *recipient == to && *source == slot)
+        {
+            let sum = total
+                .to_i64()
+                .checked_add(amount.to_i64())
+                .and_then(L::Count::try_from_i64)
+                .ok_or_else(Full::here)?;
+            *total = sum;
+            return Ok(());
+        }
+        self.amounts.push((to, slot, amount));
+        Ok(())
     }
 
     #[cold]
@@ -100,11 +137,25 @@ pub(super) fn announce<L: Layout>(
     // A controller is read from the layer results, which the damage may have left stale.
     layers::refresh(s, t, sink)?;
     for player in s.players().in_seat_order() {
-        announce_to(s, t, (player, false), dealt.players[player.index()])?;
+        announce_to(
+            s,
+            t,
+            (player, false),
+            dealt.players[player.index()],
+            Recipient::Player(player),
+            &dealt.amounts,
+        )?;
     }
     for &(battle, sources) in dealt.dealt.iter().flat_map(|battles| battles.iter()) {
         if let Some(protector) = battle_protector(s, battle) {
-            announce_to(s, t, (protector, true), sources)?;
+            announce_to(
+                s,
+                t,
+                (protector, true),
+                sources,
+                Recipient::Permanent(battle),
+                &dealt.amounts,
+            )?;
         }
     }
     Ok(())
@@ -117,6 +168,8 @@ fn announce_to<L: Layout>(
     t: &GameTable,
     (player, battle): (Seat, bool),
     sources: Bitboard<L::Slot>,
+    recipient: Recipient<L>,
+    all_amounts: &[(Recipient<L>, L::Slot, L::Count)],
 ) -> Result<(), Full> {
     if sources.is_empty() {
         return Ok(());
@@ -126,13 +179,14 @@ fn announce_to<L: Layout>(
         if theirs.is_empty() {
             continue;
         }
-        let batch = Event::CombatDamageBatch {
-            controller,
-            player,
-            battle,
-            sources: theirs,
-        };
-        trigger::match_event(s, t, &batch)?;
+        trigger::match_combat_damage_batch(
+            s,
+            t,
+            (controller, player, battle),
+            theirs,
+            recipient,
+            all_amounts,
+        )?;
     }
     Ok(())
 }

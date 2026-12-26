@@ -31,6 +31,14 @@ pub(crate) fn top_cycled<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(
     match cycled(s, t, top(s)) {
         Some((event, player, card)) => {
             s.note_cycled(t, player, card)?;
+            if (t.tally_place(
+                crate::state::Count::CardsCycled,
+                vellum_card::Span::ThisTurn,
+            ))
+            .is_some()
+            {
+                s.count(t, crate::state::Count::CardsCycled, player)?;
+            }
             trigger::match_event(s, t, &event)
         }
         None => Ok(()),

@@ -28,6 +28,7 @@ mod batches;
 mod blocked;
 mod cast_number;
 mod caused;
+mod combat_batch;
 mod control;
 mod counters;
 mod craft;
@@ -69,6 +70,7 @@ pub(crate) use acts::{
     permanent_acted, player_acted, player_acted_amount, player_acted_on, tapped_for_mount,
 };
 pub(crate) use batches::{dealt_excess, discard_batch, discard_batch_of_one};
+pub(crate) use combat_batch::match_combat_damage_batch;
 pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use craft::craft_materials;
@@ -606,8 +608,30 @@ pub(super) fn fire_granted<L: Layout>(
     {
         return batches::fire_each_token(s, t, trigger, of, (controller, tokens), words, granter);
     }
-    if let Some(mut info) = fires(s, t, trigger, &mut of, e, words)?
+    if let Some(info) = fires(s, t, trigger, &mut of, e, words)?
         && !times::entering_is_silent(s, t, trigger, &of, e)
+    {
+        fire_matched(s, t, trigger, of, e, info, words, granter)?;
+    }
+    Ok(())
+}
+
+/// Finishes queueing a trigger whose event matched with `info`, applying first-time and
+/// once-each-turn limits, intervening "if", carrying, and additional trigger effects.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "trigger matching state and context"
+)]
+pub(super) fn fire_matched<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    mut of: AbilityRef<L, TriggeredAbility>,
+    e: &MatchedEvent<L>,
+    mut info: TriggerInfo<L>,
+    words: Option<Words>,
+    granter: Option<ObjectRef<L>>,
+) -> Result<(), Full> {
     {
         info.object = triggered_object(s, t, trigger, &of, granter.or(info.object));
         times::note_entering(t, &mut of, trigger, e);

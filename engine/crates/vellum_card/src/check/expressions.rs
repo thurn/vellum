@@ -277,7 +277,11 @@ impl Scope<'_> {
                             | TriggerEvent::GetsCounters(_)
                             // "Whenever you attack with ...", whose amount is the number
                             // of the attackers (CR 508.3d).
-                            | TriggerEvent::PlayerAttacks(_),
+                            | TriggerEvent::PlayerAttacks(_)
+                            // Total combat damage those creatures dealt to that player or battle
+                            // (CR 510.2).
+                            | TriggerEvent::CombatDamageBatch
+                            | TriggerEvent::CombatDamageBatchOrBattle,
                         ..
                     }
                     | Trigger {
