@@ -4110,5 +4110,10 @@
     "label": "An edit to an oracle Java harness no longer makes the `oracle` listing dump and export every scenario again: the export cache is keyed by the two oracles' pins instead of their harness files. On December 26, 2026 a cloud container on 2 cores took 1,416 s wall and 2,719 CPU-seconds to list 44,783 scenarios with nothing saved and 3 s with everything saved. This does not shorten a release train's first round when the engine or an exporter module changed, which is the usual case: the engine changed in all 57 three-hour windows of the week before, and an exporter module or its data in 42.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate checks which cards every hand-written scenario names through `vellum_scenario`, which the other checks of a card file already need, instead of a unit test in `vellum_cards_tests`. For an edit to one card file the check now asks for `engine-bins` and for no package of `rust-tests`; the unit test asked for `vellum_cards_tests`. Measured on December 26, 2026 in a cloud container, median of three edits to one card with everything else built: linking `vellum_cards_tests` again took 6.2 CPU-seconds and `engine-bins`, which the gate builds either way, 15.4. The check itself takes 0.3. Baseline: in the day to 10:35 PM Pacific on December 25, 2026, 54 landing sessions that built `engine-bins` also rebuilt `vellum_cards_tests`, and spent 12.9 CPU-hours on `rust-tests`. Part of that is other tests, so judge it by the number of card-only landings that build `vellum_cards_tests`.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

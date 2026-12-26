@@ -242,8 +242,8 @@ In `vellum_session`, read and write JSON through its `json` module, since
   none of the card's scenarios (its file's, the rules library's and its
   generated ones) tells from the card, unless `EQUIVALENT` lists it with why the
   two always do the same. The check also fails on a scenario that names a card
-  it may not (`scenario_names`), and `tests::naming` applies that rule to every
-  hand-written scenario in the landing gate. Generated scenarios also start from
+  it may not (`scenario_names`), and `card-scenarios:names` applies that rule to
+  every hand-written scenario in the landing gate. Generated scenarios also start from
   witnesses (`derive/witness.rs`), position fragments under which a field of a
   vocabulary entry changes the outcome. The oracles only compare what a scenario
   reaches, so a part no scenario shows is untested. When a scenario needs a card
