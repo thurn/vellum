@@ -64,7 +64,7 @@ LIBRARY = "(rules library)"
 NAMES_CHECK = f"{FAMILY}:names"
 NAMES = "(scenario names)"
 # The checks that belong to no card file, which both listings hold.
-CARDLESS = {LIBRARY_CHECK: LIBRARY, NAMES_CHECK: NAMES}
+CARDLESS: dict[str, str] = {LIBRARY_CHECK: LIBRARY, NAMES_CHECK: NAMES}
 
 
 def binary() -> Path:
