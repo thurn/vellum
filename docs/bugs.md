@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A full `vellum_scenario dump`, the listing the `oracle` check plays, died
+  before writing any scenario on The World Tree: "player 0's deck has 102 cards,
+  more than the 100 this layout holds". The generator builds a library with one
+  more matching card than a search may find, and "any number of" is written as
+  255, so it put every implemented God into the library. That stayed under the
+  limit until enough Gods were implemented. Such a search now gets three
+  matches. Guard: the card's own `card-scenarios` check generates these
+  scenarios, but it runs only when the card or the generator changes, so a new
+  God alone cannot fail it any more.
+
 - A player who controlled a Saga that an opponent owned saw its creature come
   back under the opponent's control after the last chapter exiled and returned
   it (Shiva, Phoenix, Bahamut, Ifrit, Esper Terra, The Great Synthesis and The
