@@ -715,6 +715,7 @@ impl Effect {
                     | Taken::OneOfEach(..)
                     | Taken::OneOfEachLooked(_)
                     | Taken::OneOfEachType
+                    | Taken::OneOfEachColorPair
                     | Taken::OneOfEachCastNoncreatureType
                     | Taken::ExiledOneOfEachType
                     | Taken::IntoHand(_)

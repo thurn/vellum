@@ -15,6 +15,11 @@ pub enum Bring {
     /// shuffle." A card outside the game is in the sideboard
     /// ([CR 400.11b](https://yawgatog.com/resources/magic-rules/#R40011b)). Invasion of Arcavios.
     SearchZonesOrOutside { filter: Filter },
+    /// "You may reveal [a card `filter` accepts] you own from outside the game or choose a
+    /// face-up [such] card you own in exile. Put that card into your hand." Outside the game is
+    /// the sideboard ([CR 400.11b](https://yawgatog.com/resources/magic-rules/#R40011b)). Karn,
+    /// the Great Creator.
+    WishOrExile { filter: Filter },
     /// "Exile cards from the top of your library until you exile `matches` [cards `filter`
     /// accepts]. You may cast one of them without paying its mana cost. Put one of them into
     /// your hand. Then put the other cards exiled this way on the bottom of your library in a
@@ -74,6 +79,7 @@ impl Bring {
             Bring::ExileUntilLeaves { objects, .. } => Some(objects),
             Bring::ReturnCountedByType { put, .. } => Some(&put.objects),
             Bring::SearchZonesOrOutside { .. }
+            | Bring::WishOrExile { .. }
             | Bring::ExileUntilCastOne { .. }
             | Bring::SizedTokensArriving(..)
             | Bring::PlayFromOutsideThisTurn
@@ -84,7 +90,7 @@ impl Bring {
     /// The players, objects, amounts and filter the instruction reads.
     pub(super) const fn operands(&self) -> Operands<'_> {
         match self {
-            Bring::SearchZonesOrOutside { filter } => {
+            Bring::SearchZonesOrOutside { filter } | Bring::WishOrExile { filter } => {
                 Operands::of_players(&Players::You).filter(Some(filter))
             }
             Bring::ExileUntilCastOne { player, filter, .. } => {

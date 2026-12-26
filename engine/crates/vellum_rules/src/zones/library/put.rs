@@ -352,6 +352,45 @@ pub(super) fn choose_each<L: Layout>(
     Ok(taken)
 }
 
+/// [`vellum_card::Taken::OneOfEachColorPair`]: every card `looked` at is revealed
+/// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a): "To reveal a card, show
+/// that card to all players for a brief time."), then for each color pair `player` chooses one
+/// card of exactly those colors, and the chosen cards go to hand in one event. The choice is not
+/// optional, so a pair with one card takes it without asking, and a pair with none takes nothing
+/// (see CR 609.3). No card is of two pairs, so the choices don't limit one another.
+#[cold]
+#[inline(never)]
+pub(super) fn choose_color_pairs<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    owner: Seat,
+    player: Seat,
+    looked: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    super::revealed::reveal_dig(run.resolving().0, owner, looked)?;
+    let to = PutTo::Hand { reveal: false };
+    let look = Prompt::new(Purpose::Look)
+        .count(u16::try_from(looked.count()).unwrap_or(u16::MAX))
+        .most(1)
+        .places(place_of(to), prompt::Place::None);
+    let mut taken = Bitboard::EMPTY;
+    let Filter::AnyOf(pairs) = Filter::COLOR_PAIRS else {
+        unreachable!("the pairs are alternatives")
+    };
+    for &pair in pairs {
+        let eligible = run.scene().passing(looked, pair);
+        if eligible.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let slot = resolution.described_by(pair, |resolution| {
+            choices::pick(game, resolution, player, eligible, look)
+        })?;
+        taken.insert(slot);
+    }
+    put_to(run.game(), player, taken, to)?;
+    Ok(taken)
+}
+
 /// [`vellum_card::Taken::ChooseElse`]: `player` chooses among the cards `looked` at as `first`
 /// says, and only if that took none, as `otherwise` says
 /// (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of

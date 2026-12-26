@@ -8407,5 +8407,11 @@
     "scenario": "X leaves the creature whose counter the cast from the library takes",
     "failure": "Can't find ability to activate command: Cast Eliminate the Competition",
     "gap": "XMage pays Falco Spara's counter before the spell's sacrifice and asks which creature gives it. Vellum settles that without asking, so XMage takes the exporter's answer for the sacrifice, a creature with no counter, and gives up the cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Niv-Mizzet Reborn",
+    "scenario": "one card of each color pair goes to the hand, and one color or three is no pair",
+    "gap": "XMage takes the cards of every color pair in one choice of several cards. Vellum asks only for a pair with two or more cards to choose from, so the script has no answer that names them all."
   }
 ]

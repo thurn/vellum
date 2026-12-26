@@ -14,6 +14,7 @@ impl Ctx {
     pub(super) fn bring(&mut self, bring: &Bring) -> Vec<String> {
         match *bring {
             Bring::SearchZonesOrOutside { filter } => self.search_or_outside(filter),
+            Bring::WishOrExile { filter } => self.wish_or_exile(filter),
             Bring::ExileUntilCastOne {
                 player,
                 filter,
@@ -94,6 +95,20 @@ impl Ctx {
             search,
             "if you search your library this way, shuffle".to_owned(),
         ]
+    }
+
+    /// "You may reveal an artifact card you own from outside the game or choose a face-up
+    /// artifact card you own in exile. Put that card into your hand."
+    fn wish_or_exile(&mut self, filter: Filter) -> Vec<String> {
+        self.may = true;
+        let reveal = self.clause(Players::You, ("reveal", "reveals"), |c| {
+            let noun = c.noun(filter, Kind::Card(None)).singular(Kind::Card(None));
+            format!(
+                "{} you own from outside the game or choose a face-up {noun} you own in exile",
+                with_article(&noun)
+            )
+        });
+        vec![reveal, "put that card into your hand".to_owned()]
     }
 
     /// "Exile cards from the top of your library until you exile two nonland cards with mana

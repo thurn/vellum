@@ -138,6 +138,12 @@ pub enum Found {
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     TappedWithCounters { kind: CounterKind, count: u8 },
+    /// "Put that card onto the battlefield with an additional +1/+1 counter on it":
+    /// [`Found::TappedWithCounters`] for a card that enters untapped. The counters are added to
+    /// any it enters with of its own ([CR 122.6]). Neoform.
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    OntoBattlefieldWithCounters { kind: CounterKind, count: u8 },
     /// "Search your library for a black card, a green card, and a blue card. Put those cards
     /// into your graveyard": up to one card for each kind of the search filter's
     /// [`Filter::AnyOf`](crate::filter::Filter::AnyOf), all in one search. One card fills one
@@ -194,6 +200,7 @@ impl Found {
                 | Found::ThatCardOntoBattlefield
                 | Found::OntoBattlefieldTapped
                 | Found::TappedWithCounters { .. }
+                | Found::OntoBattlefieldWithCounters { .. }
                 | Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOpponentShuffle { .. }

@@ -77,6 +77,20 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                     changed,
                 );
             }
+            // A card that enters with no counter, untapped as before.
+            if let Found::OntoBattlefieldWithCounters { .. } = found {
+                let changed = Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: Found::OntoBattlefield,
+                };
+                add(
+                    Kind::SearchFilter,
+                    "arriving with no counter".to_owned(),
+                    changed,
+                );
+            }
             // A card that enters without asking, and one offered whatever its card type.
             if let Found::MayEnterElseHand(types) = found {
                 let with = |found| Effect::Search {

@@ -169,6 +169,7 @@ pub(crate) fn take_fact(take: Taken) -> Value {
             "shared": true,
         }),
         Taken::OneOfEachType => Value::from("OneOfEachType"),
+        Taken::OneOfEachColorPair => Value::from("OneOfEachColorPair"),
         Taken::OneOfEachCastNoncreatureType => Value::from("OneOfEachCastNoncreatureType"),
         Taken::ExiledOneOfEachType => Value::from("ExiledOneOfEachType"),
         Taken::IntoHand(amount) => Value::from(format!("{amount:?}")),

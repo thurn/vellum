@@ -521,6 +521,14 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             s.retain_delayed(|d| !idle.contains(d));
         }
         let controller = s.controller(left);
+        // An ability about several objects, as "that token" with the card that waits for it,
+        // or two such tokens: the first of them to leave triggers it, and only once (see
+        // CR 603.7b: "A delayed triggered ability will trigger only once—the next time its
+        // trigger event occurs—unless it has a stated duration, such as “this turn.”").
+        let grouped: Vec<_> = (s.delayed().iter())
+            .filter(|d| d.info.carries_group() && s.carried_group(d.info).contains(left))
+            .copied()
+            .collect();
         let due = |d: &DelayedTrigger<L>| {
             if d.of.ability.is_earthbend() {
                 return false;
@@ -535,7 +543,7 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             // controls it just before it leaves (see CR 603.10a), and not what it is then: the
             // subject's filter only names it.
             if matches!(trigger.subject, vellum_card::Subject::Carried(_)) {
-                d.info.object == Some(object)
+                (d.info.object == Some(object) || grouped.contains(d))
                     && is_for(&trigger.whose, controller, d.of.controller.seat())
                     && (trigger.event == TriggerEvent::Leaves
                         || (matches!(to, Zone::Graveyard | Zone::Exile)

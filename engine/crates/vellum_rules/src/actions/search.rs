@@ -504,6 +504,9 @@ pub(crate) fn instruction<L: Layout>(
             Found::TappedWithCounters { kind, count } => {
                 zones::put_onto_battlefield_counted(game, player, cards, kind, count, true)?;
             }
+            Found::OntoBattlefieldWithCounters { kind, count } => {
+                zones::put_onto_battlefield_counted(game, player, cards, kind, count, false)?;
+            }
             Found::OneOfEach(to) => library::put_to(game, player, cards, to)?,
             Found::Sorted {
                 mana_value_at_most,

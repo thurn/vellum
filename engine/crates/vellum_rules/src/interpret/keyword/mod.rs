@@ -213,7 +213,10 @@ fn exile_face_down<L: Layout>(
     let found = run.with_piles(objects);
     let taker = run.taker();
     zones::exile_face_down_by(run.game(), taker, objects, Reason::Exile)?;
-    run.now_exiled(found)
+    let outcome = run.now_exiled(found)?;
+    // "Cards exiled this way" includes a card exiled face down.
+    run.keep_exiled(outcome.objects);
+    Ok(outcome)
 }
 
 /// [`KeywordEffect::ExileFaceDownLinked`]: [`exile_face_down`], with the cards linked to the

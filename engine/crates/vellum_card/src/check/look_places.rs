@@ -55,6 +55,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
         | Taken::ExileThenShare { .. }
         | Taken::RevealMayCastFreeAtMost(_)
         | Taken::OneOfEachType
+        | Taken::OneOfEachColorPair
         | Taken::OneOfEachCastNoncreatureType
         | Taken::ExiledOneOfEachType
         | Taken::Alternate { .. }
@@ -167,6 +168,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         (
             Taken::ExiledOneOfEachType
             | Taken::OneOfEachCastNoncreatureType
+            | Taken::OneOfEachColorPair
             | Taken::ChooseRevealed(_)
             | Taken::ChooseLooked(_),
             _,

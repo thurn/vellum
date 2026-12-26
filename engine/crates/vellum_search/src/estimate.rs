@@ -453,6 +453,8 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         Taken::OneOfEachType | Taken::OneOfEachCastNoncreatureType | Taken::ExiledOneOfEachType => {
             amount(look).min(Types::NAMED.len() as i16)
         }
+        // Few of the cards looked at are two-colored.
+        Taken::OneOfEachColorPair => amount(look).min(2),
         Taken::IntoHand(n) => amount(*n),
         // Every other card, and the last one, goes to the hand.
         Taken::Alternate { .. } => (amount(look) + 1) / 2,
@@ -486,6 +488,7 @@ const fn brings_a_card(bring: Bring) -> bool {
     matches!(
         bring,
         Bring::SearchZonesOrOutside { .. }
+            | Bring::WishOrExile { .. }
             | Bring::ExileUntilCastOne { .. }
             | Bring::PlayFromOutsideThisTurn
     )

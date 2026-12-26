@@ -442,11 +442,19 @@ impl Scope<'_> {
                                 | Objects::ExiledWithThis
                                 | Objects::ChosenPermanent
                                 | Objects::Pair
-                                | Objects::And(..)
                                 | Objects::LibraryTop { .. }
                                 | Objects::LibraryBottom { .. }
                                 | Objects::Matching(..)
                         )
+                    )
+                    // "That token" and "the exiled card", which one ability is about.
+                    && !matches!(
+                        object,
+                        Some(Objects::And(first, second))
+                            if !matches!(
+                                (first, second),
+                                (&Objects::Those, &Objects::ExiledThisWay)
+                            )
                     );
                 if delayed {
                     Ok(())

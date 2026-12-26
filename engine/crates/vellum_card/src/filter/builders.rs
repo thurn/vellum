@@ -43,6 +43,61 @@ impl Filter {
         Filter::Subtype(Subtype::Warlock),
     ]);
 
+    /// The ten color pairs, each as "a card that's exactly those colors"
+    /// ([`crate::Taken::OneOfEachColorPair`]).
+    pub const COLOR_PAIRS: Filter = Filter::AnyOf(&[
+        Filter::All(&[
+            Filter::Colors(Colors::WHITE),
+            Filter::Colors(Colors::BLUE),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::WHITE),
+            Filter::Colors(Colors::BLACK),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::BLUE),
+            Filter::Colors(Colors::BLACK),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::BLUE),
+            Filter::Colors(Colors::RED),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::BLACK),
+            Filter::Colors(Colors::RED),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::BLACK),
+            Filter::Colors(Colors::GREEN),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::RED),
+            Filter::Colors(Colors::GREEN),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::RED),
+            Filter::Colors(Colors::WHITE),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::GREEN),
+            Filter::Colors(Colors::WHITE),
+            Filter::ColorCount(2),
+        ]),
+        Filter::All(&[
+            Filter::Colors(Colors::GREEN),
+            Filter::Colors(Colors::BLUE),
+            Filter::ColorCount(2),
+        ]),
+    ]);
+
     /// The three qualities that each make an object historic ([`Filter::Historic`]).
     pub const HISTORIC_PARTS: [Filter; 3] = [
         Filter::Types(Types::ARTIFACT),
