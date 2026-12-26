@@ -799,3 +799,22 @@ fn failed_staged_union_preserves_individual_failure_ownership() {
         ]
     );
 }
+
+/// Every Ignite test build compiled every workspace test target, whatever the gate needed. A
+/// command with `{packages}` before `--tests` builds the named packages alone, and a later
+/// run of fewer of them builds nothing. Naming none still builds every package.
+#[test]
+fn a_narrow_test_build_leaves_out_the_other_packages_targets() {
+    let f = package_fixture("test-targets");
+    let build = |packages: &[&str]| {
+        f.manager
+            .ensure(&tree(), "test-targets", &names(packages))
+    };
+    assert!(matches!(build(&["a", "b"]), BuildResult::Built { .. }));
+    assert_eq!(build(&["a"]), BuildResult::Current);
+    assert!(matches!(build(&[]), BuildResult::Built { .. }));
+    let command = ["cargo", "test", "--no-run"];
+    let narrow = [&command[..], &["-p", "a", "-p", "b", "--tests"]].concat();
+    let whole = [&command[..], &["--workspace", "--tests"]].concat();
+    assert_eq!(f.launcher.builds(), [names(&narrow), names(&whole)]);
+}

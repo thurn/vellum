@@ -224,7 +224,7 @@ fn test_build(template: &str) -> bool {
         && args.iter().all(|arg| {
             matches!(
                 *arg,
-                "--no-run" | "--locked" | "--cargo-quiet" | super::PACKAGES
+                "--no-run" | "--locked" | "--cargo-quiet" | "--tests" | super::PACKAGES
             )
         })
 }

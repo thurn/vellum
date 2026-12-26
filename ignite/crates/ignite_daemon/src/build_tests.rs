@@ -266,6 +266,10 @@ fn manager_in_tree(id: TreeId, dir: PathBuf, git: Arc<FakeGit>, gated: bool) -> 
         product("cargo test --no-run {packages}", &["crate-closure"]),
     );
     manifest.products.insert(
+        "test-targets".to_owned(),
+        product("cargo test --no-run {packages} --tests", &["crate-closure"]),
+    );
+    manifest.products.insert(
         "lint".to_owned(),
         product("cargo clippy {packages}", &["crate-closure"]),
     );
