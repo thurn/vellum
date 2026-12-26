@@ -510,6 +510,7 @@ impl<L: Layout> State<L> {
         self.turns_begun.check(t)?;
         self.fired_together.check(t)?;
         self.check_command_zone(t)?;
+        self.check_ante_zone()?;
         check(
             self.keyed == self.store_keys(),
             "the keyed slots disagree with the stores",

@@ -184,7 +184,8 @@ pub(crate) fn crime<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> Option<Se
                 | Zone::Command
                 | Zone::Nowhere
                 | Zone::Merged
-                | Zone::Outside => false,
+                | Zone::Outside
+                | Zone::Ante => false,
             }
         })
         .then_some(criminal)

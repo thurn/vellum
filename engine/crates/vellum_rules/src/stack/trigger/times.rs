@@ -514,6 +514,7 @@ fn said_to_trigger_again<L: Layout>(
             | Zone::Command
             | Zone::Merged
             | Zone::Outside
+            | Zone::Ante
             | Zone::Nowhere => return 0,
         },
         None => (None, false),

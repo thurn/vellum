@@ -232,8 +232,16 @@ fn zone_for<L: Layout>(
                 )));
             }
         }
-        ZoneName::Exile => {
-            for slot in state.zone(ZoneKey::Of(seat, Zone::Exile)).sorted(|s| s) {
+        ZoneName::Exile | ZoneName::Command | ZoneName::Ante => {
+            let cards = match zone_name {
+                ZoneName::Command => state.command_zone(),
+                ZoneName::Ante => state.ante_zone(),
+                _ => state.zone(ZoneKey::Of(seat, Zone::Exile)),
+            };
+            for slot in cards.sorted(|s| s) {
+                if state.object(slot).owner() != Some(seat) {
+                    continue;
+                }
                 if state.object(slot).face().is_face_down() {
                     showed_hidden = true;
                 }
@@ -242,17 +250,6 @@ fn zone_for<L: Layout>(
                     slot.num(),
                     object_name(table, state, slot)
                 )));
-            }
-        }
-        ZoneName::Command => {
-            for slot in state.command_zone().sorted(|s| s) {
-                if state.object(slot).owner() == Some(seat) {
-                    lines.push(Line::plain(format!(
-                        "@{} {}",
-                        slot.num(),
-                        object_name(table, state, slot)
-                    )));
-                }
             }
         }
         ZoneName::Stack => {

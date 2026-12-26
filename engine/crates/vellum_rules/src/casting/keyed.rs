@@ -76,6 +76,7 @@ pub(super) fn offered<const GRAVEYARD: bool>(
         | Zone::Nowhere
         | Zone::Merged
         | Zone::Outside
+        | Zone::Ante
         | Zone::Command => !GRAVEYARD,
     };
     zone_holds

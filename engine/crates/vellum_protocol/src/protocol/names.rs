@@ -77,6 +77,9 @@ pub enum ZoneName {
     /// The command zone of a Commander game, where each commander starts
     /// ([CR 903.6](https://yawgatog.com/resources/magic-rules/#R9036)).
     Command,
+    /// The ante zone, which every player's anted cards share
+    /// ([CR 407.2](https://yawgatog.com/resources/magic-rules/#R4072)).
+    Ante,
 }
 
 impl From<Zone> for ZoneName {
@@ -91,6 +94,7 @@ impl From<Zone> for ZoneName {
             Zone::Nowhere => Self::Nowhere,
             Zone::Merged => Self::Merged,
             Zone::Command => Self::Command,
+            Zone::Ante => Self::Ante,
             Zone::Outside => Self::Sideboard,
         }
     }
@@ -110,6 +114,7 @@ impl TryFrom<ZoneName> for Zone {
             ZoneName::Nowhere => Self::Nowhere,
             ZoneName::Merged => Self::Merged,
             ZoneName::Command => Self::Command,
+            ZoneName::Ante => Self::Ante,
             ZoneName::Sideboard => return Err("the engine has no sideboard zone"),
         })
     }

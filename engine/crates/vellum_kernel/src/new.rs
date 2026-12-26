@@ -17,6 +17,7 @@ use crate::pending::Pending;
 use crate::player::{ManaPool, MulliganStatus, Player};
 use crate::player_counters::PlayerCounters;
 use crate::player_set::PlayerSet;
+use crate::players::seated_entries;
 use crate::profile::Profile;
 use crate::rng::Rng;
 use crate::rule_changes::Rules;
@@ -287,14 +288,14 @@ impl<L: Layout> State<L> {
     /// Puts the commanders of the players still in the game into the command zone of the game
     /// `self` restarts into, `next` ([`State::put_commanders`]), as at the start of every game,
     /// except a commander the restarting effect carries, which stays in exile (see CR 728.5).
-    /// The commander of a player who has left stays out of the game with them
+    /// The commander of a player who has left stays where it is, as their other cards do
     /// ([`State::keep_departed_cards`]).
     #[cold]
     fn restart_commanders(&self, next: &mut Self, table: &GameTable, carried: Bitboard<L::Slot>) {
         next.put_commanders(table, |slot| {
             let previous = self.object(slot);
             if !previous.owner().is_some_and(|p| self.players().contains(p)) {
-                Zone::Nowhere
+                Self::departed_zone(previous)
             } else if previous.zone == Zone::Exile && carried.contains(slot) {
                 Zone::Exile
             } else {
@@ -307,7 +308,8 @@ impl<L: Layout> State<L> {
     /// into, `next`, and still theirs, as they were when the player left (see CR 800.4a,
     /// under which all objects a departing player owns leave the game). A restart deals only
     /// the players still in the game. Their commanders stay out as the other commanders are
-    /// put into the new game ([`State::restart_commanders`]).
+    /// put into the new game ([`State::restart_commanders`]). A card of theirs in the ante zone
+    /// did not leave with them, and stays there ([`State::departed_zone`]).
     #[cold]
     fn keep_departed_cards(&self, next: &mut Self, table: &GameTable) {
         let players = self.players();
@@ -318,15 +320,33 @@ impl<L: Layout> State<L> {
             for slot in self.in_game_card_slots(table, player) {
                 let previous = self.object(slot);
                 if previous.owner() == Some(player) && !previous.is_token() {
+                    let zone = Self::departed_zone(previous);
                     *next.object_mut(slot) = Object {
                         card: self.card_really_is(slot),
-                        zone: Zone::Nowhere,
+                        zone,
                         owner: Some(player),
                         base_controller: player,
                         ..Object::EMPTY
                     };
+                    if zone == Zone::Ante {
+                        next.enter_ante_zone(slot);
+                        for known in seated_entries(next.seated(), &mut next.knowledge) {
+                            known.insert(slot);
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    /// Where a restart puts `card`, whose owner has left the game: in the ante zone if it is
+    /// there, and otherwise nowhere (see CR 800.4n, which leaves in the game the objects that a
+    /// player who left owns in the ante zone).
+    fn departed_zone(card: &Object<L>) -> Zone {
+        if card.zone == Zone::Ante {
+            Zone::Ante
+        } else {
+            Zone::Nowhere
         }
     }
 
@@ -417,6 +437,7 @@ impl<L: Layout> State<L> {
             subgame_turns: Default::default(),
             seating: Default::default(),
             command: Default::default(),
+            ante: Default::default(),
             base_powers: Default::default(),
         }
     }

@@ -73,6 +73,9 @@ pub fn collect_hidden_objects<L: Layout>(
     for slot in state.command_zone().sorted(|s| s) {
         push_slot(slot, Zone::Command);
     }
+    for slot in state.ante_zone().sorted(|s| s) {
+        push_slot(slot, Zone::Ante);
+    }
 
     out
 }
@@ -81,6 +84,7 @@ fn to_zone_name(zone: Zone) -> ZoneName {
     match zone {
         Zone::Battlefield => ZoneName::Battlefield,
         Zone::Command => ZoneName::Command,
+        Zone::Ante => ZoneName::Ante,
         Zone::Outside => ZoneName::Sideboard,
         Zone::Exile | Zone::Nowhere | Zone::Merged => ZoneName::Exile,
         Zone::Graveyard => ZoneName::Graveyard,

@@ -231,5 +231,6 @@ pub(super) const fn from_where(from: Option<Zone>) -> &'static str {
         Some(Zone::Graveyard) => "a graveyard",
         Some(Zone::Exile) => "exile",
         Some(Zone::Command) => "the command zone",
+        Some(Zone::Ante) => "the ante",
     }
 }

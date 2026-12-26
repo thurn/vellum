@@ -103,6 +103,7 @@ impl<L: Layout> State<L> {
             stacked: _,
             seating,
             command,
+            ante,
             // Found from the objects and the effects, which the hash covers.
             base_powers: _,
         } = self;
@@ -145,7 +146,7 @@ impl<L: Layout> State<L> {
             player_counters.hash(h);
         }
         // A tuple hashes its members in order.
-        (player_marks, command, turns_begun, fired_together).hash(h);
+        (player_marks, command, ante, turns_begun, fired_together).hash(h);
         pending.hash(h);
         knowledge.hash(h);
         rng.hash(h);

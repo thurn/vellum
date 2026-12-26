@@ -10,6 +10,7 @@ use crate::spec::{ArgKind, CommandSpec};
 
 /// Canonical lowercase zone names accepted by the console grammar.
 pub const ZONE_NAMES: &[(&str, ZoneName)] = &[
+    ("ante", ZoneName::Ante),
     ("battlefield", ZoneName::Battlefield),
     ("command", ZoneName::Command),
     ("exile", ZoneName::Exile),

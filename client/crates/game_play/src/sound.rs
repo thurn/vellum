@@ -87,7 +87,8 @@ fn arriving(zone: ZoneName) -> Option<&'static str> {
         | ZoneName::Stack
         | ZoneName::Nowhere
         | ZoneName::Merged
-        | ZoneName::Command => None,
+        | ZoneName::Command
+        | ZoneName::Ante => None,
     }
 }
 

@@ -62,7 +62,8 @@ pub(super) fn visit<L: Layout>(
         | Zone::Command
         | Zone::Nowhere
         | Zone::Merged
-        | Zone::Outside => return Ok(()),
+        | Zone::Outside
+        | Zone::Ante => return Ok(()),
     };
     let source = Some(s.object_ref(slot));
     for i in 0u8.. {

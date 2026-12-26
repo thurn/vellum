@@ -1,6 +1,6 @@
 //! Starting the game: deck slots, who plays first, and the London mulligan (see CR 103).
 //!
-//! Implements: CR 103.1, CR 103.5, CR 800.6
+//! Implements: CR 103.1, CR 103.5, CR 407.2, CR 800.6
 
 use vellum_card::Types;
 use vellum_kernel::format::{Mulligan, SimultaneousDraws};
@@ -38,13 +38,17 @@ pub(crate) fn set_starting_player<L: Layout>(
     deal(s, t, sink)
 }
 
-/// Deals each player's opening hand in turn order and opens the mulligans. When the format
+/// Antes each player's card in a game for ante ([`ante`]), then deals each player's opening
+/// hand in turn order and opens the mulligans. When the format
 /// deals simultaneous draws one at a time, cards alternate from the starting player.
 pub(crate) fn deal<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
+    if State::<L>::KEEPS_ANTE && t.for_ante() {
+        ante(s, sink)?;
+    }
     let opening_hand = t.format().opening_hand();
     match t.format().simultaneous_draws() {
         SimultaneousDraws::Together => {
@@ -61,6 +65,24 @@ pub(crate) fn deal<L: Layout>(
         }
     }
     s.ask(Pending::Mulligans);
+    Ok(())
+}
+
+/// Puts the top card of each player's library into the ante zone, in turn order ([CR 407.2]):
+/// "When playing for ante, each player puts one random card from their deck into the ante zone
+/// after determining which player goes first but before players draw any cards." The library is
+/// already shuffled, so its top card is a random one. A player with no library antes nothing.
+///
+/// [CR 407.2]: https://yawgatog.com/resources/magic-rules/#R4072
+#[cold]
+#[inline(never)]
+fn ante<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) -> Result<(), Full> {
+    for player in turn_order(s) {
+        let top = s.library_cards_from_top(player).next();
+        if let Some(card) = top {
+            s.move_object(sink, card, Zone::Ante, Place::Top)?;
+        }
+    }
     Ok(())
 }
 

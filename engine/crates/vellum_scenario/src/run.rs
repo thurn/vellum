@@ -785,6 +785,10 @@ impl<L: Layout> Runner<L> {
             Zone::Stack => (s.stack().iter())
                 .filter_map(|entry| entry.spell().map(|spell| spell.slot))
                 .find(|&slot| s.controller(slot) == player && self.name(slot) == card),
+            // One zone that every player shares, in which each card keeps its owner.
+            Zone::Ante => (s.ante_zone())
+                .filter(|slot| s.object(slot).owner() == Some(player) && self.name(slot) == card)
+                .min(|slot| slot),
             _ => s
                 .zone(ZoneKey::Of(player, zone))
                 .filter(|slot| self.name(slot) == card)

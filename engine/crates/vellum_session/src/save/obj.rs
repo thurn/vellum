@@ -324,6 +324,8 @@ pub enum ZoneName {
     Command,
     /// Outside the game, while an effect lets the card be played from there (CR 400.11).
     Outside,
+    /// The ante zone of a game played for ante (CR 407.2).
+    Ante,
 }
 
 impl From<Zone> for ZoneName {
@@ -339,6 +341,7 @@ impl From<Zone> for ZoneName {
             Zone::Merged => ZoneName::Merged,
             Zone::Command => ZoneName::Command,
             Zone::Outside => ZoneName::Outside,
+            Zone::Ante => ZoneName::Ante,
         }
     }
 }
@@ -356,6 +359,7 @@ impl From<ZoneName> for Zone {
             ZoneName::Merged => Zone::Merged,
             ZoneName::Command => Zone::Command,
             ZoneName::Outside => Zone::Outside,
+            ZoneName::Ante => Zone::Ante,
         }
     }
 }

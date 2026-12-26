@@ -728,6 +728,7 @@
 )]
 
 pub mod abilities;
+pub mod ante;
 pub mod asking;
 pub mod bitboard;
 pub mod board;

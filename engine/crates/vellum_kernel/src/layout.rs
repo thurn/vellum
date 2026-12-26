@@ -248,6 +248,8 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
     /// The command zone and the commanders of a Commander game, only in Large
     /// ([`crate::command_zone`]).
     type Command: crate::command_zone::CommandStore<Self>;
+    /// The ante zone of a game played for ante, only in Large ([`crate::ante`]).
+    type Ante: crate::ante::AnteStore<Self>;
 
     /// Converts a floating mana count to this layout's supply count, saturating at
     /// `ManaSupply::MAX` in [`Large`].
@@ -322,6 +324,7 @@ impl Layout for Small {
     type StackedMask = ();
     type Batch = ();
     type Command = ();
+    type Ante = ();
 
     const TOKEN_POOL: Bitboard = {
         let mut words = [0; 4];
@@ -412,6 +415,7 @@ impl Layout for Large {
     type StackedMask = Bitboard<LargeSlot>;
     type Batch = Batch;
     type Command = crate::command_zone::Lazy<Large>;
+    type Ante = crate::ante::Lazy<Large>;
 
     const TOKEN_POOL: Bitboard<LargeSlot> = {
         const WORDS: usize = LargeSlot::COUNT / 64;
@@ -437,6 +441,7 @@ impl Layout for Large {
             .expect("part of a cost is no larger than it")
     }
 
+    #[allow(clippy::too_many_lines)] // A line for every field of the state.
     fn clone_state(state: &State<Self>) -> State<Self> {
         let State {
             objects,
@@ -486,6 +491,7 @@ impl Layout for Large {
             stacked,
             seating,
             command,
+            ante,
             base_powers,
         } = state;
         State {
@@ -536,6 +542,7 @@ impl Layout for Large {
             stacked: *stacked,
             seating: *seating,
             command: command.clone(),
+            ante: ante.clone(),
             base_powers: base_powers.clone(),
         }
     }
@@ -649,6 +656,7 @@ impl State<Large> {
             stacked,
             seating,
             command,
+            ante,
             base_powers,
         );
         None

@@ -106,7 +106,7 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
         | Zone::Stack
         | Zone::Nowhere
         | Zone::Merged
-        | Zone::Outside) => {
+        | Zone::Outside | Zone::Ante) => {
             let mut cards = s.zone(ZoneKey::Of(player, zone));
             cards.remove(itself);
             cards.filter(|slot| {

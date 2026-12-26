@@ -142,6 +142,7 @@ pub fn from_zone(zone: Option<Zone>, others: bool) -> Msg {
             | Zone::Nowhere
             | Zone::Merged
             | Zone::Outside
+            | Zone::Ante
             | Zone::Command,
         )
         | None => Msg::default(),

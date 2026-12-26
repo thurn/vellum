@@ -240,6 +240,7 @@ pub(in crate::render) fn replacement_destination(zone: Zone) -> String {
         | Zone::Nowhere
         | Zone::Merged
         | Zone::Outside
+        | Zone::Ante
         | Zone::Command) => {
             format!("put it into its owner's {} instead", zone_name(zone))
         }
@@ -259,6 +260,7 @@ pub(super) fn shuffled_instead(this: &str, zone: Zone) -> String {
         | Zone::Nowhere
         | Zone::Merged
         | Zone::Outside
+        | Zone::Ante
         | Zone::Command => with_article(zone_name(zone)),
     };
     format!(

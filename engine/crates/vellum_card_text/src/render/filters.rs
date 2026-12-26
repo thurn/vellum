@@ -58,9 +58,12 @@ impl Kind {
         match zone {
             Zone::Battlefield | Zone::Nowhere | Zone::Merged | Zone::Outside => Kind::Permanent,
             Zone::Stack => Kind::Spell,
-            Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Exile | Zone::Command => {
-                Kind::Card(Some(zone))
-            }
+            Zone::Library
+            | Zone::Hand
+            | Zone::Graveyard
+            | Zone::Exile
+            | Zone::Command
+            | Zone::Ante => Kind::Card(Some(zone)),
         }
     }
 

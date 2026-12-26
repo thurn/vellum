@@ -74,7 +74,8 @@ pub(super) fn targeted<L: Layout>(
         | Zone::Command
         | Zone::Nowhere
         | Zone::Merged
-        | Zone::Outside => false,
+        | Zone::Outside
+        | Zone::Ante => false,
     };
     if !named || !whose(controller) || !subject.matches(object, words) {
         return None;

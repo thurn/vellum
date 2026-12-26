@@ -344,6 +344,7 @@ pub(super) const fn cast_zone(zone: Zone) -> &'static str {
         Zone::Graveyard => "your graveyard",
         Zone::Library => "your library",
         Zone::Command => "the command zone",
+        Zone::Ante => "the ante",
         Zone::Exile => "exile",
         Zone::Outside => "outside the game",
         Zone::Battlefield | Zone::Stack | Zone::Nowhere | Zone::Merged => "another zone",

@@ -45,7 +45,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             Zone::Battlefield => vec![Recipe::Cast(P0, *filter, zone, 1), Recipe::ReturnCreature],
             Zone::Exile => vec![Recipe::ExileCreature],
             Zone::Stack => vec![Recipe::Cast(P0, *filter, zone, 1)],
-            Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Command => vec![],
+            Zone::Nowhere | Zone::Merged | Zone::Outside | Zone::Ante | Zone::Command => vec![],
         },
         // The source deals the damage in combat.
         Replaced::Dies(filter) if filter.reads_damaged_by() => {

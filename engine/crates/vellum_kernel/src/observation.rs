@@ -222,6 +222,11 @@ impl<'a, L: Layout> Observation<'a, L> {
         self.state.command_zone()
     }
 
+    /// Every card in the ante zone, whoever owns it: public, as the zone is (see CR 400.2).
+    pub fn ante_zone(&self) -> Bitboard<L::Slot> {
+        self.state.ante_zone()
+    }
+
     /// Whether the object in `slot` is a commander: public, since every commander starts the
     /// game face up in the command zone ([`State::is_commander`]).
     pub fn is_commander(&self, slot: L::Slot) -> bool {

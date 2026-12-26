@@ -170,6 +170,7 @@ pub(super) fn play_lands_from(
         | crate::Zone::Nowhere
         | crate::Zone::Merged
         | crate::Zone::Outside
+        | crate::Zone::Ante
         | crate::Zone::Command => format!(
             "{} {}",
             ctx.possessive(rule.players),

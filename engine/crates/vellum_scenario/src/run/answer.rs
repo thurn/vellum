@@ -35,7 +35,8 @@ fn cast_zone_rank(zone: Zone) -> u8 {
         Zone::Stack => 6,
         Zone::Outside => 7,
         Zone::Merged => 8,
-        Zone::Nowhere => 9,
+        Zone::Ante => 9,
+        Zone::Nowhere => 10,
     }
 }
 
