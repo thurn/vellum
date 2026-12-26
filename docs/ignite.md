@@ -2158,6 +2158,17 @@ Rules for cores:
   Compare the causes separately when estimating how much time a change to output
   placement could save.
 
+- A landing's time that is neither a wait nor a recorded span of checks has the
+  family `land:step`: taking and resetting a tree, replaying commits in Git or
+  formatting. Each record is one interval of at least a second, with the step's
+  text in `waiting_for`. At each moment the time goes to the innermost wait or
+  to the step, so these records never overlap the waits, and passes that end
+  without landing are included. The causes `hub`, `cores`, `shared-build`,
+  `build-outputs`, `tree-copy` and `tree-cleanup` also have one record per
+  interval. Each such record ends at its `at` and began `wall_s` earlier. The
+  landing's reply and the comment on a lost pass name the longest steps
+  (`steps::uncovered`).
+
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no
   shared resource, is not `idle` work and does not name Cargo. `cargo tree` only
@@ -11487,7 +11498,9 @@ to the hub as they are made:
   time (`at`) and duration (`wall_s`). Every completed main gate, including a
   retry, has an outcome and the phase `gate`. The stages of at least one second
   have their own phases, such as `listing` and `planning`. Comparison checks at
-  the landing's base have the phase `baseline`. These intervals overlap child
+  the landing's base have the phase `baseline`. A landing by verdict's checks on
+  its replayed commit have the phase `replay`, switched-off checks the ticket
+  holds have `held`, and a check run alone before the gate has `recheck`. These intervals overlap child
   commands and waits, so use their interval union to measure coverage.
 - The `verb-timing` source records when a ticket's `land`, `check`, `test`,
   `run` or `sync` handle started and finished, even when a stop leaves no gate

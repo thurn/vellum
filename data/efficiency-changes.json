@@ -4425,5 +4425,10 @@
     "label": "A retry of `client-completion` or pinned `client-autoplay` skips each game that already passed with the same `vellum` program, arguments and recording, instead of playing it again.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing that waited for a landing tree while staging moved no longer checks out its outdated replay there. It takes the tree at the new tip, and its next pass writes only the ticket's own files.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
