@@ -216,7 +216,7 @@ impl Scope<'_> {
                 Err(Malformed::Strive)
             };
         }
-        if !self.per_target_checked(rule.what) {
+        if !self.per_target_checked(rule.what) || !self.target_controller_checked(rule.what) {
             return Err(Malformed::Rules);
         }
         if !self.target_life_checked(rule.what) {
@@ -238,6 +238,11 @@ impl Scope<'_> {
         } = rule.what
         {
             return both(self.spell_filter(&spells), self.amount(amount));
+        }
+        if let Governed::SpellCosts { spells, change, .. } = rule.what
+            && let Some(condition) = change.target_controller_condition()
+        {
+            return both(self.spell_filter(&spells), self.condition(condition));
         }
         if let Governed::CastSpells(filter) = rule.what
             && matches!(rule.when, When::Never)

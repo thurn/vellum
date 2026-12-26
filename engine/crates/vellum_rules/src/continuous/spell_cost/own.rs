@@ -7,6 +7,7 @@ use vellum_card::{Ability, Castings, Condition, Face, Filter, Governed, SpellCos
 use vellum_kernel::layout::Layout;
 
 use super::changes::CostChanges;
+use super::raises::controller_satisfies;
 use super::{cast_from_its_zone, chosen, count_of, targeted, types_of, would_be_the_nth};
 use crate::casting;
 use crate::continuous::rule_change::{Spelled, accepts_spelled};
@@ -100,7 +101,12 @@ pub(super) fn own_changes<L: Layout>(
                 spell,
                 player,
                 chosen(s, spell),
-            )
+            ) && change
+                .target_controller_condition()
+                .is_none_or(|condition| {
+                    let targets = chosen(s, spell);
+                    controller_satisfies(s, t, spell, player, targets, spells, condition)
+                })
         } else {
             accepts_spelled(spells, face, spelled, x)
         };

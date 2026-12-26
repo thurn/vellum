@@ -103,6 +103,37 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        // Another amount, or another condition of the target's controller.
+        SpellCost::LessIfTargetController { amount, condition } => costs::unsigned(amount)
+            .filter(|&amount| amount > 0)
+            .map(|amount| {
+                (
+                    amount.to_string(),
+                    SpellCost::LessIfTargetController { amount, condition },
+                )
+            })
+            .chain(
+                operands::conditions_matching(*condition, &|_| true)
+                    .into_iter()
+                    .map(|(name, condition)| {
+                        let condition = leak(condition);
+                        (
+                            name,
+                            SpellCost::LessIfTargetController { amount, condition },
+                        )
+                    }),
+            )
+            .map(|(name, change)| {
+                (
+                    name,
+                    Governed::SpellCosts {
+                        spells,
+                        change,
+                        nth,
+                    },
+                )
+            })
+            .collect(),
         // {1} less, however many card types they share.
         SpellCost::LessPerSharedCardType(_) => vec![(
             "one less for any number of types".to_owned(),
@@ -162,6 +193,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::LessPerSharedCardType(_)
                 | SpellCost::LessManaForEach(_)
                 | SpellCost::MoreBy(_)
+                | SpellCost::LessIfTargetController { .. }
                 | SpellCost::PerExtraTarget(_) => SpellCost::AtLeast,
             };
             costs::unsigned(n)

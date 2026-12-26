@@ -1,7 +1,7 @@
 //! Wording for the most or the fewest any of some players has ([`Amount::Most`],
 //! [`Amount::Fewest`]), and for a condition on either.
 
-use crate::{Amount, Comparison, Filter, Objects, Players, Zone};
+use crate::{Amount, Comparison, Condition, Filter, Objects, Players, Zone};
 
 use super::{Ctx, how_many, whole_zone, zone_name};
 
@@ -20,6 +20,21 @@ impl Ctx {
         };
         let (inner, who) = (self.amount(inner), self.player(players));
         format!("the {most} {inner} among {who}")
+    }
+
+    /// "Whose controller has eight or more cards in their graveyard": a condition read with the
+    /// controller of the object just named as "you". One that has no such wording follows as
+    /// its own controller would read it, which no card prints.
+    pub(in crate::render) fn whose_controller(&mut self, condition: Condition) -> String {
+        if let Condition::Compare(Amount::Count(objects), comparison, Amount::Fixed(n)) = condition
+            // The spell itself is never one of them, which the text leaves unsaid.
+            && let counted = if let Objects::Other(of) = objects { of } else { objects }
+            && whole_zone(*counted) == Some((Players::You, Zone::Graveyard))
+        {
+            let many = how_many(comparison, n);
+            return format!("whose controller has {many} cards in their graveyard");
+        }
+        format!("whose controller can say \"{}\"", self.condition(condition))
     }
 }
 

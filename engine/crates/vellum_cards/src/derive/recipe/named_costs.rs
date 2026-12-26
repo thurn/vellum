@@ -36,7 +36,8 @@ pub(super) fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe
                 | SpellCost::PerExtraTarget(_)
                 | SpellCost::Life(_)
                 | SpellCost::LessPerTarget(_)
-                | SpellCost::MorePerTarget(_) => 0,
+                | SpellCost::MorePerTarget(_)
+                | SpellCost::LessIfTargetController { .. } => 0,
             };
             for &player in players(rule.players) {
                 for named in [true, false] {

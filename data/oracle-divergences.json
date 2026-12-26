@@ -7445,5 +7445,56 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lullmage's Domination",
+    "scenario": [
+      "Three lands can't pay for an X of 3 with seven cards in the graveyard"
+    ],
+    "reason": [
+      "XMage reports the spell castable with three Islands: as it lists the ",
+      "playable cards, `applies` skips the condition on the target's ",
+      "controller, so the spell is priced {3} less whatever it could target. ",
+      "Forge and Vellum agree that it can't be cast."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/cost/",
+      "SpellCostReductionSourceEffect.java#SpellCostReductionSourceEffect",
+      ".applies"
+    ],
+    "cr": [
+      "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"The ",
+      "player pays the total cost. First, they pay all costs that don't ",
+      "involve random elements or moving objects from the library to a public ",
+      "zone, in any order. Then they pay all remaining costs in any order. ",
+      "Partial payments are not allowed. Unpayable costs can't be paid.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lullmage's Domination",
+    "scenario": [
+      "The spell itself isn't one of the eight cards in its caster's graveyard"
+    ],
+    "reason": [
+      "XMage reports the spell castable from the graveyard with three ",
+      "Islands: as it lists the playable cards, `applies` skips the condition ",
+      "on the target's controller, so the spell is priced {3} less whatever ",
+      "it could target. Vellum prices it with the seven cards that are left ",
+      "in the graveyard."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/cost/",
+      "SpellCostReductionSourceEffect.java#SpellCostReductionSourceEffect",
+      ".applies"
+    ],
+    "cr": [
+      "CR 601.2h (https://yawgatog.com/resources/magic-rules/#R6012h): \"The ",
+      "player pays the total cost. First, they pay all costs that don't ",
+      "involve random elements or moving objects from the library to a public ",
+      "zone, in any order. Then they pay all remaining costs in any order. ",
+      "Partial payments are not allowed. Unpayable costs can't be paid.\""
+    ]
   }
 ]

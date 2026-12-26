@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Adds up the spell-cost rule changes that read what a spell targets.
 
-use vellum_card::{Castings, Face, Filter, Governed, Players, Recipients, SpellCost};
+use vellum_card::{Castings, Condition, Face, Filter, Governed, Players, Recipients, SpellCost};
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::RuleKind;
 
@@ -13,6 +13,7 @@ use super::{Spelled, accepts_spelled as accepts, cost_rule_holds, count_of, own,
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::interpret;
 use crate::state::{State, Target};
 use crate::table::{Capability, GameTable};
 
@@ -48,6 +49,9 @@ impl Raise {
 /// One rule that changes what the spell being cast costs if its targets are the right ones.
 struct PricedRule<L: Layout> {
     spells: Filter,
+    /// What the controller of a target must satisfy too
+    /// ([`SpellCost::LessIfTargetController`]).
+    controller: Option<&'static Condition>,
     /// The rule's maker, "this" of its filter, and the player its filter is read for.
     source: L::Slot,
     you: Seat,
@@ -109,6 +113,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
             if by != Raise::NONE {
                 rules.push(PricedRule {
                     spells,
+                    controller: change.target_controller_condition(),
                     source,
                     you,
                     by,
@@ -282,6 +287,10 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
         only: bool,
     ) -> bool {
         targets_match(self.s, self.t, rule.source, rule.you, targets, what, only)
+            && rule.controller.is_none_or(|condition| {
+                let (s, t) = (self.s, self.t);
+                controller_satisfies(s, t, rule.source, rule.you, targets, rule.spells, condition)
+            })
     }
 }
 
@@ -346,6 +355,36 @@ pub(super) fn targeted<L: Layout>(
     verdict(spells, face, spelled, x, &mut |what, only| {
         Some(targets_match(s, t, source, you, targets, what, only))
     }) == Some(true)
+}
+
+/// Whether one of `targets` that `spells` asks for ([`Filter::Targets`]) has a controller who
+/// satisfies `condition`, read with that player as "you": "if it targets a creature whose
+/// controller has eight or more cards in their graveyard"
+/// ([`SpellCost::LessIfTargetController`]). The target is known by then (see [CR 601.2c]): "The
+/// player announces their choice of an appropriate object or player for each target the spell
+/// requires."
+///
+/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+#[cold]
+#[inline(never)]
+pub(super) fn controller_satisfies<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: L::Slot,
+    you: Seat,
+    targets: &[Target<L>],
+    spells: Filter,
+    condition: &Condition,
+) -> bool {
+    let Filter::Targets { what, .. } = spells else {
+        unreachable!("the card table asks for what is targeted");
+    };
+    targets.iter().any(|&target| {
+        target.as_object().is_some_and(|object| {
+            targets_match(s, t, source, you, &[target], what, false)
+                && interpret::holds_for(s, t, source, s.controller(object.slot), condition)
+        })
+    })
 }
 
 /// Whether a spell with `targets` targets `what`, asked by a rule of `source` read for `you`.

@@ -138,6 +138,9 @@ impl Ctx {
             SpellCost::MorePerTarget(n) => {
                 format!("{plural} cost {{{n}}} more to cast for each target")
             }
+            SpellCost::LessIfTargetController { .. } => {
+                unreachable!("the load check keeps it on the spell")
+            }
         }
     }
 
@@ -256,7 +259,9 @@ impl Ctx {
                 format!("{one} {}", self.less_per_type(*objects, "it shares"))
             }
             SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
-            SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
+            SpellCost::PerExtraTarget(_) | SpellCost::LessIfTargetController { .. } => {
+                unreachable!("the load check keeps it on the spell")
+            }
             SpellCost::Life(n) => format!("{one} an additional {n} life to cast"),
             SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_) => {
                 unreachable!("the load check keeps it off the stack and off unlock costs")
@@ -429,10 +434,11 @@ impl Ctx {
     ) -> String {
         let cost = self.own_spell_cost_change(change);
         if let Filter::Targets { what, only } = spells {
-            format!(
-                "{cost} if it targets {}",
-                self.targeted_by_spell(*what, only)
-            )
+            let targeted = self.targeted_by_spell(*what, only);
+            // "A creature whose controller has eight or more cards in their graveyard".
+            let whose = (change.target_controller_condition())
+                .map_or_else(String::new, |&c| format!(" {}", self.whose_controller(c)));
+            format!("{cost} if it targets {targeted}{whose}")
         } else {
             cost
         }
@@ -441,7 +447,9 @@ impl Ctx {
     fn own_spell_cost_change(&mut self, change: SpellCost) -> String {
         match change {
             SpellCost::More(n) => format!("this spell costs {{{n}}} more to cast"),
-            SpellCost::Less(n) => format!("this spell costs {{{n}}} less to cast"),
+            SpellCost::Less(n) | SpellCost::LessIfTargetController { amount: n, .. } => {
+                format!("this spell costs {{{n}}} less to cast")
+            }
             SpellCost::MoreBy(amount) => {
                 let amount = self.amount(*amount);
                 format!("this spell costs {{X}} more to cast, where X is {amount}")

@@ -2,6 +2,7 @@
 
 use super::Scope;
 use crate::continuous::{Governed, SpellCost};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Scope<'_> {
@@ -29,5 +30,26 @@ impl Scope<'_> {
             return true;
         };
         !change.counts_targets() || nth.is_none() && !self.ability.zones().contains(Zone::Stack)
+    }
+
+    /// Whether a reduction for who controls a target ([`SpellCost::LessIfTargetController`]) is a
+    /// spell's own, made by a static ability that works only on the stack, takes some mana off
+    /// and says what is targeted. True of any other change.
+    pub(super) const fn target_controller_checked(self, what: Governed) -> bool {
+        let Governed::SpellCosts {
+            spells,
+            change: SpellCost::LessIfTargetController { amount, .. },
+            nth,
+        } = what
+        else {
+            return true;
+        };
+        let zones = self.ability.zones();
+        amount > 0
+            && nth.is_none()
+            && matches!(spells, Filter::Targets { .. })
+            && matches!(self.ability.kind(), crate::AbilityKind::Static)
+            && zones.contains(Zone::Stack)
+            && crate::ZoneSet::STACK.includes(zones)
     }
 }

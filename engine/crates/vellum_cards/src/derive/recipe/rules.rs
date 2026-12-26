@@ -412,7 +412,9 @@ fn cost_openings(
     change: SpellCost,
 ) -> Vec<Opening> {
     let generic = match change {
-        SpellCost::Less(n) => n.saturating_add(1),
+        SpellCost::Less(n) | SpellCost::LessIfTargetController { amount: n, .. } => {
+            n.saturating_add(1)
+        }
         SpellCost::LessMana(_)
         | SpellCost::LessColoredMana(_)
         | SpellCost::LessManaForEach(_)

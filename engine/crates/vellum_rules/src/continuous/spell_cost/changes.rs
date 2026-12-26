@@ -50,7 +50,9 @@ impl CostChanges {
         match change {
             SpellCost::More(n) => self.more += u64::from(n),
             SpellCost::MoreBy(_) => self.more += u64::from(by),
-            SpellCost::Less(n) => self.less += u64::from(n),
+            SpellCost::Less(n) | SpellCost::LessIfTargetController { amount: n, .. } => {
+                self.less += u64::from(n);
+            }
             SpellCost::LessBy(_)
             | SpellCost::NextLessBy(_)
             | SpellCost::LessPerSharedCardType(_) => self.less += u64::from(by),

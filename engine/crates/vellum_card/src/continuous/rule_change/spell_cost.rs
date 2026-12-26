@@ -2,7 +2,7 @@
 
 use super::{Governed, RuleChange, When};
 use crate::characteristics::Types;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
@@ -123,6 +123,26 @@ pub enum SpellCost {
     /// [`SpellCost::LessPerTarget`] as an increase: "Spells your opponents cast cost {1} more
     /// to cast for each target."
     MorePerTarget(u8),
+    /// "Reduce the generic cost if the target's controller satisfies the condition.": "This spell
+    /// costs {3} less to cast if it targets a creature whose controller has eight or more cards in
+    /// their graveyard." The rule's filter says what is targeted ([`Filter::Targets`]), and one
+    /// target must be that and have such a controller. The condition is read with that controller
+    /// as "you", so no other player's graveyard counts. The targets are chosen before the total
+    /// cost is determined ([CR 601.2c], [CR 601.2f]), and the reduction takes generic mana alone,
+    /// so the announced X keeps its value. A card not cast yet is priced where it is, but the spell
+    /// has left that zone when its cost is determined ([CR 601.2a]), so a condition that counts
+    /// cards in a graveyard counts [`Objects::Other`] ones. It is said only by a spell's own static ability, which
+    /// works on the stack. Lullmage's Domination.
+    ///
+    /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    LessIfTargetController {
+        /// The generic mana taken off.
+        amount: u8,
+        /// What the target's controller satisfies, as "you".
+        condition: &'static Condition,
+    },
 }
 
 impl SpellCost {
@@ -132,6 +152,15 @@ impl SpellCost {
             self,
             SpellCost::LessPerTarget(_) | SpellCost::MorePerTarget(_)
         )
+    }
+
+    /// The condition the controller of a target must satisfy, if the change asks for one.
+    pub const fn target_controller_condition(self) -> Option<&'static Condition> {
+        if let SpellCost::LessIfTargetController { condition, .. } = self {
+            Some(condition)
+        } else {
+            None
+        }
     }
 }
 
@@ -160,7 +189,8 @@ impl SpellCost {
             | SpellCost::PerExtraTarget(_)
             | SpellCost::Life(_)
             | SpellCost::LessPerTarget(_)
-            | SpellCost::MorePerTarget(_) => true,
+            | SpellCost::MorePerTarget(_)
+            | SpellCost::LessIfTargetController { .. } => true,
         }
     }
 }
@@ -184,6 +214,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::Life(n) => format!("paying {n} more life for {spells}"),
         SpellCost::LessPerTarget(n) => format!("paying {n} less for {spells} for each target"),
         SpellCost::MorePerTarget(n) => format!("paying {n} more for {spells} for each target"),
+        SpellCost::LessIfTargetController { amount, .. } => {
+            format!("paying {amount} less for {spells} by who controls a target")
+        }
     }
 }
 
