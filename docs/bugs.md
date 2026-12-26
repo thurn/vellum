@@ -10,6 +10,7 @@ was not found and fixed in the same session. Newest first.
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
   ability was never read from its spell. Guard: a scenario on Hydroid Krasis
   casts it with a nonzero X.
+
 - Gruesome Menagerie offered an end to the picks even when a mana value still
   had a creature card to choose. It now requires a pick from each available mana
   value in order before returning the cards together. The card's scenario checks
@@ -9778,6 +9779,7 @@ was not found and fixed in the same session. Newest first.
   "if this card is in your graveyard" from the zone alone, so the card text
   still matched. Guard: the words now come only from the condition, so the card
   text check fails on a definition without it.
+
 - When a creature mutated, the player saw "whenever this creature mutates" go on
   the stack, and sometimes resolve, before the creature changed. The engine sent
   no event as the mutating spell merged with the permanent, so the client showed
