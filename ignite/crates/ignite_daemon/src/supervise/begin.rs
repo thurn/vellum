@@ -12,7 +12,7 @@ use std::thread;
 
 use ignite_core::protocol::Class;
 use ignite_core::time::Timestamp;
-use ignite_core::traits::{CommandSpec, Launcher, RunResult};
+use ignite_core::traits::{CommandSpec, Launcher, RunResult, Yields};
 use ignite_os::jobserver;
 
 use super::grants::{GrantFile, GrantGuard, watch_for_stop};
@@ -66,19 +66,28 @@ pub(super) enum Launch {
 
 impl Launcher for SupervisedLauncher {
     fn run(&self, spec: &CommandSpec) -> RunResult {
-        self.run_with(spec, None, None)
+        self.run_with(spec, None, None, None)
     }
 
     fn try_run(&self, spec: &CommandSpec) -> io::Result<RunResult> {
-        self.try_run_with(spec, None, None)
+        self.try_run_with(spec, None, None, None)
     }
 
     fn run_with_output(&self, spec: &CommandSpec, output: &dyn Fn(&Path)) -> RunResult {
-        self.run_with(spec, None, Some(output))
+        self.run_with(spec, None, Some(output), None)
+    }
+
+    fn run_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        output: &dyn Fn(&Path),
+    ) -> RunResult {
+        self.run_with(spec, None, Some(output), Some(held))
     }
 
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
-        self.run_with(spec, Some(cancelled), None)
+        self.run_with(spec, Some(cancelled), None, None)
     }
 }
 
@@ -127,12 +136,14 @@ impl Unscheduled {
 
 impl SupervisedLauncher {
     /// Waits for the command's grant, queued as if first asked for at `since` (now, when
-    /// `None`), and starts its supervisor. A cancelled request is withdrawn.
+    /// `None`), and starts its supervisor. A cancelled request is withdrawn. The command waits
+    /// for its cores without `held`.
     pub(super) fn launch(
         &self,
         spec: &CommandSpec,
         since: Option<Timestamp>,
         cancelled: &dyn Fn() -> bool,
+        held: Option<&dyn Yields>,
     ) -> Launch {
         // A newly leased tree's Cargo target directories are replaced by a copy of another
         // tree's build (see `trees/seed.rs`). Only the daemon's builds waited for the copy, so a
@@ -163,14 +174,13 @@ impl SupervisedLauncher {
             .as_ref()
             .filter(|_| jobserver::AVAILABLE || shrinks || spec.grows)
             .map(|_| dir.join(CORES));
-        let Some(Granted { grant, class, run }) =
-            self.grant(spec, shrinks, cores_file.clone(), since, cancelled)
-        else {
+        let granted =
+            self.grant_yielding(spec, shrinks, cores_file.as_ref(), since, cancelled, held);
+        // The grant is released when its guard is dropped, however the caller ends.
+        let Some((held, class, run)) = granted else {
             let _ = fs::remove_dir_all(&dir);
             return Launch::Cancelled;
         };
-        // Released when the guard is dropped, however the caller ends.
-        let held = GrantGuard::new(self.scheduler.clone(), grant);
         let grant = held.grant();
         // The scheduler reads the CPU the command uses, from the group its supervisor records
         // once it starts, so cores the command leaves idle can go to waiting requests.
@@ -264,7 +274,7 @@ impl SupervisedLauncher {
         since: Timestamp,
         cancelled: &dyn Fn() -> bool,
     ) -> io::Result<Option<PathBuf>> {
-        match self.launch(spec, Some(since), cancelled) {
+        match self.launch(spec, Some(since), cancelled, None) {
             Launch::Started(started, held) => {
                 let dir = started.run().dir().to_path_buf();
                 let launcher = Arc::clone(self);

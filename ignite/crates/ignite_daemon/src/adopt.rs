@@ -41,7 +41,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use ignite_core::ids::{Commit, Handle};
-use ignite_core::traits::{CommandSpec, Launcher, RunResult};
+use ignite_core::traits::{CommandSpec, Launcher, RunResult, Yields};
 
 use crate::supervise::{Run, SpecFile, SupervisedLauncher};
 use crate::trees::head;
@@ -277,12 +277,8 @@ impl AdoptingLauncher {
         &self,
         spec: &CommandSpec,
         cancelled: Option<&(dyn Fn() -> bool + Sync)>,
-        output: &dyn Fn(&Path),
+        launch: &dyn Fn(&CommandSpec) -> RunResult,
     ) -> RunResult {
-        let launch = |spec| match cancelled {
-            Some(cancelled) => self.inner.run_until(spec, cancelled),
-            None => self.inner.run_with_output(spec, output),
-        };
         let activity = crate::steps::current();
         let Some(handle) = activity.as_ref().and_then(|a| a.handle()) else {
             return launch(spec);
@@ -391,15 +387,28 @@ fn wait_adopted(previous: Previous, stop: &dyn Fn() -> bool) -> RunResult {
 
 impl Launcher for AdoptingLauncher {
     fn run(&self, spec: &CommandSpec) -> RunResult {
-        self.run_with(spec, None, &|_| {})
+        self.run_with(spec, None, &|spec| self.inner.run(spec))
     }
 
     fn run_with_output(&self, spec: &CommandSpec, output: &dyn Fn(&Path)) -> RunResult {
-        self.run_with(spec, None, output)
+        self.run_with(spec, None, &|spec| self.inner.run_with_output(spec, output))
+    }
+
+    fn run_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        output: &dyn Fn(&Path),
+    ) -> RunResult {
+        self.run_with(spec, None, &|spec| {
+            self.inner.run_yielding(spec, held, output)
+        })
     }
 
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
-        self.run_with(spec, Some(cancelled), &|_| {})
+        self.run_with(spec, Some(cancelled), &|spec| {
+            self.inner.run_until(spec, cancelled)
+        })
     }
 }
 

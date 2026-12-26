@@ -69,6 +69,7 @@ pub(crate) mod holders;
 mod output_locks;
 mod pending;
 pub(crate) mod programs;
+mod queued;
 #[cfg(test)]
 pub(crate) use output_locks::hold_outputs;
 pub(crate) use output_locks::{OutputLocks, Use, hold_outputs_saying, product_lock};
@@ -519,6 +520,7 @@ impl BuildManager {
         &self,
         plan: &Plan,
         progress: &BuildProgress,
+        queued: Option<&queued::Queued<'_, '_>>,
     ) -> std::result::Result<(RunResult, PathBuf), BuildResult> {
         let units_file = self.record_file(&plan.request.product, "units");
         let prepared =
@@ -548,9 +550,15 @@ impl BuildManager {
         }
         let spec = self.spec(plan, plan.args.clone(), self.settings.cores, env);
         progress.watch_units(&units_file);
-        let result = self
-            .launcher
-            .run_with_output(&spec, &|path| progress.watch_output(path));
+        let output = |path: &Path| progress.watch_output(path);
+        let result = match queued {
+            Some(queued) => self.launcher.run_yielding(&spec, queued, &output),
+            None => self.launcher.run_with_output(&spec, &output),
+        };
+        if let Some(failed) = queued.and_then(queued::Queued::not_started) {
+            let _ = fs::remove_file(&units_file);
+            return Err(failed);
+        }
         if let Some(trees) = trees {
             trees.measure_build(
                 &plan.request.tree,

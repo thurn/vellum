@@ -4317,6 +4317,11 @@
     "expect": "down"
   },
   {
+    "label": "A build that waits for cores no longer keeps its output directories from other builds and checks of its tree. They run meanwhile, and the build takes its directories back when its cores come. Landings waited 100 minutes for build outputs in the two hours to 10:30 AM Pacific on December 26, 2026.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
+  },
+  {
     "label": "A build tree keeps the programs of its last two inputs, so a landing that builds its base to compare a failed check, and then checks its unchanged change again, no longer compiles the change's programs twice. On December 26, 2026, repeated `engine-scenario` builds were part of 61 minutes that landings spent building that product in two hours.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

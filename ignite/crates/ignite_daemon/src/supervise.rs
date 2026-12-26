@@ -52,7 +52,7 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use ignite_core::protocol::Usage;
-use ignite_core::traits::{CommandSpec, RunResult};
+use ignite_core::traits::{CommandSpec, RunResult, Yields};
 use ignite_os::Native;
 use ignite_os::proc::{Group, Processes};
 use ignite_os::usage::ProcessUsage;
@@ -73,6 +73,7 @@ mod requests;
 mod retain;
 mod run_verb;
 mod timeouts;
+mod yielding;
 
 use begin::Launch;
 pub use begin::{Unscheduled, grows_here};
@@ -366,8 +367,9 @@ impl SupervisedLauncher {
         spec: &CommandSpec,
         cancelled: Option<&(dyn Fn() -> bool + Sync)>,
         output: Option<&dyn Fn(&Path)>,
+        held: Option<&dyn Yields>,
     ) -> RunResult {
-        self.try_run_with(spec, cancelled, output)
+        self.try_run_with(spec, cancelled, output, held)
             .unwrap_or_else(|error| not_started(spec, &error))
     }
 
@@ -378,6 +380,7 @@ impl SupervisedLauncher {
         spec: &CommandSpec,
         cancelled: Option<&(dyn Fn() -> bool + Sync)>,
         output: Option<&dyn Fn(&Path)>,
+        held: Option<&dyn Yields>,
     ) -> io::Result<RunResult> {
         // The work this command is part of (see `crate::steps`). Once someone asks that work to
         // stop, or its owner finishes, its commands are ended and no new one starts, except that
@@ -389,7 +392,7 @@ impl SupervisedLauncher {
         if either() {
             return Ok(stopped(spec));
         }
-        let result = match self.launch(spec, None, &either) {
+        let result = match self.launch(spec, None, &either, held) {
             Launch::Started(started, held) => {
                 let run = started.run().clone();
                 if let Some(output) = output {

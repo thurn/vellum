@@ -34,8 +34,8 @@ pub(super) struct Flight {
     /// The build was ended because nobody wanted it, so its failure says nothing about the
     /// product, and a request that joined it too late builds for itself.
     abandoned: AtomicBool,
-    /// The build waits for commands that read its outputs, so it reserves none of them. It
-    /// changes only under the manager's state lock.
+    /// The build waits for commands that read its outputs, or for cores (`queued`), so it
+    /// reserves none of its outputs. It changes only under the manager's state lock.
     aside: AtomicBool,
 }
 
@@ -98,7 +98,12 @@ impl Flight {
         description
     }
 
-    /// Whether the build waits for readers and lets others have its outputs meanwhile.
+    /// Lets others have the outputs. Called under the manager's state lock.
+    pub(super) fn lend(&self) {
+        self.aside.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether the build waits for readers or cores and lets others have its outputs meanwhile.
     pub(super) fn stands_aside(&self) -> bool {
         self.aside.load(Ordering::SeqCst)
     }
@@ -299,10 +304,10 @@ impl BuildProgress {
 /// the build panics, it frees the directories and ends the flight with a failure, so that no
 /// later request waits on a build that no longer runs.
 pub(super) struct FlightGuard<'a> {
-    manager: &'a BuildManager,
+    pub(super) manager: &'a BuildManager,
     request: Request,
     hash: InputHash,
-    flight: Arc<Flight>,
+    pub(super) flight: Arc<Flight>,
     finished: bool,
 }
 
@@ -342,7 +347,7 @@ impl<'a> FlightGuard<'a> {
         // Its end frees no space for a build that goes first, which would otherwise wait for
         // this one while this one waits for it.
         state.waiting_for_room.insert(key);
-        self.flight.aside.store(true, Ordering::SeqCst);
+        self.flight.lend();
         drop(state);
         self.manager.ended.notify_all();
     }

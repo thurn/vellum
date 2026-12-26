@@ -80,6 +80,11 @@ impl Scheduler {
         )
     }
 
+    /// The time by which requests are placed in the queue.
+    pub(crate) fn now(&self) -> ignite_core::time::Timestamp {
+        self.clock.now()
+    }
+
     /// Blocks until the request can be granted.
     pub fn acquire(&self, request: &GrantRequest) -> Grant {
         self.acquire_until(request, &|| false)

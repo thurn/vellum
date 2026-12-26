@@ -234,7 +234,7 @@ impl BuildManager {
 
     /// Waits until the flight of `guard`, which stands aside, has its outputs reserved again.
     /// Returns `false` once `stopped`.
-    fn wait_for_turn(
+    pub(super) fn wait_for_turn(
         &self,
         plan: &Plan,
         guard: &FlightGuard<'_>,

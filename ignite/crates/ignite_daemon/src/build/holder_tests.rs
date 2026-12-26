@@ -76,3 +76,163 @@ fn a_build_waiting_for_another_sessions_test_does_not_name_it() {
     let said = wait_behind_a_test("other-test", "s-2", "new");
     assert_eq!(said, "published products in use in tree-01");
 }
+
+impl TestLauncher {
+    /// Waits as the supervised launcher does while `cores_busy` is set. The error is the
+    /// result of a command that is not to run.
+    pub(crate) fn wait_for_cores(&self, held: &dyn Yields) -> std::result::Result<(), RunResult> {
+        while self.with(|s| s.cores_busy) {
+            held.give_up();
+            self.with(|s| s.queued += 1);
+            self.wait_for(|s| s.granted > 0);
+            self.with(|s| {
+                s.granted -= 1;
+                s.queued -= 1;
+            });
+            if held.take_back() {
+                break;
+            }
+            self.with(|s| s.returned += 1);
+            if !held.wait_for_turn() {
+                return Err(RunResult {
+                    exit: None,
+                    output: PathBuf::new(),
+                    usage: Usage::default(),
+                    hung: false,
+                });
+            }
+        }
+        Ok(())
+    }
+}
+
+/// A fixture whose `tests` and `fixed` share only the directory `units`, and whose builds wait
+/// for cores.
+fn sharing_units(name: &str) -> (Fixture, Arc<FakeClock>, Steps) {
+    let f = fixture(name, true);
+    let mut manifest = (*f.manager.settings.manifest.get()).clone();
+    for (product, own) in [("tests", "app/out"), ("fixed", "lib/out")] {
+        manifest.products.get_mut(product).unwrap().outputs = names(&["units", own]);
+    }
+    f.manager.settings.manifest.set(manifest);
+    f.launcher.with(|s| s.cores_busy = true);
+    let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+    let steps = Steps::new(clock.clone());
+    (f, clock, steps)
+}
+
+fn landing(steps: &Steps, handle: &str) -> Arc<crate::steps::Activity> {
+    let work = Work {
+        session: Some(SessionId::new("s-1").unwrap()),
+        ..Work::default()
+    };
+    let activity = steps.begin(Kind::Verb("land".to_owned()), work);
+    activity.attach_handle(&Handle::new(handle).unwrap());
+    activity
+}
+
+fn ensure(
+    f: &Fixture,
+    work: &Arc<crate::steps::Activity>,
+    product: &'static str,
+) -> thread::JoinHandle<BuildResult> {
+    let (manager, work) = (Arc::clone(&f.manager), Arc::clone(work));
+    thread::spawn(move || {
+        let _entered = work.enter();
+        manager.ensure(&tree(), product, &[])
+    })
+}
+
+fn until_said(work: &crate::steps::Activity, part: &str) {
+    while !work.waits().iter().any(|wait| wait.contains(part)) {
+        thread::yield_now();
+    }
+}
+
+/// A build held its outputs through its whole wait for cores, and another build of the tree
+/// asked for cores only after it had run. The other build now runs meanwhile. If the first gets
+/// its cores while the other still writes, it gives them back and waits for the outputs.
+#[test]
+fn a_build_waiting_for_cores_leaves_its_outputs_to_another_build() {
+    let (f, clock, steps) = sharing_units("queued-build");
+    let (client, engine) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let first = ensure(&f, &client, "tests");
+    f.launcher.wait_for(|s| s.queued == 1);
+
+    f.launcher.with(|s| s.cores_busy = false);
+    let second = ensure(&f, &engine, "fixed");
+    f.launcher.wait_for(|s| s.active == 1);
+    assert_eq!(f.launcher.builds().len(), 1);
+
+    f.launcher.with(|s| s.granted = 1);
+    f.launcher.wait_for(|s| s.returned == 1);
+    until_said(&client, "the build of fixed in tree-01 (ignite land L-2)");
+    assert_eq!(f.launcher.builds().len(), 1);
+    clock.advance(12.0);
+
+    f.launcher.release_one();
+    assert!(matches!(second.join().unwrap(), BuildResult::Built { .. }));
+    f.launcher.wait_for(|s| s.builds == 2);
+    f.launcher.release_one();
+    assert!(matches!(first.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(f.launcher.with(|s| s.max_active), 1);
+    assert_eq!(engine.waited_for("build-outputs"), None);
+    assert_eq!(client.waited_for("build-outputs"), Some(12.0));
+}
+
+/// A command can read the finished programs while a build that will replace them waits for
+/// cores. The build does not start until the reader is done, and its wait names the reader.
+#[test]
+fn a_build_waiting_for_cores_leaves_its_outputs_to_a_reader() {
+    let (f, clock, steps) = sharing_units("queued-reader");
+    let (client, reader) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let build = ensure(&f, &client, "tests");
+    f.launcher.wait_for(|s| s.queued == 1);
+
+    let outputs = names(&["app/out"]);
+    let locks = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
+    let record = {
+        let _entered = reader.enter();
+        holders::record(&f.dir, "script", &outputs, false, || None)
+    };
+    f.launcher.with(|s| {
+        s.cores_busy = false;
+        s.granted = 1;
+    });
+    f.launcher.wait_for(|s| s.returned == 1);
+    until_said(&client, "land L-2 (script");
+    assert!(f.launcher.builds().is_empty());
+    clock.advance(30.0);
+
+    drop((record, locks));
+    f.launcher.wait_for(|s| s.builds == 1);
+    f.launcher.release_one();
+    assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(
+        client.test_snapshot().details["outputs-in-use"],
+        "30 s: tests waited for land L-2 (script)"
+    );
+}
+
+/// A build that is stopped while another has its outputs says nothing about those outputs.
+#[test]
+fn a_build_stopped_while_it_waits_for_cores_does_not_mark_the_outputs_damaged() {
+    let (f, _, steps) = sharing_units("queued-stopped");
+    let (client, engine) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let first = ensure(&f, &client, "tests");
+    f.launcher.wait_for(|s| s.queued == 1);
+    f.launcher.with(|s| s.cores_busy = false);
+    fs::create_dir_all(f.dir.join("units")).unwrap();
+    let second = ensure(&f, &engine, "fixed");
+    f.launcher.wait_for(|s| s.active == 1);
+
+    client.request_stop().unwrap();
+    f.launcher.with(|s| s.granted = 1);
+    let stopped = first.join().unwrap();
+    assert!(matches!(stopped, BuildResult::Failed { .. }), "{stopped:?}");
+    let suspect = f.dir.join("units").join(crate::build::repair::SUSPECT_FILE);
+    assert!(!suspect.exists());
+    f.launcher.release_one();
+    assert!(matches!(second.join().unwrap(), BuildResult::Built { .. }));
+    assert_eq!(f.launcher.builds().len(), 1);
+}
