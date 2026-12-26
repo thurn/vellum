@@ -859,6 +859,11 @@
       "recording": "suspected",
       "at": "end",
       "shows": "card \"Darksteel Colossus\""
+    },
+    "The owner's madness offer": {
+      "recording": "fiery-temper/discarded-is-cast-for-its-madness-cost-ask-2",
+      "at": "prompt:1",
+      "shows": "text \"Cast for madness cost or put into graveyard.\""
     }
   }
 }

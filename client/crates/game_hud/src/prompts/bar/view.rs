@@ -171,7 +171,9 @@ fn action_dock(
     }
     let buttons: Vec<&PromptButton> = bar_buttons(prompt)
         .filter(|button| Some(button.id) != inline.map(|button| button.id))
-        .filter(|button| !(chooser_writes && button.id == ButtonId::Decline))
+        .filter(|button| {
+            !(chooser_writes && (button.id == ButtonId::Decline || prompt.is(Purpose::Madness)))
+        })
         .collect();
     // Retargeting puts Decline above Submit (`3SEgIYXJgdQ 44:57.5`).
     let forward = buttons

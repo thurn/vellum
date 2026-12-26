@@ -809,12 +809,6 @@ prompt-reveal-for-mana =
 prompt-pair =
     .title = Pair with a creature?
 
-# Composed: modelled on miracle's prompt above, because no recording shows a card cast for
-# madness. `$card` is the exiled card's name.
-prompt-madness =
-    .title = Cast { $card } for its madness cost?
-    .unnamed = Cast for its madness cost?
-
 # Arena: 3sEoP_s4DQE 26:19.0, 42:17.5, 5UHzpVvUkfI 26:53.5: clicking an exert creature in
 # "Choose attackers." offers "Attack" and "Exert" with Cancel. `$card` is the attacker's name.
 prompt-exert =

@@ -274,6 +274,9 @@ prompt-cast-offer =
 # card's text has a "you may cast" sentence: that sentence as a question, from the card's text.
 prompt-cast-offer-question = { $question }
 
+# Arena: rg0z2C27a5s 19:15.0, 22:02.0 and 2tqQUXqz5xs 33:05.0.
+prompt-cast-offer-madness = Cast for madness cost or put into graveyard.
+
 # Composed: the subtitle of a defeated Siege's offer to cast its back face, under the cast offer's
 # title. No recording shows a battle defeated: this is the Siege's sentence (CR 310.12b) asked as
 # Arena asks "Cast the exiled card without paying its mana cost?" (_R14oAqrau4 7:26.0,
