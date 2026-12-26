@@ -98,7 +98,7 @@ impl Ctx {
                 filter,
             } => {
                 // "For each card in your opponents' hands": all of them together.
-                let (owner, plural) = if *players == Players::EachOpponent {
+                let (owner, plural) = if *players == crate::effect::Players::EachOpponent {
                     ("your opponents'".to_owned(), true)
                 } else {
                     (self.possessive(*players), false)

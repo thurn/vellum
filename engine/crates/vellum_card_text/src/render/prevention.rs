@@ -331,6 +331,7 @@ impl Ctx {
             && source.is_none()
             && prevention == Prevention::All
             && subject.starts_with("target ")
+            && subject.contains(" with ")
         {
             return format!("prevent all {damage} that would be dealt this turn by {subject}");
         }

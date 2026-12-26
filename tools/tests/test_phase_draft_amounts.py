@@ -7,7 +7,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import card_store, phase_draft, render_diff
-from vellum_tools.phase_draft import shapes
+from vellum_tools.phase_draft import amounts, shapes, targets
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-amounts.json"
 
@@ -273,3 +273,26 @@ def test_a_previous_amount_with_nothing_to_report_it_is_refused() -> None:
         "count": {"type": "Ref", "qty": {"type": "PreviousEffectAmount"}},
     }
     assert refusal(effect) == "qty:PreviousEffectAmount"
+
+
+def test_a_count_of_cards_in_a_graveyard_is_not_a_count_of_permanents() -> None:
+    creature = "Filter::Types(Types::CREATURE)"
+    yours = "Filter::Whose(&Players::You)"
+    buried = "Filter::InZone(Zone::Graveyard)"
+    assert amounts.objects_of(f"Filter::All(&[{creature}, {yours}, {buried}])") == (
+        f"cards_in(Zone::Graveyard, &Players::You, {creature})"
+    )
+    assert amounts.objects_of(f"Filter::All(&[{creature}, {buried}])") == (
+        f"Objects::All {{ zone: Zone::Graveyard, filter: {creature} }}"
+    )
+    assert amounts.objects_of(creature) == f"permanents({creature})"
+
+
+def test_alternatives_that_differ_in_type_alone_say_the_rest_once() -> None:
+    hurt = "Filter::DealtDamageThisTurn"
+    creature = "Filter::Types(Types::CREATURE)"
+    walker = "Filter::Types(Types::PLANESWALKER)"
+    assert targets.any_of([[creature, hurt], [walker, hurt]]) == (
+        f"Filter::All(&[Filter::AnyOf(&[{creature}, {walker}]), {hurt}])"
+    )
+    assert targets.any_of([[creature, hurt], [walker]]).startswith("Filter::AnyOf(")
