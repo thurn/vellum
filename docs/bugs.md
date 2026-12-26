@@ -76,6 +76,7 @@ was not found and fixed in the same session. Newest first.
   test `a_batch_of_damage_stops_when_the_damage_reaches_the_power`. No type
   stops the class: new code can still read a toughness and compare damage with
   it.
+
 - A player who cast a spell from the top of their library saw the next card
   before the spell became cast (CR 401.5), if a mana ability activated to pay
   for it asked them something. The code that reveals a library's top card waited
