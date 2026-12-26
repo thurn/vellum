@@ -16,6 +16,7 @@ was not found and fixed in the same session. Newest first.
   scenario "Shiva returns as Jill to the player who controlled chapter III". No
   check catches the class, because the card text renders the same whether or not
   Oracle text names the owner.
+
 - Under Ashiok, Dream Render, an opponent's Doomsday still looked through its
   controller's library and found cards there. `cards_instruction` in
   `engine/crates/vellum_rules/src/actions/choose_cards.rs` searches a library
@@ -25,6 +26,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/opponent_rules.rs`. No lint can find
   the class, because a choice among a library's cards is written as any other
   choice of objects.
+
 - A permanent that enters with counters for an amount that
   `engine/crates/vellum_rules/src/replacement/entering.rs` does not list would
   have entered with none: the catch-all arm reads any other amount as what was
@@ -34,6 +36,7 @@ was not found and fixed in the same session. Newest first.
   scenario "Embodiment of Agonies counts each mana cost in the graveyard once".
   No type holds the two lists together while the check is a `const fn` in a
   crate that cannot see the interpreter.
+
 - Repel the Vile could leave its caster with no legal mode. The offer counted
   the spell in hand, so Psychosis Crawler appeared to have four power. Moving
   the spell to the stack reduced its power to three. When continuous effects
