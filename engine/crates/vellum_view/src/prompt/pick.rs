@@ -33,7 +33,7 @@ use self::priority::Priority;
 use self::tabs::Tabs;
 pub(super) use self::zone::Pile;
 use self::zone::target_tray;
-use super::held::{Clicked, Run, Step, Table, Want, labelled, offered};
+use super::held::{Clicked, Run, Step, Table, Want, labelled};
 use super::{ButtonId, Click, Lies, Marked, PartName, PromptButton, PromptView, ShapeBody};
 use crate::protocol::ObjectId;
 use crate::protocol::{Candidate, DecisionView, ObjectView, Side, ZoneName};
@@ -56,11 +56,8 @@ impl Pick {
         decision: &DecisionView,
     ) -> Option<Pick> {
         let prompt = &decision.prompt;
-        // Three purposes are answered in forms of their own: a priority by what a card can
-        // do, a division of damage by the blockers that die, targets by objects and players
-        // with a count. Every other pick is of cards, and where they lie says how it is
-        // made, never what it is for: a purpose added to the list is held with no entry here
-        //.
+        // Priority, combat damage and targets have their own forms. Other picks depend
+        // on where the choices lie, on the table or in a tray.
         let hidden = matches!(
             prompt.from.map(|lies| lies.zone),
             Some(ZoneName::Hand | ZoneName::Library)
@@ -370,16 +367,9 @@ impl Objects {
         decision: &DecisionView,
     ) -> Objects {
         let prompt = &decision.prompt;
-        // A yes or no picks among the permanents it is about.
         let whether = prompt.part == PartName::Whether;
-        let offered = if whether {
-            prompt.about.clone()
-        } else {
-            limits::exact(table).unwrap_or_else(|| offered(decision))
-        };
+        let (offered, eligible) = offered::on_table(table, decision, whether);
         let (at_least, ends) = limits::ends(table, purpose, decision);
-        let mut eligible: Vec<Subject> = offered.iter().copied().map(card).collect();
-        with_stand_ins(table, &mut eligible);
         let tray = if lie_in_sight(table, purpose, &offered) {
             Vec::new()
         } else {
@@ -397,7 +387,12 @@ impl Objects {
         let limit = limits::Limit::open(table, &eligible);
         let any_number = matches!(limit, limits::Limit::AnyNumber);
         let all = u16::try_from(limit.picks(&eligible)).unwrap_or(u16::MAX);
-        let most = table.record.most.max(1).min(all);
+        // Proliferate offers one holder at a time until Done. The player chooses
+        // "any number of permanents and/or players" in one prompt (CR 701.34a).
+        let most = match purpose {
+            Purpose::Proliferate => all,
+            _ => table.record.most.max(1).min(all),
+        };
         let picked = if purpose == Purpose::Untap {
             untap::opening(table, &eligible, usize::from(most))
         } else {
@@ -631,7 +626,7 @@ impl Objects {
     /// yes or no), each object as the engine offers it, and the end where the decision offers
     /// one and more could be picked.
     fn run(&self) -> Run {
-        let count = u8::try_from(self.picked.len()).expect("at most 255 picks");
+        let count = u16::try_from(self.picked.len()).expect("picks fit the prompt limit");
         let yes = |yes: bool| if yes { Want::Yes } else { Want::No };
         let opens = match &self.opens {
             Opens::Picks => None,

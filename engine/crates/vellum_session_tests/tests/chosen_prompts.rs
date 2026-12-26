@@ -25,6 +25,57 @@ fn cast(scenario: &Scenario) -> Play {
 }
 
 #[test]
+fn proliferate_counts_players_and_permanents_in_one_selection() {
+    use vellum_cards::names::{FLUX_CHANNELER, MISHRAS_BAUBLE, NARSET_PARTER_OF_VEILS};
+    use vellum_engine::state::CounterKind;
+    use vellum_scenario::Counters;
+
+    const SCENE: Scenario = Scenario::new("Proliferate onto a player and three permanents")
+        .hand(P0, &[MISHRAS_BAUBLE])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(FLUX_CHANNELER),
+                Permanent::new(GRIZZLY_BEARS).counters(CounterKind::PlusOne, 1),
+                Permanent::new(NARSET_PARTER_OF_VEILS).counters(CounterKind::Loyalty, 3),
+                Permanent::new(ISLAND).counters(CounterKind::Charge, 1),
+            ],
+        )
+        .player_counters(
+            P1,
+            &[Counters {
+                kind: CounterKind::Poison,
+                count: 1,
+            }],
+        );
+    let mut play = cast(&SCENE);
+    while play.decision().kind == Kind::Priority {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    let prompt = &play.decision().prompt;
+    assert!(prompt.is(Purpose::Proliferate));
+    assert_eq!(english(&prompt.title), "Proliferate");
+    assert_eq!(english(&prompt.subtitle), "Choose players and permanents");
+    assert!(play.prompt().contains("confirm[Submit 0]"));
+    let opponent = Click::On {
+        on: Subject::Player {
+            player: Side::OPPONENT,
+        },
+    };
+    let one = play.click(opponent).unwrap();
+    assert!(one.contains("confirm[Submit 1]"), "{one}");
+    for (name, count) in [(GRIZZLY_BEARS, 2), (NARSET_PARTER_OF_VEILS, 3), (ISLAND, 4)] {
+        let slot = play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+        let picked = play.on(slot).unwrap();
+        assert!(
+            picked.contains(&format!("confirm[Submit {count}]")),
+            "{picked}"
+        );
+    }
+    assert!(play.press(ButtonId::Confirm).is_none());
+}
+
+#[test]
 fn an_avatar_pick_can_change_until_submit() {
     let mut play = cast(
         &Scenario::new("choose a player")

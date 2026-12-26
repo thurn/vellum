@@ -2,6 +2,7 @@
 //! as it arrives, and its place in the pile it lands on.
 
 use super::Table;
+use super::battlefield::change_counters;
 use super::build::Builder;
 use super::hear::{Cause, Copied};
 use super::{Act, Fact, Subject, web_slinging};
@@ -734,10 +735,6 @@ fn public(zone: ZoneName) -> bool {
 /// `object`, a record from the view's end, as it was before the events of `later`.
 fn rewound(mut object: ObjectView, later: &[GameEvent]) -> ObjectView {
     let slot = object.slot;
-    let count = |object: &mut ObjectView, counter: Counter, by: i64| {
-        let count = counted(&object.counters, counter).saturating_add(by).max(0);
-        set_counters(object, counter, count);
-    };
     for event in later.iter().rev() {
         match event {
             // A stack created and split in this view arrived with all its tokens.
@@ -751,7 +748,7 @@ fn rewound(mut object: ObjectView, later: &[GameEvent]) -> ObjectView {
                 counter,
                 amount,
                 action: _,
-            } if s == slot => count(
+            } if s == slot => change_counters(
                 &mut object,
                 counter,
                 -i64::try_from(amount).unwrap_or(i64::MAX),
@@ -760,7 +757,7 @@ fn rewound(mut object: ObjectView, later: &[GameEvent]) -> ObjectView {
                 slot: s,
                 counter,
                 amount,
-            } if s == slot => count(
+            } if s == slot => change_counters(
                 &mut object,
                 counter,
                 i64::try_from(amount).unwrap_or(i64::MAX),
