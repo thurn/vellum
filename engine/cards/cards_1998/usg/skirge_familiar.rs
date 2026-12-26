@@ -24,12 +24,14 @@ pub mod scenarios {
     const FAMILIAR: &str = Card::SkirgeFamiliar;
 
     pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("Skirge Familiar discards a land for black mana")
-            .battlefield(P0, &[FAMILIAR])
-            .hand(P0, &[Card::Forest])
-            .actions(&[
-                ME.activates(FAMILIAR, 0),
-                ME.mana(ManaColor::Black, 1),
-                ME.has(Zone::Graveyard, Card::Forest, 1),
-            ])];
+        &[
+            Scenario::new("Skirge Familiar discards a land for black mana")
+                .battlefield(P0, &[FAMILIAR])
+                .hand(P0, &[Card::Forest])
+                .actions(&[
+                    ME.activates(FAMILIAR, 0),
+                    ME.mana(ManaColor::Black, 1),
+                    ME.has(Zone::Graveyard, Card::Forest, 1),
+                ]),
+        ];
 }
