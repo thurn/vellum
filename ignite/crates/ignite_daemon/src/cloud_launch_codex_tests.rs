@@ -714,7 +714,10 @@ fn a_completed_unclaimed_turn_includes_a_bounded_summary_in_the_release_reason()
             "fetching staging required authentication",
             "an operator must restore it",
         ),
-        ("fatal: Could not resolve host: github.com", "a network error"),
+        (
+            "fatal: Could not resolve host: github.com",
+            "a network error",
+        ),
         ("no verified local source exists", "local source is missing"),
     ] {
         let reason = completed_before_claim_reason(

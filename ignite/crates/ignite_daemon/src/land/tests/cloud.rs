@@ -593,8 +593,16 @@ fn a_refused_first_read_runs_no_check() {
     let reply = container.land();
 
     assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
-    assert!(reply.text.contains("access to the remote was refused"), "{}", reply.text);
-    assert!(reply.text.contains("before this pass ran any check"), "{}", reply.text);
+    assert!(
+        reply.text.contains("access to the remote was refused"),
+        "{}",
+        reply.text
+    );
+    assert!(
+        reply.text.contains("before this pass ran any check"),
+        "{}",
+        reply.text
+    );
     assert!(container.gate.passes.lock().unwrap().is_empty());
     assert!(container.hub.leases.lock().unwrap().is_empty());
     container.assert_back_on_branch(&head);
@@ -604,14 +612,23 @@ fn a_refused_first_read_runs_no_check() {
 fn access_lost_during_the_gate_keeps_the_commits_and_frees_the_lease() {
     let (container, head) = with_an_edit();
     let repo = container.f.repo.clone();
-    container.gate.hooks.lock().unwrap().push_back(Box::new(move || {
-        break_remote(&repo, "Permission denied (publickey).");
-    }));
+    container
+        .gate
+        .hooks
+        .lock()
+        .unwrap()
+        .push_back(Box::new(move || {
+            break_remote(&repo, "Permission denied (publickey).");
+        }));
 
     let reply = container.land();
 
     assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
-    assert!(reply.text.contains("after the checks, before the push"), "{}", reply.text);
+    assert!(
+        reply.text.contains("after the checks, before the push"),
+        "{}",
+        reply.text
+    );
     assert_eq!(container.gate.passes.lock().unwrap().len(), 1);
     assert!(container.hub.leases.lock().unwrap().is_empty());
     assert!(container.hub.hub.landings().is_empty());
