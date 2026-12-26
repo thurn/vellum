@@ -7067,5 +7067,29 @@
     "card": "Thwart the Grave",
     "scenario": "generated 7: cast from hand with exclusive partners",
     "gap": "XMage takes both cards with one combined target, so the exporter's second target is never used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Master Skald",
+    "scenario": "generated 7: cast from hand with a graveyard target",
+    "gap": "The scenario chooses a creature card to exile from the graveyard as the ability resolves, and XMage, driven by the exported script, does not exile it. The likely cause is that the exporter does not answer XMage's optional exile cost; this has not been confirmed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Master Skald",
+    "scenario": "generated 7: cast from hand with a graveyard target",
+    "gap": "The scenario chooses a creature card to exile from the graveyard as the ability resolves, and Forge, driven by the exported script, does not exile it. The likely cause is that the exporter does not answer Forge's optional exile cost; this has not been confirmed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Resplendent Marshal",
+    "scenario": "generated 15: attack on the battlefield with filter partners",
+    "gap": "The scenario chooses a creature card to exile from the graveyard as the ability resolves, and XMage, driven by the exported script, does not exile it. The likely cause is that the exporter does not answer XMage's optional exile cost; this has not been confirmed."
+  },
+  {
+    "oracle": "forge",
+    "card": "Resplendent Marshal",
+    "scenario": "generated 15: attack on the battlefield with filter partners",
+    "gap": "The scenario chooses a creature card to exile from the graveyard as the ability resolves, and Forge, driven by the exported script, does not exile it. The likely cause is that the exporter does not answer Forge's optional exile cost; this has not been confirmed."
   }
 ]

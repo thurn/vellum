@@ -7507,5 +7507,128 @@
     "extra": [
       "blocked"
     ]
+  },
+  "Cleaving Reaper": {
+    "reason": "wording",
+    "note": "\"Entered this turn\" is the same event history as \"you had an Angel or Berserker enter this turn\".",
+    "missing": [
+      "enter",
+      "had",
+      "you"
+    ],
+    "extra": [
+      "entered"
+    ]
+  },
+  "Cyclone Summoner": {
+    "reason": "wording",
+    "note": "Returning all non-Giant, non-Wizard, nonland permanents is returning all permanents except Giants, Wizards and lands.",
+    "missing": [
+      "except",
+      "giant",
+      "land",
+      "wizard"
+    ],
+    "extra": [
+      "non-giant",
+      "non-wizard",
+      "nonland"
+    ]
+  },
+  "Deathknell Berserker": {
+    "reason": "wording",
+    "note": "The dies trigger reads the power the creature last had, which the renderer prints in the present tense.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Draugr Thought-Thief": {
+    "reason": "wording",
+    "note": "The card looked at is the top card of that player's library, and it goes to its owner's graveyard, who is that player.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Kardur, Doomscourge": {
+    "reason": "wording",
+    "note": "\"Each creature an opponent controls\" names the same creatures as \"creatures your opponents control\".",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": [
+      "opponent"
+    ]
+  },
+  "Littjara Kinseekers": {
+    "reason": "wording",
+    "note": "The greatest number of your creatures sharing a creature type is at least 3 exactly when you control three or more that share one.",
+    "missing": [
+      "share"
+    ],
+    "extra": [
+      "common",
+      "greatest"
+    ]
+  },
+  "Renegade Reaper": {
+    "reason": "wording",
+    "note": "\"An Angel card is milled this way\" holds exactly when at least one is.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Koll, the Forgemaster": {
+    "reason": "wording",
+    "note": "The filter names the enchanted or equipped condition before \"creature\", and it still accepts only creatures that are enchanted or equipped.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Masked Vandal": {
+    "reason": "wording",
+    "note": "Exiling up to one creature card is the same choice as \"you may exile a creature card\", and \"if you do\" still asks whether one was exiled.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "up"
+    ]
+  },
+  "Master Skald": {
+    "reason": "wording",
+    "note": "Exiling up to one creature card is the same choice as \"you may exile a creature card\", and \"if you do\" still asks whether one was exiled.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "up"
+    ]
+  },
+  "Resplendent Marshal": {
+    "reason": "wording",
+    "note": "The optional choice of another creature card and its exile are one \"may exile\", and \"it\" is the exiled card.",
+    "missing": [
+      "another",
+      "exiled"
+    ],
+    "extra": []
+  },
+  "Cinderheart Giant": {
+    "reason": "wording",
+    "note": "Choosing a creature an opponent controls at random and then having the Giant deal 7 damage to it is the same instruction in two sentences.",
+    "diff": [
+      "Cinderheart Giant: whenever ~ dies , [-it deals 7 damage to-] {+choose+} a creature an opponent controls [-chosen-] at random . {+~ deals 7 damage to it .+}"
+    ]
   }
 }
