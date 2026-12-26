@@ -11,7 +11,7 @@ these chains:
 - "Exile any number of target creatures and all Auras attached to them."
 - "It and up to one target creature you control phase out."
 - "Choose target opponent. ... the number of artifacts that player controls": the player
-  behind a count is the target.
+  behind a count of permanents is the target.
 
 Phase writes a `TargetOnly` link in the middle of a chain to declare the object that the
 choice after it names. A link whose target is `ParentTarget` adds no target.
@@ -66,6 +66,7 @@ AURAS: re.Pattern[str] = re.compile(
 PHASES: re.Pattern[str] = re.compile(
     r"\bit and up to one (?:other )?target creature you control phase out\b", re.I
 )
+OTHER_ZONE: re.Pattern[str] = re.compile(r'"zone": "(?!Battlefield")')
 PLAYER_COUNT: re.Pattern[str] = re.compile(
     r"\bchoose target (?:player|opponent)\b.*\bthat player(?:['\u2019]s)?\b",
     re.I | re.S,
@@ -438,6 +439,9 @@ def forwarding_head(
         body.take("type")
         return (phases(body, build, child, up_to),)
     if up_to or not PLAYER_COUNT.search(text) or tag(raw) not in ("Player", "Typed"):
+        return None
+    # The count is of permanents, so one of cards in another zone would count nothing.
+    if OTHER_ZONE.search(json.dumps(child)):
         return None
     rewritten = with_target_player(child)
     if rewritten == child:

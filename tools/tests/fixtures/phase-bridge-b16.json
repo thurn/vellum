@@ -2587,5 +2587,193 @@
   "rarities": [
    "rare"
   ]
+ },
+ "wreck hunter": {
+  "name": "Wreck Hunter",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flash\nWhen this creature enters, choose target player. You create a tapped Powerstone token for each nonland card in that player's graveyard that was put there from the battlefield this turn. (It's an artifact with \"{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.\")",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flash"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "TargetOnly",
+      "target": {
+       "type": "Player"
+      }
+     },
+     "declares_chosen_group": 0,
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Powerstone",
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "types": [
+        "Artifact",
+        "Powerstone"
+       ],
+       "colors": [],
+       "keywords": [],
+       "tapped": true,
+       "count": {
+        "type": "Ref",
+        "qty": {
+         "type": "ObjectCount",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Card",
+           {
+            "Non": "Land"
+           }
+          ],
+          "controller": "ScopedPlayer",
+          "properties": [
+           {
+            "type": "InZone",
+            "zone": "Graveyard"
+           },
+           {
+            "type": "ZoneChangedThisTurn",
+            "from": "Battlefield",
+            "to": "Graveyard"
+           }
+          ]
+         }
+        }
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "When ~ enters, choose target player. You create a tapped Powerstone token for each nonland card in that player's graveyard that was put there from the battlefield this turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "08dcda8e-704d-444e-a7ca-34586a7f42a7",
+  "metadata": {
+   "related_token_ids": [
+    "af8db311-3520-5cf7-8410-7390c29da873"
+   ],
+   "source_printing_ids": [
+    "5beac080-89cb-4bbc-9abd-eb229d74cd95",
+    "b9a21809-84cb-45f4-8314-80055983450d"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BRC",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2022-10-14",
+    "text": "Although all the cards in The Brothers\u2019 War that create Powerstone tokens create a tapped Powerstone token, entering the battlefield tapped isn\u2019t part of the token\u2019s definition. Notably, if you create a token that is a copy of a Powerstone token, the token copy won\u2019t enter the battlefield tapped."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "Powerstone tokens are a kind of predefined token. Each one has the artifact subtype \u201cPowerstone\u201d and the ability \u201c{T}: Add {C}. This mana can\u2019t be spent to cast a nonartifact spell.\u201d"
+   },
+   {
+    "date": "2022-10-14",
+    "text": "You can use the {C} added by a Powerstone token on anything that isn\u2019t a nonartifact spell. This includes paying costs to activate abilities of both artifact and nonartifact permanents, paying ward costs, and so on."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
  }
 }

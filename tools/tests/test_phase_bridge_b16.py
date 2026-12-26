@@ -110,3 +110,7 @@ def test_a_mass_return_forwards_its_cards() -> None:
     refused = candidates("supper for spiders", CARDS["supper for spiders"])
     kinds = {clause.node_kind for clause in refused.rejected}
     assert kinds == {"ability.entry_onset@entering"}
+
+
+def test_a_count_of_cards_in_a_graveyard_is_not_one_of_permanents() -> None:
+    assert candidates("wreck hunter", CARDS["wreck hunter"]).rejected
