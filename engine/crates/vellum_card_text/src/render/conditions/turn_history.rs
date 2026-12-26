@@ -1,7 +1,8 @@
 //! Conditions that ask what happened earlier in the turn.
 
 use crate::{
-    Amount, ColorWords, Colors, Comparison, Condition, Filter, Objects, Players, Span, Tally, Zone,
+    Amount, CastingKind, CastingOption, ColorWords, Colors, Comparison, Condition, CostPart,
+    Filter, Objects, Players, Span, Tally, Zone,
 };
 
 use super::super::filters::Kind;
@@ -317,6 +318,47 @@ impl Ctx {
         .find_map(|(now, past)| Some(format!("{past}{}", then.strip_prefix(now)?)))
         .unwrap_or(then);
         format!("{then} as you cast this spell")
+    }
+
+    /// "You revealed a Dragon card or controlled a Dragon as you cast this spell": whether the
+    /// face's optional cost of a card revealed from hand was paid, or a permanent was controlled
+    /// as the spell became cast, said in one clause. `None` where the optional cost is another
+    /// one, which keeps its own words.
+    pub(super) fn revealed_or_controlled(&mut self, conditions: &[Condition]) -> Option<String> {
+        let &[
+            Condition::Paid(CastingKind::Additional),
+            Condition::AsCast(&asked),
+        ] = conditions
+        else {
+            return None;
+        };
+        let revealed = (self.face?.casting.iter()).find_map(|option| {
+            if let CastingOption::Additional {
+                parts:
+                    [
+                        CostPart::Choose(
+                            hand @ Objects::All {
+                                zone: Zone::Hand, ..
+                            },
+                        ),
+                    ],
+                ..
+            } = option
+            {
+                Some(**hand)
+            } else {
+                None
+            }
+        })?;
+        let revealed = self.choosable(revealed)?;
+        let card = revealed
+            .strip_prefix("reveal ")?
+            .strip_suffix(" from your hand")?;
+        let controlled = self.as_cast(asked, true);
+        let controlled = controlled.strip_prefix("you ")?;
+        controlled
+            .starts_with("controlled ")
+            .then(|| format!("you revealed {card} or {controlled}"))
     }
 
     /// Who cast something and the verb before "cast": "an opponent" and "has", "you" and

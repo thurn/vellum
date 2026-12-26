@@ -31,7 +31,7 @@ from .mana_symbols import (
     sacrifice_tap_text,
     untapped_taps,
 )
-from .xmage_behold import beholds
+from .xmage_behold import beholds, reveals_up_to_one
 from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
 from .xmage_mana_choice import combination_amounts
@@ -796,7 +796,11 @@ def cast_choices(
         elif answer:
             option = cards.casting(card, face)[bit]
             keyword = cast(str, option["keyword"])
-            if not costs >> bit & 1 and (
+            if reveals_up_to_one(card, option):
+                if not costs >> bit & 1:
+                    skip = "TestPlayer.CHOICE_SKIP"
+                    lines.append(f"setOptionalChoice({who}, {at}, {skip});")
+            elif not costs >> bit & 1 and (
                 keyword in ASKED_ONLY_IF_PAYABLE
                 or sacrifices_to_kick(option)
                 or beholds(option)

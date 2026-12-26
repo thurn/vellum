@@ -3,14 +3,15 @@
 //! 601.2b), plus all additional costs and cost increases, and minus all cost reductions."
 //! Escalate for the modes chosen, X life, a bestow cost that is not mana alone, an ability that
 //! costs less on a condition, and convoke for spells cast from exile. And a triggered ability
-//! that chooses more modes where its spell was kicked.
+//! that chooses more modes where its spell was kicked. And a Dragon card revealed from hand, or a
+//! Dragon controlled as the spell becomes cast.
 //!
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -25,6 +26,14 @@ const CREATURE: &str = props::GREEN_CREATURE.card;
 const OMNISCIENCE: &str = names::OMNISCIENCE;
 const DJINN: &str = names::MAHAMOTI_DJINN;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const INVOCATION: &str = names::FOUL_TONGUE_INVOCATION;
+const DRAGON: &str = names::SHIVAN_DRAGON;
+const CHANGELING: &str = names::MOTHDUST_CHANGELING;
+/// It makes the Dragon token below.
+const WHISPERER: &str = names::DRAGON_WHISPERER;
+const DRAGON_TOKEN: &str = "Dragon Token";
+const SWAMP: &str = names::SWAMP;
+const MOUNTAIN: &str = names::MOUNTAIN;
 
 /// The mode printed at `index`, counted from 0.
 const fn mode(index: u8) -> Action {
@@ -462,6 +471,197 @@ const CONVOKE_FROM_EXILE: &[Scenario] = &[
         .actions(&[ME.deciding(DecisionKind::Priority, 2)]),
 ];
 
+/// Player 0 casts Foul-Tongue Invocation and reveals a Dragon card.
+const REVEALS: Action = cast(INVOCATION, FaceIx::FRONT, Castings::only(0));
+
+/// Player 0 can cast Foul-Tongue Invocation, and player 1 has one creature to sacrifice.
+const INVOKES: Scenario = Scenario::setup()
+    .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+    .battlefield(P1, &[CREATURE]);
+
+/// "As an additional cost to cast this spell, you may reveal a Dragon card from your hand", and "if
+/// you revealed a Dragon card or controlled a Dragon as you cast this spell". The cost is optional
+/// ([CR 118.8b]): "Some additional costs are optional."
+///
+/// [CR 118.8b]: https://yawgatog.com/resources/magic-rules/#R1188b
+const REVEALED_OR_CONTROLLED: &[Scenario] = &[
+    INVOKES
+        .titled("Foul-Tongue Invocation gains 4 life for a Dragon card revealed from hand")
+        .interaction(&[DRAGON])
+        .hand(P0, &[INVOCATION, DRAGON])
+        .actions(&[
+            REVEALS,
+            ME.targets_player(THEM),
+            ME.has(Zone::Hand, DRAGON, 1),
+            Resolve,
+            THEM.has(Zone::Graveyard, CREATURE, 1),
+            ME.has(Zone::Hand, DRAGON, 1),
+            ME.life(24),
+        ]),
+    INVOKES
+        .titled("Foul-Tongue Invocation gains no life where the Dragon card is not revealed")
+        .interaction(&[DRAGON])
+        .hand(P0, &[INVOCATION, DRAGON])
+        .actions(&[
+            ME.casts(INVOCATION),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Graveyard, CREATURE, 1),
+            ME.life(20),
+        ]),
+    INVOKES
+        .titled("Foul-Tongue Invocation gains no life with no Dragon at all")
+        .hand(P0, &[INVOCATION, CREATURE])
+        .actions(&[
+            ME.casts(INVOCATION),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Graveyard, CREATURE, 1),
+            ME.life(20),
+        ]),
+    INVOKES
+        .titled("Foul-Tongue Invocation gains 4 life for a Dragon token its caster controls")
+        .interaction(&[WHISPERER])
+        .permanents(P0, &[Permanent::token(DRAGON_TOKEN)])
+        .graveyard(P0, &[WHISPERER])
+        .hand(P0, &[INVOCATION])
+        .actions(&[
+            ME.casts(INVOCATION),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Graveyard, CREATURE, 1),
+            ME.life(24),
+        ]),
+    INVOKES
+        .titled("Foul-Tongue Invocation gains 4 life for a changeling its caster controls")
+        .interaction(&[CHANGELING])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, CHANGELING])
+        .hand(P0, &[INVOCATION])
+        .actions(&[
+            ME.casts(INVOCATION),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.life(24),
+        ]),
+    INVOKES
+        .titled("Foul-Tongue Invocation gains no life for a Dragon the opponent controls")
+        .interaction(&[DRAGON])
+        .battlefield(P1, &[DRAGON])
+        .hand(P0, &[INVOCATION])
+        .actions(&[
+            ME.casts(INVOCATION),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Graveyard, DRAGON, 1),
+            ME.life(20),
+        ]),
+    INVOKES
+        .titled("Foul-Tongue Invocation gains 4 life once for a Dragon revealed and one controlled")
+        .interaction(&[DRAGON])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, DRAGON])
+        .hand(P0, &[INVOCATION, DRAGON])
+        .actions(&[
+            REVEALS,
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.has(Zone::Graveyard, CREATURE, 1),
+            ME.life(24),
+        ]),
+    INVOKES
+        .titled("Foul-Tongue Invocation gains 4 life though its target has no creature")
+        .interaction(&[DRAGON])
+        .battlefield(P1, &[ARTIFACT])
+        .hand(P0, &[INVOCATION, DRAGON])
+        .actions(&[
+            REVEALS,
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.controls(ARTIFACT, 1),
+            ME.life(24),
+        ]),
+];
+
+/// Control of a Dragon is asked once, as the spell becomes cast ([CR 601.2i]), which is after its
+/// costs are paid: "Once the steps described in 601.2a–h are completed, effects that modify the
+/// characteristics of the spell as it's cast are applied, then the spell becomes cast."
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+const DRAGON_AS_CAST: &[Scenario] = &[
+    INVOKES
+        .titled("Foul-Tongue Invocation gains 4 life though the Dragon died in response")
+        .interaction(&[CHANGELING, BOLT])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, CHANGELING])
+        .battlefield(P1, &[CREATURE, MOUNTAIN])
+        .hand(P0, &[INVOCATION])
+        .hand(P1, &[BOLT])
+        .actions(&[
+            ME.casts(INVOCATION),
+            ME.targets_player(THEM),
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets(CHANGELING),
+            Resolve,
+            ME.controls(CHANGELING, 0),
+            Resolve,
+            THEM.has(Zone::Graveyard, CREATURE, 1),
+            ME.life(24),
+        ]),
+    INVOKES
+        .titled("Foul-Tongue Invocation gains no life for a Dragon sacrificed for its mana")
+        .interaction(&[DRAGON, names::ASHNODS_ALTAR])
+        .battlefield(P0, &[SWAMP, names::ASHNODS_ALTAR, DRAGON])
+        .hand(P0, &[INVOCATION])
+        .actions(&[
+            ME.casts(INVOCATION),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.has(Zone::Graveyard, DRAGON, 1),
+            THEM.has(Zone::Graveyard, CREATURE, 1),
+            ME.life(20),
+        ]),
+];
+
+/// A copy has the payments of the spell it copies and was not itself cast ([CR 707.10]): "a copy
+/// of a spell isn't cast".
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+const COPIED_INVOCATION: &[Scenario] = &[
+    INVOKES
+        .titled("A copy of Foul-Tongue Invocation gains 4 life for the Dragon card revealed")
+        .interaction(&[DRAGON, names::FORK])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[INVOCATION, DRAGON, names::FORK])
+        .actions(&[
+            REVEALS,
+            ME.targets_player(THEM),
+            ME.casts(names::FORK),
+            Resolve,
+            ME.targets_player(THEM),
+            stack(2),
+            Resolve,
+            ME.life(24),
+            Resolve,
+            ME.life(28),
+        ]),
+    INVOKES
+        .titled("A copy of Foul-Tongue Invocation gains no life for a Dragon controlled")
+        .interaction(&[DRAGON, names::FORK])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, MOUNTAIN, MOUNTAIN, DRAGON])
+        .hand(P0, &[INVOCATION, names::FORK])
+        .actions(&[
+            ME.casts(INVOCATION),
+            ME.targets_player(THEM),
+            ME.casts(names::FORK),
+            Resolve,
+            ME.targets_player(THEM),
+            stack(2),
+            Resolve,
+            ME.life(20),
+            Resolve,
+            ME.life(24),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -476,4 +676,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DELUGE, X_LIFE_BESIDE_LIFE_FOR_MANA),
     (KAMI, LESS_ON_A_CONDITION),
     (THRASHER, CONVOKE_FROM_EXILE),
+    (INVOCATION, REVEALED_OR_CONTROLLED),
+    (INVOCATION, DRAGON_AS_CAST),
+    (INVOCATION, COPIED_INVOCATION),
 ];

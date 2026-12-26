@@ -302,6 +302,9 @@ impl Ctx {
                 if let Some(said) = self.controlled_or_token_destroyed(conditions) {
                     return said;
                 }
+                if let Some(said) = self.revealed_or_controlled(conditions) {
+                    return said;
+                }
                 let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
                 // "Activate only if [this] or if you've sacrificed a Food this turn."
                 if let [_, Condition::SacrificedThisTurn(..)] = conditions

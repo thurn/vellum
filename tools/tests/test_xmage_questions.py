@@ -8,13 +8,14 @@ from typing import cast
 import pytest
 
 from vellum_tools import xmage_classes
-from vellum_tools.card_facts import Unsupported
+from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.mana_symbols import typecycling_line
 from vellum_tools.xmage import Exporter
 from vellum_tools.xmage_assert import leave_pending_target
 from vellum_tools.xmage_guards import refuse_payment_taken_unasked
 from vellum_tools.xmage_java import Json
 from vellum_tools.xmage_mana_choice import combination_amounts
+from vellum_tools.xmage_payment import cast_choices
 
 
 def test_a_payment_says_how_a_combination_of_mana_is_divided() -> None:
@@ -27,6 +28,26 @@ def test_a_payment_says_how_a_combination_of_mana_is_divided() -> None:
         "setChoiceAmount(playerA, 0, 1, 1);"
     ]
     assert combination_amounts("playerA", "Island", "{T}: Add {U}", mana) == []
+
+
+def test_a_dragon_card_to_reveal_is_a_pick_with_no_yes_or_no(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    option: Json = {"bit": 0, "keyword": "Additional", "alternative": False}
+    cards: Cards = Cards(
+        {"Silence": {"faces": [{"name": "Silence", "casting": [option]}]}}
+    )
+
+    def queued(costs: int) -> list[str]:
+        return cast_choices(
+            cards, "playerA", "Silence", costs, 0, at="1", asks_replicate=False
+        )
+
+    assert queued(1) == ['setChoice(playerA, "Yes");']
+    monkeypatch.setattr(xmage_classes, "uses", lambda *_: True)
+    # The card's name, which the pick itself queues, is the whole answer.
+    assert queued(1) == []
+    assert queued(0) == ["setOptionalChoice(playerA, 1, TestPlayer.CHOICE_SKIP);"]
 
 
 def test_a_scenario_that_ends_choosing_a_target_leaves_it_to_xmage() -> None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
@@ -20,6 +21,16 @@ def beholds(option: Json) -> bool:
     return isinstance(cost, dict) and any(
         part["action"] == "Behold"
         for part in cast("list[Json]", cast("Json", cost).get("parts", []))
+    )
+
+
+def reveals_up_to_one(card: str, option: Json) -> bool:
+    """Whether `option` is the optional cost of revealing a Dragon card from hand, which XMage
+    pays by choosing up to one card (`RevealDragonFromHandCost`) with no yes or no before it. The
+    card's own name is the answer that reveals it, and the skip is the answer that doesn't, asked
+    only of a player with a Dragon card."""
+    return option["keyword"] == "Additional" and xmage_classes.uses(
+        card, "new RevealDragonFromHandCost("
     )
 
 

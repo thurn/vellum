@@ -193,6 +193,56 @@ fn an_unnamed_additional_cost_renders_as_the_card_says() {
     );
 }
 
+/// The Dragons of Tarkir bonus names the card revealed and the permanent controlled in one clause.
+/// The same question on a face whose optional cost reveals nothing keeps that cost's own words.
+#[test]
+fn a_revealed_card_or_a_controlled_permanent_renders_as_one_clause() {
+    use crate::effect::build::{exists, if_then, yours};
+    use crate::{ManaCost, Subtype};
+    const DRAGON: Filter = Filter::Subtype(Subtype::Dragon);
+    static BONUS: Effect = if_then(
+        Condition::Any(&[
+            Condition::Paid(CastingKind::Additional),
+            Condition::AsCast(&exists(&permanents(Filter::All(&[DRAGON, yours()])))),
+        ]),
+        &DRAW,
+    );
+    const fn with(parts: &'static [CostPart]) -> CastingOption {
+        CastingOption::Additional {
+            cost: ManaCost::NONE,
+            parts,
+        }
+    }
+    static REVEALS: CardDef = crate::definition::card(
+        "Test",
+        &[Face::EMPTY
+            .types(Types::INSTANT)
+            .casting(&[with(&[CostPart::choose(&Objects::All {
+                zone: Zone::Hand,
+                filter: Filter::All(&[DRAGON, Filter::Whose(&Players::You)]),
+            })])])
+            .abilities(&[Ability::spell().effect(&BONUS)])],
+    );
+    static SACRIFICES: CardDef = crate::definition::card(
+        "Test",
+        &[Face::EMPTY
+            .types(Types::INSTANT)
+            .casting(&[with(&[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))])])
+            .abilities(&[Ability::spell().effect(&BONUS)])],
+    );
+    assert_eq!(
+        crate::render::render(&REVEALS),
+        "As an additional cost to cast this spell, you may reveal a Dragon card from your hand.\n\
+         If you revealed a Dragon card or controlled a Dragon as you cast this spell, draw a card."
+    );
+    assert_eq!(
+        crate::render::render(&SACRIFICES),
+        "As an additional cost to cast this spell, you may sacrifice an artifact.\n\
+         If this spell's additional cost was paid or you controlled a Dragon as you cast this \
+         spell, draw a card."
+    );
+}
+
 /// Waterbending Lesson's "unless", The Unagi of Kyoshi Island's ward and Hama's permission.
 #[test]
 fn waterbending_in_a_resolution_renders_as_the_cards_say() {
