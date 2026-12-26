@@ -75,7 +75,10 @@ impl Ctx {
             text = saying_x(&text, &x);
         }
         let text = self.apply_designation(ability, text);
-        let text = self.reworded(text);
+        let mut text = they_control(self.reworded(text));
+        if (self.face).is_some_and(crate::Face::is_instant_or_sorcery) {
+            text = of_the_chosen_type(&text);
+        }
         self.named_objects.replace(named);
         (self.wording, self.joins_written) = (wording, written);
         if let Some(this) = this {
@@ -625,6 +628,34 @@ fn limit_keyword(limit: crate::Limit) -> &'static str {
         | crate::Limit::TwiceEachTurn
         | crate::Limit::DoOnceEachTurn => "",
     }
+}
+
+/// Once the sentence has named "that player" or "each player" as the one dealt damage, what
+/// that player has is what "they control": "deals damage to that player equal to the number
+/// of artifacts they control."
+fn they_control(text: String) -> String {
+    let named = [
+        "damage to that player equal to",
+        "damage to each player equal to",
+    ];
+    if named.iter().any(|words| text.contains(words)) {
+        text.replace(" that player controls", " they control")
+    } else {
+        text
+    }
+}
+
+/// A spell that changes or counts the permanents of the type just chosen says "the chosen
+/// type": "creatures you control of the chosen type get +1/+0".
+fn of_the_chosen_type(text: &str) -> String {
+    text.replace(
+        "Creatures you control of that type get",
+        "Creatures you control of the chosen type get",
+    )
+    .replace(
+        "the number of permanents you control of that type",
+        "the number of permanents you control of the chosen type",
+    )
 }
 
 pub(super) fn sentences(clauses: &[String]) -> String {

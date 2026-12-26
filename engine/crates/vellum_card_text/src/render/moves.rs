@@ -385,7 +385,10 @@ impl Ctx {
                 "return those creatures to their owners' hands".to_owned(),
             ];
         }
-        let to = if self.is_plural(objects) && self.all_you_control(objects) {
+        // "Return target card from an opponent's graveyard to their hand."
+        let to = if self.opponents_graveyard_target(objects) {
+            "their hand".to_owned()
+        } else if self.is_plural(objects) && self.all_you_control(objects) {
             "their owner's hand".to_owned()
         } else {
             owners(self.is_plural(objects), "hand")

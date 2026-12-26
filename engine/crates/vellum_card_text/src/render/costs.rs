@@ -273,8 +273,22 @@ impl Ctx {
         if !cost.mana.is_zero() {
             actions.insert(0, format!("pay {}", mana_text(cost.mana)));
         }
+        // "If this spell is the first spell you've cast this game, you may cast it ...": the
+        // condition has said "this spell" already.
+        let said_spell = matches!(
+            condition,
+            Some(Condition::Compare(
+                Amount::Tally(
+                    Players::You,
+                    crate::Tally::SpellsCast,
+                    crate::Span::ThisGame
+                ),
+                ..
+            ))
+        );
         let payment = if actions.is_empty() {
-            "cast it without paying its mana cost".to_owned()
+            let it = if said_spell { "it" } else { "this spell" };
+            format!("cast {it} without paying its mana cost")
         } else {
             format!(
                 "{} rather than pay this spell's mana cost",

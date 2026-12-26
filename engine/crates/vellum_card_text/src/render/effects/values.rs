@@ -9,7 +9,8 @@ use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
-    /// A choice of a value, noting a type an instant or sorcery chose, which it then calls
+    /// A choice of a value, noting a type that an instant, sorcery or triggered ability
+    /// chose, which it then calls
     /// "that type".
     pub(super) fn choose_value_noting_type(
         &mut self,
@@ -19,7 +20,8 @@ impl Ctx {
     ) -> String {
         self.chose = Some(kind);
         self.chose_type = kind == ChosenKind::CreatureType
-            && self.face.is_some_and(crate::Face::is_instant_or_sorcery);
+            && (self.trigger.is_some()
+                || self.face.is_some_and(crate::Face::is_instant_or_sorcery));
         self.choose_value(player, kind, among)
     }
 

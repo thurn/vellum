@@ -12,7 +12,7 @@ use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::target::{TargetKind, TargetSpec};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
-use crate::{Reference, ReferenceNoun, SpecIx, Subtype, Types};
+use crate::{DealtTo, Reference, ReferenceNoun, SpecIx, Subtype, Types};
 
 /// The marks: this one, the object as a character counted from [`FIRST`], the words, [`CLOSE`].
 /// All are private-use characters, which no card's text has.
@@ -41,8 +41,9 @@ const SELF_WORDS: [&str; 16] = [
 ];
 
 /// The words that begin a phrase for objects that the text has not named before.
-const INTRODUCES: [&str; 12] = [
-    "a", "an", "another", "target", "each", "one", "top", "two", "three", "four", "five", "x",
+const INTRODUCES: [&str; 13] = [
+    "a", "an", "any", "another", "target", "each", "one", "top", "two", "three", "four", "five",
+    "x",
 ];
 
 /// The most words between one of [`INTRODUCES`] and its noun: "another target attacking
@@ -80,6 +81,8 @@ struct Words {
     kind: Kind,
     /// Whether they mean several objects.
     several: bool,
+    /// Whether they are a name that a card is searched for by, as after "a card named".
+    quoted: bool,
 }
 
 /// An object that a mark names, as the ability that names it reads it: a delayed or reflexive
@@ -276,6 +279,27 @@ impl Ctx {
             (_, Some(&(.., object))) => object,
             (_, None) => return self.reads_the_same(text, named, words, word),
         };
+        // "Whenever this creature becomes blocked by a creature, it deals 2 damage ...":
+        // this object, already named, is "it", though another object was named since.
+        if words.kind == Kind::Name
+            && word == Reference::It
+            && is_this(object.object)
+            && (named.all.iter())
+                .any(|earlier| earlier.kind == Kind::Name && earlier.end <= words.start)
+        {
+            return true;
+        }
+        // "As long as equipped creature is a Human, it has lifelink": the condition has named
+        // the host, and what it says the host is names nothing new.
+        if words.kind == Kind::Attached
+            && word == Reference::It
+            && named
+                .before(words)
+                .any(|earlier| earlier.kind == Kind::Attached)
+            && text.starts_with("As long as ")
+        {
+            return true;
+        }
         let noun = match word {
             Reference::Name => return is_this(object.object),
             Reference::It => None,
@@ -295,7 +319,10 @@ impl Ctx {
         // "That creature" is the last creature named, where the text has named one.
         noun.and_then(|noun| named.last_called(text, words, noun))
             .or_else(|| named.last_before(words))
-            .is_some_and(|last| object.is_same(self.earlier(text, named, last)))
+            // Where nothing is named before, the trigger event's object is all it can be.
+            .map_or(object.object == Objects::TriggeredOn, |last| {
+                object.is_same(self.earlier(text, named, last))
+            })
     }
 
     /// Whether `word` reads as the same object as `words` do, where no mark says which object
@@ -303,6 +330,13 @@ impl Ctx {
     /// names that one too. "Search your library for a card, reveal it" is "... reveal that
     /// card", and "exile the top card of your library. You may play that card" is "... it".
     fn reads_the_same(&self, text: &str, named: &Named, words: Words, word: Reference) -> bool {
+        // In "attach this Aura to it", the word reads past what is attached.
+        let words = match word {
+            Reference::It => attaching(text, words).unwrap_or(words),
+            _ => attaching(text, words)
+                .filter(|_| words.kind == Kind::Pronoun)
+                .unwrap_or(words),
+        };
         let Some(last) = named.last_before(words) else {
             return false;
         };
@@ -345,7 +379,15 @@ impl Ctx {
         if self.targets.len() == 1 && said.to_lowercase().starts_with("target ") {
             return Earlier::Is(self.meant(Objects::Target(SpecIx::new(0))));
         }
-        let lead = self.trigger.map_or(0, |_| text.find(", ").unwrap_or(0));
+        // "Until end of turn, whenever a creature deals damage to you, destroy it."
+        let after = if text.starts_with("Until ") {
+            text.find(", ").map_or(0, |comma| comma + 2)
+        } else {
+            0
+        };
+        let lead = self
+            .trigger
+            .map_or(0, |_| text[after..].find(", ").map_or(0, |end| after + end));
         if words.end <= lead {
             return Earlier::OfTrigger;
         }
@@ -357,21 +399,28 @@ impl Ctx {
     /// leaving.
     fn meant(&self, object: Objects) -> NamedObject {
         let mut trigger = self.trigger;
+        let mut targets = self.targets;
         let mut object = object;
         if object == Objects::Carried
             && let Some(carried) = self.carried_object()
         {
             object = carried;
-            // The ability that made the delayed one is the one whose wording this is.
-            trigger = (self.wording.zip(self.face)).map_or(trigger, |(wording, face)| {
-                face.ability(wording.ability).trigger()
-            });
+            // The ability that made the delayed one is the one whose wording this is, and
+            // its targets are the ones a carried target names.
+            if let Some((wording, face)) = self.wording.zip(self.face) {
+                let maker = face.ability(wording.ability);
+                trigger = maker.trigger();
+                targets = maker.targets();
+            }
         }
         let own = trigger.is_some_and(|trigger| {
             matches!(trigger.subject, Subject::This)
                 && matches!(
                     trigger.event,
-                    TriggerEvent::Enters | TriggerEvent::Dies | TriggerEvent::Leaves
+                    TriggerEvent::Enters
+                        | TriggerEvent::Dies
+                        | TriggerEvent::Leaves
+                        | TriggerEvent::PutIntoGraveyard { .. }
                 )
         });
         if own && matches!(object, Objects::TriggeredOn | Objects::TriggeredOnIn(_)) {
@@ -379,7 +428,7 @@ impl Ctx {
         }
         NamedObject {
             object,
-            targets: self.targets,
+            targets,
             trigger,
         }
     }
@@ -409,7 +458,16 @@ impl Ctx {
                 let Some(trigger) = named.trigger else {
                     return true;
                 };
-                let filter = match trigger.subject {
+                // Where damage is dealt to a permanent, the event is about that permanent,
+                // not the source the subject names.
+                let damaged = match trigger.event {
+                    TriggerEvent::DealsDamage {
+                        to: DealtTo::Permanent(filter) | DealtTo::SoleTarget(filter),
+                        ..
+                    } => Some(Subject::A(*filter)),
+                    _ => None,
+                };
+                let filter = match damaged.unwrap_or(trigger.subject) {
                     Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) => {
                         filter
                     }
@@ -473,7 +531,8 @@ impl Ctx {
             let words = (starts_word && depth == 0)
                 .then(|| words_at(&lower, at, &names))
                 .flatten();
-            if let Some(words) = words {
+            if let Some(mut words) = words {
+                words.quoted = words.kind == Kind::Name && lower[..at].ends_with("named ");
                 // The words after "target" in a new object's phrase may hold others.
                 at = if words.kind == Kind::New {
                     at + word_of(&lower[at..]).len()
@@ -493,7 +552,8 @@ impl Named {
     /// The words before `words` that name an object, or as many objects as `words` do.
     fn before(&self, words: Words) -> impl DoubleEndedIterator<Item = Words> {
         self.all.iter().copied().filter(move |earlier| {
-            earlier.end <= words.start
+            !earlier.quoted
+                && earlier.end <= words.start
                 && earlier.several == words.several
                 // A pronoun with no mark says nothing of what it means.
                 && (earlier.kind != Kind::Pronoun
@@ -556,6 +616,7 @@ fn words_at(text: &str, at: usize, names: &[String]) -> Option<Words> {
             end: at + len,
             kind,
             several,
+            quoted: false,
         })
     };
     let ends = |len: usize| !rest[len..].starts_with(|c: char| c.is_alphanumeric());
@@ -596,6 +657,10 @@ fn words_at(text: &str, at: usize, names: &[String]) -> Option<Words> {
         _ if INTRODUCES.contains(&word) => {
             let mut len = word.len();
             for _ in 0..=BETWEEN {
+                // "Target nonartifact, nonblack creature".
+                if rest[len..].starts_with(", ") {
+                    len += 1;
+                }
                 let next = word_of(rest[len..].strip_prefix(' ')?);
                 if next.is_empty()
                     || matches!(

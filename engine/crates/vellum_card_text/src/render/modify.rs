@@ -261,7 +261,7 @@ impl Ctx {
                 Some(last),
             ) = (after_grant, modification, &said_part, predicates.last_mut())
             {
-                gains.push(predicate.strip_prefix(gain).unwrap_or(predicate).to_owned());
+                gains.extend(gained_words(modification, predicate, gain));
                 *last = format!("{gain}{}", list(&gains, "and"));
                 continue;
             }
@@ -275,12 +275,7 @@ impl Ctx {
                 Said::Clause(clause) => clauses.push(clause),
                 Said::Predicate(predicate) => {
                     if after_grant {
-                        gains = vec![
-                            predicate
-                                .strip_prefix(gain)
-                                .unwrap_or(&predicate)
-                                .to_owned(),
-                        ];
+                        gains = gained_words(modification, &predicate, gain);
                     }
                     predicates.push(predicate);
                 }
@@ -696,4 +691,17 @@ pub(super) fn counts_its_creature_types(modification: &Modification) -> bool {
         });
     }
     found
+}
+
+/// What `predicate` says is gained, each keyword on its own so that a granted ability after
+/// them continues one list: "gains reach, hexproof, and "[ability]"".
+fn gained_words(modification: Modification, predicate: &str, gain: &str) -> Vec<String> {
+    let said = predicate.strip_prefix(gain).unwrap_or(predicate);
+    if let Modification::AddKeywords(set) = modification {
+        let each = keywords(set);
+        if list(&each, "and") == said {
+            return each;
+        }
+    }
+    vec![said.to_owned()]
 }
