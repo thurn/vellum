@@ -115,7 +115,9 @@ fn keep_copy_sources<L: Layout>(
 /// effect uses the object's last known information." The monarch's "Whenever a creature deals
 /// combat damage to the monarch, its controller becomes the monarch" (see [CR 726.2]) still
 /// finds that controller after the creature dies before the ability resolves, and evolve still
-/// compares the size of a creature that left (see CR 702.100a).
+/// compares the size of a creature that left (see CR 702.100a). It keeps the same for a
+/// departing source whose ability asks its owner, since a token that has ceased to exist leaves
+/// no owner in its slot, and its owner's library is still shuffled (see CR 701.24c).
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 /// [CR 726.2]: https://yawgatog.com/resources/magic-rules/#R7262
@@ -131,13 +133,23 @@ fn keep_triggering_objects<L: Layout>(
             continue;
         };
         let object = Some(permanent.into());
+        let reads = |source, triggered_on, ability: &Ability| {
+            triggered_on == object && reads_triggering_object(ability)
+                || source == object && reads_source_owner(ability)
+        };
         let waiting = s.triggers().iter().any(|pending| {
-            pending.info.object == object && reads_triggering_object(ability(t, &pending.of))
+            reads(
+                pending.of.source,
+                pending.info.object,
+                ability(t, &pending.of),
+            )
         });
         if waiting
             || s.stack().iter().any(|entry| {
-                entry.info().is_some_and(|info| info.object == object)
-                    && entry.ability_in(t).is_some_and(reads_triggering_object)
+                entry.ability_in(t).is_some_and(|ability| {
+                    let triggered_on = entry.info().and_then(|info| info.object);
+                    reads(entry.source(), triggered_on, ability)
+                })
             })
         {
             s.record_last_known(permanent)?;
@@ -482,6 +494,16 @@ fn reads_triggering_object(ability: &Ability) -> bool {
                     | Amount::Counters(Objects::TriggeredOn, _)
             )
         );
+    });
+    reads
+}
+
+/// Whether `ability` names the owner of its own source, as "shuffle it into its owner's library"
+/// does of the card that has it.
+fn reads_source_owner(ability: &Ability) -> bool {
+    let mut reads = false;
+    ability.walk(&mut |node| {
+        reads |= matches!(node, Node::Players(Players::OwnerOf(Objects::This)));
     });
     reads
 }

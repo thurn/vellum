@@ -249,6 +249,50 @@ pub const SHUFFLES_A_DEPARTED_CARD: &[Scenario] = &[
         ]),
 ];
 
+const DREAD: &str = names::DREAD;
+
+/// [`SHUFFLES_A_DEPARTED_CARD`] of "shuffle it into its owner's library", which names the source
+/// itself.
+pub const SHUFFLES_A_DEPARTED_SOURCE: &[Scenario] = &[
+    Scenario::new("Dread exiled from the graveyard still has its owner shuffle")
+        .interaction(&[TRICKSTER, CRYPT, MURDER])
+        .battlefield(P0, &[DREAD, CRYPT, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[MURDER])
+        .battlefield(P1, &[TRICKSTER])
+        .actions(&[
+            ME.casts(MURDER),
+            ME.targets(DREAD),
+            Resolve,
+            stack(1),
+            ME.activates(CRYPT, 0),
+            ME.targets_player(ME),
+            Resolve,
+            ME.has(Zone::Exile, DREAD, 1),
+            Resolve,
+            Resolve,
+            THEM.yes(),
+            THEM.pt(TRICKSTER, 2, 2),
+            ME.has(Zone::Exile, DREAD, 1),
+        ]),
+    Scenario::new("A token Dread has its owner shuffle after it ceases to exist")
+        .interaction(&[TRICKSTER, COUNTERPART, MURDER])
+        .battlefield(P0, &[DREAD, SWAMP, SWAMP, SWAMP, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[COUNTERPART, MURDER])
+        .battlefield(P1, &[TRICKSTER])
+        .actions(&[
+            ME.casts(COUNTERPART),
+            Resolve,
+            ME.controls(DREAD, 2),
+            ME.casts(MURDER),
+            ME.targets(DREAD),
+            Resolve,
+            Resolve,
+            Resolve,
+            THEM.yes(),
+            THEM.pt(TRICKSTER, 2, 2),
+        ]),
+];
+
 const LEMBAS: &str = names::LEMBAS;
 
 /// [`SHUFFLES_A_DEPARTED_CARD`] of a permanent that went to the graveyard to pay its own cost.
@@ -282,5 +326,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ELEMENTAL, SACRIFICED_COUNTERS),
     (TRIBUTE, SACRIFICED_TOUGHNESS),
     (DRAGON, SHUFFLES_A_DEPARTED_CARD),
+    (DREAD, SHUFFLES_A_DEPARTED_SOURCE),
     (LEMBAS, SHUFFLES_A_DEPARTED_ARTIFACT),
 ];
