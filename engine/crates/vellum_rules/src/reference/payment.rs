@@ -226,7 +226,15 @@ pub(super) fn mana_locked<L: Layout>(
     }
     s.battlefield().iter().any(|&maker| {
         let controller = s.controller(maker);
-        s.abilities(t, maker).any(|(_, a)| {
+        s.abilities(t, maker).any(|(ability, a)| {
+            // One that says when it applies, as "During your turn, your opponents can't ..." does,
+            // locks nothing at any other time (see CR 604.2).
+            let applies = || {
+                a.condition().is_none_or(|condition| {
+                    let words = s.ability_words(t, maker, ability);
+                    crate::interpret::holds_for_source(s, t, maker, condition, words)
+                })
+            };
             a.kind() == AbilityKind::Static
                 && matches!(
                     a.rule(),
@@ -252,6 +260,7 @@ pub(super) fn mana_locked<L: Layout>(
                             | AbilitySources::Any => false,
                         }
                 )
+                && applies()
         })
     })
 }

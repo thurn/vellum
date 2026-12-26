@@ -131,3 +131,76 @@ fn one_storage_counter_pays_under_a_damping_sphere() {
         ]);
     run(&CARDS, &BOARD).unwrap();
 }
+
+/// Two storage counters on Fountain of Cho pay {W}{W} for White Knight, whatever Wild Growth on
+/// the Fountain adds. Removing one counter makes {W}{G}, which is as much mana but not both {W}.
+/// The solver once compared only how much mana there was, so it left out the removal of both
+/// counters and offered no payment, though the engine said the Knight can be paid for.
+#[test]
+fn an_enchanted_storage_land_removes_the_counters_its_color_needs() {
+    const FOUNTAIN: Permanent =
+        Permanent::new(names::FOUNTAIN_OF_CHO).counters(CounterKind::Storage, 2);
+    const BOARD: Scenario = Scenario::new("An enchanted storage land pays {W}{W}")
+        .hand(P0, &[names::WILD_GROWTH, names::WHITE_KNIGHT])
+        .permanents(P0, &[FOUNTAIN, Permanent::new(names::FOREST)])
+        .actions(&[
+            ME.casts(names::WILD_GROWTH),
+            ME.targets(names::FOUNTAIN_OF_CHO),
+            Resolve,
+            ME.casts(names::WHITE_KNIGHT),
+            Resolve,
+            ME.controls(names::WHITE_KNIGHT, 1),
+            ME.counters(names::FOUNTAIN_OF_CHO, CounterKind::Storage, 0),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}
+
+/// Grand Abolisher stops its controller's opponents from activating abilities of creatures only
+/// during its controller's turn. On their own turn an opponent's Den of the Bugbear still taps
+/// for {R} once it has become a creature. The reference once read the ban without its condition,
+/// and said that the animated Den makes no mana.
+#[test]
+fn an_animated_land_taps_for_mana_on_its_controllers_own_turn() {
+    const BOARD: Scenario = Scenario::new("An animated land beside an opponent's Abolisher")
+        .hand(P0, &[names::RAGING_GOBLIN])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(names::DEN_OF_THE_BUGBEAR),
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(names::MOUNTAIN),
+                Permanent::new(names::MOUNTAIN),
+            ],
+        )
+        .battlefield(P1, &[names::GRAND_ABOLISHER])
+        .actions(&[
+            ME.activates(names::DEN_OF_THE_BUGBEAR, 2),
+            Resolve,
+            ME.casts(names::RAGING_GOBLIN),
+            Resolve,
+            ME.controls(names::RAGING_GOBLIN, 1),
+            ME.tapped(names::DEN_OF_THE_BUGBEAR, 1),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}
+
+/// Myrel, Shield of Argive has the same ban as Grand Abolisher. Pili-Pala's mana ability has a
+/// price, so with one in the library the game is checked against the reference that tries
+/// sequences of mana abilities, which read the ban without its condition too and said that a
+/// Talisman makes no mana on its controller's own turn.
+#[test]
+fn a_talisman_makes_mana_on_its_controllers_own_turn() {
+    const BOARD: Scenario = Scenario::new("A Talisman beside an opponent's Myrel")
+        .hand(P0, &[names::SAVANNAH_LIONS])
+        .battlefield(P0, &[names::TALISMAN_OF_HIERARCHY])
+        .battlefield(P1, &[names::MYREL_SHIELD_OF_ARGIVE])
+        .library(P0, &[names::PILI_PALA])
+        .actions(&[
+            ME.casts(names::SAVANNAH_LIONS),
+            Resolve,
+            ME.controls(names::SAVANNAH_LIONS, 1),
+            ME.tapped(names::TALISMAN_OF_HIERARCHY, 1),
+        ]);
+    run(&CARDS, &BOARD).unwrap();
+}

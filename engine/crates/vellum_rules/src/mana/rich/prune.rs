@@ -190,7 +190,8 @@ impl<M: vellum_kernel::UnsignedNumber> Exerted<M> {
 /// Whether a plan whose activations are `steps` removes more counters for its mana than it needs
 /// ([`super::RichActivation::spare`]): it leaves unspent, in `left` of the pool or in
 /// `restricted_left`, the mana that one counter fewer would not have made. The plan that removes
-/// one fewer pays too, and is offered in its place.
+/// one fewer pays too, and is offered in its place. What a trigger adds to the tap, as Wild
+/// Growth's {G}, comes with one counter fewer as well, so leaving that unspent says nothing.
 pub(super) fn removes_too_many<L: Layout>(
     sources: &Sources<L>,
     steps: &[super::Step<L::Mana>],
@@ -201,15 +202,27 @@ pub(super) fn removes_too_many<L: Layout>(
         &sources.extras[usize::from(step.extra)].activations[step.activation]
     };
     steps.iter().any(|step| {
-        let spare = activation(step).spare;
+        let act = activation(step);
+        let spare = act.spare;
         let over = |k: usize| {
             let made: u64 = steps.iter().map(|s| s.restricted_made[k].to_u64()).sum();
             let restricted_left = made.saturating_sub(restricted_spend[k].into());
-            (step.made[k].to_u64() >= spare && left[k].to_u64() >= spare)
+            // At least this much of the kind is the counters' own.
+            let own = step.made[k].to_u64().saturating_sub(added(act, k));
+            (own >= spare && left[k].to_u64() >= spare)
                 || (step.restricted_made[k].to_u64() >= spare && restricted_left >= spare)
         };
         spare > 0 && (0..KINDS).any(over)
     })
+}
+
+/// The most mana of the kind at `k` that triggers add to what `act` itself makes.
+fn added<M: vellum_kernel::UnsignedNumber>(act: &super::RichActivation<M>, k: usize) -> u64 {
+    (act.extra_terms().iter())
+        .filter(|term| term.kinds & (1 << k) != 0)
+        .fold(act.type_produced.to_u64(), |sum, term| {
+            sum.saturating_add(term.amount.to_u64())
+        })
 }
 
 /// The most mana a payment of `cost` has a use for: the cost, and every price its sources ask.
@@ -220,12 +233,23 @@ pub(super) fn most_needed<L: Layout>(sources: &Sources<L>, cost: u64) -> u64 {
     })
 }
 
-/// Whether `act` removes more counters than any payment that has a use for `need` mana needs.
+/// Whether `act` removes more counters than any payment that has a use for `need` mana needs: one
+/// fewer would make that much of the counters' own kind of mana. What a trigger adds to the tap may be
+/// of another kind and is no substitute: with Wild Growth on Fountain of Cho, one counter makes
+/// {W}{G}, which is two mana but does not pay {W}{W}.
 pub(super) fn beyond_need<M: vellum_kernel::UnsignedNumber>(
     act: &super::RichActivation<M>,
     need: u64,
 ) -> bool {
-    act.spare > 0 && act.total_mana() - act.spare >= need
+    if act.spare == 0 {
+        return false;
+    }
+    let own = act.own_terms();
+    let one_kind = own.windows(2).all(|pair| pair[0].kinds == pair[1].kinds);
+    let made = own
+        .iter()
+        .fold(0u64, |sum, term| sum.saturating_add(term.amount.to_u64()));
+    one_kind && made.saturating_sub(act.spare) >= need
 }
 
 /// How many counters the activations of `sequence` remove where their controller says how many.

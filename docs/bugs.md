@@ -9310,3 +9310,24 @@ was not found and fixed in the same session. Newest first.
   asked for the color. Guard: the scenario of
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw.
+- The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
+  storage counters and Wild Growth on it, although the engine said the spell can
+  be paid for. `beyond_need` in
+  `engine/crates/vellum_rules/src/mana/rich/prune.rs` leaves out an activation
+  that removes more counters than a cost needs, and it compared only how much
+  mana one counter fewer makes: {W}{G} is as much as {W}{W}. `removes_too_many`
+  likewise took a leftover {G} for mana that one counter fewer would not have
+  made. Both now count only the mana that the counters themselves make. Guard:
+  `an_enchanted_storage_land_removes_the_counters_its_color_needs` in
+  `engine/crates/vellum_search/tests/all/payment_references.rs`. The fuzzers
+  check the solver against a brute-force reference, which is what found it.
+
+- The fuzz reported false payment disagreements beside Grand Abolisher and Myrel,
+  Shield of Argive. Their "during your turn" is a condition on a static ability,
+  and `mana_locked` in `engine/crates/vellum_rules/src/reference/payment.rs`
+  read the ban without it, so the reference said that an opponent's artifacts
+  and creatures make no mana on that opponent's own turn. The engine was right.
+  It now reads the condition. Guard:
+  `an_animated_land_taps_for_mana_on_its_controllers_own_turn` and
+  `a_talisman_makes_mana_on_its_controllers_own_turn` in the same test file, one
+  for each of the two references that call it.
