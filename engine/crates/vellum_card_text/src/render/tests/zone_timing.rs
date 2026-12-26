@@ -148,6 +148,10 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
     static UPKEEP: Trigger = Trigger::step(TurnStep::Upkeep, Players::You);
     static EFFECT: Effect = sequence(&[may(you(), &discard(you(), 1)), return_to_hand(this())]);
     static PUT: Effect = may(you(), &put_into_library(this(), LibraryPosition::Top));
+    static CHECKED: Ability = Ability::triggered(&UPKEEP)
+        .in_graveyard()
+        .only_if(&exists(&this_card_in_graveyard()))
+        .effect(&PUT);
     static CARD: CardDef = card(
         "Test Buried",
         &[Face::EMPTY
@@ -164,10 +168,6 @@ fn an_upkeep_ability_of_a_graveyard_card_says_where_the_card_is() {
     );
     assert!(text.contains("to your hand"), "{text}");
     assert!(!text.contains("from your graveyard"), "{text}");
-    static CHECKED: Ability = Ability::triggered(&UPKEEP)
-        .in_graveyard()
-        .only_if(&exists(&this_card_in_graveyard()))
-        .effect(&PUT);
     let put = render_ability(&CHECKED);
     assert!(!put.contains("from your graveyard"), "{put}");
     // A definition that never checks where its card is must not read as though it did.

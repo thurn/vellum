@@ -1,6 +1,6 @@
-//! The creature types of a source that has left the battlefield before its ability resolves
-//! ([CR 608.2h]): the ability uses the object's last known information. Neither XMage nor Forge
-//! offers Tajuru Paragon's pick once it has left, so no oracle can play this.
+//! When a source leaves the battlefield before its ability resolves, the ability uses
+//! its last known information ([CR 608.2h]). Neither `XMage` nor Forge offers the choice
+//! after Tajuru Paragon leaves, so the test runs in Vellum alone.
 //!
 //! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 
