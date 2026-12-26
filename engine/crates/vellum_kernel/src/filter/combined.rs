@@ -750,7 +750,12 @@ pub(crate) fn printed_flashback<L: Layout>(s: &State<L>, t: &GameTable, slot: L:
 
 /// Whether `face` prints a flashback cost.
 pub(super) fn prints_flashback(face: &Face) -> bool {
-    (face.casting.iter()).any(|option| matches!(option, CastingOption::Flashback { .. }))
+    (face.casting.iter()).any(|option| {
+        matches!(
+            option,
+            CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
+        )
+    })
 }
 
 /// Whether the object in `slot` has unearth ([`Filter::HasUnearth`]) among the abilities it has now:

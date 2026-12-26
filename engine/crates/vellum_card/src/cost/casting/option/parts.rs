@@ -182,6 +182,7 @@ impl CastingOption {
             | CastingOption::Escape { cost, .. }
             | CastingOption::Mutate { cost, .. }
             | CastingOption::Flashback { cost, .. }
+            | CastingOption::FlashbackMinX { cost, .. }
             | CastingOption::Miracle(cost)
             | CastingOption::Madness(cost)
             | CastingOption::Foretell(cost)
@@ -237,6 +238,7 @@ impl CastingOption {
             | CastingOption::Alternative { parts, .. }
             | CastingOption::Escape { parts, .. }
             | CastingOption::Flashback { parts, .. }
+            | CastingOption::FlashbackMinX { parts, .. }
             | CastingOption::Blitz { parts, .. }
             | CastingOption::Warp { parts, .. }
             | CastingOption::Reduced { parts, .. }

@@ -264,6 +264,7 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                 CastingOption::Foretell(_) => foretelling = true,
                 CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }
@@ -278,12 +279,17 @@ fn pays_together<const GRAVEYARD: bool, const FORETOLD: bool, const WINDOW: bool
                     only_if: Some(condition),
                     ..
                 } if !meets_condition(condition) => return false,
-                CastingOption::Flashback { .. } if !face.is_instant_or_sorcery() => return false,
+                CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
+                    if !face.is_instant_or_sorcery() =>
+                {
+                    return false;
+                }
                 // Only the back face is cast with disturb, which its front prints and it lists
                 // too ([`Face::casts_disturbed`]).
                 CastingOption::Disturb(_) if !face.casts_disturbed() => return false,
                 CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }

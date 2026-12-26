@@ -175,7 +175,10 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
 const fn has_flashback(casting: &[CastingOption]) -> bool {
     let mut i = 0;
     while i < casting.len() {
-        if matches!(casting[i], CastingOption::Flashback { .. }) {
+        if matches!(
+            casting[i],
+            CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
+        ) {
             return true;
         }
         i += 1;

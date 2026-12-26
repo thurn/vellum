@@ -319,6 +319,13 @@ fn casting_option_parts(
         CastingOption::Flashback { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Flashback { cost, parts });
         }
+        CastingOption::FlashbackMinX { cost, min_x, parts } => {
+            push_parts(parts, &|parts| CastingOption::FlashbackMinX {
+                cost,
+                min_x,
+                parts,
+            });
+        }
         CastingOption::FromGraveyard {
             only_if,
             parts,

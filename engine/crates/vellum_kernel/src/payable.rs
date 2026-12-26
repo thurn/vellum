@@ -126,7 +126,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::RemoveCounter(_),
             Chosen {
                 zone: Zone::Battlefield,
-                measure: Measure::Count(_),
+                measure: Measure::Count(_) | Measure::ExactlyX,
                 ..
             },
         )

@@ -405,7 +405,7 @@ fn option_words(option: CastingOption) -> &'static str {
             " for its alternative cost"
         }
         CastingOption::Escape { .. } => " with escape",
-        CastingOption::Flashback { .. } => " with flashback",
+        CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. } => " with flashback",
         CastingOption::Mutate { .. } => " for mutate",
         CastingOption::Morph(_)
         | CastingOption::Megamorph(_)

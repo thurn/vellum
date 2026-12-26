@@ -1376,6 +1376,7 @@ impl Expert<'_> {
                 | CastingOption::AlternativeFrom { cost: c, .. }
                 | CastingOption::Escape { cost: c, .. }
                 | CastingOption::Flashback { cost: c, .. }
+                | CastingOption::FlashbackMinX { cost: c, .. }
                 | CastingOption::Mutate { cost: c, .. }
                 | CastingOption::Miracle(c)
                 | CastingOption::Madness(c)

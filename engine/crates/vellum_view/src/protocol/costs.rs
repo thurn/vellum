@@ -219,7 +219,9 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 // escape cost, whether printed or granted.
                 CastingOption::Escape { .. } => Msg::prompt_candidate_with_escape(),
                 // CR 702.34a: a printed flashback cost reads as granted flashback does.
-                CastingOption::Flashback { .. } => Msg::prompt_candidate_with_flashback(),
+                CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. } => {
+                    Msg::prompt_candidate_with_flashback()
+                }
                 CastingOption::Mutate { cost, .. } => Msg::prompt_candidate_with_mutate(mana(cost)),
                 CastingOption::Buyback(cost) => Msg::prompt_candidate_with_buyback(mana(cost)),
                 CastingOption::Squad(cost) => Msg::prompt_candidate_with_squad(mana(cost)),
@@ -291,6 +293,7 @@ pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
     }
     let mana = match option {
         CastingOption::Flashback { cost, parts }
+        | CastingOption::FlashbackMinX { cost, parts, .. }
         | CastingOption::Kicker { cost, parts, .. }
         | CastingOption::Warp { cost, parts }
         | CastingOption::Bestow { cost, parts }

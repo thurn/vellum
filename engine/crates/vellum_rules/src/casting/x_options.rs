@@ -105,6 +105,24 @@ pub(super) fn x_options<L: Layout>(
         {
             return Ok(false);
         }
+        if let StackItem::Spell {
+            card, face, costs, ..
+        } = entry.item
+            && !costs.is_empty()
+            && let Some(object) = entry.object()
+            && !super::parts::among_counters_x_covers(
+                s,
+                t,
+                c.player,
+                object.slot,
+                t.def(card).face(face),
+                costs,
+                s.entry_words(entry),
+                x,
+            )
+        {
+            return Ok(false);
+        }
         if spell_life.is_some_and(|life| !life_covers(s, t, c.player, x.saturating_add(life))) {
             return Ok(false);
         }

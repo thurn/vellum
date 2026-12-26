@@ -149,9 +149,9 @@ pub(super) fn casting_line(
             format!("Prototype {} \u{2014} {power}/{toughness}", mana_text(cost)),
         ),
         // The last line: escape (see CR 702.138a) or flashback (see CR 702.34a) with its cost.
-        CastingOption::Escape { .. } | CastingOption::Flashback { .. } => {
-            (false, graveyard_line(ctx, option))
-        }
+        CastingOption::Escape { .. }
+        | CastingOption::Flashback { .. }
+        | CastingOption::FlashbackMinX { .. } => (false, graveyard_line(ctx, option)),
         // CR 702.94a: "Miracle [cost]", the last line of the text. Its triggered ability
         // ([`crate::Ability::miracle`]) prints nothing of its own.
         CastingOption::Miracle(cost) => (
@@ -433,7 +433,10 @@ fn reducing_line(give: &str, less: u8, each: &str) -> String {
 /// three creatures." A cost with parts that are not mana takes the dash, and one of mana
 /// alone a space.
 fn graveyard_line(ctx: &mut Ctx, option: CastingOption) -> String {
-    let (keyword, reminder) = if matches!(option, CastingOption::Flashback { .. }) {
+    let (keyword, reminder) = if matches!(
+        option,
+        CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
+    ) {
         (
             "Flashback",
             "You may cast this card from your graveyard for its flashback cost. Then exile it.",
@@ -458,7 +461,16 @@ fn graveyard_line(ctx: &mut Ctx, option: CastingOption) -> String {
         }
         format!("—{}.", actions.join(", "))
     };
-    format!("{keyword}{price} ({reminder})")
+    let min_x_note = match option {
+        CastingOption::FlashbackMinX { min_x, .. } if min_x > 0 => {
+            format!(
+                " If you cast this spell this way, X can't be {}.",
+                min_x - 1
+            )
+        }
+        _ => String::new(),
+    };
+    format!("{keyword}{price}{min_x_note} ({reminder})")
 }
 
 /// "You may cast this card from your graveyard. If you do, it enters with a finality counter on

@@ -236,7 +236,7 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
         | AlsoPays::EquipAbilities
         | AlsoPays::ClassLevel
         | AlsoPays::SpecialActions(_) => 0,
-        AlsoPays::Nothing | AlsoPays::CostsWithX => 1,
+        AlsoPays::Nothing | AlsoPays::Disturb | AlsoPays::CostsWithX => 1,
         AlsoPays::Everything | AlsoPays::EverythingButGeneric => 2,
     });
     assert!(

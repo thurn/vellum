@@ -66,3 +66,19 @@ impl Keyworded {
         }
     }
 }
+
+/// Whether `costs` pays a disturb cost on `spell` (see CR 702.146a) for mana restricted with
+/// [`AlsoPays::Disturb`].
+#[cold]
+#[inline(never)]
+pub(super) fn pays_disturb(
+    also: AlsoPays,
+    costs: vellum_card::Castings,
+    spell: &vellum_card::Face,
+    grants: &vellum_card::KeyedGrants,
+) -> bool {
+    also == AlsoPays::Disturb
+        && costs
+            .paid(spell, grants)
+            .any(|o| matches!(o, vellum_card::CastingOption::Disturb(_)))
+}

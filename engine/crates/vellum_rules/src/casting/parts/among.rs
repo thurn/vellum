@@ -161,3 +161,38 @@ pub(super) fn perform<L: Layout>(
     }
     super::pay(s, t, sink, c, paying.part + 1)
 }
+
+/// Whether the permanents `player` controls hold at least `x` counters for every
+/// `remove_counters_among_x` part in the casting options `costs` of `face` (see CR 118.3,
+/// see CR 107.3a).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "takes the full casting context needed to evaluate counter candidates"
+)]
+pub(in crate::casting) fn x_covers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: crate::ids::Seat,
+    itself: L::Slot,
+    face: &vellum_card::Face,
+    costs: vellum_card::Castings,
+    words: Words,
+    x: u64,
+) -> bool {
+    for option in costs.paid(face, t.keyed_grants()) {
+        for part in option.parts() {
+            if let CostPart::Chosen(action, chosen) = part
+                && matches!(chosen.measure, vellum_card::Measure::ExactlyX)
+                && let Some(Taken(kind)) = removes(*action)
+            {
+                let among = candidates_through(s, t, player, itself, *action, chosen, words);
+                if total(s, among, kind) < x {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}

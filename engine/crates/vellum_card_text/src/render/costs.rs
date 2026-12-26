@@ -627,14 +627,18 @@ impl Ctx {
     /// "two +1/+1 counters from among artifacts", or with no kind "six counters from among
     /// creatures".
     fn counters_among(&mut self, kind: Option<CounterKind>, chosen: Chosen) -> Option<String> {
-        let Measure::Count(n) = chosen.measure else {
-            return None;
-        };
         let kind = kind.map_or_else(String::new, |kind| format!("{} ", kind.name()));
-        let counters = counted(n, &format!("{kind}counter"), &format!("{kind}counters"));
+        let (counters, single) = match chosen.measure {
+            Measure::Count(n) => (
+                counted(n, &format!("{kind}counter"), &format!("{kind}counters")),
+                n == 1,
+            ),
+            Measure::ExactlyX => (format!("X {kind}counters"), false),
+            _ => return None,
+        };
         let permanents = self.noun(chosen.filter, Kind::Permanent);
         // "Remove a +1/+1 counter from a creature you control".
-        if n == 1 {
+        if single {
             let permanent = permanents.indefinite(Kind::Permanent);
             return Some(format!("{counters} from {permanent}"));
         }

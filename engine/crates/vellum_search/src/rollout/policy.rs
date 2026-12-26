@@ -383,6 +383,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Replicate { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::FromGraveyardAlt { .. }

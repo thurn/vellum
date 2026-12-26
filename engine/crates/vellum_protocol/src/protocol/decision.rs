@@ -130,7 +130,9 @@ impl From<CastingOption> for CastingName {
             CastingOption::Fuse => CastingName::Fuse,
             CastingOption::Prototype { .. } => CastingName::Prototype,
             CastingOption::Miracle(_) => CastingName::Miracle,
-            CastingOption::Flashback { .. } => CastingName::Flashback,
+            CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. } => {
+                CastingName::Flashback
+            }
             CastingOption::Madness(_) => CastingName::Madness,
             CastingOption::Foretell(_) => CastingName::Foretell,
             CastingOption::Blitz { .. } => CastingName::Blitz,

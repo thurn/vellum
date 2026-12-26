@@ -379,6 +379,15 @@ impl<L: Layout> Scene<'_, L> {
             // "If the sacrificed permanent was a Vehicle". See CR 608.2h: "the effect uses the
             // object’s last known information."
             Condition::Is(Objects::Paid(_), filter) if self.paid_gone() => self.paid_was(filter),
+            // "If a land was destroyed this way": last-known battlefield characteristics of the
+            // permanents that left the battlefield due to destruction (see CR 608.2h).
+            Condition::Is(Objects::DestroyedBySpell, filter) => {
+                self.registers.destroyed_refs.iter().any(|&object| {
+                    self.s
+                        .last_known(object)
+                        .is_some_and(|row| self.was_kind(row, filter))
+                })
+            }
             Condition::Is(names, filter) => {
                 // Except for its damage history, what a target was is not kept (`Known` holds
                 // no characteristics), so "if it was a [filter]" cannot be asked of one: a

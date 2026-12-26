@@ -47,6 +47,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::AlternativeFrom { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Mutate { .. }
                 | CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)

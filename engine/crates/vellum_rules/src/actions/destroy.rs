@@ -9,7 +9,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement;
 use crate::replacement::event::{self, Entry, Reason};
 use crate::state::{State, Zone};
@@ -80,9 +80,26 @@ pub(crate) fn instruction<L: Layout>(
     }
     run.remember(permanents.slots())?;
     let found = run.with_piles(permanents.slots());
+    let reads_destroyed = run.game().table.can(Capability::ReadsDestroyed);
+    let mut pre_move = Vec::new();
+    if reads_destroyed {
+        let game = run.game();
+        for slot in game
+            .state
+            .in_game_order(game.table, permanents.slots())?
+            .iter()
+            .copied()
+        {
+            let object = game.state.object_ref(slot);
+            if let Some(permanent) = game.state.permanent(object) {
+                game.state.record_last_known(permanent)?;
+                pre_move.push(object);
+            }
+        }
+    }
     destroy_all(run.game(), permanents, regeneration)?;
-    if run.game().table.can(Capability::ReadsDestroyed) {
-        run.keep_destroyed(found);
+    if reads_destroyed {
+        run.keep_destroyed(found, &pre_move);
     }
     Ok(run.left_the_battlefield(found))
 }

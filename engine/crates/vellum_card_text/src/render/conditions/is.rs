@@ -234,6 +234,14 @@ impl Ctx {
         if let Some(said) = self.said_of_damage(objects, filter) {
             return said;
         }
+        // "If a land was destroyed this way": asked of the permanents that left the battlefield
+        // during the preceding destroy instruction (see CR 608.2h).
+        if objects == Objects::DestroyedBySpell {
+            let noun = self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            return format!("{noun} was destroyed this way");
+        }
         // "If a creature card is put into a graveyard this way": asked of those cards among
         // the ones the instruction before moved that reached a graveyard.
         if let Objects::Matching(&Objects::Those, Filter::All(all)) = objects

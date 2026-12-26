@@ -147,6 +147,9 @@ pub enum AlsoPays {
     ///
     /// [CR 717.2c]: https://yawgatog.com/resources/magic-rules/#R7172c
     ClassLevel,
+    /// Paying a disturb cost to cast a spell (see CR 702.146a): Unblinking Observer's "Spend this
+    /// mana only to pay a disturb cost or cast an instant or sorcery spell."
+    Disturb,
     /// The costs of some special actions (see CR 116.2): unlocking a door of a Room, turning a
     /// face-down permanent or creature face up, foretelling a card, or several of these. Smoky Lounge's "Spend this
     /// mana only to cast Room spells and unlock doors.", Tin Street Gossip's "Spend this mana
@@ -218,6 +221,7 @@ impl AlsoPays {
             | AlsoPays::Everything
             | AlsoPays::EquipAbilities
             | AlsoPays::ClassLevel
+            | AlsoPays::Disturb
             | AlsoPays::SpecialActions(_)
             | AlsoPays::CostsWithX
             | AlsoPays::EverythingButGeneric => None,
@@ -240,6 +244,7 @@ impl AlsoPays {
             | AlsoPays::ClassLevel
             | AlsoPays::SpecialActions(_) => true,
             AlsoPays::Nothing
+            | AlsoPays::Disturb
             | AlsoPays::Everything
             | AlsoPays::CostsWithX
             | AlsoPays::EverythingButGeneric => false,

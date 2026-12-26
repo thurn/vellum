@@ -280,6 +280,22 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     if least.is_some_and(|least| least > 0 && !within_max(least.into())) {
         return Some(Refusal::Timing { by: None });
     }
+    if let Some(least) = least
+        && least > 0
+        && !costs.is_empty()
+        && !super::parts::among_counters_x_covers(
+            s,
+            t,
+            player,
+            slot,
+            face,
+            costs,
+            s.words_of(slot),
+            u64::from(least),
+        )
+    {
+        return Some(Refusal::Timing { by: None });
+    }
     // Whether `cost` can be paid beside `life` life already paid for symbols of the cost.
     let left_refusal = |x, cost: PaymentCost<L>, life: u16| {
         let cost = super::any_mana::left_as_paid(s, t, player, slot, face, cost);

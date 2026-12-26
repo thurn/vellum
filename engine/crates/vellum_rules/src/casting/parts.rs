@@ -41,6 +41,7 @@ mod acts;
 pub(crate) use acts::raise_foraged;
 pub(super) use acts::{foraged, waterbent};
 mod among;
+pub(in crate::casting) use among::x_covers as among_counters_x_covers;
 mod behold;
 pub(crate) use behold::payable as behold_payable;
 pub use behold::quality_being_beheld;
@@ -559,6 +560,18 @@ pub(super) fn pay<L: Layout>(
                 },
             ) if among::removes(action).is_some() => {
                 if among::pay_or_ask(s, t, sink, c, index, n)? {
+                    return Ok(());
+                }
+            }
+            CostPart::Chosen(
+                action,
+                Chosen {
+                    measure: Measure::ExactlyX,
+                    ..
+                },
+            ) if among::removes(action).is_some() => {
+                let x = u8::try_from(top(s).x.to_u64()).unwrap_or(u8::MAX);
+                if among::pay_or_ask(s, t, sink, c, index, x)? {
                     return Ok(());
                 }
             }

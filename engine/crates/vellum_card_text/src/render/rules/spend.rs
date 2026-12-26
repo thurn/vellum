@@ -209,15 +209,17 @@ impl Ctx {
                 "Spend this mana only to cast {spell} or activate an ability of {source}{rider}."
             );
         }
-        if restriction.also == AlsoPays::EquipAbilities {
-            return format!(
-                "Spend this mana only to cast {spell} or activate an equip ability{rider}."
-            );
-        }
-        if restriction.also == AlsoPays::ClassLevel {
-            return format!(
-                "Spend this mana only to cast {spell} or to gain a Class level{rider}."
-            );
+        if let Some(phrase) = match restriction.also {
+            AlsoPays::EquipAbilities => Some("activate an equip ability"),
+            AlsoPays::ClassLevel => Some("to gain a Class level"),
+            AlsoPays::Disturb => Some("pay a disturb cost"),
+            _ => None,
+        } {
+            return if restriction.also == AlsoPays::Disturb {
+                format!("Spend this mana only to {phrase} or cast {spell}{rider}.")
+            } else {
+                format!("Spend this mana only to cast {spell} or {phrase}{rider}.")
+            };
         }
         if let AlsoPays::SpecialActions(actions) = restriction.also {
             let several = adds_several(made);

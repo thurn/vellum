@@ -698,6 +698,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 }
                 CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyardAlt { .. }

@@ -70,6 +70,22 @@ impl CostPart {
         )
     }
 
+    /// "Remove X [kind] counters from among [filter]s you control", as Light Up the Night's
+    /// flashback cost "Remove X loyalty counters from among planeswalkers you control". Each pick
+    /// of a permanent takes one counter from it, and the same permanent may be picked again while
+    /// it has another, so one permanent may supply them all.
+    pub const fn remove_counters_among_x(kind: CounterKind, filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::RemoveCounter(Some(kind)),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
     /// "Remove a counter from a [filter] you control", of any kind, as Falco Spara, Pactweaver's "by
     /// removing a counter from a creature you control". It is picked as
     /// [`CostPart::remove_any_counters_among`] is.

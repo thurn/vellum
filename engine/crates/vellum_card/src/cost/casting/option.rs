@@ -152,6 +152,14 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
+    /// Flashback printed on a face with a lower bound on X (see CR 702.34a, CR 107.3a), as
+    /// Light Up the Night's "Flashback—{3}{R}, Remove X loyalty counters from among planeswalkers
+    /// you control. If you cast this spell this way, X can't be 0."
+    FlashbackMinX {
+        cost: ManaCost,
+        min_x: u8,
+        parts: &'static [CostPart],
+    },
     /// Replicate ([CR 702.56a]): "'Replicate [cost]' means 'As an additional cost to cast
     /// this spell, you may pay [cost] any number of times' and 'When you cast this spell, if
     /// a replicate cost was paid for it, copy it for each time its replicate cost was paid. If
@@ -518,6 +526,7 @@ impl CastingOption {
             | CastingOption::Prototype { .. }
             | CastingOption::Miracle(_)
             | CastingOption::Flashback { .. }
+            | CastingOption::FlashbackMinX { .. }
             | CastingOption::Foretell(_)
             | CastingOption::Reduced { .. }
             | CastingOption::Bestow { .. }
@@ -585,6 +594,7 @@ impl CastingOption {
             | CastingOption::Prototype { .. }
             | CastingOption::Miracle(_)
             | CastingOption::Flashback { .. }
+            | CastingOption::FlashbackMinX { .. }
             | CastingOption::Madness(_)
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
@@ -640,7 +650,9 @@ impl CastingOption {
             CastingOption::Escape { .. } => CastingKind::Escape,
             CastingOption::Mutate { .. } => CastingKind::Mutate,
             CastingOption::Miracle(_) => CastingKind::Miracle,
-            CastingOption::Flashback { .. } => CastingKind::Flashback,
+            CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. } => {
+                CastingKind::Flashback
+            }
             CastingOption::Madness(_) => CastingKind::Madness,
             CastingOption::Blitz { .. } => CastingKind::Blitz,
             CastingOption::Foretell(_) => CastingKind::Foretell,
@@ -713,6 +725,7 @@ impl CastingOption {
             | CastingOption::Warp { .. }
             | CastingOption::Miracle(_)
             | CastingOption::Flashback { .. }
+            | CastingOption::FlashbackMinX { .. }
             | CastingOption::Replicate { .. }
             | CastingOption::Madness(_)
             | CastingOption::Foretell(_)
@@ -761,6 +774,7 @@ impl CastingOption {
                 | CastingOption::DisguiseReduced { .. }
                 | CastingOption::Miracle(_)
                 | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
@@ -783,6 +797,7 @@ impl CastingOption {
             self,
             CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }

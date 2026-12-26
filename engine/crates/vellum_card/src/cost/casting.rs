@@ -236,9 +236,12 @@ impl Castings {
     /// Whether it pays a flashback cost printed on `face` ([`CastingOption::Flashback`]).
     pub fn pays_printed_flashback(self, face: &Face) -> bool {
         !self.is_empty()
-            && self
-                .listed(face)
-                .any(|option| matches!(option, CastingOption::Flashback { .. }))
+            && self.listed(face).any(|option| {
+                matches!(
+                    option,
+                    CastingOption::Flashback { .. } | CastingOption::FlashbackMinX { .. }
+                )
+            })
     }
 
     /// Whether it has the option at `option` in [`Face::casting`].

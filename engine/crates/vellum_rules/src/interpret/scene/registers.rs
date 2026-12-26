@@ -63,6 +63,9 @@ pub(crate) struct Registers<L: Layout> {
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`vellum_card::Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
+    /// The pre-move references of the permanents destroyed by this resolution, for reading their
+    /// last-known battlefield characteristics (see CR 608.2h). Empty unless `ReadsDestroyed`.
+    pub(crate) destroyed_refs: Vec<ObjectRef<L>>,
     /// The permanents whose abilities the last counter instruction countered
     /// ([`vellum_card::Objects::CounteredSources`]).
     pub(crate) countered_sources: Bitboard<L::Slot>,
@@ -112,6 +115,7 @@ impl<L: Layout> Default for Registers<L> {
             unable: PlayerSet::NOBODY,
             unpaid: PlayerSet::NOBODY,
             destroyed: Bitboard::EMPTY,
+            destroyed_refs: Vec::new(),
             countered_sources: Bitboard::EMPTY,
             tapped: Vec::new(),
             milled: Vec::new(),
@@ -122,5 +126,22 @@ impl<L: Layout> Default for Registers<L> {
             picked: Vec::new(),
             roll_again: false,
         }
+    }
+}
+
+impl<L: Layout> Registers<L> {
+    /// Keeps cards among `destroyed` in a graveyard and pre-move refs that left (see CR 608.2h).
+    pub(crate) fn keep_destroyed(
+        &mut self,
+        s: &crate::state::State<L>,
+        destroyed: Bitboard<L::Slot>,
+        refs: &[ObjectRef<L>],
+    ) {
+        self.destroyed |= destroyed.filter(|slot| {
+            let object = s.object(slot);
+            object.zone() == crate::state::Zone::Graveyard && !object.is_token()
+        });
+        self.destroyed_refs
+            .extend(refs.iter().copied().filter(|&o| !s.is_current(o)));
     }
 }

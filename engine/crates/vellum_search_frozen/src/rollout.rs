@@ -397,6 +397,7 @@ impl Policy<'_> {
                 | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingTap { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
+                | CastingOption::FlashbackMinX { .. }
                 | CastingOption::Mutate { .. } => 10,
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)

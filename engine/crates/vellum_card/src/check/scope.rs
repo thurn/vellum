@@ -695,7 +695,9 @@ impl Scope<'_> {
             Condition::AsCast(condition) => self.as_cast(condition),
             Condition::Paid(kind) => self.paid(*kind),
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),
-            Condition::Is(Objects::Paid(_), filter) => super::costs::paid_kind(filter),
+            Condition::Is(Objects::Paid(_) | Objects::DestroyedBySpell, filter) => {
+                super::costs::paid_kind(filter)
+            }
             // Kept of a moved target too: see `Known` in `vellum_rules`.
             Condition::Is(objects, Filter::DealtDamageThisTurn | Filter::Attacking) => {
                 self.objects(objects)

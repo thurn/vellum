@@ -411,7 +411,9 @@ pub(in crate::derive) fn graveyard_casting_option_openings(def: &'static CardDef
             continue;
         };
         let (cost, is_escape) = match *option {
-            CastingOption::Flashback { cost, .. } => (cost, false),
+            CastingOption::Flashback { cost, .. } | CastingOption::FlashbackMinX { cost, .. } => {
+                (cost, false)
+            }
             CastingOption::Escape { cost, .. } => (cost, true),
             _ => continue,
         };

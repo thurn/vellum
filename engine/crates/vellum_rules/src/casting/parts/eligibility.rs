@@ -175,6 +175,8 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             let among = candidates_through(s, t, player, itself, action, chosen, words);
             super::among::total(s, among, kind) >= u64::from(n)
         }
+        // X is bounded by `x_options` against the counters available on the battlefield.
+        Measure::ExactlyX if super::among::removes(action).is_some() => true,
         Measure::Count(n) | Measure::AtLeast(n) => {
             s.count_objects(candidates_through(
                 s, t, player, itself, action, chosen, words,

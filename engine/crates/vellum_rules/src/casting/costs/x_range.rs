@@ -53,9 +53,23 @@ fn x_range_with_costs(
         face.cost.x > 0 && !free && !costs.paid(face, grants).any(CastingOption::is_alternative);
     let mut min = None;
     for o in costs.paid(face, grants) {
-        if o.cost().x > 0 {
+        let has_x = o.cost().x > 0
+            || o.parts().iter().any(|part| {
+                matches!(
+                    part,
+                    crate::card::CostPart::Chosen(
+                        crate::card::CostAction::RemoveCounter(_),
+                        crate::card::Chosen {
+                            measure: crate::card::Measure::ExactlyX,
+                            ..
+                        }
+                    )
+                )
+            });
+        if has_x {
             let least = match o {
-                CastingOption::Kicker { min_x, .. } => min_x,
+                CastingOption::Kicker { min_x, .. }
+                | CastingOption::FlashbackMinX { min_x, .. } => min_x,
                 CastingOption::Offspring(_)
                 | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }

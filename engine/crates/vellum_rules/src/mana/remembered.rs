@@ -439,6 +439,11 @@ impl<L: Layout> Paying<L> {
             return false;
         }
         let spell: &Face = t.def(card).face(face);
+        if restriction.also == AlsoPays::Disturb
+            && keyworded::pays_disturb(restriction.also, self.costs, spell, t.keyed_grants())
+        {
+            return true;
+        }
         if restriction.cast.reads_chosen() {
             let spelled = self.spelled(s, t, spell);
             return spell_has_chosen(
