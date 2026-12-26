@@ -7842,5 +7842,27 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Jill, Shiva's Dominant",
+    "scenario": [
+      "Shiva returns as Jill to the player who controlled chapter III"
+    ],
+    "reason": [
+      "The Saga names no controller for its return, so Jill enters under the ",
+      "control of the player whose chapter III returns it. Forge's script ",
+      "returns the exiled card with no new controller, so its owner gets it."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/j/jill_shivas_dominant_shiva_warden_of_ice",
+      ".txt#SVar:DBReturnSelf"
+    ],
+    "cr": [
+      "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If ",
+      "an effect instructs a player to put an object onto the battlefield, ",
+      "that object enters the battlefield under that player's control unless ",
+      "the effect states otherwise.\""
+    ]
   }
 ]

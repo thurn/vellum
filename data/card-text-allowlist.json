@@ -982,9 +982,10 @@
   },
   "Terra, Magical Adept // Esper Terra": {
     "reason": "wording",
-    "note": "Oracle puts \"up to one enchantment card milled this way\" into your hand, which the renderer says as \"you may put an enchantment card from among them\". The sacrifice is written once for a Saga and once for anything else, since \"it\" names nothing after a condition that fails.",
+    "note": "Oracle puts \"up to one enchantment card milled this way\" into your hand, which the renderer says as \"you may put an enchantment card from among them\". The sacrifice is written once for a Saga and once for anything else, since \"it\" names nothing after a condition that fails. Esper Terra names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
     "missing": [
       "1",
+      "battlefield",
       "milled"
     ],
     "extra": [
@@ -1103,10 +1104,10 @@
   },
   "Vincent Valentine // Galian Beast": {
     "reason": "wording",
-    "note": "The renderer says \"under its owner's control\", which is where a card goes that returns with no controller named.",
-    "missing": [],
-    "extra": [
-      "owner"
+    "note": "The same words in another order, and \"~\" for \"it\". Galian Beast's text names no controller for its return, so it enters under the control of the player who returns it.",
+    "diff": [
+      "Vincent Valentine: whenever a creature an opponent controls dies , put a number of +1/+1 counters [-on ~-] equal to that creature's power {+on ~+} .",
+      "Vincent Valentine: whenever ~ attacks , you may transform [-it-] {+~+} ."
     ]
   },
   "Guidelight Optimizer": {
@@ -2884,8 +2885,10 @@
   },
   "Jin-Gitaxias // The Great Synthesis": {
     "reason": "wording",
-    "note": "The hand size clause only puts its duration first, and casting spells from among your hand is casting spells from your hand.",
-    "missing": [],
+    "note": "The hand size clause only puts its duration first, and casting spells from among your hand is casting spells from your hand. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
+    "missing": [
+      "battlefield"
+    ],
     "extra": [
       "among"
     ]
@@ -3484,10 +3487,11 @@
   },
   "Vorinclex // The Grand Evolution": {
     "reason": "wording",
-    "note": "The cards are chosen from those just milled and put onto the battlefield, and each is its owner's, so naming the owner's control changes nothing.",
+    "note": "The cards are chosen from those just milled and put onto the battlefield, and each is its owner's, so naming the owner's control changes nothing. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
     "missing": [],
     "extra": [
-      "owner"
+      "owner",
+      "your"
     ]
   },
   "Archfiend of the Dross": {
@@ -8435,6 +8439,44 @@
     ],
     "extra": [
       "otherwise"
+    ]
+  },
+  "Clive, Ifrit's Dominant // Ifrit, Warden of Inferno": {
+    "reason": "wording",
+    "note": "\"A number of\" cards equal to your devotion is that many. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control"
+    ]
+  },
+  "Dion, Bahamut's Dominant // Bahamut, Warden of Light": {
+    "reason": "wording",
+    "note": "\"They\" are the creatures just given counters. The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "your"
+    ]
+  },
+  "Jill, Shiva's Dominant // Shiva, Warden of Ice": {
+    "reason": "wording",
+    "note": "The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "your"
+    ]
+  },
+  "Joshua, Phoenix's Dominant // Phoenix, Warden of Fire": {
+    "reason": "wording",
+    "note": "The Saga names no controller for its return, so it enters under the control of the player who returns it, which the renderer says.",
+    "missing": [],
+    "extra": [
+      "control"
     ]
   }
 }
