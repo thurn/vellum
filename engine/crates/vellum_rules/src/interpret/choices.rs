@@ -87,7 +87,7 @@ use crate::resolution::{Resolution, picked};
 use crate::state::{hidden_pick_answer, hidden_pick_of};
 
 /// Asks `player` to take one of `opts`, as a question of `kind`.
-fn option<L: Layout>(
+pub(crate) fn option<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,

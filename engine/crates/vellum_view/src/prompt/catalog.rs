@@ -25,7 +25,7 @@ pub struct Catalog {
     entries: Vec<(Msg, u16)>,
     /// The entry chosen, by its place among `entries`.
     chosen: Option<u16>,
-    /// The candidate that declines an optional mana choice.
+    /// The candidate that declines an optional mana choice, or ends a choice of colors.
     decline: Option<u16>,
     mana: Option<ManaSelection>,
     /// The cards the prompt holds up over the entries: the hand looked at before a choice of a
@@ -70,7 +70,7 @@ impl Catalog {
                 Some((candidate.label.clone(), u16::try_from(i).ok()?))
             })
             .collect();
-        let decline = if mana.is_some() {
+        let decline = if mana.is_some() || purpose == Purpose::Color {
             decision
                 .candidates
                 .iter()
@@ -140,12 +140,13 @@ impl Catalog {
                 .push(labelled(ButtonId::Confirm, label, chosen, chosen));
         }
         if self.decline.is_some() {
-            view.buttons.push(labelled(
-                ButtonId::Decline,
-                Msg::prompt_decline(),
-                true,
-                false,
-            ));
+            let label = if self.purpose == Purpose::Color {
+                Msg::prompt_done()
+            } else {
+                Msg::prompt_decline()
+            };
+            view.buttons
+                .push(labelled(ButtonId::Decline, label, true, false));
         }
         view.body = ShapeBody::Catalog {
             entries: (self.entries.iter())

@@ -99,7 +99,8 @@ fn each_sharing_group<L: Layout>(
         | Quality::Name
         | Quality::CounterKind
         | Quality::ColorPair
-        | Quality::ManaValue => {
+        | Quality::ManaValue
+        | Quality::ManaCost => {
             unreachable!(
                 "the definition check accepts only CreatureType and Controller for sharing"
             )
@@ -149,7 +150,8 @@ fn shares_all<L: Layout>(
         | Quality::Name
         | Quality::CounterKind
         | Quality::ColorPair
-        | Quality::ManaValue => {
+        | Quality::ManaValue
+        | Quality::ManaCost => {
             unreachable!(
                 "the definition check accepts only CreatureType and Controller for sharing"
             )
@@ -394,7 +396,8 @@ pub(super) fn change<L: Layout>(
             | Quality::Name
             | Quality::CounterKind
             | Quality::ColorPair
-            | Quality::ManaValue => {
+            | Quality::ManaValue
+            | Quality::ManaCost => {
                 unreachable!(
                     "the definition check accepts only CreatureType and Controller for sharing"
                 )

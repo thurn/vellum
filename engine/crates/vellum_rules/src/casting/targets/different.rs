@@ -48,7 +48,8 @@ pub(crate) fn differ<L: Layout>(
         | Quality::BasicLandType
         | Quality::Color
         | Quality::CounterKind
-        | Quality::ColorPair => {
+        | Quality::ColorPair
+        | Quality::ManaCost => {
             unreachable!("the definition check refuses a quality with several values")
         }
     }

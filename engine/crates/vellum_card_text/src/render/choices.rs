@@ -19,6 +19,7 @@ impl Ctx {
     /// or a Food token".
     pub(super) fn choice(&mut self, choice: &ChoiceEffect) -> String {
         match choice {
+            ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),
             ChoiceEffect::ChooseSecretly { among, .. } => {
                 let names: Vec<String> = (among.iter()).map(|s| s.name().to_owned()).collect();
                 format!("then secretly choose {}", list(&names, "or"))

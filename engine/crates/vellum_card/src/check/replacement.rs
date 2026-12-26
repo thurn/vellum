@@ -6,6 +6,7 @@ use crate::continuous::Duration;
 use crate::continuous::Replaced;
 use crate::effect::CopyChange;
 use crate::index::ExceptIx;
+use crate::{Players, Quality};
 
 impl Scope<'_> {
     /// Whether the ability's replacement, if it has one, rewrites its event as the engine can.
@@ -217,6 +218,18 @@ impl Scope<'_> {
                 {
                     Ok(())
                 }
+                // "For each different mana cost among nonland cards in your graveyard".
+                Rewrite::EntersWithCounters(
+                    _,
+                    amount @ Amount::Distinct(
+                        Quality::ManaCost,
+                        Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            players: Players::You,
+                            ..
+                        },
+                    ),
+                ) if matches!(replacement.replaces, Replaced::ThisEnters) => self.amount(amount),
                 Rewrite::EntersWithCounters(..) => Err(Malformed::EntersWith),
                 // Madness's discard works in the hand, and only with a madness cost to cast for.
                 Rewrite::Madness => self.madness(),

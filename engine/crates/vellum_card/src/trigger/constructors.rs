@@ -627,6 +627,16 @@ impl Trigger {
         }
     }
 
+    /// "Whenever you and/or at least one [subject] becomes the target of a spell or ability"
+    /// ([`Trigger::or_you`]).
+    #[must_use]
+    pub const fn or_you(self) -> Trigger {
+        Trigger {
+            or_you: true,
+            ..self
+        }
+    }
+
     /// "At the beginning of the next turn's [step]", even if this turn has another such step.
     pub const fn next_turn_step(step: TurnStep) -> Trigger {
         Trigger {

@@ -139,6 +139,7 @@ impl Trigger {
             until: None,
             chosen_name: false,
             chosen_type: false,
+            or_you: false,
         }
     }
 

@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A permanent that enters with counters for an amount that
+  `engine/crates/vellum_rules/src/replacement/entering.rs` does not list would
+  have entered with none: the catch-all arm reads any other amount as what was
+  exiled to pay, which is 0. The card check refuses an amount that its own list
+  in `engine/crates/vellum_card/src/check/replacement.rs` lacks, so a new one
+  must be added to both, and only the first omission is reported. Guard: the
+  scenario "Embodiment of Agonies counts each mana cost in the graveyard once".
+  No type holds the two lists together while the check is a `const fn` in a
+  crate that cannot see the interpreter.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

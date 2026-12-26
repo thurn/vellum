@@ -64,6 +64,15 @@ impl Ctx {
                  of {several} a player controls"
             );
         }
+        // Embodiment of Agonies' "a +1/+1 counter on it for each different mana cost among
+        // nonland cards in your graveyard".
+        if let Amount::Distinct(crate::Quality::ManaCost, objects) = n {
+            let among = self.counted_objects(*objects);
+            return format!(
+                "{this} enters with {} on it for each different mana cost among {among}",
+                with_article(&singular)
+            );
+        }
         if let Amount::Count(objects) = n {
             let each = self.one_of_counted(*objects);
             return format!(

@@ -295,6 +295,21 @@ impl Ctx {
                     format!("{} from among them {place}", kinds.join(" and/or "))
                 })
             }
+            Taken::OneOfEachLooked(filter) => {
+                self.may = true;
+                self.clause(player, ("reveal", "reveals"), |c| {
+                    let card = Kind::Card(None);
+                    let kinds: Vec<String> = if let Filter::AnyOf(kinds) = *filter {
+                        let kinds = kinds.iter();
+                        kinds.map(|&k| c.noun(k, card).indefinite(card)).collect()
+                    } else {
+                        vec![c.noun(*filter, card).indefinite(card)]
+                    };
+                    let kinds = crate::naming::list(&kinds, "and/or");
+                    let whose = c.possessive(player);
+                    format!("{kinds} from among them and put them into {whose} hand")
+                })
+            }
             Taken::MayCastFreeBelow(&below) => {
                 self.may = true;
                 self.clause(player, ("cast", "casts"), |c| {

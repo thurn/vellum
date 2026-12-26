@@ -174,4 +174,12 @@ pub enum ChoiceEffect {
     /// "Choose a number between 1 and 5. Flip that many coins", and what is done for each flip
     /// won and lost ([`super::CoinFlips`]). Yusri, Fortune's Flame.
     FlipCoinsRange(&'static super::CoinFlips),
+    /// "The color or colors of your choice": the ability's controller chooses one or more of the
+    /// five colors ([CR 105.1]) as the instruction is reached ([CR 608.2d]), and a
+    /// [`Modification::Chosen`] of a color after it in the same resolution reads them all.
+    /// Scuttlemutt.
+    ///
+    /// [CR 105.1]: https://yawgatog.com/resources/magic-rules/#R1051
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    ChooseColors,
 }

@@ -7445,5 +7445,29 @@
     "card": "Silhana Wayfinder",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage picks the revealed card in a card-picking dialog that the script's choice command does not answer, so the command for Geist of the Moors is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scuttlemutt",
+    "scenario": "Scuttlemutt makes a creature two colors",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Scuttlemutt",
+    "scenario": "generated 20: activate ability 1 and on to the next upkeep on the battlefield",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; XMage's class asks them through a yes or no dialog of its own for each color, which the script cannot answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scuttlemutt",
+    "scenario": "Scuttlemutt makes a creature two colors",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scuttlemutt",
+    "scenario": "generated 20: activate ability 1 and on to the next upkeep on the battlefield",
+    "gap": "Vellum asks for the colors one at a time and then whether to stop; Forge takes all of them in one choice, so the script's later answers find no prompt and the game ends."
   }
 ]

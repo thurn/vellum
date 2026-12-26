@@ -491,7 +491,8 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                         | Quality::CounterKind
                         | Quality::Controller
                         | Quality::ManaValue
-                        | Quality::ColorPair,
+                        | Quality::ColorPair
+                        | Quality::ManaCost,
                     ..
                 },
             ..
