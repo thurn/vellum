@@ -252,68 +252,92 @@ fn a_condition_may_ask_what_a_player_cast_this_turn() {
 }
 
 /// "Creatures you control with flying get +1/+1" finds its set in layer 7, after every keyword
-/// is settled. An effect with a part in layer 6 would find its set among the effects that give
-/// and take keywords, and no layer reads a power to find a set.
+/// is settled, and so does an effect that asks for permanents with no abilities, which must begin
+/// there. No layer reads a power to find a set.
 #[test]
-fn only_a_power_and_toughness_change_finds_its_set_by_a_keyword() {
-    const FLIERS: Objects = Objects::All {
-        zone: Zone::Battlefield,
-        filter: Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Not(&Filter::Keywords(Keywords::FLYING)),
-        ]),
-    };
-    const BIGGER: Modification = Modification::ModifyPt(1, 1);
-    let of = |affected, modifications| LayerSpec {
-        affected,
-        condition: None,
-        modifications,
-    };
+fn a_power_and_toughness_change_finds_its_set_by_a_keyword() {
+    const FLIERS: Objects = creatures(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Not(&Filter::Keywords(Keywords::FLYING)),
+    ]);
+    const PLAIN: Objects = creatures(&[Filter::Types(Types::CREATURE), Filter::NoAbilities]);
     assert_eq!(applied(&of(FLIERS, &[BIGGER])), Ok(()));
     assert_eq!(applied(&of(Objects::Other(&FLIERS), &[BIGGER])), Ok(()));
-    for modifications in [&[GAINS_FLYING][..], &[BIGGER, GAINS_FLYING]] {
-        assert_eq!(
-            applied(&of(FLIERS, modifications)),
-            Err(Unapplied::Affected)
-        );
-    }
+    assert_eq!(applied(&of(PLAIN, &[BIGGER])), Ok(()));
+    assert_eq!(
+        applied(&of(PLAIN, &[GAINS_FLYING])),
+        Err(Unapplied::Affected)
+    );
     let powerful = Objects::All {
         zone: Zone::Battlefield,
         filter: vellum_card::prelude::power_at_most(1),
     };
-    assert_eq!(applied(&of(powerful, &[BIGGER])), Err(Unapplied::Affected));
+    for modifications in [&[BIGGER][..], &[GAINS_FLYING]] {
+        assert_eq!(
+            applied(&of(powerful, modifications)),
+            Err(Unapplied::Affected)
+        );
+    }
 }
 
-/// "Creatures you control with toxic have lifelink" finds its set in layer 6, where the layers
-/// order it after the effects that give toxic. With a part in an earlier layer it would find its
-/// set before any ability is known (see CR 613.6).
+/// "Creatures you control with first strike have double strike" and "creatures you control with
+/// toxic have lifelink" find their sets in layer 6, where the layers order them after the effects
+/// that give the keyword. With a part in an earlier layer, either would find its set before any
+/// ability is known (see CR 613.6).
 #[test]
-fn an_effect_that_begins_in_layer_6_or_7_finds_its_set_by_toxic() {
-    const TOXIC: Objects = Objects::All {
-        zone: Zone::Battlefield,
-        filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::WithToxic]),
-    };
-    const BIGGER: Modification = Modification::ModifyPt(1, 1);
+fn an_effect_that_begins_in_layer_6_or_7_finds_its_set_by_a_keyword_or_toxic() {
+    const FIRST_STRIKERS: Filter = Filter::Keywords(Keywords::FIRST_STRIKE);
     const ARTIFACT: Modification = Modification::AddTypes(Types::ARTIFACT);
-    let of = |affected, modifications| LayerSpec {
+    for (asked, affected) in [
+        (
+            FIRST_STRIKERS,
+            creatures(&[Filter::Types(Types::CREATURE), FIRST_STRIKERS]),
+        ),
+        (
+            Filter::WithToxic,
+            creatures(&[Filter::Types(Types::CREATURE), Filter::WithToxic]),
+        ),
+    ] {
+        for (modifications, in_layer_6) in [
+            (&[BIGGER][..], false),
+            (&[GAINS_FLYING], true),
+            (&[BIGGER, GAINS_FLYING], true),
+        ] {
+            let spec = of(affected, modifications);
+            assert_eq!(applied(&spec), Ok(()));
+            assert_eq!(super::reads_keywords_in_layer_6(&spec), in_layer_6);
+        }
+        for modifications in [&[ARTIFACT][..], &[ARTIFACT, GAINS_FLYING]] {
+            assert_eq!(
+                applied(&of(affected, modifications)),
+                Err(Unapplied::Affected)
+            );
+        }
+        let everywhere = of(Objects::Everywhere(asked), &[GAINS_FLYING]);
+        assert_eq!(applied(&everywhere), Err(Unapplied::Affected));
+    }
+    let every_creature = creatures(&[Filter::Types(Types::CREATURE)]);
+    assert!(!super::reads_keywords_in_layer_6(&of(
+        every_creature,
+        &[GAINS_FLYING]
+    )));
+}
+
+const BIGGER: Modification = Modification::ModifyPt(1, 1);
+
+const fn creatures(filters: &'static [Filter]) -> Objects {
+    Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(filters),
+    }
+}
+
+const fn of(affected: Objects, modifications: &'static [Modification]) -> LayerSpec {
+    LayerSpec {
         affected,
         condition: None,
         modifications,
-    };
-    for (modifications, in_layer_6) in [
-        (&[BIGGER][..], false),
-        (&[GAINS_FLYING], true),
-        (&[BIGGER, GAINS_FLYING], true),
-    ] {
-        let spec = of(TOXIC, modifications);
-        assert_eq!(applied(&spec), Ok(()));
-        assert_eq!(super::reads_toxic_in_layer_6(&spec), in_layer_6);
     }
-    for modifications in [&[ARTIFACT][..], &[ARTIFACT, GAINS_FLYING]] {
-        assert_eq!(applied(&of(TOXIC, modifications)), Err(Unapplied::Affected));
-    }
-    let everywhere = of(Objects::Everywhere(Filter::WithToxic), &[GAINS_FLYING]);
-    assert_eq!(applied(&everywhere), Err(Unapplied::Affected));
 }
 
 /// "As long as an opponent has three or more poison counters" compares the most that one

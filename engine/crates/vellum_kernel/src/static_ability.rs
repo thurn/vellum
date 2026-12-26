@@ -59,8 +59,8 @@ pub enum Unapplied {
     Resolving,
     /// It affects a set the layers do not find: any but the permanent it is on, the one that
     /// permanent is attached to, and the permanents a filter of what the layers read
-    /// accepts ([`read_by_the_layers`]), with keywords among what it reads only where every part
-    /// changes power and toughness ([`Settled`]). Objects in other zones have no layer results.
+    /// accepts ([`read_by_the_layers`]), with keywords among what it reads only where no part
+    /// applies before layer 6 ([`Settled`]). Objects in other zones have no layer results.
     Affected,
     /// Its "as long as" reads something the layers do not have as they apply: anything but
     /// a cost paid for the permanent it is on, the counters on that permanent, whether that
@@ -137,12 +137,12 @@ pub fn applied(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// Which characteristics are final by the time a static ability's effect finds what it affects.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Settled {
-    /// Those its own and later layers may still change: a filter of keywords would need the
-    /// effects of layer 6 ordered by what they give each other.
+    /// The effect has a part before layer 6, so it finds its set before any keyword is known
+    /// (see CR 613.6).
     Some,
-    /// Every characteristic of layers 1 to 5: the effect begins in layer 6. It may ask for toxic
-    /// ([`Filter::WithToxic`]), because the layers order it after each effect of layer 6 that
-    /// changes which permanents have toxic (see CR 613.8a and [`reads_toxic_in_layer_6`]).
+    /// Every characteristic of layers 1 to 5: the effect begins in layer 6. It may ask for a
+    /// keyword or toxic, because the layers order it after each effect of layer 6 that changes
+    /// which permanents have it (see CR 613.8a and [`reads_keywords_in_layer_6`]).
     BeforeAbilities,
     /// Every keyword too: the effect begins in layer 7, after all of layer 6.
     Keywords,
@@ -193,19 +193,20 @@ impl Settled {
     }
 }
 
-/// Whether the effect of `spec` begins in layer 6 and affects the permanents with toxic:
-/// "creatures you control with toxic have lifelink". Then an effect that gives an ability in
-/// that layer may change what this one applies to, so the layers must look for such a
-/// dependency (see [CR 613.8a]): "applying the other would change the text or the existence of the
+/// Whether the effect of `spec` begins in layer 6 and affects the permanents with a keyword or
+/// toxic: "creatures you control with first strike have double strike". Then an effect that gives
+/// or takes one in that layer may change what this one applies to, so the layers must look for
+/// such a dependency (see [CR 613.8a]): "applying the other would change the text or the existence of the
 /// first effect, what it applies to, or what it does to any of the things it applies to".
 ///
 /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
-pub(crate) fn reads_toxic_in_layer_6(spec: &LayerSpec) -> bool {
-    let mut toxic = false;
+pub(crate) fn reads_keywords_in_layer_6(spec: &LayerSpec) -> bool {
+    use vellum_card::Node;
+    let mut asks = false;
     spec.affected.walk(&mut |node| {
-        toxic |= matches!(node, vellum_card::Node::Filter(Filter::WithToxic));
+        asks |= matches!(node, Node::Filter(Filter::Keywords(_) | Filter::WithToxic));
     });
-    toxic && Settled::before(spec) == Settled::BeforeAbilities
+    asks && Settled::before(spec) == Settled::BeforeAbilities
 }
 
 /// Whether the layers read the counters a player has as they apply `spec`.
@@ -223,7 +224,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         Objects::This | Objects::AttachedTo | Objects::Pair | Objects::ChosenPermanent => true,
         // Everywhere: every permanent the filter accepts. The objects off the battlefield
         // it reaches are the kernel's to read (`crate::query::zone_characteristics`).
-        // It reads no toxic there that an effect gives, so layer 6 asks for none.
+        // It reads no keyword there that an effect gives, so layer 6 asks for none.
         Objects::Everywhere(filter) if settled == Settled::BeforeAbilities => {
             read_by_the_layers(filter)
         }
@@ -663,7 +664,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
 /// permanent's characteristics and who controls it, which the layers before have settled,
 /// or for whether it is tapped and its mana value, which no layer changes. "Mana value X or
 /// less" names a resolution's X, which a static ability has none of. A permanent's keywords are
-/// read only by an effect that begins after layer 6 ([`Settled`]).
+/// read only by an effect that begins in layer 6 or after it ([`Settled`]).
 pub fn read_by_the_layers(filter: Filter) -> bool {
     read_when(filter, Settled::Some)
 }
@@ -672,8 +673,8 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
-        Filter::Keywords(_) | Filter::NoAbilities => settled == Settled::Keywords,
-        Filter::WithToxic => settled != Settled::Some,
+        Filter::NoAbilities => settled == Settled::Keywords,
+        Filter::Keywords(_) | Filter::WithToxic => settled != Settled::Some,
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)

@@ -47,10 +47,11 @@ pub(super) fn may_depend<L: Layout>(
     segment: &[Apply<L>],
 ) -> bool {
     let written = (segment.iter()).fold(Characteristics::NONE, |w, a| w.union(a.change.writes()));
-    // An ability given changes what another effect applies to only if that one asks for toxic.
+    // A keyword given or taken changes what another effect applies to only if that one asks for
+    // a keyword or toxic.
     if !(written.intersects(Characteristics::READABLE)
         || written.intersects(Characteristics::ADDS_ABILITIES)
-            && t.can(Capability::ReadsToxicInLayer6))
+            && t.can(Capability::ReadsKeywordsInLayer6))
     {
         return false;
     }
