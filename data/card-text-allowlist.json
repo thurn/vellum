@@ -6355,5 +6355,61 @@
     "extra": [
       "among"
     ]
+  },
+  "Blex, Vexing Pest // Search for Blex": {
+    "reason": "wording",
+    "note": "\"Any number\" already allows zero, and losing 3 times the number of cards put into hand is 3 life for each of them.",
+    "missing": [
+      "may"
+    ],
+    "extra": [
+      "many",
+      "time"
+    ],
+    "order": "look, lose 3 -> look, lose"
+  },
+  "Kianne, Dean of Substance // Imbraham, Dean of Theory": {
+    "reason": "wording",
+    "note": "The same land test, move to hand, counters and optional card are said with other verbs and word order.",
+    "missing": [],
+    "extra": [
+      "if-done",
+      "owner"
+    ],
+    "order": "exile, create, exile, exile, exile -> exile, create, exile, exile"
+  },
+  "Rowan, Scholar of Sparks // Will, Scholar of Frost": {
+    "reason": "wording",
+    "note": "The duration is said first, and each player creates one Elemental for each permanent of theirs that was exiled.",
+    "missing": [
+      "controller",
+      "exiled"
+    ],
+    "extra": [
+      "controlled",
+      "player"
+    ]
+  },
+  "Torrent Sculptor // Flamethrower Sonata": {
+    "reason": "wording",
+    "note": "The card is chosen and then exiled, and the reflexive ability triggers on the same discard and deals that card's mana value.",
+    "missing": [],
+    "extra": [
+      "much"
+    ],
+    "order": "exile, discard, draw, discard, deal -> exile, discard, draw, deal"
+  },
+  "Wandering Archaic // Explore the Vastlands": {
+    "reason": "wording",
+    "note": "\"Unless that player pays {2}\" is the same choice, and each player looks at the cards and reveals the ones they take.",
+    "missing": [
+      "look",
+      "not",
+      "revealed"
+    ],
+    "extra": [
+      "unless"
+    ],
+    "order": "look, reveal -> reveal, reveal, reveal"
   }
 }

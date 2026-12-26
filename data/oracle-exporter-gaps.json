@@ -6465,5 +6465,41 @@
     "card": "Chandra, Dressed to Kill",
     "scenario": "generated 27: activate ability 0 on the battlefield with filter partners",
     "gap": "Chandra's first two abilities have the same cost, \"+1\", and the exporter picks XMage's ability by its cost, so with this target XMage exiles the top card of the library instead of adding {R} and dealing 1 damage. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Extus, Oriq Overlord",
+    "scenario": "generated 21: cast back face from hand with filter partners",
+    "gap": "XMage asks a choice as Awaken the Blood Avatar is cast and resolved that the exporter has no answer for. Vellum has nothing to ask there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wandering Archaic",
+    "scenario": "generated 10: cast back face from hand with no creature among the top six cards",
+    "gap": "XMage asks each player which card to reveal for Explore the Vastlands even where Vellum asks nothing, and the exporter has no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wandering Archaic",
+    "scenario": "generated 26: cast a matching spell on the battlefield",
+    "gap": "XMage asks the opponent whether to pay {2} where Vellum asks nothing, so the exporter's script leaves a choice over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rowan, Scholar of Sparks",
+    "scenario": "generated 11: activate ability 1 on the battlefield with a creature of toughness 10",
+    "gap": "The exporter looks for Forge's ability by the text \"+1: Rowan deals 1\", and Forge words it with the card's full name."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blex, Vexing Pest",
+    "scenario": "generated 19: cast back face from hand with no creature among the top six cards",
+    "gap": "The exporter's script does not get XMage's test player to take the card Vellum takes with Search for Blex, so XMage's player loses no life. XMage's own effect loses 3 life for each picked card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blex, Vexing Pest",
+    "scenario": "Search for Blex loses 3 life only for each card put into hand",
+    "gap": "The exporter answers Search for Blex's pick of cards as single choices, and XMage's test player asks for them as targets, so it takes no card."
   }
 ]
