@@ -224,7 +224,10 @@ impl Ctx {
 
     /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
     /// before is "that [kind]", and a card is "it".
-    #[allow(clippy::too_many_lines, reason = "one arm for each kind of object asked about")]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm for each kind of object asked about"
+    )]
     pub(in crate::render) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
         if let Some(said) = self.said_of_damage(objects, filter) {
             return said;
