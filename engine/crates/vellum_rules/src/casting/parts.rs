@@ -137,9 +137,12 @@ fn part_paid<L: Layout>(
         if !entry.ability_in(t).is_some_and(Ability::is_cycling) {
             return None;
         }
-        return part.map(|part| match part {
-            CostPart::This(CostAction::Discard) => Paid::Part(part),
-            _ => Paid::Mana,
+        return part.map(|part| {
+            if matches!(part, CostPart::This(CostAction::Discard)) {
+                Paid::Part(part)
+            } else {
+                Paid::Mana
+            }
         });
     }
     let part = part?;
