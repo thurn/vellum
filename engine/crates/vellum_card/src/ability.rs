@@ -263,6 +263,8 @@ const RECIPIENT_FIRST: u16 = 1 << 8;
 /// Its effect data needs something to do anything ([`Ability::needs`]), settled as the effect
 /// is given: the engine asks of every activated ability at every priority.
 const NEEDY: u16 = 1 << 9;
+/// Only the opponents of its object's controller activate it ([`Ability::opponents_only`]).
+const OPPONENTS_ONLY: u16 = 1 << 10;
 
 /// The builders: one for each kind of ability.
 impl Ability {
@@ -639,6 +641,25 @@ impl Ability {
         );
         Ability {
             timing: Timing::YourTurn,
+            ..self
+        }
+    }
+
+    /// "Only your opponents may activate this ability" ([CR 602.2]): "Only an object's controller
+    /// (or its owner, if it doesn't have a controller) can activate its activated ability unless
+    /// the object specifically says otherwise." "You" is the permanent's controller, who then
+    /// can't activate it. The opponent who does controls the ability, and any timing it states is
+    /// that opponent's. Detention Vortex.
+    ///
+    /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
+    #[must_use]
+    pub const fn opponents_only(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated),
+            "only an activated ability says who may activate it"
+        );
+        Ability {
+            flags: self.flags | OPPONENTS_ONLY,
             ..self
         }
     }

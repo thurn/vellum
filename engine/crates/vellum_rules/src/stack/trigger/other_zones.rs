@@ -7,8 +7,8 @@
 //! Implements: none. Matches triggers under the rules declared by its parent module.
 
 use super::{
-    Departure, ability, away, away_controllers, keep_last_known, look_back, look_back_kinds,
-    of_permanent,
+    Departure, ability, away, away_controllers, exile_grants, keep_last_known, look_back,
+    look_back_kinds, of_permanent,
 };
 use crate::card::{FaceAbility, FaceIx, Trigger, Words};
 use crate::fixed::Full;
@@ -322,6 +322,45 @@ pub(super) fn look_back_granted<L: Layout>(
     Ok(())
 }
 
+/// [`super::match_look_back`] for the triggered abilities that copy exceptions give the permanents
+/// that are copies ([`match_given`]): a token with "When this token leaves the battlefield" sees
+/// itself leave. Out of line: only a game with a card whose exception gives one looks
+/// ([`Capability::GivesTriggers`]).
+#[cold]
+#[inline(never)]
+pub(super) fn look_back_given<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = (L::Slot, Zone, Reason)>,
+) -> Result<(), Full> {
+    for (left, to, reason) in leaving {
+        let object = s.object_ref(left);
+        let waiting = s.triggers().len();
+        for i in 0..s.battlefield().len() {
+            let slot = s.battlefield()[i];
+            if !s.object(slot).flags().has(Flag::Copy) {
+                continue;
+            }
+            for (card, face, grant) in s.copiable(slot).given_abilities(t) {
+                let given = TriggeredAbility::of(FaceAbility::Grant(grant));
+                let of = of_permanent(s, slot, card, face, given);
+                let a = ability(t, &of);
+                let Some(trigger) = a.trigger().filter(|trigger| !trigger.batched) else {
+                    continue;
+                };
+                let listens = listener::listens_to(trigger, a.zones());
+                if matches!(listens, Ok(Some(k)) if look_back_kinds(to, reason).any(|kind| kind == k))
+                {
+                    let words = s.words_of(slot);
+                    look_back(s, t, trigger, of, &words, Departure { object, to }, false)?;
+                }
+            }
+        }
+        keep_last_known(s, object, waiting)?;
+    }
+    Ok(())
+}
+
 /// [`super::match_look_back`] for the triggered abilities of the cards under a merged
 /// permanent ([`Copiable::merged_faces`]), as the permanent `left` leaves for `to`: a card
 /// under it that says "when this creature dies" sees the permanent die, once, however many
@@ -400,6 +439,9 @@ pub(super) fn match_away<L: Layout>(
             }
             if t.can(Capability::GivesSuspend) && s.marks(slot).contains(ObjectMarks::SUSPEND) {
                 visit_given_suspend(s, t, k, source, controller, visit)?;
+            }
+            if t.can(Capability::GivesExiledTriggers) {
+                exile_grants::visit(s, t, k, slot, controller, visit)?;
             }
         }
     }

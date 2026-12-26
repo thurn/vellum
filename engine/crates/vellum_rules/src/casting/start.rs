@@ -43,6 +43,7 @@ mod any_number;
 mod increase;
 mod kind;
 mod particular;
+mod reduction;
 
 use any_number::offer_any_number;
 pub(crate) use increase::increased_by_permission;
@@ -175,6 +176,17 @@ fn offer_spell<L: Layout>(
 ) -> Result<Option<OfferTaken<L>>, Stop> {
     if cards.is_empty() {
         return Ok(None);
+    }
+    if let Some(lowered) = reduction::begin(game, resolution, player, &terms)? {
+        let terms = CastTerms {
+            costs_less: 0,
+            ..terms
+        };
+        let taken = offer_spell(
+            game, resolution, cards, player, terms, below, copy, face, instead, shared,
+        )?;
+        game.state.end_latest_rule(player, lowered);
+        return Ok(taken);
     }
     // See [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013): "A player can begin
     // to cast a spell only if a rule or effect allows that player to cast it". Which rule

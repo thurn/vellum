@@ -538,6 +538,10 @@ impl Ctx {
 
     /// "Put target card into its owner's graveyard".
     pub(super) fn put_into_graveyard(&mut self, objects: Objects) -> Vec<String> {
+        // The token's "return the exiled card to its owner's graveyard" (Hofri Ghostforge).
+        if objects == Objects::ExiledWithThis && self.links_what_it_exiles() {
+            return vec!["return the exiled card to its owner's graveyard".to_owned()];
+        }
         let to = if objects == Objects::Those && self.revealed_yours {
             "your graveyard".to_owned()
         } else {

@@ -271,6 +271,27 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
     GainSuspend(Objects),
+    /// "[Cards] gain [the face's granted ability]", of cards in exile: each has the triggered
+    /// ability, one of the face's [`crate::Face::grants`], for as long as it stays in exile
+    /// ([CR 113.6b]): "An ability that states which zones it functions in functions only from
+    /// those zones." So "you" in it is the card's owner. A card gains two abilities by two of
+    /// these. An object in another zone, a copy and a token gain nothing. Uvilda, Dean of
+    /// Perfection.
+    ///
+    /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
+    GainInExile(super::CardGrant),
+    /// Links `cards` in exile to each of the permanents `to`, so that an ability of the permanent
+    /// finds them as "the exiled card" ([`Objects::ExiledWithThis`]). The Oracle text doesn't say
+    /// it: a token created with "When this token leaves the battlefield, return the exiled card"
+    /// refers to the card exiled as it was created ([CR 607.2a]): "The second ability refers only
+    /// to cards in the exile zone that were put there as a result of an instruction to exile them
+    /// in the first ability." Each of several tokens is linked. A copy of such a token has the
+    /// ability and is linked to nothing. An
+    /// ability that the token copied names what the token itself exiled, never these cards. The
+    /// outcome stays that of the instruction before. Hofri Ghostforge.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    LinkExiled { cards: Objects, to: Objects },
     /// "The next spell [player] casts this turn can't be countered": a mark on the player until
     /// end of turn, which the next spell they cast takes with it as it becomes cast
     /// ([CR 601.2i]), so that the spell is under [`crate::CANT_BE_COUNTERED`]. A copy of a spell
@@ -372,6 +393,8 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
@@ -424,9 +447,15 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::RemoveFromCombat(objects)
             | KeywordEffect::GainSuspend(objects)
+            | KeywordEffect::GainInExile(super::CardGrant { cards: objects, .. })
             | KeywordEffect::BecomeSaddled(objects)
             | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {
                 objects: Some(objects),
+                ..Operands::NONE
+            },
+            KeywordEffect::LinkExiled { cards, to } => Operands {
+                objects: Some(cards),
+                to: Some(to),
                 ..Operands::NONE
             },
             KeywordEffect::Connive { objects, count }
@@ -487,6 +516,8 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
@@ -529,6 +560,8 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
@@ -610,6 +643,8 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
@@ -652,6 +687,8 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
             // The check reads the face it is on too (`check::Scope::turn_with_rule`).
@@ -701,6 +738,8 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)
@@ -745,6 +784,8 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::GainInExile(_)
+            | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::NextSpellHas(..)
             | KeywordEffect::NextSpellCostsLess(..)

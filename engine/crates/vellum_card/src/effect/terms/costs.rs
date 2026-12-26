@@ -65,6 +65,34 @@ impl CastTerms {
         }
     }
 
+    /// These terms, with "it costs {`generic`} less to cast this way" ([CR 601.2f]): "The total
+    /// cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all
+    /// additional costs and cost increases, and minus all cost reductions." It takes off generic
+    /// mana alone. Said only of a cast offered as an effect resolves ([`crate::Effect::MayCast`]).
+    /// The rules carry it out as the reduction of the caster's next spell that
+    /// [`crate::NEXT_SPELL_COSTS_LESS`] holds for `generic`, which runs from 1 to 5, and end it with
+    /// the offer. Uvilda, Dean of Perfection.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    #[must_use]
+    pub const fn costing_less(self, generic: u8) -> CastTerms {
+        assert!(
+            crate::continuous::next_spell_costs_less_rule(generic).is_some(),
+            "a cast costs 1 to 5 less"
+        );
+        CastTerms {
+            costs_less: generic,
+            ..self
+        }
+    }
+
+    /// The rule change that lowers the cost of a spell cast on these terms, if they lower it
+    /// ([`CastTerms::costs_less`]).
+    #[must_use]
+    pub const fn reduction(&self) -> Option<&'static RuleChange> {
+        crate::continuous::next_spell_costs_less_rule(self.costs_less)
+    }
+
     /// These terms, with "if that spell doesn't target [something], it costs {`generic`} more to
     /// cast this way". `lowers` takes as much off for a spell that does
     /// ([`CastTerms::costs_more_unless`]).

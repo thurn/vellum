@@ -468,4 +468,13 @@ with_first_capabilities! {
     /// An ability asks whether its source exploited the creature that died
     /// ([`Condition::ExploitedByThis`]), so exploit notes it ([`crate::State::note_exploited`]).
     AsksExploited = 236,
+    /// An effect gives cards in exile a triggered ability
+    /// ([`vellum_card::KeywordEffect::GainInExile`]), which trigger matching finds there.
+    GivesExiledTriggers = 239,
+    /// An activated ability says that only its controller's opponents may activate it
+    /// ([`vellum_card::Ability::opponents_only`]), so activation looks at their permanents.
+    OpponentsActivate = 237,
+    /// An effect links the cards it exiled to the tokens it created for them
+    /// ([`vellum_card::KeywordEffect::LinkExiled`]).
+    LinksTokens = 238,
 }

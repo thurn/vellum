@@ -343,6 +343,23 @@ fn paying_mana(effect: &Effect) -> Effect {
     paying
 }
 
+/// `terms` that lower a cost, with nothing taken off, and one mana less and one more than they say.
+fn other_reductions(terms: CastTerms) -> impl Iterator<Item = (u8, CastTerms)> {
+    let less = terms.costs_less;
+    (less > 0)
+        .then(|| [0, less - 1, less + 1])
+        .into_iter()
+        .flatten()
+        .map(move |costs_less| {
+            let priced = CastTerms {
+                costs_less,
+                ..terms
+            };
+            (costs_less, priced)
+        })
+        .filter(|(costs_less, priced)| *costs_less == 0 || priced.reduction().is_some())
+}
+
 /// A free cast becomes one that pays, and one that pays a free one. An offer that casts face
 /// down or is limited by the mana spent on X also casts face up, and flips that limit. A spell that would be exiled instead goes to the
 /// graveyard.
@@ -404,6 +421,13 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
             Kind::FreeCast,
             name.to_owned(),
             offer(card, terms, free_below, face, within_x),
+        );
+    }
+    for (costs_less, priced) in other_reductions(terms) {
+        add(
+            Kind::FreeCast,
+            format!("costs {costs_less} less"),
+            offer(card, priced, free_below, face, within_x),
         );
     }
     if terms.exiled_instead {

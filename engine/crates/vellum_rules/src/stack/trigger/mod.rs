@@ -35,6 +35,7 @@ mod delayed;
 mod doors;
 mod draw;
 mod entered;
+mod exile_grants;
 mod exiled;
 mod exploits;
 mod fires;
@@ -237,9 +238,10 @@ pub(crate) fn away<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> 
     } else {
         Bitboard::EMPTY
     };
+    let given = suspended | exile_grants::holders(s, t);
     candidates.filter(|slot| {
         let (card, _) = s.definition(slot).record(t);
-        t.works_away(card).contains(s.object(slot).zone()) || suspended.contains(slot)
+        t.works_away(card).contains(s.object(slot).zone()) || given.contains(slot)
     })
 }
 

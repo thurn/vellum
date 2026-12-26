@@ -107,6 +107,11 @@ impl Ctx {
             && when.is_none()
             && ability.limit() == Limit::None;
         match ability.timing() {
+            Timing::Sorcery if ability.is_for_opponents() => text
+                .push_str(" Only your opponents may activate this ability and only as a sorcery."),
+            _ if ability.is_for_opponents() => {
+                text.push_str(" Only your opponents may activate this ability.");
+            }
             Timing::Sorcery if one_sentence => {}
             Timing::Sorcery if once_too => {
                 text.push_str(" Activate only as a sorcery and only once each turn.");

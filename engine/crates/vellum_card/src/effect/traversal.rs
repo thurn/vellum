@@ -640,6 +640,7 @@ impl Effect {
             Effect::AdditionalPhases { only, .. } => *only,
             Effect::Goad(_) => Some(&crate::GOADED),
             Effect::Keyword(effect) => effect.started_rule(),
+            Effect::MayCast { terms, .. } | Effect::MayCastUpTo { terms, .. } => terms.reduction(),
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::RollAgain
@@ -794,8 +795,6 @@ impl Effect {
             | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
             | Effect::PermitCastFreeFor { .. }
-            | Effect::MayCast { .. }
-            | Effect::MayCastUpTo { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
             | Effect::GrantTrigger { .. }

@@ -204,6 +204,11 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
     if terms.counters_for_mana_value.is_some() {
         return Err(Malformed::CastInstead);
     }
+    if terms.costs_less > 0 {
+        return Err(Malformed::NotYet(
+            "a lasting permission to cast a spell for less",
+        ));
+    }
     if terms.waterbends_mana_value && (terms.free || terms.instead.is_some()) {
         return Err(Malformed::CastInstead);
     }
@@ -248,7 +253,7 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
 
 /// Whether the terms of a cast offered as an effect resolves ([`crate::Effect::MayCast`]) are
 /// among those an offer can say: without paying the mana cost, mana of any type, exile or the bottom
-/// of a library, not both, instead of a graveyard, or counters for the spell's mana value, which is
+/// of a library, not both, instead of a graveyard, a lower cost, or counters for the spell's mana value, which is
 /// an alternative cost and so never beside a free cast (see CR 118.9a). The rest are of a permission
 /// that lasts ([`Malformed::OfferTerms`]).
 /// An offer `limited` to a mana value is of a free cast ([`Malformed::CastLimit`]).
@@ -268,6 +273,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         pay_life_mana_value,
         costs_more,
         costs_more_unless,
+        costs_less,
         lands_tapped,
         played,
         later_turns,
@@ -282,6 +288,7 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         max_casts,
     } = *terms;
     if (free && counters_for_mana_value.is_some())
+        || (costs_less > 0 && terms.reduction().is_none())
         || costs_more > 0
         || costs_more_unless.is_some()
         || colorless_any_color

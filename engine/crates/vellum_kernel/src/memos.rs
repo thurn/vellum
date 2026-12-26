@@ -386,6 +386,20 @@ impl<L: Layout> MemosOf<'_, L> {
     }
 }
 
+impl<L: Layout> MemosOf<'_, L> {
+    /// The tokens on the board that were created for this card as it was exiled
+    /// ([`Memo::ExiledFor`]).
+    pub fn exiled_for(&self) -> impl Iterator<Item = L::Slot> + '_ {
+        self.iter().filter_map(|memo| {
+            let Memo::ExiledFor(link) = memo else {
+                return None;
+            };
+            link.is(self.state.object_ref(link.slot))
+                .then_some(link.slot)
+        })
+    }
+}
+
 impl<L: Layout> PartialEq for MemosOf<'_, L> {
     /// Two permanents of which each has a secret choice are never alike, whatever was chosen:
     /// whether a list of candidates offers one of them or both would tell another player that
@@ -413,7 +427,10 @@ impl<L: Layout> State<L> {
         if memo.layer_input()
             || (matches!(
                 memo,
-                Memo::ExiledWith(_) | Memo::ExiledUntil(_) | Memo::LastChosenBy(_)
+                Memo::ExiledWith(_)
+                    | Memo::ExiledUntil(_)
+                    | Memo::LastChosenBy(_)
+                    | Memo::ExiledFor(_)
             ) && self.layers_read_linked())
         {
             self.flags.derived_dirty = true;

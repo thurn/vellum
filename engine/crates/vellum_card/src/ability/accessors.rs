@@ -3,8 +3,8 @@
 
 use super::{
     AIMED_REDUCTION, Ability, AbilityKind, Behavior, CANT_BE_COPIED, CONDITION_AT_TRIGGER_ONLY,
-    Condition, Cost, Effect, Interface, ManaSet, Modal, Players, RECIPIENT_FIRST, RuleChange,
-    SHARES_PARAGRAPH, TargetSpec, Term, Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
+    Condition, Cost, Effect, Interface, ManaSet, Modal, OPPONENTS_ONLY, Players, RECIPIENT_FIRST,
+    RuleChange, SHARES_PARAGRAPH, TargetSpec, Term, Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
 };
 
 /// What an ability is and says, for whoever reads a definition.
@@ -183,6 +183,21 @@ impl Ability {
     #[inline]
     pub const fn refuses_copies(&self) -> bool {
         self.flags & CANT_BE_COPIED != 0
+    }
+
+    /// Whether only the opponents of its object's controller may activate it
+    /// ([`Ability::opponents_only`]).
+    #[inline]
+    pub const fn is_for_opponents(&self) -> bool {
+        self.flags & OPPONENTS_ONLY != 0
+    }
+
+    /// Whether its effect links the cards it exiles to the tokens it creates for them
+    /// ([`crate::KeywordEffect::LinkExiled`]).
+    pub fn links_exiled(&self) -> bool {
+        matches!(self.body(), Behavior::Data(effect) if effect.any(&|effect| {
+            matches!(effect, Effect::Keyword(crate::KeywordEffect::LinkExiled { .. }))
+        }))
     }
 
     /// Whether its card's rules text says it in the paragraph of the ability before it

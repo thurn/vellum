@@ -2,6 +2,7 @@
 //! ability's paragraph in quotation marks.
 
 use super::{Ability, Ctx, GrantIx, Subject, TriggerEvent};
+use crate::ZoneSet;
 
 impl Ctx {
     /// An ability a continuous effect grants: a keyword as its keyword ("crew 5"), any
@@ -26,7 +27,19 @@ impl Ctx {
             // "Return it": the trigger just named the creature whose card this is.
             return text.replacen("return this card", "return it", 1);
         }
-        self.quoted(ability)
+        // What a card gains in exile names it "this card", and what a token gains with a link to
+        // the card exiled for it names it "this token".
+        let holder = if ability.zones() == ZoneSet::EXILE {
+            "this card"
+        } else if self.links_what_it_exiles() {
+            "this token"
+        } else {
+            return self.quoted(ability);
+        };
+        let this = std::mem::replace(&mut self.this, holder.to_owned());
+        let text = self.quoted(ability);
+        self.this = this;
+        text
     }
 
     /// Two granted abilities whose text is one sentence, the second marked as in the paragraph of

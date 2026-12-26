@@ -8608,3 +8608,12 @@ was not found and fixed in the same session. Newest first.
   other amount that counts an object a cost took after it has left, and
   `a_sacrificed_creatures_colors_are_counted_as_it_last_was` in
   `engine/crates/vellum_rules_tests/tests/all/paid.rs` covers colors.
+- A token whose copy exception gives it "When this token leaves the battlefield"
+  (Hofri Ghostforge) left without the ability triggering. A trigger that looks
+  back in time is matched before the permanent moves, on a path that read the
+  abilities of faces, those that continuous effects grant and those of merged
+  cards, but not those that copy exceptions give. The card table accepted such a
+  trigger, so nothing said that it never fired. `look_back_given` in
+  `engine/crates/vellum_rules/src/stack/trigger/other_zones.rs` now matches
+  them. Guard: `a_token_returns_the_card_exiled_for_it` in
+  `engine/crates/vellum_rules_tests/tests/all/link_exiled.rs`.

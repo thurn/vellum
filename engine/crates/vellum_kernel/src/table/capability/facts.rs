@@ -56,6 +56,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if (ability.trigger()).is_some_and(reads_damage_source) {
         found |= Capability::DamageTriggersReadSource.bit();
     }
+    found |= Capabilities::when(ability.is_for_opponents(), Capability::OpponentsActivate);
     if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
     }

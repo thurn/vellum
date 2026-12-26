@@ -60,6 +60,14 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::Unsuspect(objects) => status(objects, KeywordEffect::Unsuspect, add),
         KeywordEffect::GainSuspend(objects) => suspend(objects, add),
+        KeywordEffect::GainInExile(_) => add(
+            Kind::Keyword,
+            "no ability in exile".to_owned(),
+            Effect::NOTHING,
+        ),
+        KeywordEffect::LinkExiled { .. } => {
+            add(Kind::Keyword, "no link".to_owned(), Effect::NOTHING);
+        }
         KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
         KeywordEffect::NextSpellHas(player, keyword) => next_spell(player, keyword, add),
         KeywordEffect::NextSpellCostsLess(player, less) => next_spell_cost(player, less, add),
