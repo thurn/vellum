@@ -181,7 +181,7 @@ fn the_main_action_key_chooses_no_target() {
 /// A phone's stack shows only some of a long stack. With the abilities to choose between beneath
 /// the ones in view, none could be seen or pressed, and the client reported itself stuck.
 #[test]
-fn a_phone_scrolls_the_stack_to_the_targets_and_back() {
+fn a_narrow_window_scrolls_the_stack_to_the_targets_and_back() {
     let mut client = client();
     client.handle(Input::Device(DeviceInput::Surface {
         size: Size {
