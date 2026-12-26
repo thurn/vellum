@@ -438,10 +438,12 @@ was not found and fixed in the same session. Newest first.
   the scenario "An ability removed for want of a target leaves the next one
   taxed once"; a place on the stack is a number, so no type tells an old one
   from a new one.
-- A game stopped with "a spell offered is payable" when an ability that
-  targets "any target" cost less only for some creature, and its controller
-  could not pay the full cost: the players were still offered as targets. Only
-  the permanents offered were tested for payability (`affordable_activation`).
+
+- A game stopped with "a spell offered is payable" when an ability that targets
+  "any target" cost less only for some creature, and its controller could not
+  pay the full cost: the players were still offered as targets. Only the
+  permanents offered were tested for payability (`affordable_activation`).
+
 - A game stopped with "a spell offered is payable" when an ability that targets
   "any target" cost less only for some creature, and its controller could not
   pay the full cost: the players were still offered as targets. Only the
