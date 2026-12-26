@@ -607,7 +607,11 @@ fn external_target_edit_relists_test_package_and_drops_removed_test() {
     );
     *world.launcher.listing.lock().unwrap() = initial;
     let names = gate_listing(&world, &checks);
-    assert!(names.iter().any(|n| n == "rs:cards_unit_tests::card_unit::removed_test"));
+    assert!(
+        names
+            .iter()
+            .any(|n| n == "rs:cards_unit_tests::card_unit::removed_test")
+    );
 
     // A comment-only edit in the target's external directory keeps the listing.
     write_workspace(&world, CARDS_COMMENTED, 'c');
@@ -623,14 +627,21 @@ fn external_target_edit_relists_test_package_and_drops_removed_test() {
         .git
         .set_object("game/cards/src", Oid::new("d".repeat(40)).unwrap());
     let changed = changed_packages(&world, &checks).unwrap();
-    assert!(changed.contains(&"cards_unit_tests".to_owned()), "{changed:?}");
+    assert!(
+        changed.contains(&"cards_unit_tests".to_owned()),
+        "{changed:?}"
+    );
     let after = format!(
         "{{\"check\": \"unit:a\"}}\n{}\n",
         r#"{"rust-suites": {"cards_unit_tests::card_unit": {"binary-id": "cards_unit_tests::card_unit", "binary-name": "card_unit", "package-name": "cards_unit_tests", "testcases": {"kept_test": {"ignored": false, "filter-match": {"status": "matches"}}}}}}"#
     );
     *world.launcher.listing.lock().unwrap() = after;
     let names = gate_listing(&world, &checks);
-    assert!(names.iter().any(|n| n == "rs:cards_unit_tests::card_unit::kept_test"));
+    assert!(
+        names
+            .iter()
+            .any(|n| n == "rs:cards_unit_tests::card_unit::kept_test")
+    );
     assert!(
         !names
             .iter()

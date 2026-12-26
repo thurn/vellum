@@ -182,7 +182,11 @@ impl CrateGraph {
                 .targets
                 .iter()
                 .filter_map(|t| relative(&t.src_path, checkout).ok())
-                .map(|src| src.rsplit_once('/').map_or(src.as_str(), |(d, _)| d).to_owned())
+                .map(|src| {
+                    src.rsplit_once('/')
+                        .map_or(src.as_str(), |(d, _)| d)
+                        .to_owned()
+                })
                 .filter(|target_dir| !target_dir.is_empty() && !is_within(target_dir, &dir))
                 .collect();
             self.packages.push(Package {
