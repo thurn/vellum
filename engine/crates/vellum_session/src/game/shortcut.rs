@@ -453,8 +453,7 @@ impl Game {
 
     /// The view of the human's open decision drawn again, where a command changed nothing.
     pub(crate) fn redraw(&mut self) -> crate::protocol::PlayerView {
-        self.events.clear();
-        self.said.clear();
+        self.forget_events();
         self.draw()
     }
 

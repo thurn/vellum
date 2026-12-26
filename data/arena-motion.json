@@ -4213,6 +4213,11 @@
       "verb": "affect",
       "unseen": "The script cue has no motion of its own.",
       "not-seen": "A resolved effect's script cue"
+    },
+    {
+      "verb": "throw",
+      "unseen": "Arena has no cards that ask a player to throw a card.",
+      "not-seen": "A thrown card's script cue"
     }
   ]
 }

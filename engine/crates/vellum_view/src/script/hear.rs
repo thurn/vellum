@@ -115,6 +115,8 @@ pub struct Heard {
     /// Card faces revealed before a shuffle in the same step could rebind their slots (for
     /// example, a hand revealed for a free mulligan that immediately returns to the library).
     pub revealed: Vec<(ObjectId, String, Option<String>)>,
+    /// The cards thrown since the view before, all of them before any of the view's events.
+    pub throws: Vec<crate::prompt::Thrown>,
 }
 
 /// A copy of a spell as it arrived on the stack

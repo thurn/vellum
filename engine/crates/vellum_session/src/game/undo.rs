@@ -118,8 +118,7 @@ impl Game {
         self.at = At::Human(self.decision_id(), open);
         self.board.drain_events();
         // The view says nothing happened: the cast never was.
-        self.events.clear();
-        self.said.clear();
+        self.forget_events();
         self.pending_revealed.clear();
         self.revealed.clear();
         Ok(self.draw())
@@ -203,8 +202,7 @@ impl Game {
         });
         self.board.drain_events();
         self.shortcuts.forget_held();
-        self.events.clear();
-        self.said.clear();
+        self.forget_events();
         self.pending_revealed.clear();
         self.revealed.clear();
         // The table goes back with the game: each seat's next script starts over.

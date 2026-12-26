@@ -15,6 +15,7 @@ mod settle;
 mod spans;
 mod stack;
 mod staging;
+mod throw;
 
 pub use build::Screen;
 pub use follow::Follow;

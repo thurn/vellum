@@ -52,6 +52,8 @@ pub struct Screen {
     /// How many times the Ring had tempted each player, in the order of the sides, as the
     /// latest view showed it.
     ring: Vec<u8>,
+    /// The number of the latest card thrown that the seat was told of.
+    thrown: u32,
 }
 
 impl Screen {
@@ -85,6 +87,7 @@ impl Screen {
                 let mut builder = Builder::new(before, &after, view, heard, self);
                 let told = staging::tell(view, heard, &builder.causes, &self.looked, pregame);
                 builder.lower(spans::lift_of(view.handling));
+                builder.throw(&heard.throws, self.thrown);
                 builder.walk(&told, view, heard.stack.last().copied());
                 // The Ring tempts a player when their level rises: no event says so in a game
                 // whose cards do not listen for it, so the views' levels do.
@@ -138,6 +141,7 @@ impl Screen {
             }
         };
         self.ring = view.players.sides().map(|(_, s)| s.ring_level).collect();
+        self.thrown = (heard.throws.last()).map_or(self.thrown, |thrown| thrown.number);
         self.looked = staging::looked(view);
         self.aimless = view.pending_attackers.clone().unwrap_or_default();
         self.table = Some(after);

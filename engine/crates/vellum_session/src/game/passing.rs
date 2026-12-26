@@ -63,8 +63,7 @@ impl Game {
         }
         self.change_stops(seat, stops);
         // Nothing happened since the previous view.
-        self.events.clear();
-        self.said.clear();
+        self.forget_events();
         Ok(self.draw())
     }
 

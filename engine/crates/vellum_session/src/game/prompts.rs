@@ -11,7 +11,8 @@ use crate::protocol::{CandidateIndex, DecisionId, PlayerView, Status};
 /// Makes the state of the prompt of `view`'s open decision, if it has none yet and the
 /// session holds its shape's, and writes the state as it stands into the view: a view drawn
 /// again shows the prompt as the clicks since left it. `d` is the decision in the game `s`,
-/// which the seat sees as `shown`; none at a halt.
+/// which the seat sees as `shown`; none at a halt. `practice` is how many practice throws the
+/// seat may make at a throw, or none for no limit.
 pub(super) fn hold<L: Layout>(
     held: &mut Option<(DecisionId, Held)>,
     view: &mut PlayerView,
@@ -19,6 +20,7 @@ pub(super) fn hold<L: Layout>(
     shown: &State<L>,
     t: &GameTable,
     d: Option<&Decision<L>>,
+    practice: Option<u8>,
 ) {
     let Status::Deciding { decision } = &view.status else {
         return;
@@ -26,7 +28,7 @@ pub(super) fn hold<L: Layout>(
     let id = decision.id;
     match held {
         Some((open, held)) if *open == id => held.reword(decision),
-        _ => *held = Held::open(s, shown, t, d, view).map(|held| (id, held)),
+        _ => *held = Held::open(s, shown, t, d, view).map(|held| (id, held.practicing(practice))),
     }
     if let (Some((_, held)), Status::Deciding { decision }) = (held, &mut view.status) {
         *decision.prompt = held.view().clone();
@@ -105,12 +107,15 @@ impl Game {
         })
     }
 
-    /// The pick `run` makes at `d`, in the position `d` is asked in.
+    /// The pick `run` makes at `d`, in the position `d` is asked in. The caller applies it at
+    /// once, with the human's own release where it throws a card.
     fn run_pick(&mut self, run: &mut Run, d: &Decision<Large>) -> Option<Choice> {
-        match &mut self.board {
+        let choice = match &mut self.board {
             Boards::Small(b) => run.answer(view(&b.state, &self.table, &mut b.peek), &d.relayout()),
             Boards::Large(b) => run.answer(view(&b.state, &self.table, &mut b.peek), &d.relayout()),
-        }
+        }?;
+        self.throws.release = run.take_release(d);
+        Some(choice)
     }
 
     /// The answer the run of picks in progress gives the human's decision `d`, if a run is in

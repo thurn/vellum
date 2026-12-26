@@ -49,6 +49,7 @@ impl Game {
         self.said = self.names.follow(&self.table, &fresh);
         self.events = fresh;
         self.revealed = std::mem::take(&mut self.pending_revealed);
+        self.throws.tell();
         self.paused = paused;
         self.draw()
     }
@@ -118,6 +119,7 @@ impl Game {
         self.shortcuts.show_told();
         self.paused = paused;
         self.pending_revealed.clear();
+        self.throws.forget();
         self.note_hurt(&events);
         self.note_exiled(&events);
     }
@@ -163,6 +165,7 @@ impl Game {
             self.paused.clear();
             self.pending_revealed.clear();
             self.revealed.clear();
+            self.throws.forget();
             self.hurt_by = Default::default();
             self.departed = Default::default();
             self.exiled_this_turn = (0, Vec::new());
@@ -202,6 +205,7 @@ impl Game {
         let cancellable = self.cancellable();
         let halted = self.halted_seat();
         let stops = self.stops_of(viewer);
+        let practice = self.practice_throws(viewer);
         let (mut view, heard) = on_board!(&mut self.board, b => {
             // The session's decision, stack entry and events, in the game's layout.
             let decision = match &self.at {
@@ -275,6 +279,7 @@ impl Game {
             }
             let mut heard = heard(&self.table, obs, &events, &self.said, names);
             heard.revealed.extend(self.revealed.iter().cloned());
+            heard.throws.clone_from(&self.throws.told);
             if let Some(d) = asked {
                 preview::add_previews(&mut view, &b.state, &self.table, &mut Scratch::new(), d);
             }
@@ -284,7 +289,15 @@ impl Game {
                     decision.pass_on = None;
                 }
             }
-            super::prompts::hold(&mut self.prompt, &mut view, &b.state, shown, &self.table, asked);
+            super::prompts::hold(
+                &mut self.prompt,
+                &mut view,
+                &b.state,
+                shown,
+                &self.table,
+                asked,
+                practice,
+            );
             b.drawings.keep(viewer, Drawn::new(shown, &view.objects));
             keep_exhaust_unused(&mut view, exhausting);
             (view, heard)

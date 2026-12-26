@@ -42,6 +42,7 @@ mod rewind;
 mod seats;
 mod shortcut;
 mod stalls;
+mod throwing;
 mod undo;
 mod views;
 
@@ -344,6 +345,8 @@ pub struct Game {
     /// What the game's random events produced since it was last logged, and while a replay
     /// plays, what its record says they produced ([`vellum_engine::chance`]).
     chance: Chance,
+    /// The cards thrown, for the scripts, and the human's own release ([`throwing`]).
+    throws: throwing::Throws,
     /// The state of the human's open prompt, where the session holds its shape's, with the
     /// decision it is for: made as that decision's view is drawn and changed by clicks.
     prompt: Option<(DecisionId, crate::prompt::Held)>,
@@ -556,6 +559,7 @@ impl Game {
             passes_on: None,
             flip_winner,
             chance: Chance::default(),
+            throws: throwing::Throws::default(),
             prompt: None,
             run: None,
             printings: Printings::default(),
