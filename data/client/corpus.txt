@@ -509,6 +509,9 @@ ammit-eternal/afflict-costs-the-battles-protector-life-when-its-controller-attac
 ammit-eternal/deals-3-damage-unblocked-and-removes-both-1-1-counters
 ammit-eternal/makes-the-defending-player-lose-3-life-once-before-combat-damage
 ammit-eternal/shrinks-when-an-opponent-casts-lightning-bolt
+amulet-of-quoz/the-amulet-is-cast-as-an-artifact
+amulet-of-quoz/the-amulet-is-cast-as-an-artifact-next-turn
+amulet-of-quoz/the-amulet-is-cast-as-an-artifact-pass
 anarchist/generated-1-cast-from-hand
 anarchist/generated-3-play-another-permanent-beside-enters-trigger-on-the-battlefield
 anarchist/generated-4-cast-from-hand-with-a-graveyard-target
