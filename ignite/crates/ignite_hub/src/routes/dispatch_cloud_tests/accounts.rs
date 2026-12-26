@@ -150,8 +150,8 @@ fn a_cloud_sessions_account_is_shown_while_it_works_and_after_it_closes() {
     assert!(page.contains(row), "{page}");
     let fleet = dashboard(&conn, "/fleet");
     for shown in [
-        "<dt>Open in claude</dt><dd>0 working, 0 starting, limit 2</dd>",
-        "<dt>Open in claude-b</dt><dd>0 working, 1 starting, limit 1</dd>",
+        r#"<dt>Cloud session cap</dt><dd>2<span class="c-muted">0 working, 0 starting</span></dd>"#,
+        r#"<dt>Cloud session cap</dt><dd>1<span class="c-muted">0 working, 1 starting</span></dd>"#,
         " · claude-b</span>",
     ] {
         assert!(fleet.contains(shown), "{shown}: {fleet}");
@@ -185,7 +185,8 @@ fn the_cloud_section_names_no_account_when_there_is_one() {
     let given = ask_offering(&mut conn, &["claude"], at(1.0));
     launched(&mut conn, &given);
     let fleet = dashboard(&conn, "/fleet");
-    assert!(fleet.contains("0 working, 1 starting, limit 2"), "{fleet}");
-    assert!(!fleet.contains("Open in "), "{fleet}");
+    let cap =
+        r#"<dt>Cloud session cap</dt><dd>2<span class="c-muted">0 working, 1 starting</span></dd>"#;
+    assert!(fleet.contains(cap), "{fleet}");
     assert!(!fleet.contains("· claude"), "{fleet}");
 }
