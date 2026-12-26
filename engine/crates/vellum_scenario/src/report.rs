@@ -152,6 +152,13 @@ pub struct Position {
         skip_serializing_if = "Option::is_none"
     )]
     pub cast_from: Option<Zone>,
+    /// The owner of the card that a cast offer takes, where the offer also has a card of that
+    /// name that another player owns, so that an oracle takes the same one.
+    #[serde(
+        serialize_with = "json::optional_seat",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub cast_owner: Option<Seat>,
     /// The current exact combat damage assignment, when there is a choice of amounts.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub damage_choice: Option<DamageChoice>,

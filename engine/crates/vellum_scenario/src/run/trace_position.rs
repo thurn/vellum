@@ -274,6 +274,7 @@ impl<L: Layout> Runner<L> {
             convoke_color: None,
             convoke_pair: None,
             cast_from: None,
+            cast_owner: None,
             target_ref: None,
             paying_objects: matches!(shown_pending, Pending::Casting(cast) if matches!(cast.step, CastStep::Objects(_))),
             graveyard_cards: self.graveyard_counts(),

@@ -230,6 +230,7 @@ fn walk<L: Layout>(
         }
         if let Step::Decide(d) = &step {
             position.cast_from = answer::cast_from(&runner.t, &runner.s, d, &action);
+            position.cast_owner = answer::cast_owner(&runner.t, &runner.s, d, &action);
         }
         positions.push(position);
         runner.act(action).map_err(|m| fail(Some(i), m))?;

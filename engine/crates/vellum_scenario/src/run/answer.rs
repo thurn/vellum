@@ -104,6 +104,37 @@ pub(crate) fn further_land<L: Layout>(
     s.card_def(t, slot).map(|def| def.face_name(face))
 }
 
+/// The owner of the card that `action` takes from a cast offer, where `d` also offers a card
+/// of the same name that another player owns: the name alone then does not say which.
+pub(super) fn cast_owner<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    d: &Decision<L>,
+    action: &Action,
+) -> Option<Seat> {
+    let &Action::Answer {
+        pick: pick @ Pick::Cast { card, .. },
+        ..
+    } = action
+    else {
+        return None;
+    };
+    if d.kind != DecisionKind::CastOffer {
+        return None;
+    }
+    let choice = pick_in(t, s, d, pick)?;
+    let asked = asked_position(t, s);
+    let s = asked.as_deref().unwrap_or(s);
+    let owned = |c| match d.candidates.option(c)? {
+        Opt::Cast { slot, .. } if s.name(t, slot) == card => s.object(slot).owner(),
+        _ => None,
+    };
+    let owner = owned(choice)?;
+    (0..d.len())
+        .any(|i| owned(Choice::at(i)).is_some_and(|other| other != owner))
+        .then_some(owner)
+}
+
 /// Whether `o` is the priority option `action` takes: playing, casting, activating or turning
 /// face up its card.
 fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> bool {
