@@ -40,7 +40,9 @@
 //! [..]}` ([`vellum_cards::card_check::Findings`]), for the
 //! `card-scenarios` check family (`tools/src/vellum_tools/ignite/rust.py`). A card passes when
 //! both lists are empty. The name [`vellum_cards::card_check::LIBRARY`] runs the check of the
-//! rules library's scenarios that no card's check plays. A name no built card has, or a check
+//! rules library's scenarios that no card's check plays, and
+//! [`vellum_cards::card_check::NAMES`] checks which cards every hand-written scenario names
+//! ([`vellum_cards::scenario_names::hand_written_problems`]) and plays none. A name no built card has, or a check
 //! that panics, is a failure of that card. It exits 1 when any card fails.
 //!
 //! `vellum_scenario sources`: prints one JSON object per card file and line, `{"card": NAME,
@@ -555,6 +557,8 @@ fn check_card(name: &str, crew: &Crew) -> vellum_cards::card_check::Findings {
     };
     let check: Box<dyn Fn() -> Findings> = if name == card_check::LIBRARY {
         Box::new(move || failed(card_check::library()))
+    } else if name == card_check::NAMES {
+        Box::new(move || failed(vellum_cards::scenario_names::hand_written_problems()))
     } else if let Some(def) = find(name) {
         Box::new(move || card_check::check(def, crew))
     } else {

@@ -11,9 +11,10 @@
 //! `vellum_scenario run --card` applies this to one card, so `just card check` reports it while
 //! the card is being written, and each card's check ([`crate::card_check`]) fails on it in the
 //! landing gate. Another card's change can break a scenario afterwards, by giving a name it
-//! uses a card file or by making a listed card a prop: `src/tests/naming.rs` applies this to
-//! every hand-written scenario, and `tests/exhaust/every_scenario.rs` to the generated ones
-//! too.
+//! uses a card file or by making a listed card a prop: [`hand_written_problems`] applies this to
+//! every hand-written scenario, in the landing gate through `vellum_scenario check` and in full
+//! verification through `src/tests/naming.rs` too, and `tests/exhaust/every_scenario.rs` applies
+//! it to the generated ones.
 
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
@@ -22,7 +23,7 @@ use serde_json::Value;
 use vellum_card::{CardDef, Supertypes};
 use vellum_scenario::Scenario;
 
-use crate::{CARDS, props};
+use crate::{CARDS, library, props};
 
 /// What to do about a scenario that names another card, printed with each such failure.
 const FIX: &str = "Use a `Prop::` stand-in when its contract in \
@@ -171,6 +172,23 @@ pub(crate) fn keep_named_interactions(def: &'static CardDef, scenario: &mut Scen
             .collect();
         scenario.interaction = Vec::leak(kept);
     }
+}
+
+/// Every hand-written scenario, those of the card files and those of the rules library, under the
+/// name of the card it is listed for.
+pub(crate) fn hand_written() -> impl Iterator<Item = (&'static str, &'static [Scenario])> {
+    crate::scenarios()
+        .iter()
+        .copied()
+        .chain(library::by_card())
+}
+
+/// [`problems`] of every hand-written scenario, whichever card's change caused them. It plays,
+/// generates and searches nothing.
+pub fn hand_written_problems() -> Vec<String> {
+    hand_written()
+        .flat_map(|(name, scenarios)| problems(name, scenarios))
+        .collect()
 }
 
 /// One line for each way the scenarios of the card called `name` break the rule above, each

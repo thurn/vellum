@@ -20,6 +20,12 @@ One more check, `card-scenarios:library`, plays the rules library's scenarios th
 check plays: those listed under a card with no file that no card file creates, such as a prop
 complete from the card store. They are in `vellum_cards`, so its only inputs are the family's.
 
+Another, `card-scenarios:names`, checks which cards every hand-written scenario names
+(`engine/crates/vellum_cards/src/scenario_names.rs`) and plays nothing. A card's own check does
+this for its own scenarios, but an edit to another card can break them. It has no digest, so
+Ignite hashes every card file into it, and `gate_inputs` in `ignite/checks/rust.toml` runs it in
+the gate of every change to a card file, the rules library or the props.
+
 A card file with the debt `proof` on its `// Provisional` line (`provisional.py`) passes when
 its scenarios show too little (`unproven`) and nothing is wrong (`failures`).
 
@@ -53,6 +59,12 @@ SCENARIO_PROGRAM = "engine/target/debug/vellum_scenario"
 # `vellum_scenario check` runs it under (`card_check::LIBRARY`).
 LIBRARY_CHECK = f"{FAMILY}:library"
 LIBRARY = "(rules library)"
+# The check of which cards every hand-written scenario names, and the name `vellum_scenario
+# check` runs it under (`card_check::NAMES`).
+NAMES_CHECK = f"{FAMILY}:names"
+NAMES = "(scenario names)"
+# The checks that belong to no card file, which both listings hold.
+CARDLESS = {LIBRARY_CHECK: LIBRARY, NAMES_CHECK: NAMES}
 
 
 def binary() -> Path:
@@ -154,7 +166,7 @@ def card_scenarios_list() -> list[Listed]:
         if name is not None:
             files[name] = rel
             files.setdefault(name.split(" // ")[0], rel)
-    return [*listing(named, sources(), files), Listed(LIBRARY_CHECK)]
+    return [*listing(named, sources(), files), *map(Listed, CARDLESS)]
 
 
 def card_scenarios_names() -> list[Listed]:
@@ -166,7 +178,7 @@ def card_scenarios_names() -> list[Listed]:
     rels = [path.relative_to(paths.REPO).as_posix() for path in card_files.files()]
     return [
         *(Listed(check_name(paths.REPO / rel), [rel]) for rel in rels),
-        Listed(LIBRARY_CHECK),
+        *map(Listed, CARDLESS),
     ]
 
 
@@ -252,7 +264,7 @@ def card_scenarios_run(
         for c in wanted
         if c in files and provisional.PROOF in provisional.read(files[c])
     }
-    named[LIBRARY_CHECK] = LIBRARY
+    named.update(CARDLESS)
     asked = {c: named.get(c) for c in wanted}
     sink = emit if emit is not None else lambda res: report([res])
     out: list[Result] = []

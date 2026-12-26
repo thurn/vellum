@@ -4,7 +4,8 @@ check, and that it imports none of the orchestration the switch deletes."""
 import json
 import subprocess
 import sys
-from pathlib import Path
+import tomllib
+from pathlib import Path, PurePosixPath
 
 import pytest
 
@@ -415,8 +416,34 @@ def test_the_names_are_the_checks_of_the_whole_listing_without_digests(
     assert [entry.check for entry in names] == [
         *(entry.check for entry in whole),
         card_scenarios.LIBRARY_CHECK,
+        card_scenarios.NAMES_CHECK,
     ]
     assert not any(entry.digest for entry in names)
+    # The listing with digests holds the same checks, and gives the last two none either, so that
+    # Ignite hashes every card file into them.
+    monkeypatch.setattr(card_scenarios, "card_names", lambda: named)
+    monkeypatch.setattr(card_scenarios, "sources", lambda: sources("bend"))
+    listed = card_scenarios.card_scenarios_list()
+    assert [entry.check for entry in listed] == [entry.check for entry in names]
+    assert not any(entry.digest for entry in listed[-2:])
+
+
+def test_the_gate_checks_scenario_names_with_the_scenario_program_alone() -> None:
+    """An edit to a card file, the rules library or the props can break the scenarios of a card
+    that the change does not touch. The gate finds that without the unit tests of `vellum_cards`,
+    which link every card again."""
+    text = (paths.REPO / "ignite/checks/rust.toml").read_text()
+    families = tomllib.loads(text)["family"]
+    patterns = families["card-scenarios"]["gate_inputs"][card_scenarios.NAMES_CHECK]
+    for path in (
+        BOLT,
+        "engine/crates/vellum_cards/src/library/mod.rs",
+        "engine/crates/vellum_card_shared/src/props.rs",
+    ):
+        assert (paths.REPO / path).is_file()
+        assert any(PurePosixPath(path).full_match(pattern) for pattern in patterns)
+    forced = families["rust"]["gate_inputs"]
+    assert not any(check.startswith("rust:vellum_cards_tests::") for check in forced)
 
 
 def test_a_double_faced_card_is_found_by_its_front_face() -> None:
@@ -436,6 +463,13 @@ def test_card_scenarios_reports_each_cards_line() -> None:
                     "failures": ["Bolt Bend: a mutant survives every scenario: x"],
                 }
             ),
+            json.dumps(
+                {
+                    "card": card_scenarios.NAMES,
+                    "outcome": "fail",
+                    "failures": ["Oust: names Island Sanctuary", "Dread: names Oust"],
+                }
+            ),
         ]
     )
     asked: dict[str, str | None] = {
@@ -443,7 +477,7 @@ def test_card_scenarios_reports_each_cards_line() -> None:
         "card-scenarios:a/b/bend": "Bolt Bend",
         "card-scenarios:a/b/missing": "Missing",
         "card-scenarios:a/b/unknown": None,
-        card_scenarios.LIBRARY_CHECK: card_scenarios.LIBRARY,
+        **card_scenarios.CARDLESS,
     }
     results = card_scenarios.results(list(asked), asked, output)
     assert {r.check: r.outcome for r in results} == {
@@ -453,8 +487,11 @@ def test_card_scenarios_reports_each_cards_line() -> None:
         "card-scenarios:a/b/unknown": "fail",
         # The binary printed no line for the rules library's check.
         card_scenarios.LIBRARY_CHECK: "fail",
+        card_scenarios.NAMES_CHECK: "fail",
     }
     assert "survives every scenario" in results[1].message
+    said = "Oust: names Island Sanctuary\nDread: names Oust"
+    assert results[-1].message == said
 
 
 def test_a_provisional_card_may_show_too_little_but_not_be_wrong() -> None:

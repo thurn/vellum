@@ -83,18 +83,13 @@ needs = ["rust-tests"]
 # that gate's output is the wider build that other packages' tests need, not this one.
 # `gate_inputs_direct_nextest` is what puts the test outside the budget, and it requires
 # `list_needs`.
-# The test of which cards each hand-written scenario names runs the same way for a change to a
-# card file, the rules library or the props. It costs 0.1 CPU-seconds. A card that lands with a
-# file can break another card's scenarios that name it, which that card's own check does not
-# rerun for. Before the gate ran it, only the `every_scenario` tests in release trains found
-# this: five of their parts were among the checks that held train 34 on 2026-12-23.
 # The unit tests of `vellum_card`, `vellum_card_text` and `vellum_rules` are compiled in packages
 # of their own, which no edit to those libraries touches, and a gate builds only the packages a
 # change edits. They are named here so that a change to one of the libraries still builds and runs
 # its unit tests, which cost under a CPU-second together.
 list_needs = ["rust-tests"]
 gate_inputs_direct_nextest = true
-gate_inputs = { "rust:vellum_card_unit_tests::" = ["engine/crates/vellum_card/src/**/*.rs"], "rust:vellum_card_text_unit_tests::" = ["engine/crates/vellum_card_text/src/**/*.rs"], "rust:vellum_rules_unit_tests::" = ["engine/crates/vellum_rules/src/**/*.rs"], "rust:vellum_kernel_tests::kernel_unit::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"], "rust:vellum_cards_tests::cards_unit::tests::naming::" = ["engine/cards/**/*.rs", "engine/crates/vellum_cards/src/library/**/*.rs", "engine/crates/vellum_card_shared/src/props.rs"] }
+gate_inputs = { "rust:vellum_card_unit_tests::" = ["engine/crates/vellum_card/src/**/*.rs"], "rust:vellum_card_text_unit_tests::" = ["engine/crates/vellum_card_text/src/**/*.rs"], "rust:vellum_rules_unit_tests::" = ["engine/crates/vellum_rules/src/**/*.rs"], "rust:vellum_kernel_tests::kernel_unit::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"] }
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").
@@ -394,6 +389,16 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-sc
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true
 digest_inputs = ["engine/cards/*/*/*.rs"]
+# The check of which cards each hand-written scenario names runs outside the budget for every
+# change to a card file, the rules library or the props. A card that lands with a file can break
+# another card's scenarios that name it, which that card's own check does not rerun for. Before
+# the gate ran it, only the `every_scenario` tests in release trains found this: five of their
+# parts were among the checks that held train 34 on 2026-12-23. Until 2026-12-26 the gate asked for
+# it as a unit test in `vellum_cards_tests` (`src/tests/naming.rs`, which full verification still
+# runs). Building that test links the whole card registry again, 6 CPU-seconds after an edit to one
+# card, and a gate that built only the edited card's package never ran it. The other checks of a
+# card file already need the program that runs it here.
+gate_inputs = { "card-scenarios:names" = ["engine/cards/**/*.rs", "engine/crates/vellum_cards/src/library/**/*.rs", "engine/crates/vellum_card_shared/src/props.rs"] }
 inputs = [
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/rust.py",

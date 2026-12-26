@@ -57,6 +57,11 @@ pub struct Findings {
 /// The name `vellum_scenario check` runs [`library`] under, which no card has.
 pub const LIBRARY: &str = "(rules library)";
 
+/// The name `vellum_scenario check` runs [`scenario_names::hand_written_problems`] under, which no
+/// card has. A card's own check applies the same rule, but only to that card's scenarios, and
+/// another card's change can break them.
+pub const NAMES: &str = "(scenario names)";
+
 /// What the check of the rules library's scenarios that no card's check plays found: those
 /// listed under a card with no file that no card file creates, such as a prop complete from
 /// the card store. Each names only the cards it may, and passes under each numbering of the
