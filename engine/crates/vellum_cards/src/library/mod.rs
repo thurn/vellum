@@ -225,6 +225,7 @@ pub mod pilots;
 mod played_from_elsewhere;
 pub mod player_counter_triggers;
 pub mod plotting;
+mod power_costs;
 mod prevented_this_way;
 mod processing;
 mod proliferating;
@@ -606,6 +607,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     target_amounts::BY_CARD,
     target_and_creatures::BY_CARD,
     target_controllers::BY_CARD,
+    power_costs::BY_CARD,
     target_lures::BY_CARD,
     target_words::BY_CARD,
     temples::BY_CARD,

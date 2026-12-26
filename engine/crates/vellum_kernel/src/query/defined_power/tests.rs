@@ -174,3 +174,80 @@ fn every_amount_the_table_admits_is_read_off_the_battlefield() {
         }
     }
 }
+
+/// The power a card would have as a spell leaves the card itself out of the hand, the graveyard or
+/// the exile it is still in, and out of the card types there.
+#[test]
+fn a_spells_power_does_not_count_its_own_card_where_it_was() {
+    const HAND: Amount = Amount::Count(&Objects::InZoneOf {
+        zone: Zone::Hand,
+        players: &Players::You,
+        filter: Filter::Any,
+    });
+    const BURIED: Amount = Amount::Count(&Objects::All {
+        zone: Zone::Graveyard,
+        filter: Filter::Types(Types::CREATURE),
+    });
+    const KINDS: Amount = Amount::Distinct(
+        Quality::CardType,
+        &Objects::All {
+            zone: Zone::Graveyard,
+            filter: Filter::Any,
+        },
+    );
+    const EXILED: Amount = Amount::Count(&Objects::All {
+        zone: Zone::Exile,
+        filter: Filter::Owned(&Players::You),
+    });
+    // The amount that is the power, the zone, how many copies are there, the power there and the
+    // power as a spell cast from there.
+    let cases: [(&'static Amount, Zone, usize, i64, i64); 7] = [
+        (&HAND, Zone::Hand, 3, 3, 2),
+        (&HAND, Zone::Graveyard, 3, 0, 0),
+        (&Amount::Times(2, &HAND), Zone::Hand, 3, 6, 4),
+        (&BURIED, Zone::Graveyard, 3, 3, 2),
+        (&KINDS, Zone::Graveyard, 3, 1, 1),
+        (&KINDS, Zone::Graveyard, 1, 1, 0),
+        (&EXILED, Zone::Exile, 3, 3, 2),
+    ];
+    for (amount, zone, copies, there, as_spell) in cases {
+        let card = creature_with_power(amount);
+        let table: &'static CardTable =
+            Box::leak(Box::new(CardTable::new(Box::leak(Box::new([card])))));
+        let deck: &[(u8, &str)] = &[(60, card.name)];
+        let t = GameTable::new(Format::CONSTRUCTED, table, [deck, deck]).unwrap();
+        let mut s = State::<Small>::new(&t, 1, Profile::EXACT).unwrap().widen();
+        let mut slot = s.library(Seat::P0)[0];
+        for _ in 0..copies {
+            slot = s.library(Seat::P0)[0];
+            s.board().place(slot, zone).unwrap();
+        }
+        assert_eq!(s.power(&t, slot), there, "{amount:?} in {zone:?}");
+        let cast = s.spell_power(&t, Seat::P0, slot, vellum_card::FaceIx::FRONT);
+        assert_eq!(cast, as_spell, "{amount:?} cast from {zone:?}");
+    }
+}
+
+/// A creature card whose power is equal to `amount`.
+fn creature_with_power(amount: &'static Amount) -> &'static CardDef {
+    let modifications: &'static [Modification] =
+        Box::leak(Box::new([vellum_card::phrases::power_is(amount)]));
+    let spec: &'static LayerSpec = Box::leak(Box::new(LayerSpec {
+        affected: Objects::This,
+        condition: None,
+        modifications,
+    }));
+    let abilities: &'static [Ability] = Box::leak(Box::new([Ability::static_ability(spec)]));
+    let face = Face {
+        name: "Test Defined Power",
+        types: Types::CREATURE,
+        abilities,
+        ..Face::EMPTY
+    };
+    Box::leak(Box::new(CardDef {
+        name: "Test Defined Power",
+        shape: Shape::Single,
+        faces: Box::leak(Box::new([face])),
+        tokens: &[],
+    }))
+}

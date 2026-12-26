@@ -25,6 +25,8 @@ pub(crate) struct Spelled<'a> {
     pub(crate) given_freerunning: bool,
     /// Whether the spell is kicked (see CR 702.33d).
     pub(crate) kicked: bool,
+    /// The spell's power, where the cost of a spell depends on it ([`Capability::PricesPower`]).
+    pub(crate) power: Option<i64>,
 }
 
 /// Whether `costs`, the options a spell of `face` is or would be cast with, have it kicked (see
@@ -37,7 +39,8 @@ fn is_kicked(t: &GameTable, face: &Face, costs: Castings) -> bool {
 impl<'a> Spelled<'a> {
     /// The types of the spell `face` of the card in `slot`, which `player` casts or cast with the
     /// options `costs`. None where the face says it all: always in a game whose cards change no
-    /// type off the battlefield and no cost of a kicked spell, which costs two tests.
+    /// type off the battlefield and no cost of a kicked spell or one of some power, which costs two
+    /// tests.
     #[inline]
     pub(crate) fn of<L: Layout>(
         s: &State<L>,
@@ -50,7 +53,7 @@ impl<'a> Spelled<'a> {
         if t.can_either(
             Capability::OtherZoneCharacteristics,
             Capability::ReachesElsewhere,
-        ) || t.can(Capability::PricesKicked)
+        ) || t.can_either(Capability::PricesKicked, Capability::PricesPower)
         {
             changed(s, t, player, slot, face, costs)
         } else {
@@ -118,6 +121,7 @@ fn changed<'a, L: Layout>(
         subtypes: so_far.subtypes,
         given_freerunning: false,
         kicked: t.can(Capability::PricesKicked) && is_kicked(t, face, costs),
+        power: (t.can(Capability::PricesPower)).then(|| s.spell_power(t, player, slot, at)),
     };
     crate::casting::types_to_come(s, t, player, slot, at, costs, &mut spelled);
     spelled.given_freerunning = is_given_freerunning(s, t, player, face, &spelled);

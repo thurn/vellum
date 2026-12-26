@@ -19,6 +19,7 @@
 use vellum_card::mana::devotion_symbols;
 use vellum_card::{Amount, Filter, Modification, Objects, Players, Stat, Types, Words, Zone};
 
+use crate::copiable::Copiable;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -74,18 +75,31 @@ impl<L: Layout> State<L> {
         defined: &dyn Fn(&Amount, Option<Seat>, &Words) -> usize,
         record: &mut dyn FnMut(vellum_card::Layer, L::Pt, L::Pt),
     ) -> (L::Pt, L::Pt) {
-        let (power, toughness) = self.copiable_pt(t, slot);
-        let (mut power, mut toughness) = (L::Pt::from(power), L::Pt::from(toughness));
-        let values = self.copiable(slot);
+        // see CR 108.4a: "If anything asks for the controller of a card that doesn't have one
+        // (because it's not a permanent or spell), use its owner instead." A card in a shared
+        // library or graveyard has no owner, so any count that depends on "you" is zero.
+        let you = self.controller_or_owner(slot);
+        self.pt_of_values(t, self.copiable(slot), (slot, you), defined, record)
+    }
+
+    /// The power and toughness that the copiable `values` of the object in `slot` give it off the
+    /// battlefield, for `you`: [`State::trace_pt_by`] of the face the object has now, or of
+    /// another it would be cast with.
+    fn pt_of_values(
+        &self,
+        t: &GameTable,
+        values: Copiable<L>,
+        (slot, you): (L::Slot, Option<Seat>),
+        defined: &dyn Fn(&Amount, Option<Seat>, &Words) -> usize,
+        record: &mut dyn FnMut(vellum_card::Layer, L::Pt, L::Pt),
+    ) -> (L::Pt, L::Pt) {
+        let mut power = L::Pt::from(values.power(t));
+        let mut toughness = L::Pt::from(values.toughness(t));
         let omits_definitions = values.omits_pt_definitions(t);
         let self_static = values.facts(t).has_off_battlefield_static();
         if omits_definitions && !self_static {
             return (power, toughness);
         }
-        // see CR 108.4a: "If anything asks for the controller of a card that doesn't have one
-        // (because it's not a permanent or spell), use its owner instead." A card in a shared
-        // library or graveyard has no owner, so any count that depends on "you" is zero.
-        let you = self.controller_or_owner(slot);
         let words = self.words_of(slot);
         let number = |amount: &Amount| {
             use crate::layout::Number as _;
@@ -786,6 +800,7 @@ mod buried;
 mod exiled;
 mod filter;
 mod signed;
+mod spell;
 
 /// Whether `amount` is a definition [`State::signed_definition`] reads.
 pub(crate) const fn reads_signed(amount: &Amount) -> bool {

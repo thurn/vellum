@@ -58,6 +58,17 @@ pub(super) fn accepts_composed(
             let total = i64::try_from(face.cost.mana_value_with_x(x)).unwrap_or(i64::MAX);
             cmp.holds_wide(total, i64::from(n))
         }
+        // "Creature spells you cast with power 4 or greater": the spell's power on the stack
+        // ([`Spelled::power`]).
+        Filter::Stat {
+            stat: Stat::Power,
+            cmp,
+            value: StatValue::Number(n),
+        } => {
+            let power =
+                (spelled.and_then(|c| c.power)).unwrap_or_else(|| face.power.map_or(0, i64::from));
+            cmp.holds_wide(power, i64::from(n))
+        }
         // See CR 107.3: the printed mana cost says {X}, whatever value X was given.
         Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),

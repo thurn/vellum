@@ -48,6 +48,11 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     if matches!(what, Governed::SpellCosts { .. }) && of_kicked_and_characteristics(spells) {
         return Ok(RuleKind::SpellCost);
     }
+    // "Creature spells you cast with power 4 or greater cost {2} less": the power is read of the
+    // spell as its cost is determined (`vellum_rules`' `Spelled`).
+    if matches!(what, Governed::SpellCosts { .. }) && of_power_and_characteristics(spells) {
+        return Ok(RuleKind::SpellCost);
+    }
     // "Creature spells you cast with mana value 6 or greater cost {2} less": the reader of a
     // change to what a spell costs tries each X at which the change could start to apply
     // (`vellum_rules`' `SpellCosts::last_x_cost_drop`).
@@ -191,6 +196,31 @@ fn of_kicked_and_characteristics(filter: Filter) -> bool {
     } else {
         filter == Filter::WasKicked
     }
+}
+
+/// Whether a filter compares a spell's power with a number ([`is_of_power`]) in a conjunction, and
+/// otherwise asks only for what the spell is by its own characteristics. None of them is its mana
+/// value, so no X changes the answer: the card table refuses a power defined by the card's own mana
+/// value.
+fn of_power_and_characteristics(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.iter().any(is_of_power)
+            && (filters.iter()).all(|f| is_of_power(f) || of_a_spell_whatever_x(*f))
+    } else {
+        false
+    }
+}
+
+/// Whether a filter is "with power N or greater", or another comparison of power with a number.
+const fn is_of_power(filter: &Filter) -> bool {
+    matches!(
+        filter,
+        Filter::Stat {
+            stat: Stat::Power,
+            value: StatValue::Number(_),
+            ..
+        }
+    )
 }
 
 /// Whether a filter asks only for what a spell targets ([`Filter::Targets`]) and what it is
@@ -359,21 +389,11 @@ pub(super) fn of_library_casts_or_the_chosen_type(filter: Filter) -> bool {
 /// with a card exiled with the permanent that permits the cast, itself or as a part of a
 /// conjunction: the reader asks each permanent that does.
 pub(super) fn of_library_casts(filter: Filter) -> bool {
-    let of_power = |part: &Filter| {
-        matches!(
-            part,
-            Filter::Stat {
-                stat: Stat::Power,
-                value: StatValue::Number(_),
-                ..
-            }
-        )
-    };
     let of_linked_exile =
         |part: &Filter| matches!(part, &Filter::SharesCardTypeWith(&Objects::ExiledWithThis));
     if let Filter::All(parts) = filter {
         (parts.iter()).all(|part| {
-            of_power(part)
+            is_of_power(part)
                 || of_linked_exile(part)
                 || of_spell_characteristics(*part, ManaValues::Any)
         })

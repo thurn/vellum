@@ -55,12 +55,13 @@ pub(super) fn caps_ventures(ability: &Ability) -> bool {
         }))
 }
 
-/// Whether `rule` changes what kicked spells cost.
-fn kicked_price_facts(rule: &RuleChange) -> Capabilities {
-    Capabilities::when(
-        matches!(rule.what, Governed::SpellCosts { spells, .. } if spells.asks_if_kicked()),
-        Capability::PricesKicked,
-    )
+/// Whether `rule` changes what kicked spells cost, or what spells of some power do.
+fn spell_price_facts(rule: &RuleChange) -> Capabilities {
+    let Governed::SpellCosts { spells, .. } = rule.what else {
+        return Capabilities::NONE;
+    };
+    Capabilities::when(spells.asks_if_kicked(), Capability::PricesKicked)
+        | Capabilities::when(spells.asks_power(), Capability::PricesPower)
 }
 
 /// The facts a rule change reads: a limit of one card drawn each turn reads how many cards each
@@ -91,7 +92,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         ),
         Capability::RemembersCastZone,
     );
-    found |= ability_cost_facts(rule) | kicked_price_facts(rule);
+    found |= ability_cost_facts(rule) | spell_price_facts(rule);
     found |= Capabilities::when(
         matches!(
             rule.what,

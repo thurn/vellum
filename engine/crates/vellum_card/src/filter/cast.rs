@@ -76,6 +76,25 @@ impl Filter {
         }
     }
 
+    /// Whether this compares a power with a number ([`crate::Stat::Power`]), itself or through a
+    /// filter it is made of, as "creature spells you cast with power 4 or greater" does.
+    pub fn asks_power(&self) -> bool {
+        if let Filter::Not(filter) = self {
+            filter.asks_power()
+        } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            filters.iter().any(Filter::asks_power)
+        } else {
+            matches!(
+                self,
+                Filter::Stat {
+                    stat: crate::Stat::Power,
+                    value: crate::StatValue::Number(_),
+                    ..
+                }
+            )
+        }
+    }
+
     /// Whether this says only which zones a spell is cast from, and nothing of the spell.
     pub fn is_cast_zone(&self) -> bool {
         if let Filter::All(filters) = self {

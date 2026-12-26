@@ -608,4 +608,8 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::SacrificedWhileCasting`]), so the state says that a spell is
     /// being cast even when its caster is asked nothing.
     WatchesCastSacrifices = 278,
+    /// A change to what spells cost asks for the spell's power ([`vellum_card::Filter::asks_power`]),
+    /// so a spell's cost is determined with the power it has on the stack
+    /// ([`crate::State::spell_power`]).
+    PricesPower = 279,
 }

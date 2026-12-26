@@ -372,6 +372,35 @@ fn a_granted_keyword_cost_is_a_player_rule() {
     assert_eq!(RuleKind::of(&tapped), Err(Unchecked::Filter));
 }
 
+/// What a creature spell costs may depend on its power, beside characteristics that X leaves alone.
+/// A power read of anything but a number, or beside a mana value, is refused.
+#[test]
+fn a_cost_change_compares_a_creature_spells_power_with_a_number() {
+    use vellum_card::{Comparison, SpellCost, Stat, StatValue};
+    const POWER: Filter = Filter::stat(Stat::Power, Comparison::AtLeast, StatValue::Number(4));
+    const SOURCE: Filter = Filter::stat(Stat::Power, Comparison::MoreThan, StatValue::SourcePower);
+    const COSTLY: Filter = Filter::stat(Stat::ManaValue, Comparison::AtLeast, StatValue::Number(4));
+    const CREATURE: Filter = Filter::Types(vellum_card::Types::CREATURE);
+    let kind = |spells| {
+        RuleKind::of(&RuleChange::spell_costs(
+            Players::You,
+            spells,
+            SpellCost::Less(2),
+        ))
+    };
+    assert_eq!(
+        kind(Filter::All(&[CREATURE, POWER])),
+        Ok(RuleKind::SpellCost)
+    );
+    for refused in [
+        Filter::All(&[CREATURE, SOURCE]),
+        Filter::All(&[CREATURE, POWER, COSTLY]),
+        Filter::All(&[Filter::Tapped, POWER]),
+    ] {
+        assert_eq!(kind(refused), Err(Unchecked::Filter), "{refused:?}");
+    }
+}
+
 /// What a spell costs may depend on any comparison of its mana value, whose reader tries each X,
 /// and on whether it is multicolored. A permission to cast it for another cost still takes only
 /// an upper limit.
