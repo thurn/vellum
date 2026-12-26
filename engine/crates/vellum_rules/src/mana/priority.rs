@@ -7,7 +7,7 @@ use crate::card::{
     Ability, AbilityKind, ChosenKind, CostAction, ManaColor, ManaCost, ManaSet, ObjectAbility,
     Timing,
 };
-use crate::continuous::ability_cost::{is_raised, mana_life_added};
+use crate::continuous::ability_cost::{Begins, is_raised, mana_life_added};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -149,7 +149,10 @@ pub(super) fn price_payment<L: Layout>(
     a: &Ability,
 ) -> Paying<L> {
     let toll = super::toll::Toll::of(s, t, slot, a);
-    Paying::NOTHING.owing_all(toll).activating_ability(a)
+    Paying::NOTHING
+        .owing_all(toll)
+        .activating_ability(a)
+        .beginning(s, t, slot)
 }
 
 /// The mana ability `ability` of the permanent in `slot`, whose price is being paid.
@@ -166,7 +169,8 @@ pub(super) fn priced_ability<L: Layout>(
 }
 
 /// The mana that activating the mana ability `a` of the permanent in `slot` costs `player`, with
-/// `x` announced for the {X} it may have ([`super::announced`]).
+/// `x` announced for the {X} it may have ([`super::announced`]), if it `begins` then.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn mana_price<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -175,8 +179,9 @@ pub(super) fn mana_price<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
     x: u8,
+    begins: Begins,
 ) -> ManaCost {
-    let price = crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, x);
+    let price = crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, x, begins);
     let mut spends = crate::continuous::rule_change::spends_to_activate(s, t, player, slot);
     if spends == crate::continuous::rule_change::SpendsToActivate::AsPrinted
         && s.lent_any_color(t, ability)
@@ -205,7 +210,7 @@ fn is_mana_priced_now<L: Layout>(
         return false;
     }
     // An X may be 0.
-    let price = mana_price(s, t, player, slot, ability, a, 0);
+    let price = mana_price(s, t, player, slot, ability, a, 0, Begins::Now);
     funds
         .get_or_init(|| Funds::of(s, t, player).ok())
         .as_ref()

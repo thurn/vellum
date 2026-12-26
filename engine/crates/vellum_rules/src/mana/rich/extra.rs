@@ -8,6 +8,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Small};
 
 use super::super::KINDS;
+use super::super::firsts::FirstUse;
 use super::super::limits::ExhaustUse;
 use super::super::toll::Toll;
 use super::terms::Outcome;
@@ -40,7 +41,8 @@ pub(crate) struct Extra<L: Layout = Small> {
     /// make them all.
     pub(in crate::mana) bound: bool,
     /// Whether it activates an exhaust ability while the player may activate one again that was
-    /// activated before, so that when it does so matters ([`super::Sources::reuses`]).
+    /// activated before, or an ability of an artifact while the first of the turn costs less, so
+    /// that when it does so matters ([`super::Sources::reuses`], [`super::Sources::firsts`]).
     pub(in crate::mana) ordered: bool,
 }
 
@@ -61,7 +63,8 @@ impl<L: Layout> Extra<L> {
 
     /// Whether a payment may activate all of it up front, since more mana never makes a cost
     /// unpayable: its activations take no mana, nor life or energy the payment may need for others, nor
-    /// keep an exhaust ability from being activated again.
+    /// keep an exhaust ability from being activated again, nor change what the ability of an
+    /// artifact costs.
     pub(in crate::mana) fn is_free(&self) -> bool {
         !self.bound && !self.ordered && self.activations.iter().all(|a| a.price.is_zero())
     }
@@ -122,6 +125,7 @@ pub(super) struct Priced<M> {
     /// ([`super::exchanges`]).
     pub(super) exchanges: bool,
     pub(super) exhaust: ExhaustUse,
+    pub(super) first: FirstUse,
     /// Whether it exerts its source for mana that does something to the spell paid for
     /// ([`super::prune::is_wasteful`]).
     pub(super) exerts_to_ride: bool,

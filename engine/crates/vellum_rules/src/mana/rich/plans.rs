@@ -43,10 +43,7 @@ mod by_source;
 
 use super::walk::{Chosen, Free, Walk, WalkCost, is_free, restricted_units, unrestricted};
 use super::waste::Wastes;
-use super::{
-    Extra, RichSupply, Searched, Sequence, Step, add_units, each_least_units_payment,
-    each_pool_payment, exchanges, pays_as_counted, recount, searched_units, unlimited,
-};
+use super::{Sequence, Step, each_pool_payment, pays_as_counted, recount, unlimited};
 
 /// Adds to `out` the plans of a payment of `cost` by `player` with none of `exclude`, for what
 /// `paying` is for, that activate the sources the classes of `sources` cannot say
@@ -282,6 +279,7 @@ fn run_search<L: Layout>(
                     toll: act.toll,
                     exchanges: unlimited::exchanges(extra),
                     exhaust: act.exhaust,
+                    first: act.first,
                     exerts_to_ride: act.exerts && act.rider,
                     made,
                     restricted_made,
@@ -471,6 +469,13 @@ impl<L: Layout> PlanSearch<'_, L> {
                 };
                 budget = left;
             }
+            // So is the one that is the first ability of an artifact this turn.
+            if option.first.is_first() {
+                let Some(left) = budget.starting(option.first) else {
+                    continue;
+                };
+                budget = left;
+            }
             let exchanged = self.exchanged;
             if self.options[i].exchanges {
                 if !self.needs.has_use(&self.options[i], exchanged) {
@@ -513,6 +518,11 @@ impl<L: Layout> PlanSearch<'_, L> {
         // With no priced activation chosen and no free extra to tap, every payment the walk
         // finds is a plain one, which the plain path already offered: skip the walk.
         if chosen.is_empty() && free.is_empty() {
+            return;
+        }
+        // No artifact's ability is the first of the turn at the price of a later one.
+        let firsts = self.sources.firsts;
+        if !unlimited::may_start(firsts, &self.options, chosen) {
             return;
         }
         if let Some(judged) = &mut self.judged {
@@ -571,11 +581,14 @@ impl<L: Layout> PlanSearch<'_, L> {
             let paid = if chosen.is_empty() {
                 self.pay_cost(ch, pool, [0; KINDS], &ch.steps)
             } else {
-                let mut order = chosen.to_vec();
+                let (mut order, taps) = unlimited::set_taps_apart(firsts, &self.options, chosen);
                 let mut paid = false;
                 loop {
-                    if unlimited::exhausts_in_order(&self.options, &order) {
-                        paid |= self.order(ch, &order);
+                    let whole = unlimited::with_taps(&self.options, &order, &taps);
+                    if unlimited::exhausts_in_order(&self.options, &whole)
+                        && unlimited::firsts_in_order(firsts, &self.options, &whole)
+                    {
+                        paid |= self.order(ch, &whole);
                     }
                     if self.done()
                         || self.enough()
@@ -788,66 +801,6 @@ impl<L: Layout> PlanSearch<'_, L> {
         );
         true
     }
-}
-
-/// Whether some order of activations of `extras` beyond those `used` pays `cost` from `pool` and
-/// `restricted`, within `budget`.
-pub(super) fn pays_dfs<L: Layout>(
-    pool: &RichSupply,
-    restricted: &RichSupply,
-    used: Taps<L>,
-    extras: &[Extra<L>],
-    budget: unlimited::Budget,
-    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
-    seen: &mut Searched,
-) -> Result<bool, Full> {
-    if add_units(pool, restricted).pays(cost) {
-        return Ok(true);
-    }
-    if !seen.insert((
-        used.as_slice().to_vec(),
-        budget,
-        searched_units(pool, restricted),
-    )) {
-        return Ok(false);
-    }
-    for (i, extra) in extras.iter().enumerate() {
-        if used[i] >= extra.count {
-            continue;
-        }
-        let mut next_used = used.clone();
-        next_used[i] += 1;
-        let exchanges = exchanges(extra);
-        for act in extra.activations.iter().filter(|act| !act.fewer) {
-            if !act.price.is_zero() && !pool.pays(act.price) {
-                continue;
-            }
-            if act.x > 0 && !Asked::of(extras, cost).uses(act) {
-                continue;
-            }
-            let left = budget.less(act.toll, exchanges);
-            let Some(budget) = left.and_then(|b| b.exhausting(act.exhaust)) else {
-                continue;
-            };
-            let exhausted = each_least_units_payment(pool, act.price, &mut |left| {
-                act.each_units_split(&left, restricted, &mut |next_pool, next_restricted| {
-                    Ok(!pays_dfs(
-                        &next_pool,
-                        &next_restricted,
-                        next_used.clone(),
-                        extras,
-                        budget,
-                        cost,
-                        seen,
-                    )?)
-                })
-            })?;
-            if !exhausted {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
 }
 
 /// Total number of sources a plan taps (plain sources plus rich steps).

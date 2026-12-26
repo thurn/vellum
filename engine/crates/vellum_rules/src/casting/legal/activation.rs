@@ -418,7 +418,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     // What raises a cost that {0} replaced is generic mana, and nothing else is paid.
     if rule_change::first_equip_is_free(s, t, player, a) {
         let keyworded = mana::Keyworded::asked_of(t, a);
-        let paying = mana::Paying::activating(s, t, slot, keyworded);
+        let paying = mana::Paying::activating(s, t, slot, keyworded).beginning(s, t, slot);
         return (now.funds(s, t))
             .is_some_and(|funds| funds.pays_for(s, t, cost, Bitboard::EMPTY, paying));
     }
@@ -437,6 +437,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
     let paying = mana::Paying::activating(s, t, slot, keyworded)
         .owing_all(owes)
         .activating_ability(a)
+        .beginning(s, t, slot)
         .snowy(t, a);
     let paying = spare_moved(paying, t, slot, a, granted.map(|g| g.slot));
     let substitute = if a.cost().chooses() {

@@ -25,6 +25,7 @@ mod colored;
 mod colorless;
 mod colors;
 mod counted;
+mod firsts;
 mod hand;
 mod limits;
 mod lookahead;

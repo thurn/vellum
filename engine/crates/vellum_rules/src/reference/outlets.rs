@@ -158,7 +158,8 @@ pub fn reference_outlets<L: Layout>(
     cost: ManaCost,
     paying: Paying<L>,
 ) -> Option<bool> {
-    if super::limits_generic(t) {
+    // Nor does it read which mana ability of an artifact is the first of the turn, for one price.
+    if super::limits_generic(t) || super::sequences::first_is_to_come(s, t, player) {
         return None;
     }
     let whole = |cost| reference_outlets(s, t, player, cost, paying);

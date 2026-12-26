@@ -81,3 +81,25 @@ pub static CARD: CardDef = Printed::TezzeretBetrayerOfFlesh
     .wordings(&[Wording::of(2).refers(&[(0, Reference::It)])])
     .card()
     .creating(&[&EMBLEM]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TEZZERET: &str = Card::TezzeretBetrayerOfFlesh;
+    const SIGNET: &str = Card::DimirSignet;
+    const GOBLIN: &str = Card::BurnoutBashtronaut;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // "Notably, this does not exclude mana abilities." (2022-02-18)
+        Scenario::new("a Signet's mana ability costs {2} less as the first of the turn")
+            .interaction(&[SIGNET, GOBLIN])
+            .battlefield(P0, &[TEZZERET, SIGNET, GOBLIN])
+            .actions(&[
+                ME.activates(GOBLIN, 1),
+                Resolve,
+                ME.pt(GOBLIN, 2, 1),
+                ME.tapped(SIGNET, 1),
+            ]),
+    ];
+}

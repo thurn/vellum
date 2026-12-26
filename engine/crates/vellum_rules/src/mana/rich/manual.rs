@@ -52,8 +52,9 @@ pub(in crate::mana) fn manual_extra_options<
         let slot = extra.members.min(|s| s).expect("an extra has a member");
         let mut extra_used: Taps<L> = Table::filled(0);
         extra_used[ei] = 1;
-        for act in &extra.activations {
-            let after = sources.after(act.toll, act.exhaust);
+        // Each option is activated now, so none is offered for the price of a later one.
+        for act in (extra.activations.iter()).filter(|act| sources.firsts.allows(act.first)) {
+            let after = sources.after(act.toll, act.exhaust, act.first);
             let sources = after.as_ref().unwrap_or(sources);
             let mut ok = !filtered && super::super::amounts_pay(pool, act.price);
             each_pool_payment(pool, act.price, &mut |_, pool_after_price| {
@@ -172,7 +173,7 @@ pub(in crate::mana) fn manual_can_spend_after<
 /// from the pool in a way that leaves `remaining` payable, taps its source and adds its mana.
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 pub(in crate::mana) fn manual_pay_extra<
     L: Layout,
     N: vellum_kernel::UnsignedNumber,
@@ -196,10 +197,12 @@ pub(in crate::mana) fn manual_pay_extra<
         .enumerate()
         .find(|(_, extra)| {
             extra.members.contains(slot)
-                && (extra.activations.iter()).any(|a| a.ability == Some(ability))
+                && (extra.activations.iter())
+                    .any(|a| a.ability == Some(ability) && sources.firsts.allows(a.first))
         })
         .expect("an offered extra mana source");
-    let of_ability = (extra.activations.iter()).filter(|a| a.ability == Some(ability));
+    let of_ability = (extra.activations.iter())
+        .filter(|a| a.ability == Some(ability) && sources.firsts.allows(a.first));
     let extra_used = one_of::<L>(ei);
     let payment = |s: &State<L>, act: &super::RichActivation<L::Mana>| {
         if paying.asks_source(&remaining) {
@@ -315,7 +318,7 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
     extra_used: &Taps<L>,
     remaining: ManaCost<N, S>,
 ) -> Result<(bool, ActivationPayment<L::Mana>), Full> {
-    let after = sources.after(act.toll, act.exhaust);
+    let after = sources.after(act.toll, act.exhaust, act.first);
     let sources = after.as_ref().unwrap_or(sources);
     let mut chosen = None;
     // A payment with outlets tries each option and keeps those after which the rest is still

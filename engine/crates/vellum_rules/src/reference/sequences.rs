@@ -20,6 +20,8 @@ use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{RuleKind, State, Zone};
 use crate::table::{GameTable, MOST_X_IN_PAYMENT, announces_x, counted_removal, removed_counter};
+use vellum_card::Types;
+use vellum_kernel::trackers::Count;
 
 use super::{UNITS, controls, reference_pays, spendable};
 use crate::mana::Paying;
@@ -50,6 +52,9 @@ pub(crate) static SKIPPED: AtomicU64 = AtomicU64::new(0);
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Activation {
     pub(crate) price: ManaCost,
+    /// Its price as the first activated ability of an artifact this turn, where it is one of an
+    /// artifact and the turn has had none.
+    pub(crate) first: Option<ManaCost>,
     /// The life it takes, which only a player with that much pays (see CR 119.4).
     pub(crate) life: u8,
     /// The energy counters it takes, which only a player with that many pays (see CR 118.3).
@@ -105,6 +110,7 @@ impl Activation {
         push_terms(extra_terms, false);
         Activation {
             price,
+            first: None,
             life: 0,
             energy: 0,
             makes,
@@ -232,6 +238,7 @@ fn activations<L: Layout>(
     let mut permanents = Vec::new();
     let counting = counting(s, t, player);
     let mut gone = Vec::new();
+    let (mut any_sacrifice, mut conditional) = (false, false);
     let mut counted = Vec::new();
     for &slot in s.battlefield() {
         let (d, o) = (s.derived(slot), s.object(slot));
@@ -276,6 +283,13 @@ fn activations<L: Layout>(
                 tap.life = added;
             }
         }
+        // Tapping an artifact land for its type's mana is an ability of an artifact too, which
+        // costs no mana as the first or later.
+        if first_is_to_come(s, t, player) && d.types.intersects(Types::ARTIFACT) {
+            for tap in &mut taps {
+                tap.first = Some(ManaCost::NONE);
+            }
+        }
         let mut sacrifices = Vec::new();
         let mut options = Vec::new();
         let source = u8::try_from(permanents.len()).ok()?;
@@ -296,6 +310,8 @@ fn activations<L: Layout>(
             let taps_source = cost.does(CostAction::Tap);
             let limited = s.activation_limit(t, ability, a) != crate::card::Limit::None;
             let sacrifices_source = a.consumes_permanent();
+            any_sacrifice |= sacrifices_source;
+            conditional |= a.condition().is_some() && d.types.intersects(Types::ARTIFACT);
             // One that removes as many as its controller says, without {T}, is a permanent of its
             // own too, activated for all its counters at once.
             if counted_removal(a).is_some() && !taps_source {
@@ -377,7 +393,10 @@ fn activations<L: Layout>(
                         let life = vellum_kernel::Number::to_i64(s.player(player).life());
                         life.max(0).unsigned_abs() / u64::from(activation.life.max(1))
                     } else {
-                        needed.total(0) + price_symbols(s, t, player)
+                        // The first of an artifact may cost less, so one more may be of use.
+                        needed.total(0)
+                            + price_symbols(s, t, player)
+                            + u64::from(activation.first.is_some())
                     };
                     let uses = usize::try_from(uses).ok()?;
                     if uses > UNITS {
@@ -464,7 +483,31 @@ fn activations<L: Layout>(
             }
         }
     }
+    // An ability of an artifact that is being paid for has begun, and is the first.
+    if paying.begins_artifact {
+        for activation in permanents.iter_mut().flatten() {
+            activation.first = None;
+        }
+    }
+    // Each condition is read as the board stands, so this can't say that a sacrifice made for the
+    // first ability of an artifact stops a later one.
+    let costs_less = |a: &Activation| a.first.is_some_and(|first| first != a.price);
+    if any_sacrifice && conditional && permanents.iter().flatten().any(costs_less) {
+        return None;
+    }
     Some(permanents)
+}
+
+/// Whether `player` has activated no ability of an artifact this turn, in a game whose cards read
+/// which is the first.
+pub(in crate::reference) fn first_is_to_come<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> bool {
+    let (count, span) = (Count::ArtifactActivations, vellum_card::Span::ThisTurn);
+    t.tally_place(count, span).is_some()
+        && vellum_kernel::Number::to_i64(s.counted(t, count, span, player)) == 0
 }
 
 /// Whether a mana ability of a permanent `player` controls has a price and makes an amount
@@ -569,10 +612,14 @@ fn sequences_pay_with(
         .flatten()
         .filter(|a| a.is_priced())
         .count();
+    // Where the first ability of an artifact costs less than the later ones, so is each artifact.
+    let firsts = (permanents.iter().flatten()).any(|a| a.first.is_some_and(|p| p != a.price));
     // A permanent that sacrifices where an amount is counted is tried in every order too.
-    let ordered =
-        |options: &&Vec<Activation>| options.iter().any(|a| a.is_priced() || a.sacrifices);
-    if priced > MOST_PRICED || permanents.iter().filter(ordered).count() > 16 {
+    let ordered = |options: &&Vec<Activation>| {
+        (options.iter()).any(|a| a.is_priced() || a.sacrifices || (firsts && a.first.is_some()))
+    };
+    let most = if firsts { 10 } else { 16 };
+    if priced > MOST_PRICED || permanents.iter().filter(ordered).count() > most {
         SKIPPED.fetch_add(1, Ordering::Relaxed);
         return None;
     }
@@ -636,7 +683,15 @@ fn sequences_pay_with(
     let mut seen = BTreeSet::new();
     let mut unknown = false;
     for (start_u, start_r) in starts {
-        match search(start_u, (0, 0), &flexible, cost, &start_r, have, &mut seen) {
+        match search(
+            start_u,
+            (0, 0, true),
+            &flexible,
+            cost,
+            &start_r,
+            have,
+            &mut seen,
+        ) {
             Some(true) => return Some(true),
             Some(false) => {}
             None => unknown = true,
@@ -646,16 +701,16 @@ fn sequences_pay_with(
 }
 
 /// The tapped permanents and sacrificed sources, life and energy left, pool and spare units of a
-/// position tried.
-type Position = ((u16, u128), (i64, i64), Vec<u8>, Vec<u8>);
+/// position tried, and whether no ability of an artifact was activated yet.
+type Position = ((u16, u128, bool), (i64, i64), Vec<u8>, Vec<u8>);
 
 /// [`sequences_pay`] from `pool` once the permanents in `used`, a bit per place in `flexible`,
 /// were tapped, and those in `gone`, a bit per source, sacrificed: whether the cost is paid now, with the units of `spare` beside, or after
-/// tapping one more. `seen` holds the positions already tried.
+/// tapping one more. `open` is whether no ability of an artifact was activated yet. `seen` holds the positions already tried.
 #[allow(clippy::too_many_arguments)]
 fn search(
     mut pool: Vec<u8>,
-    (used, gone): (u16, u128),
+    (used, gone, open): (u16, u128, bool),
     flexible: &[&Vec<Activation>],
     cost: ManaCost,
     spare: &[u8],
@@ -676,7 +731,12 @@ fn search(
     vellum_kernel::sorting::sort(&mut pool);
     let mut sorted_spare = spare.to_vec();
     vellum_kernel::sorting::sort(&mut sorted_spare);
-    if !seen.insert(((used, gone), (life, energy), pool.clone(), sorted_spare)) {
+    if !seen.insert((
+        (used, gone, open),
+        (life, energy),
+        pool.clone(),
+        sorted_spare,
+    )) {
         return Some(false);
     }
     let mut unknown = false;
@@ -703,13 +763,17 @@ fn search(
             if activation.life != 0 && life_left < 0 || activation.energy != 0 && energy_left < 0 {
                 continue;
             }
-            for left in payments(&pool, activation.price) {
+            let price = (activation.first)
+                .filter(|_| open)
+                .unwrap_or(activation.price);
+            let open = open && activation.first.is_none();
+            for left in payments(&pool, price) {
                 for (made_u, made_r) in &activation.makes {
                     let mut next = left.clone();
                     next.extend(&made_u[..made_u.len().saturating_sub(less)]);
                     let mut next_spare = spare.to_vec();
                     next_spare.extend(made_r);
-                    let next_used = (used | (1 << i), gone);
+                    let next_used = (used | (1 << i), gone, open);
                     match search(
                         next,
                         next_used,

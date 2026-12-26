@@ -43,6 +43,7 @@ use crate::table::{Capability, FaceFacts, GameTable};
 use vellum_kernel::mana_memory::REMEMBERED_MANA;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
+use super::firsts::Firsts;
 use super::remembered::{self, Paying, has_restricted};
 use super::rich::Extra;
 use super::solver::{PlanRef, RememberedSet};
@@ -219,6 +220,9 @@ pub(crate) struct Sources<L: Layout = Small> {
     /// Whether a payment may activate again one exhaust ability activated before, before any
     /// other ([`super::limits::ExhaustUse::Again`]).
     pub(super) reuses: bool,
+    /// Whether a payment may still activate the first ability of an artifact this turn, where that
+    /// one costs less ([`super::firsts`]).
+    pub(super) firsts: Firsts,
     /// Which sources make mana that the spell paid for counts by what made it
     /// ([`Paying::marks`]). `None` for any other payment.
     pub(super) watched: Option<Box<watched::Watched>>,
@@ -414,6 +418,7 @@ impl<L: Layout> Sources<L> {
                         slot,
                         d,
                         paying,
+                        scan.firsts,
                         changes,
                         &mut out.extras,
                         &mut rich_activations,
@@ -620,6 +625,9 @@ impl<L: Layout> Sources<L> {
                 out.price_life(s, t, player, paying);
             }
             super::rich::order_exhausts(&mut out);
+            if scan.firsts.is_live() {
+                super::rich::order_firsts(&mut out);
+            }
         }
         if let Some(watched) = watched {
             out.watch(s, player, watched, paying);
