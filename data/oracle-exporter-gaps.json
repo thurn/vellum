@@ -6267,5 +6267,17 @@
     "card": "Sphere of Annihilation",
     "scenario": "generated 10: cast from hand",
     "gap": "Forge counts Sphere of Annihilation's counters under its own `VOID` kind, but the exporter asks Forge for the custom counter \"void\" that other cards use, so the assertion reads 0."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Skirge Familiar",
+    "scenario": "Skirge Familiar discards a land for black mana",
+    "gap": "The exporter cannot map XMage's own mana ability of the card (ability Own 0), whose cost is discarding a card, so the script cannot activate it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Skirge Familiar",
+    "scenario": "Skirge Familiar discards a land for black mana",
+    "gap": "The exporter cannot select a mana ability in Forge whose cost is discarding a card."
   }
 ]

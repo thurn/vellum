@@ -535,6 +535,10 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "destroy target artifact . if its mana value was 2 or less , draw a card .",
             "destroy target artifact . if its mana value is at most 2 , draw a card .",
         ),
+        (
+            "draw a card if you've discarded a card this turn.",
+            "draw a card if you discarded a card this turn.",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

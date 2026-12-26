@@ -5815,5 +5815,57 @@
       "power",
       "toughness"
     ]
+  },
+  "Asmoranomardicadaistinaculdacar": {
+    "reason": "wording",
+    "note": "The renderer says the same condition and alternative cost as \"if you discarded a card this turn, you may pay {B/R} rather than pay the mana cost\", which is how the spell is cast for {B/R}.",
+    "missing": [
+      "cast",
+      "long"
+    ],
+    "extra": [
+      "cost",
+      "mana",
+      "rather"
+    ]
+  },
+  "Breathless Knight": {
+    "reason": "wording",
+    "note": "The renderer names who entered as \"it\" and says \"was cast\". A creature you control that was cast was cast by you, unless a spell changed control of another player's spell.",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
+  "Echoing Return": {
+    "reason": "wording",
+    "note": "The cards with the target's name in your graveyard include the target itself, and a card in your graveyard is yours, so its owner's hand is your hand.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Sanctifier en-Vec": {
+    "reason": "wording",
+    "note": "\"Put into a graveyard from anywhere\" covers a permanent, a spell and a card not on the battlefield, and the filter accepts a token too.",
+    "missing": [
+      "battlefield",
+      "not",
+      "permanent",
+      "spell"
+    ],
+    "extra": [
+      "anywhere"
+    ]
+  },
+  "Scour the Desert": {
+    "reason": "wording",
+    "note": "\"A number of tokens equal to its toughness\" is the same count as \"X tokens, where X is the exiled card's toughness\".",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
   }
 }

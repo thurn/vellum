@@ -159,6 +159,7 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     ),
     # A tally of this turn is said in the perfect or the past.
     (r"\byou've gained\b", "you gained"),
+    (r"\byou've discarded\b", "you discarded"),
     # A second change of size is "additional" or not.
     (r"\b(gets?) an additional (?=[+-])", r"\1 "),
     # A delayed return names the exiled card "it" or "that card".
