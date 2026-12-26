@@ -48,6 +48,7 @@ was not found and fixed in the same session. Newest first.
   scenario "a three-color morph card is not cast face down" in
   `engine/cards/cards_2022_h1/snc/meeting_of_the_five.rs`. No type stops the
   class.
+
 - With Tezzeret, Betrayer of Flesh on the battlefield ("The first activated
   ability of an artifact you activate each turn costs {2} less to activate"),
   Dimir Signet's "{1}, {T}: Add {U}{B}" cost its full {1} as the first
