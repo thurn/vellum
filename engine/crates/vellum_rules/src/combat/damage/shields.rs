@@ -77,23 +77,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
             colors: resolution.words(game).color_changes(),
         }
     };
-    let duration = match prevention {
-        Prevention::NextTimeThisCombat => Duration::EndOfCombat,
-        Prevention::AllUntilYourNextTurn => {
-            Duration::until_your_next_turn(run.resolution().controller())
-        }
-        Prevention::All
-        | Prevention::AllFromSources
-        | Prevention::AllFromAnySource
-        | Prevention::NextTime
-        | Prevention::Next(_) => Duration::EndOfTurn,
-    };
-    // A shield on a player ends with the turn, unless it says how long it lasts.
-    let players_duration = if prevention == Prevention::AllUntilYourNextTurn {
-        duration
-    } else {
-        Duration::EndOfTurn
-    };
+    let (duration, players_duration) = durations(prevention, run.resolution().controller());
     // "If damage is prevented this way, ..." is kept with the shield, which carries it out. The
     // card table lets only a shield on what would deal the damage have one, and a reflexive
     // ability waits by itself, below.
@@ -164,6 +148,23 @@ pub(crate) fn prevent_instruction<L: Layout>(
         continuous::start(game, resolution, effect, duration)?;
     }
     Ok(Outcome::acted_on(run.state(), shielded.slots()))
+}
+
+/// How long a shield of `prevention` that `controller` makes lasts, on a permanent and on a
+/// player. A shield on a player ends with the turn, unless it says how long it lasts.
+fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
+    match prevention {
+        Prevention::NextTimeThisCombat => (Duration::EndOfCombat, Duration::EndOfTurn),
+        Prevention::AllUntilYourNextTurn => {
+            let until = Duration::until_your_next_turn(controller);
+            (until, until)
+        }
+        Prevention::All
+        | Prevention::AllFromSources
+        | Prevention::AllFromAnySource
+        | Prevention::NextTime
+        | Prevention::Next(_) => (Duration::EndOfTurn, Duration::EndOfTurn),
+    }
 }
 
 /// How much damage a shield of `prevention` stops before it is used up.

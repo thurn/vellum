@@ -525,6 +525,14 @@ fn every_room_of_every_dungeon_resolves_without_a_source() {
     }
 }
 
+/// The permanents `emblem` needs beside it: a rule it changes "as long as" something holds is
+/// exercised only while that does.
+fn needed_by(emblem: &CardDef) -> &'static [&'static CardDef] {
+    let conditional = (emblem.front().abilities.iter())
+        .any(|ability| ability.rule().is_some() && ability.condition().is_some());
+    if conditional { &[&PLANESWALKER] } else { &[] }
+}
+
 #[test]
 fn every_emblem_ability_resolves() {
     let mut seen: BTreeSet<usize> = BTreeSet::new();
@@ -559,14 +567,7 @@ fn every_emblem_ability_resolves() {
             vellum_card::definition::card("Sourceless Test Emblem", faces).creating(creating),
         ));
 
-        // A rule an emblem changes "as long as" something holds is exercised only while it does.
-        let conditional = emblem
-            .front()
-            .abilities
-            .iter()
-            .any(|ability| ability.rule().is_some() && ability.condition().is_some());
-        let extra: &[&'static CardDef] = if conditional { &[&PLANESWALKER] } else { &[] };
-
+        let extra = needed_by(emblem);
         coverage::start();
         let mut harness = Harness::new(driver, extra, &[]);
         // Give P0 extra cards in hand so cleanup exercises NO_MAXIMUM_HAND_SIZE rule changes.
@@ -576,8 +577,8 @@ fn every_emblem_ability_resolves() {
         rederive(&mut harness.state, &harness.table).expect("rederive hand");
         harness.cast_and_resolve(Seat::P0, driver.name, None);
         assert_eq!(harness.state.player(Seat::P0).emblems().len(), 1);
-        if conditional {
-            harness.cast_and_resolve(Seat::P0, PLANESWALKER.name, None);
+        for card in extra {
+            harness.cast_and_resolve(Seat::P0, card.name, None);
         }
         // An emblem that watches "your Ring-bearer" needs one: P0's creature is it.
         let bearer = harness
