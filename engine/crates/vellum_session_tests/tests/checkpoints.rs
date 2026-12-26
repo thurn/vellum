@@ -17,6 +17,24 @@ use vellum_session::{
 
 const SESSION: SessionId = SessionId(1);
 
+#[test]
+fn old_checkpoints_use_the_corrected_emblem_name() {
+    let card = "Rowan, Scholar of Sparks // Will, Scholar of Frost";
+    let old = serde_json::json!({
+        "formatVersion": 21,
+        "log": [{ "checkpoint": { "players": [{
+            "emblems": [format!("{card} Emblem"), "Garruk Unleashed Emblem"],
+            "hand": [card],
+        }] } }],
+    });
+    let mut expected = old.clone();
+    expected["formatVersion"] = 22.into();
+    expected["log"][0]["checkpoint"]["players"][0]["emblems"][0] =
+        "Rowan, Scholar of Sparks Emblem".into();
+    let migrated = vellum_session::migrate::upgrade(old, &CARDS, &vellum_session::migrate::CHAIN);
+    assert_eq!(migrated.unwrap(), expected);
+}
+
 fn owned(deck: &Decklist) -> Vec<(u8, String)> {
     deck.iter().map(|&(n, name)| (n, name.to_owned())).collect()
 }

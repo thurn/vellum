@@ -4107,13 +4107,9 @@
   },
   "Vivien on the Hunt": {
     "reason": "wording",
-    "note": "The same search and the same choice among the milled creature cards, with the value written as X and the chosen cards returned to their owner's hand, which is yours.",
-    "missing": [
-      "milled"
-    ],
-    "extra": [
-      "among",
-      "owner"
+    "note": "The renderer calls the milled cards those cards and names their owner's hand, which is your hand. Saying you may choose any number still allows the same choices, including zero.",
+    "diff": [
+      "Vivien on the Hunt: +1 : mill five cards [-, then put-] {+. you may return+} any number of {+the+} creature cards [-milled this way into your-] {+among those cards to their owner's+} hand ."
     ]
   },
   "Hoard Hauler": {
@@ -5141,13 +5137,6 @@
     ],
     "extra": []
   },
-  "Magma Opus": {
-    "reason": "wording",
-    "note": "Each target must be dealt at least 1 of the 4 damage, so \"any number of targets\" is at most four.",
-    "diff": [
-      "Magma Opus: ~ deals 4 damage divided as you choose among [-any number of-] {+up to four+} targets . tap two target permanents . create a 4/4 blue and red Elemental creature token . draw two cards . {U/R} {U/R} , Discard ~ : create a Treasure token ."
-    ]
-  },
   "Multiple Choice": {
     "reason": "wording",
     "note": "The renderer repeats \"or X is 4 or more\" on each of the three parts, which is what \"do all of the above\" means, and names the chosen player.",
@@ -6052,14 +6041,6 @@
       "type"
     ],
     "order": "treasure, sacrifice, add, lose -> lose, treasure, lose, sacrifice, add"
-  },
-  "Thieves' Tools": {
-    "reason": "wording",
-    "note": "The renderer words \"as long as its power\" by naming the equipped creature and permanent again; the condition is the same.",
-    "missing": [],
-    "extra": [
-      "permanent"
-    ]
   },
   "Wild Shape": {
     "reason": "wording",
@@ -9031,6 +9012,13 @@
     ],
     "extra": [
       "opponent"
+    ]
+  },
+  "Vivien, Arkbow Ranger": {
+    "reason": "wording",
+    "note": "The renderer says any number of targets, and each target must receive at least one of the two counters.",
+    "diff": [
+      "Vivien, Arkbow Ranger: +1 : distribute two +1/+1 counters among [-up to two-] {+any number of+} target creatures . they gain trample until end of turn ."
     ]
   }
 }

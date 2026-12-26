@@ -22,7 +22,7 @@
 use crate::prelude::*;
 // Token printings as made by: Rowan, Scholar of Sparks // Will, Scholar of Frost
 pub static EMBLEM: CardDef = card(
-    "Rowan, Scholar of Sparks // Will, Scholar of Frost Emblem",
+    "Rowan, Scholar of Sparks Emblem",
     &[Face::EMPTY.abilities(&[Ability::triggered(&Trigger::casts(
         Players::You,
         instant_or_sorcery(),
