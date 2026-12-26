@@ -243,12 +243,12 @@ In `vellum_session`, read and write JSON through its `json` module, since
   generated ones) tells from the card, unless `EQUIVALENT` lists it with why the
   two always do the same. The check also fails on a scenario that names a card
   it may not (`scenario_names`), and `card-scenarios:names` applies that rule to
-  every hand-written scenario in the landing gate. Generated scenarios also start from
-  witnesses (`derive/witness.rs`), position fragments under which a field of a
-  vocabulary entry changes the outcome. The oracles only compare what a scenario
-  reaches, so a part no scenario shows is untested. When a scenario needs a card
-  nobody has implemented, implement one, even one in no deck (the `card-writing`
-  skill, "Cards for scenarios").
+  every hand-written scenario in the landing gate. Generated scenarios also
+  start from witnesses (`derive/witness.rs`), position fragments under which a
+  field of a vocabulary entry changes the outcome. The oracles only compare what
+  a scenario reaches, so a part no scenario shows is untested. When a scenario
+  needs a card nobody has implemented, implement one, even one in no deck (the
+  `card-writing` skill, "Cards for scenarios").
 - `just set check` tests every card file a change touches with one run of each
   step, the oracles and the interface among them, and `--mark` writes what a
   card still owes on its `// Provisional` line. `just set debt <code>` lists
