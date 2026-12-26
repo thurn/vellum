@@ -27,7 +27,8 @@ pub static CARD: CardDef = card_with_shape(
                 ]),
             ))
             .effect(&destroy(target()))]),
-        Printed::Market.abilities(&[Ability::spell().effect(&sequence(&[draw(you(), 2), discard(you(), 2)]))])
+        Printed::Market
+            .abilities(&[Ability::spell().effect(&sequence(&[draw(you(), 2), discard(you(), 2)]))])
             .wordings(&[Wording::of(0).joined(&[Join::Then])])
             .casting(&[CastingOption::Aftermath]),
     ],

@@ -25,16 +25,17 @@ pub static CARD: CardDef = card_with_shape(
                 Filter::Owned(&Players::You),
             ))
             .effect(&return_to_hand(target()))]),
-        Printed::Chance.abilities(&[Ability::spell().effect(&sequence(&[
-            Effect::DiscardUpTo {
-                player: you(),
-                count: Amount::Count(&hand_of(&Players::You)),
-            },
-            Effect::Draw {
-                player: you(),
-                count: Amount::ThatMany,
-            },
-        ]))])
+        Printed::Chance
+            .abilities(&[Ability::spell().effect(&sequence(&[
+                Effect::DiscardUpTo {
+                    player: you(),
+                    count: Amount::Count(&hand_of(&Players::You)),
+                },
+                Effect::Draw {
+                    player: you(),
+                    count: Amount::ThatMany,
+                },
+            ]))])
             .wordings(&[Wording::of(0).joined(&[Join::Then])])
             .casting(&[CastingOption::Aftermath]),
     ],

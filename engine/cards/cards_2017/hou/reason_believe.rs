@@ -29,12 +29,13 @@ pub static CARD: CardDef = card_with_shape(
     PrintedShape::Reason,
     &[
         Printed::Reason.abilities(&[Ability::spell().effect(&scry(you(), 3))]),
-        Printed::Believe.abilities(&[Ability::spell().effect(&dig(
-            you(),
-            1,
-            Taken::ChooseElse(&CREATURE_CARD, &ONE),
-            LibraryOrder::Random,
-        ))])
+        Printed::Believe
+            .abilities(&[Ability::spell().effect(&dig(
+                you(),
+                1,
+                Taken::ChooseElse(&CREATURE_CARD, &ONE),
+                LibraryOrder::Random,
+            ))])
             .casting(&[CastingOption::Aftermath]),
     ],
 );

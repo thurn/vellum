@@ -28,10 +28,11 @@ pub static CARD: CardDef = card_with_shape(
                     Filter::Whose(&Players::You),
                 ]))),
             })]),
-        Printed::Survive.abilities(&[Ability::spell().effect(&shuffle_into(
-            each_player(),
-            graveyard_of(&Players::EachPlayer),
-        ))])
+        Printed::Survive
+            .abilities(&[Ability::spell().effect(&shuffle_into(
+                each_player(),
+                graveyard_of(&Players::EachPlayer),
+            ))])
             .casting(&[CastingOption::Aftermath]),
     ],
 );

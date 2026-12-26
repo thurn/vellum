@@ -25,13 +25,14 @@ pub static CARD: CardDef = card_with_shape(
                 Filter::Types(Types::CREATURE),
             ))
             .effect(&add_counters(target(), CounterKind::MinusOne, 1))]),
-        Printed::Dust.abilities(&[Ability::spell()
-            .target(&TargetSpec::up_to(
-                u8::MAX,
-                TargetKind::Permanent,
-                Filter::All(&[creature(), Filter::WithCounter(Some(CounterKind::MinusOne))]),
-            ))
-            .effect(&exile(target()))])
+        Printed::Dust
+            .abilities(&[Ability::spell()
+                .target(&TargetSpec::up_to(
+                    u8::MAX,
+                    TargetKind::Permanent,
+                    Filter::All(&[creature(), Filter::WithCounter(Some(CounterKind::MinusOne))]),
+                ))
+                .effect(&exile(target()))])
             .casting(&[CastingOption::Aftermath]),
     ],
 );

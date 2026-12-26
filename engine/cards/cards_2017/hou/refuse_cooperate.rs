@@ -24,9 +24,10 @@ pub static CARD: CardDef = card_with_shape(
                 to: Recipients::Players(controller_of(target())),
                 amount: Amount::ManaValue(target()),
             })]),
-        Printed::Cooperate.abilities(&[Ability::spell()
-            .target(&TargetSpec::one(TargetKind::Spell, instant_or_sorcery()))
-            .effect(&copy_spell(target()))])
+        Printed::Cooperate
+            .abilities(&[Ability::spell()
+                .target(&TargetSpec::one(TargetKind::Spell, instant_or_sorcery()))
+                .effect(&copy_spell(target()))])
             .casting(&[CastingOption::Aftermath]),
     ],
 );

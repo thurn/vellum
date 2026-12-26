@@ -24,9 +24,10 @@ pub static CARD: CardDef = card_with_shape(
                 Filter::Not(&Filter::Types(Types::LAND)),
             ))
             .effect(&return_to_hand(target()))]),
-        Printed::Oblivion.abilities(&[Ability::spell()
-            .target(&TargetSpec::opponent())
-            .effect(&discard(target_player(), 2))])
+        Printed::Oblivion
+            .abilities(&[Ability::spell()
+                .target(&TargetSpec::opponent())
+                .effect(&discard(target_player(), 2))])
             .casting(&[CastingOption::Aftermath]),
     ],
 );

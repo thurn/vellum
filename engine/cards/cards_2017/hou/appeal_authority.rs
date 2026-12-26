@@ -33,20 +33,21 @@ pub static CARD: CardDef = card_with_shape(
                 ],
                 Duration::EndOfTurn,
             ))]),
-        Printed::Authority.abilities(&[Ability::spell()
-            .target(&TargetSpec::up_to(
-                2,
-                TargetKind::Permanent,
-                Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]),
-            ))
-            .effect(&sequence(&[
-                Effect::Tap(target()),
-                modify(
-                    YOURS,
-                    &[Modification::AddKeywords(Keywords::VIGILANCE)],
-                    Duration::EndOfTurn,
-                ),
-            ]))])
+        Printed::Authority
+            .abilities(&[Ability::spell()
+                .target(&TargetSpec::up_to(
+                    2,
+                    TargetKind::Permanent,
+                    Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]),
+                ))
+                .effect(&sequence(&[
+                    Effect::Tap(target()),
+                    modify(
+                        YOURS,
+                        &[Modification::AddKeywords(Keywords::VIGILANCE)],
+                        Duration::EndOfTurn,
+                    ),
+                ]))])
             .casting(&[CastingOption::Aftermath]),
     ],
 );

@@ -22,26 +22,32 @@ pub static CARD: CardDef = card_with_shape(
     Card::DrivenDespair,
     PrintedShape::Driven,
     &[
-        Printed::Driven.abilities(&[Ability::spell().effect(&modify(
-            YOURS,
-            &[
-                Modification::AddKeywords(Keywords::TRAMPLE),
-                Modification::grant(0),
-            ],
-            Duration::EndOfTurn,
-        ))])
-            .grants(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-                .effect(&draw(you(), 1))]),
-        Printed::Despair.abilities(&[Ability::spell().effect(&modify(
-            YOURS,
-            &[
-                Modification::AddKeywords(Keywords::MENACE),
-                Modification::grant(0),
-            ],
-            Duration::EndOfTurn,
-        ))])
-            .grants(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-                .effect(&discard(that_player(), 1))])
+        Printed::Driven
+            .abilities(&[Ability::spell().effect(&modify(
+                YOURS,
+                &[
+                    Modification::AddKeywords(Keywords::TRAMPLE),
+                    Modification::grant(0),
+                ],
+                Duration::EndOfTurn,
+            ))])
+            .grants(&[
+                Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+                    .effect(&draw(you(), 1)),
+            ]),
+        Printed::Despair
+            .abilities(&[Ability::spell().effect(&modify(
+                YOURS,
+                &[
+                    Modification::AddKeywords(Keywords::MENACE),
+                    Modification::grant(0),
+                ],
+                Duration::EndOfTurn,
+            ))])
+            .grants(&[
+                Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+                    .effect(&discard(that_player(), 1)),
+            ])
             .casting(&[CastingOption::Aftermath]),
     ],
 );

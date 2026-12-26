@@ -21,17 +21,24 @@ pub static CARD: CardDef = card_with_shape(
         Printed::Claim.abilities(&[Ability::spell()
             .target(&TargetSpec::one(
                 TargetKind::GraveyardCard,
-                Filter::All(&[creature(), Filter::Whose(&Players::You), mana_value_at_most(2)]),
+                Filter::All(&[
+                    creature(),
+                    Filter::Whose(&Players::You),
+                    mana_value_at_most(2),
+                ]),
             ))
             .effect(&return_to_battlefield(target()))]),
-        Printed::Fame.abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(&modify(
-            target(),
-            &[
-                Modification::ModifyPt(2, 0),
-                Modification::AddKeywords(Keywords::HASTE),
-            ],
-            Duration::EndOfTurn,
-        ))])
+        Printed::Fame
+            .abilities(&[Ability::spell()
+                .target(&TargetSpec::creature())
+                .effect(&modify(
+                    target(),
+                    &[
+                        Modification::ModifyPt(2, 0),
+                        Modification::AddKeywords(Keywords::HASTE),
+                    ],
+                    Duration::EndOfTurn,
+                ))])
             .casting(&[CastingOption::Aftermath]),
     ],
 );
