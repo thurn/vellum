@@ -366,16 +366,15 @@ impl Launcher for Interrupt {
             run.usage.cpu_s = 1.;
             if let Some(hub) = &self.outage {
                 hub.set_unreachable(true);
-            } else {
-                crate::steps::current().unwrap().request_stop().unwrap();
             }
+            crate::steps::current().unwrap().request_stop().unwrap();
         }
         run
     }
 }
 
 #[test]
-fn a_stop_or_an_unreachable_hub_returns_the_branch_before_another_claim() {
+fn a_stop_returns_the_branch_before_another_claim_even_if_the_hub_is_down() {
     for outage in [false, true] {
         let f = Fixture::new();
         let trees = TreeFixture::with_landing(1, 0, 2);
@@ -397,10 +396,9 @@ fn a_stop_or_an_unreachable_hub_returns_the_branch_before_another_claim() {
         let _entered = activity.enter();
         let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
         assert_restored(&lease);
-        if outage {
-            assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
-        } else {
-            assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+        assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+        assert!(reply.text.starts_with("Stopped:"), "{}", reply.text);
+        if !outage {
             assert!(matches!(f.hub.audit_work_requests().as_slice(),
                 [AuditRequest::Nightly { .. }, AuditRequest::Finish(done)] if done.outcome == Some(Outcome::Pass)));
         }

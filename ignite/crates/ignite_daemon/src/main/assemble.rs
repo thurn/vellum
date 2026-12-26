@@ -363,6 +363,7 @@ pub fn checking_with(
             hostname: base.options.hostname.clone(),
             cores: per_command,
             shared_cores: base.limits.cores,
+            hub_pause: std::time::Duration::from_secs(60),
             ignite: base.options.version.clone(),
         },
         base.clock.clone(),

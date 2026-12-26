@@ -350,6 +350,8 @@ pub struct IdleSettings {
     /// The machine's shared schedulable cores (`Limits::cores`), which nightly exploration
     /// divides across parallel single-core commands.
     pub shared_cores: u32,
+    /// How long `ignite audit --nightly` waits before it asks a hub that did not answer again.
+    pub hub_pause: std::time::Duration,
     /// The Ignite commit, for records.
     pub ignite: String,
 }

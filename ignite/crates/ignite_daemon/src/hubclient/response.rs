@@ -29,6 +29,16 @@ pub fn read_only(error: &Error) -> bool {
     matches!(error, Error::Unreachable(message) if message.starts_with(READ_ONLY))
 }
 
+/// How an error for a refused token, or for a request this machine may not make, begins; see
+/// [`refused`].
+const REFUSED: &str = "the hub refused this machine's token (";
+
+/// Whether `error` is the hub's refusal of this machine or of its request, which the same
+/// request would meet again, rather than a hub that is down or failing.
+pub fn refused(error: &Error) -> bool {
+    read_only(error) || matches!(error, Error::Unreachable(message) if message.starts_with(REFUSED))
+}
+
 impl HubClient {
     /// The answer if its status is a success, else the error its status means.
     pub(super) fn ok(&self, path: &str, answer: Answer) -> Result<Answer> {
@@ -41,7 +51,7 @@ impl HubClient {
             // not a fault of what was sent, so it is reported like an unreachable hub: callers that
             // queue work keep it queued instead of dropping it as malformed.
             401 | 403 => Err(Error::Unreachable(format!(
-                "the hub refused this machine's token ({}){}; run `ignite install` to register it \
+                "{REFUSED}{}){}; run `ignite install` to register it \
              again: {}",
                 answer.status,
                 if self.token_file.is_some() && answer.status == 401 {

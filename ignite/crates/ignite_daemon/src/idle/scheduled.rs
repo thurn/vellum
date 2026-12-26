@@ -20,10 +20,12 @@ use crate::server::Context;
 mod costs;
 mod fresh;
 mod meter;
+mod outlast;
 mod play;
 mod recheck;
 
 pub(super) use costs::Costs;
+use outlast::unanswered;
 
 /// How long the idle loop waits to ask for another scheduled audit after one found no free
 /// landing tree, or was stopped so that a landing could take its tree.
@@ -173,7 +175,6 @@ impl Idle {
         let mut current = ctx.clone();
         crate::manifests::refresh_schedule_policy(&mut current);
         let ctx = &current;
-        self.flush_audit(ctx)?;
         let ticket = checkout.ticket().clone();
         let request = AuditRequest::Nightly {
             ticket: ticket.clone(),
@@ -181,6 +182,11 @@ impl Idle {
         let started = self.clock.now();
         let mut tally = super::nightly_tally::NightlyTally::default();
         let mut consecutive_no_result = 0;
+        // An earlier command may have ended while the hub was not answering, with its last
+        // batch's result saved. The hub gives no new batch before it has that result.
+        if let Err(error) = self.outlast(started, || self.flush_audit(ctx)) {
+            return unanswered(checkout, error, &tally);
+        }
         loop {
             if crate::steps::stop_requested() {
                 return Ok((false, format!("Stopped: {}.", tally.summary())));
@@ -197,7 +203,10 @@ impl Idle {
                     ),
                 ));
             }
-            let reply = ctx.hub.audit_work(&request)?;
+            let reply = match self.outlast(started, || ctx.hub.audit_work(&request)) {
+                Ok(reply) => reply,
+                Err(error) => return unanswered(checkout, error, &tally),
+            };
             let Some(job) = reply.assigned else {
                 if let Some(why) = reply.declined {
                     return Ok((false, format!("Not run: {why}. {}.", tally.summary())));
@@ -218,9 +227,14 @@ impl Idle {
                 tally.charged_s
             ));
             let assignment_started = self.clock.now();
-            let ran = self.run_assignment(ctx, &job, Some(checkout))?;
+            let ran = self.run_assignment(ctx, &job, Some(checkout));
             let elapsed = self.clock.now().seconds_since(assignment_started);
+            let sent = self.outlast(started, || self.flush_audit(ctx));
+            let ran = ran?;
             tally.record(&ran, job.matrix.is_none().then_some(elapsed));
+            if let Err(error) = sent {
+                return unanswered(checkout, error, &tally);
+            }
             let Some(outcome) = ran.outcome else {
                 if job.matrix.is_none() && !ran.stopped {
                     consecutive_no_result += 1;
@@ -282,6 +296,9 @@ impl Idle {
         Ok(())
     }
 
+    /// Runs one assignment and saves its result. A fleet daemon's own audit is also reported
+    /// here. `nightly_batches` reports a nightly ticket's, because it waits for a hub that does
+    /// not answer.
     pub(super) fn run_assignment(
         &self,
         ctx: &Context,
@@ -332,7 +349,9 @@ impl Idle {
                 state.scheduled_wait = Some(self.clock.now().plus_seconds(NO_TREE_WAIT_S));
             }
         })?;
-        self.flush_audit(ctx)?;
+        if job.ticket.is_none() {
+            self.flush_audit(ctx)?;
+        }
         let (_, used_saved_checks) = ran?;
         Ok(Ran {
             cpu_s,

@@ -5,6 +5,7 @@ use crate::cloud::tests::cloud_hub;
 use crate::hubclient::tests::FakeHttpHub;
 use ignite_core::explore::Completion;
 use ignite_core::ids::CheckName;
+use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::cloud::MAX_CLOUD_BODY;
 use ignite_core::protocol::hub::ExplorationFind;
 use ignite_core::traits::Hub as _;
@@ -59,6 +60,118 @@ fn a_nightly_audit_asks_again_after_the_hub_answers_500_and_keeps_its_batches() 
     );
     // Two batches, their two reports, two refused requests and the one that found no more.
     assert_eq!(http.seen.lock().unwrap().len(), 7);
+}
+
+/// The hub answers every request 500 for 40 minutes, as when its disk is full, just as a batch
+/// ends. The command waits, sends that batch's result once the hub recovers, and goes on.
+#[test]
+fn a_nightly_audit_outlasts_a_hub_that_fails_for_forty_minutes() {
+    let (reply, finished) = nightly_through_an_outage(40);
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.starts_with("Finished:") && reply.text.contains("2 batches with a result"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(finished, [10, 11]);
+}
+
+/// An outage longer than one command may run ends the command, not the night: the text asks for
+/// it again, and the next command sends the saved result before it asks for more work.
+#[test]
+fn a_nightly_audit_asks_to_be_run_again_when_the_hub_stays_down() {
+    let (reply, finished) = nightly_through_an_outage(90);
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.starts_with("Finished:") && reply.text.contains("1 batches with a result"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(finished, [10, 11]);
+}
+
+/// A fleet machine that does not hold the ticket is refused at once. Asking again would get the
+/// same answer, so the command does not wait for it as it waits for a failing hub.
+#[test]
+fn a_refused_machine_does_not_wait_for_the_hub() {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 2);
+    let (verb, lease, _) = nightly(&f, &trees);
+    let clock = f.clock.clone();
+    let http = FakeHttpHub::start(move |_, _, _| {
+        clock.advance(60.0);
+        let refusal = r#"{"error": "this machine does not hold the nightly ticket"}"#;
+        (403, refusal.to_owned())
+    });
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.hub = Arc::new(http.client());
+
+    let reply = verb.run(&ctx, &request("audit", &["--nightly", "T.1"]));
+
+    assert_eq!(reply.exit, Exit::Unreachable, "{}", reply.text);
+    assert_eq!(http.seen.lock().unwrap().len(), 1);
+}
+
+/// Runs a night of two batches whose hub fails for `minutes` from the first batch's result on,
+/// and runs the command again if it says it is unfinished. Returns the last reply and the
+/// batches whose results the hub took, in order.
+fn nightly_through_an_outage(minutes: usize) -> (Reply, Vec<i64>) {
+    let f = Fixture::new();
+    let trees = TreeFixture::with_landing(1, 0, 2);
+    let (mut verb, lease, pin) = nightly(&f, &trees);
+    Arc::get_mut(&mut verb.idle).unwrap().settings.shared_cores = 1;
+    let script = Arc::new(FakeHub::default());
+    script_jobs(&script, &pin, f.clock.now(), 10..=11, 2700);
+    let asked = AtomicUsize::new(0);
+    let (answers, clock) = (script.clone(), f.clock.clone());
+    // Each failed request takes a minute, so the outage ends after `minutes` of them.
+    let http = FakeHttpHub::start(move |_, _, body| {
+        if (1..=minutes).contains(&asked.fetch_add(1, Ordering::SeqCst)) {
+            clock.advance(60.0);
+            return (500, r#"{"error": "sqlite: disk I/O error"}"#.to_owned());
+        }
+        let request: AuditRequest = serde_json::from_str(body).unwrap();
+        let reply = answers.audit_work(&request).unwrap();
+        (200, serde_json::to_string(&reply).unwrap())
+    });
+    let mut ctx = f.ctx.clone();
+    ctx.tree = Some(lease.tree.clone());
+    ctx.hub = Arc::new(cloud_hub(http.port));
+    ctx.launcher = Arc::new(AdvancingSlices {
+        clock: f.clock.clone(),
+        outputs: verb.idle.settings.outputs.clone(),
+        slice_s: 6.0,
+        pin,
+        next_batch: AtomicUsize::new(0),
+        in_activity: AtomicBool::new(true),
+    });
+
+    let audit = request("audit", &["--nightly", "T.1"]);
+    let mut reply = verb.run(&ctx, &audit);
+    if minutes > 75 {
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert!(
+            reply
+                .text
+                .starts_with("Unfinished: 1 batches with a result")
+                && reply.text.contains("disk I/O error")
+                && reply
+                    .text
+                    .contains("run `ignite audit --nightly T.1` again"),
+            "{}",
+            reply.text
+        );
+        reply = verb.run(&ctx, &audit);
+    }
+    let finished = script.audit_work_requests().into_iter();
+    let finished = finished.filter_map(|request| match request {
+        AuditRequest::Finish(done) => Some(done.id),
+        _ => None,
+    });
+    (reply, finished.collect())
 }
 
 /// A batch's result can be larger than the hub reads. It is cut to fit, and a result the hub

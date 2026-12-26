@@ -52,7 +52,7 @@ mod tip_costs;
 mod tip_selection;
 pub use failure_log::{FailureLog, HUB_WRITES};
 use response::decode;
-pub use response::{READ_ONLY, TOO_LARGE, read_only, too_large};
+pub use response::{READ_ONLY, TOO_LARGE, read_only, refused, too_large};
 
 /// How long an ordinary request may take before it counts as unreachable.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
