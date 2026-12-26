@@ -5261,7 +5261,8 @@ def test_extra_mana_choices_exclude_the_sources_own_mana(
         xmage_tap_colors, "_has_any_color_mana_change", lambda cards: True
     )
     mana = [
-        {"source": "Source", "color": color, "amount": amount} for color, amount in made
+        cast(card_facts.Json, {"source": "Source", "color": color, "amount": amount})
+        for color, amount in made
     ]
     assert (
         xmage_tap_colors.extra_any_color_choices(cast(Any, None), "Source", text, mana)
