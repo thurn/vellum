@@ -8188,5 +8188,31 @@
       "the object became that color 'in addition' to its other colors). ",
       "Effects may also make a colored object become colorless.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grond, the Gatebreaker",
+    "scenario": [
+      "generated 55: observe the ability on the battlefield with 1 counted ",
+      "permanents"
+    ],
+    "reason": [
+      "XMage orders layer-4 effects by timestamp alone and does not apply a ",
+      "characteristic-defining ability first. When the conditional type ",
+      "effect of Grond runs before the changeling effect of Universal ",
+      "Automaton, XMage sees no Army and reports Grond as only an artifact. ",
+      "The order varies between runs."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/ContinuousEffects.java",
+      "#getLayeredEffects"
+    ],
+    "cr": [
+      "CR 613.3 (https://yawgatog.com/resources/magic-rules/#R6133): \"Within ",
+      "layers 2-6, apply effects from characteristic-defining abilities first ",
+      "(see rule 604.3), then all other effects in timestamp order (see rule ",
+      "613.7). Note that dependency may alter the order in which effects are ",
+      "applied within a layer. (See rule 613.8.)\""
+    ]
   }
 ]
