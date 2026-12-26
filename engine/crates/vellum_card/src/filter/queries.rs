@@ -691,6 +691,7 @@ impl Filter {
                 | StatValue::SourcePower
                 | StatValue::OwnPower
                 | StatValue::BasePower
+                | StatValue::ControllerGraveyardCount
                 | StatValue::Odd
                 | StatValue::Even => false,
             },

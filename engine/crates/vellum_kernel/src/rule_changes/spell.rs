@@ -56,7 +56,12 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     } else {
         ManaValues::AtMost
     };
-    if !of_spell_characteristics(spells, values) {
+    // "You may cast spells with mana value less than or equal to the number of lands you control
+    // without paying their mana costs": the reader of a free cost counts the lands
+    // (`vellum_rules`' `free_under`).
+    let free_by_lands = matches!(what, Governed::AlternativeCost { cost: None, nth: None, .. })
+        && spells.is_mana_value_at_most_casters_lands();
+    if !free_by_lands && !of_spell_characteristics(spells, values) {
         return Err(Unchecked::Filter);
     }
     if let Governed::AlternativeCost {

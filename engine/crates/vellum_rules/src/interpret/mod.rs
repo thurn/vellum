@@ -340,6 +340,15 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
                 | vellum_card::Kinds::ColorsAmong(_)
                 | vellum_card::Kinds::DevotionColor => color,
+                vellum_card::Kinds::IfControlsColor(color) => {
+                    let controller = s.controller(slot.ok_or(Full::here())?);
+                    let words = vellum_card::Words::NONE;
+                    let bits = crate::mana::colors_you_control(s, t, controller, &words);
+                    if bits & (1 << color.index()) == 0 {
+                        continue;
+                    }
+                    color
+                }
                 vellum_card::Kinds::IfExiledWithThis(color) => {
                     let linked = source.map_or(0, |source| {
                         crate::objects::linked::exiled_colors(s, t, source)

@@ -575,7 +575,14 @@ fn free_under<L: Layout>(
         let Governed::AlternativeCost { spells, from, .. } = t.rule(id).what else {
             unreachable!("a rule of kind AlternativeCost");
         };
-        from.is_none_or(|from| from == zone) && rule_change::accepts(spells, face, 0)
+        from.is_none_or(|from| from == zone)
+            // See CR 202.3 and 118.9: the lands are counted as the cast is offered, and X is 0
+            // for a spell cast without paying its mana cost.
+            && if spells.is_mana_value_at_most_casters_lands() {
+                face.cost.mana_value_with_x(0) <= rule_change::casters_lands(s, player)
+            } else {
+                rule_change::accepts(spells, face, 0)
+            }
     })
 }
 

@@ -7,7 +7,11 @@ impl Scope<'_> {
     /// The checks of a modal ability: its count of modes ([`mode_count_fits`]), its extra
     /// picks' condition and each mode's instructions.
     pub(super) const fn modal(self, modal: &crate::Modal) -> Checked {
-        if !mode_count_fits(modal) {
+        // A random mode is picked as a triggered ability is put on the stack.
+        if !mode_count_fits(modal)
+            || (modal.choose.random
+                && !matches!(self.ability.kind(), crate::AbilityKind::Triggered))
+        {
             return Err(Malformed::ModeRange);
         }
         let mut checked = match modal.extra {

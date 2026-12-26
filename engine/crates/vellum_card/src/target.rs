@@ -642,6 +642,7 @@ impl TargetSpec {
                     | crate::StatValue::SourcePower
                     | crate::StatValue::OwnPower
                     | crate::StatValue::BasePower
+                    | crate::StatValue::ControllerGraveyardCount
                     | crate::StatValue::Odd
                     | crate::StatValue::Even
                     | crate::StatValue::Amount(_) => {}

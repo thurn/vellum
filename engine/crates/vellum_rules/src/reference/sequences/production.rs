@@ -80,6 +80,12 @@ pub(super) fn reference_could_produce<L: Layout>(
                     Kinds::Fixed(bits) => bits,
                     Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
                     Kinds::ColorsOfThis => s.colors(t, slot).0,
+                    Kinds::IfControlsColor(color) => {
+                        let words = s.ability_words(t, slot, ability);
+                        let yours = vellum_card::effect::build::yours();
+                        reference_colors_among(s, t, s.controller(slot), &yours, &words)
+                            & (1 << color.index())
+                    }
                     Kinds::IfExiledWithThis(color) => {
                         reference_exiled_colors(s, t, slot) & (1 << color.index())
                     }

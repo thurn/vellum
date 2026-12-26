@@ -53,6 +53,7 @@ pub(crate) mod permit;
 mod phyrexian;
 mod plotted_spell;
 mod power_up;
+mod random_mode;
 mod reduced;
 mod replicate;
 mod spent;

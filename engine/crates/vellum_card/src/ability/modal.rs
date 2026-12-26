@@ -52,11 +52,20 @@ pub struct ModeCount {
     /// "Each mode must target a different player": no two chosen modes may share a target
     /// ([`Modal::distinct_targets`]).
     pub distinct_targets: bool,
+    /// "Choose one at random": no player chooses, and the game picks one legal mode uniformly
+    /// at random as the triggered ability is put on the stack ([`ModeCount::ONE_AT_RANDOM`]).
+    pub random: bool,
 }
 
 impl ModeCount {
     /// "Choose one —".
     pub const ONE: ModeCount = ModeCount::exactly(1);
+
+    /// "Choose one at random", of a triggered ability: Outlaws' Merriment.
+    pub const ONE_AT_RANDOM: ModeCount = ModeCount {
+        random: true,
+        ..ModeCount::ONE
+    };
 
     /// "Choose one that hasn't been chosen —", of a triggered or activated ability: Demonic Pact,
     /// Zuko, Conflicted and Three Bowls of Porridge. The object that has the ability remembers each mode chosen, until it
@@ -97,6 +106,7 @@ impl ModeCount {
             budget: 0,
             or_none: false,
             distinct_targets: false,
+            random: false,
         }
     }
 
@@ -412,6 +422,12 @@ impl Modal {
     /// "Choose one —" and `modes`, with no cost for a mode: Red Elemental Blast.
     pub const fn choose_one(modes: &'static [Mode]) -> Self {
         Self::choose(ModeCount::ONE, modes)
+    }
+
+    /// "Choose one at random" and `modes`, one of which is picked as the triggered ability is
+    /// put on the stack ([`ModeCount::ONE_AT_RANDOM`]): Outlaws' Merriment.
+    pub const fn choose_one_at_random(modes: &'static [Mode]) -> Self {
+        Self::choose(ModeCount::ONE_AT_RANDOM, modes)
     }
 
     /// Any other count of modes and `modes`, with no cost for a mode and none chosen twice:

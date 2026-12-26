@@ -76,6 +76,13 @@ pub enum StatValue {
     ///
     /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
     OwnPower,
+    /// "the number of cards in its controller's graveyard": evaluated per candidate object from
+    /// the card count in that object's controller's graveyard (rechecked on resolution, see
+    /// [CR 608.2b]). The object the filter tests answers it, so its reader passes no number for
+    /// it. Only targets say it. Drown in the Loch.
+    ///
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    ControllerGraveyardCount,
     /// The object's own base power: "creatures you control each with power greater than its base
     /// power". See [CR 208.4b]: "These effects see that creature’s characteristics after applying
     /// any characteristic-defining abilities and abilities that set power and/or toughness,
@@ -124,6 +131,19 @@ impl Filter {
     /// "With [stat] [cmp] [value]": the general constructor of [`Filter::Stat`].
     pub const fn stat(stat: Stat, cmp: Comparison, value: StatValue) -> Filter {
         Filter::Stat { stat, cmp, value }
+    }
+
+    /// Whether this is "with mana value less than or equal to the number of lands you control",
+    /// of the player who would cast the spell ([`Amount::counts_casters_lands`]).
+    pub const fn is_mana_value_at_most_casters_lands(&self) -> bool {
+        matches!(
+            self,
+            Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp: Comparison::AtMost,
+                value: StatValue::Amount(amount),
+            } if amount.counts_casters_lands()
+        )
     }
 
     /// How many [`Filter::Stat`] values other than [`StatValue::Number`] this filter holds,
@@ -261,6 +281,7 @@ impl Filter {
                     StatValue::Number(_)
                     | StatValue::OwnPower
                     | StatValue::BasePower
+                    | StatValue::ControllerGraveyardCount
                     | StatValue::Odd
                     | StatValue::Even,
                 ..

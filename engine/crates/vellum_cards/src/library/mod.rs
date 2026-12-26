@@ -98,6 +98,7 @@ pub mod dungeons;
 pub mod duskmourn_clauses;
 pub mod effects_and_piles;
 pub mod either_payment;
+pub mod eld_casting_mana;
 mod eldrazi_aggro;
 mod elsewhere;
 mod elves;
@@ -508,6 +509,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     owners_emblems_and_relics::BY_CARD,
     paid::BY_CARD,
     paid_instead::BY_CARD,
+    eld_casting_mana::BY_CARD,
     party::BY_CARD,
     pawprints::BY_CARD,
     piles::BY_CARD,

@@ -12,6 +12,7 @@ use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
+use crate::replacement::event::Sink;
 use crate::state::{
     CastStep, Casting, ObjectRef, PendingTrigger, StackEntry, StackItem, State, TargetPlaces,
     placed,
@@ -177,6 +178,7 @@ fn chosen_before<L: Layout>(s: &State<L>, entry: &StackEntry<L>, modal: &Modal) 
 pub(super) fn of_trigger<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     modal: &Modal,
 ) -> Result<Option<CastStep<L>>, Full> {
     let entry = top(s);
@@ -202,6 +204,10 @@ pub(super) fn of_trigger<L: Layout>(
     let (min, max) = mode_bounds(s, t, modal, player, itself);
     if max == 0 || legal.count_ones() < u32::from(min.max(1)) {
         return Ok(None);
+    }
+    if modal.choose.random {
+        let picks = super::random_mode::pick(s, sink, player, legal)?;
+        return finish(s, t, picks, false).map(Some);
     }
     // "Choose both instead" leaves nothing to ask: each mode is legal and must be chosen.
     if modal.extra.is_some() && !modal.repeat && min == every_mode(modal) {

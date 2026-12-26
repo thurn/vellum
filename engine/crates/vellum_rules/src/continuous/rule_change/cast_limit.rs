@@ -55,6 +55,12 @@ impl CastProbe {
     }
 }
 
+/// The lands `player` controls, which a limit or a permission on their spells' mana values
+/// counts.
+pub(crate) fn casters_lands<L: Layout>(s: &State<L>, player: Seat) -> u64 {
+    CastProbe::new().lands(s, player)
+}
+
 /// The prohibition for a particular proposed X (see [CR 202.3e]): "X is treated as the
 /// number chosen for it while the object is on the stack." The face's mana cost supplies
 /// its mana value (see [CR 202.3]), including when the player pays an alternative cost.

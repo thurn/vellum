@@ -423,6 +423,9 @@ fn product_amount<L: Layout>(
             Kinds::ColorsOfExiledWithThis => linked_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::IfExiledWithThis(color) => linked_colors & (1 << color.index()),
+            Kinds::IfControlsColor(color) => {
+                changes::colors_you_control(s, t, player, &words) & (1 << color.index())
+            }
             Kinds::CommanderIdentity => t.commander_identity(player),
             Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, player, *filter, &words)
@@ -485,6 +488,9 @@ fn continue_product<L: Layout>(
             Kinds::ColorsOfExiledWithThis => production.exiled_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::IfExiledWithThis(color) => production.exiled_colors & (1 << color.index()),
+            Kinds::IfControlsColor(color) => {
+                changes::colors_you_control(s, t, player, &words) & (1 << color.index())
+            }
             Kinds::CommanderIdentity => t.commander_identity(player),
             Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, player, *filter, &words)

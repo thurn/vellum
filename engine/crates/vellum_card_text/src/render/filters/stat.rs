@@ -61,6 +61,9 @@ impl Ctx {
                 amount_phrase(cmp, &power)
             }
             StatValue::OwnPower => amount_phrase(cmp, "its power"),
+            StatValue::ControllerGraveyardCount => {
+                amount_phrase(cmp, "the number of cards in its controller's graveyard")
+            }
             // "For each creature you control with power greater than that creature's base power".
             StatValue::BasePower => {
                 let whose = match &self.each {
@@ -68,6 +71,13 @@ impl Ctx {
                     None => "its".to_owned(),
                 };
                 amount_phrase(cmp, &format!("{whose} base power"))
+            }
+            StatValue::Amount(amount)
+                if stat == Stat::ManaValue
+                    && cmp == Comparison::AtMost
+                    && amount.counts_casters_lands() =>
+            {
+                amount_phrase(cmp, "the number of lands you control")
             }
             StatValue::Amount(amount) if stat == Stat::ManaValue && cmp == Comparison::MoreThan => {
                 noun.suffix(self.mana_value_above(*amount));
@@ -145,6 +155,7 @@ impl Ctx {
             | StatValue::SourcePower
             | StatValue::OwnPower
             | StatValue::BasePower
+            | StatValue::ControllerGraveyardCount
             | StatValue::Odd
             | StatValue::Even => {
                 return false;
