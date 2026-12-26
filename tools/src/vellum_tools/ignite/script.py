@@ -135,7 +135,7 @@ def known_cards(root: Path, wanted: set[str]) -> set[str]:
             stems.append((name, file))
     for want in sorted(missing):
         # `want` with up to two more letters, in the same order.
-        spelled = re.compile(".{0,2}?".join(map(re.escape, want)))
+        spelled = re.compile(".{0,2}?".join([re.escape(c) for c in want]))
         for stem, file in stems:
             if len(want) < len(stem) <= len(want) + 2 and spelled.fullmatch(stem):
                 if slug(card_name(file.read_text()) or "") == want:
