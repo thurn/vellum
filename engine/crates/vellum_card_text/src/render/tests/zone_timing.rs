@@ -38,10 +38,10 @@ fn a_noncreature_that_dies_or_is_exiled_is_put_into_a_graveyard() {
 fn a_shuffle_alone_says_your_library_and_nothing_for_another_player() {
     static YOURS: Effect = shuffle(you());
     static THEIRS: Effect = shuffle(target_player());
-    assert_says(&Ability::spell().effect(&YOURS), "Shuffle your library.");
     static SPELL_0: Ability = Ability::spell()
         .target(&TargetSpec::player())
         .effect(&THEIRS);
+    assert_says(&Ability::spell().effect(&YOURS), "Shuffle your library.");
     assert_says(&SPELL_0, "Target player shuffles.");
 }
 
@@ -215,10 +215,6 @@ fn two_events_of_one_paragraph_are_joined_with_or() {
                 .in_paragraph_before(),
         ])],
     );
-    assert_eq!(
-        render(&STAFF),
-        "Whenever you cast a creature spell or a Swamp enters, you gain 1 life."
-    );
     static BURIED: Trigger = Trigger::of(
         TriggerEvent::PutIntoGraveyard {
             from: Some(Zone::Library),
@@ -231,6 +227,10 @@ fn two_events_of_one_paragraph_are_joined_with_or() {
     )
     .also(&BURIED);
     static DRAIN: Effect = lose_life(each_opponent(), 1);
+    assert_eq!(
+        render(&STAFF),
+        "Whenever you cast a creature spell or a Swamp enters, you gain 1 life."
+    );
     let text = render_ability(&Ability::triggered(&BOTH).effect(&DRAIN));
     assert!(
         text.contains(" dies or a creature card is put into "),
@@ -286,10 +286,6 @@ fn exiling_graveyards_and_counting_what_left_them() {
         zone: Zone::Graveyard,
         filter: Filter::Whose(&Players::EachOpponent),
     });
-    assert_says(
-        &Ability::spell().effect(&ALL),
-        "Exile all opponents' graveyards.",
-    );
     static TOKEN: CardDef = card("Test Token", &[Face::EMPTY.types(Types::CREATURE)]);
     static THEN: Effect = sequence(&[
         crate::prelude::exile(Objects::All {
@@ -305,6 +301,10 @@ fn exiling_graveyards_and_counting_what_left_them() {
             )),
         },
     ]);
+    assert_says(
+        &Ability::spell().effect(&ALL),
+        "Exile all opponents' graveyards.",
+    );
     let text = render_ability(&Ability::spell().effect(&THEN));
     assert!(text.contains("exiled this way"), "{text}");
 }
