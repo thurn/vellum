@@ -880,6 +880,7 @@ mod colored_reduction;
 mod counters;
 mod craft;
 mod cycled;
+mod damaged_by_carried;
 mod dice;
 mod dig;
 mod distinct;

@@ -49,6 +49,7 @@ static LAND: CardDef = CardDef {
         &LIFELINK_TRIGGER_TOKEN,
         &dealt::FRAIL,
         &dealt::STURDY,
+        &dealt::HUNTER,
     ],
 };
 

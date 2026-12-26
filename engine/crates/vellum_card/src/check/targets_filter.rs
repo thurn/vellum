@@ -199,6 +199,25 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
             "a creature dealt damage by this or in a block with it in a trigger other than \"dies\"",
         ));
     }
+    // Only the matcher of a permanent about to die reads what a delayed ability carries, and it
+    // passes no X.
+    if filter.reads_damaged_by_carried()
+        && (!matches!(
+            (trigger.event, trigger.subject, trigger.until),
+            (
+                TriggerEvent::Dies,
+                Subject::A(_),
+                Some(crate::Duration::EndOfTurn)
+            )
+        ) || !trigger.delayed
+            || trigger.batched
+            || filter.chosen_values() > 0
+            || filter.stat_values() > 0)
+    {
+        return Err(Malformed::NotYet(
+            "a creature dealt damage by a carried object outside a delayed \"dies this turn\" trigger",
+        ));
+    }
     // The matchers of these events alone read a permanent that cannot have left, and nothing keeps
     // the base power of one that has.
     if filter.reads_base_power()

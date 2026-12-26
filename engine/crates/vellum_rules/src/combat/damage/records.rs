@@ -105,13 +105,27 @@ pub(super) fn note_permanent<L: Layout>(
     {
         (game.state).remember(slot, vellum_kernel::state::Memo::NoncombatDamaged)?;
     }
-    if game.table.can(Capability::ReadsDamagedBy) {
-        note_damaged_by(game.state, source, slot)?;
-    }
     if !stacked && game.table.can(Capability::ReadsDamageTaken) {
         game.state.remember_damage_taken(slot, amount)?;
     }
-    if !stacked && game.table.can(Capability::ReadsDamagedByKinds) {
+    if !stacked {
+        note_damager(game, source, slot)?;
+    }
+    Ok(())
+}
+
+/// Has the permanent in `slot`, dealt damage by `source`, remember which object that was and of
+/// which kinds, as far as a card of the game asks.
+#[inline]
+pub(super) fn note_damager<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    if game.table.can(Capability::ReadsDamagedBy) {
+        note_damaged_by(game.state, game.table, source, slot)?;
+    }
+    if game.table.can(Capability::ReadsDamagedByKinds) {
         note_damaged_by_kinds(game.state, game.table, source, slot)?;
     }
     Ok(())
@@ -124,7 +138,7 @@ pub(super) fn note_permanent<L: Layout>(
 /// left or phased out before its ability dealt the damage is what it last was (see CR 608.2h).
 #[cold]
 #[inline(never)]
-pub(super) fn note_damaged_by_kinds<L: Layout>(
+fn note_damaged_by_kinds<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     source: ObjectRef<L>,
@@ -149,14 +163,25 @@ pub(super) fn note_damaged_by_kinds<L: Layout>(
 /// ability that triggers as "a creature dealt damage by this creature this turn dies"
 /// ([`vellum_card::Filter::DealtDamageByThisThisTurn`]). A source that is no permanent now, or
 /// that left and returned as a new object (see CR 400.7), has no such ability to trigger.
+///
+/// A delayed ability that asks what one creature dealt damage to
+/// ([`vellum_card::Filter::DEALT_DAMAGE_BY_CARRIED`]) triggers whether or not that creature is
+/// still there, so in a game with one the permanent also remembers a source that left before its
+/// ability dealt the damage.
 #[cold]
 #[inline(never)]
 fn note_damaged_by<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     source: ObjectRef<L>,
     slot: L::Slot,
 ) -> Result<(), Full> {
-    if s.is_current(source) && s.object(source.slot).on_battlefield() {
+    let remembered = if s.is_current(source) {
+        s.object(source.slot).on_battlefield()
+    } else {
+        t.can(Capability::DamagedByCarried)
+    };
+    if remembered {
         s.remember_damaged_by(slot, source)?;
     }
     Ok(())

@@ -414,7 +414,7 @@ impl Scope<'_> {
                                 // Nobody is remembered for it: `delay_about` does that.
                                 && !matches!(trigger.whose, Players::ThatPlayer)
                                 && (trigger.until.is_none()
-                                    || ((matches!(trigger.subject, crate::Subject::Carried(_))
+                                    || ((super::trigger::watches_carried(trigger)
                                         // "Whenever you attack this turn" is about the attack, and
                                         // what is carried is for the effect alone.
                                         || matches!(

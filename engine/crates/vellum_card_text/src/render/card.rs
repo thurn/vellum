@@ -604,7 +604,7 @@ fn escapes_with(ability: &Ability) -> bool {
 /// ([CR 603.7](https://yawgatog.com/resources/magic-rules/#R6037)), the additional effect a shield
 /// says ([`crate::Replacement::IF_PREVENTED`]), nor the spell ability
 /// of a permanent spell, which says nothing.
-fn printed(ability: &Ability) -> bool {
+pub(super) fn printed(ability: &Ability) -> bool {
     // Rebound's delayed ability and enlist's reflexive trigger are each keyword's whole text.
     let delayed = ability.trigger().is_some_and(|trigger| trigger.delayed)
         && !ability.is_rebound()

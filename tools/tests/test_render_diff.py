@@ -98,6 +98,10 @@ def test_neuter_pronouns_writes_a_character_as_it() -> None:
     assert render_diff.neuter_pronouns(text, PLAIN) == (
         "Return it under its owner's control. Activate its loyalty abilities. Exile it."
     )
+    returned = "Exile ~, then return her to the battlefield transformed under her owner's control."
+    assert render_diff.neuter_pronouns(returned, PLAIN) == (
+        "Exile ~, then return it to the battlefield transformed under its owner's control."
+    )
 
 
 def test_neuter_pronouns_reads_a_card_named_for_several_as_one_object() -> None:

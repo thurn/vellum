@@ -321,6 +321,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::DealtNoncombatDamageThisTurn) => Capability::NoncombatDamaged.bit(),
         Node::Filter(Filter::HasDealtDamage) => Capability::DealtDamageMark.bit(),
         Node::Filter(Filter::DealtDamageAsSourceThisTurn) => Capability::RecordsDamageSources.bit(),
+        // Read by the source's identity, which each damaged permanent remembers.
+        Node::Filter(filter) if filter.is_dealt_damage_by_carried() => {
+            Capability::ReadsDamagedBy.bit() | Capability::DamagedByCarried.bit()
+        }
         // A source that has left as its ability deals the damage is what it last was.
         Node::Filter(Filter::DealtDamageByMatchingThisTurn(_)) => {
             Capability::ReadsDamagedByKinds.bit() | Capability::DamageTriggersReadSource.bit()

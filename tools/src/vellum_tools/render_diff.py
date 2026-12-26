@@ -222,6 +222,7 @@ def strip_raid_word(text: str, context: Context) -> str:
 # The personal pronouns Oracle uses for a named character, and the one a template uses for any
 # object. "Her" is "its" before a noun ("her loyalty abilities") and "it" otherwise.
 PRONOUNS: list[tuple[str, str]] = [
+    (r"\bher(?= to the battlefield\b)", "it"),
     (r"\b[Hh]er(?= [a-z])", "its"),
     (r"\b(?:him|her)\b", "it"),
     (r"\bhis\b", "its"),

@@ -646,7 +646,8 @@ fn emblem_text(emblem: &'static CardDef, giver: &str) -> String {
     let mut ctx = Ctx::of_face(face, if of_giver { giver } else { "this emblem" });
     let mut sentences: Vec<String> = Vec::new();
     let mut previous = None;
-    for ability in face.abilities {
+    // A delayed ability is said where the ability that makes it is.
+    for ability in (face.abilities.iter()).filter(|ability| super::card::printed(ability)) {
         let shared = previous.filter(|_| ability.shares_paragraph());
         match (
             shared.and_then(|before| ctx.two_layers(before, ability)),

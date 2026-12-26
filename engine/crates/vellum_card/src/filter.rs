@@ -432,7 +432,8 @@ pub enum Filter {
     /// "you" in its filter is the player this filter is read for, so "a Spider you controlled"
     /// is a Spider that player controlled then, even if it has left since. The source is a
     /// permanent, or a spell where the filter names spells ([`Filter::names_spells`]). Damage that
-    /// was prevented was not dealt (see CR 615.6). Shelob, Child of Ungoliant.
+    /// was prevented was not dealt (see CR 615.6). Shelob, Child of Ungoliant. Of the one object a
+    /// delayed ability carries it is [`Filter::DEALT_DAMAGE_BY_CARRIED`].
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     DealtDamageByMatchingThisTurn(&'static Filter),

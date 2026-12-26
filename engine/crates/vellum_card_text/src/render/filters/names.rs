@@ -67,6 +67,15 @@ impl Ctx {
         }
     }
 
+    /// What dealt a permanent damage: "this turn by a Spider you controlled", or "by that creature"
+    /// of the one a delayed ability carries, whose trigger says "this turn" after its verb.
+    pub(super) fn damaged_by(&mut self, other: Filter) -> String {
+        if matches!(other, Filter::OneOf(Objects::Carried)) {
+            return "by that creature".to_owned();
+        }
+        format!("this turn by {}", self.met_earlier(other))
+    }
+
     /// "Controlled by a player who was dealt combat damage by three or more Pirates this turn"
     /// ([`Filter::ControlledByDealtCombatDamageBy`]).
     pub(super) fn damaged_controller(&mut self, sources: Filter, at_least: u8) -> String {

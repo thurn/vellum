@@ -1,6 +1,6 @@
-//! Which filters ask what an ability's source dealt damage to this turn.
+//! Which filters ask what an ability's source, or the object it carries, dealt damage to this turn.
 
-use crate::effect::Players;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -43,6 +43,51 @@ impl Filter {
                 let mut i = 0;
                 while i < filters.len() {
                     if filters[i].reads_damaged_by() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+            _ => false,
+        }
+    }
+
+    /// "Dealt damage by that creature", of the creature a delayed ability carries
+    /// ([`crate::Objects::Carried`]): a permanent to which that object dealt damage this turn, in
+    /// combat or not, before or after the ability was created. Read only by the subject of a
+    /// delayed "dies" trigger that lasts the turn, made with
+    /// [`crate::effect::build::delay_with`]. The damage counts when the creature that dealt it has
+    /// left since. A creature that left and returned is a new object ([CR 400.7]): "An object that
+    /// moves from one zone to another becomes a new object with no memory of, or relation to, its
+    /// previous existence." Touch of Moonglove.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    pub const DEALT_DAMAGE_BY_CARRIED: Filter =
+        Filter::DealtDamageByMatchingThisTurn(&Filter::OneOf(&Objects::Carried));
+
+    /// Whether it is [`Filter::DEALT_DAMAGE_BY_CARRIED`] itself.
+    pub const fn is_dealt_damage_by_carried(&self) -> bool {
+        matches!(
+            self,
+            Filter::DealtDamageByMatchingThisTurn(Filter::OneOf(Objects::Carried))
+        )
+    }
+
+    /// Whether it asks what the object that a delayed ability carries dealt damage to
+    /// ([`Filter::DEALT_DAMAGE_BY_CARRIED`]).
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other filter asks nothing about what a carried object damaged"
+    )]
+    pub const fn reads_damaged_by_carried(&self) -> bool {
+        match self {
+            Filter::DealtDamageByMatchingThisTurn(_) => self.is_dealt_damage_by_carried(),
+            Filter::Not(filter) => filter.reads_damaged_by_carried(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if filters[i].reads_damaged_by_carried() {
                         return true;
                     }
                     i += 1;

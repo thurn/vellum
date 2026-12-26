@@ -585,4 +585,8 @@ with_first_capabilities! {
     TwoLandFaces = 270,
     /// A card names creatures blocked earlier this combat, even after the block ends.
     ReadsEarlierBlocks = 271,
+    /// A delayed ability asks what the creature it carries dealt damage to
+    /// ([`vellum_card::Filter::DEALT_DAMAGE_BY_CARRIED`]), so a permanent also remembers a source
+    /// that had left the battlefield before it dealt the damage ([`crate::Memo::DamagedBy`]).
+    DamagedByCarried = 272,
 }

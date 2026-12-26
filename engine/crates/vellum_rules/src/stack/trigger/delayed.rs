@@ -8,6 +8,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
+use vellum_kernel::memos::LinkKind;
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 use super::look_back::{Departure, keep_last_known, look_back, look_back_kinds};
@@ -17,10 +18,11 @@ use super::{ability, fires};
 use crate::card::Words;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason, Recipient};
 use crate::state::{DelayedTrigger, ObjectRef, PendingTrigger, State, TriggerInfo, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Matches `e`, an event other than a step's beginning, against each waiting delayed ability, and
 /// queues the ones that trigger. One without a stated duration triggers once and is removed
@@ -314,6 +316,11 @@ fn watching<L: Layout>(
 /// ability will trigger only once—the next time its trigger event occurs—unless it has a stated
 /// duration, such as “this turn.”"
 ///
+/// "Whenever a creature dealt damage by that creature dies this turn"
+/// ([`Filter::DEALT_DAMAGE_BY_CARRIED`]) asks what the object the ability carries dealt damage to
+/// ([`dealt_damage_by`]). Both creatures may die at once, and the one that dealt the damage may
+/// have left long before.
+///
 /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 #[cold]
@@ -327,7 +334,7 @@ pub(super) fn match_leaving<L: Layout>(
         let object = s.object_ref(left);
         let waiting = s.triggers().len();
         for i in 0..s.delayed().len() {
-            let of = s.delayed()[i].of;
+            let DelayedTrigger { of, info, .. } = s.delayed()[i];
             if of.ability.is_earthbend() {
                 continue;
             }
@@ -337,11 +344,27 @@ pub(super) fn match_leaving<L: Layout>(
             let heard = ClassifiedTrigger::classify(trigger.event).is_ok_and(|classified| {
                 look_back_kinds(to, reason).any(|kind| kind == classified.kind())
             });
-            if heard && trigger.until.is_some() && matches!(trigger.subject, Subject::A(_)) {
+            if heard
+                && trigger.until.is_some()
+                && let Subject::A(filter) = trigger.subject
+            {
+                let watched =
+                    if t.can(Capability::DamagedByCarried) && filter.reads_damaged_by_carried() {
+                        let you = of.controller.seat();
+                        if !dealt_damage_by(s, t, info.object, left, &filter, you) {
+                            continue;
+                        }
+                        Trigger {
+                            subject: Subject::A(Filter::Any),
+                            ..*trigger
+                        }
+                    } else {
+                        *trigger
+                    };
                 look_back(
                     s,
                     t,
-                    trigger,
+                    &watched,
                     of,
                     &Words::NONE,
                     Departure { object, to },
@@ -352,6 +375,36 @@ pub(super) fn match_leaving<L: Layout>(
         keep_last_known(s, object, waiting)?;
     }
     Ok(())
+}
+
+/// Whether the permanent in `left` passes `filter`, where "dealt damage by that creature"
+/// ([`Filter::DEALT_DAMAGE_BY_CARRIED`]) asks whether `dealer` dealt it damage this turn. The
+/// permanent remembers which object that was, so a creature that left and returned since is
+/// another one (see CR 400.7), and one that has left still counts.
+#[cold]
+#[inline(never)]
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other filter asks nothing about the dealer"
+)]
+fn dealt_damage_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    dealer: Option<ObjectRef<L>>,
+    left: L::Slot,
+    filter: &Filter,
+    you: Seat,
+) -> bool {
+    let part = |filter: &Filter| dealt_damage_by(s, t, dealer, left, filter, you);
+    match filter {
+        filter if filter.is_dealt_damage_by_carried() => {
+            dealer.is_some_and(|dealer| s.linked(LinkKind::Damaged, dealer).contains(left))
+        }
+        Filter::Not(filter) => !part(filter),
+        Filter::All(filters) => filters.iter().all(part),
+        Filter::AnyOf(filters) => filters.iter().any(part),
+        filter => filter.matches(s, t, left, you, &Words::NONE),
+    }
 }
 
 /// Whether `object`, the source of the damage a trigger "with the chosen name" waits for
