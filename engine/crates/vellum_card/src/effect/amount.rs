@@ -507,6 +507,15 @@ pub enum Amount {
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     AsCast(&'static Amount),
+    /// "Each [permanent] that was attached to it": how many permanents the filter accepts were
+    /// attached to the permanent whose death the ability triggered on, counted just before it
+    /// left the battlefield ([CR 603.10a]): "Some zone-change triggers look back in time." So an Aura counts that was destroyed with the creature or has gone to a
+    /// graveyard since, and "you controlled" is who controlled it then. The filter is read for
+    /// the ability's controller. Legal only in a "dies" trigger that triggers once for each
+    /// permanent, which may count one kind of attached permanent. Hateful Eidolon.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    WereAttached(&'static crate::Filter),
 }
 
 impl Amount {
@@ -579,6 +588,7 @@ impl Amount {
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
             | Amount::Divided { .. }
             | Amount::ExcessDamage(_)
             | Amount::OfEach(_)
@@ -662,6 +672,7 @@ impl Amount {
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::WereAttached(_)
             | Amount::SnowManaSpent
             | Amount::Divided { .. }
             | Amount::PlayersAttacked => false,

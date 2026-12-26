@@ -1,5 +1,6 @@
 //! The instructions of [`vellum_card::Bring`]: a search that reaches outside the game, exiling
-//! from a library until several cards match, and X/X tokens that arrive tapped or attacking.
+//! from a library until several cards match, and X/X tokens that arrive tapped or attacking, and
+//! an exile until another permanent leaves.
 //!
 //! Implements: none. Each step is a rule another module owns.
 
@@ -15,6 +16,7 @@ use crate::card::Stop;
 use crate::filter::Evaluate;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
+use crate::objects::one_shot;
 use crate::replacement::event::Reason;
 use crate::state::Zone;
 use crate::zones::{self, library, outside, tokens};
@@ -38,6 +40,9 @@ pub(crate) fn instruction<L: Layout>(
         Bring::SizedTokensArriving(sized, arrival) => {
             tokens::create_sized_instruction(run, sized, *arrival)
         }
+        Bring::ExileUntilLeaves { objects, anchor } => Ok(
+            one_shot::exile_until_leaves_instruction(run, objects, anchor)?,
+        ),
     }
 }
 

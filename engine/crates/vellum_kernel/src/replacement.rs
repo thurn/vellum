@@ -340,9 +340,12 @@ fn kinds(
                 }
                 mask = mask | ReplacementKind::DrawCount;
             }
-            // "If this creature would die, exile it instead": replaces moving this permanent from
-            // the battlefield to a graveyard.
-            (Replaced::ThisDies, Rewrite::ToZone(instead)) if instead != Zone::Graveyard => {
+            // "If this creature would die, exile it instead", or "if a creature dealt damage by this
+            // creature this turn would die": replaces moving a permanent from the battlefield to
+            // a graveyard.
+            (Replaced::ThisDies | Replaced::Dies(_), Rewrite::ToZone(instead))
+                if instead != Zone::Graveyard =>
+            {
                 mask = mask | ReplacementKind::Move;
             }
             // "If this card would be put into a graveyard from anywhere, reveal it and shuffle it

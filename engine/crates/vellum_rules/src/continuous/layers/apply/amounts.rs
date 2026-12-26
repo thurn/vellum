@@ -301,6 +301,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
+        | Amount::WereAttached(_)
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

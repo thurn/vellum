@@ -21,6 +21,13 @@ impl Ctx {
             Bring::SizedTokensArriving(sized, arrival) => {
                 vec![self.sized_tokens_arriving(sized, *arrival)]
             }
+            Bring::ExileUntilLeaves { objects, anchor } => {
+                let exile = self.acts(("exile", "exiles"), objects, "");
+                vec![format!(
+                    "{exile} until {} leaves the battlefield",
+                    self.objects(anchor)
+                )]
+            }
         }
     }
 

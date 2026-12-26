@@ -340,6 +340,11 @@ pub(super) fn look_back<L: Layout>(
         // is goes with the token as it leaves (see CR 707.2).
         crate::zones::tokens::sized_x(t, s.copiable(left.slot), x)
     };
+    let x = if t.can(Capability::CountsFormerAttachments) {
+        super::attached::counted(s, t, &of, left.slot, words)?.unwrap_or(x)
+    } else {
+        x
+    };
     let info = TriggerInfo::new(Some(left), s.controller(left.slot), x);
     let words = if granted {
         Some(s.capture_ability_words(*words)?)

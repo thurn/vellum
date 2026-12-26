@@ -6100,5 +6100,25 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Calix, Destiny's Hand",
+    "scenario": [
+      "Calix exiles nothing if the enchantment left before the ability ",
+      "resolved"
+    ],
+    "reason": [
+      "Forge exiles the creature although the enchantment it was to be exiled ",
+      "until had already left the battlefield."
+    ],
+    "cr": [
+      "CR 610.3a (https://yawgatog.com/resources/magic-rules/#R6103a): \"If a ",
+      "resolving spell or activated ability creates the initial one-shot ",
+      "effect that causes the object to change zones, and the specified event ",
+      "has already occurred before that one-shot effect would occur but after ",
+      "that spell or ability was put onto the stack, the object doesn't ",
+      "move.\""
+    ]
   }
 ]

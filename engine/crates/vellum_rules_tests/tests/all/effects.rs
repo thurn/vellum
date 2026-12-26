@@ -32,7 +32,7 @@ use super::events::{INSECT, advance_to, game, put, with_game};
 use crate::facade::continuous;
 
 const CREATURES: Filter = Filter::Types(Types::CREATURE);
-const A_CREATURE: TargetSpec = TargetSpec::one(TargetKind::Permanent, CREATURES);
+pub(super) const A_CREATURE: TargetSpec = TargetSpec::one(TargetKind::Permanent, CREATURES);
 const A_PLAYER: TargetSpec = TargetSpec::one(TargetKind::Player, Filter::Any);
 
 /// An ability that does `effect`.
@@ -41,7 +41,7 @@ const fn does(effect: &'static Effect) -> Ability {
 }
 
 /// An ability that does `effect` to `targets`.
-const fn does_to(targets: &'static [TargetSpec], effect: &'static Effect) -> Ability {
+pub(super) const fn does_to(targets: &'static [TargetSpec], effect: &'static Effect) -> Ability {
     does(effect).targeting(targets)
 }
 
@@ -165,7 +165,7 @@ fn hand(s: &State, player: Seat) -> u32 {
     s.zone(ZoneKey::Of(player, Zone::Hand)).count()
 }
 
-fn zone_of(s: &State, slot: Slot) -> Zone {
+pub(super) fn zone_of(s: &State, slot: Slot) -> Zone {
     s.object(slot).zone()
 }
 

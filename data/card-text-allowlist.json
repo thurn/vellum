@@ -4712,5 +4712,14 @@
       "chosen"
     ],
     "extra": []
+  },
+  "Underworld Fires": {
+    "reason": "wording",
+    "note": "The renderer calls each permanent that the instruction before dealt damage to \"it\", which is the \"permanent dealt damage this way\".",
+    "missing": [
+      "dealt",
+      "permanent"
+    ],
+    "extra": []
   }
 }

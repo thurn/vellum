@@ -249,6 +249,7 @@ impl Amount {
                 ..
             }
             | Amount::PlayersAttacked => {}
+            Amount::WereAttached(filter) => filter.walk(visit),
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)

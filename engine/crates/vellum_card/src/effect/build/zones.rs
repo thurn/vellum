@@ -4,7 +4,7 @@
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Replacement};
 use crate::effect::{
-    Amount, Choose, Departure, Effect, Found, INTO_HAND, LibraryOrder, LibraryPosition,
+    Amount, Bring, Choose, Departure, Effect, Found, INTO_HAND, LibraryOrder, LibraryPosition,
     LibraryRest, Objects, Players, PutOnto, Regeneration, Taken,
 };
 use crate::filter::Filter;
@@ -133,6 +133,17 @@ pub const fn airbend(objects: Objects) -> Effect {
 /// previous zone."
 pub const fn exile_until_this_leaves(objects: Objects) -> Effect {
     Effect::ExileUntilThisLeaves(objects)
+}
+
+/// [`Bring::ExileUntilLeaves`]: "exile [objects] until [anchor] leaves the battlefield", as
+/// [`exile_until_this_leaves`] says of the ability's source. The cards are still exiled with the
+/// source and not with the anchor ([CR 607.2a]). Nothing is exiled if the anchor is an illegal
+/// target or has left ([CR 610.3a]): "the object doesn't move."
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+/// [CR 610.3a]: https://yawgatog.com/resources/magic-rules/#R6103a
+pub const fn exile_until_leaves(objects: Objects, anchor: Objects) -> Effect {
+    Effect::Bring(Bring::ExileUntilLeaves { objects, anchor })
 }
 
 /// [`Effect::ExileLinked`]: "exile [cards]", to be found among "the cards exiled with this"

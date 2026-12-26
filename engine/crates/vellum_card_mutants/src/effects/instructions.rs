@@ -12,6 +12,7 @@ use super::super::operands::{
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 
 mod battlefield;
+mod bring;
 mod cards;
 mod casting;
 mod choices;
@@ -25,6 +26,7 @@ mod keyword;
 mod mana;
 pub(in super::super) use mana::ability_products as mana_products;
 mod modify;
+mod pairs;
 mod phases;
 mod sacrifice;
 mod search;
@@ -637,13 +639,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::DealDamageFrom {from,to,amount} => damage::from_objects(from,to,amount,&mut add),
         Effect::DealDamageSplit { from, parts } => damage::split(from, parts, &mut add),
         Effect::ReplaceDamage { matching, rewrite, duration } => damage::lasting(matching, rewrite, duration, &mut add),
-        Effect::Fight(first, second) => {
-            objects_of(first, |first| Effect::Fight(first, second), &mut add);
-            for (name, second) in objects_in(second, &|second| Effect::Fight(first, second)) {
-                let second_name = format!("second: {name}");
-                add(Kind::EffectObjects, second_name, Effect::Fight(first, second));
-            }
-        }
+        Effect::Fight(first, second) => pairs::fight(first, second, &mut add),
         Effect::BecomeCopy {
             objects: which,
             of,
@@ -661,16 +657,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::EffectObjects, format!("of: {name}"), copy(which, of));
             }
         }
-        Effect::Attach { objects: which, to } => {
-            objects_of(which, |objects| Effect::Attach { objects, to }, &mut add);
-            for (name, to) in objects_in(to, &|to| Effect::Attach { objects: which, to }) {
-                add(
-                    Kind::EffectObjects,
-                    format!("to: {name}"),
-                    Effect::Attach { objects: which, to },
-                );
-            }
-        }
+        Effect::Attach { objects: which, to } => pairs::attach(which, to, &mut add),
         Effect::PermitCast { .. } => casting::permit_cast(effect, &mut add),
         Effect::PermitCastFreeFor { .. } => casting::permit_free_for(effect, &mut add),
         Effect::MayCast { .. } => casting::may_cast(effect, &mut add),
@@ -853,8 +840,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         // Its choice and its counters have their own.
         | Effect::RollAgain
         | Effect::ForEachColor(_)
-        // What it brings is fixed by the card's whole clause.
-        | Effect::Bring(_) => {}
+        => {}
+        Effect::Bring(bring) => bring::neighbours(bring, &mut add),
     }
     out
 }

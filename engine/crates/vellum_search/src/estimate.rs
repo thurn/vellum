@@ -264,6 +264,7 @@ impl Effects {
             | Effect::Exile(objects)
             | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)
+            | Effect::Bring(Bring::ExileUntilLeaves { objects, .. })
             | Effect::ReturnToHand(objects)
             | Effect::Sacrifice(objects)
             | Effect::PutIntoLibrary { objects, .. }

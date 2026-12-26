@@ -21,6 +21,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 mod acts;
+mod attached;
 mod attack;
 mod batches;
 mod blocked;

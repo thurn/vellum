@@ -28,6 +28,7 @@ impl Effect {
     pub const fn asks(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.asks(),
+            Effect::Bring(super::Bring::ExileUntilLeaves { .. }) => false,
             // Counters of any kind, or "up to" a number, ask which kind of each.
             Effect::RemoveCounters { kind: None, .. }
             | Effect::RemoveCounters { up_to: true, .. }

@@ -11,7 +11,7 @@ use crate::game::Game;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Reason;
-use crate::state::{Link, Memo, ObjectMarks, ObjectRef, Zone};
+use crate::state::{Link, LinkKind, Memo, ObjectMarks, ObjectRef, Zone};
 use crate::zones;
 
 /// Exiles a permanent until `until`, another permanent, leaves the battlefield
@@ -84,20 +84,59 @@ pub(crate) fn exile_until_this_leaves_instruction<L: Layout>(
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
+    exile_each_until_leaves(run, objects, source)
+}
+
+/// [`Bring::ExileUntilLeaves`](vellum_card::Bring::ExileUntilLeaves): "Exile [objects] until
+/// [anchor] leaves the battlefield" (CR 610.3). An anchor that is an illegal target or has left
+/// names nothing, and then nothing is exiled (see CR 610.3a and CR 610.3b).
+///
+/// The cards come back as the anchor leaves, but the ability that exiled them is the source's, so
+/// each also remembers the source ([`Memo::ExiledWith`]): "cards exiled with" the anchor don't
+/// include them (see [CR 607.2a]).
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+#[cold]
+#[inline(never)]
+pub(crate) fn exile_until_leaves_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    anchor: Objects,
+) -> Result<Outcome<L>, Full> {
+    let mut anchors = run.permanents(anchor);
+    let until = run.state().next_permanent(&mut anchors);
+    let (Some(source), Some(until)) = (run.resolution().needed_source(), until) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let until: ObjectRef<L> = until.into();
+    let outcome = exile_each_until_leaves(run, objects, until)?;
+    let exiled = outcome.objects & run.state().linked(LinkKind::ExiledUntil, until);
+    for &slot in run.in_game_order(exiled)?.iter() {
+        (run.game().state).remember(slot, Memo::ExiledWith(Link::to(source)))?;
+    }
+    Ok(outcome)
+}
+
+/// Exiles what `objects` names until `until` leaves the battlefield.
+fn exile_each_until_leaves<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    until: ObjectRef<L>,
+) -> Result<Outcome<L>, Full> {
     let named = run.scene().objects(objects);
     let permanents = run.state().permanents_in(named);
     let held = named.filter(|slot| run.state().object(slot).zone() == Zone::Hand);
     if !held.is_empty() {
         run.remember(named)?;
         for &slot in run.in_game_order(held)?.iter() {
-            exile_card_until_leaves(run.game(), slot, source)?;
+            exile_card_until_leaves(run.game(), slot, until)?;
         }
         return run.now_exiled(held);
     }
     run.remember(permanents.slots())?;
     let mut left = permanents;
     while let Some(object) = run.state().next_permanent(&mut left) {
-        exile_until_leaves(run.game(), object, source)?;
+        exile_until_leaves(run.game(), object, until)?;
     }
     run.now_exiled(permanents.slots())?;
     Ok(run.left_the_battlefield(permanents.slots()))

@@ -361,7 +361,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::PutIntoGraveyardThisTurn`]), so each card put into one
     /// remembers it for the turn ([`crate::Memo::PutIntoGraveyardThisTurn`]).
     ReadsGraveyardArrivals = 189,
-    /// An ability triggers on the death of a creature its source dealt damage to this turn
+    /// An ability triggers on or replaces the death of a creature its source dealt damage to this turn
     /// ([`vellum_card::Filter::DealtDamageByThisThisTurn`]), so each permanent dealt damage
     /// remembers what dealt it ([`crate::Memo::DamagedBy`]).
     ReadsDamagedBy = 192,
@@ -453,4 +453,7 @@ with_first_capabilities! {
     /// A spell can't target some permanents as it is cast
     /// ([`vellum_card::Governed::CantTargetWhenCasting`]).
     LimitsCastTargets = 231,
+    /// A trigger counts what was attached to a permanent that died
+    /// ([`vellum_card::Amount::WereAttached`]), so it keeps that number as it triggers.
+    CountsFormerAttachments = 232,
 }

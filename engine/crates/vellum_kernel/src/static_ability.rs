@@ -563,6 +563,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::ManaSpentFromType { .. }
         | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
+        | Amount::WereAttached(_)
         | Amount::ColorSpent(..) | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Distinct(..)

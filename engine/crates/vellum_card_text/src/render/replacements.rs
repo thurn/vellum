@@ -257,6 +257,13 @@ impl Ctx {
             (Replaced::Dies(&objects), Rewrite::ExileLinked) => {
                 vec![self.exiled_dying(objects, ability)]
             }
+            (Replaced::Dies(&objects), Rewrite::ToZone(instead)) => {
+                let what = (self.noun(objects, Kind::Permanent)).indefinite(Kind::Permanent);
+                vec![format!(
+                    "if {what} would die, {}",
+                    replacement_destination(instead)
+                )]
+            }
             (Replaced::Destroyed(objects), Rewrite::Instead) => {
                 vec![self.instead_of_destroying(objects, ability)]
             }

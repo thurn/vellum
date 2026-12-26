@@ -4,11 +4,11 @@
 
 use super::{Destination, may_replace, replacements};
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
-use crate::filter::Evaluate;
+use crate::filter::{Evaluate, source_as_x};
 use crate::layout::Layout;
 use crate::replacement::event::ReplacementKind;
 use crate::state::{State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::Filter;
 
 /// The static abilities of permanents that replace the object in `slot` being put into `to`,
@@ -49,6 +49,10 @@ pub(super) fn static_destinations<'a, L: Layout>(
             Some((objects, Zone::Exile.into()))
         }
         Replacement {
+            replaces: Replaced::Dies(objects),
+            rewrite: Rewrite::ToZone(instead),
+        } if from == Zone::Battlefield && to == Zone::Graveyard => Some((objects, instead.into())),
+        Replacement {
             replaces: Replaced::ThisDies,
             rewrite: Rewrite::ToZone(instead),
         } if p == slot
@@ -68,7 +72,13 @@ pub(super) fn static_destinations<'a, L: Layout>(
     };
     replacements(s, t, ReplacementKind::Move, put_into).filter_map(
         move |(p, ability, a, (objects, instead))| {
-            if !objects.matches(s, t, slot, s.controller(p), &s.words_of(p)) {
+            // "Dealt damage by this creature this turn" reads the permanent with the ability as X.
+            let x = if t.can(Capability::ReadsDamagedBy) && objects.reads_damaged_by() {
+                source_as_x(p)
+            } else {
+                0
+            };
+            if !objects.matches_x(s, t, slot, s.controller(p), &s.words_of(p), x) {
                 return None;
             }
             crate::coverage::hit(a);

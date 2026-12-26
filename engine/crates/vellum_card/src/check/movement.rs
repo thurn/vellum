@@ -28,6 +28,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Airbend(objects)
         | Effect::DiscardCards(objects)
         | Effect::ExileUntilThisLeaves(objects)
+        | Effect::Bring(crate::Bring::ExileUntilLeaves { objects, .. })
         | Effect::ExileLinked(objects)
         | Effect::Sacrifice(objects)
         | Effect::ReturnToHand(objects)
