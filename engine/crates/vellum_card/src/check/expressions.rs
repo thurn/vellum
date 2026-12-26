@@ -260,6 +260,7 @@ impl Scope<'_> {
                 Ok(())
             }
             Amount::Carried => match self.ability.trigger() {
+                Some(_) if self.ability.counts_entrants() => Ok(()),
                 Some(trigger) if trigger.delayed => Ok(()),
                 // The value discovered (see CR 701.57a), and the life paid (see CR 119.4).
                 Some(Trigger {

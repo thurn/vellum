@@ -568,4 +568,6 @@ with_first_capabilities! {
     /// ([`vellum_card::TriggerEvent::YouBecomeTargetOfSpellOrAbility`]), so the targets that are players
     /// are matched as well as the objects ([`crate::event::MatchedEvent::PlayerTargeted`]).
     WatchesPlayersTargeted = 265,
+    /// A batched entry trigger puts that many counters on its source.
+    CountsEntrants = 266,
 }

@@ -62,6 +62,28 @@ const THAT_MUCH: Effect = Effect::GainLife {
     amount: Amount::Carried,
 };
 
+#[test]
+fn a_batch_can_carry_its_size_for_counters_on_the_source() {
+    const COUNTERS: Effect = Effect::AddCounters {
+        objects: Objects::This,
+        kind: crate::CounterKind::PlusOne,
+        count: Amount::Carried,
+    };
+    const OTHERS: Trigger =
+        Trigger::of(TriggerEvent::Enters, Subject::Another(Filter::Any)).batched();
+    static SIZE: [Ability; 1] = [Ability::triggered(&TOGETHER).effect(&COUNTERS)];
+    static SINGLE: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS).effect(&COUNTERS)];
+    static OTHER: [Ability; 1] = [Ability::triggered(&OTHERS).effect(&COUNTERS)];
+    static BOTH: [Ability; 1] = [Ability::triggered(&TOGETHER)
+        .only_if(&NO_MANA)
+        .effect(&COUNTERS)];
+
+    assert_eq!(checked(&SIZE), Ok(()));
+    for refused in [&SINGLE, &OTHER, &BOTH] {
+        assert!(checked(refused).is_err());
+    }
+}
+
 /// "Whenever you untap one or more ... during your untap step" and "whenever one or more ... die"
 /// that adds up their power are about several permanents, keep a number of them and name none.
 #[test]

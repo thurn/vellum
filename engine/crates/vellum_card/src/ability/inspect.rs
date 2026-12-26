@@ -297,6 +297,25 @@ impl Ability {
         self.names(|objects| matches!(objects, Objects::AttachedTo))
     }
 
+    /// "Whenever one or more ... enter, put that many counters on this creature."
+    /// The batch carries one number. Keep this form unconditional so it cannot also
+    /// ask how much mana was spent on the entrants.
+    pub const fn counts_entrants(&self) -> bool {
+        matches!(self.trigger(), Some(trigger) if trigger.is_batched_entry()
+            && matches!(trigger.subject, crate::Subject::A(_)))
+            && self.condition().is_none()
+            && self.targets().is_empty()
+            && self.modes().is_none()
+            && matches!(
+                self.body(),
+                Behavior::Data(Effect::AddCounters {
+                    objects: Objects::This,
+                    count: crate::Amount::Carried,
+                    ..
+                })
+            )
+    }
+
     /// Whether its effect names the permanents that a "one or more permanents enter" trigger is
     /// about: "for each of them, create a tapped token that's a copy of it"
     /// ([`Objects::Carried`]).
