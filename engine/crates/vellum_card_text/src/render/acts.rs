@@ -19,12 +19,21 @@ impl Ctx {
         who: &str,
         third: bool,
     ) -> String {
-        if acts.of_players() {
+        if acts.within(Acts::PLAYERS) {
             // "Whenever you activate an ability that targets a creature or player".
             let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {
                 format!(" that targets {}", self.targeted_by_spell(*what, only))
             } else if acts.has(Act::ActivatesAbility) {
-                " that isn't a mana ability".to_owned()
+                // "Whenever an opponent activates an ability of an artifact, creature, or land
+                // that isn't a mana ability".
+                let of = match trigger.subject {
+                    Subject::A(filter) if filter != Filter::Any => {
+                        let of = self.noun(filter, Kind::Permanent);
+                        format!(" of {}", of.indefinite(Kind::Permanent))
+                    }
+                    _ => String::new(),
+                };
+                format!("{of} that isn't a mana ability")
             } else if acts.has(Act::ActivatesLoyalty)
                 && let Subject::A(filter) = trigger.subject
                 && filter != Filter::Any

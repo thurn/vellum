@@ -39,7 +39,10 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
         | ChoiceEffect::ChooseColors
-        | ChoiceEffect::EachPlayerChoosesCreatureType { .. } => Ok(()),
+        | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
+        | ChoiceEffect::RemoveAnyCountersAmong { .. }
+        | ChoiceEffect::FlipUntilLoss
+        | ChoiceEffect::FlipCoinForEach { .. } => Ok(()),
         // With no coin to flip, or more flips to win than coins, a clause could never happen.
         ChoiceEffect::FlipCoinsRange(flips) => match flips.if_all_won {
             _ if flips.min == 0 || flips.min > flips.max => Err(Malformed::Chosen),

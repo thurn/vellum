@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 705.2, CR 705.3
 
-use vellum_card::{Amount, ChosenKind, CoinFlips, Players};
+use vellum_card::{Amount, ChosenKind, CoinFlips, Objects, Players};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -14,6 +14,7 @@ use crate::interpret::{Outcome, Run, named};
 use crate::layout::Layout;
 use crate::replacement::event::Event;
 use crate::state::ObjectRef;
+use crate::zones::tokens::stack::split_one;
 
 /// `player` flips a coin for an effect of `source`. Returns whether they won the flip
 /// ([CR 705.2](https://yawgatog.com/resources/magic-rules/#R7052)): "the player that flips
@@ -110,4 +111,74 @@ pub(crate) fn flip_chosen<L: Layout>(
         run.carry_out_after(outcome, effect)?;
     }
     Ok(outcome)
+}
+
+/// The most flips "until you lose a flip" wins. Only an effect that wins every flip for good
+/// could reach it, and no fair coin does.
+const MOST_WINS_IN_A_ROW: u32 = 100;
+
+/// [`ChoiceEffect::FlipUntilLoss`](vellum_card::ChoiceEffect::FlipUntilLoss): the controller
+/// flips one coin after another until they lose one (see CR 705.2). Each flip is its own, so
+/// "the first time you flip one or more coins each turn" wins only the first. The outcome is the
+/// flips won.
+#[cold]
+#[inline(never)]
+pub(crate) fn flip_until_loss<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut won = 0;
+    while won < MOST_WINS_IN_A_ROW {
+        let wins = crate::replacement::wins_flips(run.game(), player)?;
+        if !flip(run.game(), player, source, wins)? {
+            break;
+        }
+        won += 1;
+    }
+    Outcome::of(Bitboard::EMPTY, won)
+}
+
+/// [`ChoiceEffect::FlipCoinForEach`](vellum_card::ChoiceEffect::FlipCoinForEach): a coin for
+/// each permanent of `among`, each token of a stack apart. Only heads or tails matters, so no
+/// player wins or loses a flip (see CR 705.2) and nothing triggers on one: the flips are only
+/// shown. The outcome is the permanents whose coin came up tails.
+#[cold]
+#[inline(never)]
+pub(crate) fn flip_for_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    among: Objects,
+) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(player) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut left = run.permanents(among);
+    if left.slots().is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    // All these coins are flipped at once.
+    let heads_for_sure = crate::replacement::wins_flips(run.game(), player)?;
+    let mut tails = Bitboard::EMPTY;
+    while let Some(permanent) = run.state().next_permanent(&mut left) {
+        let slot = permanent.slot();
+        for _ in 0..run.state().multiplicity(slot) {
+            let game = run.game();
+            let one = split_one(game.state, game.sink, slot)?;
+            let won = heads_for_sure || chance::flip(game.state, game.sink, player)?;
+            game.sink.note(Event::CoinFlip {
+                player,
+                won,
+                source,
+            });
+            if !won {
+                tails.insert(one);
+            }
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), tails))
 }

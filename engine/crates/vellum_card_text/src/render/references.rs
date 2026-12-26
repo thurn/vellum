@@ -79,6 +79,7 @@ impl Ctx {
             Objects::Those => match (self.those_named, self.plural) {
                 (Some(true), _) => "the discarded cards",
                 (Some(false), _) => "the discarded card",
+                (None, true) if self.flipped_until_loss => "those tokens",
                 (None, true) => "them",
                 (None, false) => "it",
             }

@@ -82,6 +82,13 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::ChooseUnchosenCardCopy(names) => copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
         ChoiceEffect::ChooseColors => colors::instruction(run),
+        ChoiceEffect::RemoveAnyCountersAmong { among, kind } => {
+            counters::any::remove_among_instruction(run, among, kind)
+        }
+        ChoiceEffect::FlipUntilLoss => Ok(crate::actions::coins::flip_until_loss(run)?),
+        ChoiceEffect::FlipCoinForEach { among } => {
+            Ok(crate::actions::coins::flip_for_each(run, among)?)
+        }
     }
 }
 

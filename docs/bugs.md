@@ -45,6 +45,15 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/each_token.rs`.
   No lint can find the class, because whether one event can happen several times
   depends on the event and the subject together.
+- A trigger on an activated ability of a permanent (Immolation Shaman) missed an
+  ability whose cost sacrificed its own source, such as Evolving Wilds', and
+  would have fired on a land channeled from a hand. Nothing kept the source's
+  last-known information unless another card made the game record it, and where
+  one did, a row for a card discarded from a hand looked like a permanent's. The
+  cost now records the permanent it removes, and the matcher first asks that the
+  ability works on the battlefield. Guard: Immolation Shaman's scenarios. No
+  type says whether a departed source was a permanent, so no lint catches the
+  class.
 
 - A modal spell whose targets must share a creature type or have different
   controllers kept no record of one that had left, so the other was wrongly

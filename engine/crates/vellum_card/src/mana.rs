@@ -607,6 +607,18 @@ impl Term {
         }
     }
 
+    /// `amount` mana of one type, chosen from those a permanent matching `filter` could produce
+    /// ([CR 106.7]): "add three mana of that type".
+    ///
+    /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
+    pub const fn could_produce_uniform(filter: &'static Filter, amount: Amount) -> Term {
+        Term {
+            kinds: Kinds::CouldProduce(filter),
+            amount,
+            uniform: true,
+        }
+    }
+
     /// One mana of any color among the cards in your graveyard that `filter` accepts
     /// ([`Kinds::ColorsOfMatchingInGraveyard`]).
     pub const fn colors_in_graveyard(filter: &'static Filter) -> Term {

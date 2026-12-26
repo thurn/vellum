@@ -214,7 +214,7 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
             "a base power in the subject of a trigger other than on attacking or on combat damage by one or more creatures",
         ));
     }
-    // The matcher of an activation reads the ability's targets and no other filter.
+    // The matcher of an activation reads the ability's targets or the permanent it is of.
     if let TriggerEvent::Acts(acts) = trigger.event
         && acts.has(Act::ActivatesAbility)
     {
@@ -223,7 +223,8 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
         {
             return what_read(what);
         }
-        return if matches!(trigger.subject, Subject::A(Filter::Any)) {
+        // Any other filter reads the permanent whose ability it is.
+        return if matches!(trigger.subject, Subject::A(filter) if !filter.reads_spell_targets()) {
             Ok(())
         } else {
             Err(Malformed::SpellTargets)

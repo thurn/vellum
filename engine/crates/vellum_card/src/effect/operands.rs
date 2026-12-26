@@ -190,7 +190,8 @@ impl Effect {
                 | crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
                 | crate::ChoiceEffect::ChooseLandOrNonlandRevealUntil
                 | crate::ChoiceEffect::ChooseColors
-                | crate::ChoiceEffect::FlipCoinsRange(_),
+                | crate::ChoiceEffect::FlipCoinsRange(_)
+                | crate::ChoiceEffect::FlipUntilLoss,
             )
             | Effect::RollAgain
             | Effect::EndTurn => Operands::NONE,
@@ -602,6 +603,10 @@ impl Effect {
             Effect::Choice(crate::ChoiceEffect::EachPlayerChoosesCreatureType { among }) => {
                 Operands::NONE.filter(Some(among))
             }
+            Effect::Choice(
+                crate::ChoiceEffect::RemoveAnyCountersAmong { among, .. }
+                | crate::ChoiceEffect::FlipCoinForEach { among },
+            ) => Operands::of_objects(among),
             Effect::Choice(crate::ChoiceEffect::PutEachKindAmong { among, onto }) => {
                 Operands::of_objects(among).objects(onto)
             }

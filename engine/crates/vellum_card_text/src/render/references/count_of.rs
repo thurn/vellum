@@ -59,6 +59,7 @@ impl Ctx {
                 format!("{times} X {plural}")
             }
             Amount::ThatMany | Amount::Carried => format!("that many {plural}"),
+            Amount::Times(2, Amount::ThatMany) => format!("twice that many {plural}"),
             Amount::CountersPaid if self.names_number_removed() => {
                 format!("that many {plural}")
             }

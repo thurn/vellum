@@ -319,6 +319,10 @@ struct Ctx {
     /// What "that many" says after an instruction that paid a number its player chose
     /// ([`crate::Effect::MayPayAnyCounters`]): "the amount of {E} paid this way".
     paid_this_way: Option<String>,
+    /// Whether an instruction before flipped coins until one was lost
+    /// ([`crate::ChoiceEffect::FlipUntilLoss`]), so that "that many" copies are one "for each
+    /// flip you won".
+    flipped_until_loss: bool,
     /// Whether an instruction before let a player pay a cost with {X} in it, so that the number
     /// a reflexive ability carries from it is "X".
     paid_x: bool,
@@ -576,6 +580,7 @@ impl Ctx {
             unpaid: None,
             attached_said: None,
             paid_this_way: None,
+            flipped_until_loss: false,
             paid_x: false,
             carried_x: false,
             carried_as: None,

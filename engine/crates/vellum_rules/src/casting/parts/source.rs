@@ -87,10 +87,35 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
         if let CostPart::This(action) = *part
             && removes(s, t, action)
         {
+            keep_watched_source(s, t, sink)?;
             pay_with_source(s, t, sink, action)?;
         }
     }
     super::mill::pay_last(s, t, sink)
+}
+
+/// Keeps the last-known information of the permanent whose ability is being activated, which
+/// a cost is about to take off the battlefield, in a game where a trigger may ask what the
+/// permanent an activated ability is of was (see CR 608.2h).
+pub(super) fn keep_watched_source<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    if !t.can(Capability::WatchesActivations) {
+        return Ok(());
+    }
+    let Some(source) = top(s)
+        .object()
+        .filter(|&source| s.permanent(source).is_some())
+    else {
+        return Ok(());
+    };
+    crate::continuous::layers::refresh(s, t, sink)?;
+    match s.permanent(source) {
+        Some(permanent) => s.record_last_known(permanent),
+        None => Ok(()),
+    }
 }
 
 /// "Reveal the creature type you chose", if the ability on top of the stack costs that: every
