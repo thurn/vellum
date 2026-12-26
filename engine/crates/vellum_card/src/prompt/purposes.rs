@@ -731,4 +731,6 @@ purposes! {
     /// [`Purpose::ChoosePile`] is: 0 is the pile the question is about, and 1 the other cards of
     /// the prompt's count that are exiled with what is resolving.
     ExiledPiles = "exiled-piles" => Mode,
+    /// Choose where to throw a card on the selected player's mat.
+    Throw = "throw" => Throw,
 }

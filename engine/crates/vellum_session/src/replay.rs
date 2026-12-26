@@ -203,6 +203,12 @@ pub enum Entry {
     Pick { player: u8, card: String },
     /// The board as a turn began, after the entry before it.
     Checkpoint(Box<Checkpoint>),
+    /// The release used to compute the landing ([`Random::Throw`]).
+    Throw {
+        player: u8,
+        #[serde(with = "vellum_protocol::ReleaseFields")]
+        release: vellum_card::throw::Release,
+    },
     /// Player `player` rolled a die with `sides` faces as the entry before it played out, and
     /// it came up `result` ([`Random::Roll`]).
     Roll { player: u8, sides: u8, result: u8 },
@@ -243,6 +249,10 @@ impl Entry {
             Random::Pick { owner, card } => Entry::Pick {
                 player: owner.get(),
                 card: t.def(card).name.to_owned(),
+            },
+            Random::Throw { player, release } => Entry::Throw {
+                player: player.get(),
+                release,
             },
             Random::Roll {
                 player,
@@ -307,6 +317,10 @@ impl Entry {
                 let card = find_card(owner, card, "pick")?;
                 Random::Pick { owner, card }
             }
+            &Entry::Throw { player, release } => Random::Throw {
+                player: seat(player)?,
+                release,
+            },
             &Entry::Roll {
                 player,
                 sides,

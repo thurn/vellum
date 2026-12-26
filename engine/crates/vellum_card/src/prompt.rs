@@ -91,6 +91,9 @@ pub enum Shape {
     /// end, each followed by a [`Part::Aim`] where the object has more than one thing to be
     /// aimed at.
     Declare,
+    /// One [`Part::Pick`] for a card on the mat, then one [`Part::Aim`] for an
+    /// entry in [`crate::throw::AIMS`].
+    Throw,
 }
 
 impl Shape {
@@ -106,6 +109,7 @@ impl Shape {
         Shape::Divide,
         Shape::Pay,
         Shape::Declare,
+        Shape::Throw,
     ];
 }
 

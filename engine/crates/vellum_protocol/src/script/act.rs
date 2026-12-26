@@ -15,6 +15,13 @@ use crate::protocol::{DoorSide, ObjectId};
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "verb", rename_all = "camelCase")]
 pub enum Act {
+    /// The card at release and the permanents on the mat in row order.
+    Throw {
+        object: ObjectView,
+        mat: Vec<ObjectId>,
+        #[serde(with = "crate::ReleaseFields")]
+        release: crate::throw::Release,
+    },
     /// The object travels to where its record puts it: another zone, another controller's
     /// side, another position in its own zone, or onto the permanent it is now attached to.
     Fly {
@@ -161,6 +168,7 @@ impl Act {
             | Act::Appear { object, .. }
             | Act::Flip { object }
             | Act::Tap { object }
+            | Act::Throw { object, .. }
             | Act::Showcase { object }
             | Act::Count {
                 tally:
@@ -185,6 +193,7 @@ impl Act {
             | Act::Appear { object, .. }
             | Act::Flip { object }
             | Act::Tap { object }
+            | Act::Throw { object, .. }
             | Act::Showcase { object }
             | Act::Count {
                 tally:
@@ -221,6 +230,7 @@ impl Act {
             Act::Point { .. } => Verb::Point,
             Act::Mark { .. } => Verb::Mark,
             Act::Lift { .. } => Verb::Lift,
+            Act::Throw { .. } => Verb::Throw,
             Act::Affect { .. } => Verb::Affect,
         }
     }

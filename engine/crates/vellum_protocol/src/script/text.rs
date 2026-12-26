@@ -346,6 +346,11 @@ impl Display for Act {
             Act::Count { tally } => write!(f, "{verb} {tally}"),
             Act::Set { fact } => write!(f, "{verb} {fact}"),
             Act::Dwell { subject, .. } => write!(f, "{verb} {subject}"),
+            Act::Throw {
+                object,
+                mat,
+                release,
+            } => write!(f, "{verb} #{} on {mat:?} from {release:?}", object.slot.0),
             Act::Affect { subject, tone } => write!(f, "{verb} {subject} {}", wire(tone)),
             Act::Announce { notice } => write!(f, "{verb} {notice}"),
             Act::Point {

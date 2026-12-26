@@ -109,3 +109,26 @@ fn a_checkpoint_keeps_every_token_an_exiled_card_is_linked_to() {
     let exiled = restored.in_zone(Zone::Exile).sorted(|slot| slot);
     assert_eq!(restored.memos(exiled[0]).exiled_for().count(), 2);
 }
+
+#[test]
+fn a_saved_throw_preserves_the_player_and_release() {
+    use crate::replay::Entry;
+    use vellum_card::throw::Release;
+    use vellum_engine::Seat;
+    use vellum_engine::chance::Random;
+
+    let (table, _) = counter_game();
+    let outcome = Random::Throw {
+        player: Seat::P1,
+        release: Release {
+            x: -7200,
+            y: 11_250,
+            vx: 318,
+            vy: -610,
+            yaw: -12_345,
+        },
+    };
+    let saved = serde_json::to_string(&Entry::of(&table, outcome)).unwrap();
+    let loaded: Entry = serde_json::from_str(&saved).unwrap();
+    assert_eq!(loaded.random(&table).unwrap(), Some(outcome));
+}

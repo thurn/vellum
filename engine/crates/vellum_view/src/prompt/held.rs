@@ -145,6 +145,7 @@ impl Held {
             Shape::Catalog => Shaped::Catalog(Catalog::open(&table, decision)?),
             Shape::Divide => Shaped::Divide(Divide::open(&table, purpose, decision)?),
             Shape::Pay => Shaped::Pay(Box::new(Pay::open(&table, purpose, decision)?)),
+            Shape::Throw => return None,
             Shape::Declare => Shaped::Declare(Declare::open(&table, purpose, decision)?),
         };
         let mut held = Held {

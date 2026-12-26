@@ -27,7 +27,19 @@ use serde::{Deserialize, Serialize};
 pub use performance_probe::performance_probe;
 pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
 pub use session_ids::SessionIds;
-pub use vellum_card::Seat;
+pub use vellum_card::{Seat, throw};
+
+/// The wire and save representation of a release. The card vocabulary
+/// computes landings without depending on serde.
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "throw::Release")]
+pub struct ReleaseFields {
+    x: i32,
+    y: i32,
+    vx: i32,
+    vy: i32,
+    yaw: i32,
+}
 
 /// The lowercase hexadecimal fingerprint of the Rust definitions of the protocol's wire types.
 pub const WIRE_HASH: &str = env!("VELLUM_WIRE_HASH");

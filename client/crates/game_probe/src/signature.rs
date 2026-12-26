@@ -363,6 +363,7 @@ impl Measure {
                 self.words.prompt(&self.english.format(cost)),
                 self.words.prompt(&self.english.format(left))
             ]),
+            ShapeBody::Throw { .. } => throw_mat(body),
             ShapeBody::Declare {
                 arrow,
                 pairs,
@@ -634,6 +635,14 @@ fn act_shape(act: &Act) -> Value {
             lane,
         } => json!([span, arrow, subject_kind(*from), subject_kind(*to), lane]),
         Act::Mark { span, mark, on } => json!([span, mark, subject_kind(*on)]),
+        Act::Throw { mat, release, .. } => json!([
+            mat.len(),
+            release.x,
+            release.y,
+            release.vx,
+            release.vy,
+            release.yaw
+        ]),
         Act::Lift { span, handling } => json!([span, handling]),
         Act::Announce { notice } => notice_shape(notice),
         Act::Set {
@@ -709,6 +718,18 @@ fn script_shape(script: &Script, words: &mut Words) -> Value {
         beats,
         timing
     ])
+}
+
+fn throw_mat(body: &ShapeBody) -> Value {
+    match body {
+        ShapeBody::Throw {
+            mat,
+            columns,
+            practice,
+            ..
+        } => json!([mat.len(), columns, practice]),
+        _ => Value::Null,
+    }
 }
 
 /// A list's signature: its mana wheel, or how many entries it has, whether one is chosen, and

@@ -154,6 +154,7 @@ impl Completer {
             ShapeBody::Number { .. }
             | ShapeBody::Pay { .. }
             | ShapeBody::Divide { .. }
+            | ShapeBody::Throw { .. }
             | ShapeBody::Declare { .. } => &[Step::Primary, Step::Answers, Step::Eligible],
             ShapeBody::YesNo { .. } | ShapeBody::Mode { .. } | ShapeBody::Catalog { .. } => {
                 if self.answered {

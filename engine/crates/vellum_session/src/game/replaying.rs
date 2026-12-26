@@ -458,6 +458,9 @@ impl Game {
                 owner.get(),
                 self.table.def(card).name
             ),
+            Random::Throw { player, release } => {
+                format!("player {} threw from {release:?}", player.get())
+            }
             Random::Roll {
                 player,
                 sides,

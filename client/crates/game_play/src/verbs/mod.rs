@@ -52,7 +52,7 @@ pub fn play(verb: Verb) -> fn(&StepIn<'_>, &mut StepOut<'_>) {
         Verb::Point => point::play,
         Verb::Mark => mark::play,
         Verb::Lift => lift::play,
-        Verb::Affect => |_, _| {},
+        Verb::Affect | Verb::Throw => |_, _| {},
     }
 }
 
@@ -77,6 +77,7 @@ pub const fn built(verb: Verb) -> bool {
         Verb::Mark => mark::BUILT,
         Verb::Lift => lift::BUILT,
         Verb::Affect => true,
+        Verb::Throw => false,
     }
 }
 

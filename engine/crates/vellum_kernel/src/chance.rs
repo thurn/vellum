@@ -24,6 +24,8 @@
 
 use std::collections::{BTreeSet, VecDeque};
 
+use vellum_card::throw::Release;
+
 use crate::bitboard::Bitboard;
 use crate::event::Sink;
 use crate::fixed::Full;
@@ -51,6 +53,8 @@ pub enum Random {
     Pick { owner: Seat, card: LargeCardIx },
     /// `player` rolled a die with `sides` faces, and it came up `result`.
     Roll { player: Seat, sides: u8, result: u8 },
+    /// The release that determined where the thrown card landed.
+    Throw { player: Seat, release: Release },
     /// `player` chose a number in `min..=max` at random, and got `result`.
     Number {
         player: Seat,
@@ -86,6 +90,7 @@ pub struct Chance {
     /// The results the game's next die rolls come up, in order, as a scenario fixes them
     /// ([`Chance::with_rolls`]).
     fixed: VecDeque<u8>,
+    fixed_throws: VecDeque<Release>,
     /// Names whose zone counts can depend on a random discard, for oracle snapshots.
     discard_candidates: Option<BTreeSet<(Seat, &'static str)>>,
 }
@@ -97,6 +102,7 @@ struct Recorded {
     subgame_starters: VecDeque<Seat>,
     picks: VecDeque<(Seat, LargeCardIx)>,
     rolls: VecDeque<(Seat, u8, u8)>,
+    throws: VecDeque<(Seat, Release)>,
     numbers: VecDeque<(Seat, u32, u32, u32)>,
 }
 
@@ -126,6 +132,7 @@ impl Chance {
                 Random::Flip { player, won } => r.flips.push_back((player, won)),
                 Random::SubgameStarter(seat) => r.subgame_starters.push_back(seat),
                 Random::Pick { owner, card } => r.picks.push_back((owner, card)),
+                Random::Throw { player, release } => r.throws.push_back((player, release)),
                 Random::Roll {
                     player,
                     sides,
@@ -180,6 +187,11 @@ impl Chance {
                     })
             })
             .or_else(|| {
+                r.throws
+                    .front()
+                    .map(|&(player, release)| Random::Throw { player, release })
+            })
+            .or_else(|| {
                 r.numbers
                     .front()
                     .map(|&(player, min, max, result)| Random::Number {
@@ -207,6 +219,13 @@ impl Chance {
     #[must_use]
     pub fn with_rolls(mut self, results: &[u8]) -> Self {
         self.fixed.extend(results);
+        self
+    }
+
+    /// Fix the next releases in order, for a scenario or a player's own throw.
+    #[must_use]
+    pub fn with_throws(mut self, releases: &[Release]) -> Self {
+        self.fixed_throws.extend(releases);
         self
     }
 
@@ -438,6 +457,27 @@ pub fn roll<L: Layout>(
     }
     sink.asking.note_random(index::<L>(usize::from(result)))?;
     Ok(result)
+}
+
+/// Record the release so a replay can reproduce the landing independently
+/// of the draws that went into aiming. A fixed throw takes the place of those draws.
+pub fn throw<L: Layout>(s: &State<L>, sink: &mut Sink<L>, player: Seat, drawn: Release) -> Release {
+    let Some(chance) = sink.chance.as_deref_mut() else {
+        return drawn;
+    };
+    let mut release = chance.fixed_throws.pop_front().unwrap_or(drawn);
+    if let Some(r) = &mut chance.replaying {
+        match r.throws.pop_front() {
+            Some((seat, recorded)) if seat == player => release = recorded,
+            recorded => chance.mismatch(
+                s,
+                recorded.map(|(player, release)| Random::Throw { player, release }),
+                Random::Throw { player, release },
+            ),
+        }
+    }
+    chance.happened.push(Random::Throw { player, release });
+    release
 }
 
 /// [`roll`]'s result as chance records it, a scenario fixes it, or a save being replayed

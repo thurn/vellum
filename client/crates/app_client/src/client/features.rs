@@ -99,6 +99,7 @@ const REGISTRY: &[Registration] = &[
     Registration::prompt::<prompts::Divide>("prompt-divide", Placement::Shape(Shape::Divide)),
     Registration::prompt::<prompts::Pay>("prompt-pay", Placement::Shape(Shape::Pay)),
     Registration::prompt::<prompts::Declare>("prompt-declare", Placement::Shape(Shape::Declare)),
+    Registration::prompt::<prompts::Candidates>("prompt-throw", Placement::Shape(Shape::Throw)),
     Registration::prompt::<prompts::Candidates>("prompt-candidates", Placement::Candidates),
 ];
 
@@ -633,6 +634,7 @@ pub mod internal_tests {
             Shape::Divide,
             Shape::Pay,
             Shape::Declare,
+            Shape::Throw,
         ];
         for shape in all {
             // Exhaustive match so adding a new Shape variant updates this test.
@@ -646,7 +648,8 @@ pub mod internal_tests {
                 | Shape::Catalog
                 | Shape::Divide
                 | Shape::Pay
-                | Shape::Declare => {}
+                | Shape::Declare
+                | Shape::Throw => {}
             }
             let matches = REGISTRY
                 .iter()

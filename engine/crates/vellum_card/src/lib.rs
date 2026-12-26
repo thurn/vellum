@@ -52,6 +52,7 @@ pub mod player_designation;
 pub mod prompt;
 pub mod shortcut;
 pub mod target;
+pub mod throw;
 pub mod trigger;
 mod walk;
 pub mod words;

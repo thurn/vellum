@@ -275,6 +275,7 @@ fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
         Act::Flip { .. }
         | Act::Showcase { .. }
         | Act::Dwell { .. }
+        | Act::Throw { .. }
         | Act::Affect { .. }
         | Act::Point { .. }
         | Act::Mark { .. }

@@ -117,6 +117,7 @@ pub fn shape_name(shape: Shape) -> &'static str {
         Shape::Divide => "divide",
         Shape::Pay => "pay",
         Shape::Declare => "declare",
+        Shape::Throw => "throw",
     }
 }
 
@@ -338,6 +339,14 @@ pub struct WayCaption {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "shape", rename_all = "camelCase")]
 pub enum ShapeBody {
+    /// Cards in row order, the sway seed and the number of practice throws
+    /// allowed. An absent limit permits unlimited practice.
+    Throw {
+        mat: Vec<ObjectId>,
+        columns: u16,
+        sway: u32,
+        practice: Option<u8>,
+    },
     /// Objects picked one click at a time.
     Pick {
         /// The cards laid out to pick from when they are not on the table as it lies: the
@@ -472,6 +481,7 @@ impl ShapeBody {
             ShapeBody::Divide { .. } => Shape::Divide,
             ShapeBody::Pay { .. } => Shape::Pay,
             ShapeBody::Declare { .. } => Shape::Declare,
+            ShapeBody::Throw { .. } => Shape::Throw,
             ShapeBody::Candidates => return None,
         })
     }
@@ -687,6 +697,11 @@ pub struct Phyrexian {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Click {
+    /// The position, velocity and orientation as the player let go.
+    Throw {
+        #[serde(with = "crate::ReleaseFields")]
+        release: crate::throw::Release,
+    },
     /// A card, an ability on the stack or a player.
     On { on: Subject },
     /// One of the prompt's buttons.
