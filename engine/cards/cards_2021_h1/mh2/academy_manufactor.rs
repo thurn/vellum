@@ -11,10 +11,12 @@ use crate::tokens::{CLUE, FOOD, TREASURE};
 use vellum_card::AddedToken;
 
 pub static CARD: CardDef = Printed::AcademyManufactor
-    .abilities(&[Ability::replacing(&Replacement::tokens_become_one_of_each(
-        &[Subtype::Clue, Subtype::Food, Subtype::Treasure],
-        &[AddedToken(&CLUE), AddedToken(&FOOD), AddedToken(&TREASURE)],
-    ))])
+    .abilities(
+        &[Ability::replacing(&Replacement::tokens_become_one_of_each(
+            &[Subtype::Clue, Subtype::Food, Subtype::Treasure],
+            &[AddedToken(&CLUE), AddedToken(&FOOD), AddedToken(&TREASURE)],
+        ))],
+    )
     .card()
     .creating(&[&CLUE, &FOOD, &TREASURE]);
 

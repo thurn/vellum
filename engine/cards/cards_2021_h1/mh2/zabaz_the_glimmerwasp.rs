@@ -17,10 +17,7 @@ pub static CARD: CardDef = Printed::ZabazTheGlimmerwasp
         Ability::modular(1),
         Ability::modular_dies(),
         Ability::replacing(&Replacement::plus_modular_counters(
-            &Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-            ]),
+            &Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             1,
         )),
         Ability::activated(Cost::mana(mana("{R}")))

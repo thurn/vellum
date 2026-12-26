@@ -25,7 +25,11 @@ pub static CARD: CardDef = Printed::ChatterfangSquirrelGeneral
         .target(&TargetSpec::creature())
         .effect(&modify(
             target(),
-            &[Modification::pt_by(&Amount::X, &Amount::X, PtSigns::PlusMinus)],
+            &[Modification::pt_by(
+                &Amount::X,
+                &Amount::X,
+                PtSigns::PlusMinus,
+            )],
             Duration::EndOfTurn,
         )),
     ])
