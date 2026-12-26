@@ -662,7 +662,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::SpellsCastFromHand => "cast a spell from hand",
         Tally::InstantsAndSorceriesCast => "cast an instant or sorcery spell",
         Tally::CardsDrawn => "draw a card",
-        Tally::AttackersDeclared => "attack",
+        Tally::AttackersDeclared => "attack with a creature",
         Tally::LifeLost => "lose life",
         Tally::LifeGained => "gain life",
         Tally::Descended => "descend",

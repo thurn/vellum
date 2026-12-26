@@ -127,3 +127,182 @@ fn a_counted_total_is_read_as_the_division_is_announced() {
         );
     }
 }
+
+/// Sole-source combat-damage replacement names the source directly and says "to that player",
+/// while a set of sources keeps "a source among".
+#[test]
+fn damage_replacement_names_sole_source_and_preserves_sets() {
+    use crate::prelude::{DamageMatch, Recipients, damage_times};
+
+    static SOLE: Ability = Ability::replacing(&damage_times(
+        &const {
+            DamageMatch {
+                source: Filter::OneOf(&Objects::This),
+                to: Some(Recipients::Players(Players::EachPlayer)),
+                combat: Some(true),
+            }
+        },
+        2,
+    ));
+    static CHOSEN_SET: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+    };
+    static SET_REPLACE: Ability = Ability::replacing(&damage_times(
+        &const {
+            DamageMatch {
+                source: Filter::OneOf(&CHOSEN_SET),
+                to: Some(Recipients::Players(Players::EachPlayer)),
+                combat: Some(true),
+            }
+        },
+        2,
+    ));
+    assert_eq!(
+        render_ability(&SOLE),
+        "If this permanent would deal combat damage to a player, it deals double that damage to that player instead."
+    );
+    assert_eq!(
+        render_ability(&SET_REPLACE),
+        "If a source among all creatures you control would deal combat damage to a player, it deals double that damage to that player instead."
+    );
+}
+
+/// Zero declared attackers says "didn't attack with a creature this turn", while a nonzero
+/// count keeps "attacked with ... creatures".
+#[test]
+fn zero_declared_attackers_says_with_a_creature() {
+    use crate::prelude::{Comparison, Condition, Span, Tally, TurnStep, if_then, sacrifice};
+
+    static ZERO: Ability = Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+        .only_if(&Condition::Compare(
+            Amount::Tally(Players::You, Tally::AttackersDeclared, Span::ThisTurn),
+            Comparison::Equal,
+            Amount::Fixed(0),
+        ))
+        .effect(&sacrifice(this()));
+    static TWO: Ability =
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&if_then(
+            Condition::Compare(
+                Amount::Tally(Players::You, Tally::AttackersDeclared, Span::ThisTurn),
+                Comparison::AtLeast,
+                Amount::Fixed(2),
+            ),
+            &sacrifice(this()),
+        ));
+    assert_eq!(
+        render_ability(&ZERO),
+        "At the beginning of your end step, if you didn't attack with a creature this turn, sacrifice this permanent."
+    );
+    assert_eq!(
+        render_ability(&TWO),
+        "At the beginning of your end step, sacrifice this permanent if you attacked with two or more creatures this turn."
+    );
+}
+
+/// Golden Demise states the all-creatures modification first and "instead only creatures your
+/// opponents control" for the city's blessing; a differing modification keeps ordinary if/else.
+#[test]
+fn blessed_opponent_only_modify_renders_instead_only() {
+    use crate::prelude::{
+        Condition, Duration, PlayerDesignation, if_else, modify, permanents, you,
+    };
+
+    static BLESSED: Ability = Ability::spell().effect(&if_else(
+        Condition::Holds(you(), PlayerDesignation::CitysBlessing),
+        &modify(
+            permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::EachOpponent),
+            ])),
+            &[Modification::ModifyPt(-2, -2)],
+            Duration::EndOfTurn,
+        ),
+        &modify(
+            permanents(Filter::Types(Types::CREATURE)),
+            &[Modification::ModifyPt(-2, -2)],
+            Duration::EndOfTurn,
+        ),
+    ));
+    static DIFFERING: Ability = Ability::spell().effect(&if_else(
+        Condition::Holds(you(), PlayerDesignation::CitysBlessing),
+        &modify(
+            permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::EachOpponent),
+            ])),
+            &[Modification::ModifyPt(-3, -3)],
+            Duration::EndOfTurn,
+        ),
+        &modify(
+            permanents(Filter::Types(Types::CREATURE)),
+            &[Modification::ModifyPt(-2, -2)],
+            Duration::EndOfTurn,
+        ),
+    ));
+    assert_eq!(
+        render_ability(&BLESSED),
+        "All creatures get -2/-2 until end of turn. If you have the city's blessing, instead only creatures your opponents control get -2/-2 until end of turn."
+    );
+    assert_eq!(
+        render_ability(&DIFFERING),
+        "If you have the city's blessing, creatures your opponents control get -3/-3 until end of turn. Otherwise, all creatures get -2/-2 until end of turn."
+    );
+}
+
+/// Losing life equal to the number of creatures you control says "1 life for each creature you
+/// control", while other counts keep "life equal to the number of ...".
+#[test]
+fn lose_life_for_creatures_you_control_says_one_life_for_each() {
+    use crate::prelude::each_opponent;
+
+    static CREATURES_LOSS: Effect = Effect::LoseLife {
+        player: each_opponent(),
+        amount: CREATURES,
+    };
+    static GRAVEYARD_COUNT: Amount = Amount::Count(&Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: &Players::You,
+        filter: Filter::Types(Types::CREATURE),
+    });
+    static GRAVEYARD_LOSS: Effect = Effect::LoseLife {
+        player: each_opponent(),
+        amount: GRAVEYARD_COUNT,
+    };
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&CREATURES_LOSS)),
+        "Each opponent loses 1 life for each creature you control."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&GRAVEYARD_LOSS)),
+        "Each opponent loses life equal to the number of creature cards in your graveyard."
+    );
+}
+
+/// Kumena's Awakening says "instead only you draw a card" when replacing each player's draw,
+/// while a blessed draw replacing your own draw omits "instead only you".
+#[test]
+fn blessed_draw_replacing_each_player_says_instead_only_you() {
+    use crate::prelude::{Condition, PlayerDesignation, TurnStep, draw, if_else, you};
+
+    static AWAKENING: Ability = Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+        .effect(&if_else(
+            Condition::Holds(you(), PlayerDesignation::CitysBlessing),
+            &draw(you(), 1),
+            &draw(Players::EachPlayer, 1),
+        ));
+    static OWN_UPGRADE: Ability =
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&if_else(
+            Condition::Holds(you(), PlayerDesignation::CitysBlessing),
+            &draw(you(), 2),
+            &draw(you(), 1),
+        ));
+    assert_eq!(
+        render_ability(&AWAKENING),
+        "At the beginning of your upkeep, each player draws a card. If you have the city's blessing, instead only you draw a card."
+    );
+    assert_eq!(
+        render_ability(&OWN_UPGRADE),
+        "At the beginning of your upkeep, draw a card. If you have the city's blessing, draw two cards instead."
+    );
+}

@@ -5,16 +5,17 @@
 use super::Ctx;
 use super::another::another;
 use super::filters::Kind;
-use super::words::{list, number, with_article};
+use super::words::{list, number};
 use crate::Zone;
 use crate::ability::Ability;
 use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
-use crate::counter::CounterKind;
+pub(super) use self::recipient::prevented_for_a_counter;
 use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
 
+mod recipient;
 mod redirect;
 mod rider;
 mod shielded;
@@ -520,7 +521,7 @@ impl Ctx {
     }
 
     /// "This creature", "enchanted creature" or "equipped creature", of damage to or by one.
-    fn one_damaged(&mut self, one: Objects) -> String {
+    pub(super) fn one_damaged(&mut self, one: Objects) -> String {
         if one == Objects::This {
             self.this_word()
         } else {
@@ -635,11 +636,6 @@ impl Ctx {
     }
 }
 
-/// Whether `objects` are all battles, whoever controls or protects them.
-fn of_any_battle(objects: Objects) -> bool {
-    matches!(objects, Objects::All { filter, .. } if filter == Filter::Types(Types::BATTLE))
-}
-
 /// Whether `filter` asks for creatures, whose damage a card says without "sources".
 pub(super) fn asks_for_creatures(filter: Filter) -> bool {
     let creatures = Filter::Types(Types::CREATURE);
@@ -685,6 +681,9 @@ impl Ctx {
     pub(super) fn replaced_damage(&mut self, matching: DamageMatch, dealt: Dealt) -> String {
         let source = if matching.source == Filter::Any {
             "a source".to_owned()
+        } else if let Filter::OneOf(one @ (&Objects::This | &Objects::AttachedTo)) = matching.source
+        {
+            self.one_damaged(*one)
         } else {
             // "A creature you control", not "a creature source you control".
             self.noun(matching.source, Kind::Source)
@@ -697,10 +696,10 @@ impl Ctx {
             || "a permanent or player".to_owned(),
             |to| self.one_recipient(to),
         );
-        let that = if matching.to.is_none() {
-            " to that permanent or player"
-        } else {
-            ""
+        let that = match matching.to {
+            None => " to that permanent or player",
+            Some(Recipients::Players(Players::EachPlayer)) => " to that player",
+            Some(_) => "",
         };
         // "If a red source you control would deal an amount of noncombat damage less than Ojer
         // Axonil's power to an opponent, that source deals damage equal to Ojer Axonil's power
@@ -777,66 +776,4 @@ impl Ctx {
              that player each draw half that many cards, rounded down"
         )
     }
-
-    /// One player or permanent of `to`, as a replacement of damage names who would be dealt
-    /// it: "an opponent", "a creature you control", "an opponent or a permanent an opponent
-    /// controls".
-    pub(super) fn one_recipient(&mut self, to: Recipients) -> String {
-        let player = |players: Players| {
-            if players == Players::You {
-                "you"
-            } else if players == Players::EachOpponent {
-                "an opponent"
-            } else if players == Players::ThatPlayer {
-                "that player"
-            } else {
-                "a player"
-            }
-            .to_owned()
-        };
-        let mut permanent = |objects: Objects| {
-            if let Objects::All { filter, .. } = objects {
-                if filter == Filter::Whose(&Players::ThatPlayer) {
-                    return "a permanent that player controls".to_owned();
-                }
-                self.noun(filter, Kind::Permanent)
-                    .indefinite(Kind::Permanent)
-            } else if matches!(objects, Objects::This | Objects::AttachedTo) {
-                self.one_damaged(objects)
-            } else if let Objects::Other(&Objects::All { filter, .. }) = objects {
-                // "Other creatures you control", all of them.
-                format!(
-                    "other {}",
-                    self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
-                )
-            } else {
-                "a permanent".to_owned()
-            }
-        };
-        match to {
-            Recipients::Players(players) | Recipients::PlayersWho(players, _) => player(players),
-            Recipients::Permanents(objects) | Recipients::AttackedBy(objects) => permanent(objects),
-            Recipients::TargetAndCreatures(spec) => permanent(Objects::Target(spec)),
-            Recipients::Both(players, objects) => {
-                let permanents = permanent(objects);
-                // "A player or battle", of any battle.
-                let permanents = if of_any_battle(objects) {
-                    "battle"
-                } else {
-                    &permanents
-                };
-                format!("{} or {permanents}", player(players))
-            }
-        }
-    }
-}
-
-/// "If a source would deal damage to you, prevent that damage and put an incarnation counter on
-/// this enchantment" ([`Rewrite::PreventAndPutCounter`]).
-pub(super) fn prevented_for_a_counter(whom: &str, this: &str, kind: CounterKind) -> String {
-    let counter = with_article(kind.name());
-    format!(
-        "if a source would deal damage to {whom}, prevent that damage and put {counter} counter \
-         on {this}"
-    )
 }

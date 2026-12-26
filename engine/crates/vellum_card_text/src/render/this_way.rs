@@ -7,7 +7,21 @@ use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::render::words::with_article;
 use crate::trigger::TriggerEvent;
-use crate::{AbilityIx, Arrival, CardDef, Condition, Stat, Zone};
+use crate::{AbilityIx, Arrival, CardDef, Condition, Stat, Types, Zone};
+
+/// Whether `amount` is the count of creatures you control, which `lose_life` writes as
+/// "1 life for each creature you control".
+fn is_creatures_you_control(amount: Amount) -> bool {
+    matches!(
+        amount,
+        Amount::Count(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(parts),
+        }) if parts.len() == 2
+            && parts.contains(&Filter::Types(Types::CREATURE))
+            && parts.contains(&Filter::Whose(&Players::You))
+    )
+}
 
 impl Ctx {
     /// A life total set to twice its current value reads as "double your life total".
@@ -72,7 +86,8 @@ impl Ctx {
                 let part = super::resources::part_name(divisor);
                 return format!("{part} {whose} life, rounded {direction}");
             }
-            if matches!(amount, Amount::Count(_)) && !c.where_x {
+            if matches!(amount, Amount::Count(_)) && !c.where_x && !is_creatures_you_control(amount)
+            {
                 format!("life equal to {}", c.amount(amount))
             } else {
                 c.quantity(amount, "life")
