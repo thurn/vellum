@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -72,15 +73,14 @@ def _rendered_all(binary: Path) -> render_diff.Rendered | str:
             key = hashlib.file_digest(program, "sha256").hexdigest()
     except OSError:
         return render_diff.rendered([], binary)
-    try:
+    # A missing or unreadable saved render only costs another render.
+    with contextlib.suppress(OSError, ValueError):
         saved = json.loads(RENDER_CACHE.read_text(encoding="utf-8"))
         if saved["binary"] == key:
             return [
                 (name, [render_diff.Face(*face) for face in faces])
                 for name, faces in saved["cards"]
             ]
-    except OSError, ValueError:
-        pass
     texts = render_diff.rendered([], binary)
     if not isinstance(texts, str):
         cards = [(name, [(f.name, f.text) for f in faces]) for name, faces in texts]
