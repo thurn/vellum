@@ -15,6 +15,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Number};
 use crate::replacement::event::{Event, EventKind, Reason};
 use crate::resolution::Resolution;
+use crate::state::TurnFlag;
 use crate::{zones, zones::library};
 
 /// When a player surveils ([CR 701.25a](https://yawgatog.com/resources/magic-rules/#R70125a)):
@@ -60,6 +61,8 @@ fn surveil<L: Layout>(
         top,
         graveyard,
     });
+    game.state
+        .flag_turn(game.table, TurnFlag::Surveiled, player);
     if game.table.listens_anywhere().hears(EventKind::Acted) {
         crate::stack::trigger::player_acted(game.state, game.table, player, Act::Surveil)?;
     }

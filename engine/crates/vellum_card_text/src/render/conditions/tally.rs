@@ -369,6 +369,7 @@ impl Ctx {
             | Tally::DealtDamage
             | Tally::PlayedFromElsewhere
             | Tally::PlayedFromExile
+            | Tally::Surveiled
             | Tally::EnteredMatching(_)
             | Tally::ZoneMoves(_)
             | Tally::CardsPutIntoExile
@@ -562,6 +563,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             if you { "your" } else { "their" }
         ),
         Tally::PlayedFromExile => format!("{who} played a card from exile {when}"),
+        Tally::Surveiled if you && span == Span::ThisTurn => {
+            format!("you've surveilled {when}")
+        }
+        Tally::Surveiled => format!("{who} surveilled {when}"),
         Tally::ManaSpentOnSpells => format!("{who} spent mana to cast spells {when}"),
         Tally::PermanentsSacrificed => format!("{who} sacrificed a permanent {when}"),
     }
@@ -601,6 +606,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::PermanentsSacrificed => "sacrifice a permanent",
         Tally::PlayedFromElsewhere => "play a land or cast a spell from anywhere other than a hand",
         Tally::PlayedFromExile => "play a card from exile",
+        Tally::Surveiled => "surveil",
         Tally::CardsDiscarded => "discard a card",
         Tally::ExhaustActivations => "activate an exhaust ability",
         Tally::SpellsWarped => "warp a spell",

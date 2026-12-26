@@ -126,6 +126,11 @@ pub enum Tally {
     /// Whether the player played a land or cast a spell from exile: kept as yes or no. Visions of
     /// Phyrexia's "if you didn't play a card from exile this turn".
     PlayedFromExile,
+    /// Whether the player surveilled this turn ([CR 701.25a]): kept as yes or no. Darkblade
+    /// Agent's "as long as you've surveilled this turn".
+    ///
+    /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
+    Surveiled,
     /// The cards that left the player's graveyard, for whatever zone: Essence Anchor's "if a card
     /// left your graveyard this turn". A token is no card ([CR 111.6]): "A token isn't a card".
     ///
@@ -340,6 +345,7 @@ impl Tally {
                 | Tally::DealtDamage
                 | Tally::PlayedFromElsewhere
                 | Tally::PlayedFromExile
+                | Tally::Surveiled
         )
     }
 

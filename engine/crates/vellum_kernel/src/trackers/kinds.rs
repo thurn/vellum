@@ -472,6 +472,12 @@ vellum_card::bit_kinds! {
         ///
         /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
         PlayedFromExile,
+        /// The player surveilled this turn (see [CR 701.25a]): "To 'surveil N' means to look at
+        /// the top N cards of your library, then put any number of them into your graveyard and
+        /// the rest on top of your library in any order."
+        ///
+        /// [CR 701.25a]: https://yawgatog.com/resources/magic-rules/#R70125a
+        Surveiled,
     }
     /// The flag's bit in a player's mask.
     pub(crate) const fn bit(self) -> u16;
@@ -491,6 +497,7 @@ impl TurnFlag {
             TurnFlag::NonlandLeft => Capability::NonlandLeft,
             TurnFlag::SpellWarped => Capability::SpellsWarped,
             TurnFlag::PlayedFromExile => Capability::PlayedFromExile,
+            TurnFlag::Surveiled => Capability::Surveiled,
         }
     }
 }

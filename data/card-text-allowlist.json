@@ -6328,5 +6328,15 @@
     "extra": [
       "much"
     ]
+  },
+  "Crackling Drake": {
+    "reason": "wording",
+    "note": "The sum of instant and sorcery cards you own in exile plus instant and sorcery cards in your graveyard is the total number of instant and sorcery cards you own in exile and in your graveyard.",
+    "missing": [
+      "total"
+    ],
+    "extra": [
+      "plu"
+    ]
   }
 }

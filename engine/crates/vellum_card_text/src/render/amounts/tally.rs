@@ -131,6 +131,7 @@ impl Ctx {
             Tally::PlayedFromExile => {
                 format!("the number of cards {who} played from exile {when}")
             }
+            Tally::Surveiled => format!("the number of times {who} surveilled {when}"),
             Tally::ManaSpentOnSpells => {
                 format!("the amount of mana {who} spent to cast spells {when}")
             }

@@ -426,3 +426,77 @@ fn surveil_256_across_full_256_card_library_reports_exact_counts_without_stallin
         )));
     }
 }
+
+/// `Tally::Surveiled` turns on when a player surveils N > 0 (even with an empty library, CR
+/// 701.25d), stays off on surveil 0 (CR 701.25c), and updates static abilities gated on it.
+#[test]
+fn surveil_tally_tracks_surveil_events_and_updates_layers() {
+    use crate::facade::state::TurnFlag;
+    use crate::facade::{CardTable, Decklist, Profile};
+    use vellum_card::prelude::{
+        Amount, CardDef, Comparison, Condition, Face, Keywords, LayerSpec, Modification, Objects,
+        Players, Span, Tally, Types, card,
+    };
+    use vellum_kernel::event::Sink;
+    use vellum_kernel::zone::Place;
+
+    static AGENT: CardDef = card(
+        "Test Agent",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .power_toughness(2, 3)
+            .abilities(&[Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: Some(Condition::Compare(
+                    Amount::Tally(Players::You, Tally::Surveiled, Span::ThisTurn),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                )),
+                modifications: &[Modification::AddKeywords(Keywords::DEATHTOUCH)],
+            })])],
+    );
+    static CARDS: CardTable = CardTable::new(&[&super::LAND, &AGENT]);
+    const DECK: &Decklist = &[(36, "Test Land"), (4, "Test Agent")];
+
+    // Surveil 0 does not set the flag (CR 701.25c).
+    let mut g = super::cast::Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let agent = g.give(me, "Test Agent", Zone::Battlefield);
+    let agent_ref = g.s.object_ref(agent);
+    let mut scratch = crate::facade::Scratch::new();
+    resolve(
+        &g.t,
+        &mut g.s,
+        &mut scratch,
+        agent_ref,
+        &SURVEIL_ZERO,
+        &[],
+        &[],
+    );
+    assert!(!g.s.turn_flagged(TurnFlag::Surveiled, me));
+    g.current();
+    assert!(!g.s.keywords(&g.t, agent).contains(Keywords::DEATHTOUCH));
+
+    // Surveil 1 with an empty library still sets the flag (CR 701.25d) and grants deathtouch.
+    while let Some(&slot) = g.s.library(me).last() {
+        (g.s.move_object(&mut Sink::off(), slot, Zone::Exile, Place::Top)).unwrap();
+    }
+    resolve(
+        &g.t,
+        &mut g.s,
+        &mut scratch,
+        agent_ref,
+        &SURVEIL_ONE,
+        &[],
+        &[],
+    );
+    assert!(g.s.turn_flagged(TurnFlag::Surveiled, me));
+    assert!(!g.s.turn_flagged(TurnFlag::Surveiled, them));
+    g.current();
+    assert!(g.s.keywords(&g.t, agent).contains(Keywords::DEATHTOUCH));
+
+    // Control change to a player who has not surveilled removes deathtouch.
+    g.s.board().set_controller(agent, them);
+    g.current();
+    assert!(!g.s.keywords(&g.t, agent).contains(Keywords::DEATHTOUCH));
+}

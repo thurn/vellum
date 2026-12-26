@@ -516,4 +516,7 @@ with_first_capabilities! {
     /// ([`vellum_card::LentFrom::LibraryTop`]), so a spell cast from there is offered without the
     /// mana those abilities make, and the casting is noted before anything is paid for it.
     LendsLibraryTop = 250,
+    /// A card asks whether a player surveilled this turn
+    /// ([`crate::trackers::TurnFlag::Surveiled`]).
+    Surveiled = 251,
 }
