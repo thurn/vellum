@@ -39,7 +39,7 @@ DECKS: tuple[str, ...] = (
     "forgetful-fish",
 )
 SEEDS: Path = paths.REPO / "data/client/autoplay-seeds.json"
-BINARY: Path = system.exe(paths.REPO / "client/target/debug/vellum")
+BINARY: Path = paths.built_program(paths.REPO, "client/target/debug/vellum")
 BATCH: int = 8 * 2 * len(DECKS)  # every deck on both seats, 8 times
 
 

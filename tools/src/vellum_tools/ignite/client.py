@@ -25,8 +25,10 @@ from .rust import asked, clippy_command, clippy_env, parse_packages, unformatted
 from .rust import clippy_run as run_clippy
 
 WORKSPACE: Path = client_paths.WORKSPACE
-# The `test` profile builds into target/debug, as `dev` does.
-DEBUG: Path = WORKSPACE / "target" / "debug"
+# The folder of the programs a check runs. The `test` profile builds into client/target/debug, as
+# `dev` does, and Ignite gives a check a copy of that folder's programs that no build replaces
+# while the check runs. Both client products copy `record`, so it finds the copy of either.
+DEBUG: Path = paths.built_program(paths.REPO, "client/target/debug/record").parent
 
 # The crates that build `record`, `client` and `gate`.
 RECORDING_CRATES: tuple[str, ...] = ("vellum_inspect", "vellum_record")
