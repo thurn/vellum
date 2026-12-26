@@ -19,7 +19,7 @@ use crate::fit::Misfit;
 use crate::format::Format;
 use crate::ids::{CardId, LargeCardIx, LargeSlot, Seat, Slot, SlotId};
 use crate::layout::{Large, Small};
-use crate::memos::Memo;
+use crate::memos::{Link, Memo};
 use crate::object::Derived;
 use crate::profile::Profile;
 use crate::query::Copiable;
@@ -537,6 +537,29 @@ fn a_stale_carried_object_does_not_name_a_stack_made_in_its_slot() {
     assert_eq!(stack, second, "the new stack reuses the freed pool slot");
     assert_eq!(s.carried_group(info), Bitboard::single(first));
     s.check_invariants(&t).unwrap();
+}
+
+/// A creature remembers a token it was blocking after that token has left. In a four-player game
+/// a stack of new tokens landed in the pool slot of such a token, and the stacked-token invariant
+/// failed. A memo that names a token still there does need it represented by itself.
+#[test]
+fn a_memo_of_a_departed_token_does_not_name_a_stack_made_in_its_slot() {
+    let (t, mut s) = dealt_large();
+    let card = LargeCardIx::FIRST;
+    let blocker = make_battlefield_stack(&t, &mut s, Seat::P1, 1, Copiable::of_card(card));
+    let token = make_battlefield_stack(&t, &mut s, Seat::P0, 1, Copiable::of_card(card));
+    s.remember(blocker, Memo::WasBlocking(Link::to(s.object_ref(token))))
+        .unwrap();
+    s.move_object(&mut Sink::off(), token, Zone::Exile, Place::Top)
+        .unwrap();
+    s.cease_to_exist(token).unwrap();
+    let stack = make_battlefield_stack(&t, &mut s, Seat::P0, 2, Copiable::of_card(card));
+    assert_eq!(stack, token, "the new stack reuses the freed pool slot");
+    s.check_invariants(&t).unwrap();
+
+    s.remember(blocker, Memo::WasBlocking(Link::to(s.object_ref(stack))))
+        .unwrap();
+    assert!(s.check_invariants(&t).is_err());
 }
 
 /// "Whenever one or more creatures attack you, those creatures get -1/-0": a stack of attacking
