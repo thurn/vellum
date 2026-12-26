@@ -149,11 +149,16 @@ impl Ctx {
                 self.this_is_it = false;
                 let prefix = if ability.is_channel() {
                     "Channel — "
+                } else if ability.is_forecast() {
+                    "Forecast — "
                 } else {
                     limit_keyword(ability.limit())
                 };
                 let mut text = format!("{prefix}{cost}: {}", sentences(&body));
-                self.activation_instructions(ability, &mut text);
+                // Forecast's timing is the keyword's, said in its reminder text.
+                if !ability.is_forecast() {
+                    self.activation_instructions(ability, &mut text);
+                }
                 return text;
             }
             AbilityKind::Mana => {

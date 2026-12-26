@@ -27,7 +27,7 @@ use vellum_card::{
     StatValue, Types, Words, Zone,
 };
 
-pub use self::activated::prints_mana as prints_mana_ability;
+pub use self::activated::{prints_colorless_mana, prints_mana as prints_mana_ability};
 pub use self::activated::prints_one as prints_activated_ability;
 pub use self::activated::prints_one_beyond_mana as prints_non_mana_activated_ability;
 pub(crate) use self::amounts::reads_mana_value_of;
@@ -330,6 +330,7 @@ impl Evaluate for Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::Chosen(_)
@@ -531,6 +532,7 @@ fn matches_printed(
         Filter::All(fs) => fs.iter().all(passes),
         Filter::AnyOf(fs) => fs.iter().any(passes),
         Filter::Attacking
+        | Filter::CouldProduceColorless
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)

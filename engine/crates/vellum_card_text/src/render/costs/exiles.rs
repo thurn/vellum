@@ -1,4 +1,5 @@
-//! An exile of the permanent a cost is on, said together with others it takes.
+//! An exile of the permanent a cost is on, said together with others it takes, and the reveal
+//! of the card a cost is on.
 
 use super::{CostAction, CostPart, Ctx, Kind, Measure, Zone, number};
 
@@ -36,5 +37,14 @@ impl Ctx {
             "{this} and {} other {things} you control",
             number(n)
         ))
+    }
+
+    /// "Reveal this card", with "from your hand" as forecast says it.
+    pub(super) fn this_revealed(&self) -> String {
+        if self.ability.is_some_and(|a| a.is_forecast()) {
+            "reveal this card from your hand".to_owned()
+        } else {
+            "reveal this card".to_owned()
+        }
     }
 }

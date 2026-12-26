@@ -653,6 +653,7 @@ pub(in crate::derive) fn printed(
             vellum_kernel::filter::prints_non_mana_activated_ability(face)
         }
         Filter::HasManaAbility => vellum_kernel::filter::prints_mana_ability(face),
+        Filter::CouldProduceColorless => vellum_kernel::filter::prints_colorless_mana(face),
         Filter::HasDisturb => face.has_disturb(),
         Filter::HasKicker => vellum_kernel::filter::prints_kicker(face),
         // Another object's colors, the spell's, or the other creatures of its controller.

@@ -560,6 +560,7 @@ impl Ctx {
                 "with a mana ability".to_owned(),
                 "with mana abilities".to_owned(),
             ),
+            Filter::CouldProduceColorless => noun.suffix("that could produce {C}".to_owned()),
             // "With mana cost {0} or {1}", as Urza's Saga says.
             Filter::ManaCostIs(costs) => {
                 let each: Vec<String> = costs.iter().map(|&c| super::words::mana_text(c)).collect();

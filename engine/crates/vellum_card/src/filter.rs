@@ -694,6 +694,14 @@ pub enum Filter {
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     /// [CR 605.1b]: https://yawgatog.com/resources/magic-rules/#R6051b
     HasManaAbility,
+    /// A permanent that could produce {C}: Break the Ice's "land that is snow or could produce
+    /// {C}" and Obsidian Charmaw's "each land your opponents control that could produce {C}"
+    /// (see [CR 106.7]). Its mana abilities' costs and its tapped state don't matter. A card
+    /// off the battlefield never passes. The layers don't read it, so a static ability of a
+    /// permanent can't have it.
+    ///
+    /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
+    CouldProduceColorless,
     /// "Historic" ([CR 700.6]): "The term historic refers to an object that has the legendary
     /// supertype, the artifact card type, or the Saga subtype." It is read of a permanent, a
     /// spell or a card in any zone, as [`Filter::Types`] and [`Filter::Supertypes`] are, and an

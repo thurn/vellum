@@ -261,6 +261,8 @@ fn ability_timing_allows(a: &Ability, sorcery_speed: bool, ours: bool) -> bool {
     match a.timing() {
         Timing::Sorcery => sorcery_speed,
         Timing::YourTurn => ours,
+        // The rollout does not use mana for an upkeep-only ability.
+        Timing::YourUpkeep => false,
         Timing::Instant | Timing::AsInstant | Timing::AsCastable => true,
     }
 }

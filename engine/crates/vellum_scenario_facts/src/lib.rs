@@ -539,6 +539,8 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         special_action: special_action(ability),
         graveyard_keyword: if ability.unearth_exile_index().is_some() {
             Some("Unearth")
+        } else if ability.is_scavenge() {
+            Some("Scavenge")
         } else {
             ability.graveyard_copy(face).map(|copy| match copy {
                 vellum_card::GraveyardCopy::Embalm => "Embalm",

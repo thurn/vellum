@@ -472,6 +472,7 @@ fn last_drop_in_filter(
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::Targets { .. }

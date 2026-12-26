@@ -187,6 +187,13 @@ impl Ctx {
     /// Adds the one phrase that `filters`, read as "any of", say together, and returns whether
     /// it did. Returns false for alternatives that are plain nouns.
     pub(super) fn add_special_alternatives(&mut self, noun: &mut Noun, filters: &[Filter]) -> bool {
+        // "Land that is snow or could produce {C}": both qualities of the one noun.
+        if let [Filter::Supertypes(word), Filter::CouldProduceColorless] = filters
+            && *word == crate::Supertypes::SNOW
+        {
+            noun.suffix("that is snow or could produce {C}".to_owned());
+            return true;
+        }
         // "Outlaw" is a noun of its own (CR 700.12).
         if is_outlaw(filters) && !self.words.changes_subtypes() {
             noun.kind_or_adjective(vec!["outlaw".to_owned()]);

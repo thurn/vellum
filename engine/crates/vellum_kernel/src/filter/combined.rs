@@ -267,6 +267,7 @@ pub(super) fn combined<L: Layout>(
         Filter::HasActivatedAbility => s.has_activated_ability(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
         Filter::HasManaAbility => s.has_mana_ability(t, slot),
+        Filter::CouldProduceColorless => s.could_produce_colorless(t, slot),
         // X is the slot of the ability's source plus one, which a trigger's matcher passes.
         Filter::CrewedByThisThisTurn => linked_to_source(s, slot, LinkKind::Crewed, x),
         Filter::PutIntoGraveyardThisTurn { from } => s.put_into_graveyard_this_turn(slot, from),
@@ -548,6 +549,8 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::HasActivatedAbility => s.has_activated_ability_so_far(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
         Filter::HasManaAbility => s.has_mana_ability_so_far(t, slot),
+        // Only a permanent could produce mana (see CR 106.7).
+        Filter::CouldProduceColorless => false,
         Filter::InZone(expected) => zone == expected,
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),

@@ -130,6 +130,7 @@ impl Scope<'_> {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasManaAbility
+            | Filter::CouldProduceColorless
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis
@@ -355,6 +356,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasManaAbility
+        | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
         | Filter::SharesCreatureTypeWithThis

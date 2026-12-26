@@ -118,6 +118,7 @@ impl Ctx {
             }
             Timing::Sorcery => text.push_str(" Activate only as a sorcery."),
             Timing::YourTurn => text.push_str(" Activate only during your turn."),
+            Timing::YourUpkeep => text.push_str(" Activate only during your upkeep."),
             // Suspend's special action says its timing in the keyword's own words.
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
@@ -423,7 +424,7 @@ impl Ctx {
                 "exile this card from your graveyard".to_owned()
             }
             CostPart::This(CostAction::Exile) => format!("exile {}", self.this),
-            CostPart::This(CostAction::Reveal) => "reveal this card".to_owned(),
+            CostPart::This(CostAction::Reveal) => self.this_revealed(),
             CostPart::This(CostAction::RevealChoice) => {
                 "reveal the creature type you chose".to_owned()
             }

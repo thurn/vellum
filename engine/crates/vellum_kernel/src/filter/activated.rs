@@ -5,11 +5,16 @@
 //! ([`Filter::HasNonManaActivatedAbility`](vellum_card::Filter::HasNonManaActivatedAbility)), or
 //! more than one
 //! ([`Condition::HasAnotherActivatedAbility`](vellum_card::Condition::HasAnotherActivatedAbility)).
+//! Also whether its mana abilities could add {C}
+//! ([`Filter::CouldProduceColorless`](vellum_card::Filter::CouldProduceColorless)).
 //!
 //! Implements: none. Tells the abilities of an object apart by their kind (see CR 602.1).
 
-use vellum_card::{Ability, AbilityKind, Face, ManaChange, Words};
+use vellum_card::{
+    Ability, AbilityKind, Amount, Face, Kinds, ManaChange, ManaColor, Term, Words, Zone,
+};
 
+use crate::filter::Evaluate as _;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
@@ -51,7 +56,70 @@ pub fn prints_one(face: &Face) -> bool {
     face.abilities.iter().any(is_activated) || crate::table::land_mana(face, &Words::NONE) != 0
 }
 
+/// The bit of {C} in a set of kinds of mana.
+const COLORLESS: u8 = 1 << ManaColor::Colorless.index();
+
+/// Whether `term` may add {C} itself. Every other kind of [`Kinds`] names colors, which {C} is
+/// not, except [`Kinds::CouldProduce`], which reads other permanents.
+fn adds_colorless(term: &Term) -> bool {
+    term.amount != Amount::Fixed(0)
+        && matches!(term.kinds, Kinds::Fixed(bits) if bits & COLORLESS != 0)
+}
+
+/// Whether `face` prints a mana ability that adds {C}.
+pub fn prints_colorless_mana(face: &Face) -> bool {
+    face.abilities
+        .iter()
+        .any(|a| a.kind() == AbilityKind::Mana && a.product().iter().any(adds_colorless))
+}
+
 impl<L: Layout> State<L> {
+    /// Whether the permanent in `slot` could produce {C}
+    /// ([`Filter::CouldProduceColorless`](vellum_card::Filter::CouldProduceColorless); see
+    /// CR 106.7): one of its mana abilities adds it, or adds any type that some other
+    /// permanent could produce, and that one could, through any number of such permanents.
+    /// Costs and tapped state are not read. An amount other than a printed 0 counts as
+    /// producing some.
+    #[cold]
+    #[inline(never)]
+    pub fn could_produce_colorless(&self, t: &GameTable, slot: L::Slot) -> bool {
+        if self.object(slot).zone != Zone::Battlefield {
+            return false;
+        }
+        // A search for a permanent that adds {C} itself, among those `slot` reads from.
+        let mut found = vec![slot];
+        let mut next = 0;
+        while let Some(&at) = found.get(next) {
+            next += 1;
+            if self.intrinsic_mana(t, at) & COLORLESS != 0 {
+                return true;
+            }
+            for (ability, a) in self.abilities(t, at) {
+                if a.kind() != AbilityKind::Mana {
+                    continue;
+                }
+                for term in a.product() {
+                    if adds_colorless(term) {
+                        return true;
+                    }
+                    let Kinds::CouldProduce(read) = term.kinds else {
+                        continue;
+                    };
+                    let words = self.ability_words(t, at, ability);
+                    let controller = self.controller(at);
+                    for &other in self.battlefield() {
+                        if !found.contains(&other)
+                            && read.matches(self, t, other, controller, &words)
+                        {
+                            found.push(other);
+                        }
+                    }
+                }
+            }
+        }
+        false
+    }
+
     /// Whether the object in `slot` has an activated ability now: a permanent after the layers,
     /// and a card elsewhere with what effects give it there.
     #[cold]

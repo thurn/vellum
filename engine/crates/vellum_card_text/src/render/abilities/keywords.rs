@@ -215,18 +215,8 @@ impl Ctx {
                 format!("Reconfigure {mana}")
             });
         }
-        // Reinforce's whole ability (CR 702.77a), with Oracle's reminder text.
-        if let Some(n) = ability.is_reinforce() {
-            let mana = mana_text(cost.mana);
-            let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
-            return Some(if reminder {
-                format!(
-                    "Reinforce {n}—{mana} ({mana}, Discard this card: Put {counters} on target \
-                     creature.)"
-                )
-            } else {
-                format!("Reinforce {n}—{mana}")
-            });
+        if let Some(line) = counter_keyword_line(ability, reminder) {
+            return Some(line);
         }
         // Ninjutsu's whole ability (CR 702.49a), with Oracle's reminder text.
         if ability.is_ninjutsu() {
@@ -314,6 +304,50 @@ impl Ctx {
              the last is removed, you may cast it without paying its mana cost.{haste})"
         ))
     }
+}
+
+/// The keyword lines of the activated abilities that put +1/+1 counters on a creature from a
+/// card in a hand or graveyard: scavenge and reinforce.
+fn counter_keyword_line(ability: &Ability, reminder: bool) -> Option<String> {
+    let cost = ability.cost();
+        // Scavenge's whole ability (CR 702.97a), with Oracle's reminder text.
+        if ability.is_scavenge() {
+            let mana = mana_text(cost.mana);
+            return Some(if reminder {
+                format!(
+                    "Scavenge {mana} ({mana}, Exile this card from your graveyard: Put a number \
+                     of +1/+1 counters equal to this card's power on target creature. Scavenge \
+                     only as a sorcery.)"
+                )
+            } else {
+                format!("Scavenge {mana}")
+            });
+        }
+        if ability.is_reinforce_x() {
+            let mana = mana_text(cost.mana);
+            return Some(if reminder {
+                format!(
+                    "Reinforce X—{mana} ({mana}, Discard this card: Put X +1/+1 counters on \
+                     target creature.)"
+                )
+            } else {
+                format!("Reinforce X—{mana}")
+            });
+        }
+        // Reinforce's whole ability (CR 702.77a), with Oracle's reminder text.
+        if let Some(n) = ability.is_reinforce() {
+            let mana = mana_text(cost.mana);
+            let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
+            return Some(if reminder {
+                format!(
+                    "Reinforce {n}—{mana} ({mana}, Discard this card: Put {counters} on target \
+                     creature.)"
+                )
+            } else {
+                format!("Reinforce {n}—{mana}")
+            });
+        }
+    None
 }
 
 /// Plot's whole ability (CR 702.170a), with Oracle's reminder text.

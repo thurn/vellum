@@ -34,10 +34,18 @@ const fn put(n: u8) -> Effect {
 
 static CREATURE: TargetSpec = TargetSpec::creature();
 
+/// "Put X +1/+1 counters on target creature."
+static REINFORCE_PUTS_X: Effect = Effect::AddCounters {
+    objects: Objects::Target(SpecIx::new(0)),
+    kind: CounterKind::PlusOne,
+    count: Amount::X,
+};
+
 impl Ability {
     /// Reinforce N—[cost] ([CR 702.77a]): "“Reinforce N—[cost]” means “[Cost], Discard this
     /// card: Put N +1/+1 counters on target creature.”" It is neither cycling nor casting. N
-    /// runs from 1 to [`REINFORCE_MOST`]; a printed "Reinforce X" is not built. Fowl Strike.
+    /// runs from 1 to [`REINFORCE_MOST`]; "Reinforce X" is
+    /// [`Ability::reinforce_x`]. Fowl Strike.
     ///
     /// [CR 702.77a]: https://yawgatog.com/resources/magic-rules/#R70277a
     pub const fn reinforce(n: u8, mana: crate::ManaCost) -> Ability {
@@ -46,6 +54,21 @@ impl Ability {
             .in_hand()
             .target(&CREATURE)
             .effect(&REINFORCE_PUTS[n as usize])
+    }
+
+    /// Reinforce X—[cost] (see CR 702.77a), whose cost has the {X} that says how many counters:
+    /// Wren's Run Hydra's "Reinforce X—{X}{G}{G}".
+    pub const fn reinforce_x(mana: crate::ManaCost) -> Ability {
+        assert!(mana.x > 0, "the cost of reinforce X has an X");
+        Ability::activated(crate::Cost::of(mana, &[crate::CostPart::DISCARD]))
+            .in_hand()
+            .target(&CREATURE)
+            .effect(&REINFORCE_PUTS_X)
+    }
+
+    /// Whether this is a reinforce X ability ([`Ability::reinforce_x`]).
+    pub fn is_reinforce_x(&self) -> bool {
+        matches!(self.body(), Behavior::Data(effect) if std::ptr::eq(effect, &raw const REINFORCE_PUTS_X))
     }
 
     /// The N of a reinforce ability ([`Ability::reinforce`]), or `None` for any other.
