@@ -69,6 +69,22 @@ pub(super) fn casts_or_activates(trigger: &Trigger) -> bool {
         })
 }
 
+/// Adds `said`, the second event of a delayed [`casts_or_activates`] trigger, to `lead`: "when
+/// you next cast an instant or sorcery spell or activate a loyalty ability this turn" is one
+/// ability, which says "when you next" and its duration once. False for any other trigger.
+pub(super) fn join_next(trigger: &Trigger, lead: &mut String, said: &str) -> bool {
+    let rest = said.strip_prefix("when you next ");
+    let Some(rest) = rest.filter(|_| casts_or_activates(trigger)) else {
+        return false;
+    };
+    if rest.ends_with(" this turn") && lead.ends_with(" this turn") {
+        lead.truncate(lead.len() - " this turn".len());
+    }
+    lead.push_str(" or ");
+    lead.push_str(rest);
+    true
+}
+
 /// "Whenever [who] expend N" or "whenever [who] expends N", for [`TriggerEvent::Expends`].
 pub(super) fn expends_trigger_text(n: u8, who: &str, third: bool) -> String {
     let verb = if third { "expends" } else { "expend" };
