@@ -692,6 +692,10 @@ impl Session for Live {
                 Reply::Done(sessions.cancel_proposal(request))
             }
             SessionCommand::PassOn(decision) => Reply::Done(sessions.pass_on(decision)),
+            SessionCommand::Delegate(decision) => Reply::DecisionAction {
+                decision,
+                result: sessions.delegate(decision),
+            },
             SessionCommand::SetStops(session, stops) => {
                 Reply::Done(sessions.set_stops(session, stops))
             }

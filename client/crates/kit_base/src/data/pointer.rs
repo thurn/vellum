@@ -113,6 +113,13 @@ pub struct ThrowTuning {
     pub lift_mm: f32,
     #[serde(deserialize_with = "positive")]
     pub apex_mm: f32,
+    /// How far one press of a direction moves the aim.
+    #[serde(deserialize_with = "positive")]
+    pub aim_step_mm: f32,
+    /// How long the speed meter takes to rise to its top and fall again.
+    pub meter_ms: u32,
+    #[serde(deserialize_with = "positive")]
+    pub meter_mm_per_second: f32,
 }
 
 /// Keyboard and pointer scrolling, including post-release momentum.

@@ -42,7 +42,10 @@
     "last_half_speed": 0.35,
     "result_ms": 700,
     "lift_mm": 18,
-    "apex_mm": 110
+    "apex_mm": 110,
+    "aim_step_mm": 15,
+    "meter_ms": 1200,
+    "meter_mm_per_second": 2500
   },
   "scroll": {
     "key_step_points": 40,

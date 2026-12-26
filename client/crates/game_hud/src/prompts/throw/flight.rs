@@ -13,6 +13,7 @@ use vellum_protocol::throw::{Release, Rest, land, touched};
 
 use super::layout::{Layout, bounds};
 
+const METER_TARGETS: f32 = 3.0; // scene-literals: the meter is three press targets wide.
 const DEPTH_SCALE: f32 = 0.001; // scene-literals: 0.001 keeps mesh depth below a tenth of a millimeter.
 
 #[derive(Clone, Copy, Debug)]
@@ -75,21 +76,37 @@ impl Flight {
                 builder.draw(Band::Layer, ring);
             }
         }
-        let point =
-            position(self.release.x, self.release.y).lerp(position(self.rest.x, self.rest.y), t);
+        let from = position(self.release.x, self.release.y);
+        let to = position(self.rest.x, self.rest.y);
+        if builder.reduced_motion() {
+            // No tumble: the card fades from the hand to where and how it comes to rest.
+            let held = Pose {
+                point: from,
+                height: tuning.lift_mm,
+                angle: 0.0,
+                alpha: 1.0 - t,
+            };
+            let rested = Pose {
+                point: to,
+                height: 0.0,
+                angle: self.turns(1.0, tuning.last_half_speed),
+                alpha: t,
+            };
+            for pose in [held, rested] {
+                if pose.alpha > 0.0 {
+                    card.draw(layout, self.release, pose, builder);
+                }
+            }
+            return;
+        }
         let arc = t * (1.0 - t) / kit_base::tokens::ratio::QUARTER;
-        let height = (1.0 - t) * tuning.lift_mm + tuning.apex_mm * arc;
-        let angle = self.turns(t, tuning.last_half_speed);
-        card.draw(
-            layout,
-            self.release,
-            Pose {
-                point,
-                height,
-                angle,
-            },
-            builder,
-        );
+        let pose = Pose {
+            point: from.lerp(to, t),
+            height: (1.0 - t) * tuning.lift_mm + tuning.apex_mm * arc,
+            angle: self.turns(t, tuning.last_half_speed),
+            alpha: 1.0,
+        };
+        card.draw(layout, self.release, pose, builder);
     }
 }
 
@@ -98,6 +115,7 @@ struct Pose {
     point: Vec2,
     height: f32,
     angle: f32,
+    alpha: f32,
 }
 
 #[allow(
@@ -120,8 +138,33 @@ impl Card<'_> {
             point: position(release.x, release.y),
             height: layout.tuning.lift_mm,
             angle: 0.0,
+            alpha: 1.0,
         };
         self.draw(layout, release, pose, builder);
+    }
+
+    /// The speed meter, where the card waited before it was picked up.
+    pub(super) fn meter(&self, layout: Layout, level: f32, builder: &mut FrameBuilder) {
+        let full = Vec2::new(layout.target * METER_TARGETS, size::ORDER_ITEM_RADIUS * 2.0);
+        let track = bounds(layout.home, full);
+        let filled = Vec2::new(full.x * level, full.y);
+        let fill = bounds(Vec2::new(track.x + filled.x / 2.0, layout.home.y), filled);
+        for (rect, color, border) in [
+            (track, color::TRAY_SHADE, size::ORDER_ITEM_RING),
+            (fill, color::GOLD, 0.0),
+        ] {
+            builder.draw(
+                Band::Layer,
+                Draw::panel(
+                    self.plane.layer_transform(rect),
+                    color,
+                    color::GOLD,
+                    Vec2::new(rect.width, rect.height),
+                    size::ORDER_ITEM_RADIUS,
+                    border,
+                ),
+            );
+        }
     }
 
     #[allow(
@@ -143,7 +186,7 @@ impl Card<'_> {
             Band::Layer,
             Draw::panel(
                 shadow,
-                color::TRAY_SHADE,
+                faded(color::TRAY_SHADE, pose.alpha),
                 [0; 4],
                 flat,
                 size::ORDER_ITEM_RADIUS,
@@ -181,7 +224,24 @@ impl Card<'_> {
             };
         builder.draw(
             Band::Layer,
-            Draw::card(transform, [255; 4], quality, face, back, 0.0, 0.0),
+            Draw::card(
+                transform,
+                faded([255; 4], pose.alpha),
+                quality,
+                face,
+                back,
+                0.0,
+                0.0,
+            ),
         );
     }
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a fraction of a byte is a byte"
+)]
+fn faded([red, green, blue, alpha]: [u8; 4], by: f32) -> [u8; 4] {
+    [red, green, blue, (f32::from(alpha) * by).round() as u8]
 }

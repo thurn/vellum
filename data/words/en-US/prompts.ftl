@@ -47,5 +47,15 @@ prompt-discard-optional =
 prompt-flick-to-throw = Flick to throw
 # Composed for a throw that fell short of one complete turn.
 prompt-didnt-turn-over = Didn't turn over
+# Composed for the button that turns practice throws on.
+prompt-practice = Practice
+# Composed for that button where practice throws are limited.
+prompt-practice-left = Practice ({ $left })
+# Composed for the button that turns practice throws off.
+prompt-done-practicing = Done practicing
+# Composed for that button where practice throws are limited.
+prompt-done-practicing-left = Done practicing ({ $left })
+# Composed for the button that has the computer make the throw.
+prompt-auto-throw = Auto-throw
 # Composed for the name of each position on the throw mat.
 prompt-throw-cell = cell { $number }

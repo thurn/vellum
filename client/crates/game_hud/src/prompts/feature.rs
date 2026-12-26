@@ -156,6 +156,8 @@ pub enum Command {
     Click(Click),
     Choose(CandidateIndex),
     Undo,
+    /// Has the agent answer the open decision.
+    Delegate,
     ToggleBrowser,
     /// A press on the "Shortcut" button or in the Propose Shortcut modal it opens.
     Shortcut(super::router::ShortcutMessage),
