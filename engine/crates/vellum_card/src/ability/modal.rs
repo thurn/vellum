@@ -1,7 +1,7 @@
 //! A spell or ability with modes (CR 700.2).
 
 use crate::{
-    Ability, AbilityKind, Amount, Condition, Effect, ManaCost, ModeIx, SpecIx, TargetSpec,
+    Ability, AbilityKind, Amount, Condition, CostPart, Effect, ManaCost, ModeIx, SpecIx, TargetSpec,
 };
 
 use super::Interface;
@@ -278,6 +278,30 @@ impl Ability {
         }
     }
 
+    /// Pay this additional part once for each mode beyond the first ([CR 702.120a]): "For each
+    /// mode you choose beyond the first as you cast this spell, you pay an additional [cost]." A
+    /// modal spell whose escalate cost is not mana: Collective Brutality's "Escalate—Discard a
+    /// card." is [`CostPart::discard`] and Collective Effort's "Escalate—Tap an untapped creature
+    /// you control." is [`CostPart::tap_n`] of one. The objects for every extra mode are chosen
+    /// together and no object pays twice. [`Modal::escalating`] says an escalate cost of mana.
+    ///
+    /// [CR 702.120a]: https://yawgatog.com/resources/magic-rules/#R702120a
+    pub const fn modal_escalating(modal: &'static Modal, part: &'static CostPart) -> Ability {
+        Ability {
+            interface: Interface::Escalating(modal, part),
+            ..Ability::modal(modal)
+        }
+    }
+
+    /// The part paid for each mode chosen beyond the first ([`Ability::modal_escalating`]).
+    #[inline]
+    pub const fn escalation_part(&self) -> Option<&'static CostPart> {
+        match self.interface {
+            Interface::Escalating(_, part) => Some(part),
+            Interface::Targets(_) | Interface::Modal(_) | Interface::Product { .. } => None,
+        }
+    }
+
     /// An activated ability with cost `cost` whose controller chooses its modes as they
     /// activate it ([CR 700.2a]): "The controller of a modal spell or activated ability chooses
     /// the mode(s) as part of casting that spell or activating that ability." Ransom Note's
@@ -333,8 +357,14 @@ impl Ability {
             Some(rule) => Some(rule),
             None => self.rule,
         };
+        let interface = match self.interface {
+            Interface::Escalating(_, part) => Interface::Escalating(modal, part),
+            Interface::Targets(_) | Interface::Modal(_) | Interface::Product { .. } => {
+                Interface::Modal(modal)
+            }
+        };
         Ability {
-            interface: Interface::Modal(modal),
+            interface,
             rule,
             ..self
         }
@@ -358,7 +388,7 @@ impl Ability {
     #[inline]
     pub const fn modes(&self) -> Option<&'static Modal> {
         match self.interface {
-            Interface::Modal(modal) => Some(modal),
+            Interface::Modal(modal) | Interface::Escalating(modal, _) => Some(modal),
             Interface::Targets(_) | Interface::Product { .. } => None,
         }
     }

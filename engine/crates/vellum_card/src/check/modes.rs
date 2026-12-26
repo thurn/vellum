@@ -7,6 +7,10 @@ impl Scope<'_> {
     /// The checks of a modal ability: its count of modes ([`mode_count_fits`]), its extra
     /// picks' condition and each mode's instructions.
     pub(super) const fn modal(self, modal: &crate::Modal) -> Checked {
+        if self.ability.escalation_part().is_some() && (modal.escalates() || !escalate_fits(modal))
+        {
+            return Err(Malformed::ModeRange);
+        }
         // A random mode is picked as a triggered ability is put on the stack.
         if !mode_count_fits(modal)
             || (modal.choose.random
@@ -170,7 +174,7 @@ const fn targets_one_player(modal: &crate::Modal) -> bool {
 }
 
 /// Whether escalate fits `modal`: a spell that chooses "one or more" of modes that each cost
-/// nothing of their own ([`crate::Modal::escalating`]).
+/// nothing of their own ([`crate::Modal::escalating`], [`crate::Ability::modal_escalating`]).
 const fn escalate_fits(modal: &crate::Modal) -> bool {
     let mut i = 0;
     while i < modal.modes.len() {

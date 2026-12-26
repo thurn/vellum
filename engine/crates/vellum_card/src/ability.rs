@@ -1,7 +1,7 @@
 //! An ability of a face: its interface as data, and what it does.
 
 use crate::continuous::{LayerSpec, ManaChange, Replacement, RuleChange};
-use crate::cost::Cost;
+use crate::cost::{Cost, CostPart};
 use crate::effect::{Condition, Effect, Players};
 use crate::ids::ZoneSet;
 use crate::mana::{ManaSet, Term};
@@ -203,6 +203,8 @@ static ADD_PRODUCT: Effect = Effect::AddProduct {
 enum Interface {
     Targets(&'static [TargetSpec]),
     Modal(&'static Modal),
+    /// Modes, and the part paid for each beyond the first ([`Ability::modal_escalating`]).
+    Escalating(&'static Modal, &'static CostPart),
     /// A mana ability's terms, and the [`ManaSet`] that says the same where one does, which
     /// the mana solver reads of every source ([`Ability::produces`]).
     Product {

@@ -52,6 +52,15 @@ fn escalate_neighbours(
     modal: &'static Modal,
     at: &str,
 ) -> Vec<(String, Kind, String, Ability)> {
+    if ability.escalation_part().is_some() {
+        // A modal spell ability says nothing besides its modes and escalate.
+        return vec![(
+            format!("{at}, modes"),
+            Kind::AdditionalCost,
+            "no escalate".to_owned(),
+            Ability::modal(modal),
+        )];
+    }
     if !modal.escalates() {
         return Vec::new();
     }

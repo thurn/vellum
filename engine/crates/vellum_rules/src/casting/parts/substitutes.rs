@@ -168,7 +168,9 @@ fn object_options<L: Layout>(
         action,
         chosen,
         s.entry_words(entry),
-    ) & !(paying_objects.chosen | super::super::reduced::tapped(s, t));
+    ) & !(paying_objects.chosen
+        | super::super::reduced::tapped(s, t)
+        | super::escalate::reserved(s, t));
     let fewer = delve::after_delving::<L>(cost.cost, 1);
     // Cards from a graveyard are chosen from the bottom up (see `choices`): each set is
     // one sequence of answers, and a card leaves only those above it to choose after.

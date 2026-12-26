@@ -162,7 +162,7 @@ pub(super) fn pay_with_object<L: Layout>(
         }
     }
     if paying.left == 0 && !matches!(chosen.measure, Measure::ForGeneric(_)) {
-        return pay(s, t, sink, c, paying.part + 1);
+        return pay(s, t, sink, c, super::escalate::after(paying.part));
     }
     c.step = CastStep::Objects(paying);
     s.ask(Pending::Casting(c));

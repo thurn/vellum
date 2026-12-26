@@ -84,7 +84,11 @@ pub(super) fn choices<L: Layout>(
         let able = super::different_names::next(s, t, able, picked, left);
         return Ok(collapse(s, able));
     }
-    let completable = moving::completable_choices(s, t, entry, c.player, &paying, able)?;
+    let completable = if super::escalate::is(paying.part) {
+        super::escalate::completable(s, t, &paying, able)?
+    } else {
+        moving::completable_choices(s, t, entry, c.player, &paying, able)?
+    };
     let completable = if action == CostAction::Tap
         && c.kind == CastKind::Activation
         && let Measure::Count(_) | Measure::ExactlyX = chosen.measure

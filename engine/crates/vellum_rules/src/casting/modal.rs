@@ -20,6 +20,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, add_mode_costs, as_mana_pays, base_spell_cost, fit_cost};
+use super::parts::escalate;
 use super::steps::top;
 use super::targets::costs as target_costs;
 use super::targets::{Itself, distinct, paid};
@@ -466,7 +467,19 @@ fn payable_on_stack<L: Layout>(
         let symbols = fit_cost::<L>(cost)?;
         Ok::<_, Full>((symbols, as_mana_pays(s, t, object, c, symbols)?))
     };
+    let by_part = escalate::escalates(t, entry);
     let mut pays = |picks| {
+        // Escalate paid with objects: they must be there beside the mana with these modes.
+        let after;
+        let s = if by_part {
+            let Some(chosen) = escalate::with_modes(s, t, picks)? else {
+                return Ok(false);
+            };
+            after = chosen;
+            &after
+        } else {
+            s
+        };
         let (symbols, cost) = total(picks, 0)?;
         payability.trying(symbols);
         if !target_costs::priced(t) {
@@ -493,7 +506,7 @@ fn payable_on_stack<L: Layout>(
         )
     };
     let modes = payable_modes(modal, picks, legal, bounds, &mut pays)?;
-    let most = if modal.escalates() {
+    let most = if modal.escalates() || by_part {
         most_escalated(modal, picks, modes, bounds, &mut pays)?
     } else {
         u8::MAX
@@ -598,7 +611,8 @@ pub(super) fn decision<L: Layout>(
     } else {
         legal
     };
-    let costed = t.can(Capability::CostedModes) && modal.has_mode_costs();
+    let by_part = t.can(Capability::CostedModes) && escalate::escalates(t, entry);
+    let costed = t.can(Capability::CostedModes) && modal.has_mode_costs() || by_part;
     let bounds = (min_choose, most_tried(t, min_choose, max_choose));
     let (legal, affordable) = if costed {
         let payable = payable_on_stack(s, t, c, entry, modal, picks, legal, bounds)?;
@@ -641,7 +655,7 @@ pub(super) fn decision<L: Layout>(
     let prompt = Prompt::new(Purpose::Modes)
         // The modes of a spell with escalate have no costs of their own, so they are asked for as
         // those of any "one or more" are.
-        .part(if costed && !modal.escalates() {
+        .part(if costed && !modal.escalates() && !by_part {
             Part::CostedMode
         } else {
             Part::Pick
@@ -726,7 +740,9 @@ fn pick<L: Layout>(
         } else {
             legal
         };
-        let available = if t.can(Capability::CostedModes) && modal.has_mode_costs() {
+        let available = if t.can(Capability::CostedModes)
+            && (modal.has_mode_costs() || escalate::escalates(t, entry))
+        {
             let bounds = (min_choose, most_tried(t, min_choose, max_choose));
             payable_on_stack(s, t, c, entry, modal, picks, legal, bounds)?.modes
         } else if let Some(offered) =

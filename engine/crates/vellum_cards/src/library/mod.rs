@@ -119,6 +119,7 @@ pub mod entering_copies;
 pub mod entering_ways;
 pub mod entry_choices;
 pub mod equip_costs;
+pub mod escalate;
 mod excepted_copies;
 pub mod excess_and_next_copies;
 pub mod exempted;
@@ -542,6 +543,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     mana_sources::BY_CARD,
     mana_triggers::BY_CARD,
     announced_costs::BY_CARD,
+    escalate::BY_CARD,
     modal_rules::BY_CARD,
     modal_triggers::BY_CARD,
     modified::BY_CARD,

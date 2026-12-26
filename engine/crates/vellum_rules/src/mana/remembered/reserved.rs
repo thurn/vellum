@@ -7,6 +7,7 @@
 use super::Paying;
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, Keywords, Types};
+use crate::casting::parts::escalate;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{StackEntry, StackItem, State, Zone, ZoneKey};
@@ -117,9 +118,9 @@ impl<L: Layout> Paying<L> {
         def: &Face,
         costs: Castings,
     ) -> Self {
-        if def
-            .cost_parts(costs, t.keyed_grants())
-            .any(|part| part.required_tap().is_some())
+        let taps = |part: &CostPart| part.required_tap().is_some();
+        if def.cost_parts(costs, t.keyed_grants()).any(taps)
+            || escalate::part_of(t, def, costs).is_some_and(taps)
         {
             self.tap_cost = Some((slot, face, costs));
         }
@@ -164,6 +165,7 @@ impl<L: Layout> Paying<L> {
         let mut eligible = Bitboard::EMPTY;
         for chosen in def
             .cost_parts(costs, t.keyed_grants())
+            .chain(escalate::part_of(t, def, costs))
             .filter_map(CostPart::required_tap)
         {
             eligible |=

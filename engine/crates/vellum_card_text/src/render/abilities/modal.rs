@@ -2,6 +2,7 @@
 
 use super::{Ability, AbilityKind, Ctx};
 use crate::effect::{Amount, Effect};
+use crate::render::card::dashed_cost;
 use crate::render::words::{capitalized, colors_in_pair_order, keywords, list, uncapitalized};
 
 impl Ctx {
@@ -39,12 +40,23 @@ impl Ctx {
             self.modal_after(&lead, ability, modal)
         } else {
             let modes = self.modal(modal, modal.modes.iter());
+            let modes = match ability.escalation_part() {
+                Some(part) => format!("{}\n{modes}", self.escalate_line(part)),
+                None => modes,
+            };
             if ability.refuses_copies() {
                 format!("This spell can't be copied. {modes}")
             } else {
                 modes
             }
         }
+    }
+
+    /// "Escalate—Discard a card." and its reminder, of an escalate cost that is not mana
+    /// ([`Ability::modal_escalating`]).
+    fn escalate_line(&mut self, part: &'static crate::CostPart) -> String {
+        let cost = dashed_cost(self, crate::ManaCost::NONE, std::slice::from_ref(part));
+        format!("Escalate\u{2014}{cost}. (Pay this cost for each mode chosen beyond the first.)")
     }
 
     /// "Choose one at random" and the modes: by the characteristics of the tokens they create
