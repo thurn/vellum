@@ -1,0 +1,37 @@
+//! What the filters about a keyword's casts and cards say of a noun: "warped", "foretold" and
+//! "kicked", and "with foretell", "with warp" and "with freerunning".
+
+use super::{Kind, Noun};
+use crate::Filter;
+
+/// Adds what `filter` says was done with a card or spell: "warped", "foretold" or "kicked".
+pub(super) fn done(noun: &mut Noun, filter: Filter) {
+    let adjective = if filter == Filter::Warped {
+        "warped"
+    } else if filter == Filter::Foretold {
+        "foretold"
+    } else {
+        "kicked"
+    };
+    noun.adjectives.push(adjective.to_owned());
+}
+
+/// Adds "with foretell" to a card, and to a spell "that has foretell", as Niko Defies Destiny says
+/// both. Freerunning is said the same way, and warp only of cards.
+pub(super) fn has(noun: &mut Noun, filter: Filter, kind: Kind) {
+    let keyword = if filter == Filter::HasWarp {
+        "warp"
+    } else if filter == Filter::HasForetell {
+        "foretell"
+    } else {
+        "freerunning"
+    };
+    if kind == Kind::Spell && filter != Filter::HasWarp {
+        noun.numbered_suffix(
+            format!("that has {keyword}"),
+            format!("that have {keyword}"),
+        );
+    } else {
+        noun.suffix(format!("with {keyword}"));
+    }
+}

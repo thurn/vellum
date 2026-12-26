@@ -12,6 +12,7 @@ was not found and fixed in the same session. Newest first.
   battlefield before asking for an inline answer. The replay tests in
   `vellum_rules_tests` check that every such answer sees current layer results.
   [Fix](https://github.com/thurn/vellum/commit/a4d2ea567b320fcb33a3f2a88f2a81202e2c05d5).
+  [Fix](https://github.com/thurn/vellum/commit/243505e7a8b4d8cd3126e8f8aa288e0cbdd1838e).
 
 - A creature that sacrificed itself to its own exploit ability was seen by no
   "whenever a creature you control exploits a creature" ability, not even one on
@@ -67,6 +68,25 @@ was not found and fixed in the same session. Newest first.
   usually be 0. It now asks for as many as the least X. Guard: the generated
   scenarios of `ludevic_necrogenius.rs`, which activate the ability with an
   empty graveyard.
+
+- Mana that says "Spend this mana only to activate abilities" (Boommobile) also
+  paid for plotting and suspending cards from a hand, which are special actions
+  and no activated abilities (CR 116.2). The engine runs a special action as an
+  activated ability of its card, and `abilities_of` in
+  `engine/crates/vellum_rules/src/mana/remembered.rs` read only which object the
+  ability came from. `Keyworded::SpecialAction` now says what is being paid for,
+  and only mana that names the action pays. Guard:
+  `mana_for_activated_abilities_does_not_pay_for_a_special_action` in
+  `engine/crates/vellum_rules_tests/tests/all/foretelling.rs`.
+
+- A card with {X} in its mana cost that Dream Devourer gave foretell cost the
+  whole of X. "Its mana cost reduced by {2}" was worked out from the printed
+  cost alone, but X equals its announced value while the spell is on the stack
+  (CR 107.3a), so what the printed generic mana leaves of the {2} comes off X.
+  `with_options` in `engine/crates/vellum_rules/src/casting/costs.rs` now takes
+  it off there. Guard:
+  `the_reduction_of_a_given_foretell_cost_reaches_the_mana_for_x` in the same
+  file of tests. No type stops the class.
 
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate

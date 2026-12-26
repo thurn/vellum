@@ -267,6 +267,12 @@ crate::bit_kinds! {
         ///
         /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
         PaysLife,
+        /// A player foretells a card ([CR 702.143c]): "If an effect refers to foretelling a card, it
+        /// means performing the special action associated with a foretell ability." It happens once
+        /// the card is exiled, and casting that card later is no such act. Dream Devourer's.
+        ///
+        /// [CR 702.143c]: https://yawgatog.com/resources/magic-rules/#R702143c
+        Foretells,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -309,7 +315,8 @@ impl Act {
             | Act::ActivatesNinjutsu
             | Act::ActivatesLoyalty
             | Act::CompletesDungeon
-            | Act::PaysLife => None,
+            | Act::PaysLife
+            | Act::Foretells => None,
         }
     }
 
@@ -344,6 +351,7 @@ impl Acts {
         .or(Acts::of(Act::ActivatesLoyalty))
         .or(Acts::of(Act::CompletesDungeon))
         .or(Acts::of(Act::PaysLife))
+        .or(Acts::of(Act::Foretells))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -454,6 +462,11 @@ impl Trigger {
     /// [`crate::Amount::Carried`].
     pub const fn pays_life(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::PaysLife))
+    }
+
+    /// "Whenever [whose] foretell a card" ([`Act::Foretells`]): Dream Devourer's.
+    pub const fn foretells(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::Foretells))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

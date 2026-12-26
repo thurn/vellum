@@ -262,8 +262,10 @@ impl Scope<'_> {
             | Filter::WithToxic
             | Filter::NoAbilities
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)

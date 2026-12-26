@@ -94,7 +94,7 @@ pub(super) fn base_spell_cost(
     let cost = if costs.is_empty() {
         mana_cost(face, free).map_generic(u64::from)
     } else {
-        with_options(face, costs, grants, free)
+        with_options(face, costs, grants, free, x)
     };
     ManaCost {
         generic: cost
@@ -199,11 +199,18 @@ fn mana_cost(face: &Face, free: bool) -> ManaCost {
     }
 }
 
-/// The mana or alternative cost plus any chosen additional costs. Keep the option scans out of
+/// The mana or alternative cost plus any chosen additional costs, with the value `x` announced for
+/// each {X} among its generic mana. Keep the option scans out of
 /// the common path, which pays the mana cost directly.
 #[cold]
 #[inline(never)]
-fn with_options(face: &Face, costs: Castings, grants: &KeyedGrants, free: bool) -> ManaCost<u64> {
+fn with_options(
+    face: &Face,
+    costs: Castings,
+    grants: &KeyedGrants,
+    free: bool,
+    x: u64,
+) -> ManaCost<u64> {
     let mut cost = mana_cost(face, free);
     for o in costs.paid(face, grants) {
         if o.is_alternative() {
@@ -217,7 +224,19 @@ fn with_options(face: &Face, costs: Castings, grants: &KeyedGrants, free: bool) 
         generic += u64::from(cost.generic);
         cost.generic = 0;
     }
-    cost.map_generic(|_| generic)
+    let mut announced = u64::from(cost.x).saturating_mul(x);
+    if (costs.granted_keyed()).is_some_and(|number| grants.foretell() == Some(number)) {
+        // "Any X in its mana cost or in any alternative cost ... equals the announced value" (see CR
+        // 107.3a), so what the printed generic mana left of the {2} comes off the mana for X.
+        let left = 2u64.saturating_sub(face.cost.generic.into());
+        announced -= left
+            .min(u64::from(face.cost.x).saturating_mul(x))
+            .min(announced);
+    }
+    ManaCost {
+        x: 0,
+        ..cost.map_generic(|_| generic.saturating_add(announced))
+    }
 }
 
 /// The mana still to pay for the spell or ability being cast, once X is announced: its total

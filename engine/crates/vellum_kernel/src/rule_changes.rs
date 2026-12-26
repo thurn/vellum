@@ -133,6 +133,20 @@ impl RuleChanges {
         Ok(())
     }
 
+    /// Registers [`vellum_card::KeyedGrant::FORETELL`] in the game's keyed grants when `ability` is
+    /// the foretell that an effect gives cards ([`vellum_card::Ability::foretell_for_less`]).
+    pub(crate) fn add_foretell_grant(
+        &mut self,
+        ability: &vellum_card::Ability,
+    ) -> Result<(), Unchecked> {
+        if ability.is_foretell_for_less()
+            && !self.keyed_grants.add(vellum_card::KeyedGrant::FORETELL)
+        {
+            return Err(Unchecked::KeyedGrants);
+        }
+        Ok(())
+    }
+
     /// Registers what the permissions of `ability` to cast from a graveyard ask for beside a spell's
     /// other costs ([`vellum_card::Ability::cast_from_graveyard_each_turn_paying`]).
     pub(crate) fn add_each_turn_cast(

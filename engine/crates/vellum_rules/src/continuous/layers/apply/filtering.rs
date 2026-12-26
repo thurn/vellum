@@ -100,6 +100,7 @@ pub(super) fn passes<L: Layout>(
         // A mana cost is a copiable value too.
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),
+        Filter::HasForetell => s.has_foretell(t, s.battlefield()[i]),
         // Which card a permanent is, or is a copy of, is settled in layer 1.
         Filter::HasAdventure => s.has_adventure(t, s.battlefield()[i]),
         Filter::DoubleFaced => s.is_double_faced(t, s.battlefield()[i]),
@@ -182,6 +183,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
@@ -322,8 +324,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::Suspected

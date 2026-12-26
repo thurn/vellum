@@ -36,6 +36,7 @@ mod refusals;
 mod results;
 mod unlocked_doors;
 
+use crate::filter::foretold_you_own;
 pub use attached::{ATTACHED_TO_IT, attached_to_it};
 pub(crate) use condition::supported_after_layers as supports_condition;
 pub use condition::{
@@ -581,7 +582,11 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         Amount::Count(objects) if HandScope::of(objects).is_some() => Ok(()),
         // The cards you own in exile: a move into or out of exile marks the results stale while
         // a permanent counts them ([`Inputs::EXILE`]).
-        Amount::Count(objects) if exiled_you_own(objects).is_some() => Ok(()),
+        Amount::Count(objects)
+            if exiled_you_own(objects).is_some() || foretold_you_own(objects) =>
+        {
+            Ok(())
+        }
         Amount::Distinct(vellum_card::Quality::CardType, objects)
             if GraveyardScope::of(objects).is_some() =>
         {
@@ -688,6 +693,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // `State::unattach`), and a counter's change is an input ([`Inputs::ANY_COUNTERS`]).
         | Filter::HasFlashback
         | Filter::HasFreerunning
+        | Filter::HasForetell
         | Filter::Modal
         // Which card a permanent is a copy of is settled in layer 1, and whether its own card is
         // double-faced never changes.
@@ -752,6 +758,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

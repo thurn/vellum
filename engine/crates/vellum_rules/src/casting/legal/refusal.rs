@@ -305,10 +305,10 @@ fn foretold_refusal<L: Layout, const TARGETS: bool>(
 ) -> Option<Refusal<L>> {
     let player = now.player;
     let mut most = Some(Refusal::Timing { by: None });
-    if !start::foretold(s, t, player, slot, f) {
+    let Some(status) = start::foretold(s, t, player, slot, f) else {
         return most;
-    }
-    for costs in foretold_sets(face, |condition| {
+    };
+    for costs in foretold_sets(t, status, face, |condition| {
         crate::interpret::holds_for(s, t, slot, player, condition)
     }) {
         keep_furthest(

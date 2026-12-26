@@ -666,6 +666,10 @@ impl<L: Layout> State<L> {
         if matches!(effect, Continuous::Layer(..) | Continuous::Text(..)) {
             self.flags.derived_dirty = true;
         }
+        // The permission is what makes a card in exile a foretold one, which a layer may count.
+        if matches!(effect, Continuous::Cast(_, terms) if terms.status.is_foretold()) {
+            self.flags.derived_dirty |= self.layers_read_exile();
+        }
         pushed
     }
 

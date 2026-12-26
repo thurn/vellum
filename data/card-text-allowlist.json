@@ -6111,5 +6111,19 @@
       "player",
       "revealed"
     ]
+  },
+  "Alrund, God of the Cosmos // Hakka, Whispering Raven": {
+    "reason": "wording",
+    "note": "The cards revealed are your own, so \"their owners' hands\" is your hand. \"The rest\" are the revealed cards not of the chosen type, which you arrange on the bottom of your library in any order.",
+    "missing": [
+      "any",
+      "order",
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "not",
+      "you"
+    ]
   }
 }

@@ -24,6 +24,7 @@ mod exiled;
 mod hand_size;
 mod named;
 mod of_permanents;
+mod player_words;
 mod record;
 mod shared;
 mod spell_cost;

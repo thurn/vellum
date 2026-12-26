@@ -106,7 +106,13 @@ impl Ctx {
         match objects {
             Objects::All { zone, filter } => {
                 let kind = Kind::of_zone(zone);
-                self.counted_noun(zone, filter).singular_counted(kind)
+                let one = self.counted_noun(zone, filter).singular_counted(kind);
+                // "For each foretold card you own in exile."
+                if zone == Zone::Exile && one.ends_with(" you own") {
+                    format!("{one} in exile")
+                } else {
+                    one
+                }
             }
             // "For each other creature you control": `objects` would say "each other
             // creature", and "for each each other creature" repeats the word.

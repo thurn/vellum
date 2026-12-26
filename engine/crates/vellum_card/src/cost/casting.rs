@@ -13,7 +13,9 @@ mod keyed;
 mod kinds;
 mod option;
 
-pub use granted::{AddedBy, AddedGrant, GrantedKeyword, KeyedGrant, KeyedGrants};
+pub use granted::{
+    AddedBy, AddedGrant, GrantedKeyword, KeyedGrant, KeyedGrants, foretell_cost_for_less,
+};
 pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
@@ -298,7 +300,7 @@ impl Castings {
             if self.has_granted_emerge() {
                 Some(CastingOption::emerge(face.cost, GRANTED_EMERGE_PARTS))
             } else {
-                Some(grants.get(self.granted_keyed()?)?.option())
+                Some(grants.get(self.granted_keyed()?)?.option(face.cost))
             }
         } else if self.discards_instead() {
             Some(CastingOption::alternative(

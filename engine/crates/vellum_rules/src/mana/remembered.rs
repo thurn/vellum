@@ -493,6 +493,7 @@ fn abilities_of<L: Layout>(
     let Some(you) = s.controller_or_owner(slot) else {
         return Paying::NOTHING;
     };
+    let special = matches!(ability, Keyworded::SpecialAction(_));
     let mut abilities = 0u32;
     let mut source = None;
     for (i, restriction) in t.restrictions().iter().enumerate() {
@@ -501,13 +502,13 @@ fn abilities_of<L: Layout>(
             break;
         }
         let Some(filter) = restriction.also.ability_sources() else {
-            if permanent && ability.paid_by(restriction.also) {
+            if (permanent || special) && ability.paid_by(restriction.also) {
                 abilities |= 1 << i;
             }
             continue;
         };
         let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
-        if !permanent && !any_zone {
+        if special || !permanent && !any_zone {
             continue;
         }
         if filter.reads_chosen() {

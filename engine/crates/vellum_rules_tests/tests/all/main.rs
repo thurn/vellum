@@ -187,6 +187,7 @@ mod first_and_next_costs;
 mod first_time_triggers;
 mod flashback;
 mod floating_triggers;
+mod foretelling;
 mod free_play;
 mod freerunning_readers;
 mod from_among;

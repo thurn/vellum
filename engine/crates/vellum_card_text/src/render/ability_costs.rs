@@ -5,7 +5,18 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{mana_text, number};
-use crate::{AbilityCost, AbilitySources, Amount, CostedAbilities, Objects};
+use crate::{AbilityCost, AbilitySources, Amount, CostedAbilities, Objects, Players};
+
+/// "Foretelling cards from your hand can be done on any player's turn"
+/// ([`crate::PlayerRules::FORETELL_ANY_TURN`]).
+pub(super) fn foretells_any_turn(players: Players) -> String {
+    let whose = if players == Players::You {
+        "your hand"
+    } else {
+        "their hands"
+    };
+    format!("foretelling cards from {whose} can be done on any player's turn")
+}
 
 impl Ctx {
     /// A change to what other sources' activated abilities cost: "Enchanted artifact's
@@ -19,7 +30,7 @@ impl Ctx {
         who: &str,
     ) -> String {
         use std::fmt::Write as _;
-        if cost.only == CostedAbilities::Plot {
+        if matches!(cost.only, CostedAbilities::Plot | CostedAbilities::Foretell) {
             let whose = if who == "you" {
                 "your hand"
             } else {
@@ -31,7 +42,12 @@ impl Ctx {
                 (cost.less, "less")
             };
             let change = mana_text(crate::ManaCost::generic(n));
-            return format!("plotting cards from {whose} costs {change} {way}");
+            let verb = if cost.only == CostedAbilities::Plot {
+                "plotting"
+            } else {
+                "foretelling"
+            };
+            return format!("{verb} cards from {whose} costs {change} {way}");
         }
         if cost.only == CostedAbilities::FirstEachTurn {
             let change = if let Some(amount) = by {
@@ -55,7 +71,10 @@ impl Ctx {
         }
         let mut abilities = self.activated_abilities_of(cost.sources, who);
         let kind = match cost.only {
-            CostedAbilities::Any | CostedAbilities::Plot | CostedAbilities::FirstEachTurn => None,
+            CostedAbilities::Any
+            | CostedAbilities::Plot
+            | CostedAbilities::Foretell
+            | CostedAbilities::FirstEachTurn => None,
             CostedAbilities::Equip => Some("equip abilities"),
             CostedAbilities::Exhaust => Some("exhaust abilities"),
             CostedAbilities::Ninjutsu => Some("ninjutsu abilities"),

@@ -71,6 +71,8 @@ pub(super) fn accepts_composed(
             face.prints_keyword(CostKeyword::Freerunning)
                 || spelled.is_some_and(|c| c.given_freerunning)
         }
+        // "Spells that have foretell": what the face prints, wherever it is cast from.
+        Filter::HasForetell => crate::filter::prints_foretell(face),
         // "Face-down spells you cast": the face the spell is cast with says it (see CR 708.4).
         Filter::FaceDown => vellum_card::is_face_down_face(face),
         // What was paid says it, not the face: a spell that was not kicked has no [`Spelled`] for it.
@@ -108,6 +110,7 @@ pub(super) fn accepts_composed(
         | Filter::Stat { .. }
         | Filter::HasWarp
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

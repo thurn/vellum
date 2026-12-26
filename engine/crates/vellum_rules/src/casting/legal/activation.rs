@@ -235,7 +235,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
             }
             // CR 602.5: "A player can't begin to activate an ability that's prohibited
             // from being activated." The restriction follows the player taking the turn.
-            Timing::YourTurn => s.turn().active() == player,
+            Timing::YourTurn => {
+                s.turn().active() == player || rule_change::on_any_turn(s, t, player, a)
+            }
             Timing::Instant | Timing::AsInstant => true,
             // A special action that may be taken only when its card could be cast (see
             // CR 116.2f): suspend's.

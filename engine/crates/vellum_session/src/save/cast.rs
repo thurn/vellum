@@ -14,11 +14,12 @@ pub(super) fn act<L: Layout>(
     face: FaceIx,
     costs: Castings,
 ) -> Act {
-    let options = s.copiable(slot).turned(t, face).face(t).casting;
+    let cast = s.copiable(slot).turned(t, face).face(t);
+    let options = cast.casting;
     let granted = costs.granted_keyed();
     let given = granted
         .and_then(|number| t.keyed_grants().get(number))
-        .map(|grant| CastingName::from(grant.option()));
+        .map(|grant| CastingName::from(grant.option(cast.cost)));
     Act::Cast {
         card,
         back: face == FaceIx::BACK,

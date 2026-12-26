@@ -477,7 +477,8 @@ fn reads_exile(amount: &Amount) -> bool {
     amount.walk(&mut |node| {
         found |= matches!(
             node,
-            vellum_card::Node::Amount(Amount::Count(objects)) if exiled_you_own(objects).is_some()
+            vellum_card::Node::Amount(Amount::Count(objects))
+                if exiled_you_own(objects).is_some() || crate::filter::foretold_you_own(objects)
         );
     });
     found

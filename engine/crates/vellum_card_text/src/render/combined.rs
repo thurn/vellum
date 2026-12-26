@@ -388,17 +388,25 @@ impl Ctx {
     /// `second` without the subject it opens with, when `first` opens with the same one:
     /// "this creature", "enchanted creature" or "equipped creature".
     pub(super) fn without_shared_subject(&self, first: &str, second: String) -> String {
+        // "Foretelling cards from your hand costs {1} less and can be done on any player's turn."
+        const FORETELLING: &str = "foretelling cards from your hand";
         let this = super::words::uncapitalized(&self.this);
         let first = super::words::uncapitalized(first);
-        [this.as_str(), "enchanted creature", "equipped creature"]
-            .iter()
-            .map(|who| format!("{who} "))
-            .filter(|who| first.starts_with(who.as_str()))
-            .find_map(|who| {
-                let rest = second.strip_prefix(&who)?;
-                rest.starts_with("can't ").then(|| rest.to_owned())
-            })
-            .unwrap_or(second)
+        [
+            this.as_str(),
+            "enchanted creature",
+            "equipped creature",
+            FORETELLING,
+        ]
+        .iter()
+        .map(|who| format!("{who} "))
+        .filter(|who| first.starts_with(who.as_str()))
+        .find_map(|who| {
+            let rest = second.strip_prefix(&who)?;
+            (rest.starts_with("can't ") || rest.starts_with("can be done "))
+                .then(|| rest.to_owned())
+        })
+        .unwrap_or(second)
     }
 
     /// Two abilities about `objects` as one sentence that names them once.

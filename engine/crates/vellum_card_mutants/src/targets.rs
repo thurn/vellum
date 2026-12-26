@@ -545,10 +545,12 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::Transformed
         | Filter::Nameless
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::HasAdventure
         | Filter::DoubleFaced
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::Saddled

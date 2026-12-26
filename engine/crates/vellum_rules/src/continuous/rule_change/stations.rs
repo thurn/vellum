@@ -135,8 +135,10 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayer(_)

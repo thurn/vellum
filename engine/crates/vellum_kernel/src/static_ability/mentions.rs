@@ -6,6 +6,7 @@
 use vellum_card::Filter;
 
 /// Whether `filter` asks if a permanent is tapped.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn mentions_tapped(filter: Filter) -> bool {
     match filter {
         Filter::Tapped => true,
@@ -54,8 +55,10 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
@@ -109,6 +112,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
 }
 
 /// Whether `filter` asks if a creature is attacking.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn mentions_attacking(filter: Filter) -> bool {
     match filter {
         Filter::Attacking
@@ -156,8 +160,10 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
@@ -274,8 +280,10 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

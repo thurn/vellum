@@ -8,8 +8,10 @@ mod adventure;
 mod amounts;
 mod combined;
 mod double_faced;
+mod foretell;
 mod keyword_cost;
 mod kicked;
+mod mana_cost;
 mod names;
 mod no_abilities;
 mod parity;
@@ -34,6 +36,8 @@ pub use self::combined::{
 };
 use self::combined::{combined, unblocked};
 pub(crate) use self::combined::{passes_so_far, printed_flashback};
+pub use self::foretell::{foretold_you_own, prints_foretell};
+pub use self::mana_cost::{mana_cost_has_x, mana_cost_is};
 pub use self::names::{Names, same_name};
 pub use self::no_abilities::prints_none as prints_no_abilities;
 pub use self::players::{enchanted_as_x, is_an_opponent, is_for, reads};
@@ -285,8 +289,10 @@ impl Evaluate for Filter {
             | Filter::SharesLandTypeWith(_)
             | Filter::Unpaired
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::RingBearer(_)
@@ -334,55 +340,6 @@ impl Evaluate for Filter {
             | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, u64::from(x)),
         }
     }
-}
-
-/// Whether the object in `slot` has a mana cost and it is one of `costs`
-/// ([`Filter::ManaCostIs`]): its copiable one, so a copy has the cost of what it copies and a
-/// face-down permanent, which has no mana cost (see CR 708.2a), has none of them, nor has a
-/// copy made "except it has no mana cost". Out of line: few cards ask it, and it stays out of
-/// the match every filter test runs.
-#[inline(never)]
-pub fn mana_cost_is<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    costs: &[vellum_card::ManaCost],
-) -> bool {
-    let face = s.definition(slot).face(t);
-    face.has_mana_cost
-        && costs.contains(&face.cost)
-        && !(s.object(slot).flags.has(Flag::Copy) && copy_lacks_mana_cost(s, t, slot))
-}
-
-/// Whether the object in `slot` has {X} in its mana cost ([`Filter::ManaCostHasX`]), read of
-/// its copiable mana cost as [`mana_cost_is`] reads it. A split card that is neither a spell nor a
-/// permanent has the {X} of either half (see [CR 709.4b]): "The mana cost of a split card is the
-/// combined mana costs of its two halves."
-///
-/// [CR 709.4b]: https://yawgatog.com/resources/magic-rules/#R7094b
-#[cold]
-#[inline(never)]
-pub fn mana_cost_has_x<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    let has_x = |face: &vellum_card::Face| face.has_mana_cost && face.cost.x > 0;
-    let object = s.object(slot);
-    let definition = t.def(object.card);
-    if definition.shape.is_split()
-        && !matches!(object.zone, Zone::Stack | Zone::Battlefield)
-        && !object.face.is_face_down()
-    {
-        return has_x(definition.front()) || has_x(definition.face(FaceIx::BACK));
-    }
-    has_x(s.definition(slot).face(t))
-        && !(s.object(slot).flags.has(Flag::Copy) && copy_lacks_mana_cost(s, t, slot))
-}
-
-/// Whether the copy in `slot` was made "except it has no mana cost"
-/// ([`crate::query::Copiable::lacks_mana_cost`]). Out of line, so that a mana cost filter pays one
-/// flag test for it.
-#[cold]
-#[inline(never)]
-fn copy_lacks_mana_cost<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    s.copiable(slot).lacks_mana_cost(t)
 }
 
 /// The number a [`Filter::Stat`] compares with: its printed number, or else `x`, which the
@@ -556,6 +513,7 @@ fn matches_printed(
         Filter::HasDisguise => combined::prints_disguise(front),
         Filter::HasDisturb => front.has_disturb(),
         Filter::HasUnearth => combined::prints_unearth(front),
+        Filter::HasForetell => foretell::prints_foretell(front) || back.is_some_and(foretell::prints_foretell),
         Filter::HasAdventure => front.has_adventure,
         Filter::DoubleFaced => double_faced,
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
@@ -612,6 +570,7 @@ fn matches_printed(
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
@@ -752,6 +711,7 @@ const fn equals_amount(filter: &Filter) -> bool {
 
 /// How many [`Filter::Stat`] terms "equal to" an amount ([`equals_amount`]) appear directly in `filter`'s boolean structure,
 /// without descending into an amount or object expression inside it.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn direct_equals_amount(filter: &Filter) -> usize {
     match filter {
         Filter::Stat { .. } => usize::from(equals_amount(filter)),
@@ -809,8 +769,10 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

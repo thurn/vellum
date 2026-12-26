@@ -325,6 +325,22 @@ pub(crate) fn exhausts_again<L: Layout>(s: &State<L>, t: &GameTable, player: Sea
     player_rule(s, t, player, PlayerRules::ACTIVATE_EXHAUST_AGAIN)
 }
 
+/// Whether a rule change in force for `player` lets them take the special action `ability` on a turn
+/// that is not theirs: foretelling, which is theirs alone otherwise (see [CR 116.2h]): "A player may
+/// take this action any time they have priority during their turn." One AND while no card in the
+/// game makes a change to players.
+///
+/// [CR 116.2h]: https://yawgatog.com/resources/magic-rules/#R1162h
+#[inline]
+pub(crate) fn on_any_turn<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    ability: &vellum_card::Ability,
+) -> bool {
+    player_rule(s, t, player, PlayerRules::FORETELL_ANY_TURN) && ability.is_foretell()
+}
+
 /// Counts an exhaust ability `player` begins to activate, a mana ability or not, in a game a card
 /// of which asks (see [CR 702.177b]): "Such an effect allows that action only if you haven't begun
 /// to activate an exhaust ability this turn." The rule changes in force are found again at once,

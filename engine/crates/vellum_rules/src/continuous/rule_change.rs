@@ -87,7 +87,7 @@ pub use player::{
 };
 pub(crate) use player::{
     draws_allowed, exhaust_begun, exhausts_again, life_can_change, life_can_rise, limits_draws,
-    player_rule_any, settle_for_draws, unspent_mana,
+    on_any_turn, player_rule_any, settle_for_draws, unspent_mana,
 };
 pub(crate) use player::{player_protection_maker, protected_from, protection_giver};
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
@@ -346,6 +346,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
 /// announced X for a spell on the stack, including while probing the cost of a cast. The
 /// card table admits only these filters (`vellum_kernel`'s `rule_changes::RuleKind::of`).
 #[inline]
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
     match filter {
         Filter::Any => true,
@@ -391,8 +392,10 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

@@ -42,6 +42,14 @@ impl Ctx {
         text
     }
 
+    /// Whether the granted ability is the foretell whose cost the card's mana cost gives
+    /// ([`Ability::foretell_for_less`]).
+    pub(in crate::render) fn gives_foretell(&self, ix: GrantIx) -> bool {
+        self.face
+            .and_then(|face| face.grants.get(ix.index()))
+            .is_some_and(Ability::is_foretell_for_less)
+    }
+
     /// Two granted abilities whose text is one sentence, the second marked as in the paragraph of
     /// the first: "You can't lose the game and your opponents can't win the game."
     pub(in crate::render) fn granted_together(

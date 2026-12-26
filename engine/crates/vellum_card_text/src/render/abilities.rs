@@ -552,6 +552,9 @@ impl Ctx {
                     self.protection(from, super::protection::SaidBy::Static)
                 )
             }
+            Modification::GrantToCards(ix) if self.gives_foretell(ix) => format!(
+                "{has} foretell. Its foretell cost is equal to its mana cost reduced by {{2}}"
+            ),
             Modification::Grant(ix) | Modification::GrantToCards(ix) => {
                 format!("{has} {}", self.granted(ix))
             }

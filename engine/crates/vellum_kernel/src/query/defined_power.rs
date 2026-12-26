@@ -310,6 +310,9 @@ impl<L: Layout> State<L> {
             Amount::Count(objects) if let Some(quality) = exiled_you_own(objects) => {
                 self.owned_exiled_cards(t, you, quality, words)
             }
+            Amount::Count(objects) if crate::filter::foretold_you_own(objects) => {
+                self.foretold_cards_owned(you)
+            }
             // Its owner's hand counts the card itself while it is there. Only a permanent has
             // chosen a player.
             Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {

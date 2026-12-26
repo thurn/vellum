@@ -87,8 +87,10 @@ impl Scope<'_> {
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
@@ -307,8 +309,10 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

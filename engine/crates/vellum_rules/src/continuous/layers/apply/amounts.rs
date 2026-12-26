@@ -210,6 +210,10 @@ pub(super) fn defined<L: Layout>(
         Amount::Count(objects) if let Some(quality) = static_ability::exiled_you_own(objects) => {
             s.owned_exiled_cards(t, Some(by.you), quality, &by.words)
         }
+        // "Each foretold card you own in exile".
+        Amount::Count(objects) if crate::filter::foretold_you_own(objects) => {
+            s.foretold_cards_owned(Some(by.you))
+        }
         Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
             let chosen = (by.at).and_then(|at| s.chosen_player(s.battlefield()[at]));
             s.cards_in_hand_scope(scope, Some(by.you), chosen)

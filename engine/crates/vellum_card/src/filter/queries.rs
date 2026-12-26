@@ -123,8 +123,10 @@ impl Filter {
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
@@ -246,8 +248,10 @@ impl Filter {
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
@@ -293,6 +297,7 @@ impl Filter {
     }
 
     /// The filters required together, when this is a conjunction.
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     pub const fn conjunction(self) -> Option<&'static [Filter]> {
         match self {
             Filter::All(filters) => Some(filters),
@@ -349,8 +354,10 @@ impl Filter {
             | Filter::Not(_)
             | Filter::AnyOf(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
@@ -465,8 +472,10 @@ impl Filter {
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)
@@ -553,8 +562,10 @@ impl Filter {
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::Renowned
             | Filter::Suspected
             | Filter::GreatestOfController(..)

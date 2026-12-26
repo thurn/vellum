@@ -6399,5 +6399,11 @@
     "card": "Ludevic, Necrogenius",
     "scenario": "Olag that copies a daybound creature stays as it is at night",
     "gap": "XMage asks which exiled creature card Olag copies with a choice the exporter does not answer, so its test player has no CHOICE for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cosmos Charger",
+    "scenario": "generated 20: foretell on the other player's turn on the battlefield",
+    "gap": "XMage lets the card be foretold on an opponent's turn, as its own ForetellTest does in an opponent's upkeep. In our script for the opponent's main phase the queued foretell command is never carried out, so the card is still in the hand when the test ends."
   }
 ]

@@ -32,6 +32,21 @@ pub enum PermitStatus {
     /// ([`crate::Effect::GainGraveyardCast`]). The permission lets its player cast the card for
     /// that cost and in no other way, so nothing else that reads permissions to cast finds it.
     Harmonized,
+    /// A foretold card whose foretell cost is its mana cost reduced by {2}, which the effect that
+    /// gave it foretell gave it too ([CR 702.143d]): "That effect may give the card a foretell
+    /// cost." The permission keeps that cost, because the effect may have ended by the time the
+    /// card is cast. Dream Devourer.
+    ///
+    /// [CR 702.143d]: https://yawgatog.com/resources/magic-rules/#R702143d
+    ForetoldForLess,
+}
+
+impl PermitStatus {
+    /// Whether the card is a foretold card, whatever gave it its foretell cost.
+    #[must_use]
+    pub const fn is_foretold(self) -> bool {
+        matches!(self, PermitStatus::Foretold | PermitStatus::ForetoldForLess)
+    }
 }
 
 impl CastTerms {
@@ -42,6 +57,13 @@ impl CastTerms {
     pub const fn of_creatures(&self) -> bool {
         matches!(self.spell, Some(Filter::Types(types)) if types.0 == Types::CREATURE.0)
     }
+
+    /// The permission of a foretold card whose foretell cost is its mana cost reduced by {2}: on a
+    /// later turn, for that cost ([`PermitStatus::ForetoldForLess`]).
+    pub const FORETOLD_FOR_LESS: CastTerms = CastTerms {
+        status: PermitStatus::ForetoldForLess,
+        ..CastTerms::FORETOLD
+    };
 
     /// The most cards [`CastTerms::max_casts`] can say.
     pub const MOST_CASTS: u8 = 15;

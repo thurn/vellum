@@ -7,6 +7,7 @@ use crate::filter::Filter;
 
 /// Whether `filter` requires the Basic supertype: a basic land never chooses as it enters
 /// and is never an Aura.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn requires_basic(filter: Filter) -> bool {
     match filter {
         Filter::Supertypes(s) => s.contains(Supertypes::BASIC),
@@ -60,8 +61,10 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

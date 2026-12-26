@@ -290,6 +290,7 @@ fn matching<L: Layout>(
 
 /// Whether `filter` reads the controller or the words of the permanent that makes the rule
 /// change it is part of: "you" and the color words and subtypes a text change can change.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn reads_its_maker(filter: Filter) -> bool {
     match filter {
         // A spell's targets are compared with the maker and read for its controller.
@@ -343,8 +344,10 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::ChosenNumberIs(_)
         | Filter::Stat { .. }
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

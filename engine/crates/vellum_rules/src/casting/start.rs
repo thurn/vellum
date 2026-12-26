@@ -563,18 +563,22 @@ fn conditional_permission_met<L: Layout>(s: &State<L>, t: &GameTable, p: &Permit
     })
 }
 
-/// Whether the permission that lets `player` cast the card in `slot` is a foretold card's,
-/// which allows only its foretell cost (see [CR 702.143a]).
+/// The status of the permission that lets `player` cast the card in `slot`, if it is a foretold
+/// card's, which allows only its foretell cost (see [CR 702.143a]).
 ///
 /// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
+#[cold]
+#[inline(never)]
 pub(crate) fn foretold<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
-) -> bool {
-    permission(s, t, player, slot, face).is_some_and(|p| p.terms.status == PermitStatus::Foretold)
+) -> Option<PermitStatus> {
+    permission(s, t, player, slot, face)
+        .map(|p| p.terms.status)
+        .filter(|status| status.is_foretold())
 }
 
 /// Starts, on `spell`, the terms of the permission it was cast under: its

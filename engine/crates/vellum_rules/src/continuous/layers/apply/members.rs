@@ -291,8 +291,10 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::HasWarp
+            | Filter::HasForetell
             | Filter::WasKicked
             | Filter::Warped
+            | Filter::Foretold
             | Filter::ManaCostHasX
             | Filter::Renowned
             | Filter::Suspected

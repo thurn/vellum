@@ -213,8 +213,10 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
+        | Filter::HasForetell
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)
@@ -325,6 +327,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::FaceDown
         | Filter::HasAdventure
         | Filter::HasFreerunning
+        | Filter::HasForetell
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX => true,
         Filter::Stat {
@@ -378,6 +381,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::GreatestOfController(..)

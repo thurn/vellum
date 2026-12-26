@@ -589,6 +589,7 @@ pub(in crate::derive) fn printed(
         // A position starts with no permission to cast an exiled card.
         | Filter::WasKicked
         | Filter::Warped
+        | Filter::Foretold
         | Filter::Renowned
         | Filter::Suspected
         | Filter::RingBearer(_)
@@ -613,6 +614,7 @@ pub(in crate::derive) fn printed(
         | Filter::Targets { .. }
         | Filter::Commander => false,
         Filter::Token => permanent.token,
+        Filter::HasForetell => face.abilities.iter().any(vellum_card::Ability::is_foretell),
         Filter::HasWarp => face
             .casting
             .iter()

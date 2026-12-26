@@ -27,6 +27,13 @@ pub enum CostedAbilities {
     ///
     /// [CR 702.170a]: https://yawgatog.com/resources/magic-rules/#R702170a
     Plot,
+    /// Foretelling cards from their owner's hand ([CR 116.2h]): "A player who has a card with
+    /// foretell in their hand may pay {2} and exile that card face down. This is a special
+    /// action." As plotting, it is no activated ability. The foretell cost, which casting the card
+    /// from exile pays, does not change.
+    ///
+    /// [CR 116.2h]: https://yawgatog.com/resources/magic-rules/#R1162h
+    Foretell,
     /// Ninjutsu abilities ([CR 702.49a]): "Ninjutsu is an activated ability that functions only
     /// while the card with ninjutsu is in a player's hand." Their sources are cards in a hand, so
     /// the sources are [`AbilitySources::Any`].
@@ -75,6 +82,8 @@ pub enum CostedAbilities {
 /// - Doc Aurlock, Grizzled Genius' "Plotting cards from your hand costs {2} less." is
 ///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Plot`].
 ///
+/// - Cosmos Charger's "Foretelling cards from your hand costs {1} less" is
+///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Foretell`].
 /// - Silver-Fur Master's "Ninjutsu abilities you activate cost {1} less to activate." is
 ///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Ninjutsu`].
 /// - Tezzeret, Betrayer of Flesh's "The first activated ability of an artifact you activate each
@@ -136,17 +145,14 @@ impl AbilityCost {
     /// `by_amount` is whether it is a reduction by an amount
     /// ([`RuleChange::ability_costs_less_by`]), which has no other number and reads no targets.
     /// Only a reduction reads targets or has a floor, and one read from the targets has none.
-    /// A change to plotting or to ninjutsu is of the cards in a hand, whatever they are, and
-    /// neither targets anything. One to the first ability of a turn is of artifacts.
+    /// A change to plotting, foretelling or ninjutsu is of the cards in a hand, whatever they are, and
+    /// none of them targets anything. One to the first ability of a turn is of artifacts.
     pub(crate) const fn is_one_change(&self, by_amount: bool) -> bool {
         let targets = self.targeting.is_some();
-        if matches!(self.only, CostedAbilities::Plot)
-            && (targets || !matches!(self.sources, AbilitySources::Any))
-        {
-            return false;
-        }
-        if matches!(self.only, CostedAbilities::Ninjutsu)
-            && (targets || !matches!(self.sources, AbilitySources::Any))
+        if matches!(
+            self.only,
+            CostedAbilities::Plot | CostedAbilities::Foretell | CostedAbilities::Ninjutsu
+        ) && (targets || !matches!(self.sources, AbilitySources::Any))
         {
             return false;
         }
