@@ -12,6 +12,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 
+use super::super::firsts::{FirstUse, Firsts};
 use super::super::limits::ExhaustUse;
 use super::super::sources::Sources;
 use super::super::toll::Toll;
@@ -190,7 +191,7 @@ fn add_symbols(
 }
 
 /// Whether the order of the activations `chosen` of `options` can change what they pay: not
-/// where each is an exchange whose price asks for no kind that another makes, since every price
+/// where none is of an artifact while the first of the turn costs less, and each is an exchange whose price asks for no kind that another makes, since every price
 /// is then as well paid with the mana there was before any of them.
 pub(super) fn order_matters<M: UnsignedNumber>(options: &[Priced<M>], chosen: &[usize]) -> bool {
     let makes = chosen.iter().fold(0u8, |kinds, &i| {
@@ -200,7 +201,9 @@ pub(super) fn order_matters<M: UnsignedNumber>(options: &[Priced<M>], chosen: &[
     });
     chosen.iter().any(|&i| {
         let price = options[i].price;
-        !options[i].exchanges || (symbol_kinds(price) | price.hybrid.colors()) & makes != 0
+        !options[i].exchanges
+            || options[i].first != FirstUse::None
+            || (symbol_kinds(price) | price.hybrid.colors()) & makes != 0
     })
 }
 
@@ -212,6 +215,80 @@ pub(super) fn exhausts_in_order<M>(options: &[Priced<M>], order: &[usize]) -> bo
         .filter(|&exhaust| exhaust != ExhaustUse::None)
         .skip(1)
         .all(|exhaust| exhaust == ExhaustUse::First)
+}
+
+/// Whether some order of the activations `chosen` of `options` could begin with one that has the
+/// price of the first ability of an artifact this turn, or has one price whenever it is activated:
+/// not where every one that could be the first is a later one's price.
+pub(super) fn may_start<M>(firsts: Firsts, options: &[Priced<M>], chosen: &[usize]) -> bool {
+    firsts != Firsts::Open
+        || !chosen.iter().any(|&i| options[i].first.is_later())
+        || (chosen.iter())
+            .any(|&i| !options[i].first.is_later() && options[i].first != FirstUse::None)
+}
+
+/// Whether each of the activations `order` of `options` has the price it has at its place in that
+/// order ([`Firsts::after`]).
+pub(super) fn firsts_in_order<M>(firsts: Firsts, options: &[Priced<M>], order: &[usize]) -> bool {
+    (order.iter())
+        .try_fold(firsts, |firsts, &i| firsts.after(options[i].first))
+        .is_some()
+}
+
+/// `chosen` without the artifacts of `options` that only tap for mana, and those. More mana never
+/// makes a price unpayable, so an order makes all of these as soon as it may ([`with_taps`]), and
+/// only the orders of the others are tried.
+pub(super) fn set_taps_apart<M>(
+    firsts: Firsts,
+    options: &[Priced<M>],
+    chosen: &[usize],
+) -> (Vec<usize>, Vec<usize>) {
+    if firsts == Firsts::Settled {
+        return (chosen.to_vec(), Vec::new());
+    }
+    (chosen.iter()).partition(|&&i| {
+        let option = &options[i];
+        !(option.first.is_plain() && option.price.is_zero() && option.exhaust == ExhaustUse::None)
+    })
+}
+
+/// `order` with `taps` put in ([`set_taps_apart`]): after the first ability of an artifact that
+/// costs less for being that, or before everything where there is none.
+pub(super) fn with_taps<'a, M>(
+    options: &[Priced<M>],
+    order: &'a [usize],
+    taps: &[usize],
+) -> std::borrow::Cow<'a, [usize]> {
+    if taps.is_empty() {
+        return order.into();
+    }
+    let first = order.iter().position(|&i| options[i].first.is_first());
+    let mut whole = order.to_vec();
+    let at = first.map_or(0, |first| first + 1);
+    whole.splice(at..at, taps.iter().copied());
+    whole.into()
+}
+
+/// Notes that the first ability of an artifact that a payment from `sources` activates may cost
+/// less, and which extras have to be put in order for it ([`Extra::ordered`]).
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn order_firsts<L: Layout>(sources: &mut Sources<L>) {
+    let any = |e: &Extra<L>, is: fn(FirstUse) -> bool| e.activations.iter().any(|a| is(a.first));
+    if !(sources.extras.iter()).any(|e| any(e, FirstUse::is_first)) {
+        return;
+    }
+    sources.firsts = Firsts::Open;
+    let has_consumed = sources.has_consumed;
+    for e in &mut sources.extras {
+        e.ordered |= any(e, |first| first != FirstUse::None);
+        for a in &mut e.activations {
+            if a.first.is_first() {
+                let sacrifices = a.consumed || (has_consumed && !a.price.is_zero());
+                a.first = FirstUse::First { sacrifices };
+            }
+        }
+    }
 }
 
 /// Notes whether `sources` has an exhaust ability that may be activated again, and then which of
@@ -238,6 +315,8 @@ pub(super) struct Budget {
     exchanges: u64,
     /// Whether an exhaust ability activated before may still be activated again.
     reuses: bool,
+    /// Whether the first ability of an artifact this turn is still to be activated.
+    firsts: Firsts,
 }
 
 impl Budget {
@@ -247,6 +326,7 @@ impl Budget {
             energy: sources.energy.unwrap_or(u64::MAX),
             exchanges: sources.exchanges.unwrap_or(u64::MAX),
             reuses: sources.reuses,
+            firsts: sources.firsts,
         }
     }
 
@@ -272,6 +352,13 @@ impl Budget {
                 ..self
             }),
         }
+    }
+
+    /// What is left after an activation that is `first`, `None` where its price is another's
+    /// ([`Firsts::after`]).
+    pub(super) fn starting(self, first: FirstUse) -> Option<Self> {
+        let firsts = self.firsts.after(first)?;
+        Some(Budget { firsts, ..self })
     }
 }
 

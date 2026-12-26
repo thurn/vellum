@@ -3,12 +3,15 @@
 //! Implements: none. Enumerates the mana outcomes for the independent payment reference.
 
 use crate::card::{Amount, CostAction, CostPart, ManaCost, Types};
+use crate::continuous::ability_cost::{self, Begins};
 use crate::filter::Evaluate;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Payload, State};
 use crate::table::{GameTable, counted_removal};
 use vellum_card::{Added, Behavior, ManaChange, ManaColor, ManaSet, Tapped, Words};
 use vellum_kernel::UnsignedNumber as _;
+use vellum_kernel::trackers::Count;
 
 use super::Activation;
 use super::production::{reference_colors_among, reference_could_produce, reference_exiled_colors};
@@ -229,10 +232,15 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     if !payable {
         return None;
     }
-    let mut price =
-        crate::continuous::ability_cost::reduced_mana_at(s, t, s.controller(slot), slot, a, x);
-    price = crate::reference::reference_spends_to_activate(s, t, s.controller(slot), slot)
-        .matched(price);
+    let player = s.controller(slot);
+    let spends = crate::reference::reference_spends_to_activate(s, t, player, slot);
+    let price_of = |begins| {
+        let price = ability_cost::reduced_mana_at(s, t, player, slot, a, x, begins);
+        spends.matched(price)
+    };
+    let price = price_of(Begins::Later);
+    let first = (first_is_to_come(s, t, player) && s.types(t, slot).intersects(Types::ARTIFACT))
+        .then(|| price_of(Begins::Now));
     let unchanged = ReferenceChanges::default();
     let changes = if tapped { changes } else { &unchanged };
     let most = u8::try_from(removed.unwrap_or(0)).ok()?;
@@ -261,7 +269,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
                 }
             }
         } else {
-            result = Some(made);
+            result = Some(Activation { first, ..made });
         }
     }
     result
@@ -458,4 +466,16 @@ fn with_additions(
         makes: result_makes,
         ..Activation::of(price, &[])
     }
+}
+
+/// Whether `player` has activated no ability of an artifact this turn, in a game whose cards read
+/// which is the first.
+pub(in crate::reference) fn first_is_to_come<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> bool {
+    let (count, span) = (Count::ArtifactActivations, vellum_card::Span::ThisTurn);
+    t.tally_place(count, span).is_some()
+        && vellum_kernel::Number::to_i64(s.counted(t, count, span, player)) == 0
 }

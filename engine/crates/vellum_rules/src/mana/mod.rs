@@ -25,6 +25,7 @@ mod colored;
 mod colorless;
 mod colors;
 mod counted;
+mod firsts;
 mod graveyard;
 mod hand;
 mod limits;

@@ -27,6 +27,7 @@ pub(super) fn classify<L: Layout>(
 ) -> Result<Production<L::Slot>, Full> {
     let found = scan.classify(slot, d);
     if let Production::Sequence = found
+        && !scan.firsts.plans(d)
         && let Some(changes) = &scan.changes
     {
         let changes = changes.matching(scan.s, scan.t, slot)?;

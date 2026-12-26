@@ -35,7 +35,15 @@ pub(super) fn activations<L: Layout>(
             continue;
         }
         for (_, a) in s.abilities(t, slot).filter(|(_, a)| is_graveyard_mana(a)) {
-            let price = crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, 0);
+            let price = crate::continuous::ability_cost::reduced_mana_at(
+                s,
+                t,
+                player,
+                slot,
+                a,
+                0,
+                crate::continuous::ability_cost::Begins::Later,
+            );
             let price =
                 crate::reference::reference_spends_to_activate(s, t, player, slot).matched(price);
             let made = a.produces();

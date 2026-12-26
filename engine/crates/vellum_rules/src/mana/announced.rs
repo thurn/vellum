@@ -22,6 +22,7 @@ use super::raised::kept_from_price;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ObjectAbility};
 use crate::casting::affordable_x_options;
+use crate::continuous::ability_cost::Begins;
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -88,7 +89,7 @@ fn ask_x<L: Layout>(
         let Ok(x) = u8::try_from(x) else {
             return Ok(false);
         };
-        let price = mana_price(s, t, player, slot, ability, a, x);
+        let price = mana_price(s, t, player, slot, ability, a, x, Begins::Counted);
         Ok(super::price::pays(
             s,
             t,

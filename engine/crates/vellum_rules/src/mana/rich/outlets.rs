@@ -48,6 +48,7 @@ use super::super::sources::{
     Sources, abilities_if, allowed, can_tap, controlled, sacrifice_without_tap,
 };
 use super::{RichSupply, each_units_payment, pays_from_units};
+mod first;
 mod prices;
 mod products;
 use products::Products;
@@ -234,6 +235,20 @@ fn pays_unstacked<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
+    // The activation of an outlet may be the first of an artifact this turn, so the search counts
+    // on no mana ability being the first for less, and then on each that could be in turn.
+    let firsts = if t.can(Capability::PricedMana)
+        && super::super::firsts::FirstPrices::of(s, t, player, paying).is_live()
+    {
+        Sources::of(s, t, player, exclude, paying)?.extras
+    } else {
+        Vec::new()
+    };
+    let paying = if firsts.is_empty() {
+        paying
+    } else {
+        paying.with_artifact_begun(true)
+    };
     let mut outlets = outlets_for(s, t, player, exclude, paying);
     outlets.retain(|o| products::may_pay(s, t, o, paying));
     if outlets.is_empty() {
@@ -271,20 +286,11 @@ fn pays_unstacked<L: Layout>(
         tapped_mana: search.tapped_mana(),
         ..search
     };
-    // The bound counts no mana from {Q}, so the search alone answers where there is any.
-    if search.untappers.each.is_empty() {
-        let (most, counted) = search.most(&pool);
-        if !search.rest_pays(&most, &RichSupply::NONE, counted, Bitboard::EMPTY)? {
-            return Ok(false);
-        }
-    }
     let mut seen = BTreeSet::new();
-    search.dfs(
-        Bitboard::EMPTY,
-        Bitboard::EMPTY,
-        &pool,
-        &RichSupply::NONE,
-        &mut seen,
+    let none = Bitboard::EMPTY;
+    Ok(
+        search.pays_from(none, none, &pool, &RichSupply::NONE, &mut seen)?
+            || (!firsts.is_empty() && search.pays_after_first(&firsts, &pool, &mut seen)?),
     )
 }
 
@@ -568,6 +574,25 @@ impl<L: Layout> Search<'_, L> {
             sources.energy = sources.energy.or(self.sources.energy);
         }
         pays_from_units(pool, &sources, restricted, self.cost)
+    }
+
+    /// [`Search::dfs`], unless more mana than any order of activations makes does not pay.
+    fn pays_from(
+        &self,
+        gone: Bitboard<L::Slot>,
+        tapped: Bitboard<L::Slot>,
+        pool: &RichSupply,
+        restricted: &RichSupply,
+        seen: &mut BTreeSet<Position<L>>,
+    ) -> Result<bool, Full> {
+        // The bound counts no mana from {Q}, so the search alone answers where there is any.
+        if self.untappers.each.is_empty() {
+            let (most, counted) = self.most(pool);
+            if !self.rest_pays(&most, restricted, counted | gone, tapped)? {
+                return Ok(false);
+            }
+        }
+        self.dfs(gone, tapped, pool, restricted, seen)
     }
 
     fn dfs(

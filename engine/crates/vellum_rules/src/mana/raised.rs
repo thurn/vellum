@@ -9,7 +9,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, CostAction, ObjectAbility, Timing};
-use crate::continuous::ability_cost::is_raised;
+use crate::continuous::ability_cost::{Begins, is_raised};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -70,7 +70,7 @@ pub(super) fn can_activate<L: Layout>(
     if is_outlet_mana(a) && !can_pay(s, t, player, slot, ability, a) {
         return false;
     }
-    let price = mana_price(s, t, player, slot, ability, a, 0);
+    let price = mana_price(s, t, player, slot, ability, a, 0, Begins::Now);
     let exclude = kept_from_price(s, t, player, slot, ability, a);
     (funds.get_or_init(|| Funds::of(s, t, player).ok()).as_ref())
         .is_some_and(|f| super::price::pays(s, t, f, player, price, exclude, (slot, a)))

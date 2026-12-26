@@ -12,6 +12,7 @@ use crate::table::{
     is_simple,
 };
 
+use super::super::firsts::FirstPrices;
 use super::super::remembered::{has_restricted, is_granted_restricted, may_have_restricted};
 use super::super::{changes, rich};
 use super::{Paying, allowed, can_tap};
@@ -45,6 +46,8 @@ pub(super) struct SourceScan<'a, L: Layout> {
     pub(super) player: Seat,
     pub(super) rich_mana: bool,
     pub(super) reads_restrictions: bool,
+    /// The payment's discount of the first activated ability of an artifact this turn.
+    pub(super) firsts: FirstPrices,
     pub(super) changes: Option<changes::ChangeScan<L>>,
 }
 
@@ -57,6 +60,11 @@ impl<'a, L: Layout> SourceScan<'a, L> {
             player,
             rich_mana,
             reads_restrictions: paying.reads_restrictions(t),
+            firsts: if rich_mana {
+                FirstPrices::of(s, t, player, paying)
+            } else {
+                FirstPrices::NONE
+            },
             changes: (rich_mana && s.has_mana_changes()).then(changes::ChangeScan::new),
         }
     }
@@ -69,7 +77,9 @@ impl<'a, L: Layout> SourceScan<'a, L> {
                 needs_change_scan(s, t, slot, d, mana) && scan.matches(s, t, slot)
             })
         });
-        if plain.is_none() && self.rich_mana && may_have_rich_mana(s, t, slot) {
+        if self.rich_mana
+            && ((plain.is_none() && may_have_rich_mana(s, t, slot)) || self.firsts.plans(d))
+        {
             return Production::Sequence;
         }
         let restricted = self.reads_restrictions

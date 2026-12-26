@@ -9,6 +9,7 @@ use crate::layout::Layout;
 use crate::state::State;
 use crate::table::GameTable;
 
+use super::super::firsts::FirstUse;
 use super::super::limits::ExhaustUse;
 use super::super::remembered::Paying;
 use super::super::toll::Toll;
@@ -52,7 +53,16 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
             ability: Some(ability),
             intrinsic: 0,
             replacement: None,
-            price: priority::mana_price(s, t, player, slot, ability, a, 0),
+            price: priority::mana_price(
+                s,
+                t,
+                player,
+                slot,
+                ability,
+                a,
+                0,
+                crate::continuous::ability_cost::Begins::Later,
+            ),
             terms,
             own_term_count: 1,
             term_count: 1,
@@ -66,6 +76,8 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
             limited: false,
             exerts: false,
             exhaust: ExhaustUse::None,
+            // A card in a graveyard is not "an artifact", which is a permanent (see CR 109.2).
+            first: FirstUse::None,
             removes: None,
             counted: false,
             number: 0,

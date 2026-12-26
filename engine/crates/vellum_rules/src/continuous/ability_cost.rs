@@ -22,6 +22,18 @@ use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
+/// When the player begins to activate the ability whose cost is read, among those of the turn: what
+/// decides whether it is the first ([`CostedAbilities::FirstEachTurn`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Begins {
+    /// It would be the next one, which the game has not counted yet.
+    Now,
+    /// It has begun, and the game counted it ([`artifact_ability_begun`]).
+    Counted,
+    /// After another ability of an artifact, so it is not the first.
+    Later,
+}
+
 /// The changes the static abilities in force make to what activating `ability` of the
 /// object in `source` costs `player`: the generic mana they add and take off, each summed, with
 /// those that leave a least mana apart from the others ([`vellum_card::AbilityCost`]).
@@ -38,7 +50,7 @@ pub(crate) fn reductions<L: Layout>(
     if rules.is_empty() {
         return Reductions::NONE;
     }
-    reductions_in_force(s, t, player, source, ability, None, false)
+    reductions_in_force(s, t, player, source, ability, None, Begins::Now)
 }
 
 /// [`reductions`] of an ability that `player` has begun to activate, which [`artifact_ability_begun`]
@@ -54,7 +66,7 @@ pub(crate) fn reductions_of_begun<L: Layout>(
     if t.rules_of(RuleKind::AbilityCost).is_empty() {
         return Reductions::NONE;
     }
-    reductions_in_force(s, t, player, source, ability, None, true)
+    reductions_in_force(s, t, player, source, ability, None, Begins::Counted)
 }
 
 /// Counts an activated ability of the object in `source`, a mana ability or not, that `player`
@@ -152,7 +164,8 @@ pub(crate) fn aimed_reduction<L: Layout>(
     if ability.is_special_action() || !any_aimed(t) {
         return own;
     }
-    let rules = reductions_in_force(s, t, player, source, ability, Some(target), true).less;
+    let rules =
+        reductions_in_force(s, t, player, source, ability, Some(target), Begins::Counted).less;
     own.saturating_add(rules)
 }
 
@@ -189,8 +202,8 @@ impl Reductions {
 /// [`reductions`] in a game whose cards make one. Each permanent whose static ability makes
 /// one reads "you" for its own controller (see [CR 109.5]: "For a static ability, this is the
 /// current controller of the object it's on."). A permanent that has lost that ability makes
-/// none (see [CR 613.1f]), and one whose condition fails makes none. `begun` is whether the
-/// player has begun to activate the ability, so that it is counted itself among those of the turn.
+/// none (see [CR 613.1f]), and one whose condition fails makes none. `begins` says whether the ability
+/// is the first of the turn.
 ///
 /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
@@ -203,7 +216,7 @@ fn reductions_in_force<L: Layout>(
     source: L::Slot,
     ability: &Ability,
     aimed: Option<L::Slot>,
-    begun: bool,
+    begins: Begins,
 ) -> Reductions {
     let rules = t.rules_of(RuleKind::AbilityCost);
     let is_mana = ability.kind() == AbilityKind::Mana;
@@ -230,13 +243,13 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
                     CostedAbilities::Plot => plots,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),
-                    // A payment finds what each mana ability costs before it activates any, so
-                    // none of them is given the reduction, though each counts as the first.
                     CostedAbilities::FirstEachTurn => {
-                        !is_mana && {
-                            let before =
-                                s.counted(t, Count::ArtifactActivations, Span::ThisTurn, player);
-                            before.to_i64() == i64::from(begun)
+                        let before =
+                            || s.counted(t, Count::ArtifactActivations, Span::ThisTurn, player);
+                        match begins {
+                            Begins::Now => before().to_i64() == 0,
+                            Begins::Counted => before().to_i64() == 1,
+                            Begins::Later => false,
                         }
                     }
                 }
@@ -349,7 +362,8 @@ pub(crate) fn reduced(cost: ManaCost<u64>, reduction: u64) -> ManaCost<u64> {
 
 /// Whether a static ability makes `ability` of the object in `source`, which may have no mana in
 /// its cost, cost `player` mana to activate: a mana ability is then never free, whatever its
-/// card says. One test in a game whose cards make no cost higher.
+/// card says. A reduction of the first of the turn alone is left out, since the others cost mana
+/// all the same. One test in a game whose cards make no cost higher.
 #[inline]
 pub(crate) fn is_raised<L: Layout>(
     s: &State<L>,
@@ -359,8 +373,17 @@ pub(crate) fn is_raised<L: Layout>(
     ability: &Ability,
 ) -> bool {
     t.can(Capability::ActivationTax)
-        && !reduced_mana(s, t, player, source, ability).is_zero()
-        && reductions_in_force(s, t, player, source, ability, None, false).more > 0
+        && !changed_mana(
+            s,
+            t,
+            player,
+            source,
+            ability,
+            ability.cost().mana,
+            Begins::Later,
+        )
+        .is_zero()
+        && reductions_in_force(s, t, player, source, ability, None, Begins::Later).more > 0
 }
 
 /// The life that the static abilities of the permanent in `slot` add to the cost of each of its mana
@@ -468,11 +491,19 @@ pub(crate) fn reduced_mana<L: Layout>(
     source: L::Slot,
     ability: &Ability,
 ) -> ManaCost {
-    changed_mana(s, t, player, source, ability, ability.cost().mana)
+    changed_mana(
+        s,
+        t,
+        player,
+        source,
+        ability,
+        ability.cost().mana,
+        Begins::Now,
+    )
 }
 
 /// [`reduced_mana`] once `x` is announced as the X of the cost, which the reductions of generic
-/// mana take off too (see CR 601.2f).
+/// mana take off too (see CR 601.2f), for an activation that `begins` then.
 #[inline]
 pub(crate) fn reduced_mana_at<L: Layout>(
     s: &State<L>,
@@ -481,9 +512,10 @@ pub(crate) fn reduced_mana_at<L: Layout>(
     source: L::Slot,
     ability: &Ability,
     x: u8,
+    begins: Begins,
 ) -> ManaCost {
     let mana = ability.cost().mana.with_x(x.into());
-    changed_mana(s, t, player, source, ability, mana)
+    changed_mana(s, t, player, source, ability, mana, begins)
 }
 
 #[inline]
@@ -494,13 +526,14 @@ fn changed_mana<L: Layout>(
     source: L::Slot,
     ability: &Ability,
     mana: ManaCost,
+    begins: Begins,
 ) -> ManaCost {
     if (mana.generic == 0 && !t.can(Capability::ActivationTax))
         || t.rules_of(RuleKind::AbilityCost).is_empty()
     {
         return mana;
     }
-    let rules = reductions_in_force(s, t, player, source, ability, None, false);
+    let rules = reductions_in_force(s, t, player, source, ability, None, begins);
     let mana = rules.raised(mana);
     let less = reduction_of(mana, 0, rules);
     mana.map_generic(|n| n.saturating_sub(u8::try_from(less).unwrap_or(u8::MAX)))

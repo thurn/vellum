@@ -100,6 +100,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     owes: Toll,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
     exhausts: bool,
+    /// Whether it activates an ability of an artifact ([`Paying::beginning`]).
+    begins_artifact: bool,
     /// The permanents its cost moves, which no mana ability may ([`Paying::sparing`]).
     moved: Option<(L::Slot, L::Slot)>,
     /// Whether the ability's cost has {X} in it ([`Paying::with_x`]).
@@ -246,6 +248,7 @@ impl<L: Layout> ActivationPayment<L> {
             cards_first: false,
             owes: Toll::NONE,
             exhausts: false,
+            begins_artifact: false,
             moved: None,
             contains_x: cost.mana.x > 0,
             keyworded: mana::Keyworded::of(ability),
@@ -271,6 +274,7 @@ impl<L: Layout> ActivationPayment<L> {
     pub(super) fn owing(mut self, paying: Paying<L>) -> Self {
         self.owes = paying.owes_all();
         self.exhausts = paying.exhausts;
+        self.begins_artifact = paying.begins_artifact;
         self.moved = paying.moved();
         self.reads = paying.reads();
         self
@@ -290,6 +294,7 @@ impl<L: Layout> ActivationPayment<L> {
         };
         let paying = (paying.owing_all(self.owes))
             .exhausting(self.exhausts)
+            .with_artifact_begun(self.begins_artifact)
             .with_x(self.contains_x)
             .reading_as(self.reads)
             .setting_permanents_apart(self.untaps());

@@ -396,6 +396,7 @@ fn ability_cost_openings(
 
 /// Exercise [`CostedAbilities::FirstEachTurn`]: each player activates Jayemdae Tome's "{4}, {T}",
 /// and player 0 also does so after another artifact's ability, which was the first of the turn.
+/// Then Dimir Signet's "{1}, {T}: Add {U}{B}." is the first, with no other mana to pay for it.
 fn first_artifact_ability_openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
     for (player, before) in [(P0, false), (P1, false), (P0, true)] {
         let which = if before { "second" } else { "first" };
@@ -410,7 +411,7 @@ fn first_artifact_ability_openings(def: &'static CardDef, place: Place, out: &mu
         if before {
             opening.permanent(player, names::SHADOWSPEAR);
             opening.admit(def, names::SHADOWSPEAR);
-            let first = Action::activate(player, names::SHADOWSPEAR, 0);
+            let first = Action::activate(player, names::SHADOWSPEAR, 1);
             opening.stimuli.push(Stimulus::Try(first));
         }
         let tome = Action::activate(player, names::JAYEMDAE_TOME, 0);
@@ -418,6 +419,23 @@ fn first_artifact_ability_openings(def: &'static CardDef, place: Place, out: &mu
         opening.stimuli.push(Stimulus::Hold);
         out.push(opening);
     }
+    // A creature's {2} paid by the first activation of the turn, of a mana ability.
+    let mut opening = Opening::new(def, place, "pay {2} with a Signet's {1} ability".to_owned());
+    // Without the lands an opening starts with, which would pay in the Signet's place.
+    let setup = &mut opening.start.setup.players[P0.index()];
+    setup.permanents = Vec::leak(
+        (setup.permanents.iter().copied())
+            .filter(|permanent| permanent.card == def.name)
+            .collect(),
+    );
+    for card in [names::DIMIR_SIGNET, names::BURNOUT_BASHTRONAUT] {
+        opening.permanent(P0, card);
+        opening.admit(def, card);
+    }
+    let paid = Action::activate(P0, names::BURNOUT_BASHTRONAUT, 1);
+    opening.stimuli.push(Stimulus::Try(paid));
+    opening.stimuli.push(Stimulus::Hold);
+    out.push(opening);
 }
 
 /// Extra openings for `grants_unblockable`:

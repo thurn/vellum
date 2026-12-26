@@ -5,6 +5,7 @@
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ManaCost, ObjectAbility, Part, Prompt, Purpose};
 use crate::casting::color_for_life::{self, special};
+use crate::continuous::ability_cost::Begins;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -82,7 +83,7 @@ pub(super) fn begin_price<L: Layout>(
 ) -> Result<(), Full> {
     let player = payer(s, slot);
     let x = super::announced::ask(s, t, sink, player, slot, (ability, printed))?;
-    let price = mana_price(s, t, player, slot, ability, printed, x);
+    let price = mana_price(s, t, player, slot, ability, printed, x, Begins::Counted);
     // Activating it is the acknowledgment that {0} takes (see CR 118.5).
     if price.is_zero() {
         return finish(s, t, sink, slot, ability, printed, x);

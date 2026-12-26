@@ -150,9 +150,11 @@ impl AbilityCost {
         {
             return false;
         }
-        // The game counts the activations of artifacts' abilities alone.
+        // The game counts the activations of artifacts' abilities alone, and the mana solver plans
+        // the first for less than the others, never for more.
         if matches!(self.only, CostedAbilities::FirstEachTurn)
             && (targets
+                || self.more > 0
                 || !matches!(self.sources, AbilitySources::Matching(Filter::Types(types))
                     if types.0 == Types::ARTIFACT.0))
         {

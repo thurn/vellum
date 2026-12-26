@@ -5,14 +5,15 @@
 use vellum_card::definition::card;
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{
-    Ability, AbilityCost, Amount, CardDef, Cost, CostPart, CostedAbilities, Effect, Face,
-    KeywordEffect, ManaColor, ManaSet, ObjectAbility, Players, RuleChange, Types, mana,
+    Ability, AbilityCost, Amount, CardDef, Comparison, Condition, Cost, CostPart, CostedAbilities,
+    Effect, Face, Filter, KeywordEffect, ManaColor, ManaSet, ObjectAbility, Objects, Players,
+    RuleChange, Term, Types, mana,
 };
 
 use super::cast::{Game, ISLAND, index_of};
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Payment, PlayerSet, Profile};
 
 const PERMANENT: Face = Face {
     cost: mana("{9}"),
@@ -98,8 +99,115 @@ static BALM: CardDef = card(
     }],
 );
 
-static CARDS: CardTable =
-    CardTable::new(&[&ISLAND, &BOSS, &ENGINE, &SHRINE, &MOX, &DISCOUNT, &BALM]);
+/// An artifact whose one mana ability has `cost` and makes `made`.
+const fn rock(abilities: &'static [Ability]) -> Face {
+    Face {
+        types: Types::ARTIFACT,
+        abilities,
+        ..PERMANENT
+    }
+}
+/// "{1}, {T}: Add {U}{U}."
+const FILTERS: &[Ability] = &[Ability::mana(
+    Cost::of(mana("{1}"), &[CostPart::TAP]),
+    ManaSet::of(ManaColor::Blue, 2),
+)];
+static SIGNET: CardDef = card("Costs Signet", &[rock(FILTERS)]);
+/// A Signet that is no artifact.
+static SPRING: CardDef = card(
+    "Costs Spring",
+    &[Face {
+        abilities: FILTERS,
+        ..PERMANENT
+    }],
+);
+/// "{3}, {T}: Add {U}{U}{U}{U}."
+static ENGINE_ROOM: CardDef = card(
+    "Costs Engine Room",
+    &[rock(&[Ability::mana(
+        Cost::of(mana("{3}"), &[CostPart::TAP]),
+        ManaSet::of(ManaColor::Blue, 4),
+    )])],
+);
+/// "{2}, {T}, Sacrifice this artifact: Add {W}{U}."
+static EGG: CardDef = card(
+    "Costs Egg",
+    &[rock(&[Ability::mana_of(
+        Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]),
+        &[Term::one(ManaColor::White), Term::one(ManaColor::Blue)],
+    )])],
+);
+/// "{X}, {T}, Sacrifice this artifact: Add X mana in any combination of colors."
+static ROCKETS: CardDef = card(
+    "Costs Rockets",
+    &[rock(&[Ability::mana_of(
+        Cost::of(mana("{X}"), &[CostPart::TAP, CostPart::SACRIFICE]),
+        &[Term::any_combination(Amount::X)],
+    )])],
+);
+/// "{1}: Add one mana of any color." without a limit.
+static PRISM: CardDef = card(
+    "Costs Prism",
+    &[rock(&[Ability::mana(
+        Cost::mana(mana("{1}")),
+        ManaSet::any_color(1),
+    )])],
+);
+/// "{T}: Add one mana of any color. Activate only if you control three or more artifacts."
+static OPAL: CardDef = card(
+    "Costs Opal",
+    &[rock(&[Ability::mana(
+        Cost::part(&CostPart::TAP),
+        ManaSet::any_color(1),
+    )
+    .only_if(&Condition::Compare(
+        Amount::Count(&Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Whose(&Players::You)]),
+        }),
+        Comparison::AtLeast,
+        Amount::Fixed(3),
+    ))])],
+);
+/// An enchantment with "{N}: You gain 1 life." for each N from 1 to 8.
+static SINK: CardDef = card(
+    "Costs Sink",
+    &[Face {
+        abilities: &[
+            sink("{1}"),
+            sink("{2}"),
+            sink("{3}"),
+            sink("{4}"),
+            sink("{5}"),
+            sink("{6}"),
+            sink("{7}"),
+            sink("{8}"),
+        ],
+        ..PERMANENT
+    }],
+);
+const fn sink(cost: &'static str) -> Ability {
+    Ability::activated(Cost::mana(mana(cost))).effect(&GAIN)
+}
+static GAIN: Effect = gain_life(you(), 1);
+
+static CARDS: CardTable = CardTable::new(&[
+    &ISLAND,
+    &BOSS,
+    &ENGINE,
+    &SHRINE,
+    &MOX,
+    &DISCOUNT,
+    &BALM,
+    &SIGNET,
+    &SPRING,
+    &ENGINE_ROOM,
+    &EGG,
+    &ROCKETS,
+    &PRISM,
+    &OPAL,
+    &SINK,
+]);
 const DECK: &Decklist = &[
     (20, ISLAND.name),
     (4, BOSS.name),
@@ -108,10 +216,22 @@ const DECK: &Decklist = &[
     (4, MOX.name),
     (4, DISCOUNT.name),
     (4, BALM.name),
+    (4, SIGNET.name),
+    (4, SPRING.name),
+    (4, ENGINE_ROOM.name),
+    (4, EGG.name),
+    (4, ROCKETS.name),
+    (4, PRISM.name),
+    (4, OPAL.name),
+    (4, SINK.name),
 ];
 
 fn game(islands: usize, permanents: &[&CardDef]) -> (Game, Vec<Slot>) {
-    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    game_as(Profile::EXACT, islands, permanents)
+}
+
+fn game_as(profile: Profile, islands: usize, permanents: &[&CardDef]) -> (Game, Vec<Slot>) {
+    let mut g = Game::with(&CARDS, DECK, profile);
     for _ in 0..islands {
         g.give(g.me, ISLAND.name, Zone::Battlefield);
     }
@@ -213,6 +333,147 @@ fn a_mana_ability_of_an_artifact_counts() {
     // One Island would pay for {3} less {2}, and three pay for {3}.
     g.give(g.me, ISLAND.name, Zone::Battlefield);
     assert!(!offers(&mut g, ability(slots[1], 0)));
+}
+
+const GREEDY: Profile = Profile {
+    payment: Payment::Greedy,
+    ..Profile::EXACT
+};
+const MANUAL: Profile = Profile {
+    payment: Payment::Manual,
+    ..Profile::EXACT
+};
+
+/// The most generic mana that `islands` and `permanents` pay for one ability, under each kind of
+/// payment. Pays it, and checks that a mana more is not offered.
+#[track_caller]
+fn pay_at_most(islands: usize, permanents: &[&CardDef], most: u8) {
+    for profile in [Profile::EXACT, GREEDY, MANUAL] {
+        let all: Vec<_> = [&BOSS, &SINK]
+            .into_iter()
+            .chain(permanents.iter().copied())
+            .collect();
+        let (mut g, slots) = game_as(profile, islands, &all);
+        assert!(!offers(&mut g, ability(slots[1], most)), "{profile:?}");
+        crate::facade::reference::check_references(&g.s, &g.t).unwrap();
+        if most > 0 {
+            take(&mut g, ability(slots[1], most - 1));
+            assert_eq!(life(&g), 21, "{profile:?}");
+        }
+    }
+}
+
+/// "Notably, this does not exclude mana abilities."
+#[test]
+fn the_first_mana_ability_of_an_artifact_in_a_payment_costs_less() {
+    pay_at_most(0, &[&SIGNET], 2);
+    // The second takes {1} of what the first made.
+    pay_at_most(0, &[&SIGNET, &SIGNET], 3);
+    pay_at_most(0, &[&SIGNET, &SIGNET, &SIGNET], 4);
+    // The Mox is tapped after the first, not before it.
+    pay_at_most(0, &[&SIGNET, &MOX], 3);
+    pay_at_most(1, &[&SIGNET, &MOX, &SIGNET], 5);
+    // No artifact.
+    pay_at_most(0, &[&SPRING], 0);
+    pay_at_most(0, &[&SPRING, &SIGNET], 3);
+}
+
+/// An artifact tapped for the {1} that is left of the first one's price would itself be the first.
+#[test]
+fn no_artifact_pays_for_the_first_one() {
+    pay_at_most(0, &[&ENGINE_ROOM, &MOX], 1);
+    pay_at_most(1, &[&ENGINE_ROOM], 4);
+    pay_at_most(1, &[&ENGINE_ROOM, &MOX], 5);
+    // Three artifacts do pay the {3} it costs after them.
+    pay_at_most(0, &[&ENGINE_ROOM, &MOX, &MOX, &MOX], 4);
+    pay_at_most(0, &[&ENGINE_ROOM, &SIGNET, &MOX], 4);
+}
+
+#[test]
+fn a_first_ability_that_sacrifices_or_has_no_limit_costs_less_once() {
+    pay_at_most(0, &[&EGG], 2);
+    pay_at_most(0, &[&EGG, &EGG], 2);
+    pay_at_most(0, &[&PRISM], 1);
+    pay_at_most(1, &[&PRISM], 2);
+    pay_at_most(0, &[&ROCKETS], 2);
+    pay_at_most(2, &[&ROCKETS], 4);
+}
+
+/// The Egg sacrificed first would leave two artifacts, too few for the Opal.
+#[test]
+fn a_condition_still_holds_after_the_first() {
+    pay_at_most(0, &[&OPAL, &SIGNET, &MOX], 4);
+    pay_at_most(0, &[&OPAL, &EGG, &MOX], 3);
+}
+
+/// The ability being paid for is the first, so the Signet that pays for it costs {1}.
+#[test]
+fn a_mana_ability_that_pays_for_an_artifacts_ability_is_not_the_first() {
+    let (mut g, slots) = game(0, &[&BOSS, &ENGINE, &SIGNET]);
+    assert!(!offers(&mut g, ability(slots[1], 0)));
+    g.give(g.me, ISLAND.name, Zone::Battlefield);
+    take(&mut g, ability(slots[1], 0));
+    // {0} is the first of the turn, and the Signet then makes nothing by itself.
+    let (mut g, slots) = game(0, &[&BOSS, &ENGINE, &SIGNET, &SINK]);
+    assert!(offers(&mut g, ability(slots[3], 1)));
+    take(&mut g, ability(slots[1], 2));
+    assert!(!offers(&mut g, ability(slots[3], 0)));
+}
+
+/// At priority, a player activates one mana ability at a time.
+#[test]
+fn the_first_mana_ability_costs_less_at_priority() {
+    let taps = Profile {
+        taps_mana: PlayerSet::EVERYONE,
+        full_control: PlayerSet::EVERYONE,
+        ..Profile::EXACT
+    };
+    let (mut g, slots) = game_as(taps, 0, &[&BOSS, &SIGNET, &ENGINE_ROOM]);
+    let floating = |g: &Game| g.s.player(g.me).mana().amounts().iter().sum::<u8>();
+    assert!(
+        !offers(&mut g, ability(slots[2], 0)),
+        "it still costs {{1}}"
+    );
+    g.pick(ability(slots[1], 0));
+    assert_eq!(floating(&g), 2);
+    assert!(!offers(&mut g, ability(slots[2], 0)), "now it costs {{3}}");
+
+    let (mut g, slots) = game_as(taps, 1, &[&BOSS, &ENGINE_ROOM]);
+    take(&mut g, ability(slots[1], 0));
+    assert_eq!((floating(&g), tapped(&g)), (4, 2));
+}
+
+/// Every way to put together a few sources agrees with a search through each order of their
+/// abilities.
+#[test]
+fn plans_with_a_first_ability_agree_with_the_brute_force() {
+    let kinds = [
+        &ISLAND,
+        &MOX,
+        &SIGNET,
+        &SPRING,
+        &ENGINE_ROOM,
+        &EGG,
+        &PRISM,
+        &OPAL,
+    ];
+    for (i, &a) in kinds.iter().enumerate() {
+        for (j, &b) in kinds.iter().enumerate().skip(i) {
+            for (k, &c) in kinds.iter().enumerate().skip(j) {
+                for &d in &kinds[k..] {
+                    let all = [&BOSS, a, b, c, d];
+                    let (mut g, _) = game(0, &all);
+                    // The check reads nothing until the layer results are found again.
+                    g.current();
+                    assert!(!g.s.is_derived_stale());
+                    let names = all.map(|def| def.name);
+                    if let Err(wrong) = crate::facade::reference::check_references(&g.s, &g.t) {
+                        panic!("{names:?}: {wrong:?}");
+                    }
+                }
+            }
+        }
+    }
 }
 
 fn life(g: &Game) -> i64 {

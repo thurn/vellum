@@ -48,6 +48,19 @@ was not found and fixed in the same session. Newest first.
   scenario "a three-color morph card is not cast face down" in
   `engine/cards/cards_2022_h1/snc/meeting_of_the_five.rs`. No type stops the
   class.
+- With Tezzeret, Betrayer of Flesh on the battlefield ("The first activated
+  ability of an artifact you activate each turn costs {2} less to activate"),
+  Dimir Signet's "{1}, {T}: Add {U}{B}" cost its full {1} as the first
+  activation of the turn. The mana solver read one price for each mana ability
+  before it activated any, so the reduction was left out for all of them. It now
+  plans such an ability as two activations, one with the price of the first and
+  one with the price of a later one, and `Firsts` in
+  `engine/crates/vellum_rules/src/mana/firsts.rs` says which may come next. A
+  mana ability of an artifact land's basic land type, activated in a sequence of
+  priced abilities, was not counted as an artifact's either, and now is. Guard:
+  `plans_with_a_first_ability_agree_with_the_brute_force` in
+  `engine/crates/vellum_rules_tests/tests/all/first_and_next_costs.rs`, which
+  compares the solver with a search through every order of the abilities.
 
 - Sideboard cards that an effect let a player play from outside the game counted
   as cards already in the game, so a search that dealt the hidden cards again

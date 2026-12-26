@@ -52,9 +52,10 @@ impl Asked {
 
     /// Whether a payment may have a use for `act`: always, but for one that turns X mana into no
     /// more mana than X, which needs none that no symbol asks for: the mana that paid for that part
-    /// of X pays the generic part of the cost as well.
+    /// of X pays the generic part of the cost as well. One whose price is reduced makes that much
+    /// more than it takes, which pays generic mana too.
     pub(super) fn uses<M: UnsignedNumber>(&self, act: &RichActivation<M>) -> bool {
-        !exchanges_x(act) || u64::from(act.x) <= self.total
+        !exchanges_x(act) || u64::from(act.x) <= self.total.saturating_add(gain(act))
     }
 
     /// [`Asked::uses`] for `act` making `made`.
@@ -63,11 +64,21 @@ impl Asked {
         act: &RichActivation<M>,
         made: &[M; KINDS],
     ) -> bool {
-        !exchanges_x(act) || (made.iter().zip(self.kinds)).all(|(n, asked)| n.to_u64() <= asked)
+        let unasked = || {
+            (made.iter().zip(self.kinds))
+                .map(|(n, asked)| n.to_u64().saturating_sub(asked))
+                .fold(0, u64::saturating_add)
+        };
+        !exchanges_x(act) || unasked() <= gain(act)
     }
 }
 
 /// Whether `act` has an X and makes no more mana than X.
 fn exchanges_x<M: UnsignedNumber>(act: &RichActivation<M>) -> bool {
     act.x > 0 && act.total_mana() <= act.x.into()
+}
+
+/// How much more mana `act` makes than its price takes.
+fn gain<M: UnsignedNumber>(act: &RichActivation<M>) -> u64 {
+    act.total_mana().saturating_sub(act.price.total(0))
 }

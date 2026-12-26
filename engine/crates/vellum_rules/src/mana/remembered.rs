@@ -110,8 +110,9 @@ pub struct Paying<L: Layout = Small> {
     /// The life and energy the payer still pays for it once its mana is paid, which no mana
     /// ability may take ([`Paying::owing`]).
     owes: Toll,
-    /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
+    /// Whether it activates an exhaust ability not begun yet, and one of an artifact not begun yet.
     pub(crate) exhausts: bool,
+    pub(crate) begins_artifact: bool,
     /// Whether the cost paid has an {X} symbol in it ([`AlsoPays::CostsWithX`], [`with_x`]).
     contains_x: bool,
     spared: Spared<L>,
@@ -145,6 +146,7 @@ impl<L: Layout> Paying<L> {
         tap_cost: None,
         owes: Toll::NONE,
         exhausts: false,
+        begins_artifact: false,
         contains_x: false,
         spared: Spared::None,
         card_at: None,

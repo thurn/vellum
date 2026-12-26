@@ -17,6 +17,7 @@
 //! [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
 
 mod additions;
+mod assign;
 mod carry;
 mod colored;
 mod converted;
@@ -27,6 +28,7 @@ mod marked;
 mod objects;
 mod outlets;
 mod payability;
+mod pays_dfs;
 mod plans;
 mod prune;
 mod reach;
@@ -66,13 +68,13 @@ pub(super) use objects::pays_with_objects;
 pub(super) use outlets::pays_through_outlets;
 pub(crate) use outlets::{Outlet, outlets, outlets_for};
 use payability::each_pool_payment;
-use plans::pays_dfs;
+use pays_dfs::pays_dfs;
 pub(super) use plans::{each_plan, plan_taps, plans};
 pub(super) use reach::out_of_reach;
 use recount::pays_as_counted;
 pub(super) use recount::pays_with_sources;
 pub(super) use terms::{EvaluatedTerm, RichActivation, collect_extra};
-pub(super) use unlimited::{exchanges, order_exhausts};
+pub(super) use unlimited::{exchanges, order_exhausts, order_firsts};
 
 /// One activation in a rich plan's sequence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

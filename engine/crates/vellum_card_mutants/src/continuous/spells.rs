@@ -287,10 +287,8 @@ pub(super) fn alternative_cost_neighbours(
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
     // A change is an increase or a reduction, and only a reduction has a floor.
     let raises = cost.more > 0;
-    // Ninjutsu is no mana ability, and no payment lowers what a mana ability costs for being the
-    // first of the turn, so whether mana abilities cost less too changes nothing.
-    let first = cost.only == CostedAbilities::FirstEachTurn;
-    let never_of_mana = first || cost.only == CostedAbilities::Ninjutsu;
+    // Ninjutsu is no mana ability, so whether mana abilities cost less too changes nothing.
+    let never_of_mana = cost.only == CostedAbilities::Ninjutsu;
     let mut out: Neighbours<Governed> = costs::unsigned(cost.less)
         .filter(|_| !raises)
         .map(|less| (format!("{less} less"), AbilityCost { less, ..cost }))
@@ -350,7 +348,7 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
         .map(|(name, cost)| (name, Governed::AbilityCosts(cost)))
         .collect();
     // Only the abilities of artifacts are counted for the first of a turn.
-    if first {
+    if cost.only == CostedAbilities::FirstEachTurn {
         return out;
     }
     let others = matches!(cost.sources, AbilitySources::Others(_));

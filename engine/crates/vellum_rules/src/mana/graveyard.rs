@@ -69,7 +69,16 @@ fn payable<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::
     };
     cards.filter(|slot| {
         ability_of(s, t, slot).is_some_and(|(ability, a)| {
-            let price = mana_price(s, t, player, slot, ability, a, 0);
+            let price = mana_price(
+                s,
+                t,
+                player,
+                slot,
+                ability,
+                a,
+                0,
+                crate::continuous::ability_cost::Begins::Later,
+            );
             super::price::pays(
                 s,
                 t,

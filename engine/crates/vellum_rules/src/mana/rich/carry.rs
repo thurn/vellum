@@ -14,6 +14,7 @@ use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggeredAbility};
 use crate::table::{Capability, GameTable};
 
+use super::super::firsts::FirstUse;
 use super::super::pay::{
     activate_consuming, activate_restricted, human_taps, payment_members, tapped_source,
 };
@@ -186,7 +187,8 @@ pub(super) enum Op {
 /// the payment (see CR 602.5), so it is activated before any source is sacrificed; one with no
 /// price needs no mana made before it. One that takes life goes before the plain taps too, some
 /// of which deal their controller damage: the plan counted the life as it stood. The plain taps
-/// come next, then the steps.
+/// come next, then the steps. The first ability of an artifact this turn goes before those of other
+/// artifacts where that one costs less ([`super::super::firsts`]).
 ///
 /// Where a priced source's amount is counted from the game ([`super::recount::applies`]), a
 /// source that sacrifices for mana waits until a price needs its mana, or until every other
@@ -205,19 +207,37 @@ pub(super) fn order<L: Layout>(
     let act = |step: &Step<L::Mana>| {
         &sources.extras[usize::from(step.extra)].activations[step.activation]
     };
+    // The first ability of an artifact, where that one costs less and has a price: the other
+    // artifacts wait until it is paid for.
+    let pays_first =
+        (seq.steps.iter()).any(|step| act(step).first.is_first() && !act(step).price.is_zero());
     let early = |step: &Step<L::Mana>| {
         let act = act(step);
-        (act.conditional || !act.toll.is_none()) && act.price.is_zero()
+        let waits = pays_first && act.first != FirstUse::None;
+        (act.conditional || !act.toll.is_none() || act.first.is_first())
+            && act.price.is_zero()
+            && !waits
     };
     let mut order: Vec<Op> = (0..seq.steps.len())
         .filter(|&i| early(&seq.steps[i]))
         .map(Op::Step)
         .collect();
+    super::super::firsts::put_first(&mut order, |&op| match op {
+        Op::Step(at) => {
+            let act = act(&seq.steps[at]);
+            (act.first, act.conditional, act.consumed)
+        }
+        Op::Plain(_) => (FirstUse::None, false, false),
+    });
     let rest = (0..seq.steps.len()).filter(|&i| !early(&seq.steps[i]));
     if !super::recount::applies(sources) {
         order.extend((0..seq.plain.len()).map(Op::Plain));
         order.extend(rest.map(Op::Step));
         return Some(order);
+    }
+    if pays_first {
+        // Which artifacts wait for a sacrifice and which for the first ability is not worked out.
+        return None;
     }
     let mut pool = pool.map(UnsignedNumber::to_u64);
     if plan.remembered != 0 {
@@ -389,6 +409,8 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     });
     if let (Some(id), Some(a)) = (act.ability, ability) {
         super::super::limits::mark_used(s, t, slot, id, a)?;
+    } else {
+        super::super::limits::note_activated(s, t, slot)?;
     }
     let (card, face) = s.definition(slot).record(t);
     let follow_up = ability.filter(|a| !a.after_mana().is_empty()).map(|a| {

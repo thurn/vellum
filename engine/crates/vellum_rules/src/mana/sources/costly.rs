@@ -11,6 +11,7 @@ use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{GameTable, is_costly};
 
+use super::super::firsts::FirstUse;
 use super::super::limits::ExhaustUse;
 use super::super::remembered::Paying;
 use super::super::rich::Extra;
@@ -139,17 +140,27 @@ impl<L: Layout> Sources<L> {
 
     /// These sources once a mana ability has taken `toll` and is `exhaust`, `None` where that
     /// changes nothing they may take: an exhaust ability keeps any other from being activated
-    /// again (see CR 702.177b).
-    pub(in crate::mana) fn after(&self, toll: Toll, exhaust: ExhaustUse) -> Option<Self> {
+    /// again (see CR 702.177b), and one of an artifact is the first of the turn, if it is `first`.
+    pub(in crate::mana) fn after(
+        &self,
+        toll: Toll,
+        exhaust: ExhaustUse,
+        first: FirstUse,
+    ) -> Option<Self> {
         let reuses = self.reuses && exhaust == ExhaustUse::None;
         let less = |have: Option<u64>, taken: u16| have.map(|n| n.saturating_sub(taken.into()));
         let life = less(self.life, toll.life);
         let energy = less(self.energy, toll.energy);
-        let changed = life != self.life || energy != self.energy || reuses != self.reuses;
+        let firsts = self.firsts.after(first).unwrap_or_default();
+        let changed = life != self.life
+            || energy != self.energy
+            || reuses != self.reuses
+            || firsts != self.firsts;
         changed.then(|| Sources {
             life,
             energy,
             reuses,
+            firsts,
             ..self.clone()
         })
     }

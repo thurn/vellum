@@ -21,6 +21,7 @@ use crate::table::{
 
 use super::super::announced;
 use super::super::changes::{self, MatchingChanges, Product};
+use super::super::firsts::{FirstPrices, FirstUse};
 use super::super::limits::ExhaustUse;
 use super::super::remembered::{self, Paying};
 use super::super::sources::{allowed, can_tap, may_sacrifice_for_mana};
@@ -28,6 +29,7 @@ use super::super::toll::Toll;
 use super::super::{KINDS, max_extras};
 use super::super::{counted, reveal};
 use super::additions::record_additions;
+use super::assign::{assign_each_of, assign_term_units, assign_terms};
 use super::repeats::{counter_repeats, life_or_unlimited, push_repeated};
 use super::{Extra, RichSupply};
 use crate::continuous::ability_cost::mana_life_added;
@@ -82,6 +84,8 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether it is an exhaust ability, activated before or not: the order of those matters
     /// ([`super::unlimited::Budget::exhausting`]).
     pub(super) exhaust: ExhaustUse,
+    /// Whether its price is that of the first ability of an artifact this turn ([`super::super::firsts`]).
+    pub(super) first: FirstUse,
     /// The counters its cost removes from its source ([`removed_counter`]).
     pub(super) removes: Option<(CounterKind, u8)>,
     /// Whether an amount it makes is counted from the game, as "for each creature you control"
@@ -241,6 +245,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     slot: L::Slot,
     d: &Derived<L>,
     paying: Paying<L>,
+    firsts: FirstPrices,
     changes: Option<Result<MatchingChanges<L::Slot>, Full>>,
     extras: &mut Vec<Extra<L>>,
     activations: &mut Vec<RichActivation<L::Mana>>,
@@ -286,13 +291,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             ability: None,
             intrinsic: 1 << k,
             replacement: None,
-            price: crate::continuous::ability_cost::reduced_mana(
-                s,
-                t,
-                player,
-                slot,
-                &vellum_card::INTRINSIC_MANA[k],
-            ),
+            price: ManaCost::NONE,
             terms: [EvaluatedTerm::default(); 8],
             own_term_count: 0,
             term_count: 0,
@@ -306,6 +305,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             limited: false,
             exerts: false,
             exhaust: ExhaustUse::None,
+            first: FirstUse::None,
             removes: None,
             counted: false,
             number: 0,
@@ -314,26 +314,25 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             x: 0,
             toll: Toll::NONE.and_life(life_added),
         };
-        if changes.can_replace() {
-            for &product in &intrinsic_products {
-                record_activation(
-                    act,
-                    &[(1 << k, 1, false)],
-                    &changes,
-                    Some(1),
-                    product,
-                    activations,
-                )?;
-            }
+        let prices = firsts.prices(s, t, slot, false, &|begins| {
+            let a = &vellum_card::INTRINSIC_MANA[k];
+            crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, 0, begins)
+        });
+        let (products, base) = if changes.can_replace() {
+            (intrinsic_products.as_slice(), Some(1))
         } else {
-            record_activation(
-                act,
-                &[(1 << k, 1, false)],
-                &changes,
-                None,
-                plain_product,
-                activations,
-            )?;
+            (std::slice::from_ref(&plain_product), None)
+        };
+        for (price, first) in prices.into_iter().flatten() {
+            let act = RichActivation {
+                price,
+                first,
+                ..act
+            };
+            for &product in products {
+                let own = [(1 << k, 1, false)];
+                record_activation(act, &own, &changes, base, product, activations)?;
+            }
         }
     }
     let special = t.can(Capability::LifeOrUnlimitedMana);
@@ -408,12 +407,19 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                 &changes,
                 restricted,
                 rider,
+                firsts,
                 Numbers::default(),
                 &mut own,
             )?;
             if !own.is_empty() {
                 has_restricted |= restricted;
                 let count = u8::try_from(n).unwrap_or(u8::MAX);
+                // An unlimited ability is the first of an artifact once, for a price of its own.
+                if unlimited && own.iter().any(|a| a.first.is_first()) {
+                    let (first, later) = own.into_iter().partition(|a| a.first.is_first());
+                    push_repeated(s, slot, 1, false, first, extras)?;
+                    own = later;
+                }
                 push_repeated(s, slot, count, unlimited, own, extras)?;
             }
             continue;
@@ -434,6 +440,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                         &changes,
                         restricted,
                         rider,
+                        firsts,
                         Numbers { number, x: 0 },
                         &mut own,
                     )?;
@@ -460,6 +467,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                     &changes,
                     restricted,
                     rider,
+                    firsts,
                     Numbers { number, x },
                     activations,
                 )?;
@@ -553,6 +561,7 @@ fn eval_activation<L: Layout>(
     changes: &MatchingChanges<L::Slot>,
     restricted: bool,
     rider: bool,
+    firsts: FirstPrices,
     Numbers { number, x }: Numbers,
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<(), Full> {
@@ -602,14 +611,16 @@ fn eval_activation<L: Layout>(
     if count == 0 {
         return Ok(());
     }
-    let price =
-        super::super::priority::mana_price(s, t, s.controller(slot), slot, obj_ability, a, x);
+    let player = s.controller(slot);
+    let prices = firsts.prices(s, t, slot, a.condition().is_some(), &|begins| {
+        super::super::priority::mana_price(s, t, player, slot, obj_ability, a, x, begins)
+    });
     let (spare, fewer) = counted::among_numbers(s, slot, a, changes, number);
     let act = RichActivation {
         ability: Some(obj_ability),
         intrinsic: 0,
         replacement: None,
-        price,
+        price: ManaCost::NONE,
         terms: [EvaluatedTerm::default(); 8],
         own_term_count: 0,
         term_count: 0,
@@ -624,6 +635,7 @@ fn eval_activation<L: Layout>(
         limited: a.limit().is_once(),
         exerts: a.cost().does(CostAction::Exert),
         exhaust: ExhaustUse::of(s, t, slot, obj_ability, a),
+        first: FirstUse::None,
         removes: removal.map_or_else(|| removed_counter(a), |kind| Some((kind, number))),
         number,
         spare,
@@ -644,21 +656,25 @@ fn eval_activation<L: Layout>(
         &no_changes
     };
     let terms = &terms[..count];
-    if changes.can_replace() {
-        let base = terms
-            .iter()
-            .fold(0u64, |total, &(_, n, _)| total.saturating_add(n));
-        for product in changes.products(base) {
-            record_activation(act, terms, changes, Some(base), product, activations)?;
-        }
-        Ok(())
-    } else {
-        let product = Product {
-            mana: None,
-            multiplier: changes.multiplier,
+    let base = (changes.can_replace())
+        .then(|| (terms.iter()).fold(0u64, |total, &(_, n, _)| total.saturating_add(n)));
+    let replaced = base.map(|base| changes.products(base));
+    let plain = [Product {
+        mana: None,
+        multiplier: changes.multiplier,
+    }];
+    let products = replaced.as_deref().unwrap_or(&plain);
+    for (price, first) in prices.into_iter().flatten() {
+        let act = RichActivation {
+            price,
+            first,
+            ..act
         };
-        record_activation(act, terms, changes, None, product, activations)
+        for &product in products {
+            record_activation(act, terms, changes, base, product, activations)?;
+        }
     }
+    Ok(())
 }
 
 /// How much mana `act` of the permanent in `slot` makes as the board is now: what
@@ -691,6 +707,7 @@ pub(super) fn total_now<L: Layout>(
         &changes,
         act.restricted,
         act.rider,
+        FirstPrices::NONE,
         Numbers {
             number: act.number,
             x: act.x,
@@ -757,97 +774,4 @@ fn record_activation<M: UnsignedNumber, S>(
         return Ok(());
     }
     record_additions(act, changes, 0, changes.fixed, activations)
-}
-
-fn assign_terms<M: UnsignedNumber>(
-    terms: &[EvaluatedTerm<M>],
-    ix: usize,
-    made: &mut [M; KINDS],
-    f: &mut dyn FnMut([M; KINDS]) -> Result<bool, Full>,
-) -> Result<bool, Full> {
-    let Some(&term) = terms.get(ix) else {
-        return f(*made);
-    };
-    if term.kinds.is_power_of_two() {
-        let k = term.kinds.trailing_zeros() as usize;
-        made[k] = made[k].checked_add(term.amount).ok_or(Full::here())?;
-        let cont = assign_terms(terms, ix + 1, made, f);
-        made[k] -= term.amount;
-        return cont;
-    }
-    if term.uniform {
-        for k in 0..KINDS {
-            if term.kinds & (1 << k) != 0 {
-                made[k] = made[k].checked_add(term.amount).ok_or(Full::here())?;
-                let cont = assign_terms(terms, ix + 1, made, f);
-                made[k] -= term.amount;
-                if !cont? {
-                    return Ok(false);
-                }
-            }
-        }
-        return Ok(true);
-    }
-    assign_each_of(term.kinds, 0, term.amount, made, &mut |m| {
-        assign_terms(terms, ix + 1, m, f)
-    })
-}
-
-fn assign_each_of<M: UnsignedNumber>(
-    kinds: u8,
-    from: usize,
-    left: M,
-    made: &mut [M; KINDS],
-    f: &mut dyn FnMut(&mut [M; KINDS]) -> Result<bool, Full>,
-) -> Result<bool, Full> {
-    if left.is_zero() {
-        return f(made);
-    }
-    for k in from..KINDS {
-        if kinds & (1 << k) == 0 {
-            continue;
-        }
-        let rest_mask = kinds & !((1u8 << (k + 1)).wrapping_sub(1));
-        let min_n = if rest_mask == 0 { left.to_u64() } else { 0 };
-        for n in (min_n..=left.to_u64()).rev() {
-            let n = M::try_from_u64(n).expect("bounded by the term");
-            made[k] = made[k].checked_add(n).ok_or(Full::here())?;
-            let cont = assign_each_of(kinds, k + 1, left - n, made, f);
-            made[k] -= n;
-            if !cont? {
-                return Ok(false);
-            }
-        }
-        return Ok(true);
-    }
-    Ok(true)
-}
-
-fn assign_term_units<M: UnsignedNumber>(
-    terms: &[EvaluatedTerm<M>],
-    ix: usize,
-    mut units: RichSupply,
-    f: &mut dyn FnMut(RichSupply) -> Result<bool, Full>,
-) -> Result<bool, Full> {
-    let Some(&term) = terms.get(ix) else {
-        return f(units);
-    };
-    // One mana of a kind chosen from several, as Talon Gates of Madara's "Add one mana of any
-    // color", is one unit of those kinds: the payability checks that read these units choose
-    // its kind when they spend it, as they do for a term whose mana may be of different kinds.
-    // Only several mana that must all be one kind are tried a kind at a time.
-    if !term.uniform || term.kinds.is_power_of_two() || term.amount <= M::ONE {
-        units.add(term.kinds, term.amount.to_i64());
-        return assign_term_units(terms, ix + 1, units, f);
-    }
-    for k in 0..KINDS {
-        if term.kinds & (1 << k) != 0 {
-            let mut next = units;
-            next.add(1 << k, term.amount.to_i64());
-            if !assign_term_units(terms, ix + 1, next, f)? {
-                return Ok(false);
-            }
-        }
-    }
-    Ok(true)
 }
