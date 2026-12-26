@@ -174,7 +174,7 @@ def verify(
         try:
             with Timer(report, step.name):
                 if not cli_built and given and step.name in RUNS_BUILT:
-                    build.ensure(report, len(given))
+                    build.ensure()
                     cli_built = True
                 step.run(given, report, measure)
         except InfrastructureError as error:

@@ -265,11 +265,11 @@ def diagnostics(
     return named
 
 
-def ensure(report: Report, count: int) -> None:
+def ensure() -> None:
     """Brings `COMMAND_RUN`'s binary up to date for a run that reused this step's result:
     the checkpoint keeps the result, not the binary. Cargo compiles nothing when it is
-    current."""
-    result = compile_cards(report, count)
+    current. It is no attempt of the step, so the report's `build_attempts` omits it."""
+    result = card_check.command(COMMAND)
     if result.returncode != 0:
         error = card_check.first_error(result.stdout + result.stderr)
         raise InfrastructureError(Build.name, "build:unattributed", error)
