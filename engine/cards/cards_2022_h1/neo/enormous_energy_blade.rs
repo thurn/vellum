@@ -21,8 +21,7 @@ pub static CARD: CardDef = Printed::EnormousEnergyBlade
             condition: None,
             modifications: &[Modification::ModifyPt(4, 0)],
         }),
-        Ability::triggered(&ATTACHES)
-            .effect(&Effect::Tap(Objects::TriggeredOn)),
+        Ability::triggered(&ATTACHES).effect(&Effect::Tap(Objects::TriggeredOn)),
         Ability::equip(mana("{2}")),
     ])
     .card();

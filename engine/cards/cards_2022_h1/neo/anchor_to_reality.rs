@@ -21,20 +21,15 @@ pub static CARD: CardDef = Printed::AnchorToReality
     .additional_cost(&[CostPart::sacrifice(Filter::Types(
         Types::ARTIFACT.union(Types::CREATURE),
     ))])
-    .abilities(&[
-        Ability::spell().effect(&sequence(&[
-            search(
-                you(),
-                Filter::AnyOf(&[
-                    Filter::Subtype(Subtype::Equipment),
-                    Filter::Subtype(Subtype::Vehicle),
-                ]),
-                Found::ThatCardOntoBattlefield,
-            ),
-            if_then(
-                Condition::Is(those(), CHEAPER),
-                &scry(you(), 2),
-            ),
-        ])),
-    ])
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        search(
+            you(),
+            Filter::AnyOf(&[
+                Filter::Subtype(Subtype::Equipment),
+                Filter::Subtype(Subtype::Vehicle),
+            ]),
+            Found::ThatCardOntoBattlefield,
+        ),
+        if_then(Condition::Is(those(), CHEAPER), &scry(you(), 2)),
+    ]))])
     .card();
