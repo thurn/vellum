@@ -1507,7 +1507,7 @@ def test_each_session_command_uses_the_cargo_home_of_the_unpacked_pack(
     """A lease unpacks its pack after the hook has run, and the pack may have been built with
     another path to the registry. Cargo compiles every crate again under a different path.
     """
-    env_file = container.root / "session-env"
+    env_file: Path = container.root / "session-env"
     session = container.root / "session-alias"
     packed = container.root / "pack-alias"
     packed.symlink_to(container.home / "cargo")
