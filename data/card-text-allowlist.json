@@ -8148,5 +8148,52 @@
     "extra": [
       "player"
     ]
+  },
+  "Inspire Awe": {
+    "reason": "wording",
+    "note": "The creatures whose combat damage is prevented are those that are neither enchanted nor enchantments, which is every combat damage source except the ones the card excepts.",
+    "missing": [
+      "except"
+    ],
+    "extra": [
+      "not",
+      "permanent"
+    ]
+  },
+  "Nylea's Intervention": {
+    "reason": "wording",
+    "note": "A search for a card of a stated kind may find fewer, so a search for X land cards is a search for up to X.",
+    "missing": [
+      "up"
+    ],
+    "extra": []
+  },
+  "Shatter the Sky": {
+    "reason": "wording",
+    "note": "For each player, one card is drawn if that player controls at least one creature with power 4 or greater, before all creatures are destroyed.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Thassa's Intervention": {
+    "reason": "wording",
+    "note": "\"Pays {X}, where X is twice X\" is the same cost as twice {X}.",
+    "missing": [
+      "x"
+    ],
+    "extra": []
+  },
+  "Wings of Hubris": {
+    "reason": "wording",
+    "note": "\"Sacrifice it\" is an instruction to you, so only the permanent you control among that one is sacrificed, as its ruling says.",
+    "missing": [],
+    "extra": [
+      "among",
+      "control",
+      "permanent",
+      "you"
+    ]
   }
 }

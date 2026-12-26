@@ -7379,5 +7379,23 @@
     "card": "Skyclave Plunder",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks which cards to put into your hand even when the library holds no more than three. Vellum takes them without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wings of Hubris",
+    "scenario": "generated 3: activate ability 1 on the battlefield",
+    "gap": "With Wings of Hubris attached to nothing, Vellum still makes the delayed trigger, which does nothing when it resolves. The oracle makes none, so the script's resolve of that trigger finds an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wings of Hubris",
+    "scenario": "generated 3: activate ability 1 on the battlefield",
+    "gap": "With Wings of Hubris attached to nothing, Vellum still makes the delayed trigger, which does nothing when it resolves. The oracle makes none, so the script's resolve of that trigger finds an empty stack."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Relentless Pursuit",
+    "scenario": "generated 15: take the last of 4 cards looked at from hand",
+    "gap": "XMage asks for the creature card and the land card in one choice. Vellum asks two questions, and the exporter cannot turn a declined first one and an accepted second one into XMage's single answer."
   }
 ]
