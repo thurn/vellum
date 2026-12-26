@@ -14,7 +14,10 @@ pub static CARD: CardDef = Printed::EmergentSequence
     .abilities(&[Ability::spell().effect(&sequence(&[
         search(
             you(),
-            Filter::All(&[Filter::Types(Types::LAND), Filter::Supertypes(Supertypes::BASIC)]),
+            Filter::All(&[
+                Filter::Types(Types::LAND),
+                Filter::Supertypes(Supertypes::BASIC),
+            ]),
             Found::OntoBattlefieldTapped,
         ),
         modify(

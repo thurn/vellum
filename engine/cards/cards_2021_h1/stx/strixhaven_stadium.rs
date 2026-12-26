@@ -28,15 +28,17 @@ pub static CARD: CardDef = Printed::StrixhavenStadium
             true,
         ))
         .effect(&remove_counters(this(), CounterKind::Point, 1)),
-        Ability::triggered(&Trigger::deals_damage(
-            Subject::A(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-            ])),
-            Dealing::Combat,
-            DealtTo::Player,
+        Ability::triggered(
+            &Trigger::deals_damage(
+                Subject::A(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ])),
+                Dealing::Combat,
+                DealtTo::Player,
+            )
+            .whose(Players::EachOpponent),
         )
-        .whose(Players::EachOpponent))
         .effect(&sequence(&[
             add_counters(this(), CounterKind::Point, 1),
             if_then(
