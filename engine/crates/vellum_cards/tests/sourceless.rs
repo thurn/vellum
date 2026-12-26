@@ -578,9 +578,7 @@ fn every_emblem_ability_resolves() {
         rederive(&mut harness.state, &harness.table).expect("rederive hand");
         harness.cast_and_resolve(Seat::P0, driver.name, None);
         assert_eq!(harness.state.player(Seat::P0).emblems().len(), 1);
-        for card in extra {
-            harness.cast_and_resolve(Seat::P0, card.name, None);
-        }
+        (extra.iter()).for_each(|c| harness.cast_and_resolve(Seat::P0, c.name, None));
         // An emblem that watches "your Ring-bearer" needs one: P0's creature is it.
         let bearer = harness
             .state
