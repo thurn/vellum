@@ -58,6 +58,16 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bgain 1 life for each card in your hand\b",
         "gain life equal to the number of cards in your hand",
     ),
+    # A search for cards of a stated quality may find fewer than asked (CR 701.23b), so "up
+    # to X basic land cards" and "X basic land cards" allow the same. Not so for any X cards.
+    # The X may already be gone, as a count that "where X is" defines.
+    (r"\bfor up to (?=(?:x )?\s*basic land cards\b)", "for "),
+    # A counter for each one on the source is as many as it has: the renderer says them as
+    # the source's counters.
+    (
+        r"\bput an? ([+-]1/[+-]1) counter on (target \w+) for each \1 counter on ~",
+        r"put ~'s \1 counters on \2",
+    ),
     # A count over two zones is rendered as two counts added: the cards in exile and the
     # cards in the graveyard are disjoint, so the sum is the total the card names.
     (

@@ -65,10 +65,11 @@ impl Generator<'_> {
                 self.generated.failures.truncate(failed);
                 self.generated.scenarios.truncate(played);
                 // "Any number of target permanents you control" can offer two Plains and two
-                // Islands, which no script can tell apart. Such a run is left out, as one
-                // among candidates that all share a name is.
+                // Islands, and so can the later targets of a large X, which no script can tell
+                // apart. Such a run is left out, as one among candidates that all share a name
+                // is.
                 if alike_again
-                    && takes_any_number(self.def)
+                    && takes_a_variable_number(self.def)
                     && alike.failure.contains("to a Target decision")
                 {
                     self.generated.failures.remove(at);
@@ -195,9 +196,9 @@ impl Generator<'_> {
     }
 }
 
-/// Whether an ability of `def` takes any number of targets.
-fn takes_any_number(def: &CardDef) -> bool {
+/// Whether an ability of `def` takes any number of targets, or X of them.
+fn takes_a_variable_number(def: &CardDef) -> bool {
     (def.faces.iter())
         .flat_map(|face| face.abilities.iter())
-        .any(|ability| (ability.targets().iter()).any(|spec| spec.count == u8::MAX))
+        .any(|ability| (ability.targets().iter()).any(|spec| spec.count == u8::MAX || spec.exactly_x))
 }
