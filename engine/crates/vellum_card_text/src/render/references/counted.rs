@@ -3,7 +3,8 @@
 
 use super::super::Ctx;
 use super::super::filters::{Kind, Noun, zone_name};
-use crate::effect::Objects;
+use super::super::words::plural;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -96,25 +97,7 @@ impl Ctx {
                 zone,
                 players,
                 filter,
-            } => {
-                // "For each card in your opponents' hands": all of them together.
-                let (owner, plural) = if *players == crate::effect::Players::EachOpponent {
-                    ("your opponents'".to_owned(), true)
-                } else {
-                    (self.possessive(*players), false)
-                };
-                let zone = if plural {
-                    super::super::words::plural(zone_name(zone))
-                } else {
-                    zone_name(zone).to_owned()
-                };
-                let noun = self.noun(filter, Kind::Card(None));
-                format!(
-                    "{} in {owner} {}",
-                    noun.every(Kind::Card(None), false),
-                    zone
-                )
-            }
+            } => self.one_in_zone(zone, *players, filter),
             Objects::DrawnThisTurn(&players) => {
                 format!("card in {} hand drawn this turn", self.possessive(players))
             }
@@ -209,5 +192,16 @@ impl Ctx {
         } else {
             self.counted_objects(objects)
         }
+    }
+
+    /// "Creature card in your graveyard", or "card in your opponents' hands" of all of them.
+    fn one_in_zone(&mut self, zone: Zone, players: Players, filter: Filter) -> String {
+        let (owner, zone) = if players == Players::EachOpponent {
+            ("your opponents'".to_owned(), plural(zone_name(zone)))
+        } else {
+            (self.possessive(players), zone_name(zone).to_owned())
+        };
+        let noun = self.noun(filter, Kind::Card(None));
+        format!("{} in {owner} {zone}", noun.every(Kind::Card(None), false))
     }
 }
