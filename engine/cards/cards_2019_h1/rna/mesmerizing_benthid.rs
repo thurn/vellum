@@ -12,10 +12,10 @@ use crate::prelude::*;
 
 // Token printings as made by: Mesmerizing Benthid
 static ILLUSION: CardDef = Token::IllusionToken
-    .abilities(&[Ability::triggered(
-        &const { Trigger::blocks_a(&Filter::Types(Types::CREATURE)) },
-    )
-    .effect(&skip_next_untap(Objects::TriggeredOn))])
+    .abilities(&[
+        Ability::triggered(&const { Trigger::blocks_a(&Filter::Types(Types::CREATURE)) })
+            .effect(&skip_next_untap(Objects::TriggeredOn)),
+    ])
     .card();
 
 pub static CARD: CardDef = Printed::MesmerizingBenthid
