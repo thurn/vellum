@@ -29,6 +29,17 @@ const SWAMP: &str = names::SWAMP;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const FOREST: &str = names::FOREST;
 
+const ISARETH: &str = names::ISARETH_THE_AWAKENER;
+const INVOCATION: &str = names::VIVIENS_INVOCATION;
+const THOPTER: &str = names::ORNITHOPTER;
+const CAGE: &str = names::GRAFDIGGERS_CAGE;
+const BOLT: &str = names::LIGHTNING_BOLT;
+const OOZE: &str = names::SCAVENGING_OOZE;
+const HEXMAGE: &str = names::VAMPIRE_HEXMAGE;
+const ILLUSION: &str = names::PHANTASMAL_BEAR;
+const RESONATOR: &str = names::STRIONIC_RESONATOR;
+const LIONS: &str = names::SAVANNAH_LIONS;
+
 const TAPPED_BEARS: Permanent = Permanent::new(BEARS).tapped();
 const LAND: Permanent = Permanent::new(PLAINS);
 
@@ -256,10 +267,243 @@ const EXILED_POWER: &[Scenario] = &[
         ]),
 ];
 
+/// "When you do" after a payment of {X} ([CR 603.12]): the reflexive ability returns a card of
+/// the mana value paid, and paying {0} is paying (see CR 118.5). The permanent it returns is
+/// exiled if it would leave the battlefield, whatever becomes of its counter or of Isareth.
+///
+/// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
+const PAID_MANA_VALUE: &[Scenario] = &[
+    Scenario::new("Isareth returns the card of the mana value paid and exiles it as it leaves")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[ISARETH, SWAMP, SWAMP])
+        .graveyard(P0, &[GIANT, BEARS])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN])
+        .hand(P1, &[BOLT, BOLT])
+        .actions(&[
+            THEM.passes(),
+            THEM.passes(),
+            ME.attacks_with(ISARETH),
+            Resolve,
+            ME.yes(),
+            ME.x(2),
+            Resolve,
+            ME.controls(BEARS, 1),
+            ME.has(Zone::Graveyard, GIANT, 1),
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets(ISARETH),
+            Resolve,
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets(BEARS),
+            ME.has(Zone::Exile, BEARS, 1),
+            ME.has(Zone::Graveyard, BEARS, 0),
+        ]),
+    Scenario::new("A creature Isareth returned is exiled even without its corpse counter")
+        .interaction(&[HEXMAGE, BOLT])
+        .battlefield(P0, &[ISARETH, SWAMP, SWAMP])
+        .graveyard(P0, &[BEARS])
+        .battlefield(P1, &[HEXMAGE, MOUNTAIN])
+        .hand(P1, &[BOLT])
+        .actions(&[
+            THEM.passes(),
+            THEM.passes(),
+            ME.attacks_with(ISARETH),
+            Resolve,
+            ME.yes(),
+            ME.x(2),
+            Resolve,
+            ME.passes(),
+            THEM.activates(HEXMAGE, 0),
+            THEM.targets(BEARS),
+            ME.controls(BEARS, 1),
+            THEM.casts(BOLT),
+            THEM.targets(BEARS),
+            ME.has(Zone::Exile, BEARS, 1),
+        ]),
+    Scenario::new("Isareth returns nothing when her controller declines to pay")
+        .battlefield(P0, &[ISARETH, SWAMP, SWAMP])
+        .graveyard(P0, &[BEARS])
+        .actions(&[
+            ME.attacks_with(ISARETH),
+            Resolve,
+            ME.no(),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.controls(BEARS, 0),
+        ]),
+    Scenario::new("Paying zero for Isareth returns a creature card with mana value zero")
+        .battlefield(P0, &[ISARETH, SWAMP])
+        .graveyard(P0, &[BEARS, THOPTER])
+        .actions(&[
+            ME.attacks_with(ISARETH),
+            Resolve,
+            ME.yes(),
+            ME.x(0),
+            Resolve,
+            ME.controls(THOPTER, 1),
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    Scenario::new("Grafdigger's Cage keeps the card Isareth targets in the graveyard")
+        .interaction(&[CAGE])
+        .battlefield(P0, &[ISARETH, SWAMP, SWAMP])
+        .graveyard(P0, &[BEARS])
+        .battlefield(P1, &[CAGE])
+        .actions(&[
+            ME.attacks_with(ISARETH),
+            Resolve,
+            ME.yes(),
+            ME.x(2),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.controls(BEARS, 0),
+        ]),
+    Scenario::new("Isareth returns nothing when the target is exiled before her trigger resolves")
+        .interaction(&[OOZE])
+        .battlefield(P0, &[ISARETH, SWAMP, SWAMP])
+        .graveyard(P0, &[BEARS])
+        .battlefield(P1, &[OOZE, FOREST])
+        .actions(&[
+            THEM.passes(),
+            THEM.passes(),
+            ME.attacks_with(ISARETH),
+            Resolve,
+            ME.yes(),
+            ME.x(2),
+            THEM.activates(OOZE, 0),
+            ME.has(Zone::Exile, BEARS, 1),
+            ME.controls(BEARS, 0),
+        ]),
+    two_payments(
+        "A copy of Isareth's attack trigger paid with one and then two returns both",
+        &TWO_THEN_AFTER_ONE,
+    ),
+    two_payments(
+        "A copy of Isareth's attack trigger paid with two and then one returns both",
+        &ONE_THEN_AFTER_TWO,
+    ),
+];
+
+const TWO_THEN_AFTER_ONE: [Action; 14] = copied_attack(1, LIONS, 2, BEARS);
+const ONE_THEN_AFTER_TWO: [Action; 14] = copied_attack(2, BEARS, 1, LIONS);
+
+/// Isareth's attack trigger copied by Strionic Resonator, so that each of the two asks for its
+/// own payment and each "when you do" keeps its own.
+const fn copied_attack(
+    first: u8,
+    first_back: &'static str,
+    second: u8,
+    second_back: &'static str,
+) -> [Action; 14] {
+    [
+        ME.attacks_with(ISARETH),
+        ME.activates(RESONATOR, 0),
+        Resolve,
+        Resolve,
+        ME.yes(),
+        ME.x(first),
+        Resolve,
+        ME.controls(first_back, 1),
+        ME.controls(second_back, 0),
+        Resolve,
+        ME.yes(),
+        ME.x(second),
+        Resolve,
+        ME.controls(second_back, 1),
+    ]
+}
+
+const fn two_payments(name: &'static str, actions: &'static [Action]) -> Scenario {
+    Scenario::new(name)
+        .interaction(&[RESONATOR, LIONS])
+        .battlefield(P0, &[ISARETH, RESONATOR, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP])
+        .graveyard(P0, &[BEARS, LIONS])
+        .actions(actions)
+}
+
+/// "When a creature is put onto the battlefield this way" ([CR 603.12]): the reflexive ability
+/// chooses its target once the card is on the battlefield, and reads the creature's power as it
+/// last existed if it has left (see CR 608.2h).
+///
+/// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
+const PUT_THIS_WAY: &[Scenario] = &[
+    Scenario::new("The creature Vivien's Invocation puts in deals damage equal to its power")
+        .battlefield(
+            P0,
+            &[FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST],
+        )
+        .hand(P0, &[INVOCATION])
+        .library(P0, &[SWAMP, GIANT, THOPTER])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(INVOCATION),
+            Resolve,
+            ME.yes(),
+            ME.chooses(DecisionKind::ChooseObject, GIANT),
+            Resolve,
+            ME.controls(GIANT, 1),
+            THEM.controls(BEARS, 0),
+        ]),
+    Scenario::new("Vivien's Invocation deals the damage of a creature that has left")
+        .interaction(&[BOLT])
+        .battlefield(
+            P0,
+            &[FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST],
+        )
+        .hand(P0, &[INVOCATION])
+        .library(P0, &[SWAMP, GIANT, THOPTER])
+        .battlefield(P1, &[BEARS, MOUNTAIN])
+        .hand(P1, &[BOLT])
+        .actions(&[
+            ME.casts(INVOCATION),
+            Resolve,
+            ME.yes(),
+            ME.chooses(DecisionKind::ChooseObject, GIANT),
+            THEM.casts(BOLT),
+            THEM.targets(GIANT),
+            Resolve,
+            ME.has(Zone::Graveyard, GIANT, 1),
+            THEM.controls(BEARS, 0),
+        ]),
+    Scenario::new("Vivien's Invocation deals no damage when its controller takes nothing")
+        .battlefield(
+            P0,
+            &[FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST],
+        )
+        .hand(P0, &[INVOCATION])
+        .library(P0, &[SWAMP, GIANT, THOPTER])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(INVOCATION),
+            Resolve,
+            ME.no(),
+            THEM.controls(BEARS, 1),
+            ME.has(Zone::Library, GIANT, 1),
+        ]),
+    Scenario::new("Grafdigger's Cage keeps Vivien's Invocation from triggering")
+        .interaction(&[CAGE, ILLUSION])
+        .battlefield(
+            P0,
+            &[FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST],
+        )
+        .hand(P0, &[INVOCATION])
+        .library(P0, &[SWAMP, GIANT, THOPTER])
+        .battlefield(P1, &[ILLUSION, CAGE])
+        .actions(&[
+            ME.casts(INVOCATION),
+            Resolve,
+            ME.yes(),
+            ME.chooses(DecisionKind::ChooseObject, GIANT),
+            THEM.controls(ILLUSION, 1),
+            ME.has(Zone::Library, GIANT, 1),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FOUNTAIN, UNTAPS),
     (FIXER, FROM_A_TREASURE),
     (PARAGON, THREE_COLORS),
     (RHOX, ONLY_TREASURES),
     (EXPLOSION, EXILED_POWER),
+    (ISARETH, PAID_MANA_VALUE),
+    (INVOCATION, PUT_THIS_WAY),
 ];

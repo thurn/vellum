@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "It deals damage equal to its power" read 0 for a creature that a reflexive
+  ability carried and that had left the battlefield, so bolting the creature in
+  response prevented all of its damage. Amounts had a last-known-information
+  case for the object triggered on but not for the carried one. Guard: a
+  scenario on Vivien's Invocation removes the creature before the damage.
+
 - Hydroid Krasis, when cast with X of 6, gained 0 life and drew no cards, and
   Old Stickfingers revealed for an X of 0: the X of a "when you cast this spell"
   ability was never read from its spell. Guard: a scenario on Hydroid Krasis
@@ -42,6 +48,7 @@ was not found and fixed in the same session. Newest first.
   already did, and both are written by the one function `note_damager`. Guard:
   `a_token_dealt_none_of_the_damage_does_not_remember_its_source` in
   `engine/crates/vellum_rules_tests/tests/all/combat/stacks/dealt.rs`.
+
 - "You may put that card on the bottom of your library" asked its question when
   the library was empty and no card had been revealed, so a yes did nothing. CR
   608.2d says that a player can't choose an impossible option. `may.rs` skipped
@@ -9769,8 +9776,7 @@ was not found and fixed in the same session. Newest first.
   `engine/cards/cards_1996/all/astrolabe.rs` activates it, chooses a color and
   checks the draw, and one of `engine/cards/cards_1997/wth/gemstone_mine.rs`
   does so with the last mining counter, when the land is sacrificed before the
-  color is chosen. checks the draw.
-  color is chosen.
+  color is chosen. checks the draw. color is chosen.
 
 - The solver offered no payment for a {W}{W} spell from Fountain of Cho with two
   storage counters and Wild Growth on it, although the engine said the spell can

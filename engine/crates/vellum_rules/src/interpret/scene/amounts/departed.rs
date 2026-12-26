@@ -2,6 +2,7 @@
 //! triggered abilities (see the rules on the individual queries).
 //! Implements: none. Reads the snapshots kept for resolving abilities.
 
+use vellum_card::Objects;
 use vellum_kernel::Number as _;
 
 use super::{Layout, Scene, color_count, known_mana_value};
@@ -53,6 +54,19 @@ impl<L: Layout> Scene<'_, L> {
     pub(crate) fn departed_spell_had_mutate(&self) -> Option<bool> {
         let spell = self.s.departed_spell(self.subject.info.object?)?;
         Some(spell.copiable.face(self.t).has_mutate())
+    }
+
+    /// Whether `that` names the object the ability triggered on, or the one object it carries,
+    /// and it has left, so that its amounts are read as it last existed. A reflexive ability
+    /// carries one object where a trigger keeps what it triggered on.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn reads_departed(&self, that: Objects) -> bool {
+        if that == Objects::TriggeredOn {
+            self.triggered_on().is_none()
+        } else {
+            that == Objects::Carried && self.departed(that).is_some()
+        }
     }
 
     pub(super) fn departed_triggered_on(

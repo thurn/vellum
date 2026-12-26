@@ -466,12 +466,12 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Devotion { players, colors } => self.devotion(players, colors),
             Amount::If { .. } => self.value_if(amount)?,
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s
-            // last known information." The object an ability triggered on that has left, as
-            // evolve's entering creature, is read from the row kept as it left.
-            Amount::Power(Objects::TriggeredOn) if self.triggered_on().is_none() => {
+            // last known information." The object an ability triggered on or carries that
+            // has left, as evolve's entering creature, is read from the row kept as it left.
+            Amount::Power(that) if self.reads_departed(that) => {
                 self.departed_triggered_on(|row| row.derived.power.to_i64())
             }
-            Amount::Toughness(Objects::TriggeredOn) if self.triggered_on().is_none() => {
+            Amount::Toughness(that) if self.reads_departed(that) => {
                 self.departed_triggered_on(|row| row.derived.toughness.to_i64())
             }
             // What the source was attached to, as "enchanted creature deals damage equal to its
