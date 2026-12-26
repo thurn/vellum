@@ -143,6 +143,8 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth

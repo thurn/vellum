@@ -84,6 +84,8 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth

@@ -658,6 +658,8 @@ pub(in crate::derive) fn printed(
         Filter::HasManaAbility => vellum_kernel::filter::prints_mana_ability(face),
         Filter::CouldProduceColorless => vellum_kernel::filter::prints_colorless_mana(face),
         Filter::HasDisturb => face.has_disturb(),
+        Filter::HasEmbalm => face.has_embalm(),
+        Filter::HasEternalize => face.has_eternalize(),
         Filter::HasKicker => vellum_kernel::filter::prints_kicker(face),
         Filter::HasMutate => face.has_mutate(),
         Filter::HasCycling => vellum_kernel::filter::prints_cycling(face),

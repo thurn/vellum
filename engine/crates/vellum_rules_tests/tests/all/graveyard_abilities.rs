@@ -6,10 +6,12 @@
 //! eternalize.
 
 use vellum_card::prelude::*;
-use vellum_card::{SubtypeWords, Subtypes};
+use vellum_card::{Act, Acts, SubtypeWords, Subtypes, Words};
 
 use super::LAND;
 use super::cast::{Game, index_of};
+use crate::facade::continuous;
+use crate::facade::filter::Evaluate as _;
 use crate::facade::replacement::event::{self, Reason};
 use crate::facade::state::ZoneKey;
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, Slot};
@@ -68,12 +70,36 @@ static CAT: CardDef = card(
     .cost(mana("{G}"))],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DIGGER, &WITNESS, &CAT]);
+/// "Whenever you activate an eternalize ability, you gain 20 life." "Whenever you activate an
+/// embalm ability, you gain 100 life." "Whenever you activate an ability that isn't a mana
+/// ability, you gain 5 life."
+static ARCHIVIST: CardDef = card(
+    "Test Archivist",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::triggered(&Trigger::player_acts(
+                Players::You,
+                Acts::of(Act::ActivatesEternalize),
+            ))
+            .effect(&gain_life(you(), 20)),
+            Ability::triggered(&Trigger::player_acts(
+                Players::You,
+                Acts::of(Act::ActivatesEmbalm),
+            ))
+            .effect(&gain_life(you(), 100)),
+            Ability::triggered(&Trigger::activates(Players::You)).effect(&gain_life(you(), 5)),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &DIGGER, &WITNESS, &CAT, &ARCHIVIST]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Digger"),
     (2, "Test Witness"),
     (2, "Test Cat"),
+    (2, "Test Archivist"),
 ];
 
 /// A game in the starting player's precombat main phase, with a land for them to pay with.
@@ -97,8 +123,14 @@ fn offers_activation(g: &mut Game, slot: Slot) -> bool {
 }
 
 /// Activates the graveyard ability of the card in `slot` and pays for it, leaving it on the
-/// stack.
+/// stack alone.
 fn activate(g: &mut Game, slot: Slot) {
+    activate_watched(g, slot);
+    assert_eq!(g.s.stack().len(), 1, "the ability is on the stack");
+}
+
+/// [`activate`] where abilities that trigger on it may have gone on the stack above it.
+fn activate_watched(g: &mut Game, slot: Slot) {
     let d = g.current();
     let activate = (0..d.len() as u16)
         .map(Choice)
@@ -110,7 +142,6 @@ fn activate(g: &mut Game, slot: Slot) {
     while g.current().kind != DecisionKind::Priority {
         g.choose(Choice(0));
     }
-    assert_eq!(g.s.stack().len(), 1, "the ability is on the stack");
 }
 
 /// Resolves everything on the stack and every trigger waiting to go on it.
@@ -328,4 +359,49 @@ fn unearth_must_name_its_own_delayed_exile() {
     assert!(DIGGER.check().is_ok());
     assert!(WITNESS.check().is_ok());
     assert!(CAT.check().is_ok());
+}
+
+/// Embalm and eternalize are each told apart from the other and from unearth, and a trigger on any
+/// activated ability hears all three.
+#[test]
+fn a_trigger_names_the_graveyard_ability_it_waits_for() {
+    // The Witness's own ability gains 2 as the token enters.
+    for (card, gained) in [(&CAT, 105), (&WITNESS, 27), (&DIGGER, 5)] {
+        let mut g = game();
+        g.give(g.me, ARCHIVIST.name, Zone::Battlefield);
+        let slot = g.give(g.me, card.name, Zone::Graveyard);
+        let life = g.s.player(g.me).life();
+        activate_watched(&mut g, slot);
+        settle(&mut g);
+        assert_eq!(g.s.player(g.me).life() - life, gained, "{}", card.name);
+    }
+}
+
+/// "Card with embalm" and "card with eternalize", read of a card in each zone.
+#[test]
+fn a_card_has_embalm_or_eternalize_in_every_zone() {
+    for zone in [
+        Zone::Library,
+        Zone::Hand,
+        Zone::Graveyard,
+        Zone::Exile,
+        Zone::Battlefield,
+    ] {
+        for (card, embalm, eternalize) in [
+            (&CAT, true, false),
+            (&WITNESS, false, true),
+            (&DIGGER, false, false),
+        ] {
+            let mut g = game();
+            let slot = g.give(g.me, card.name, zone);
+            continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+            let has = |filter: Filter| filter.matches(&g.s, &g.t, slot, g.me, &Words::NONE);
+            assert_eq!(
+                (has(Filter::HasEmbalm), has(Filter::HasEternalize)),
+                (embalm, eternalize),
+                "{} in {zone:?}",
+                card.name
+            );
+        }
+    }
 }

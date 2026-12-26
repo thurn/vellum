@@ -10,6 +10,7 @@ mod combined;
 mod cycling;
 mod double_faced;
 mod foretell;
+mod graveyard_copy;
 mod keyword_cost;
 mod kicked;
 mod mana_cost;
@@ -312,6 +313,8 @@ impl Evaluate for Filter {
             | Filter::HasDisguise
             | Filter::HasMutate
             | Filter::HasDisturb
+            | Filter::HasEmbalm
+            | Filter::HasEternalize
             | Filter::HasKicker
             | Filter::HasCycling
             | Filter::HasUnearth
@@ -519,6 +522,8 @@ fn matches_printed(
         }),
         Filter::HasDisguise => combined::prints_disguise(front),
         Filter::HasDisturb => front.has_disturb(),
+        Filter::HasEmbalm => front.has_embalm(),
+        Filter::HasEternalize => front.has_eternalize(),
         Filter::HasKicker => on_either(front, back, prints_kicker),
         Filter::HasUnearth => combined::prints_unearth(front),
         Filter::HasCycling => on_either(front, back, prints_cycling),

@@ -133,6 +133,7 @@ pub mod granted_cascade;
 mod granted_prevention;
 pub mod granted_storm;
 pub mod grants_and_reveals;
+mod graveyard_copies_asked_for;
 mod graveyard_mana;
 mod graveyard_permits;
 mod graveyard_plays;
@@ -448,6 +449,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     given_embalm::BY_CARD,
     pack_tactics::BY_CARD,
     given_unearth::BY_CARD,
+    graveyard_copies_asked_for::BY_CARD,
     given_rules::BY_CARD,
     grants_and_reveals::BY_CARD,
     group_bans::BY_CARD,

@@ -4784,6 +4784,18 @@
   },
   {
     "oracle": "forge",
+    "card": "Vizier of the Anointed",
+    "scenario": "Vizier of the Anointed finds a creature card with embalm",
+    "gap": "Forge asks once for the card of an optional search, where Vellum asks whether to search and then for the card. The harness takes the yes as a pick of the only matching card, so the answer that picks the card is left over and the game ends before the script does."
+  },
+  {
+    "oracle": "forge",
+    "card": "Vizier of the Anointed",
+    "scenario": "Vizier of the Anointed finds a creature card with eternalize",
+    "gap": "Forge asks once for the card of an optional search, where Vellum asks whether to search and then for the card. The harness takes the yes as a pick of the only matching card, so the answer that picks the card is left over and the game ends before the script does."
+  },
+  {
+    "oracle": "forge",
     "card": "Phyrexian Altar",
     "scenario": "The Altar pays Phantasmal Forces' upkeep with an empty stack",
     "gap": "Forge's AI does not count mana from sacrificing a creature to the Altar, so it declines the upkeep payment without asking for it."
@@ -7495,18 +7507,6 @@
     "gap": "XMage asks once which amount of {R} to pay. Vellum asks yes or no before each payment, so the exporter has no answer to XMage's choice."
   },
   {
-    "oracle": "forge",
-    "card": "Leyline Tyrant",
-    "scenario": "a dying Leyline Tyrant deals damage equal to the red mana paid",
-    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
-  },
-  {
-    "oracle": "forge",
-    "card": "Leyline Tyrant",
-    "scenario": "generated 10: attack on the battlefield with a shield counter",
-    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
-  },
-  {
     "oracle": "xmage",
     "card": "Aphemia, the Cacophony",
     "scenario": "generated 16: cast from hand with filter partners",
@@ -7748,5 +7748,17 @@
     "card": "Nyx Lotus",
     "scenario": "Paying with Nyx Lotus adds only the chosen color's devotion",
     "gap": "The script pays for a spell through Forge's free mana abilities, and Forge does not count an ability that chooses its color as it resolves among them."
+  },
+  {
+    "oracle": "forge",
+    "card": "Leyline Tyrant",
+    "scenario": "a dying Leyline Tyrant deals damage equal to the red mana paid",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Leyline Tyrant",
+    "scenario": "generated 10: attack on the battlefield with a shield counter",
+    "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
   }
 ]

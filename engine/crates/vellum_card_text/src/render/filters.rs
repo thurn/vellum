@@ -540,6 +540,8 @@ impl Ctx {
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
             Filter::HasDisguise => noun.suffix("with disguise".to_owned()),
             Filter::HasDisturb => noun.suffix("with disturb".to_owned()),
+            Filter::HasEmbalm => noun.suffix("with embalm".to_owned()),
+            Filter::HasEternalize => noun.suffix("with eternalize".to_owned()),
             Filter::HasKicker => noun.suffix("with a kicker ability".to_owned()),
             Filter::HasUnearth => noun.suffix("with unearth".to_owned()),
             Filter::HasCycling => noun.suffix("with a cycling ability".to_owned()),

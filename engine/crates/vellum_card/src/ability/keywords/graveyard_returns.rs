@@ -136,6 +136,22 @@ pub enum GraveyardCopy {
     Eternalize,
 }
 
+impl Face {
+    /// Whether this face prints embalm ([`crate::Filter::HasEmbalm`]).
+    pub fn has_embalm(&self) -> bool {
+        self.has_graveyard_copy(GraveyardCopy::Embalm)
+    }
+
+    /// Whether this face prints eternalize ([`crate::Filter::HasEternalize`]).
+    pub fn has_eternalize(&self) -> bool {
+        self.has_graveyard_copy(GraveyardCopy::Eternalize)
+    }
+
+    fn has_graveyard_copy(&self, copy: GraveyardCopy) -> bool {
+        (self.abilities.iter()).any(|ability| ability.graveyard_copy(self) == Some(copy))
+    }
+}
+
 impl Ability {
     /// Unearth [cost] ([CR 702.84a]): "[Cost]: Return this card from your graveyard to the
     /// battlefield. It gains haste. Exile it at the beginning of the next end step. If it would

@@ -5,11 +5,11 @@
 
 use core::cmp::Ordering;
 use vellum_card::{
-    CastingOption, CostKeyword, Face, Objects, Players, Recipients, Stat, StatValue, Subtype,
-    Words, Zone,
+    CastingOption, CostKeyword, Face, GraveyardCopy, Objects, Players, Recipients, Stat, StatValue,
+    Subtype, Words, Zone,
 };
 
-use super::{Evaluate, Filter, is_for};
+use super::{Evaluate, Filter, graveyard_copy, is_for};
 use crate::definition::Definition;
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
@@ -232,6 +232,8 @@ pub(super) fn combined<L: Layout>(
         Filter::HasFreerunning => s.has_keyword_cost(t, slot, CostKeyword::Freerunning),
         Filter::HasDisguise => has_casting_ability(s, t, slot, prints_disguise),
         Filter::HasDisturb => has_casting_ability(s, t, slot, Face::has_disturb),
+        Filter::HasEmbalm => graveyard_copy::has(s, t, slot, GraveyardCopy::Embalm),
+        Filter::HasEternalize => graveyard_copy::has(s, t, slot, GraveyardCopy::Eternalize),
         Filter::HasKicker => has_casting_ability(s, t, slot, super::prints_kicker),
         Filter::HasUnearth => has_unearth(s, t, slot),
         Filter::HasCycling => super::cycling::has_cycling(s, t, slot),
@@ -627,6 +629,8 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasDisguise
         | Filter::HasMutate
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
@@ -814,7 +818,7 @@ pub(super) fn prints_unearth(face: &Face) -> bool {
 /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
 #[cold]
 #[inline(never)]
-fn has_casting_ability<L: Layout>(
+pub(super) fn has_casting_ability<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,

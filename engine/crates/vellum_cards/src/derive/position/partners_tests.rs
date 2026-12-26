@@ -66,6 +66,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::HasMutate
         | Filter::HasCycling
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasFreerunning
         | Filter::HasAdventure

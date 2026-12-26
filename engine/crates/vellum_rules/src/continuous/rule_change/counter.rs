@@ -166,6 +166,8 @@ fn matches_spell<L: Layout>(
         | Filter::HasFlashback
         | Filter::HasDisguise
         | Filter::HasDisturb
+        | Filter::HasEmbalm
+        | Filter::HasEternalize
         | Filter::HasKicker
         | Filter::HasCycling
         | Filter::HasUnearth
