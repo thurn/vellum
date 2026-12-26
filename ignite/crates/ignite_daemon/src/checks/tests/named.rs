@@ -570,7 +570,7 @@ inputs = ["src"]
 digest_inputs = ["src"]
 list = "lister"
 run = "runner {checks}"
-list_groups = ["groups", '{"groups":["red","red-fox","blue"],"reserved":["fixtures"]}']
+list_groups = ["groups", '{"groups":["red","red-fox","blue","Mana+Tithe"],"reserved":["fixtures"]}']
 "#,
         &[],
         FakeHistory::default(),
@@ -606,14 +606,28 @@ fn a_group_boundary_preserves_globs_and_deduplicates_the_requested_groups() {
 }
 
 #[test]
+fn a_group_with_capitals_and_a_plus_is_listed_alone() {
+    let (world, verb) = grouped();
+    *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:Mana+Tithe/play/a"}"#.into();
+    let reply = verb.run(&world.ctx, &test_request(&world, &["unit:Mana+Tithe/"]));
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        world.launcher.commands("lister")[0],
+        ["lister", "Mana+Tithe"]
+    );
+    assert_eq!(reply.json.unwrap()["outcomes"].as_array().unwrap().len(), 1);
+}
+
+#[test]
 fn broad_or_ambiguous_words_keep_all_matches_and_unknown_names_still_fail() {
     for (words, count) in [
         (vec!["unit:red"], 2),
         (vec!["unit:re"], 2),
         (vec!["unit:r*"], 2),
+        (vec!["unit:Mana*/"], 1),
         (vec!["unit:red/", "play"], 3),
         (vec!["unit:fixtures/"], 1),
-        (vec!["unit:blue", "unit:"], 4),
+        (vec!["unit:blue", "unit:"], 5),
         (vec!["unit:blue", "unit:red"], 3),
         (vec!["unit:missing/"], 0),
         (vec!["unit:Blue"], 0),
@@ -622,7 +636,8 @@ fn broad_or_ambiguous_words_keep_all_matches_and_unknown_names_still_fail() {
         *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:red/play/a"}
 {"check":"unit:red-fox/play/b"}
 {"check":"unit:blue/play/c"}
-{"check":"unit:fixtures/example/a"}"#
+{"check":"unit:fixtures/example/a"}
+{"check":"unit:Mana+Tithe/play/d"}"#
             .into();
         let reply = verb.run(&world.ctx, &test_request(&world, &words));
         assert_eq!(

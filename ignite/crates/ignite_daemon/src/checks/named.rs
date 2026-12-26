@@ -208,12 +208,7 @@ pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, 
             }
             let head = rest.split_inclusive('/').next().unwrap_or_default();
             let slug = head.trim_end_matches('/');
-            if slug.is_empty()
-                || slug.starts_with('-')
-                || !slug
-                    .bytes()
-                    .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
-            {
+            if slug.is_empty() || slug.starts_with('-') || slug.contains(['*', '?', '[']) {
                 groups.clear();
                 break;
             }
