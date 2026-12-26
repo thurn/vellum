@@ -104,6 +104,51 @@ static RIOT_GIVER: CardDef = card(
     }],
 );
 
+/// A 2/2 with riot that also enters with a +1/+1 counter of its own.
+static COUNTED_RIOTER: CardDef = card(
+    "Test Counted Rioter",
+    &[Face {
+        abilities: &[
+            Ability::replacing(&Replacement::enters_with_counters(
+                CounterKind::PlusOne,
+                &Amount::Fixed(1),
+            )),
+            Ability::riot(),
+        ],
+        ..creature(2, 2)
+    }],
+);
+
+/// Hardened Scales' replacement: that many plus one instead.
+static SCALES: CardDef = card(
+    "Test Scales",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::replacing(&Replacement::counters_put(
+            &ANY_CREATURE,
+            Some(CounterKind::PlusOne),
+            false,
+            Rewrite::Plus(1),
+        ))],
+        ..Face::EMPTY
+    }],
+);
+
+/// Twice that many instead.
+static DOUBLER: CardDef = card(
+    "Test Doubler",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::replacing(&Replacement::counters_put(
+            &ANY_CREATURE,
+            Some(CounterKind::PlusOne),
+            false,
+            Rewrite::Multiply(2),
+        ))],
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -114,6 +159,9 @@ static CARDS: CardTable = CardTable::new(&[
     &STURDY_GRAFTER,
     &RIOT_COPIER,
     &RIOT_GIVER,
+    &COUNTED_RIOTER,
+    &SCALES,
+    &DOUBLER,
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -125,6 +173,9 @@ const DECK: &Decklist = &[
     (1, "Test Sturdy Grafter"),
     (1, "Test Riot Copier"),
     (2, "Test Riot Giver"),
+    (1, "Test Counted Rioter"),
+    (1, "Test Scales"),
+    (1, "Test Doubler"),
 ];
 
 fn game() -> Game {
@@ -294,6 +345,51 @@ fn an_opponents_grant_of_riot_asks_nothing() {
     settle(&mut g);
     assert_eq!(plus_ones(&g, bear), 0);
     assert!(!hasty(&mut g, bear));
+}
+
+/// Entering is one event, so a "plus one" replacement applies once to all the counters of a
+/// kind a creature enters with, however many choices gave them (see CR 614.5).
+#[test]
+fn two_riot_counters_get_one_additional_counter() {
+    let mut g = game();
+    g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
+    g.give(g.me, SCALES.name, Zone::Battlefield);
+    let rioter = cast_named(&mut g, RIOTER.name);
+    asked(&mut g, Purpose::EntryCounter);
+    g.pick(Opt::Yes);
+    answer(&mut g, Purpose::EntryCounter, true);
+    assert_eq!(plus_ones(&g, rioter), 3);
+}
+
+#[test]
+fn its_own_counter_and_riots_get_one_additional_counter() {
+    let mut g = game();
+    g.give(g.me, SCALES.name, Zone::Battlefield);
+    let rioter = cast_named(&mut g, COUNTED_RIOTER.name);
+    answer(&mut g, Purpose::EntryCounter, true);
+    assert_eq!(plus_ones(&g, rioter), 3);
+}
+
+/// With a doubler and an addition, the controller orders them once for the sum (see CR 616.1),
+/// after the choices that make up the sum.
+#[test]
+fn a_doubler_and_an_addition_are_ordered_once_for_the_sum() {
+    for (first, total) in [(DOUBLER.name, 5), (SCALES.name, 6)] {
+        let mut g = game();
+        let doubler = g.give(g.me, DOUBLER.name, Zone::Battlefield);
+        let scales = g.give(g.me, SCALES.name, Zone::Battlefield);
+        let rioter = cast_named(&mut g, COUNTED_RIOTER.name);
+        asked(&mut g, Purpose::EntryCounter);
+        g.pick(Opt::Yes);
+        let d = g.current();
+        assert_eq!(d.prompt.purpose, Purpose::Replace, "{d:?}");
+        let pick = if first == DOUBLER.name { doubler } else { scales };
+        g.pick(Opt::Object(pick));
+        let d = g.current();
+        assert_ne!(d.prompt.purpose, Purpose::Replace, "asked twice: {d:?}");
+        settle(&mut g);
+        assert_eq!(plus_ones(&g, rioter), total, "{first} first");
+    }
 }
 
 #[test]
