@@ -182,6 +182,21 @@ def test_target_dirs_rebuild_for_a_new_checkout_and_go_with_their_worktree(
     assert sorted(p.name for p in (tmp_path / "targets").iterdir()) == ["a", gate]
 
 
+def test_native_owner_hint_matches_the_stamp_written_by_cargo(
+    tmp_path: Path, bash_executable: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    name = bench.GATE_NAME
+    root = tmp_path / "checkout"
+    cargo = ["cargo", "bench"]
+    assert not bench.native_count_owns_target(cargo, name, root)
+    run_count(tmp_path, bash_executable, name, str(root), [])
+    assert bench.native_count_owns_target(cargo, name, root)
+    assert not bench.native_count_owns_target(cargo, name, root / "other")
+    assert not bench.native_count_owns_target(cargo + ["--profile", "dev"], name, root)
+    assert not bench.native_count_owns_target(cargo + ["--target", "other"], name, root)
+
+
 def test_a_new_owner_cleans_the_profile_it_builds() -> None:
     def clean(cargo: list[str]) -> str:
         script = bench.count_script("", cargo, "by-1", "/repo", [])

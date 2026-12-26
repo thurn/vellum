@@ -2,7 +2,9 @@
 
 import argparse
 import json
+import os
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 
@@ -138,6 +140,139 @@ def gate_args(*args: str) -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     count_gate.register(parser.add_subparsers())
     return parser.parse_args(["count-gate", *args])
+
+
+@pytest.mark.parametrize(
+    ("candidate_count", "base_fails", "expected"),
+    [
+        (1005, False, 0),
+        (1020, False, 1),
+        (1005, True, 1),
+    ],
+)
+def test_relative_count_reuses_the_absolute_build(
+    native: None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    candidate_count: int,
+    base_fails: bool,
+    expected: int,
+) -> None:
+    if sys.platform != "linux":
+        pytest.skip("uses the native count shell")
+    candidate = tmp_path / "candidate"
+    base = tmp_path / "base"
+    for checkout in (candidate, base):
+        (checkout / "engine").mkdir(parents=True)
+        (checkout / "Cargo.lock").write_text(
+            '[[package]]\nname = "gungraun"\nversion = "0.20.0"\n'
+        )
+    gate_file = candidate / count_gate.GATE_FILE
+    gate_file.parent.mkdir(parents=True)
+    gate_file.write_text(f'benchmark = "{GATE.benchmark}"\ntolerance_percent = 1.0\n')
+    setup = count_gate.CalibratedGate(
+        calibration.Profile("fixture", "revision", "fixture", {}, {}),
+        count_gate.Gate(GATE.benchmark, 2000, 1.0),
+    )
+    monkeypatch.setattr(count_gate, "load_gate", lambda _: setup)
+    monkeypatch.setattr(count_gate, "measured_commit", lambda _: None)
+    monkeypatch.setattr(bench.paths, "REPO", candidate)
+    monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
+    monkeypatch.setattr(bench, "toolchain", lambda: "stable")
+    monkeypatch.setattr(bench, "provision_script", lambda *_: "")
+    monkeypatch.setattr(count_relative, "base_worktree", lambda _: base)
+    removed: list[Path] = []
+    monkeypatch.setattr(count_relative, "remove_worktree", removed.append)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("IGNITE_CORES", "1")
+    monkeypatch.setenv("PATH", f"{tmp_path}{os.pathsep}{os.environ['PATH']}")
+    log = tmp_path / "commands"
+    monkeypatch.setenv("COMMAND_LOG", str(log))
+
+    tracked = next(iter(count_gate.TRACKED.values()))
+    script = f"""#!{sys.executable}
+import json, os, sys
+from pathlib import Path
+checkout = Path.cwd().parent
+program = Path(sys.argv[0])
+args = sys.argv[1:]
+with open(os.environ["COMMAND_LOG"], "a") as log:
+    action = args[-1] if program.name == "lucca_counts" else args[0]
+    print(checkout.name, program.name, action, file=log)
+if program.name == "cargo":
+    if args[0] == "clean":
+        sys.exit(0)
+    for i, flag in enumerate(args[:-1]):
+        if flag != "--bench":
+            continue
+        name = args[i + 1]
+        executable = str(program.with_name(name))
+        if "--no-run" in args:
+            print(json.dumps({{"reason": "compiler-artifact", "target": {{"name": name}},
+                              "executable": executable}}))
+        else:
+            flags = args[args.index("--") + 1:] if "--" in args else ["--bench"]
+            os.execv(executable, [executable, *flags])
+elif program.name == "{count_gate.champion_counts.STEPS_BENCH}":
+    print({json.dumps({"pairing": "deck-a--deck-a", "steps": 10})!r})
+elif program.name == "lucca_counts":
+    if checkout.name == "base" and {base_fails!r}:
+        sys.exit(17)
+    if args[-1] == {tracked!r}:
+        print({summary(tracked, 500)!r})
+    else:
+        print((checkout / "result").read_text())
+"""
+    binaries = {"cargo", "lucca_counts", count_gate.champion_counts.STEPS_BENCH}
+    binaries.update(name.split("::")[0] for name in count_gate.TRACKED.values())
+    for name in binaries:
+        binary = tmp_path / name
+        binary.write_text(script)
+        binary.chmod(0o755)
+
+    (base / "result").write_text(run_output(1000).splitlines()[0])
+    result = candidate / "result"
+    result.write_text(run_output(900).splitlines()[0])
+    assert count_gate.count_gate(gate_args()) == 0
+    capsys.readouterr()
+    result.write_text(run_output(candidate_count).splitlines()[0])
+    log.write_text("")
+    assert count_gate.count_gate(gate_args("--relative", "base")) == expected
+    warm_report = capsys.readouterr().err
+    warm = log.read_text().splitlines()
+    assert [line for line in warm if " cargo clean" in line] == ["base cargo clean"]
+    assert [line for line in warm if " lucca_counts " in line] == [
+        f"candidate lucca_counts {GATE.benchmark}",
+        f"candidate lucca_counts {tracked}",
+        f"base lucca_counts {GATE.benchmark}",
+        f"base lucca_counts {tracked}",
+    ]
+
+    # Repeat with the old base-first order on a target the candidate owns.
+    assert count_gate.count_gate(gate_args()) == 0
+    capsys.readouterr()
+    log.write_text("")
+    monkeypatch.setattr(bench, "native_count_owns_target", lambda *_: False)
+    assert count_gate.count_gate(gate_args("--relative", "base")) == expected
+    cold_report = capsys.readouterr().err
+    cleans = [line for line in log.read_text().splitlines() if " cargo clean" in line]
+    assert cleans == (
+        ["base cargo clean"]
+        if base_fails
+        else ["base cargo clean", "candidate cargo clean"]
+    )
+    verdicts = [line for line in warm_report.splitlines() if " before," in line]
+    assert verdicts == [line for line in cold_report.splitlines() if " before," in line]
+    if base_fails:
+        assert not verdicts
+    else:
+        assert f"1,000 instructions before, {candidate_count:,} after" in verdicts[0]
+        assert (
+            f"100 instructions per step before, {candidate_count / 10:,.0f} after"
+            in verdicts[2]
+        )
+    assert removed == [base, base]
 
 
 def test_relative_defaults_to_where_the_work_started(

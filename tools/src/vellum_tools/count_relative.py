@@ -176,24 +176,31 @@ def relative_gate(base: str | None) -> int:
     except (OSError, ValueError, KeyError, TypeError) as error:
         bench.log(f"invalid {GATE_FILE.name}: {error}")
         return 2
-    build = parallel_gate_build(gate)
-    body = parallel_gate_body(gate, bench.count_jobs())
+    build: list[str] = parallel_gate_build(gate)
+    body: str = parallel_gate_body(gate, bench.count_jobs())
     try:
         tree = base_worktree(base)
     except subprocess.CalledProcessError as error:
         bench.log(f"could not check out {base}: {error}")
         return 2
+
+    def count_checkout() -> tuple[int, str]:
+        bench.log("counting this checkout")
+        return bench.run_count(build, bench.GATE_NAME, body=body)
+
+    candidate = None
     try:
-        # Both sides build in the gate's target dir. Its owner changes between them, so Cargo
-        # rebuilds only the workspace's own crates for the second side, not the dependencies.
+        # An absolute count can leave this checkout's build warm. The owner is only a
+        # hint here: each run still checks it under the lock and measures fresh counts.
+        if bench.native_count_owns_target(build, bench.GATE_NAME, paths.REPO):
+            candidate = count_checkout()
         bench.log(f"counting {base} in {tree}")
         code, out_before = bench.run_count(build, bench.GATE_NAME, body=body, root=tree)
     finally:
         remove_worktree(tree)
     if code != 0:
         return vm_host.vm_failed(code, bench.VM)
-    bench.log("counting this checkout")
-    code, out_after = bench.run_count(build, bench.GATE_NAME, body=body)
+    code, out_after = count_checkout() if candidate is None else candidate
     if code != 0:
         return vm_host.vm_failed(code, bench.VM)
     before = read_counts(out_before, gate.benchmark)

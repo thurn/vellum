@@ -1,5 +1,10 @@
 [
   {
+    "label": "A native relative count measures the candidate first when its build is warm, so switching to the base costs one workspace rebuild.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
+  },
+  {
     "label": "Edits to Ignite check declarations no longer rerun the release manifest tests after the test that read those declarations was removed.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
