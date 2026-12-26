@@ -27,7 +27,10 @@ pub static CARD: CardDef = Printed::QuandrixCommand
                 &counter(target()),
                 &[TargetSpec::one(
                     TargetKind::Spell,
-                    Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::ENCHANTMENT)]),
+                    Filter::AnyOf(&[
+                        Filter::Types(Types::ARTIFACT),
+                        Filter::Types(Types::ENCHANTMENT),
+                    ]),
                 )],
             ),
             Mode::new(

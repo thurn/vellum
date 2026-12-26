@@ -19,18 +19,24 @@ pub static CARD: CardDef = Printed::SilverquillCommand
             Mode::new(
                 &modify(
                     target(),
-                    &[Modification::ModifyPt(3, 3), Modification::AddKeywords(Keywords::FLYING)],
+                    &[
+                        Modification::ModifyPt(3, 3),
+                        Modification::AddKeywords(Keywords::FLYING),
+                    ],
                     Duration::EndOfTurn,
                 ),
                 &[TargetSpec::creature()],
             ),
             Mode::new(
                 &return_to_battlefield(target()),
-                &[TargetSpec::one(TargetKind::GraveyardCard, Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Whose(&Players::You),
-                    mana_value_at_most(2),
-                ]))],
+                &[TargetSpec::one(
+                    TargetKind::GraveyardCard,
+                    Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                        mana_value_at_most(2),
+                    ]),
+                )],
             ),
             Mode::new(
                 &sequence(&[draw(target_player(), 1), lose_life(target_player(), 1)]),

@@ -22,10 +22,16 @@ pub static CARD: CardDef = Printed::PrismariCommand
                 &sequence(&[draw(target_player(), 2), discard(target_player(), 2)]),
                 &[TargetSpec::player()],
             ),
-            Mode::new(&create_tokens(target_player(), &TREASURE, 1), &[TargetSpec::player()]),
+            Mode::new(
+                &create_tokens(target_player(), &TREASURE, 1),
+                &[TargetSpec::player()],
+            ),
             Mode::new(
                 &destroy(target()),
-                &[TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::ARTIFACT))],
+                &[TargetSpec::one(
+                    TargetKind::Permanent,
+                    Filter::Types(Types::ARTIFACT),
+                )],
             ),
         ],
     ))])

@@ -15,11 +15,14 @@ pub static CARD: CardDef = Printed::ConfrontThePast
     .abilities(&[Ability::modal(&Modal::choose_one(&[
         Mode::new(
             &return_to_battlefield(target()),
-            &[TargetSpec::one(TargetKind::GraveyardCard, Filter::All(&[
-                Filter::Types(Types::PLANESWALKER),
-                Filter::Whose(&Players::You),
-                mana_value_at_most_x(),
-            ]))],
+            &[TargetSpec::one(
+                TargetKind::GraveyardCard,
+                Filter::All(&[
+                    Filter::Types(Types::PLANESWALKER),
+                    Filter::Whose(&Players::You),
+                    mana_value_at_most_x(),
+                ]),
+            )],
         ),
         Mode::new(
             &Effect::RemoveCounters {

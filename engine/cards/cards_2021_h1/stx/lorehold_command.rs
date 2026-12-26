@@ -32,7 +32,10 @@ pub static CARD: CardDef = Printed::LoreholdCommand
                 &[],
             ),
             Mode::new(
-                &sequence(&[deal_damage_to_any_target(3), gain_life(nth_target_player(1), 3)]),
+                &sequence(&[
+                    deal_damage_to_any_target(3),
+                    gain_life(nth_target_player(1), 3),
+                ]),
                 &[TargetSpec::any_target(), TargetSpec::player()],
             ),
             Mode::new(

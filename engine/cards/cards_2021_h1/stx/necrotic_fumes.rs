@@ -10,11 +10,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::NecroticFumes
-    .additional_cost(&[CostPart::exile(1, Zone::Battlefield, creature_you_control())])
+    .additional_cost(&[CostPart::exile(
+        1,
+        Zone::Battlefield,
+        creature_you_control(),
+    )])
     .abilities(&[Ability::spell()
         .target(&TargetSpec::one(
             TargetKind::Permanent,
-            Filter::AnyOf(&[Filter::Types(Types::CREATURE), Filter::Types(Types::PLANESWALKER)]),
+            Filter::AnyOf(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Types(Types::PLANESWALKER),
+            ]),
         ))
         .effect(&exile(target()))])
     .card();

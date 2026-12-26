@@ -15,12 +15,19 @@ pub static CARD: CardDef = Printed::FirstDayOfClass
     .abilities(&[
         Ability::spell().effect(&sequence(&[grant_trigger(1), learn()])),
         Ability::triggered(
-            &Trigger::of(vellum_card::TriggerEvent::Enters, vellum_card::Subject::A(creature_you_control()))
-                .until(Duration::EndOfTurn),
+            &Trigger::of(
+                vellum_card::TriggerEvent::Enters,
+                vellum_card::Subject::A(creature_you_control()),
+            )
+            .until(Duration::EndOfTurn),
         )
         .effect(&sequence(&[
             add_counters(that_card(), CounterKind::PlusOne, 1),
-            modify(that_card(), &[Modification::AddKeywords(Keywords::HASTE)], Duration::EndOfTurn),
+            modify(
+                that_card(),
+                &[Modification::AddKeywords(Keywords::HASTE)],
+                Duration::EndOfTurn,
+            ),
         ])),
     ])
     .card();

@@ -17,11 +17,20 @@ static BLOCKS_THIS_TURN: RuleChange = RuleChange {
 };
 
 pub static CARD: CardDef = Printed::AcademicDispute
-    .abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(&sequence(&[
-        change_rule(&BLOCKS_THIS_TURN, Duration::EndOfTurn),
-        may(you(), &modify(target(), &[Modification::AddKeywords(Keywords::REACH)], Duration::EndOfTurn)),
-        learn(),
-    ]))])
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&sequence(&[
+            change_rule(&BLOCKS_THIS_TURN, Duration::EndOfTurn),
+            may(
+                you(),
+                &modify(
+                    target(),
+                    &[Modification::AddKeywords(Keywords::REACH)],
+                    Duration::EndOfTurn,
+                ),
+            ),
+            learn(),
+        ]))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
 
