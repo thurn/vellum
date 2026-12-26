@@ -212,6 +212,14 @@ impl<L: Layout> Scene<'_, L> {
                 {
                     who.insert(row.derived.controller);
                 }
+                // "Enchanted permanent's controller", once that permanent has left: the player
+                // who last controlled it, who may not own it, and also a token's.
+                if objects == Objects::AttachedTo
+                    && who == PlayerSet::NOBODY
+                    && let Some(row) = self.departed_host()
+                {
+                    who.insert(row.derived.controller);
+                }
                 for known in self.moved(objects) {
                     who.insert(known.controller);
                 }

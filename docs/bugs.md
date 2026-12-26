@@ -8795,3 +8795,21 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/stack/trigger/other_zones.rs` now matches
   them. Guard: `a_token_returns_the_card_exiled_for_it` in
   `engine/crates/vellum_rules_tests/tests/all/link_exiled.rs`.
+
+- "Enchanted permanent's controller sacrifices a nonland permanent of their
+  choice, then that player loses 1 life" (Strangling Grasp) did nothing when the
+  enchanted permanent had left the battlefield before the ability resolved.
+  `Players::ControllerOf(Objects::AttachedTo)` looked only for a permanent that
+  was still there and so named nobody, although `Scene::departed_host` keeps
+  what the permanent last was (CR 608.2h). `Scene::players` in
+  `engine/crates/vellum_rules/src/interpret/scene/players.rs` now reads the last
+  controller from it. An ability that moved the permanent itself could not name
+  its controller afterwards either, because the resolving ability is off the
+  stack and nothing kept the row: `keep_resolving_host` in
+  `engine/crates/vellum_rules/src/stack/trigger/kept.rs` now does. Guard:
+  `a_sacrificed_hosts_controller_is_known_to_the_next_instruction` in
+  `engine/crates/vellum_rules_tests/tests/all/attach_then_read.rs`, and the
+  scenarios of `engine/cards/cards_2021_h2/mid/vengeful_strangler.rs` with a
+  token and with a creature that its controller does not own. No lint can find
+  the class, because whether a name that finds nothing should look back depends
+  on the card's words.

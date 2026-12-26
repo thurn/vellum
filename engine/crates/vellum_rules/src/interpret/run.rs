@@ -684,6 +684,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         {
             game.state.record_last_known(permanent)?;
         }
+        // Nor for what its source is attached to.
+        if game.table.can(Capability::ReadsDepartedHost) {
+            let entry = &self.resolving.entry;
+            crate::stack::trigger::keep_resolving_host(game.state, game.table, entry, leaving)?;
+        }
         let s = &*self.game.state;
         let taker = self.taker();
         self.registers.controlled = Table::from_fn(|player| {

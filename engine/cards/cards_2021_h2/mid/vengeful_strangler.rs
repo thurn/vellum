@@ -23,8 +23,8 @@ const VICTIM: Filter = Filter::All(&[
     Filter::Whose(&Players::EachOpponent),
 ]);
 
-/// "Enchanted permanent's controller", read once before the sacrifice, which may take the
-/// enchanted permanent itself, so that "that player" still loses 1 life.
+/// "Enchanted permanent's controller", read once before the sacrifice, which may take what gave
+/// them control of it, so that "that player" is still the one who sacrificed.
 const HOSTS_CONTROLLER: Players = controller_of(Objects::AttachedTo);
 
 pub static CARD: CardDef = card_with_shape(
@@ -65,6 +65,8 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const STRANGLER: &str = Card::VengefulStrangler;
+    const SOLDIER: &str = "Soldier Token";
+
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new(
             "Strangling Grasp makes its host's controller sacrifice the host and still lose 1 life",
@@ -105,6 +107,64 @@ pub mod scenarios {
                 ME.has(Zone::Hand, STRANGLER, 1),
                 THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
                 THEM.life(19),
+            ]),
+        Scenario::new("Strangling Grasp still drains the controller of a token that has died")
+            .interaction(&[Card::LightningBolt, Card::RaiseTheAlarm])
+            .battlefield(P0, &[STRANGLER, Card::Mountain, Card::Mountain])
+            .hand(P0, &[Card::LightningBolt, Card::LightningBolt])
+            .permanents(
+                P1,
+                &[Permanent::token(SOLDIER), Permanent::new(Prop::Artifact)],
+            )
+            .hand(P1, &[Card::RaiseTheAlarm])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets(STRANGLER),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                ME.passes(),
+                THEM.done_attacking(),
+                advance_to(3, TurnStep::Upkeep),
+                ME.casts(Card::LightningBolt),
+                ME.targets(SOLDIER),
+                Resolve,
+                THEM.controls(SOLDIER, 0),
+                THEM.life(20),
+                advance_to(3, TurnStep::Draw),
+                THEM.has(Zone::Graveyard, Prop::Artifact, 1),
+                THEM.life(19),
+                ME.life(20),
+            ]),
+        Scenario::new("Strangling Grasp drains the last controller of a dead stolen creature")
+            .interaction(&[Card::LightningBolt, Card::ControlMagic])
+            .battlefield(
+                P0,
+                &[STRANGLER, Card::Mountain, Card::Mountain, Prop::Vanilla],
+            )
+            .hand(P0, &[Card::LightningBolt, Card::LightningBolt])
+            .battlefield(P1, &[Card::Island; 4])
+            .permanents(P1, &[Permanent::new(Prop::Artifact)])
+            .hand(P1, &[Card::ControlMagic])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .actions(&[
+                THEM.casts(Card::ControlMagic),
+                THEM.targets(Prop::Vanilla),
+                Resolve,
+                THEM.controls(Prop::Vanilla, 1),
+                THEM.passes(),
+                ME.casts(Card::LightningBolt),
+                ME.targets(STRANGLER),
+                Resolve,
+                advance_to(3, TurnStep::Upkeep),
+                ME.casts(Card::LightningBolt),
+                ME.targets(Prop::Vanilla),
+                Resolve,
+                ME.has(Zone::Graveyard, Prop::Vanilla, 1),
+                advance_to(3, TurnStep::Draw),
+                THEM.has(Zone::Graveyard, Prop::Artifact, 1),
+                THEM.life(19),
+                ME.life(20),
             ]),
     ];
 }

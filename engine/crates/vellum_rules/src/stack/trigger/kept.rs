@@ -14,7 +14,7 @@ use crate::card::Ability;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::EventKind;
-use crate::state::{ObjectRef, StackEntry, State, Zone};
+use crate::state::{LastKnown, ObjectRef, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::{Amount, Condition, Node, Objects, Players, SpecIx};
 
@@ -294,6 +294,43 @@ fn keep_hosts<L: Layout>(
                 }
             }
         }
+    }
+    Ok(())
+}
+
+/// [`keep_hosts`] for the ability that is resolving, which is off the stack, before its own
+/// instruction moves `leaving` (see [CR 608.2h]): "or if the effect has moved it from a public
+/// zone to a hidden zone, the effect uses the object's last known information." Once an
+/// instruction has had the enchanted creature sacrificed, "its controller" is still the player
+/// who controlled it.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(crate) fn keep_resolving_host<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    leaving: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let Some(source) = entry.source() else {
+        return Ok(());
+    };
+    let attached = s.is_current(source);
+    let host = if attached {
+        (s.object(source.slot).attached_to()).and_then(|slot| s.permanent_at(slot))
+    } else {
+        (s.last_known(source).and_then(LastKnown::attached_to)).and_then(|host| s.permanent(host))
+    };
+    let Some(host) = host.filter(|&host| leaving.contains(ObjectRef::from(host).slot)) else {
+        return Ok(());
+    };
+    if !entry.ability_in(t).is_some_and(Ability::names_attached) {
+        return Ok(());
+    }
+    s.record_last_known(host)?;
+    if attached {
+        s.remember_host(source.slot, host.into())?;
     }
     Ok(())
 }
