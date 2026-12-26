@@ -7511,5 +7511,11 @@
     "card": "Aphemia, the Cacophony",
     "scenario": "generated 16: cast from hand with filter partners",
     "gap": "The scenario exiles an enchantment card from the graveyard as the end step ability resolves, and XMage, driven by the exported script, leaves it there. The likely cause is that the exporter does not answer XMage's optional exile cost; this has not been confirmed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Old-Growth Troll",
+    "scenario": "generated 10: destroy a creature on the battlefield",
+    "gap": "The exporter gives XMage no answer for which of two Forests the returned Aura enchants, so XMage picks another one than Vellum."
   }
 ]

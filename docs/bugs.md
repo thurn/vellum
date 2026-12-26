@@ -17,6 +17,21 @@ was not found and fixed in the same session. Newest first.
   check catches the class, because the card text renders the same whether or not
   Oracle text names the owner.
 
+- Orvar, the All-Form's discard trigger was lost in a shared-deck game when the
+  discarded card was exiled instead of put into the graveyard. The rules looked
+  for the discarder only among the players who put cards into the shared
+  graveyard, and an exiled card is not there. `discarded::by_opponent` now falls
+  back to the card's owner. Guard: two tests in
+  `engine/crates/vellum_cards/tests/shared_zones.rs`, one for each zone. Found
+  and fixed in the session that added the trigger.
+
+- Realmwalker didn't let its controller cast a creature card that an effect
+  gives the chosen type off the battlefield, as Maskwood Nexus does. The reader
+  of permissions to cast from the top of a library compared the chosen type with
+  the types printed on the card. It now asks `Spelled::of`, as the rules about
+  what spells cost do. Guard: the scenario in `realmwalker.rs`. Found and fixed
+  in the session that added the permission.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

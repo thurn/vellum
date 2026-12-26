@@ -350,6 +350,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             .collect(),
         TriggerEvent::Expends(n) => on(event, move |player| Recipe::Expend(player, n)),
         TriggerEvent::Discards => on(event, |player| Recipe::Discard(player, filter)),
+        TriggerEvent::DiscardedByOpponent => vec![Recipe::DiscardedByOpponent],
         TriggerEvent::PutIntoGraveyard { from } => graveyard(event, from, filter),
         TriggerEvent::PutIntoGraveyardFrom(zones) => graveyard::from_zones(event, zones, filter),
         // A draw outside the draw step reaches the second card of a turn, and an `n`th card

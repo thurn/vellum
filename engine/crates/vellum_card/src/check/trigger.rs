@@ -56,8 +56,10 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     }
     // The card is in its owner's graveyard, or exiled instead, once it has been cycled or
     // discarded.
-    if matches!(trigger.event, TriggerEvent::Cycles | TriggerEvent::Discards)
-        && matches!(trigger.subject, Subject::This)
+    if matches!(
+        trigger.event,
+        TriggerEvent::Cycles | TriggerEvent::Discards | TriggerEvent::DiscardedByOpponent
+    ) && matches!(trigger.subject, Subject::This)
         && !(ability.zones()).includes(ZoneSet::GRAVEYARD.union(ZoneSet::EXILE))
     {
         return Err(Malformed::CycledThis);
@@ -222,7 +224,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
 /// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
 /// you attack", the creatures of "whenever one or more ... deal combat damage", the Aura or
-/// Equipment that became attached, every permanent of "whenever one
+/// Equipment that became attached, the permanents that a spell cast targets, every permanent of "whenever one
 /// or more ... enter", or every card of "whenever one or more ... are put into exile".
 pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
     let Some(trigger) = ability.trigger() else {
@@ -235,6 +237,7 @@ pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
                 | TriggerEvent::BecomesAttached { .. }
                 | TriggerEvent::CombatDamageBatch
         )
+        || trigger.reads_targets_of_a_cast()
         // The creatures that dealt the damage, not only those still yours.
         || ((matches!(trigger.event, TriggerEvent::CombatDamageBatchOrBattle)
             || trigger.is_batched_entry() || trigger.is_batched_exile())

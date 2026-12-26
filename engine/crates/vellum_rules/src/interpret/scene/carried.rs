@@ -26,15 +26,15 @@ impl<L: Layout> Scene<'_, L> {
     pub(super) fn carried_objects(&self, only_yours: bool) -> Bitboard<L::Slot> {
         let s = self.s;
         let info = self.subject.info;
-        let carried = if info.carries_group() {
+        let trigger = crate::stack::trigger::ability(self.t, &self.subject.of).trigger();
+        let carried = if trigger.is_some_and(vellum_card::Trigger::reads_targets_of_a_cast) {
+            crate::stack::trigger::spell_targets::named(s, info)
+        } else if info.carries_group() {
             let group = s.carried_group(info);
             // What "one or more ... are put into exile" triggered on is found in exile alone
             // (see CR 400.7e): a commander's card, parted from the permanent that was exiled,
             // may have gone to the command zone (see CR 903.9c).
-            let exiled = crate::stack::trigger::ability(self.t, &self.subject.of)
-                .trigger()
-                .is_some_and(vellum_card::Trigger::is_batched_exile);
-            if exiled {
+            if trigger.is_some_and(vellum_card::Trigger::is_batched_exile) {
                 group & s.in_zone(Zone::Exile)
             } else {
                 group

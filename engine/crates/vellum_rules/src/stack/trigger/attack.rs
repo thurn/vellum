@@ -278,7 +278,7 @@ fn carry_attackers<L: Layout>(
 }
 
 /// Whether the effect of `ability` names the objects its trigger left it.
-fn names_carried(ability: &vellum_card::Ability) -> bool {
+pub(super) fn names_carried(ability: &vellum_card::Ability) -> bool {
     let mut named = false;
     ability.walk(&mut |node| {
         named |= matches!(

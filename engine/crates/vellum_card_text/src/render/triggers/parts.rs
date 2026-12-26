@@ -98,6 +98,9 @@ impl Ctx {
     ) -> String {
         use crate::trigger::CastNumber;
 
+        if let Some(text) = self.cast_if_it_targets_others(trigger, cast) {
+            return text;
+        }
         if let Some(number) = trigger.cast_number {
             return match number {
                 CastNumber::InTurn(n) => {

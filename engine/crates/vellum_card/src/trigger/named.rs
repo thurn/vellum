@@ -14,6 +14,22 @@ impl Trigger {
         )
     }
 
+    /// Whether this is about casting a spell that targets something, in part or in whole: the
+    /// ability may then name the permanents among all of that spell's targets
+    /// ([`crate::Objects::Carried`], [`crate::Objects::CarriedYouControl`]).
+    pub const fn reads_targets_of_a_cast(&self) -> bool {
+        !self.delayed
+            && self.event.is_cast()
+            && match &self.subject {
+                Subject::A(filter) | Subject::Another(filter) => filter.reads_spell_targets(),
+                Subject::This
+                | Subject::AttachedTo
+                | Subject::AttackingYouOrYourPlaneswalkers
+                | Subject::Carried(_)
+                | Subject::ThisOr(_) => false,
+            }
+    }
+
     /// Each event that can trigger the ability, with its subject and player in text order.
     pub fn events(&self) -> impl Iterator<Item = &Self> {
         std::iter::successors(Some(self), |trigger| trigger.alternative)

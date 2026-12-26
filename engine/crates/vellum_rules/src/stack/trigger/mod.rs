@@ -53,6 +53,7 @@ mod other_zones;
 mod permanents;
 mod player_targeted;
 mod secondary;
+pub(crate) mod spell_targets;
 mod state;
 mod step;
 mod subject;
@@ -549,6 +550,8 @@ fn holds_carrying<L: Layout>(
             } else {
                 counters::carry_kind(s, a, pending, e)?;
             }
+        } else if trigger.reads_targets_of_a_cast() {
+            spell_targets::carry(s, a, pending)?;
         }
     }
     Ok(holds)

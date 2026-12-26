@@ -236,6 +236,14 @@ pub enum Objects {
     /// ([`crate::Trigger::batched`]), as in "for each of them, create a tapped token that's a copy
     /// of it" (Kambal, Profiteering Mayor). [`crate::Effect::CreateCopies`] copies one that has
     /// left since as it last existed; any other instruction acts on those still there.
+    ///
+    /// In a "whenever you cast a spell that targets ..." ability, the permanents among that spell's
+    /// targets, all of them, "those permanents". They are checked again as the ability resolves
+    /// ([CR 603.4]): "If the ability triggers, it checks the stated condition again as it
+    /// resolves." So they are the spell's targets then, or those it had as it left the stack, and
+    /// one that has left the battlefield is none of them. Orvar, the All-Form.
+    ///
+    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
     Carried,
     /// The carried objects the delayed triggered ability's controller still controls.
     CarriedYouControl,

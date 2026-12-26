@@ -107,6 +107,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
                 | EventKind::ClassLevel
                 | EventKind::BecomesMonstrous
                 | EventKind::BecomesPlotted
+                | EventKind::DiscardedByOpponent
                 | EventKind::CountersRemoved,
             )
             | None,

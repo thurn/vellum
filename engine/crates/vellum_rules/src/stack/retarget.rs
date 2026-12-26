@@ -60,6 +60,7 @@ pub(crate) fn instruction<L: Layout>(
     };
     run.count_as_done();
     let game = run.game();
+    crate::stack::trigger::spell_targets::changed(game.state, game.table, place)?;
     // See CR 603.2e: "These trigger only at the time the named event happens—they don’t trigger
     // if that state already exists or retrigger if it persists." Each new target becomes a target
     // now, but not one that another of the targets already was.

@@ -41,7 +41,21 @@ impl Ctx {
 
     /// "Whenever you discard a card", "whenever an opponent discards a land card" and "whenever you
     /// discard one or more nonland cards" ([`TriggerEvent::Discards`]), after the player and verb.
+    /// "When a spell or ability an opponent controls causes you to discard this card" is
+    /// [`TriggerEvent::DiscardedByOpponent`].
     pub(super) fn discards_text(&mut self, trigger: &Trigger, discard: &str) -> String {
+        if trigger.event == TriggerEvent::DiscardedByOpponent {
+            return "when a spell or ability an opponent controls causes you to discard this card"
+                .to_owned();
+        }
+        // "Whenever one or more players discard one or more cards": one event for all of
+        // them (CR 603.2c).
+        if trigger.batched
+            && trigger.whose == Players::EachPlayer
+            && matches!(trigger.subject, Subject::A(crate::filter::Filter::Any))
+        {
+            return "whenever one or more players discard one or more cards".to_owned();
+        }
         let card = if trigger.batched {
             // "Whenever you discard one or more nonland cards".
             let kind = Kind::Card(None);

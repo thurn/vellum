@@ -325,6 +325,18 @@ pub(super) fn of_a_spell_whatever_x(filter: Filter) -> bool {
     of_spell_characteristics(filter, ManaValues::None)
 }
 
+/// [`of_library_casts`], or in a conjunction with the creature type that the permanent that lets
+/// the player cast chose as it entered ("creature spells of the chosen type"): the reader asks each
+/// permanent that does.
+pub(super) fn of_library_casts_or_the_chosen_type(filter: Filter) -> bool {
+    let of_the_type = |f: Filter| f == Filter::Chosen(vellum_card::ChosenKind::CreatureType);
+    if let Filter::All(parts) = filter {
+        (parts.iter()).all(|&part| of_the_type(part) || of_library_casts(part))
+    } else {
+        of_the_type(filter) || of_library_casts(filter)
+    }
+}
+
 /// [`of_a_spells_characteristics`] for the spells a player may cast from the top of their
 /// library, whose mana value may be compared in any way ("with mana value 4 or greater"), and
 /// whose power, one part of a conjunction, with a number ("creature spells with power 2 or

@@ -63,6 +63,12 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         multiplicity: L::Multiplicity,
     },
+    /// `discarder` discarded `object` because of a spell or ability an opponent of theirs controls:
+    /// only from the rules, in a game where something listens for it.
+    DiscardedByOpponent {
+        object: ObjectRef<L>,
+        discarder: Seat,
+    },
     /// `player` discarded `cards` together, each where the discard put it.
     DiscardBatch {
         player: Seat,
@@ -369,6 +375,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Tokens { .. } => EventKind::Tokens,
             Self::Cast { .. } => EventKind::Cast,
             Self::Discard { .. } => EventKind::Discard,
+            Self::DiscardedByOpponent { .. } => EventKind::DiscardedByOpponent,
             Self::DiscardBatch { .. } => EventKind::DiscardBatch,
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,

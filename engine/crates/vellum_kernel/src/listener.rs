@@ -315,6 +315,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),
         ClassifiedTrigger::Mutated
+        // The card with the ability, where its discard put it, and the player who discarded it.
+        | ClassifiedTrigger::DiscardedByOpponent
         | ClassifiedTrigger::Attack(AttackTrigger::AttacksWithOther(_)) => (About::This, true),
     };
     if !AWAY.union(ZoneSet::BATTLEFIELD).includes(zones) {
@@ -389,6 +391,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
                     | EventKind::ClassLevel
                     | EventKind::BecomesMonstrous
                     | EventKind::BecomesPlotted
+                    | EventKind::DiscardedByOpponent
                     | EventKind::FinalSagaChapter
             ) =>
         {
@@ -551,6 +554,7 @@ const fn to_a_permanent_from_any_source(trigger: &Trigger) -> bool {
 /// Where a delayed trigger whose event is of `kind` waits: in the state (`None`), for a step's
 /// beginning or its source's leaving, which their own paths match, or for another event, which
 /// is offered to the delayed-trigger store as it happens (`vellum_rules`' `trigger`).
+#[allow(clippy::too_many_lines, reason = "every kind of event is listed")]
 fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unmatched> {
     let once = trigger.until.is_none();
     match kind {
@@ -623,6 +627,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::ClassLevel
         | EventKind::BecomesMonstrous
         | EventKind::BecomesPlotted
+        | EventKind::DiscardedByOpponent
         | EventKind::FinalSagaChapter
         | EventKind::PhasesIn
         | EventKind::PutIntoGraveyard

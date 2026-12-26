@@ -156,6 +156,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::FinalSagaChapterResolves
             | TriggerEvent::Casts
             | TriggerEvent::Discards
+            | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent
@@ -291,6 +292,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::FinalSagaChapterResolves
             | TriggerEvent::Casts
             | TriggerEvent::Discards
+            | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellPermanent

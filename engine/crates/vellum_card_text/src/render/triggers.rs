@@ -372,16 +372,9 @@ impl Ctx {
             TriggerEvent::FullyUnlocksRoom => {
                 format!("whenever {} a Room", player_verb("fully unlock"))
             }
-            // "Whenever one or more players discard one or more cards": one event for all of
-            // them (CR 603.2c).
-            TriggerEvent::Discards
-                if trigger.batched
-                    && trigger.whose == Players::EachPlayer
-                    && matches!(trigger.subject, Subject::A(crate::filter::Filter::Any)) =>
-            {
-                "whenever one or more players discard one or more cards".to_owned()
+            TriggerEvent::Discards | TriggerEvent::DiscardedByOpponent => {
+                self.discards_text(trigger, &player_verb("discard"))
             }
-            TriggerEvent::Discards => self.discards_text(trigger, &player_verb("discard")),
             TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::PutIntoGraveyardFrom(_)
             | TriggerEvent::LeavesGraveyard => self.graveyard_trigger_text(trigger),
@@ -505,6 +498,7 @@ impl Ctx {
             TriggerEvent::Enters if self.names_equipment(trigger.subject) => "that Equipment",
             TriggerEvent::Casts if trigger.this_turn => "it",
             TriggerEvent::Discards
+            | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
             | TriggerEvent::WinsCoinFlip
@@ -815,6 +809,7 @@ impl Ctx {
             | TriggerEvent::TappedForMana
             | TriggerEvent::ManaAbilityResolves
             | TriggerEvent::Discards
+            | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::Draws(_)
             | TriggerEvent::RolledDice
             | TriggerEvent::WinsCoinFlip

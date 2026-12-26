@@ -237,6 +237,10 @@ vellum_card::bit_kinds! {
         DieRolled = 56,
         /// A player winning a coin flip ([`crate::event::Event::CoinFlip`]).
         FlipWon = 57,
+        /// A card discarded because of a spell or ability an opponent of its discarder controls
+        /// ([`crate::event::MatchedEvent::DiscardedByOpponent`]), matched beside
+        /// [`EventKind::Discard`] only in a game whose cards listen to it.
+        DiscardedByOpponent = 58,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

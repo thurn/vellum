@@ -31,6 +31,7 @@ pub use set::{RuleId, Rules};
 use spell::{
     of_a_spell_whatever_x, of_a_spells_characteristics, of_ability_cost,
     of_cast_zone_and_characteristics, of_casting, of_cost, of_library_casts,
+    of_library_casts_or_the_chosen_type,
 };
 use targeting::{bans_loyalty, of_targeting};
 pub use unchecked::Unchecked;

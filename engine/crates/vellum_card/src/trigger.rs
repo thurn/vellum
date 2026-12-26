@@ -801,11 +801,7 @@ pub enum TriggerEvent {
     /// "Whenever a mana ability of [subject] resolves" ([`Trigger::mana_ability_resolves`]): an
     /// activated mana ability of the permanent, with {T} in its cost or not ([CR 605.3b]), or a
     /// triggered one ([CR 605.4a]): "it resolves immediately after the mana ability that triggered
-    /// it, without waiting for priority." An ability that makes no mana still resolves. The
-    /// trigger is no mana ability itself, because it adds none (see CR 605.1b), so it uses the
-    /// stack. The object is the permanent and the amount how much mana its ability produced
-    /// ([`crate::Amount::Carried`]), after any effect that multiplies it, and without what the
-    /// mana abilities of other permanents added. Tyvar the Bellicose's.
+    /// it, without waiting for priority." The constructor says what the trigger keeps.
     ///
     /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
     /// [CR 605.4a]: https://yawgatog.com/resources/magic-rules/#R6054a
@@ -853,4 +849,7 @@ pub enum TriggerEvent {
     RolledNatural(u8),
     /// "Whenever [whose] win a coin flip" (see CR 705.2): once for each flip won.
     WinsCoinFlip,
+    /// "When a spell or ability an opponent controls causes you to discard this card", payments made
+    /// as it resolves included ([`Trigger::DISCARDED_BY_OPPONENT`]).
+    DiscardedByOpponent,
 }
