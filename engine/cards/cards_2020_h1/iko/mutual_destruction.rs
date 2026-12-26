@@ -10,10 +10,8 @@
 
 use crate::prelude::*;
 
-const FLASH_PERMANENTS: Objects = permanents(Filter::All(&[
-    Filter::Keywords(Keywords::FLASH),
-    yours(),
-]));
+const FLASH_PERMANENTS: Objects =
+    permanents(Filter::All(&[Filter::Keywords(Keywords::FLASH), yours()]));
 static WITH_FLASH: Condition = exists(&FLASH_PERMANENTS);
 
 pub static CARD: CardDef = Printed::MutualDestruction

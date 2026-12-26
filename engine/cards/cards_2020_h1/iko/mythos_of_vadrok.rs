@@ -13,10 +13,8 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MythosOfVadrok
     .abilities(&[Ability::spell()
         .target(
-            &TargetSpec::permanent(Filter::Types(
-                Types::CREATURE.union(Types::PLANESWALKER),
-            ))
-            .range(0, 5),
+            &TargetSpec::permanent(Filter::Types(Types::CREATURE.union(Types::PLANESWALKER)))
+                .range(0, 5),
         )
         .effect(&sequence(&[
             deal_divided(5),
