@@ -6417,5 +6417,17 @@
     "card": "Split the Party",
     "scenario": "generated 20: cast from hand with contrasting creatures of your own",
     "gap": "XMage asks which creatures to return as a choice of targets, though only the player is targeted. The exporter writes no target for it, so XMage stops with \"Missing TARGET def\"."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sorin, Imperious Bloodlord",
+    "scenario": "generated 42: activate ability 1 on the battlefield with filter partners",
+    "gap": "Forge asks which Vampire to sacrifice when only one can be. Vellum takes it without asking, so the script has no answer to the extra choice. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sorin, Imperious Bloodlord",
+    "scenario": "generated 65: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "Forge asks which Vampire to sacrifice when only one can be. Vellum takes it without asking, so the script has no answer to the extra choice. XMage plays the scenario."
   }
 ]

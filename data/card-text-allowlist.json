@@ -6238,5 +6238,41 @@
       "+x/+0",
       "amount"
     ]
+  },
+  "Blood for Bones": {
+    "reason": "wording",
+    "note": "The second choice is made after the first card has left the graveyard, so \"a creature card\" can only be another one.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
+  },
+  "Chandra, Awakened Inferno": {
+    "reason": "wording",
+    "note": "The one permanent the damage was dealt to is \"it\".",
+    "missing": [
+      "dealt",
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Flame Sweep": {
+    "reason": "wording",
+    "note": "Creatures that aren't permanents you control with flying are all creatures except the ones you control with flying.",
+    "missing": [
+      "except"
+    ],
+    "extra": [
+      "not",
+      "permanent"
+    ]
+  },
+  "Legion's End": {
+    "reason": "wording",
+    "note": "The other creatures are exiled together with the target, so leaving out \"other\" names the same set.",
+    "missing": [
+      "other"
+    ],
+    "extra": []
   }
 }
