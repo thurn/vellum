@@ -2,12 +2,18 @@
 //! again only the families whose inputs the commits landed since touch.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use ignite_core::ids::TreeId;
+use ignite_core::ids::{Commit, TreeId};
 use ignite_core::protocol::client::Exit;
+use ignite_core::protocol::hub::ProtectionStep;
+use ignite_core::time::Timestamp;
 
+use super::fakes::LeaseHub;
+use super::protection::{ask, blocked, head, in_each_pause};
+use super::verdict::turn::{SHORT_S, other_lands};
 use super::watch::in_activity;
 use super::{World, world_with_checks};
 use crate::land::env::GateTree;
@@ -684,4 +690,108 @@ fn a_lost_pass_is_forgotten_after_an_hour_and_after_a_failed_gate() {
     let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(world.hub.turns_taken(), 2);
+}
+
+/// The landing of `t.1` that begins as number `n` becomes protected.
+fn protect(hub: &LeaseHub, n: u32, commit: &Commit) {
+    for _ in 0..2 {
+        ask(hub, "t.1", ProtectionStep::Lost);
+    }
+    let landing = Timestamp::EPOCH.plus_seconds(f64::from(n));
+    let commit = commit.clone();
+    ask(hub, "t.1", ProtectionStep::Protect { landing, commit });
+}
+
+/// Ends the protected landing that began as number `n`.
+fn unprotect(hub: &LeaseHub, n: u32) {
+    let landing = Timestamp::EPOCH.plus_seconds(f64::from(n));
+    ask(hub, "t.1", ProtectionStep::End { landing });
+}
+
+/// Another machine tries to land during each of the first 6 rechecks of `t.2`, and `during` runs
+/// after each try with its number, from 1. Returns who held the lease at each try.
+fn others_land_during_rechecks(world: &World, during: impl Fn(usize) + Send + 'static) -> Holders {
+    let held = Arc::new(Mutex::new(Vec::new()));
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let slot = held.clone();
+    world.gate.during_recheck(move || {
+        let mut tries = slot.lock().unwrap();
+        if tries.len() == 6 {
+            return;
+        }
+        tries.push(hub.holder("staging"));
+        if other_lands(&hub, &git, 100 + u32::try_from(tries.len()).unwrap()) {
+            clock.advance(SHORT_S);
+        }
+        during(tries.len());
+    });
+    held
+}
+
+/// A cloud landing lost at least four passes in a row that each began as its turn. Each time a
+/// protected landing conflicted with it just then, so it gave the lease back, waited, and
+/// rechecked without the lease while other landings moved the tip.
+#[test]
+fn a_turn_given_back_for_a_protected_landing_is_taken_again_before_the_checks() {
+    let mut world = blocked(true);
+    unprotect(&world.hub, 0);
+    let commit = head(&world, "tree-01");
+    let began = Arc::new(AtomicU32::new(0));
+    let (hub, latest) = (world.hub.clone(), began.clone());
+    in_each_pause(&mut world, move |_| {
+        assert_eq!(hub.holder("staging"), None);
+        unprotect(&hub, latest.load(Ordering::SeqCst));
+    });
+    let held = others_land_during_rechecks(&world, |_| {});
+    // `t.1` is protected as each pass's first request for a turn is granted.
+    let (hub, tries, asked) = (world.hub.clone(), held.clone(), Mutex::new(0));
+    world.hub.on_acquire(move |said| {
+        if said["ticket"] != "t.2" || said["turn"] != true {
+            return;
+        }
+        let pass = tries.lock().unwrap().len();
+        let mut asked = asked.lock().unwrap();
+        if *asked < pass {
+            *asked = pass;
+            protect(&hub, began.fetch_add(1, Ordering::SeqCst) + 1, &commit);
+        }
+    });
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let own = Some("m-1:t.2".to_owned());
+    assert_eq!(*held.lock().unwrap(), [None, own], "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 2);
+}
+
+/// `t.1` becomes protected during the checks of the turn of `t.2`, which therefore may not push,
+/// and `staging` moves while `t.2` waits. Its next pass is its turn again, in the same tree.
+#[test]
+fn a_turn_that_a_protected_landing_ends_before_the_push_is_still_due_in_the_next_pass() {
+    let mut world = blocked(true);
+    unprotect(&world.hub, 0);
+    let commit = head(&world, "tree-01");
+    let (hub, git) = (world.hub.clone(), world.git.clone());
+    in_each_pause(&mut world, move |n| {
+        assert_eq!(hub.holder("staging"), None);
+        match n {
+            2 => assert!(other_lands(&hub, &git, n)),
+            5 => unprotect(&hub, 1),
+            _ => {}
+        }
+    });
+    let hub = world.hub.clone();
+    let held = others_land_during_rechecks(&world, move |recheck| {
+        if recheck == 2 {
+            protect(&hub, 1, &commit);
+        }
+    });
+
+    let reply = world.land_as("tree-02", "local_b");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let own = Some("m-1:t.2".to_owned());
+    assert_eq!(*held.lock().unwrap(), [None, own.clone(), own]);
+    assert!(reply.text.contains("in pass 3 ("), "{}", reply.text);
 }

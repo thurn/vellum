@@ -61,7 +61,8 @@ impl Landing {
         let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, options, turns)?;
         Ok(ran.map(|ran| {
             turns.note_recheck(ran.seconds);
-            let keep = turns.keeps_tree() || self.trees.lends_only_tree();
+            // A turn may still end before its push, for a protected landing, and is then due again.
+            let keep = turns.has_turn() || turns.keeps_tree() || self.trees.lends_only_tree();
             let passed = held::unproven(recheck.held, &ran.held).is_empty()
                 && all_cleared(&recheck.judged(&ran.verdicts), recheck.left, &ran.verdicts);
             if keep && passed {

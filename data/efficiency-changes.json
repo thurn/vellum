@@ -4455,5 +4455,10 @@
     "label": "A Linux count gate builds each checkout from one folder that keeps the times of unchanged files, so a relative count no longer cleans the workspace between the base and the candidate. In a fixture with one changed and one unchanged dependency, the pair of counts compiles three dependencies, down from four, and a second attempt compiles two.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose turn a protected landing ended before the push takes its turn again in the next pass, in the landing tree it kept. In the test it rechecks twice after the first lost pass, down from three times.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
