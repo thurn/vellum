@@ -31,10 +31,7 @@ pub static CARD: CardDef = Printed::GelatinousCube
             .effect(&put_into_graveyard(target())),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::Name)])])
-    .flavor_words(&[
-        FlavorWord::new(0, "Engulf"),
-        FlavorWord::new(1, "Dissolve"),
-    ])
+    .flavor_words(&[FlavorWord::new(0, "Engulf"), FlavorWord::new(1, "Dissolve")])
     .card();
 
 #[cfg(feature = "scenarios")]

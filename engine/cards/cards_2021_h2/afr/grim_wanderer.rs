@@ -26,20 +26,21 @@ pub mod scenarios {
 
     const WANDERER: &str = Card::GrimWanderer;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Grim Wanderer is cast after an opponent's creature and yours die",
-    )
-    .battlefield(P0, &[Prop::Vanilla, Card::Swamp, Card::Swamp])
-    .battlefield(P1, &[Prop::Vanilla])
-    .hand(P0, &[WANDERER])
-    .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(Prop::Vanilla),
-        THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
-        advance_to(1, TurnStep::PostcombatMain),
-        ME.casts(WANDERER),
-        Resolve,
-        ME.has(Zone::Battlefield, WANDERER, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Grim Wanderer is cast after an opponent's creature and yours die")
+                .battlefield(P0, &[Prop::Vanilla, Card::Swamp, Card::Swamp])
+                .battlefield(P1, &[Prop::Vanilla])
+                .hand(P0, &[WANDERER])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Prop::Vanilla),
+                    THEM.chooses(DecisionKind::Blocker, Prop::Vanilla),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    ME.casts(WANDERER),
+                    Resolve,
+                    ME.has(Zone::Battlefield, WANDERER, 1),
+                ]),
+        ];
 }

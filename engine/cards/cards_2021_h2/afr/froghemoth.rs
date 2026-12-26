@@ -11,10 +11,8 @@
 
 use crate::prelude::*;
 
-static EXILED_CREATURES: Objects = matching(
-    &Objects::ExiledThisWay,
-    Filter::Types(Types::CREATURE),
-);
+static EXILED_CREATURES: Objects =
+    matching(&Objects::ExiledThisWay, Filter::Types(Types::CREATURE));
 static EXILED_NONCREATURES: Objects = matching(
     &Objects::ExiledThisWay,
     Filter::Not(&Filter::Types(Types::CREATURE)),
@@ -49,20 +47,21 @@ pub mod scenarios {
 
     const FROG: &str = Card::Froghemoth;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Froghemoth grows for a creature card and gains life for a land card",
-    )
-    .battlefield(P0, &[FROG])
-    .graveyard(P1, &[Prop::Vanilla, Card::Island])
-    .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(FROG),
-        ME.target_count(2),
-        ME.targets(Prop::Vanilla),
-        Resolve,
-        ME.counters(FROG, CounterKind::PlusOne, 1),
-        THEM.has(Zone::Exile, Card::Island, 1),
-        ME.life(21),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Froghemoth grows for a creature card and gains life for a land card")
+                .battlefield(P0, &[FROG])
+                .graveyard(P1, &[Prop::Vanilla, Card::Island])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(FROG),
+                    ME.target_count(2),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.counters(FROG, CounterKind::PlusOne, 1),
+                    THEM.has(Zone::Exile, Card::Island, 1),
+                    ME.life(21),
+                ]),
+        ];
 }
