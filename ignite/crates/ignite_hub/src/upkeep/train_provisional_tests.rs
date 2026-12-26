@@ -2,6 +2,7 @@
 //! `upkeep::train_provisional`).
 
 use super::*;
+use crate::upkeep::train_provisional;
 use ignite_core::tipround::shared::train::{BranchDisposition, Disposition};
 use rusqlite::TransactionBehavior;
 
@@ -22,6 +23,51 @@ fn open_owners(conn: &Connection, pin: &Pin) -> Vec<String> {
         .map(|(id, _)| id.to_string())
         .filter(|id| ticket_status(conn, id) != Status::Closed)
         .collect()
+}
+
+/// Lets the burst of joins go quiet, so that the worker is told about it.
+fn end_burst(conn: &mut Connection, upkeep: &mut Upkeep, clock: &FakeClock) {
+    clock.advance(train_provisional::QUIET_SECONDS);
+    upkeep.pass(conn, clock.now()).unwrap();
+}
+
+/// Release train 47: five messages in 13 minutes each interrupted one repair.
+#[test]
+fn failures_that_keep_arriving_reach_the_worker_in_one_message() {
+    let clock = start();
+    let (mut conn, record, _) = hub(&clock, true);
+    let pin = record.pin.clone();
+    let required = ["rust:a", "rust:b", "rust:c", "rust:d", "rust:e"];
+    let mut upkeep = Upkeep::new(None).unwrap();
+    report_verdicts(&mut conn, &pin, &required, &[], &required[..1], &clock);
+    clock.advance(60.0);
+    let owner = upkeep.pass(&mut conn, clock.now()).unwrap().tickets_filed[0].clone();
+    claim_on(&mut conn, &owner, "m-1", "local_1", clock.now());
+
+    // Each failure arrives before the burst has been quiet for long enough.
+    for failed in 2..=4 {
+        clock.advance(train_provisional::QUIET_SECONDS - 60.0);
+        report_verdicts(&mut conn, &pin, &required, &[], &required[..failed], &clock);
+        upkeep.pass(&mut conn, clock.now()).unwrap();
+    }
+    assert!(joined_messages(&conn, &owner).is_empty());
+    let body = tickets::load(&conn, &owner).unwrap().unwrap().body;
+    assert!(body.contains("rust:d"), "{body}");
+    end_burst(&mut conn, &mut upkeep, &clock);
+    let messages = joined_messages(&conn, &owner);
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    let text = &messages[0].1;
+    assert!(
+        required[1..4].iter().all(|check| text.contains(check)),
+        "{text}"
+    );
+
+    // A burst that never goes quiet is still told in the end.
+    report_verdicts(&mut conn, &pin, &required, &[], &required, &clock);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    clock.advance(train_provisional::WAIT_SECONDS);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(joined_messages(&conn, &owner).len(), 2);
 }
 
 /// Release train 31: a second ticket was filed because the first was claimed, both workers
@@ -49,6 +95,8 @@ fn a_claimed_repair_takes_every_family_and_its_worker_gets_one_message_per_batch
     );
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(open_owners(&conn, &pin), vec![owner.clone()]);
+    assert!(joined_messages(&conn, &owner).is_empty());
+    end_burst(&mut conn, &mut upkeep, &clock);
     let ticket = tickets::load(&conn, &owner).unwrap().unwrap();
     assert!(
         failed.iter().all(|check| ticket.body.contains(check)),
@@ -69,6 +117,7 @@ fn a_claimed_repair_takes_every_family_and_its_worker_gets_one_message_per_batch
     clock.advance(60.0);
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(open_owners(&conn, &pin), vec![owner.clone()]);
+    end_burst(&mut conn, &mut upkeep, &clock);
     assert_eq!(joined_messages(&conn, &owner).len(), 2);
 
     // A failure traced to a landing stays on the same ticket, which names the landing.

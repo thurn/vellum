@@ -88,7 +88,7 @@ pub(super) fn file(
     let mut owners = repairs::owners(&tx, train.pin.train)?;
     let before = owners.clone();
     let filed = assign(&mut tx, &train, &mut owners, sighting, group.as_ref(), now)?;
-    train_provisional::tell_joined(&mut tx, &train, &before, &owners, now)?;
+    train_provisional::queue_joined(&mut tx, &before, &owners, now)?;
     tx.commit()?;
     Ok(filed)
 }
@@ -99,6 +99,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
     }
     let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     super::train_shipped::settle(&mut tx, now)?;
+    train_provisional::flush_joined(&mut tx, now)?;
     let Some(train) = train::status(&tx)?.active.filter(repairable) else {
         tx.commit()?;
         return Ok(Vec::new());
@@ -165,7 +166,7 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             }
         }
     }
-    train_provisional::tell_joined(&mut tx, &train, &before, &owners, now)?;
+    train_provisional::queue_joined(&mut tx, &before, &owners, now)?;
 
     let fleet = Fleet::load(&tx)?;
     for (platform, host) in candidate_round::policy(&tx)?

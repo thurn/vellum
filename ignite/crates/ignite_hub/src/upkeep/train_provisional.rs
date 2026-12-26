@@ -1,5 +1,5 @@
-//! Which repair ticket owns a train failure, and what its worker hears when more failures join
-//! it. Without `[train] repair_after_verdicts` this covers only the failures that no landing is
+//! Which repair ticket owns a train failure, and what its worker hears, one message for each
+//! burst, when more failures join it. Without `[train] repair_after_verdicts` this covers only the failures that no landing is
 //! confirmed to have caused.
 //!
 //! The hub accepts one repair per generation. With `[train] repair_after_verdicts` it accepts
@@ -13,16 +13,17 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::tell::TELL_KEY;
-use ignite_core::protocol::tickets::{Operation, Status};
+use ignite_core::protocol::tickets::{Operation, Status, Ticket};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::Record;
 use ignite_store::Result;
 use ignite_store::hub::{
-    tickets,
-    train::repairs::{Cause, Repair, Sighting},
+    tickets, train,
+    train::repairs::{self, Cause, Repair, Sighting},
     train::settled,
 };
 use rusqlite::{Connection, Transaction};
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 
 use super::train_repairs::apply;
@@ -104,11 +105,33 @@ pub(super) fn owner_index(
     }
 }
 
-/// Tells the worker of each claimed provisional ticket in `owners` which checks joined it since
-/// `before`, in one message however many joined.
-pub(super) fn tell_joined(
+/// The metadata key of a repair ticket that holds the checks its worker has not heard about.
+const PENDING_KEY: &str = "train_joined";
+
+/// How long after the latest join a burst of failures counts as over. A verifier reports its
+/// failures one at a time over several minutes, and each message interrupts the worker: one
+/// repair on release train 47 got five messages in 13 minutes.
+pub(super) const QUIET_SECONDS: f64 = 5.0 * 60.0;
+
+/// The longest the first join of a burst waits, however many more follow it.
+pub(super) const WAIT_SECONDS: f64 = 15.0 * 60.0;
+
+/// The checks that joined a claimed repair ticket since its worker last heard.
+#[derive(Serialize, Deserialize)]
+struct Pending {
+    checks: BTreeSet<String>,
+    first: Timestamp,
+    last: Timestamp,
+}
+
+fn pending(ticket: &Ticket) -> Option<Pending> {
+    serde_json::from_value(ticket.metadata.get(PENDING_KEY)?.clone()).ok()
+}
+
+/// Records which checks joined each claimed provisional ticket in `owners` since `before`, for
+/// [`flush_joined`] to tell its worker once the burst is over.
+pub(super) fn queue_joined(
     tx: &mut Transaction<'_>,
-    train: &Record,
     before: &[(TicketId, Repair)],
     owners: &[(TicketId, Repair)],
     now: Timestamp,
@@ -122,10 +145,71 @@ pub(super) fn tell_joined(
         };
         let known = checks(earlier);
         let joined: Vec<_> = checks(repair).difference(&known).cloned().collect();
-        if joined.is_empty()
-            || tickets::load(tx, id.as_str())?
-                .is_none_or(|ticket| ticket.status != Status::InProgress)
+        if joined.is_empty() {
+            continue;
+        }
+        let Some(ticket) =
+            tickets::load(tx, id.as_str())?.filter(|ticket| ticket.status == Status::InProgress)
+        else {
+            continue;
+        };
+        let mut burst = pending(&ticket).unwrap_or(Pending {
+            checks: BTreeSet::new(),
+            first: now,
+            last: now,
+        });
+        burst.checks.extend(joined);
+        burst.last = now;
+        let ops = vec![Operation::Update {
+            id: id.to_string(),
+            set: None,
+            set_meta: BTreeMap::from([(PENDING_KEY.to_owned(), json!(burst))]),
+            unset_meta: Vec::new(),
+            add_labels: Vec::new(),
+            remove_labels: Vec::new(),
+        }];
+        apply(tx, ops, now)?;
+    }
+    Ok(())
+}
+
+/// Tells the worker of each provisional ticket whose burst of joins is over which checks joined
+/// it, in one message however many joined.
+pub(super) fn flush_joined(tx: &mut Transaction<'_>, now: Timestamp) -> Result<()> {
+    let Some(train) = train::status(tx)?.active else {
+        return Ok(());
+    };
+    for (id, repair) in repairs::owners(tx, train.pin.train)? {
+        let Some(ticket) = tickets::load(tx, id.as_str())? else {
+            continue;
+        };
+        let Some(burst) = pending(&ticket) else {
+            continue;
+        };
+        let claimed = ticket.status == Status::InProgress;
+        if claimed
+            && now.seconds_since(burst.last) < QUIET_SECONDS
+            && now.seconds_since(burst.first) < WAIT_SECONDS
         {
+            continue;
+        }
+        let forget = vec![Operation::Update {
+            id: id.to_string(),
+            set: None,
+            set_meta: BTreeMap::new(),
+            unset_meta: vec![PENDING_KEY.to_owned()],
+            add_labels: Vec::new(),
+            remove_labels: Vec::new(),
+        }];
+        apply(tx, forget, now)?;
+        // A check may have left the ticket while its message waited.
+        let joined: Vec<_> = burst
+            .checks
+            .intersection(&checks(&repair))
+            .cloned()
+            .collect();
+        // An unclaimed ticket's next worker reads every check in its body.
+        if !claimed || joined.is_empty() {
             continue;
         }
         let mut names = joined
@@ -143,7 +227,7 @@ pub(super) fn tell_joined(
              each generation of the train, so fix these in the same repair.",
             train.pin.train.0
         );
-        tell(tx, id, text, now)?;
+        tell(tx, &id, text, now)?;
     }
     Ok(())
 }
