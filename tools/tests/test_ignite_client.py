@@ -845,8 +845,6 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
     monkeypatch.setattr(subprocess, "run", run)
     cache: dict[tuple[object, ...], Result] = {}
 
-    matches = read_by
-
     def landing_pass() -> tuple[dict[str, str], list[str]]:
         before = len(commands)
         outcomes: dict[str, str] = {}
@@ -855,10 +853,10 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
             read = tuple(
                 (path, contents)
                 for path, contents in files.items()
-                if matches(path, check.inputs)
+                if read_by(path, check.inputs)
                 or (
-                    (matches(path, inherited) or path == shared_file)
-                    and not (check.digest and matches(path, patterns))
+                    (read_by(path, inherited) or path == shared_file)
+                    and not (check.digest and read_by(path, patterns))
                 )
             )
             key = (check.check, check.digest, read)
