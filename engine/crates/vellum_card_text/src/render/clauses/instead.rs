@@ -10,6 +10,7 @@ mod printed;
 use std::fmt::Write as _;
 
 use super::super::Ctx;
+use super::super::effects::choose::YOU_CHOOSE;
 use super::super::filters::Kind;
 use super::super::words::number;
 use crate::continuous::Modification;
@@ -487,6 +488,43 @@ impl Ctx {
         clauses.push(format!(
             "if {condition}, instead exile it, then return that card to its owner's hand"
         ));
+        Some(clauses)
+    }
+
+    /// "[Keep and sacrifice the rest]. If [condition], you choose the permanents for each
+    /// player instead." Mythos of Snapdax.
+    pub(super) fn instead_you_choose(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let &Effect::KeepByTypeSacrificeRest {
+            players,
+            among,
+            types,
+            chosen_by_you: true,
+        } = then
+        else {
+            return None;
+        };
+        let Some(
+            each_their_own @ &Effect::KeepByTypeSacrificeRest {
+                players: same_players,
+                among: same_among,
+                types: same_types,
+                chosen_by_you: false,
+            },
+        ) = otherwise
+        else {
+            return None;
+        };
+        if (players, among, types) != (same_players, same_among, same_types) {
+            return None;
+        }
+        let mut clauses = self.effect(each_their_own);
+        let condition = self.condition(condition);
+        clauses.push(format!("if {condition}, {YOU_CHOOSE} instead"));
         Some(clauses)
     }
 

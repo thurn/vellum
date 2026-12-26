@@ -2,7 +2,9 @@
 //!
 //! Implements: CR 701.21
 
-use vellum_card::{Amount, DistinctTypes, Filter, Objects, Players, Prompt, Purpose, Seat, Types};
+use vellum_card::{
+    Amount, DistinctTypes, Effect, Filter, Objects, Players, Prompt, Purpose, Seat, Types,
+};
 use vellum_kernel::reference::{Permanent, Permanents};
 
 use crate::PlayerSet;
@@ -341,6 +343,26 @@ fn choose_by_type<L: Layout>(
     Ok(chosen)
 }
 
+/// [`Effect::KeepByTypeSacrificeRest`](vellum_card::Effect::KeepByTypeSacrificeRest):
+/// [`keep_instruction`] with one category for each card type.
+#[cold]
+#[inline(never)]
+pub(crate) fn by_type<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    keep: Effect,
+) -> Result<Outcome<L>, Stop> {
+    let Effect::KeepByTypeSacrificeRest {
+        players,
+        among,
+        types,
+        chosen_by_you,
+    } = keep
+    else {
+        unreachable!("only the keep by type instruction comes here");
+    };
+    keep_instruction(run, players, among, (types, chosen_by_you), None)
+}
+
 /// Each player chooses in turn order, then sacrifices everything else in their pool
 /// simultaneously (see [CR 101.4]): "the active player ... makes any choices required,
 /// then the next player in turn order ... Then the actions happen simultaneously."
@@ -348,6 +370,9 @@ fn choose_by_type<L: Layout>(
 /// the criteria for any effect that applies to any of their card types."
 /// As for any sacrifice (CR 701.21a), "A player can't sacrifice something that isn't a
 /// permanent, or something that's a permanent they don't control."
+/// With `chosen_by_you`, the effect's controller makes each player's choices instead, in the
+/// same order (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the
+/// player announces these while applying the effect."
 ///
 /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
@@ -357,7 +382,7 @@ pub(crate) fn keep_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     among: Filter,
-    types: &[Types],
+    (types, chosen_by_you): (&[Types], bool),
     limit: Option<u8>,
 ) -> Result<Outcome<L>, Stop> {
     let game = run.game();
@@ -377,6 +402,7 @@ pub(crate) fn keep_instruction<L: Layout>(
             .in_zone(Zone::Battlefield)
             .filter(|slot| run.state().controller(slot) == player);
         let mut pool = run.scene().passing(ours, among);
+        let chooser = if chosen_by_you { run.you() } else { player };
         let (game, resolution) = run.resolving();
         let mut keep = Bitboard::EMPTY;
         if let Some(max) = limit {
@@ -392,7 +418,7 @@ pub(crate) fn keep_instruction<L: Layout>(
                 let kept = choices::pick_prepared(
                     game,
                     resolution,
-                    player,
+                    chooser,
                     offered,
                     prompt,
                     Bitboard::EMPTY,

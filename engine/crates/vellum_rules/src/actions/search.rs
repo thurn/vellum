@@ -425,6 +425,11 @@ pub(crate) fn instruction<L: Layout>(
             Found::DifferentNamesOpponentShuffle { to_library } => {
                 opponent_shuffles_in(run, player, cards, to_library)?;
             }
+            Found::DifferentNamesExileOpponentShuffles { to_library } => {
+                all |= exiled_opponent_shuffles(run, player, cards, to_library)?;
+                shuffle::shuffle(run.game(), player)?;
+                continue;
+            }
             Found::RevealToHand
             | Found::RevealOneOfEachToHand
             | Found::DifferentNamesRevealToHand => {
@@ -613,6 +618,34 @@ pub(super) fn opponent_shuffles_in<L: Layout>(
     zones::move_all_by(run.game(), player, buried, Zone::Library, Reason::Effect)?;
     zones::put_onto_battlefield_by(run.game(), player, rest)?;
     Ok(())
+}
+
+/// "Exile them. An opponent chooses [count] of those cards. Shuffle that card into your
+/// library." The cards are exiled face up, the chosen ones move on to the library, which the
+/// search shuffles afterwards, and those left in exile are returned. With no more than `count`
+/// cards found, all of them are chosen (see CR 609.3).
+#[cold]
+#[inline(never)]
+fn exiled_opponent_shuffles<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    count: u8,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    zones::move_all_by(run.game(), player, cards, Zone::Exile, Reason::Effect)?;
+    let exiled = cards.filter(|slot| run.state().object(slot).zone() == Zone::Exile);
+    let chosen = if exiled.count() <= u32::from(count) {
+        exiled
+    } else if let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::Choose).most(u16::from(count));
+        let count = count.into();
+        choices::pick_up_to(game, resolution, chooser, exiled, count, count, prompt)?
+    } else {
+        Bitboard::EMPTY
+    };
+    zones::move_all_by(run.game(), player, chosen, Zone::Library, Reason::Effect)?;
+    Ok(exiled & !chosen)
 }
 
 /// [`Found::Sorted`]: each card found is revealed (see

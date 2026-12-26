@@ -261,12 +261,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 players,
                 among,
                 limit,
-            } => sacrifice::keep_instruction(self, players, among, &[], Some(limit))?,
-            Effect::KeepByTypeSacrificeRest {
-                players,
-                among,
-                types,
-            } => sacrifice::keep_instruction(self, players, among, types, None)?,
+            } => sacrifice::keep_instruction(self, players, among, (&[], false), Some(limit))?,
+            keep @ Effect::KeepByTypeSacrificeRest { .. } => sacrifice::by_type(self, keep)?,
             Effect::ReturnToHand(objects) => zones::return_to_hand_instruction(self, objects)?,
             Effect::PutIntoGraveyard(objects) => {
                 zones::put_into_graveyard_instruction(self, objects)?

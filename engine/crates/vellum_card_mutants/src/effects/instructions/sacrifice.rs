@@ -94,6 +94,7 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
         players,
         among,
         types,
+        chosen_by_you,
     } = effect
     {
         for (name, players) in chooser(players) {
@@ -104,6 +105,7 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                     players,
                     among,
                     types,
+                    chosen_by_you,
                 },
             );
         }

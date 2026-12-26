@@ -240,6 +240,23 @@ pub const fn keep_by_type_sacrifice_rest(
         players,
         among,
         types,
+        chosen_by_you: false,
+    }
+}
+
+/// [`keep_by_type_sacrifice_rest`], but "you choose the permanents for each player instead":
+/// the controller of the effect makes every player's choices, in turn order from the active
+/// player. Each player still sacrifices their own permanents. Mythos of Snapdax.
+pub const fn keep_by_type_chosen_by_you_sacrifice_rest(
+    players: Players,
+    among: Filter,
+    types: &'static [Types],
+) -> Effect {
+    Effect::KeepByTypeSacrificeRest {
+        players,
+        among,
+        types,
+        chosen_by_you: true,
     }
 }
 
