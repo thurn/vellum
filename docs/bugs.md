@@ -22,6 +22,7 @@ was not found and fixed in the same session. Newest first.
   that a phased-in permanent has no last-known information, exercised by the
   generated Pooling Venom scenario with regeneration shields in
   `exhaust::every_scenario::part_44`.
+
 - When a creature dealt combat damage to one token of a stack of blocking
   tokens, every token of the stack remembered that creature as a source that
   damaged it. An undamaged one that something else killed later in the turn then
