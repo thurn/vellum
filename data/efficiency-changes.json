@@ -4090,5 +4090,10 @@
     "label": "A check that runs the client's `client`, `gate`, `record` or `vellum` runs a copy made when `client-headless` or `client` was built, so it no longer holds up the builds of `client-tests` and other products in `client/target/debug`. From 11:30 AM to 7:08 PM Pacific on December 25, 2026, runs of `client-interface`, `client-completion` and the other client families were running for 163 of the 165 minutes that the measured cloud landings waited for outputs in use. Judge it 24 hours after it lands by the minutes of `land:outputs-in-use` in `ignite_records` (416 in the 24 hours before), and by the free disk space of cygnus, jarvis and multivac. It does not shorten `land:build-outputs`, which is one of a landing's own builds waiting while another compiles.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A check builds only the engine program it runs: the `engine-bins` product, which always built `vellum_cli` and `vellum_scenario`, is now `engine-scenario` and `engine-cli`, with the same packages, profile and inputs. A card edit that runs no `script` or `recording-references` check no longer links `vellum_cli`: on a cloud container (2026-12-25), three builds of each after a card file was touched took a median 6.1 CPU-seconds for both programs, 4.7 for `vellum_scenario` alone and 5.4 for `vellum_cli` alone, and the binaries were byte for byte the same. A gate that needs both pays one more Cargo start, under 1 CPU-second. Judge it 24 hours after it lands by the CPU seconds of the two products' builds in a landing, against `engine-bins`.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]
