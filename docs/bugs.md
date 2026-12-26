@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **An Aura's "when enchanted creature dies, return that card" returned
+  nothing.** Demonic Vigor's trigger resolved and left the creature card in the
+  graveyard, which XMage and Forge both moved. "That card" named only the
+  permanent the ability triggered on, which was gone. It now also finds the card
+  that permanent became in the graveyard (see CR 400.7e). Guard: the scenario
+  "Demonic Vigor returns the card its dead creature became" in
+  `engine/cards/cards_2018/dom/demonic_vigor.rs`, which XMage and Forge play.
+
 - With Agatha's Soul Cauldron in the game, discarding the last card in hand for
   Yawgmoth, Thran Physician's "{B}{B}, Discard a card: Proliferate" stopped the
   game with "a spell offered is payable". Where a rule lets mana be spent as
