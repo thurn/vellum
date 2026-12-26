@@ -4530,5 +4530,13 @@
       "owner",
       "you"
     ]
+  },
+  "Shakedown Heavy": {
+    "reason": "wording",
+    "note": "The renderer says the defending player may draw a card; the draw is yours, as the definition's `draw(you(), 1)` says, and the \"if you do\" after it reads whether that player took the offer.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

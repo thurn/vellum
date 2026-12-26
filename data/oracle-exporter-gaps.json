@@ -5465,5 +5465,11 @@
     "card": "Strict Proctor",
     "scenario": "An ability removed for want of a target leaves the next one taxed once",
     "gap": "Forge's Strict Proctor does not trigger for an ability that is removed from the stack for want of a target. Paying or not paying for that ability changes nothing, and XMage does the same."
+  },
+  {
+    "oracle": "forge",
+    "card": "Raffine's Guidance",
+    "scenario": "generated 10: cast with options 1 on the battlefield with filter partners",
+    "gap": "Forge offers no castable spell for the script's cast from the graveyard for {2}{W}, the card's own alternative cost, so the script cannot drive it. XMage plays the scenario."
   }
 ]
