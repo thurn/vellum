@@ -2,7 +2,6 @@
 
 import io
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -78,7 +77,7 @@ def test_a_stop_without_a_transcript_id_names_none(event: dict[str, object]) -> 
     ]
 
 
-@pytest.mark.skipif(os.name == "nt", reason="the stand-in `ignite` is a script")
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in `ignite` is a script")
 def test_an_ignite_that_refuses_the_transcript_is_asked_without_it(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
