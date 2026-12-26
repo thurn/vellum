@@ -15,6 +15,7 @@ was not found and fixed in the same session. Newest first.
   leaves Nahiri's Sacrifice no creature to give it an X" in
   `engine/crates/vellum_cards/src/library/paying_life.rs`. No lint can find the
   class, because a list of permanents doesn't say that it is for a sacrifice.
+
 - The card check accepted a definition that returned a creature to its owner's
   hand and then asked `Condition::Is(those(), Filter::Tapped)`, which is always
   false because a card in a hand is never tapped (CR 400.7). The check knew what
