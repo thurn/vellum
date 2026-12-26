@@ -86,3 +86,60 @@ fn a_listing_the_gate_will_not_build_for_is_left_to_tip_verification() {
     );
     assert!(text.contains("deferred products deps"), "{text}");
 }
+
+/// `doc` is held for the next stage, and `zlint` is in the always set.
+fn held_world(changed: &[&str], listed_before: &str) -> World {
+    let manifest = [
+        format!("{}stage = \"candidate\"\n", family("doc", "", false)),
+        family("zlint", "", true),
+    ]
+    .join("\n");
+    let world = world(&manifest, changed, FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\": \"doc:a\"}\n{\"check\": \"zlint:ok\"}\n".to_owned();
+    let kept = serde_json::from_str(&format!(
+        "{{\"sources\": \"{}\", \"checks\": [{{\"check\": \"{listed_before}\"}}]}}",
+        "0".repeat(64)
+    ))
+    .unwrap();
+    world.checks.keep_names("doc", &kept);
+    world
+}
+
+fn lists(world: &World) -> usize {
+    let commands = world.launcher.commands.lock().unwrap();
+    commands.iter().filter(|c| c[0] == "lister").count()
+}
+
+/// Landings listed the `doctests` and `allocations` families only to hold every check of
+/// theirs back for the next stage.
+#[test]
+fn a_gate_does_not_list_a_family_it_could_run_no_check_of() {
+    let world = held_world(&["src/a.py"], "doc:a");
+
+    let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(lists(&world), 1, "only `zlint` is listed");
+    assert_eq!(gated.run.unselectable, ["doc"]);
+    assert_eq!(gated.run.outcomes, [(name("zlint:ok"), Outcome::Pass)]);
+    let text = verbs::render(&verbs::gate_lines(&gated));
+    assert!(text.contains("1 family not listed, as no gate"), "{text}");
+}
+
+#[test]
+fn a_held_family_is_listed_when_a_check_of_it_could_be_forced_or_is_protected() {
+    // A check named after the edited file.
+    let edited = held_world(&["src/a.py"], "doc:src/a.py");
+    // Checks named like paths, where the change may add one.
+    let paths = held_world(&["src/a.py"], "doc:src/other.py");
+    let mut protected = held_world(&["src/a.py"], "doc:a");
+    protected.ctx.config.rules.protected = vec!["doc".to_owned()];
+
+    for world in [edited, paths, protected] {
+        let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+
+        assert!(gated.run.unselectable.is_empty(), "{gated:?}");
+        assert_eq!(lists(&world), 2, "{gated:?}");
+    }
+}

@@ -291,6 +291,7 @@ impl Checks {
         let required = required_families(&catches, options);
         let (mut among, left_out) = self.gate_scope(ctx, tree, &mut changes, &catches, options);
         run.touched_families = among.iter().map(|(name, _)| (*name).to_owned()).collect();
+        self.leave_unselectable(ctx, tree, &mut among, &changes, &catches, options, &mut run);
         self.select_gate_paths(ctx, tree, &mut among, &changes, &required, options);
         run.out_of_scope = left_out;
         let among = self.narrow_for_train(ctx, tree, changes.paths, &catches, options, among);
@@ -757,6 +758,7 @@ pub(crate) fn gate_lines(gated: &GateRun) -> Vec<(String, String)> {
     lines.extend(known_line(gated));
     lines.extend(notes::tip_line(gated));
     lines.extend(gated.run.left_whole_line());
+    lines.extend(gated.run.unselectable_line());
     lines.extend(deferred_line(gated));
     lines.extend(unmeasured_line(gated));
     lines

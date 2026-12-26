@@ -86,6 +86,7 @@ mod time_lines;
 mod tip_stats;
 pub(crate) use time_lines::Stopwatch;
 mod unaffected;
+mod unselected;
 mod units;
 mod unmeasured;
 mod unstarted;
@@ -311,6 +312,9 @@ pub struct CheckRun {
     /// limit, or whose listing costs more than a gate may spend (see `left_whole.rs`). Commands
     /// other than the gate name theirs here too.
     pub left_whole: Vec<String>,
+    /// Families in the landing gate's scope that it did not list, because nothing in the
+    /// change could make it run one of their checks (see `unselected.rs`).
+    pub unselectable: Vec<String>,
     /// Families in the landing gate's scope that it left to tip verification because their
     /// listing could not measure this machine and the change edits none of their own files
     /// (see `unmeasured.rs`).

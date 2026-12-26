@@ -710,6 +710,21 @@ pub fn waiting(what: impl AsRef<str>) -> Waiting {
     waited::waiting_with_progress(what.as_ref(), None, None)
 }
 
+/// Charges the landing gate's wait for listings to `family` until the guard is dropped, so its
+/// record says which families it waited for. Families are listed at once, and each second goes
+/// to one of them. Outside that wait, the guard does nothing.
+#[must_use = "the wait ends when the guard is dropped"]
+pub(crate) fn listing_family(family: &str) -> Option<Waiting> {
+    let listing = current().is_some_and(|activity| {
+        let state = lock(&activity.state);
+        state.waits.iter().any(|wait| wait.cause == "listing")
+    });
+    listing.then(|| {
+        let what = "listing check families";
+        waited::waiting_with_detail(what, false, Some(family.to_owned()))
+    })
+}
+
 /// [`View::waiting_for_cores`] keeps a queued loop from being reported as stuck.
 #[must_use = "the wait ends when the guard is dropped"]
 pub fn waiting_for_cores(what: impl AsRef<str>) -> Waiting {

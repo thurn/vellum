@@ -53,3 +53,37 @@ fn a_gate_stores_its_results_as_gate_runs_and_an_agents_test_as_agent_runs() {
     assert_eq!(last.key.check.as_str(), "zlint:cap");
     assert_eq!(last.stage, Some(RunStage::Agent));
 }
+
+/// A gate leaves a family held for the next stage unlisted once it has listed it before, and
+/// a check of it asked for by name is still listed and run.
+#[test]
+fn an_explicit_test_runs_a_check_of_a_family_the_gate_does_not_list() {
+    let held = ALWAYS
+        .replace("family.zlint", "family.doc")
+        .replace("always = true", "always = false\nstage = \"candidate\"");
+    let world = world(&held, &["src/a.py"], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = "{\"check\": \"doc:a\"}\n".to_owned();
+    let tree = TreeId::new("tree-01").unwrap();
+    let kept = format!(
+        "{{\"sources\": \"{}\", \"checks\": [{{\"check\": \"doc:a\"}}]}}",
+        "0".repeat(64)
+    );
+    world
+        .checks
+        .keep_names("doc", &serde_json::from_str(&kept).unwrap());
+    let landing = RunOptions {
+        verb: "land".to_owned(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        ..options(false)
+    };
+
+    let gated = world.checks.gate(&world.ctx, &tree, &landing);
+    assert_eq!(gated.run.unselectable, ["doc"]);
+    assert!(world.launcher.commands.lock().unwrap().is_empty());
+    let ran = world
+        .checks
+        .run(&world.ctx, &tree, &[name("doc:a")], &options(true));
+
+    assert_eq!(ran.outcomes, [(name("doc:a"), Outcome::Pass)]);
+}
