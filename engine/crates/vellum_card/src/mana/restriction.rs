@@ -97,10 +97,10 @@ pub enum Rider {
     ///
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     WheneverCast { spells: Filter, ability: AbilityIx },
-    /// The permanent the spell becomes enters with `amount` additional `counter` counters on it
-    /// if `spells` accepts the spell as the mana is spent ([CR 106.6a], [CR 614.1c]): "If that
-    /// mana is spent on a multicolored creature spell, that creature enters with an additional
-    /// +1/+1 counter on it." (Guildmages' Forum). Each mana spent gives its own counters.
+    /// "If that mana is spent on a multicolored creature spell, that creature enters with an
+    /// additional +1/+1 counter on it." (Guildmages' Forum): the permanent the spell becomes
+    /// enters with `amount` additional `counter` counters on it if `spells` accepts the spell as
+    /// the mana is spent. Each mana spent gives its own counters ([CR 106.6a], [CR 614.1c]).
     ///
     /// [CR 106.6a]: https://yawgatog.com/resources/magic-rules/#R1066a
     /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
