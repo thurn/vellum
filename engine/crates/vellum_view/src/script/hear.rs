@@ -108,6 +108,9 @@ pub struct Heard {
     /// exist no view has a record of it: a copy that resolves before the view would have
     /// no record to go on the stack with.
     pub copies: Vec<(usize, Copied)>,
+    /// The public face of each spell cast face down and how many visible events preceded
+    /// its stack arrival. A counter can reveal the card in the same update.
+    pub face_down_spells: Vec<(usize, ObjectView)>,
     /// The actual turn number for each step beginning, by its index in the view's events.
     pub step_turns: Vec<(usize, u16)>,
     /// The announced modes of each modal spell, by its cast event in the view.

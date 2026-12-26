@@ -3,7 +3,7 @@
 
 use super::Table;
 use super::build::Builder;
-use super::hear::{Cause, Copied};
+use super::hear::Cause;
 use super::{Act, Fact, Subject, web_slinging};
 use crate::protocol::ObjectId;
 use crate::protocol::{
@@ -563,6 +563,13 @@ impl Builder<'_> {
         }
         let base = was.or(end)?;
         let owner = self.owner_after(i, base, to);
+        if to == ZoneName::Stack
+            && let Some((_, spell)) = self.heard.face_down_spells.iter().find(|(before, spell)| {
+                spell.slot == slot && *before > i && !self.events[i + 1..*before].iter().any(moves)
+            })
+        {
+            return Some(super::stack::face_down(spell, base, owner));
+        }
         // A library gives a slot another card when it is shuffled: what the view's end
         // calls the slot is then no name for this one.
         let reshuffled = later.iter().any(|e| {
@@ -653,15 +660,6 @@ impl Builder<'_> {
         let place = end.iter().position(|&s| s == object.slot)?;
         let at = others.checked_sub(end.len() - 1 - place)?;
         (at < others).then(|| u16::try_from(at).ok()).flatten()
-    }
-
-    /// The copy of a spell that event `i` puts on the stack in `slot`, as it arrived there:
-    /// the first such arrival after the event.
-    fn copy(&self, i: usize, slot: ObjectId) -> Option<&Copied> {
-        self.copies
-            .iter()
-            .find(|(before, copy)| *before > i && copy.record.slot == slot)
-            .map(|(_, copy)| copy)
     }
 
     /// The spell the card in `slot` becomes as event `i` puts it on the stack: as its cast

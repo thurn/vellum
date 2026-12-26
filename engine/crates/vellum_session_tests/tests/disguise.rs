@@ -133,3 +133,67 @@ fn a_permanent_turns_over_before_the_ability_that_triggers_on_it() {
         assert_eq!(steps, ["tap", "tap", "flip", "trigger"], "seat {seat}");
     }
 }
+
+/// Chalice can counter the spell before either player gets another decision. Join
+/// the cast and resolution as the session does when it sends them in one update.
+#[test]
+fn a_countered_spell_stays_face_down_until_it_leaves_the_stack() {
+    use crate::common::views_heard;
+    use vellum_cards::names::{ABZAN_GUIDE, CHALICE_OF_THE_VOID};
+    use vellum_session::script::Screen;
+
+    const MORPH: &[Action] = &[Action::cast_face(P0, ABZAN_GUIDE, FaceIx::DOWN), Resolve];
+    const DISGUISE: &[Action] = &[
+        Action::cast_face(P0, UNYIELDING_GATEKEEPER, FaceIx::DOWN_WARD),
+        Resolve,
+    ];
+    for (hand, actions, ward) in [
+        (&[ABZAN_GUIDE], MORPH, None),
+        (&[UNYIELDING_GATEKEEPER], DISGUISE, Some("Ward {2}")),
+    ] {
+        let scenario = Scenario::new("Chalice counters the face-down spell")
+            .hand(P0, hand)
+            .battlefield(P0, &[ISLAND; 3])
+            .battlefield(P1, &[CHALICE_OF_THE_VOID])
+            .actions(actions);
+        let frames = views_heard(&scenario, |_, _, _| {});
+        for seat in [0, 1] {
+            let mut screen = Screen::default();
+            let (first, start) = &frames[0][seat];
+            screen.script(first, start);
+            let (cast, mut heard) = frames[1][seat].clone();
+            let (mut after, resolved) = frames[2][seat].clone();
+            let offset = cast.events.len();
+            after.events.splice(..0, cast.events);
+            heard.causes.extend(resolved.causes);
+            heard.together.extend(resolved.together);
+            heard
+                .moves
+                .extend(resolved.moves.into_iter().map(|(i, m)| (offset + i, m)));
+            heard.stack = resolved.stack;
+            let script = screen.script(&after, &heard);
+            let spell = script
+                .beats
+                .iter()
+                .flatten()
+                .find_map(|step| match &step.act {
+                    Act::Fly { object, .. } if object.zone == ZoneName::Stack => Some(object),
+                    _ => None,
+                })
+                .expect("the spell flies to the stack");
+            assert_eq!(spell.facing, Facing::Down);
+            assert_eq!(spell.name.as_deref(), (seat == 0).then_some(hand[0]));
+            assert_eq!(spell.ward.as_deref(), ward);
+            assert_eq!(
+                spell.pt.as_ref().map(|pt| (pt.power, pt.toughness)),
+                Some((2, 2))
+            );
+            if seat != 0 {
+                assert!(spell.other_face.is_none() && spell.printing.is_none());
+            }
+            assert!(after.objects.iter().any(|o| o.slot == spell.slot
+                && o.zone == ZoneName::Graveyard
+                && o.name.as_deref() == Some(hand[0])));
+        }
+    }
+}

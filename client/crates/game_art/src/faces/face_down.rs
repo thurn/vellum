@@ -86,8 +86,7 @@ impl FaceList {
         for object in &view.objects {
             match object.zone {
                 ZoneName::Stack | ZoneName::Battlefield if object.facing == Facing::Down => {
-                    added |=
-                        self.add_face_down(object.ward.as_deref(), false, Body::of(object), words);
+                    added |= self.add_face_down_object(object, words);
                 }
                 ZoneName::Hand => {
                     let kind = (object.name.as_deref())
@@ -118,6 +117,10 @@ impl FaceList {
             }
         }
         added
+    }
+
+    pub(super) fn add_face_down_object(&mut self, object: &ObjectView, words: &Words) -> bool {
+        self.add_face_down(object.ward.as_deref(), false, Body::of(object), words)
     }
 
     fn add_way(&mut self, kind: CastingName, words: &Words) -> bool {

@@ -8,7 +8,7 @@ mod notice;
 use std::collections::BTreeMap;
 
 use super::Table;
-use super::hear::{Cause, Copied, Heard, Move};
+use super::hear::{Cause, Heard, Move};
 use super::moves::{counted, set_counters};
 use super::spans;
 use super::stack::Held;
@@ -221,11 +221,10 @@ pub(super) struct Builder<'a> {
     pub(super) moves: &'a [(usize, Move)],
     /// The turn number of each step-beginning event ([`Heard::step_turns`]).
     step_turns: &'a [(usize, u16)],
-    pub(super) modes: &'a [(usize, String)],
+    /// The spells and choices announced between views.
+    pub(super) heard: &'a Heard,
     /// The players as the view the script comes with leaves them.
     pub(super) players: &'a Players,
-    /// The copies of spells put on the stack ([`Heard::copies`]).
-    pub(super) copies: &'a [(usize, Copied)],
     /// Card faces revealed before a shuffle in the same step ([`Heard::revealed`]).
     pub(super) revealed: &'a [(ObjectId, String, Option<String>)],
     pub(super) beats: Vec<Vec<Step>>,
@@ -288,10 +287,9 @@ impl<'a> Builder<'a> {
             events: &view.events,
             causes,
             moves: &heard.moves,
-            copies: &heard.copies,
             revealed: &heard.revealed,
             step_turns: &heard.step_turns,
-            modes: &heard.modes,
+            heard,
             players: &view.players,
             beats: Vec::new(),
             ends: Vec::new(),

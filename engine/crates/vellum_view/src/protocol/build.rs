@@ -38,6 +38,25 @@ use objects::{
 use players::{companion_payer, player_state, settlement};
 pub use players::{side, side_in};
 
+/// The public face of a spell that may leave the stack before the next view.
+/// [CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a) asks for
+/// "a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost".
+pub(super) fn face_down_spell(slot: ObjectId, controller: Side, face: FaceIx) -> ObjectView {
+    let mut spell = ObjectView::hidden(slot, ZoneName::Stack, controller, controller);
+    spell.facing = Facing::Down;
+    spell.types.push(CardType::Creature);
+    let body = vellum_engine::card::FACE_DOWN_COPY.face(face);
+    spell.pt = body
+        .power
+        .zip(body.toughness)
+        .map(|(power, toughness)| super::PowerToughness {
+            power: i64::from(power),
+            toughness: i64::from(toughness),
+        });
+    spell.ward = objects::spell_ward(face);
+    spell
+}
+
 /// Where the game stands, as the session knows it: what [`player_view`] turns into a [`Status`].
 #[derive(Clone, Copy, Debug)]
 pub enum Moment<'a, L: Layout = Small> {

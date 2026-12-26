@@ -265,7 +265,7 @@ impl FaceList {
         }
         // A spell that resolves in the same update as its cast may show its modes or declared
         // X only in the script, before its card reaches the graveyard.
-        added |= self.sync_script_spells(view);
+        added |= self.sync_script_spells(view, words);
         added |= self.sync_options(view, words);
         if let Status::Deciding { decision } = &view.status {
             for candidate in &decision.candidates {
@@ -395,7 +395,7 @@ impl FaceList {
         added
     }
 
-    fn sync_script_spells(&mut self, view: &PlayerView) -> bool {
+    fn sync_script_spells(&mut self, view: &PlayerView, words: &Words) -> bool {
         let mut added = false;
         let steps = view
             .script
@@ -422,6 +422,11 @@ impl FaceList {
             if let Some(object) = step.act.object()
                 && object.zone == ZoneName::Stack
             {
+                // A countered spell can be face down only in the script.
+                if is_face_down_spell(object) {
+                    added |= self.add_face_down_object(object, words);
+                    continue;
+                }
                 let mut registered = false;
                 if let Act::Fly {
                     item: Some(StackItem::Spell { x, .. }),
