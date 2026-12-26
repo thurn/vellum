@@ -314,7 +314,11 @@ def test_card_text_run_bounds_reads_for_small_replays_and_allowlist(
         }
         return [by_req[n] for n in names]
 
-    real_compare = render_diff.compare
+    from collections.abc import Callable, Iterable
+
+    real_compare: Callable[[str, list[Face], list[Face]], render_diff.Diff] = (
+        render_diff.compare
+    )
 
     def spy_compare(
         name: str, oracle: list[Face], rendered: list[Face]
@@ -322,7 +326,9 @@ def test_card_text_run_bounds_reads_for_small_replays_and_allowlist(
         compare_calls.append(name)
         return real_compare(name, oracle, rendered)
 
-    real_exact = card_text.exact_names
+    real_exact: Callable[[Iterable[tuple[str, Path]]], set[str]] = (
+        card_text.exact_names
+    )
 
     def spy_exact(files: list[tuple[str, Path]] | object) -> set[str]:
         items = list(files)  # type: ignore[arg-type]
