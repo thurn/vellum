@@ -172,13 +172,6 @@ kinds! {
         ///
         /// [CR 701.9a]: https://yawgatog.com/resources/magic-rules/#R7019a
         CardsDiscarded = "cards discarded this turn" => None,
-        /// The cards the player cycled this turn (see [CR 702.29a]): "Cycling is an activated
-        /// ability that functions only while the card with cycling is in a player's hand."
-        /// Valiant Rescuer's "whenever you cycle another card for the first time each turn"
-        /// reads it.
-        ///
-        /// [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
-        CardsCycled = "cards cycled this turn" => None,
         /// The creatures that entered the battlefield under the player's control this turn,
         /// tokens included (see [CR 603.6a]): "Enters-the-battlefield abilities trigger when a
         /// permanent enters the battlefield." Spider-UK's "if two or more creatures entered the
@@ -417,6 +410,13 @@ kinds! {
         /// effects (`vellum_card`'s `Tally::NoncombatDamageTaken`). Chandra's Incinerator's "the
         /// total amount of noncombat damage dealt to your opponents this turn" reads it.
         NoncombatDamageTaken = "noncombat damage dealt to them this turn" => None,
+        /// The cards the player cycled this turn (see [CR 702.29a]): "Cycling is an activated
+        /// ability that functions only while the card with cycling is in a player's hand."
+        /// Valiant Rescuer's "whenever you cycle another card for the first time each turn"
+        /// reads it.
+        ///
+        /// [CR 702.29a]: https://yawgatog.com/resources/magic-rules/#R70229a
+        CardsCycled = "cards cycled this turn" => None,
         /// The +1/+1 counters among [`Count::PlusOnePutOnCreatures`] that the player put on
         /// creatures they controlled (`vellum_card`'s `Tally::PlusOnePlacedOnOwnCreatures`).
         /// Iridescent Hornbeetle's "for each +1/+1 counter you've put on creatures under your

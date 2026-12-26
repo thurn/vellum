@@ -601,7 +601,7 @@ fn stacked_attacker_scales_lifelink_attack_triggers_and_batched_damage_triggers(
     let mut g = LargeGame::new(4);
     let a = g.attacker;
     let d_seat = g.defender();
-    g.put_card(a, "Battle Watcher");
+    let watcher = g.put_card(a, "Battle Watcher");
     let stack = g.put_token_stack(a, &LIFELINK_TRIGGER_TOKEN, 1_000_000);
     // Keep defender alive after 2,000,000 damage so we can inspect queued combat-damage triggers.
     g.s.gain_life(d_seat, 4_999_980).unwrap();
@@ -629,48 +629,29 @@ fn stacked_attacker_scales_lifelink_attack_triggers_and_batched_damage_triggers(
     // Attacker started at 20, gained 1,000,000 from PlayerAttacks trigger + 2,000,000 from lifelink.
     assert_eq!(g.s.player(a).life(), 20 + 1_000_000 + 2_000_000);
 
-    // Check that the DealsDamage (combat damage to a player) trigger was batched with count 1,000,000 and
-    // per-token amount 2.
-    let damage_trigger =
-        g.s.stack()
-            .iter()
-            .find(|entry| entry.batch.count() == 1_000_000)
-            .map(|entry| (entry.batch.count(), entry.item))
-            .or_else(|| {
-                g.s.triggers()
-                    .iter()
-                    .find(|tr| tr.batch.count() == 1_000_000)
-                    .map(|tr| {
-                        (
-                            tr.batch.count(),
-                            StackItem::Triggered {
-                                of: tr.of,
-                                info: tr.info,
-                            },
-                        )
-                    })
-            })
-            .expect("batched combat-damage trigger with count 1,000,000");
-    assert_eq!(damage_trigger.0, 1_000_000);
-    if let StackItem::Triggered { info, .. } = damage_trigger.1 {
-        assert_eq!(info.amount, 2);
+    // Each token triggers for its own two damage. The watcher triggers once for the total.
+    // The player may still be choosing the order in which to put them on the stack.
+    let mut triggers = Vec::new();
+    for entry in g.s.stack() {
+        if let StackItem::Triggered { of, info } = entry.item {
+            triggers.push((of.source, entry.batch.count(), info.amount));
+        }
     }
-
-    // It carries the damage those creatures dealt together, 2 each, and not how many they are.
-    let batch_trigger_amount =
-        g.s.stack()
-            .iter()
-            .filter_map(|e| match e.item {
-                StackItem::Triggered { info, .. } if info.amount == 2_000_000 => Some(info.amount),
-                _ => None,
-            })
-            .chain(
-                g.s.triggers()
-                    .iter()
-                    .filter_map(|tr| (tr.info.amount == 2_000_000).then_some(tr.info.amount)),
-            )
-            .next();
-    assert_eq!(batch_trigger_amount, Some(2_000_000));
+    for pending in g.s.triggers() {
+        triggers.push((
+            pending.of.source,
+            pending.batch.count(),
+            pending.info.amount,
+        ));
+    }
+    triggers.sort_by_key(|&(_, count, _)| count);
+    assert_eq!(
+        triggers,
+        [
+            (Some(g.s.object_ref(watcher)), 1, 2_000_000),
+            (Some(g.s.object_ref(stack)), 1_000_000, 2),
+        ]
+    );
 }
 
 #[test]

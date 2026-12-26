@@ -441,7 +441,6 @@ fn turn_trackers() {
         Count::PermanentsSacrificed,
         Count::LandsEntered,
         Count::CardsDiscarded,
-        Count::CardsCycled,
         Count::CreaturesEntered,
         Count::ArtifactsEntered,
         Count::SpellKindsCast,
@@ -486,6 +485,7 @@ fn turn_trackers() {
         Count::AttackedPowerThisCombat,
         Count::Ventures,
         Count::NoncombatDamageTaken,
+        Count::CardsCycled,
         Count::PlusOnePutOnOwnCreatures,
     ];
     for (index, count) in counts.into_iter().enumerate() {
