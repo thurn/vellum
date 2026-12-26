@@ -2,7 +2,8 @@
 //!
 //! Implements: CR 702.140c, CR 702.140d, CR 731.2c
 
-use vellum_card::{Objects, Prompt, Purpose, prompt};
+use vellum_card::{Objects, Prompt, Purpose, Zone, prompt};
+use vellum_kernel::stacks::TokenMultiplicity;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -10,7 +11,7 @@ use crate::continuous::layers;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::Event;
+use crate::replacement::event::{Event, Reason};
 use crate::stack::trigger;
 
 /// [`Effect::Mutate`](vellum_card::Effect::Mutate): the mutating creature spell merges with
@@ -47,7 +48,17 @@ pub(crate) fn instruction<L: Layout>(
         .state
         .spell(spell)
         .expect("the resolving mutating spell");
+    let card = spell.slot();
     game.state.merge(game.sink, spell, face, onto, top)?;
+    // Tells each player's client when the spell left the stack, ahead of what triggers on it.
+    game.sink.push(Event::ZoneChange {
+        object: game.state.object_ref(card),
+        from: Zone::Stack,
+        to: Zone::Merged,
+        reason: Reason::Effect,
+        library_top: None,
+        multiplicity: L::Multiplicity::ONE,
+    });
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
     let mutated = Event::Mutated {

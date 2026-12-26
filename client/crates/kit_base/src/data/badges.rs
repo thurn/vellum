@@ -122,7 +122,7 @@ pub struct CounterDisc {
     pub border: f32,
     #[serde(deserialize_with = "positive")]
     pub numerals: f32,
-    /// The room a stun or shield counter's mark takes at each end of its pill.
+    /// The room a stun, shield or keyword counter's mark takes at each end of its pill.
     #[serde(deserialize_with = "positive")]
     pub mark_slot: f32,
     /// The side of a mark.

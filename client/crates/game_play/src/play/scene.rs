@@ -6,7 +6,7 @@ use vellum_protocol::script::Subject;
 
 use super::{Sheet, Show};
 use game_table::table::{
-    Dress, HudAnchor, Motion, PileShown, Table, ability_track, has_attachments, host_slot,
+    Dress, HudAnchor, Motion, PileShown, Table, ability_track, host_slot, tucks_share_target,
 };
 use glam::{Quat, Vec2};
 use kit_base::pose::Pose;
@@ -159,7 +159,7 @@ impl Scene<'_> {
             }
             let view = &self.show.shown()?.view;
             let find = |slot| view.objects.iter().find(|object| object.slot == slot);
-            host_slot(find(slot)?, find).filter(|&host| has_attachments(view, host))
+            host_slot(find(slot)?, find).filter(|&host| tucks_share_target(view, host))
         })
     }
 

@@ -68,10 +68,9 @@ prompt-top-or-bottom =
     .unnamed = Top or Bottom?
 
 # Composed: no recording shows a player mutating their own creature. Built as the top-or-bottom
-# choice is, under the mutating card's name.
+# choice is, but asking the question, because the two cards show beside it.
 prompt-mutate =
-    .title = { $source }
-    .unnamed = Over or Under?
+    .title = Over or Under?
     .yes = OVER
     .no = UNDER
 

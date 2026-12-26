@@ -1473,6 +1473,15 @@ restore the old behavior.
   creates as it enters, with no prompt. The trigger on the stack reads "Job
   select". The Hero token appears and the Equipment slides onto it, with no
   prompt (9NBkUDWlVXc 28:27.5, 9NBkUDWlVXc 28:31.5).
+- **Keyword counters.** A keyword counter, such as a flying or a trample
+  counter, is a grey disc down the permanent's right edge with the keyword's
+  icon before its count. The icon is the one the light blue tile of a gained
+  ability shows at the card's lower left. The inspector names the counter, as in
+  "1 Flying Counter". The permanent has a light blue square tile with the count
+  at its upper right and a light blue tile with the keyword's icon at its lower
+  left. Hovering it names "Flying Counter: A creature with flying can't be
+  blocked except by creatures with flying or reach." (0f6xcsv1cA8 16:20.5,
+  0f6xcsv1cA8 16:31.5).
 - **Looking at the table during a prompt.** View Battlefield puts the prompt's
   cards aside and uncovers the table. View Browser restores the prompt with its
   picks. Answer controls stay in the browser. The instruction for picking cards
@@ -2650,7 +2659,9 @@ recordings do not show them.
   player.
 - **Cards under a merged permanent.** The other cards of a merged permanent
   (mutate) peek out from under it, as cards a permanent holds in exile do.
-  Clicking one opens them all to read.
+  Clicking one opens them all to read. On the phone they and the permanent are
+  one touch target, as a permanent and its attachments are, so only a strip of
+  each shows and the merged permanent alone shows power and toughness.
 - **Carrying a card between piles with the keys.** In a split of two piles, such
   as a scry's top and bottom, Return on the focused card picks it up and it
   lifts as a dragged card does. Left and right carry it to the end of another
@@ -3061,10 +3072,10 @@ recordings do not show them.
   "Decline" in the bar. On no it joins the hand as any drawn card does, and the
   opponent sees an ordinary draw.
 - **Mutating over or under.** As a mutating creature spell resolves, its
-  controller is asked as a top-or-bottom choice is, under the spell's name:
-  "Over or Under?" with OVER and UNDER. The recordings show only the opponent
-  mutating, never the choice. A card under a merged permanent is in the merged
-  zone and is not drawn on the table.
+  controller is asked as a top-or-bottom choice is: "Over or Under?" with OVER
+  and UNDER, beside the creature and the spell. The recordings show only the
+  opponent mutating, never the choice. The creature merges, and takes its new
+  power and toughness, before an ability that triggers on it goes on the stack.
 - **Opening a dropdown.** A dropdown's list on the menu card, such as a deck on
   a format's deck screen or a setting in Settings, appears in the frame that
   answers the press, with no entrance, so that it never lags the click. It

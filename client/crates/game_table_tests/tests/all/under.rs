@@ -34,6 +34,45 @@ fn placed(view: &PlayerView) -> Placement {
     )
 }
 
+/// On a phone, a card beside the permanent it merged with looks like a second creature with a
+/// power and toughness of its own. No generic check can tell that it is not one.
+#[test]
+fn a_narrow_window_shows_only_a_strip_of_a_merged_card() {
+    let mut builder = ViewBuilder::sample();
+    let host = creature(&mut builder, Side::YOU, "Gemrazer");
+    let under = {
+        let card = builder.card(ZoneName::Merged, Side::YOU, "Blood Artist");
+        card.part_of = Some(host);
+        card.slot
+    };
+    let window = Window {
+        keyboard: 0.0,
+        size_class: None,
+        size: Size {
+            width: 393.0,
+            height: 852.0,
+        },
+        scale: 2.0,
+        safe_area: Insets::default(),
+    };
+    let data = crate::test_data::data();
+    let layout = Profile::for_window(&data.profiles, window).seated_layout(2, Side::OPPONENT);
+    let placement = place(
+        &builder.build(),
+        &[],
+        &layout,
+        &Camera::fit(layout.camera, window),
+        &Scroll::default(),
+        &data.verbs.lift,
+    );
+    let x = |slot| placement.get(slot).expect("a place").pose.position.x;
+    let strip = x(host) - x(under);
+    assert!(
+        0.0 < strip && strip < data.card.width / 2.0,
+        "{strip} mm of the card shows"
+    );
+}
+
 fn creature(builder: &mut ViewBuilder, side: Side, name: &str) -> ObjectId {
     let card = builder.card(ZoneName::Battlefield, side, name);
     card.types = vec![CardType::Creature];

@@ -133,7 +133,12 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
     if let Some(heading) = input.profile.data().hud.heading.filter(|_| centred) {
         return super::heading::bar(prompt, &asks, input, controls, heading);
     }
-    action_dock(prompt, &asks, input, controls, chooser_writes)
+    let mut dock = action_dock(prompt, &asks, input, controls, chooser_writes);
+    if question && held_up {
+        // `question_shade` lies over the HUD, and the answers stand over it.
+        dock.layer_depth = LayerDepth::AboveCards;
+    }
+    dock
 }
 
 fn action_dock(

@@ -7,7 +7,7 @@ use kit_space::arrange::row::{Group, Member, Placed, Tuck};
 use vellum_protocol::protocol::{CardType, Combat, Facing, ObjectId, ObjectView, Side, ZoneName};
 
 use super::Layout;
-use super::place::host_slot;
+use super::place::{host_slot, joins_target};
 use crate::faces::is_face_down_spell;
 use kit_base::data::Card;
 use kit_base::pose::Pose;
@@ -161,8 +161,11 @@ impl Groups<'_, '_> {
                 held_step.y = 0.0;
             }
             let attached_step = Vec2::new(layout.attachment_peek * card_size.x, 0.0);
-            let shares_target =
-                layout.groups_attachments() && beneath.of(face.slot, true).next().is_some();
+            let shares_target = layout.groups_attachments()
+                && beneath
+                    .cards
+                    .iter()
+                    .any(|(host, card)| *host == face.slot && joins_target(card));
             let tucks = beneath
                 .cards
                 .iter()

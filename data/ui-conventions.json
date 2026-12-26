@@ -3160,6 +3160,24 @@
     },
     {
       "kind": "settled",
+      "name": "Keyword counters",
+      "rule": "A keyword counter, such as a flying or a trample counter, is a grey disc down the permanent's right edge with the keyword's icon before its count. The icon is the one the light blue tile of a gained ability shows at the card's lower left. The inspector names the counter, as in \"1 Flying Counter\".",
+      "arena": {
+        "does": "The permanent has a light blue square tile with the count at its upper right and a light blue tile with the keyword's icon at its lower left. Hovering it names \"Flying Counter: A creature with flying can't be blocked except by creatures with flying or reach.\"",
+        "evidence": [
+          {
+            "recording": "0f6xcsv1cA8",
+            "time": "16:20.5"
+          },
+          {
+            "recording": "0f6xcsv1cA8",
+            "time": "16:31.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Looking at the table during a prompt",
       "rule": "View Battlefield puts the prompt's cards aside and uncovers the table. View Browser restores the prompt with its picks. Answer controls stay in the browser. The instruction for picking cards to exile as a cost remains at mid-table.",
       "arena": {
@@ -5171,7 +5189,7 @@
     {
       "kind": "not-seen",
       "name": "Cards under a merged permanent",
-      "rule": "The other cards of a merged permanent (mutate) peek out from under it, as cards a permanent holds in exile do. Clicking one opens them all to read."
+      "rule": "The other cards of a merged permanent (mutate) peek out from under it, as cards a permanent holds in exile do. Clicking one opens them all to read. On the phone they and the permanent are one touch target, as a permanent and its attachments are, so only a strip of each shows and the merged permanent alone shows power and toughness."
     },
     {
       "kind": "not-seen",
@@ -5649,7 +5667,7 @@
     {
       "kind": "not-seen",
       "name": "Mutating over or under",
-      "rule": "As a mutating creature spell resolves, its controller is asked as a top-or-bottom choice is, under the spell's name: \"Over or Under?\" with OVER and UNDER. The recordings show only the opponent mutating, never the choice. A card under a merged permanent is in the merged zone and is not drawn on the table."
+      "rule": "As a mutating creature spell resolves, its controller is asked as a top-or-bottom choice is: \"Over or Under?\" with OVER and UNDER, beside the creature and the spell. The recordings show only the opponent mutating, never the choice. The creature merges, and takes its new power and toughness, before an ability that triggers on it goes on the stack."
     },
     {
       "kind": "not-seen",

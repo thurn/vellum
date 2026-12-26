@@ -1,7 +1,7 @@
 //! What a permanent's badges say: the plaque's power and toughness, loyalty or defense, inked against
 //! the printed numbers, and the count of each kind of counter, as pieces of shaped text.
 
-use vellum_protocol::protocol::{Counter, EvidenceView, ObjectView};
+use vellum_protocol::protocol::{Counter, EvidenceView, MarkedAbility, ObjectView};
 
 use crate::faces::ListedFace;
 use kit_base::tokens::{badge, color};
@@ -422,6 +422,36 @@ pub struct Disc {
 pub enum Mark {
     Stun,
     Shield,
+    /// The icon of the keyword that a keyword counter grants, as on the tile of an ability a
+    /// permanent gained.
+    Keyword(MarkedAbility),
+}
+
+impl Mark {
+    /// The mark on the disc of a counter of `kind`, or None for a kind with no icon.
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "an ordinary counter from the generated catalog has no icon"
+    )]
+    const fn of(kind: Counter) -> Option<Self> {
+        Some(match kind {
+            Counter::Stun => Self::Stun,
+            Counter::Shield => Self::Shield,
+            Counter::Deathtouch => Self::Keyword(MarkedAbility::Deathtouch),
+            Counter::DoubleStrike => Self::Keyword(MarkedAbility::DoubleStrike),
+            Counter::FirstStrike => Self::Keyword(MarkedAbility::FirstStrike),
+            Counter::Flying => Self::Keyword(MarkedAbility::Flying),
+            Counter::Haste => Self::Keyword(MarkedAbility::Haste),
+            Counter::Hexproof => Self::Keyword(MarkedAbility::Hexproof),
+            Counter::Indestructible => Self::Keyword(MarkedAbility::Indestructible),
+            Counter::Lifelink => Self::Keyword(MarkedAbility::Lifelink),
+            Counter::Menace => Self::Keyword(MarkedAbility::Menace),
+            Counter::Reach => Self::Keyword(MarkedAbility::Reach),
+            Counter::Trample => Self::Keyword(MarkedAbility::Trample),
+            Counter::Vigilance => Self::Keyword(MarkedAbility::Vigilance),
+            _ => return None,
+        })
+    }
 }
 
 /// The count of each kind of counter on `object` but the loyalty or defense its plaque shows, and the
@@ -458,16 +488,11 @@ pub fn counters(object: &ObjectView) -> impl Iterator<Item = Disc> + '_ {
             Counter::MinusOne => (color::STAT_DOWN, Some(Sign::Minus)),
             _ => (badge::COUNTER_DISC_INK, None),
         };
-        let mark = match counter.kind {
-            Counter::Stun => Some(Mark::Stun),
-            Counter::Shield => Some(Mark::Shield),
-            _ => None,
-        };
         Disc {
             count: counter.count,
             ink,
             sign,
-            mark,
+            mark: Mark::of(counter.kind),
         }
     })
 }

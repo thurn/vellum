@@ -9724,3 +9724,12 @@ was not found and fixed in the same session. Newest first.
   "if this card is in your graveyard" from the zone alone, so the card text
   still matched. Guard: the words now come only from the condition, so the card
   text check fails on a definition without it.
+- When a creature mutated, the player saw "whenever this creature mutates" go on
+  the stack, and sometimes resolve, before the creature changed. The engine sent
+  no event as the mutating spell merged with the permanent, so the client showed
+  the merge only when it compared the table with the finished view.
+  `vellum_rules::objects::mutate` now records the spell's move to the merged
+  zone. Guard: `a_mutating_creature_merges_before_its_trigger_goes_on_the_stack`
+  in `engine/crates/vellum_session_tests/tests/script_order.rs`. No lint can
+  find the class, because some moves leave their event to their caller on
+  purpose.

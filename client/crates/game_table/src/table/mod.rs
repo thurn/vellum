@@ -65,8 +65,8 @@ pub use place::{
     blocking_rows, host_slot,
 };
 pub use place::{
-    has_attachments, in_hand_fan, names_host, prepare_row, row_of, row_slots, stack_slots,
-    tucked_cards, zone_members,
+    in_hand_fan, names_host, prepare_row, row_of, row_slots, stack_slots, tucked_cards,
+    tucks_share_target, zone_members,
 };
 pub use region_fit::{
     FittedPiles, FittedRegions, FittedRow, FittedSide, FittedSidePiles, RegionFit, RegionPolicy,
@@ -400,7 +400,8 @@ impl Layout {
         &self.regions[Side::YOU].hand
     }
 
-    /// Whether a permanent with attachments and the cards tucked behind it share a target.
+    /// Whether a permanent shares one target with the cards tucked behind it when any is an
+    /// attachment or a card merged with it.
     #[must_use]
     pub fn groups_attachments(&self) -> bool {
         self.bands.is_some()

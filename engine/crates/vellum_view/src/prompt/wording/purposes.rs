@@ -96,9 +96,9 @@ impl Holes<'_> {
                 ..Said::default()
             },
             Purpose::Mutate => Said {
-                title: self
-                    .source
-                    .map_or_else(Msg::prompt_mutate_unnamed, Msg::prompt_mutate_title),
+                // The two cards stand beside the buttons, so the question matters more than the
+                // spell's name.
+                title: Msg::prompt_mutate_title(),
                 yes: Msg::prompt_mutate_yes(),
                 no: Msg::prompt_mutate_no(),
                 ..Said::default()

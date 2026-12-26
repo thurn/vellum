@@ -57,6 +57,7 @@ LOOKS: frozenset[str] = frozenset(
         "relations-hold",
         "rest-placement",
         "row-overlap",
+        "shaded",
         "step-shown",
         "step-time",
         "text-fits",

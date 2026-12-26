@@ -39,6 +39,7 @@ pub enum Rule {
     RelationsHold,
     MinimumSizes,
     HeadingSizes,
+    Shaded,
     Jump,
     RestPlacement,
     StepTime,
@@ -49,7 +50,7 @@ pub enum Rule {
 
 impl Rule {
     /// Every rule, in the doc's order.
-    pub const ALL: [Self; 23] = [
+    pub const ALL: [Self; 24] = [
         Self::OnScreen,
         Self::Overlap,
         Self::Reachable,
@@ -65,6 +66,7 @@ impl Rule {
         Self::RelationsHold,
         Self::MinimumSizes,
         Self::HeadingSizes,
+        Self::Shaded,
         Self::Jump,
         Self::RestPlacement,
         Self::StepTime,
@@ -105,6 +107,7 @@ impl Rule {
             Self::RelationsHold => "relations-hold",
             Self::MinimumSizes => "phone-sizes",
             Self::HeadingSizes => "heading-sizes",
+            Self::Shaded => "shaded",
             Self::Jump => "no-jumps",
             Self::RestPlacement => "rest-placement",
             Self::StepTime => "step-time",

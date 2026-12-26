@@ -31,11 +31,13 @@ use crate::play;
 use common::{script, text, views, views_heard};
 use play::{Casts, Play};
 use vellum_cards::names::{
-    COUNTERSPELL, ISLAND, JACE_WIELDER_OF_MYSTERIES, MANA_CRYPT, MANA_TITHE, PLAINS,
+    BLOOD_ARTIST, COUNTERSPELL, FOREST, GEMRAZER, ISLAND, JACE_WIELDER_OF_MYSTERIES,
+    LEONIN_SCIMITAR, MANA_CRYPT, MANA_TITHE, PLAINS,
 };
 use vellum_engine::TurnStep;
-use vellum_engine::card::Purpose;
-use vellum_scenario::{P0, P1, Permanent, Scenario};
+use vellum_engine::card::{Castings, FaceIx, Purpose};
+use vellum_scenario::prelude::ME;
+use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_session::CandidateIndex;
 use vellum_session::protocol::ObjectId;
 use vellum_session::protocol::{Candidate, PlayerView, Side, StackItem, ZoneName};
@@ -284,4 +286,41 @@ fn equipment_returns_after_each_host_dies_in_one_damage_step() {
     };
     assert_eq!(moves(&first), lines("you"), "{first}");
     assert_eq!(moves(&second), lines("opponent"), "{second}");
+}
+
+/// P0 casts Gemrazer for its mutate cost onto a Blood Artist and puts it on top; its trigger
+/// destroys P1's Leonin Scimitar.
+const MUTATES: Scenario = Scenario::new("a creature mutates before its trigger goes on the stack")
+    .battlefield(P0, &[FOREST, FOREST, FOREST, BLOOD_ARTIST])
+    .hand(P0, &[GEMRAZER])
+    .battlefield(P1, &[LEONIN_SCIMITAR])
+    .library(P1, &[ISLAND])
+    .actions(&[
+        Action::Cast {
+            player: P0,
+            card: GEMRAZER,
+            face: FaceIx::FRONT,
+            costs: Castings::only(0),
+        },
+        Action::Resolve,
+        ME.yes(),
+        Action::Resolve,
+    ]);
+
+/// The creature merges, and shows its new power and toughness, before the ability that triggers
+/// on it goes on the stack (Arena, `rjPyWNcNT_Y` 37:05.0): a player reads the ability of a
+/// creature they have just seen mutate.
+#[test]
+fn a_mutating_creature_merges_before_its_trigger_goes_on_the_stack() {
+    for script in script(&MUTATES, 3) {
+        let at = |step: &str| {
+            script
+                .find(step)
+                .unwrap_or_else(|| panic!("no {step} in {script}"))
+        };
+        let merges = at("stack>merged");
+        let grows = at("(Gemrazer) pt 4/4");
+        let triggers = at("emerge a1");
+        assert!(merges < grows && grows < triggers, "{script}");
+    }
 }

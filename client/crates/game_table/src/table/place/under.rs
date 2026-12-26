@@ -55,9 +55,18 @@ pub fn tucked_cards(view: &PlayerView, host: ObjectId) -> impl Iterator<Item = &
     })
 }
 
+/// Whether `card`, which lies under a permanent, makes that permanent and all the cards under it
+/// one touch target on a phone: an attachment, or a card of the merged permanent. Laid out wide
+/// enough to be pressed alone, a merged card would look like a second creature with its own power
+/// and toughness.
+pub fn joins_target(card: &ObjectView) -> bool {
+    matches!(card.zone, ZoneName::Battlefield | ZoneName::Merged)
+}
+
+/// Whether `host` and the cards under it are one touch target on a phone ([`joins_target`]).
 #[must_use]
-pub fn has_attachments(view: &PlayerView, host: ObjectId) -> bool {
-    tucked_cards(view, host).any(|card| card.zone == ZoneName::Battlefield)
+pub fn tucks_share_target(view: &PlayerView, host: ObjectId) -> bool {
+    tucked_cards(view, host).any(joins_target)
 }
 
 /// Whether a card names any permanent it could lie under, even if that host is absent.

@@ -2,6 +2,7 @@
 
 use game_probe::agent::{
     FaceRetention, asking_card, asking_control, bare_words, blank_cards, heading_sizes,
+    shaded_answers,
 };
 use game_table::table::Place;
 use game_table::table::labels::{LOADING, TAPPED};
@@ -1435,4 +1436,42 @@ fn a_subtitle_as_large_as_its_title_is_a_fault() {
     assert_eq!(faults(16.0, 16.0, -120.0), vec![]);
     // Nor is a share on a card that stands right under the title.
     assert_eq!(second(16.0, 16.0, 6.0, "share amount 3"), vec![]);
+}
+
+/// A yes or no question that holds cards up shades the whole window. A desktop's answers once
+/// lay under that shade and looked disabled, though a press reached them.
+#[test]
+fn a_prompts_answers_lie_over_its_shade() {
+    let context = regular_context();
+    let faults = |over: bool| {
+        let mut frame = Frame::with_capacity(4, 4, 4096);
+        let mut builder = FrameBuilder::new(
+            &mut frame,
+            Tier::Baseline,
+            crate::test_data::data().card.size(),
+        );
+        let shade = layer(Role::Region, "shade", 103, rect(0.0, 0.0, 1440.0, 900.0)).with(|e| {
+            e.state.0 |= StateBits::PAINTED | StateBits::DIMMING | StateBits::PASSES;
+        });
+        let bar = layer(
+            Role::Region,
+            "prompt",
+            100,
+            rect(1100.0, 600.0, 250.0, 100.0),
+        );
+        let answer = layer(Role::Button, "OVER", 101, rect(1100.0, 600.0, 250.0, 48.0))
+            .with(|e| e.interactive = true);
+        let specs = if over {
+            [shade, bar, answer.parent(1)]
+        } else {
+            [bar, answer.parent(0), shade]
+        };
+        for spec in specs {
+            builder.resolved(spec.name, spec.element);
+        }
+        builder.finish();
+        summary(&shaded_answers(&frame, &context).collect::<Vec<_>>())
+    };
+    assert_eq!(faults(true), vec![]);
+    assert_eq!(faults(false), one(Rule::Shaded, &["button \"OVER\" #101"]));
 }

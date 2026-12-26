@@ -160,7 +160,7 @@ impl Builder<'_> {
 
     /// The object's record is the view's, by the steps that show what changed of it: a turn,
     /// a face, a side or a host, counters, power and toughness, and the rest with no motion.
-    fn record(&mut self, next: &ObjectView) {
+    pub(super) fn record(&mut self, next: &ObjectView) {
         let Some(mut now) = self.table.objects.get(&next.slot).cloned() else {
             return;
         };
