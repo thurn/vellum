@@ -30,6 +30,11 @@ hud-game-over-stall-state-based = state-based actions did not settle
 # Composed: as `hud-game-over-stall-decisions`.
 hud-game-over-stall-capacity = a zone or queue was full
 
+# Composed: Arena has no ante. Under why the game ended, the cards the viewer now owns.
+hud-game-over-you-win = You win { $cards }
+# Composed: Arena has no ante. As `hud-game-over-you-win`, the cards the viewer no longer owns.
+hud-game-over-you-lose = You lose { $cards }
+
 # Composed: the button in the dock that brings the result back. `$title` is the result's title.
 hud-game-over-back = Back to { $title }
 # Composed: the button that puts the result aside to show the battlefield.

@@ -25,6 +25,7 @@ impl TableStory {
         let mut stack = Stack::default();
         let mut decision = None;
         let mut status = None;
+        let mut settlement = Vec::new();
         let mut handling = None;
         let mut scripts = Vec::new();
         let mut neutral = false;
@@ -78,21 +79,11 @@ impl TableStory {
                 "status" if status.is_none() => {
                     status = Some(game_json::status_text(value).map_err(json)?);
                 }
-                "script" => {
-                    let together = value == "together";
-                    let source = if value.is_empty() || together {
-                        block(&mut lines, "end-script")
-                            .map_err(why)?
-                            .into_iter()
-                            .map(|(_, line)| line)
-                            .collect::<Vec<_>>()
-                            .join("\n")
-                    } else {
-                        value.to_owned()
-                    };
-                    let script = game_json::script_text(&source).map_err(json)?;
-                    scripts.push((script, together));
+                // The cards whose owner a finished game changed, a list of `TransferView`.
+                "settlement" if settlement.is_empty() => {
+                    settlement = game_json::settlement_text(value).map_err(json)?;
                 }
+                "script" => scripts.push(read_script(&mut lines, value).map_err(why)?),
                 _ => return Err(why(format!("unknown or repeated table input {kind:?}"))),
             }
         }
@@ -115,6 +106,7 @@ impl TableStory {
             end.status = status;
         }
         end.handling = handling;
+        end.settlement = settlement;
         Ok(Self {
             views,
             actions,
@@ -122,6 +114,25 @@ impl TableStory {
             extra,
         })
     }
+}
+
+/// The script of a `script` line, or of the block under it, and whether its steps run together.
+fn read_script(
+    lines: &mut std::slice::Iter<'_, (usize, &str)>,
+    value: &str,
+) -> Result<(Script, bool), String> {
+    let together = value == "together";
+    let source = if value.is_empty() || together {
+        block(lines, "end-script")?
+            .into_iter()
+            .map(|(_, line)| line)
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        value.to_owned()
+    };
+    let script = game_json::script_text(&source).map_err(|error| error.to_string())?;
+    Ok((script, together))
 }
 
 /// Makes the two players' libraries and graveyards of `start` one shared library and one

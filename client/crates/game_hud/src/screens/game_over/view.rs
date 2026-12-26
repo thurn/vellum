@@ -13,15 +13,19 @@
 //! Not built yet: the web's small icon beside the reason.
 
 use glam::Vec2;
-use vellum_protocol::protocol::{LossReason, OutcomeView, Side, Stall};
+use vellum_protocol::protocol::{LossReason, OutcomeView, Side, Stall, TransferView};
 
 use super::{Inputs, Message, State};
 use vellum_messages::Msg;
 
+use game_table::words::Words;
+
 use kit_base::tokens::{color, ratio, size, space, type_style};
 use kit_frame::frame::Role;
 use kit_text::text::TypeStyle;
-use kit_ui::element::{Align, Anchor, Element, Filter, Justify, Shown, column, holder, text};
+use kit_ui::element::{
+    Align, Anchor, Element, Filter, Justify, Shown, TextAlign, column, holder, text,
+};
 use kit_ui::input::FaceSize;
 use kit_ui::widgets::screen::backdrop;
 use kit_ui::widgets::{button, primary};
@@ -66,6 +70,33 @@ fn reason(outcome: &OutcomeView) -> Option<Msg> {
             Stall::Capacity => Msg::hud_game_over_stall_capacity(),
         }),
     }
+}
+
+/// What a game for ante changed for the viewer: a line of the cards they now own and a line of
+/// those they no longer do, each only if it names a card
+/// ([CR 407.2](https://yawgatog.com/resources/magic-rules/#R4072): "At the end of the game, the
+/// winner becomes the owner of all the cards in the ante zone"). A card that passed between two
+/// opponents is in neither.
+fn changed_cards(words: &Words, settlement: &[TransferView]) -> Vec<String> {
+    let names = |moved: fn(&TransferView) -> bool| -> Vec<String> {
+        settlement
+            .iter()
+            .filter(|transfer| moved(transfer))
+            .map(|transfer| transfer.name.clone())
+            .collect()
+    };
+    let won = names(|transfer| transfer.to == Side::YOU);
+    let lost = names(|transfer| transfer.from == Side::YOU);
+    let mut lines = Vec::new();
+    if !won.is_empty() {
+        let msg = Msg::hud_game_over_you_win(words.list(&won));
+        lines.push(words.format(&msg));
+    }
+    if !lost.is_empty() {
+        let msg = Msg::hud_game_over_you_lose(words.list(&lost));
+        lines.push(words.format(&msg));
+    }
+    lines
 }
 
 /// What the game screen shows once the view says the game has ended: while the result is shown,
@@ -136,8 +167,8 @@ const DIMMED: [Filter; 3] = [
     Filter::Saturate(ratio::GAME_OVER_DIM_SATURATE),
 ];
 
-/// The result's title, why the game ended and the card that ended it, in a column at the
-/// window's middle.
+/// The result's title, why the game ended, the cards that changed owner and the card that ended
+/// the game, in a column at the window's middle.
 fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
     let layout = input.layout;
     let title_style = TypeStyle {
@@ -165,25 +196,46 @@ fn result(input: &Inputs, outcome: Option<&OutcomeView>) -> Element {
             .map(|face| culprit_card(&by.name, face, culprit_size(input), input.card)),
         _ => None,
     });
+    let changed = changed_cards(words, &input.settlement);
+    let area = input.area;
+    let mut centre = area.centre();
+    // A short landscape window has no room for the names between the title and the buttons at
+    // its foot, so there the group is centred in the space above the two buttons.
+    if !changed.is_empty()
+        && input.window.size.width > input.window.size.height
+        && let Some(column) = input.column
+    {
+        let metrics = column.metrics;
+        let buttons = 2.0 * metrics.action_height + metrics.action_gap;
+        centre.y = (area.y + input.dock.bottom() - buttons - space::M) / 2.0;
+    }
     let mut screen = column()
         .name("game over")
         .passes(true)
         .align_items(Align::Center)
         .justify_content(Justify::Center)
         .child(heading)
-        .children(outcome.and_then(reason).map(|why| {
-            let mut line = text(&words.format(&why))
-                .style(reason_style)
-                .color(color::TEXT)
-                .passes(true);
-            line.style.margin = [layout.reason_gap, 0.0, 0.0, 0.0];
-            line
-        }))
+        .children(
+            outcome
+                .and_then(reason)
+                .map(|why| words.format(&why))
+                .into_iter()
+                .chain(changed)
+                .map(|words| {
+                    // Several names are longer than a phone is wide, so the line wraps.
+                    let mut line = text(&words)
+                        .style(reason_style)
+                        .color(color::TEXT)
+                        .text_align(TextAlign::Center)
+                        .max_width(area.width - 2.0 * space::M)
+                        .passes(true);
+                    line.style.margin = [layout.reason_gap, 0.0, 0.0, 0.0];
+                    line
+                }),
+        )
         .children(culprit);
     // The flat layer's root puts a screen in its bottom right corner, so the group is anchored
     // to the window's middle instead.
-    let area = input.area;
-    let centre = area.centre();
     screen.anchor = Some(Anchor::Point(centre, Vec2::splat(0.5)));
     screen
 }
@@ -236,4 +288,31 @@ fn culprit_card(
     .width(width)
     .height(width * card.height / card.width)
     .margin([gap, 0.0, 0.0, 0.0])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_each_for_the_cards_won_and_lost() {
+        let third = Side::new(2);
+        let moved = |name: &str, from, to| TransferView {
+            name: name.to_owned(),
+            from,
+            to,
+        };
+        let settlement = [
+            moved("Forest", Side::OPPONENT, Side::YOU),
+            moved("Plains", Side::YOU, Side::OPPONENT),
+            moved("Island", third, Side::OPPONENT),
+            moved("Swamp", third, Side::YOU),
+        ];
+        let words = Words::english();
+        assert_eq!(
+            changed_cards(&words, &settlement),
+            ["You win Forest and Swamp", "You lose Plains"]
+        );
+        assert!(changed_cards(&words, &settlement[2..3]).is_empty());
+    }
 }
