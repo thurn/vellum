@@ -9,7 +9,7 @@
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Pick, Scenario};
+use vellum_scenario::{P0, P1, P2, Pick, Scenario};
 use vellum_scenario_types::{Action, ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -28,6 +28,14 @@ const STEPS: &str = names::THREE_STEPS_AHEAD;
 const MOUNT: &str = names::CAUSTIC_BRONCO;
 /// A 2/4 creature, which survives 2 damage and not 4.
 const TOUGH: &str = names::INVENTIVE_WINGSMITH;
+const ROAR: &str = names::DRACONIC_ROAR;
+const SCORN: &str = names::SILUMGARS_SCORN;
+const RAGE: &str = names::URZAS_RAGE;
+const DRAGON: &str = names::SHIVAN_DRAGON;
+/// A 1/1 Dragon, because it is every creature type.
+const CHANGELING: &str = names::MOTHDUST_CHANGELING;
+const ISLAND: &str = names::ISLAND;
+const MOUNTAIN: &str = names::MOUNTAIN;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const THOPTER: &str = props::COLORLESS_CREATURE.card;
 const COUNTERSPELL: &str = props::INSTANT.card;
@@ -37,6 +45,16 @@ const BIRD: &str = "Bird Token";
 /// `who` chooses the mode printed at `index`, counted from 0.
 const fn mode(who: Player, index: u8) -> Action {
     who.answers(DecisionKind::Mode, Pick::Number { n: index as u64 })
+}
+
+/// Player 0 casts `card` and pays its optional additional cost.
+const fn reveals_for(card: &'static str) -> Action {
+    Action::Cast {
+        player: P0,
+        card,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    }
 }
 
 /// "If you haven't cast a spell from your hand this turn", asked as the end step begins and as
@@ -272,6 +290,361 @@ const AS_CAST: &[Scenario] = &[
         ]),
 ];
 
+/// Player 0 can cast Draconic Roar at the one creature of player 1, a 2/2.
+const ROARS: Scenario = Scenario::setup()
+    .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+    .battlefield(P1, &[BEARS]);
+
+/// "If you revealed a Dragon card or controlled a Dragon as you cast this spell, Draconic Roar
+/// deals 3 damage to that creature's controller": who that is, is settled as the spell resolves
+/// ([CR 608.2h]), and nothing is dealt where the creature is no legal target any more
+/// ([CR 608.2b]): "If all its targets, for every instance of the word 'target,' are now illegal,
+/// the spell or ability doesn't resolve."
+///
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+const ROARED: &[Scenario] = &[
+    ROARS
+        .titled("Draconic Roar damages the creature's controller for a Dragon card revealed")
+        .interaction(&[DRAGON])
+        .hand(P0, &[ROAR, DRAGON])
+        .actions(&[
+            reveals_for(ROAR),
+            ME.has(Zone::Hand, DRAGON, 1),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.life(17),
+            ME.life(20),
+            ME.has(Zone::Hand, DRAGON, 1),
+        ]),
+    ROARS
+        .titled("Draconic Roar damages only the creature where the Dragon card is not revealed")
+        .interaction(&[DRAGON])
+        .hand(P0, &[ROAR, DRAGON])
+        .actions(&[
+            ME.casts(ROAR),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.life(20),
+        ]),
+    ROARS
+        .titled("Draconic Roar damages the creature's controller once for two reasons")
+        .interaction(&[DRAGON])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, DRAGON])
+        .hand(P0, &[ROAR, DRAGON])
+        .actions(&[
+            reveals_for(ROAR),
+            ME.targets(BEARS),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.life(17),
+        ]),
+    ROARS
+        .titled("Draconic Roar damages no player for a Dragon that only the opponent controls")
+        .interaction(&[DRAGON])
+        .battlefield(P1, &[DRAGON])
+        .hand(P0, &[ROAR])
+        .actions(&[
+            ME.casts(ROAR),
+            Resolve,
+            THEM.controls(DRAGON, 1),
+            THEM.life(20),
+        ]),
+    ROARS
+        .titled(
+            "Draconic Roar damages the creature's controller though the Dragon died in response",
+        )
+        .interaction(&[CHANGELING, BOLT])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, CHANGELING])
+        .battlefield(P1, &[BEARS, MOUNTAIN])
+        .hand(P0, &[ROAR])
+        .hand(P1, &[BOLT])
+        .actions(&[
+            ME.casts(ROAR),
+            ME.targets(BEARS),
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets(CHANGELING),
+            Resolve,
+            ME.controls(CHANGELING, 0),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.life(17),
+        ]),
+    ROARS
+        .titled("Draconic Roar damages no player for a Dragon sacrificed for its mana")
+        .interaction(&[DRAGON, names::ASHNODS_ALTAR])
+        .battlefield(P0, &[MOUNTAIN, names::ASHNODS_ALTAR, DRAGON])
+        .hand(P0, &[ROAR])
+        .actions(&[
+            ME.casts(ROAR),
+            ME.targets(BEARS),
+            Resolve,
+            ME.has(Zone::Graveyard, DRAGON, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.life(20),
+        ]),
+    ROARS
+        .titled("Draconic Roar damages the player who took the creature in response")
+        .interaction(&[DRAGON, names::WORD_OF_SEIZING])
+        .battlefield(
+            P0,
+            &[
+                MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[ROAR, DRAGON, names::WORD_OF_SEIZING])
+        .actions(&[
+            reveals_for(ROAR),
+            ME.casts(names::WORD_OF_SEIZING),
+            ME.targets(BEARS),
+            Resolve,
+            ME.controls(BEARS, 1),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            ME.life(17),
+            THEM.life(20),
+        ]),
+    ROARS
+        .titled("Draconic Roar damages no player once its target has died")
+        .interaction(&[DRAGON, BOLT])
+        .battlefield(P1, &[BEARS, MOUNTAIN])
+        .hand(P0, &[ROAR, DRAGON])
+        .hand(P1, &[BOLT])
+        .actions(&[
+            reveals_for(ROAR),
+            THEM.casts(BOLT),
+            THEM.targets(BEARS),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            ME.has(Zone::Graveyard, ROAR, 1),
+            THEM.life(20),
+        ]),
+    ROARS
+        .titled("Draconic Roar damages the one opponent who controls the creature")
+        .seats(3)
+        .interaction(&[DRAGON, TOUGH])
+        .battlefield(P1, &[TOUGH])
+        .battlefield(P2, &[BEARS])
+        .hand(P0, &[ROAR, DRAGON])
+        .actions(&[
+            reveals_for(ROAR),
+            ME.targets(BEARS),
+            Resolve,
+            Player(P2).has(Zone::Graveyard, BEARS, 1),
+            Player(P2).life(17),
+            THEM.life(20),
+            ME.life(20),
+        ]),
+];
+
+/// A copy has the reveal that was paid for the spell, and was not itself cast ([CR 707.10]).
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+const COPIED_ROAR: &[Scenario] = &[
+    ROARS
+        .titled("A copy of Draconic Roar damages the controller for the Dragon card revealed")
+        .interaction(&[DRAGON, TOUGH, FORK])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[TOUGH])
+        .hand(P0, &[ROAR, DRAGON, FORK])
+        .actions(&[
+            reveals_for(ROAR),
+            ME.casts(FORK),
+            Resolve,
+            stack(2),
+            Resolve,
+            THEM.life(17),
+            Resolve,
+            THEM.life(14),
+            THEM.has(Zone::Graveyard, TOUGH, 1),
+        ]),
+    ROARS
+        .titled("A copy of Draconic Roar damages no player for a Dragon controlled")
+        .interaction(&[DRAGON, TOUGH, FORK])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, DRAGON])
+        .battlefield(P1, &[TOUGH])
+        .hand(P0, &[ROAR, FORK])
+        .actions(&[
+            ME.casts(ROAR),
+            ME.targets(TOUGH),
+            ME.casts(FORK),
+            Resolve,
+            ME.targets(TOUGH),
+            stack(2),
+            Resolve,
+            THEM.life(20),
+            Resolve,
+            THEM.life(17),
+            THEM.has(Zone::Graveyard, TOUGH, 1),
+        ]),
+];
+
+/// Player 1 can cast Lightning Bolt at player 0 with one mana left, and player 0 can answer it
+/// with Silumgar's Scorn.
+const SCORNS: Scenario = Scenario::setup()
+    .interaction(&[BOLT])
+    .battlefield(P0, &[ISLAND, ISLAND])
+    .battlefield(P1, &[MOUNTAIN, MOUNTAIN])
+    .hand(P1, &[BOLT]);
+
+/// "Counter target spell unless its controller pays {1}. If you revealed a Dragon card or
+/// controlled a Dragon as you cast this spell, counter that spell instead": no one is asked to pay
+/// where the condition held.
+const SCORNED: &[Scenario] = &[
+    SCORNS
+        .titled("Silumgar's Scorn asks for no payment after a Dragon card was revealed")
+        .interaction(&[BOLT, DRAGON])
+        .hand(P0, &[SCORN, DRAGON])
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            reveals_for(SCORN),
+            Resolve,
+            stack(0),
+            THEM.has(Zone::Graveyard, BOLT, 1),
+            THEM.tapped(MOUNTAIN, 1),
+            ME.has(Zone::Hand, DRAGON, 1),
+            ME.life(20),
+        ]),
+    SCORNS
+        .titled("Silumgar's Scorn lets its target resolve for {1} where no Dragon was revealed")
+        .interaction(&[BOLT, DRAGON])
+        .hand(P0, &[SCORN, DRAGON])
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            ME.casts(SCORN),
+            Resolve,
+            THEM.answers(DecisionKind::YesNo, Pick::Yes),
+            THEM.tapped(MOUNTAIN, 2),
+            Resolve,
+            ME.life(17),
+        ]),
+    SCORNS
+        .titled("Silumgar's Scorn counters a spell whose controller does not pay {1}")
+        .hand(P0, &[SCORN])
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            ME.casts(SCORN),
+            Resolve,
+            THEM.answers(DecisionKind::YesNo, Pick::No),
+            THEM.has(Zone::Graveyard, BOLT, 1),
+            ME.life(20),
+        ]),
+    SCORNS
+        .titled("Silumgar's Scorn asks for no payment though the Dragon died in response")
+        .interaction(&[BOLT, CHANGELING])
+        .battlefield(P0, &[ISLAND, ISLAND, CHANGELING])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[SCORN])
+        .hand(P1, &[BOLT, BOLT])
+        .actions(&[
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            THEM.passes(),
+            ME.casts(SCORN),
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets(CHANGELING),
+            Resolve,
+            ME.controls(CHANGELING, 0),
+            Resolve,
+            stack(0),
+            THEM.has(Zone::Graveyard, BOLT, 2),
+            THEM.tapped(MOUNTAIN, 2),
+            ME.life(20),
+        ]),
+    SCORNS
+        .titled(
+            "Silumgar's Scorn with a Dragon card revealed leaves a spell that can't be countered",
+        )
+        .interaction(&[RAGE, DRAGON])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[SCORN, DRAGON])
+        .hand(P1, &[RAGE])
+        .actions(&[
+            THEM.casts(RAGE),
+            THEM.targets_player(ME),
+            reveals_for(SCORN),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.life(17),
+        ]),
+    SCORNS
+        .titled("Silumgar's Scorn asks the one opponent who controls the spell to pay")
+        .seats(3)
+        .battlefield(P1, &[MOUNTAIN])
+        .hand(P1, &[])
+        .battlefield(P2, &[MOUNTAIN, MOUNTAIN])
+        .hand(P2, &[BOLT])
+        .hand(P0, &[SCORN])
+        .actions(&[
+            Player(P2).casts(BOLT),
+            Player(P2).targets_player(ME),
+            ME.casts(SCORN),
+            Resolve,
+            Player(P2).answers(DecisionKind::YesNo, Pick::Yes),
+            Player(P2).tapped(MOUNTAIN, 2),
+            THEM.tapped(MOUNTAIN, 0),
+            Resolve,
+            ME.life(17),
+        ]),
+];
+
+/// A copy has the reveal that was paid for the spell, and was not itself cast ([CR 707.10]).
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+const COPIED_SCORN: &[Scenario] = &[
+    SCORNS
+        .titled("A copy of Silumgar's Scorn asks for no payment for the Dragon card revealed")
+        .interaction(&[BOLT, DRAGON, FORK])
+        .battlefield(P0, &[ISLAND, ISLAND, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[SCORN, DRAGON, FORK])
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            reveals_for(SCORN),
+            ME.casts(FORK),
+            ME.targets(SCORN),
+            Resolve,
+            ME.targets(BOLT),
+            stack(3),
+            Resolve,
+            THEM.has(Zone::Graveyard, BOLT, 1),
+            THEM.tapped(MOUNTAIN, 1),
+            stack(1),
+            Resolve,
+            ME.life(20),
+        ]),
+    SCORNS
+        .titled("A copy of Silumgar's Scorn asks for {1} though a Dragon was controlled")
+        .interaction(&[BOLT, DRAGON, FORK])
+        .battlefield(P0, &[ISLAND, ISLAND, MOUNTAIN, MOUNTAIN, DRAGON])
+        .hand(P0, &[SCORN, FORK])
+        .actions(&[
+            ME.passes(),
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            ME.casts(SCORN),
+            ME.casts(FORK),
+            ME.targets(SCORN),
+            Resolve,
+            ME.targets(BOLT),
+            stack(3),
+            Resolve,
+            THEM.answers(DecisionKind::YesNo, Pick::Yes),
+            THEM.tapped(MOUNTAIN, 2),
+            stack(2),
+            Resolve,
+            THEM.has(Zone::Graveyard, BOLT, 1),
+            ME.life(20),
+        ]),
+];
+
 /// "Whenever you cast a modal spell, choose up to X, where X is the number of times you chose a
 /// mode for that spell" ([CR 700.2d]): "If a particular mode is chosen multiple times, the spell
 /// is treated as if that mode appeared that many times in sequence."
@@ -382,5 +755,9 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (JEM, FROM_HAND),
     (LIZARD, OF_A_KIND),
     (STEER, AS_CAST),
+    (ROAR, ROARED),
+    (ROAR, COPIED_ROAR),
+    (SCORN, SCORNED),
+    (SCORN, COPIED_SCORN),
     (RIKU, MODES_CHOSEN),
 ];
