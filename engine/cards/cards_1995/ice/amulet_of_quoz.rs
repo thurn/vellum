@@ -48,6 +48,14 @@ pub mod scenarios {
         .battlefield(P0, &[Card::AmuletOfQuoz]);
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The Amulet is cast as an artifact")
+            .hand(P0, &[Card::AmuletOfQuoz])
+            .battlefield(P0, &[Card::Plains; 6])
+            .actions(&[
+                ME.casts(Card::AmuletOfQuoz),
+                Resolve,
+                ME.controls(Card::AmuletOfQuoz, 1),
+            ]),
         UPKEEP
             .titled("An opponent who antes prevents the coin flip")
             .library(P1, &[Card::Plains, Card::Island])
