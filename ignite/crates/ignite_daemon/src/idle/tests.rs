@@ -384,6 +384,7 @@ impl Fixture {
             hostname: "host-1".to_owned(),
             cores: 2,
             shared_cores: 4,
+            hub_pause: std::time::Duration::ZERO,
             ignite: "0000000".to_owned(),
         };
         Idle::new(
