@@ -160,7 +160,11 @@ class Cards:
 
     def combination_colors(self, name: str) -> list[int]:
         """The colors `name`'s "mana in any combination of" offers, where not all five."""
-        found = self.instruction(name, "AddManaInAnyCombination") or {}
+        found = (
+            self.instruction(name, "AddManaInAnyCombination")
+            or self.instruction(name, "AddManaKeptInColors")
+            or {}
+        )
         return cast("list[int]", found.get("colors", []))
 
     def instructions(self, name: str, face: int | None = None) -> list[Json]:

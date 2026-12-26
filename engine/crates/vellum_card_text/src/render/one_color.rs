@@ -5,7 +5,9 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::{mana_set, number, symbol};
 use crate::characteristics::Colors;
-use crate::effect::{Amount, ColorChooser, Effect, OneColorTerms, Players, TwoColorMana};
+use crate::effect::{
+    Amount, ColorChooser, Effect, KeptManaInColors, OneColorTerms, Players, TwoColorMana,
+};
 use crate::filter::Filter;
 use crate::mana::{AlsoPays, ManaColor, ManaRestriction, ManaSet};
 
@@ -84,6 +86,14 @@ impl Ctx {
             let before = clauses.join(". ");
             clauses.push(self.spend_only_clause(only, &before));
         }
+        clauses
+    }
+
+    /// "Add that much mana in any combination of {R} and/or {G}. Until end of turn, you don't lose
+    /// this mana as steps and phases end."
+    pub(super) fn add_mana_kept_in_colors(&mut self, mana: KeptManaInColors) -> Vec<String> {
+        let mut clauses = self.add_mana_in_combination(mana.player, mana.amount, mana.colors);
+        clauses.push(super::abilities::firebending::kept_until(mana.until));
         clauses
     }
 

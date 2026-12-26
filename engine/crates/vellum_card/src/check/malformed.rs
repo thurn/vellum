@@ -451,7 +451,8 @@ pub enum Malformed {
     /// [`Effect::Modify`], [`Effect::ChangeRule`] and [`Effect::PermitCast`]; or [`crate::Duration::EndOfCombat`] on
     /// [`Effect::PermitCast`].
     WhileSource,
-    /// An [`Effect::AddManaKept`] or a [`crate::OneColorTerms::kept`] whose mana would last until
+    /// An [`Effect::AddManaKept`], [`Effect::AddManaKeptInColors`] or
+    /// [`crate::OneColorTerms::kept`] whose mana would last until
     /// anything but the end of the turn or of combat, or that is also restricted, or an
     /// [`Effect::AddManaKeptRestricted`] whose mana would last until anything but the end of the
     /// turn.

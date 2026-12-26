@@ -706,12 +706,12 @@ impl Ctx {
                 colors,
             } => self.add_mana_in_combination(player, amount, colors),
             Effect::AddManaInAnyCombinationOf(mana) => self.add_mana_in_colors_of(mana),
+            Effect::AddManaKeptInColors(mana) => self.add_mana_kept_in_colors(mana),
             Effect::UntapUpTo {
                 player,
                 count,
                 permanents,
             } => self.untap_up_to(player, count, permanents),
-            // Damage and its prevention.
             Effect::DealDamage { to, amount } => self.deal_damage(to, amount),
             Effect::DealDamageExcess { to, amount } => self.deal_excess_damage(to, amount),
             Effect::DealDamageUnpreventable { to, amount } => {

@@ -531,8 +531,7 @@ pub enum Effect {
     },
     /// "Put [from]'s counters on [to]" ([`super::build::put_counters_of`]).
     PutCountersOf { from: Objects, to: Objects },
-    /// "Move a counter of each kind not on [to] from [from] onto [to]"
-    /// ([`super::build::move_one_of_each_missing_counter`]).
+    /// [`super::build::move_one_of_each_missing_counter`].
     MoveOneOfEachMissingCounter { from: Objects, to: Objects },
     /// "Move one or more counters from [from] onto [to]" ([`super::build::move_some_counters`]).
     MoveSomeCounters { from: Objects, to: Objects },
@@ -772,8 +771,7 @@ pub enum Effect {
     DiscardAtRandom { player: Players, count: Amount },
     /// "[Player] shuffles their library" (see CR 701.24a).
     Shuffle { player: Players },
-    /// "[Player] adds [amount] mana in any combination of [colors]", chosen on resolution (see
-    /// CR 608.2d). All five colors is "in any combination of colors".
+    /// "[Player] adds [amount] mana in any combination of [colors]" (see CR 608.2d).
     AddManaInAnyCombination {
         player: Players,
         amount: Amount,
@@ -781,6 +779,8 @@ pub enum Effect {
     },
     /// The same, in any combination of the colors of an object ([`super::ManaInColorsOf`]).
     AddManaInAnyCombinationOf(super::ManaInColorsOf),
+    /// The same, among some colors, of mana that is kept ([`super::KeptManaInColors`]).
+    AddManaKeptInColors(super::KeptManaInColors),
     /// Records this ability's use for the turn if the preceding instruction did anything.
     MarkAbilityUsed,
     /// Adds [amount] mana of one color chosen on resolution (CR 608.2d), on [`OneColorTerms`].

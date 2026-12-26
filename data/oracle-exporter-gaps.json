@@ -8394,5 +8394,11 @@
     "card": "Brood Keeper",
     "scenario": "the Dragon that Brood Keeper made grows twice until end of turn",
     "gap": "Forge's card descriptions do not list the activated ability of the Dragon token, so the harness cannot pick it to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grand Warlord Radha",
+    "scenario": "Grand Warlord Radha counts an attacker that dies before her ability resolves",
+    "gap": "The exporter's script queues three resolve commands (`resolveSpell`, then `resolveTop` twice) for the two objects on the stack, Lightning Bolt and Radha's ability, so one never runs and XMage fails the test with \"Player PlayerA must have 0 actions but found 1\". Forge plays the scenario and adds two mana."
   }
 ]

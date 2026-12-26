@@ -252,11 +252,11 @@ impl Ctx {
             Amount::Fixed(1) => "one mana of any color".to_owned(),
             Amount::Fixed(n) => format!("{} mana {colors}", number(n)),
             Amount::X => format!("X mana {colors}"),
+            Amount::Carried => format!("that much mana {colors}"),
             other @ (Amount::ThatMany
             | Amount::CountersPaid
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
-            | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)
             | Amount::Times(..)

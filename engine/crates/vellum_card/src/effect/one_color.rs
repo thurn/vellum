@@ -1,4 +1,5 @@
-//! Mana in an object's colors that an effect adds ([`ManaInColorsOf`]).
+//! Mana in an object's colors that an effect adds ([`ManaInColorsOf`]), and mana in any
+//! combination of some colors that is kept as steps and phases end ([`KeptManaInColors`]).
 //!
 //! Who chooses the color of mana "of any one color" that an effect adds, and what that mana may
 //! be spent on ([`OneColorTerms`]).
@@ -134,4 +135,22 @@ pub struct ManaInColorsOf {
     pub player: Players,
     pub colors_of: Objects,
     pub count: Amount,
+}
+
+/// "[Player] adds [amount] mana in any combination of [colors]. Until [end of turn or of combat],
+/// you don't lose this mana as steps and phases end" ([`crate::Effect::AddManaKeptInColors`]): the
+/// player chooses the color of each mana as the effect is applied (see CR 608.2d), and only that
+/// mana outlasts the steps and phases. Other mana in the pool, even of the same color, still goes
+/// ([CR 106.4]): "Each player's mana pool empties at the end of each step and phase". Grand Warlord
+/// Radha.
+///
+/// [CR 106.4]: https://yawgatog.com/resources/magic-rules/#R1064
+#[derive(Clone, Copy, Debug)]
+pub struct KeptManaInColors {
+    pub player: Players,
+    pub amount: Amount,
+    /// The colors each mana is chosen among: two or more.
+    pub colors: Colors,
+    /// [`Duration::EndOfTurn`] or [`Duration::EndOfCombat`].
+    pub until: Duration,
 }

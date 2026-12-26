@@ -74,6 +74,7 @@ impl Effect {
             | Effect::AddMana { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
+            | Effect::AddManaKeptInColors(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddManaTwoColors(_)
             | Effect::AddManaOfKind { .. }

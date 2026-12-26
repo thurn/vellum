@@ -476,7 +476,10 @@ impl Scope<'_> {
                     Ok(())
                 }
             }
-            Effect::AddManaInAnyCombination { colors, .. } if !colors.is_multicolored() => {
+            Effect::AddManaInAnyCombination { colors, .. }
+            | Effect::AddManaKeptInColors(crate::KeptManaInColors { colors, .. })
+                if !colors.is_multicolored() =>
+            {
                 Err(Malformed::ManaCombination)
             }
             Effect::ExtraTurn(_, Some(ability)) => self.in_extra_turn(*ability),
@@ -646,6 +649,7 @@ impl Scope<'_> {
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
+            | Effect::AddManaKeptInColors(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddManaTwoColors(_)
             | Effect::AddProduct { .. }

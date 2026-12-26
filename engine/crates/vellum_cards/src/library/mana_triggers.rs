@@ -1,16 +1,19 @@
 //! Triggered mana additions (`Added::AnyColor`) and non-mana "is tapped for mana" triggers
-//! (`TriggerEvent::TappedForMana`, CR 106.12a, CR 605.1b, CR 605.5a).
+//! (`TriggerEvent::TappedForMana`, CR 106.12a, CR 605.1b, CR 605.5a), and mana in a combination of
+//! colors that an attack adds and its player keeps (`Effect::AddManaKeptInColors`).
 
 use vellum_engine::TurnStep;
-use vellum_engine::card::ManaColor;
+use vellum_engine::card::{Colors, ManaColor};
 use vellum_engine::state::Zone;
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+use vellum_scenario::{P0, P1, P2, Scenario};
+use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
+use super::multiplayer::{ADELINE, POD, REKI, URZA, attacks};
 use crate::names;
 
 pub const FERTILE_GROUND: &str = names::FERTILE_GROUND;
 pub const BURNING_EARTH: &str = names::BURNING_EARTH;
+const RADHA: &str = names::GRAND_WARLORD_RADHA;
 
 /// Fertile Ground adds an additional mana of any color when the enchanted land is tapped for
 /// mana, so one enchanted Forest pays for a red spell and leaves {G} floating for a green spell.
@@ -74,9 +77,112 @@ pub const TAPPED_FOR_MANA: &[Scenario] = &[
         ]),
 ];
 
+/// "Add that much mana in any combination of {R} and/or {G}. Until end of turn, you don't lose this
+/// mana as steps and phases end" ([`vellum_card::Effect::AddManaKeptInColors`]): one mana for each
+/// creature declared, chosen one at a time as the ability resolves (see CR 608.2d), and kept until
+/// the turn ends.
+pub const KEPT_IN_COLORS: &[Scenario] = &[
+    Scenario::new("Grand Warlord Radha's red and green mana lasts until end of turn")
+        .interaction(&[names::LLANOWAR_ELVES])
+        .battlefield(P0, &[RADHA, names::GRIZZLY_BEARS])
+        .hand(P0, &[names::LLANOWAR_ELVES])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RADHA),
+            ME.attacks_with(names::GRIZZLY_BEARS),
+            stack(1),
+            Resolve,
+            ME.chooses_color(Colors::RED),
+            ME.chooses_color(Colors::GREEN),
+            ME.mana(ManaColor::Red, 1),
+            ME.mana(ManaColor::Green, 1),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.casts(names::LLANOWAR_ELVES),
+            Resolve,
+            ME.controls(names::LLANOWAR_ELVES, 1),
+            ME.mana(ManaColor::Green, 0),
+            ME.mana(ManaColor::Red, 1),
+            advance_to(1, TurnStep::End),
+            ME.mana(ManaColor::Red, 1),
+            advance_to(2, TurnStep::Upkeep),
+            ME.mana(ManaColor::Red, 0),
+        ]),
+    Scenario::new("Grand Warlord Radha adds only red mana, then only green in a later combat")
+        .battlefield(P0, &[RADHA, names::GRIZZLY_BEARS])
+        .library(P0, &[names::PLAINS; 3])
+        .library(P1, &[names::PLAINS; 3])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RADHA),
+            ME.attacks_with(names::GRIZZLY_BEARS),
+            Resolve,
+            ME.chooses_color(Colors::RED),
+            ME.chooses_color(Colors::RED),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.mana(ManaColor::Red, 2),
+            ME.mana(ManaColor::Green, 0),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.mana(ManaColor::Red, 0),
+            ME.passes(),
+            ME.attacks_with(RADHA),
+            ME.attacks_with(names::GRIZZLY_BEARS),
+            Resolve,
+            ME.chooses_color(Colors::GREEN),
+            ME.chooses_color(Colors::GREEN),
+            advance_to(3, TurnStep::PostcombatMain),
+            ME.mana(ManaColor::Red, 0),
+            ME.mana(ManaColor::Green, 2),
+        ]),
+    Scenario::new("Grand Warlord Radha counts an attacker that dies before her ability resolves")
+        .interaction(&[names::LIGHTNING_BOLT])
+        .battlefield(P0, &[RADHA, names::GRIZZLY_BEARS])
+        .battlefield(P1, &[names::MOUNTAIN])
+        .hand(P1, &[names::LIGHTNING_BOLT])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(RADHA),
+            ME.attacks_with(names::GRIZZLY_BEARS),
+            THEM.casts(names::LIGHTNING_BOLT),
+            THEM.targets(names::GRIZZLY_BEARS),
+            Resolve,
+            ME.has(Zone::Graveyard, names::GRIZZLY_BEARS, 1),
+            Resolve,
+            ME.chooses_color(Colors::GREEN),
+            ME.chooses_color(Colors::RED),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.mana(ManaColor::Red, 1),
+            ME.mana(ManaColor::Green, 1),
+        ]),
+    // CR 603.2c: "An ability triggers only once each time its trigger event occurs." One
+    // declaration is one event, however many players it attacks.
+    POD.titled("Grand Warlord Radha triggers once for an attack on two players")
+        .interaction(&[ADELINE, URZA, REKI])
+        .battlefield(P0, &[RADHA, names::GRIZZLY_BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Player(P0).passes(),
+            Player(P0).attacks_with(RADHA),
+            attacks(Player(P0), Player(P1)),
+            Player(P0).attacks_with(names::GRIZZLY_BEARS),
+            attacks(Player(P0), Player(P2)),
+            stack(1),
+            Resolve,
+            Player(P0).chooses_color(Colors::RED),
+            Player(P0).chooses_color(Colors::GREEN),
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P0).mana(ManaColor::Red, 1),
+            Player(P0).mana(ManaColor::Green, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FERTILE_GROUND, ANY_COLOR),
     (names::BURNING_EARTH, TAPPED_FOR_MANA),
+    (RADHA, KEPT_IN_COLORS),
 ];

@@ -371,6 +371,23 @@ pub const fn add_mana_in_any_combination_of(
     })
 }
 
+/// [`Effect::AddManaKeptInColors`]: "[player] adds [amount] mana in any combination of [colors].
+/// Until end of turn, you don't lose this mana as steps and phases end." `until` is the end of the
+/// turn or of combat.
+pub const fn add_kept_mana_in_colors(
+    player: Players,
+    amount: Amount,
+    colors: crate::Colors,
+    until: crate::Duration,
+) -> Effect {
+    Effect::AddManaKeptInColors(crate::KeptManaInColors {
+        player,
+        amount,
+        colors,
+        until,
+    })
+}
+
 /// [`Effect::AddManaOfOneColor`]: "[player] adds [amount] mana of any one color".
 pub const fn add_mana_of_one_color(player: Players, amount: Amount) -> Effect {
     Effect::AddManaOfOneColor {
