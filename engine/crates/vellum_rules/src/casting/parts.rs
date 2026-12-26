@@ -640,7 +640,7 @@ pub(super) fn pay<L: Layout>(
             // mana of the total cost ([`super::own_mana_cost`]).
             CostPart::Mill(_) | CostPart::ItsManaCost => {}
             // "Exile The Dominion Bracelet", "Tap Fishing Pole", "Sacrifice Deconstruction
-            // Hammer": the permanent that granted the ability, kept as it was activated ([`CostPart::Granter`]).
+            // Hammer", "Unattach Toralf's Hammer": the permanent that granted the ability, kept as it was activated ([`CostPart::Granter`]).
             CostPart::Granter(action) => pay_with_granter(s, t, sink, action)?,
             // Ward's effect pays this one itself.
             CostPart::DiscardAtRandom(_) => {

@@ -9,7 +9,7 @@ impl Cost {
         self.kinds & kinds::OTHER != 0 && self.parts.contains(&CostPart::ItsManaCost)
     }
 
-    /// Whether a part exiles, taps or sacrifices the permanent that granted the ability
+    /// Whether a part exiles, taps, sacrifices or unattaches the permanent that granted the ability
     /// ([`CostPart::Granter`]).
     #[inline]
     pub fn takes_granter(&self) -> bool {

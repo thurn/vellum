@@ -51,6 +51,16 @@ pub enum PermanentRule {
     ///
     /// [CR 704.5g]: https://yawgatog.com/resources/magic-rules/#R7045g
     LethalDamageByPower,
+    /// "Creatures you control can boast twice during each of your turns rather than once.": each
+    /// boast ability of these creatures may be activated twice in a turn of the player who controls
+    /// the ability that says this, where boast allows once ([CR 702.142a]): "Activate only if this
+    /// creature attacked this turn and only once each turn." The creature must still have attacked.
+    /// In another player's turn one activation is all there is, and several of these still allow
+    /// two. Only a static ability says it, of the creatures a filter accepts. Birgi, God of
+    /// Storytelling.
+    ///
+    /// [CR 702.142a]: https://yawgatog.com/resources/magic-rules/#R702142a
+    BoastTwice,
 }
 
 impl PermanentRule {
@@ -73,6 +83,9 @@ impl PermanentRule {
             ),
             PermanentRule::LethalDamageByPower => {
                 "with creatures whose power says what damage is lethal".to_owned()
+            }
+            PermanentRule::BoastTwice => {
+                "with creatures that can boast twice during each of their turns".to_owned()
             }
         }
     }

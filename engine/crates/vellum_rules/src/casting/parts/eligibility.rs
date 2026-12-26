@@ -127,7 +127,8 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
         | CostAction::Choose
-        | CostAction::Exert => false,
+        | CostAction::Exert
+        | CostAction::Unattach => false,
     };
     Chosen {
         other: chosen.other || source_pays,

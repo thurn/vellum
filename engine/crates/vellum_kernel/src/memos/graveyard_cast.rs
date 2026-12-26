@@ -179,12 +179,23 @@ impl<L: Layout> State<L> {
         )
     }
 
-    /// Records that the permanent used the ability this turn.
+    /// How many times this turn the permanent used the ability: 0 or 1, or 2 for a boast ability
+    /// that an effect let its creature activate again ([`vellum_card::PermanentRule::BoastTwice`]).
+    #[cold]
+    #[inline(never)]
+    pub fn ability_uses_this_turn(&self, slot: L::Slot, ability: AbilityKey<L>) -> u64 {
+        (self.memos.of(Kinds::USED_THIS_TURN).iter())
+            .filter(|e| e.slot == slot && e.memo == Memo::AbilityUsedThisTurn(ability))
+            .fold(0, |n, _| n + 1)
+    }
+
+    /// Records that the permanent used the ability this turn, for the first time.
     pub fn mark_ability_used(
         &mut self,
         slot: L::Slot,
         ability: AbilityKey<L>,
     ) -> Result<(), crate::fixed::Full> {
+        debug_assert!(!self.ability_used_this_turn(slot, ability));
         self.remember(slot, Memo::AbilityUsedThisTurn(ability))
     }
 
@@ -274,6 +285,10 @@ impl<L: Layout> State<L> {
                 return Ok(());
             }
             self.mark_ability_used_once(slot, ability)
+        } else if limit == vellum_card::Limit::Boast && self.ability_used_this_turn(slot, ability) {
+            // A second boast, as an effect may allow, has a memo of its own
+            // ([`State::ability_uses_this_turn`]).
+            self.remember(slot, Memo::AbilityUsedThisTurn(ability))
         } else {
             self.mark_ability_used(slot, ability)
         }

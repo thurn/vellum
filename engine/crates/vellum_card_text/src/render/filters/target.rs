@@ -158,6 +158,11 @@ impl Ctx {
         if spec == TargetSpec::any_target() {
             return Some("any target".to_owned());
         }
+        // "Any target other than that permanent": Toralf, God of Fury's.
+        if spec == TargetSpec::any_target().other_than_that() {
+            let that = self.objects(crate::Objects::TriggeredOn);
+            return Some(format!("any target other than {that}"));
+        }
         // "Any other target": any target but the ability's source (Screaming Nemesis), or but
         // what an earlier target of the spell chose (Bond of Passion).
         // So is one that is not what the source is attached to ("enchanted creature deals

@@ -14,7 +14,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 24] = [
+pub(super) const ALL: [Act; 25] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -37,6 +37,7 @@ pub(super) const ALL: [Act; 24] = [
     Act::ShuffleLibrary,
     Act::ActivatesNinjutsu,
     Act::ActivatesLoyalty,
+    Act::ActivatesBoast,
     Act::PaysLife,
     Act::Foretells,
 ];
@@ -130,6 +131,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             2,
             "foretell a card",
         )),
+        Act::ActivatesBoast => Some(boast(def, place, player, 1)),
         // Chandra, Novice Pyromancer's first ability is +1 and has no target.
         Act::ActivatesLoyalty => Some(activate_other(
             def,
@@ -181,6 +183,33 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::CompletesDungeon
         | Act::Enlists => None,
     }
+}
+
+/// `player` attacks with Fearless Liberator and then activates its "Boast — {2}{R}: Create a 1/1 red
+/// Dwarf Berserker creature token." as many times as `times` says, with Mountains for all of them.
+pub(super) fn boast(def: &'static CardDef, place: Place, player: Seat, times: u8) -> Opening {
+    let label = if times == 1 {
+        format!("boast as {player}")
+    } else {
+        format!("boast {times} times as {player}")
+    };
+    let mut out = Opening::new(def, place, label);
+    out.permanent(player, names::FEARLESS_LIBERATOR);
+    out.admit(def, names::FEARLESS_LIBERATOR);
+    for _ in 0..3 * times {
+        out.permanent(player, names::MOUNTAIN);
+    }
+    let turn = if player == P0 { TURN } else { LAST_TURN };
+    out.stimuli
+        .push(Stimulus::PassUntil(turn, TurnStep::EndOfCombat));
+    for _ in 0..times {
+        out.stimuli.push(Stimulus::Try(Action::activate(
+            player,
+            names::FEARLESS_LIBERATOR,
+            0,
+        )));
+    }
+    out
 }
 
 /// `player` activates Arcane Investigator's "{5}{U}: Roll a d20." with six Islands.

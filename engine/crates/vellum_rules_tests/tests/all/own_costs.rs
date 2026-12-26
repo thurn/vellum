@@ -12,7 +12,9 @@ use crate::facade::mana::{self, Paying};
 use crate::facade::replacement::event::Sink;
 use crate::facade::state::CounterKind;
 use crate::facade::{CardTable, Decision, Decklist, Opt, Profile, reference};
-use vellum_card::effect::build::{gain_life, modify, target, you};
+use vellum_card::effect::build::{
+    gain_life, granter, modify, return_to_hand, sequence, target, you,
+};
 use vellum_card::prelude::CANT_BE_SACRIFICED;
 use vellum_card::{
     Ability, Amount, CardDef, CastingOption, Castings, Chosen, Cost, CostAction, CostPart, Dealing,
@@ -82,6 +84,32 @@ static ANVIL: CardDef = vellum_card::definition::card(
         types: Types::ARTIFACT,
         abilities: &[GIVES, Ability::rule_change(&CANT_BE_SACRIFICED)],
         grants: &SPEND,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "{1}, Unattach [this Equipment]: You gain 1 life. Return [this Equipment] to its owner's hand."
+static UNSTRAP: [Ability; 1] = [Ability::activated(Cost::of(
+    vellum_card::mana("{1}"),
+    &[CostPart::unattach_granter()],
+))
+.effect(&sequence(&[gain_life(you(), 1), return_to_hand(granter())]))];
+
+/// An Equipment that gives [`UNSTRAP`] and +2/+0.
+static STRAP: CardDef = vellum_card::definition::card(
+    "Test Strap",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            GIVES,
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::AttachedTo,
+                condition: None,
+                modifications: &[Modification::ModifyPt(2, 0)],
+            }),
+        ],
+        grants: &UNSTRAP,
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -240,6 +268,20 @@ static FURNACE: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "Sacrifice a creature: Add {C}{C}."
+static ALTAR: CardDef = vellum_card::definition::card(
+    "Test Altar",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::sacrifice(Filter::Types(Types::CREATURE))]),
+            ManaSet::of(ManaColor::Colorless, 2),
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "{1}, Sacrifice this artifact: You gain 1 life."
 static RELIC: CardDef = vellum_card::definition::card(
     "Test Relic",
@@ -258,7 +300,7 @@ static RELIC: CardDef = vellum_card::definition::card(
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
         &LAND, &BEAR, &POLE, &LESSON, &ENGINE, &MOTOR, &WURM, &GROWTH, &MALLET, &ANVIL, &TUTOR,
-        &FURNACE, &RELIC,
+        &FURNACE, &RELIC, &STRAP, &ALTAR,
     ]);
     const DECK: &Decklist = &[
         (20, LAND.name),
@@ -274,6 +316,8 @@ fn game() -> Game {
         (2, TUTOR.name),
         (2, FURNACE.name),
         (2, RELIC.name),
+        (2, STRAP.name),
+        (2, ALTAR.name),
     ];
     Game::with(&CARDS, DECK, Profile::EXACT)
 }
@@ -667,5 +711,77 @@ fn each_token_of_a_stack_grows_by_the_damage_it_dealt() {
         }
         assert_eq!(large.multiplicity(stack), 3);
         assert_eq!(large.counters_of(stack, PLUS), each, "{enchantments}");
+    }
+}
+
+/// "Unattach [this Equipment]" is paid as the ability is activated: the Equipment stays on the
+/// battlefield attached to nothing, gives the creature nothing any more, and is the one the effect
+/// then names. The other Equipment stays on.
+#[test]
+fn a_cost_unattaches_the_equipment_that_grants_the_ability() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let straps = [0, 1].map(|_| g.give(g.me, STRAP.name, Zone::Battlefield));
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    for strap in straps {
+        g.s.board().attach(strap, bear);
+    }
+    let offered = granted(&g.current(), bear);
+    assert_eq!(offered.len(), 2, "one for each Equipment");
+    let power = g.s.derived(bear).power;
+    g.pick(offered[1]);
+    assert_eq!(g.s.stack().len(), 1, "the ability is on the stack");
+    assert_eq!(
+        straps.map(|strap| g.s.object(strap).attachment().is_some()),
+        [true, false]
+    );
+    assert_eq!(g.s.object(straps[1]).zone(), Zone::Battlefield);
+    assert_eq!(g.s.derived(bear).power, power - 2);
+    assert_eq!(granted(&g.current(), bear).len(), 1, "the other one's");
+    resolve(&mut g);
+    assert_eq!(g.s.player(g.me).life(), 21);
+    assert_eq!(
+        straps.map(|strap| g.s.object(strap).zone()),
+        [Zone::Battlefield, Zone::Hand]
+    );
+}
+
+/// The player who controls the creature unattaches an Equipment that another player controls,
+/// which goes to its owner's hand.
+#[test]
+fn a_creature_unattaches_an_equipment_that_another_player_controls() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let strap = g.give(g.them, STRAP.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Battlefield);
+    g.s.board().attach(strap, bear);
+    let offered = granted(&g.current(), bear);
+    assert_eq!(offered.len(), 1);
+    g.pick(offered[0]);
+    assert!(g.s.object(strap).attachment().is_none());
+    resolve(&mut g);
+    assert_eq!(g.s.object(strap).zone(), Zone::Hand);
+    assert_eq!(g.s.object(strap).owner(), Some(g.them));
+}
+
+/// See CR 601.2h: "Unpayable costs can't be paid." An Equipment that is sacrificed for mana is not
+/// there to be unattached, and one whose creature is sacrificed has fallen off already.
+#[test]
+fn an_equipment_that_a_cost_unattaches_is_not_sacrificed_for_its_mana() {
+    for outlet in [FURNACE.name, ALTAR.name] {
+        let mut g = game();
+        g.give(g.me, outlet, Zone::Battlefield);
+        let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+        let strap = g.give(g.me, STRAP.name, Zone::Battlefield);
+        g.s.board().attach(strap, bear);
+        assert!(granted(&g.current(), bear).is_empty(), "{outlet}");
+        g.give(g.me, LAND.name, Zone::Battlefield);
+        let offered = granted(&g.current(), bear);
+        assert_eq!(offered.len(), 1, "{outlet}");
+        g.pick(offered[0]);
+        assert_eq!(g.s.object(bear).zone(), Zone::Battlefield, "{outlet}");
+        resolve(&mut g);
+        assert_eq!(g.s.object(strap).zone(), Zone::Hand, "{outlet}");
     }
 }

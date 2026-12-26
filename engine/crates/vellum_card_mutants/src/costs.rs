@@ -214,6 +214,9 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::Granter(CostAction::Exile) => {
             vec![("tap".to_owned(), CostPart::tap_granter())]
         }
+        CostPart::Granter(CostAction::Unattach) => {
+            vec![("sacrifice".to_owned(), CostPart::sacrifice_granter())]
+        }
         CostPart::Granter(CostAction::Tap | CostAction::Sacrifice) => {
             vec![("exile".to_owned(), CostPart::exile_granter())]
         }

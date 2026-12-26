@@ -16,6 +16,13 @@ was not found and fixed in the same session. Newest first.
   finds the class, and every test in
   `engine/crates/vellum_rules_tests/tests/all/crimes.rs` now plays with such a
   static ability in the game. No type stops the class.
+- An ability that costs "Unattach [this Equipment]" was offered when its mana
+  could come only from sacrificing that Equipment or the creature it was on. The
+  mana was paid first, nothing was left to unattach, and the ability resolved
+  anyway. `spent.rs` in `engine/crates/vellum_rules/src/casting/legal/` kept
+  mana abilities from taking a permanent that the cost exiles or sacrifices, and
+  did not name the new cost. It now keeps both the Equipment and the creature.
+  Guard: `an_equipment_that_a_cost_unattaches_is_not_sacrificed_for_its_mana`.
 
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale

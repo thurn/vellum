@@ -78,7 +78,7 @@ pub(crate) use makers::{
 };
 pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
 pub(crate) use permanent_rules::{
-    attackers_allowed, cant_get_counters, entering_cant_get_counters, loyalty_again,
+    attackers_allowed, boasts_again, cant_get_counters, entering_cant_get_counters, loyalty_again,
     permanent_cant_get_counters, too_new_to_tap,
 };
 use player::player_rules_of;

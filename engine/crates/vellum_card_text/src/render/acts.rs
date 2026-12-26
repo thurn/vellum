@@ -199,7 +199,7 @@ fn player_acts(acts: Acts, third: bool) -> String {
     list(&verbs, "or")
 }
 
-/// Adds to `verbs` those of activating an ability: of an exhaust, ninjutsu or loyalty ability, or of
+/// Adds to `verbs` those of activating an ability: of an exhaust, ninjutsu, boast or loyalty ability, or of
 /// any.
 fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
     if acts.has(Act::ActivatesExhaustMana) {
@@ -220,6 +220,13 @@ fn activation_verbs(acts: Acts, third: bool, verbs: &mut Vec<&str>) {
             "activates a ninjutsu ability"
         } else {
             "activate a ninjutsu ability"
+        });
+    }
+    if acts.has(Act::ActivatesBoast) {
+        verbs.push(if third {
+            "activates a boast ability"
+        } else {
+            "activate a boast ability"
         });
     }
     if acts.has(Act::ActivatesLoyalty) {

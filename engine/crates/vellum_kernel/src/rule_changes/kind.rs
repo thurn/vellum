@@ -508,6 +508,10 @@ pub enum RuleKind {
     /// toughness (see CR 704.5g). Asked of the permanents that say it, wherever damage is compared
     /// with what is lethal.
     LethalByPower,
+    /// Each boast ability of the creatures a filter accepts may be activated twice, rather than
+    /// once, during a turn of the player whose permanent says it (see CR 702.142a). Asked of a
+    /// boast ability that was activated this turn already.
+    BoastsTwice,
     /// The creature with this ability can block a number of attackers besides the first (see
     /// CR 509.1a). Asked of the creature as it blocks, since two such abilities add up.
     BlockAdditional,

@@ -343,9 +343,11 @@ fn limit_allows<L: Layout>(
         Limit::OnceEachTurn => !s.ability_used_this_turn(slot, key),
         // See CR 702.142a: "Activate only if this creature attacked this turn and only once
         // each turn." Only a creature declared as an attacker attacked (see CR 508.4), which
-        // the tracker notes.
+        // the tracker notes. Or an effect lets the creature boast twice this turn.
         Limit::Boast => {
-            s.tracked(Tracker::AttackedThisTurn, slot) && !s.ability_used_this_turn(slot, key)
+            s.tracked(Tracker::AttackedThisTurn, slot)
+                && (!s.ability_used_this_turn(slot, key)
+                    || rule_change::boasts_again(s, t, slot, key))
         }
         // See CR 702.177a: "Activate only once." See CR 702.193a: "Activate this ability only
         // once." The memo ends with the object, so a permanent that returns is a new object

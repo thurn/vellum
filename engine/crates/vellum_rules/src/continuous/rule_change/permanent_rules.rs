@@ -1,10 +1,11 @@
 //! The rules changed about some permanents ([`PermanentRule`]) and about the counters a player gets:
-//! abilities activated as though a creature had haste, a second loyalty ability in a turn, and "you
-//! can't get additional poison counters this turn".
+//! abilities activated as though a creature had haste, a second loyalty ability or a second boast in
+//! a turn, and "you can't get additional poison counters this turn".
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
 use vellum_card::{CounterKind, Governed, Objects, PermanentRule};
+use vellum_kernel::memos::AbilityKey;
 
 use super::makers::makers;
 use crate::card::{Keywords, Types};
@@ -74,6 +75,38 @@ pub(crate) fn loyalty_again<L: Layout>(
                 .any(|by| by as usize == player.index()))
             || super::says_of_itself(s, t, slot, of_kind)
             || super::groups::includes(s, t, slot, RuleKind::ActivatesLoyaltyTwice))
+}
+
+/// Whether the creature in `slot` may boast once more with `ability`, a boast ability of its that
+/// was activated this turn: a permanent says that the creature can boast twice during each turn of
+/// that permanent's controller ([`PermanentRule::BoastTwice`]), this is such a turn, and the second
+/// activation is unused. It is an exception to the "only once each turn" of see CR 702.142a. One
+/// test in a game with no such card.
+#[inline]
+pub(crate) fn boasts_again<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: AbilityKey<L>,
+) -> bool {
+    !t.rules_of(RuleKind::BoastsTwice).is_empty()
+        && s.ability_uses_this_turn(slot, ability) < 2
+        && said_to_boast_twice(s, t, slot)
+}
+
+/// Whether some permanent whose controller's turn it is says that the creature in `slot` can boast
+/// twice.
+#[cold]
+#[inline(never)]
+fn said_to_boast_twice<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let active = s.turn().active();
+    makers(s, t, RuleKind::BoastsTwice).any(|(maker, id, you)| {
+        you == active
+            && matches!(t.rule(id).what, Governed::OfPermanents {
+                permanents: Objects::All { filter, .. },
+                rule: PermanentRule::BoastTwice,
+            } if filter.matches(s, t, slot, you, &s.words_of(maker)))
+    })
 }
 
 /// The most creatures that can attack the planeswalker in `slot` each combat, as its own abilities

@@ -123,7 +123,8 @@ pub(crate) fn permanent_acted<L: Layout>(
 }
 
 /// The top of the stack has just been activated, its costs paid: its controller activates an
-/// exhaust ability ([`Act::ActivatesExhaust`]), a ninjutsu ability ([`Act::ActivatesNinjutsu`]) or, in a game that
+/// exhaust ability ([`Act::ActivatesExhaust`]), a boast ability ([`Act::ActivatesBoast`], see
+/// CR 702.142b), a ninjutsu ability ([`Act::ActivatesNinjutsu`]) or, in a game that
 /// watches every activation ([`Capability::WatchesActivations`]), a loyalty ability
 /// ([`Act::ActivatesLoyalty`]) or any other ([`Act::ActivatesAbility`]). The ability is on
 /// the stack and the triggered abilities are not, so they go on above it and resolve first. Its
@@ -144,6 +145,8 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
     let ability = entry.ability_in(t);
     let act = if ability.is_some_and(|a| a.limit() == Limit::Exhaust) {
         Act::ActivatesExhaust
+    } else if ability.is_some_and(|a| a.limit() == Limit::Boast) {
+        Act::ActivatesBoast
     } else if t.can(Capability::Ninjutsu) && ability.is_some_and(Ability::is_ninjutsu) {
         Act::ActivatesNinjutsu
     } else if t.can(Capability::WatchesActivations) {
@@ -202,10 +205,14 @@ pub(super) fn acted<L: Layout>(
     let ClassifiedTrigger::Acted(acts) = *classified else {
         return None;
     };
-    // An exhaust ability is an activated ability too, and so are ninjutsu and a loyalty ability.
+    // An exhaust ability is an activated ability too, and so are ninjutsu, a boast ability and a
+    // loyalty ability.
     let any = matches!(
         act,
-        Act::ActivatesExhaust | Act::ActivatesNinjutsu | Act::ActivatesLoyalty
+        Act::ActivatesExhaust
+            | Act::ActivatesNinjutsu
+            | Act::ActivatesBoast
+            | Act::ActivatesLoyalty
     ) && acts.has(Act::ActivatesAbility);
     if !acts.has(act) && !any {
         return None;
@@ -221,6 +228,7 @@ pub(super) fn acted<L: Layout>(
         }
         Act::ActivatesExhaust
         | Act::ActivatesNinjutsu
+        | Act::ActivatesBoast
         | Act::ActivatesLoyalty
         | Act::ActivatesAbility => aimed_at_subject(subject, words),
         Act::Scry
@@ -257,6 +265,7 @@ pub(super) fn acted<L: Layout>(
             act,
             Act::ActivatesExhaust
                 | Act::ActivatesNinjutsu
+                | Act::ActivatesBoast
                 | Act::ActivatesLoyalty
                 | Act::ActivatesAbility
         ) {

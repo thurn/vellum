@@ -243,6 +243,7 @@ fn reductions_in_force<L: Layout>(
                     CostedAbilities::Any => !special,
                     CostedAbilities::Equip => ability.is_equip(),
                     CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
+                    CostedAbilities::Boast => ability.limit() == Limit::Boast,
                     CostedAbilities::Plot => plots,
                     CostedAbilities::Foretell => foretells,
                     CostedAbilities::Ninjutsu => ability.is_ninjutsu(),

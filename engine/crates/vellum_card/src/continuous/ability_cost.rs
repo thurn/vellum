@@ -40,6 +40,12 @@ pub enum CostedAbilities {
     ///
     /// [CR 702.49a]: https://yawgatog.com/resources/magic-rules/#R70249a
     Ninjutsu,
+    /// Boast abilities ([CR 702.142a]): "'Boast — [Cost]: [Effect]' means '[Cost]: [Effect].
+    /// Activate only if this creature attacked this turn and only once each turn.'" None of them is
+    /// a mana ability.
+    ///
+    /// [CR 702.142a]: https://yawgatog.com/resources/magic-rules/#R702142a
+    Boast,
     /// The first activated ability of an artifact that the player begins to activate each turn,
     /// whatever it is: the player's later ones cost what they say, even if the first cost no mana,
     /// was activated before the permanent that says this arrived, or was a mana ability. The
@@ -86,6 +92,9 @@ pub enum CostedAbilities {
 ///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Foretell`].
 /// - Silver-Fur Master's "Ninjutsu abilities you activate cost {1} less to activate." is
 ///   [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Ninjutsu`].
+/// - Dragonkin Berserker's "Boast abilities you activate cost {1} less to activate for each Dragon
+///   you control." is [`AbilitySources::Any`] for you, with `only` [`CostedAbilities::Boast`] and
+///   the number of Dragons as the amount ([`RuleChange::ability_costs_less_by`]).
 /// - Tezzeret, Betrayer of Flesh's "The first activated ability of an artifact you activate each
 ///   turn costs {2} less to activate." is [`AbilityCost::first_each_turn`] for you.
 ///
