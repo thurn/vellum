@@ -5,6 +5,7 @@
 use crate::continuous::layers;
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Tagged;
 use crate::scratch::Scratch;
@@ -78,7 +79,8 @@ pub(super) fn perform<L: Layout>(
                     s.ask(Pending::ManaAction(action));
                     return Ok(());
                 }
-                let Some(answer) = resolve::answer_inline(s, &projected, a, &question) else {
+                let mut paused = Game::new(&mut projected, t, &mut x.events);
+                let Some(answer) = resolve::answer_inline(s, &mut paused, a, &question)? else {
                     return Ok(());
                 };
                 crate::resolution::record_choice(&question, answer, false, |word| {

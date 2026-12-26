@@ -24,6 +24,7 @@ use crate::bitboard::Bitboard;
 use crate::continuous::layers;
 use crate::decision::{Answers, Decision};
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink, Tagged};
 use crate::scratch::Scratch;
@@ -131,7 +132,7 @@ fn run_pausing<L: Layout>(
         // The spare takes the position at the question, and the state goes back to the copy.
         std::mem::swap(s, spare);
         if inline {
-            match resolve::answer_inline(s, spare, a, &question) {
+            match resolve::answer_inline(s, &mut Game::new(spare, t, sink), a, &question)? {
                 Some(c) => {
                     crate::resolution::record_choice(&question, c, false, |word| {
                         record.push(word)

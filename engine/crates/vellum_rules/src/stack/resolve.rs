@@ -253,7 +253,7 @@ fn resolve_on_copy<L: Layout>(
             return crate::game::subgame::enter(s, spare, t, sink, (record, random), question);
         }
         if inline {
-            match answer_inline(s, spare, a, &question) {
+            match answer_inline(s, &mut Game::new(spare, t, sink), a, &question)? {
                 Some(c) => crate::resolution::record_choice(&question, c, hidden, |word| {
                     record.push(word)
                 })?,
@@ -275,14 +275,17 @@ fn resolve_on_copy<L: Layout>(
 /// returned would be. `None` once the budget is spent: the game is then over, stalled.
 pub(crate) fn answer_inline<L: Layout>(
     s: &mut State<L>,
-    paused: &State<L>,
+    paused: &mut Game<'_, L>,
     a: &mut dyn Answers<L>,
     question: &Decision<L>,
-) -> Option<Choice> {
+) -> Result<Option<Choice>, Full> {
     if s.decisions_spent() {
         s.end_game(Outcome::Stalled(StallReason::DecisionsPerTurn));
-        return None;
+        return Ok(None);
     }
+    // Show the same updated characteristics as a replay to this question.
+    layers::refresh(paused.state, paused.table, paused.sink)?;
+    let paused = paused.state();
     s.count_decision();
     if question.len() > 1 {
         s.note_choice();
@@ -295,7 +298,7 @@ pub(crate) fn answer_inline<L: Layout>(
         a.answer(Observation::paused(paused, s, question.player), question)
     };
     debug_assert!(c.is_some(), "an inline answer source declined to answer");
-    Some(c.unwrap_or(Choice(0)))
+    Ok(Some(c.unwrap_or(Choice(0))))
 }
 
 /// `a`'s answer to `question`, asked of the player controlling its player this turn.

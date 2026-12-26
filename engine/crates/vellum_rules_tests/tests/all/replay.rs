@@ -214,7 +214,8 @@ impl Answers for Inline {
         true
     }
 
-    fn answer(&mut self, _obs: Observation<'_>, d: &Decision) -> Option<Choice> {
+    fn answer(&mut self, obs: Observation<'_>, d: &Decision) -> Option<Choice> {
+        assert!(!obs.shown().is_derived_stale(), "{d:?}");
         let c = self.rng.below(d.len() as u64) as u16;
         self.log.push(c);
         Some(Choice(c))

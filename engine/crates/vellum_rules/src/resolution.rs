@@ -6,6 +6,7 @@
 
 use crate::card::{Ability, AbilityKind, CastingIx, FilterIx, ManaColor, Prompt, Stop, Words};
 use crate::casting;
+use crate::continuous::layers;
 use crate::decision::{
     Answers, Candidates, Choice, Decision, DecisionKind, Opt, Outcome, StallReason,
 };
@@ -328,6 +329,9 @@ impl<'a, L: Layout> Resolution<'a, L> {
                     .end_game(Outcome::Stalled(StallReason::DecisionsPerTurn));
                 return Err(Stop::Pause);
             }
+            // An earlier instruction may have changed a permanent. An inline answer
+            // reads the battlefield before the engine loop can refresh it.
+            layers::refresh(game.state, game.table, game.sink)?;
             game.state.count_decision();
             // A body builds its questions for the player each belongs to; the player
             // controlling them answers (see CR 724.5, `engine::controlled`).
