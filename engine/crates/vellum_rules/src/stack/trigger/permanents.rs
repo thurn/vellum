@@ -1,5 +1,4 @@
-//! Matching what happens to a permanent that stays on the battlefield: it untaps in the untap
-//! step, or an Aura or Equipment becomes attached to it.
+//! Matching a permanent untapping in the untap step and attachments moving onto or off it.
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
@@ -15,7 +14,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::MatchedEvent;
+use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
 
@@ -65,7 +64,7 @@ pub(super) fn untapped_in_step<L: Layout>(
     Ok(Some(TriggerInfo::new(None, player, count)))
 }
 
-/// Whether a "becomes attached" trigger fires as `attachment` becomes attached to `host`
+/// Whether a trigger fires as `attachment` becomes attached to or unattached from `host`
 /// ([CR 603.2e]): "Some trigger events use the word “becomes” (for example, “becomes attached” or
 /// “becomes blocked”). These trigger only at the time the named event happens—they don’t trigger
 /// if that state already exists or retrigger if it persists." So the two mana values are compared
@@ -74,26 +73,29 @@ pub(super) fn untapped_in_step<L: Layout>(
 /// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
 #[cold]
 #[inline(never)]
-pub(super) fn became_attached<L: Layout>(
+pub(super) fn attachment_changed<L: Layout>(
     subject: &MatchSubject<'_, L>,
     classified: &ClassifiedTrigger,
     attachment: ObjectRef<L>,
     host: ObjectRef<L>,
     words: impl FnOnce() -> Words,
 ) -> Option<TriggerInfo<L>> {
-    let &ClassifiedTrigger::BecomesAttached {
-        to,
-        no_greater_mana_value,
-    } = classified
-    else {
-        return None;
-    };
     let (s, t) = (subject.state, subject.table);
     let words = words();
-    let fires = subject.matches(attachment, || words)
-        && to.matches(s, t, host.slot, subject.controller, &words)
-        && (!no_greater_mana_value
-            || s.mana_value(t, host.slot) <= s.mana_value(t, attachment.slot));
+    if !subject.matches(attachment, || words) {
+        return None;
+    }
+    let fires = if let ClassifiedTrigger::BecomesAttached {
+        to,
+        no_greater_mana_value,
+    } = *classified
+    {
+        to.matches(s, t, host.slot, subject.controller, &words)
+            && (!no_greater_mana_value
+                || s.mana_value(t, host.slot) <= s.mana_value(t, attachment.slot))
+    } else {
+        matches!(classified, ClassifiedTrigger::BecomesUnattached)
+    };
     fires.then(|| TriggerInfo::new(Some(host), s.controller(host.slot), L::Count::ZERO))
 }
 
@@ -107,7 +109,12 @@ pub(super) fn carry_attachment<L: Layout>(
     pending: &mut PendingTrigger<L>,
     e: &MatchedEvent<L>,
 ) -> Result<(), Full> {
-    if let &MatchedEvent::BecomesAttached { attachment, .. } = e {
+    if let &MatchedEvent::Attachment {
+        attachment,
+        attaching: true,
+        ..
+    } = e
+    {
         pending.info = s.carry_beside(pending.info, attachment)?;
     }
     Ok(())
@@ -124,7 +131,7 @@ pub(crate) fn attached<L: Layout>(
     host: L::Slot,
 ) -> Result<(), Full> {
     layers::refresh(game.state, game.table, game.sink)?;
-    match_attached(game.state, game.table, attachment, host)
+    match_attachment(game.state, game.table, attachment, host, true)
 }
 
 /// Matches the abilities that trigger as the permanent in `attachment`, which just entered,
@@ -138,18 +145,68 @@ pub(super) fn entered_attached<L: Layout>(
     attachment: L::Slot,
 ) -> Result<(), Full> {
     match s.object(attachment).attached_to() {
-        Some(host) if s.permanent_at(host).is_some() => match_attached(s, t, attachment, host),
+        Some(host) if s.permanent_at(host).is_some() => {
+            match_attachment(s, t, attachment, host, true)
+        }
         _ => Ok(()),
     }
 }
 
-fn match_attached<L: Layout>(
+/// Match before changing the attachment or its host ([CR 603.10c]): "Abilities that trigger
+/// specifically when an object becomes unattached look back in time." The host's object
+/// reference stays on the trigger even if the same card returns (see CR 400.7).
+///
+/// [CR 603.10c]: https://yawgatog.com/resources/magic-rules/#R60310c
+pub(crate) fn unattaching<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    attachment: L::Slot,
+) -> Result<(), Full> {
+    if t.listens_anywhere().hears(EventKind::BecomesUnattached)
+        && let Some(host) = s.object(attachment).attached_to()
+        && s.permanent_at(host).is_some()
+    {
+        match_attachment(s, t, attachment, host, false)?;
+    }
+    Ok(())
+}
+
+/// Visit each attachment once, even if both permanents leave together (see [CR 701.3d]):
+/// "this includes if that Aura, Equipment, or Fortification leaves the battlefield, the object
+/// leaves the zone it was in, or that player leaves the game."
+///
+/// [CR 701.3d]: https://yawgatog.com/resources/magic-rules/#R7013d
+#[cold]
+#[inline(never)]
+pub(super) fn leaving<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    left: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if left.is_empty() {
+        return Ok(());
+    }
+    for i in 0..s.battlefield().len() {
+        let attachment = s.battlefield()[i];
+        if let Some(host) = s.object(attachment).attached_to()
+            && (left.contains(attachment) || left.contains(host))
+            && s.permanent_at(host).is_some()
+        {
+            match_attachment(s, t, attachment, host, false)?;
+        }
+    }
+    Ok(())
+}
+
+fn match_attachment<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     attachment: L::Slot,
     host: L::Slot,
+    attaching: bool,
 ) -> Result<(), Full> {
-    let e = MatchedEvent::BecomesAttached {
+    let e = MatchedEvent::Attachment {
+        attaching,
         attachment: s.object_ref(attachment),
         host: s.object_ref(host),
     };

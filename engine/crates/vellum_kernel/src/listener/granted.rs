@@ -80,6 +80,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::ManaAbilityResolved
             | EventKind::ControlChanged
             | EventKind::BecomesAttached
+            | EventKind::BecomesUnattached
             | EventKind::TappedTogether
             | EventKind::ExcessDamage
             | EventKind::UntappedInStep

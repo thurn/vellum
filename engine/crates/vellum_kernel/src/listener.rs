@@ -171,6 +171,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::BecomesRenowned
         // The attachment: "this Equipment", or one the filter accepts.
         | ClassifiedTrigger::BecomesAttached { .. }
+        | ClassifiedTrigger::BecomesUnattached
         // The source, of all the damage it deals at one time.
         | ClassifiedTrigger::DealsTotal
         // The permanent dealt the damage.
@@ -561,18 +562,17 @@ const fn to_a_permanent_from_any_source(trigger: &Trigger) -> bool {
 #[allow(clippy::too_many_lines, reason = "every kind of event is listed")]
 fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unmatched> {
     let once = trigger.until.is_none();
+    let carried = matches!(trigger.subject, Subject::Carried(_));
     match kind {
         // The next such step, or with a stated duration each one until then: "at the beginning of
         // each combat this turn".
         EventKind::Step if !matches!(trigger.event, TriggerEvent::FirstStep(_)) => Ok(None),
-        EventKind::Dies | EventKind::Leaves if matches!(trigger.subject, Subject::Carried(_)) => {
-            Ok(None)
-        }
+        // "When it dies" or "Whenever you play a land or cast a spell this way", of the
+        // objects the delayed ability carries.
+        EventKind::Dies | EventKind::Leaves | EventKind::Played if carried => Ok(None),
         // "When you lose control of that Equipment this turn": the delayed-trigger store
         // compares the permanent with the one the ability carries.
-        EventKind::ControlChanged if once && matches!(trigger.subject, Subject::Carried(_)) => {
-            Ok(None)
-        }
+        EventKind::ControlChanged if once && carried => Ok(None),
         EventKind::Leaves
             if once
                 && trigger.event == TriggerEvent::Leaves
@@ -587,8 +587,6 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         {
             Ok(None)
         }
-        // "Whenever you play a land or cast a spell this way", of the cards the ability carries.
-        EventKind::Played if matches!(trigger.subject, Subject::Carried(_)) => Ok(None),
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
         EventKind::Enters
@@ -664,6 +662,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::DiscardBatch
         | EventKind::ControlChanged
         | EventKind::BecomesAttached
+        | EventKind::BecomesUnattached
         | EventKind::TappedTogether
         | EventKind::ExcessDamage
         | EventKind::UntappedInStep

@@ -118,6 +118,7 @@ fn numbers() {
         (EventKind::ManaAbilityResolved, 55),
         (EventKind::DiscardedByOpponent, 58),
         (EventKind::BecomesRenowned, 59),
+        (EventKind::BecomesUnattached, 60),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");

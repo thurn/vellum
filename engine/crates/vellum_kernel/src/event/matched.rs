@@ -311,9 +311,10 @@ pub enum MatchedEvent<L: Layout> {
         from: Seat,
         to: Seat,
     },
-    /// `attachment` became attached to `host`, a permanent (see CR 701.3a): raised by the rules
-    /// behind [`EventKind::BecomesAttached`], as an effect attaches it or as it enters attached.
-    BecomesAttached {
+    /// A permanent becomes attached to `host` (see CR 701.3a) or comes off it (see CR 701.3d).
+    /// The latter is matched before either object changes (see CR 603.10c).
+    Attachment {
+        attaching: bool,
         attachment: ObjectRef<L>,
         host: ObjectRef<L>,
     },
@@ -418,7 +419,12 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Played { .. } => EventKind::Played,
             Self::ControlChanged { .. } => EventKind::ControlChanged,
             Self::DealtTotal { .. } => EventKind::DealtTotal,
-            Self::BecomesAttached { .. } => EventKind::BecomesAttached,
+            Self::Attachment {
+                attaching: true, ..
+            } => EventKind::BecomesAttached,
+            Self::Attachment {
+                attaching: false, ..
+            } => EventKind::BecomesUnattached,
             Self::TappedTogether { .. } => EventKind::TappedTogether,
             Self::ExcessDamage { .. } => EventKind::ExcessDamage,
             Self::UntappedInStep { .. } => EventKind::UntappedInStep,

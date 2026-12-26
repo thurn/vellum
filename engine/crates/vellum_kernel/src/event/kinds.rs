@@ -194,7 +194,7 @@ vellum_card::bit_kinds! {
         DoorUnlocked = 44,
         /// An Aura or Equipment becoming attached to a permanent: the rules match it as an effect
         /// attaches it or as it enters attached
-        /// ([`crate::event::MatchedEvent::BecomesAttached`]), only in a game whose cards listen
+        /// ([`crate::event::MatchedEvent::Attachment`]), only in a game whose cards listen
         /// to it.
         BecomesAttached = 45,
         /// Permanents becoming tapped together, for an ability that says "one or more": matched
@@ -244,6 +244,8 @@ vellum_card::bit_kinds! {
         /// A permanent becoming renowned ([`crate::event::MatchedEvent::BecomesRenowned`]), raised
         /// only in a game whose cards listen to it.
         BecomesRenowned = 59,
+        /// An attachment comes off a permanent, including when either leaves (see CR 701.3d).
+        BecomesUnattached = 60,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;
@@ -263,10 +265,11 @@ impl Listens {
     pub const LEAVING: Listens =
         Listens(EventKind::Dies.bit() | EventKind::Leaves.bit() | EventKind::Sacrificed.bit());
     /// The kinds of event matched before any object of the event moves: those of
-    /// [`Listens::LEAVING`], a card leaving a graveyard, cards put into exile and a permanent
-    /// exiled to craft.
+    /// [`Listens::LEAVING`], attachments coming off, a card leaving a graveyard, cards put
+    /// into exile and a permanent exiled to craft.
     pub const LOOKING_BACK: Listens = Listens(
         Listens::LEAVING.0
+            | EventKind::BecomesUnattached.bit()
             | EventKind::LeavesGraveyard.bit()
             | EventKind::PutIntoExile.bit()
             | EventKind::ExiledToCraft.bit(),

@@ -5,7 +5,7 @@
 use vellum_card::{AbilityKind, ObjectAbility, Objects, TargetKind, TargetSpec};
 use vellum_kernel::event::Event;
 use vellum_kernel::memos::LinkKind;
-use vellum_kernel::reference::Permanent;
+use vellum_kernel::reference::{Permanent, Permanents};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Subtype, Types};
@@ -280,6 +280,24 @@ pub(crate) fn end_while_attached<L: Layout>(s: &mut State<L>, permanent: Permane
     s.end_while_attached(permanent);
 }
 
+/// Match all detachments of a single instruction or state-based check before any attachment
+/// changes (see CR 603.10c).
+pub(crate) fn before_unattaching<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    mut selected: Permanents<L>,
+) -> Result<(), Full> {
+    if !selected.is_empty()
+        && t.listens_anywhere()
+            .hears(vellum_kernel::event::EventKind::BecomesUnattached)
+    {
+        while let Some(permanent) = s.next_permanent(&mut selected) {
+            crate::stack::trigger::unattaching(s, t, permanent.slot())?;
+        }
+    }
+    Ok(())
+}
+
 /// Unattaches `permanent` from what it is attached to, leaving it on the battlefield, and ends
 /// what lasted while it was attached ([`end_while_attached`]).
 pub(crate) fn unattach<L: Layout>(s: &mut State<L>, permanent: Permanent<L>) {
@@ -420,6 +438,7 @@ fn attach_one<L: Layout>(
     let target = game.state.permanent_at(host).expect("a selected host");
     // Moving from another host is becoming unattached from it (see CR 701.3d).
     if game.state.object(attached).attached_to().is_some() {
+        crate::stack::trigger::unattaching(game.state, game.table, attached)?;
         end_while_attached(game.state, attachment);
     }
     game.state.attach(attachment, target);
@@ -452,6 +471,8 @@ pub(crate) fn unattach_instruction<L: Layout>(
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
     let mut left = run.permanents(objects);
+    let game = run.game();
+    before_unattaching(game.state, game.table, left)?;
     let mut moved = crate::bitboard::Bitboard::EMPTY;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         if run.state().object(permanent.slot()).attachment().is_none() {

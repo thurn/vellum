@@ -291,6 +291,7 @@ pub(super) fn pay_with_granter<L: Layout>(
     }
     if action == CostAction::Unattach {
         if let Some(permanent) = s.permanent(granter) {
+            crate::stack::trigger::unattaching(s, t, permanent.slot())?;
             crate::actions::attach::unattach(s, permanent);
             // What it was attached to has lost what the Equipment gave it, this ability included.
             crate::continuous::layers::refresh(s, t, sink)?;

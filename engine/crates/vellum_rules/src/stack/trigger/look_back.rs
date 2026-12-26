@@ -67,6 +67,10 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ExploresAfterLeaving,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
+            if t.listens_anywhere().hears(EventKind::BecomesUnattached) {
+                let left = leaving.clone().map(|(slot, _, _)| slot).collect();
+                super::permanents::leaving(s, t, left)?;
+            }
             match_leaving_triggers(s, t, leaving.clone())?;
             if t.can(Capability::BatchedZoneTriggers) {
                 match_batched_leaving(s, t, &leaving)?;

@@ -4,10 +4,10 @@
 //!
 //! [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
 
-use vellum_card::CounterKind;
+use vellum_card::{CounterKind, Subtype};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -225,7 +225,138 @@ pub const TOKEN: &[Scenario] = &[Scenario::new(
     ME.controls(SCIMITAR, 1),
 ])];
 
+const HOOK: &str = names::CAPTAINS_HOOK;
+const MYR: &str = names::DARKSTEEL_MYR;
+const PLAINS: &str = names::PLAINS;
+const FOREST: &str = names::FOREST;
+const OTHER: &str = props::VANILLA.card;
+
+/// The Equipment triggers once when it comes off, even if both permanents leave together.
+/// Its former host may be gone or indestructible when the ability resolves.
+pub const UNATTACHED: &[Scenario] = &[
+    Scenario::new("Moving Captain's Hook destroys only the former Pirate")
+        .battlefield(P0, &[HOOK, BEARS, OTHER, PLAINS, PLAINS, PLAINS])
+        .battlefield(P1, &[props::COLORLESS_CREATURE.card])
+        .actions(&[
+            ME.activates(HOOK, 2),
+            ME.targets(BEARS),
+            Resolve,
+            ME.pt(BEARS, 4, 2),
+            ME.has_subtype(BEARS, Subtype::Pirate, true),
+            ME.has_subtype(BEARS, Subtype::Bear, true),
+            ME.activates(HOOK, 2),
+            ME.targets(BEARS),
+            Resolve,
+            stack(0),
+            ME.activates(HOOK, 2),
+            ME.targets(OTHER),
+            Resolve,
+            stack(1),
+            ME.pt(BEARS, 2, 2),
+            ME.has_subtype(BEARS, Subtype::Pirate, false),
+            ME.has_subtype(OTHER, Subtype::Pirate, true),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.controls(OTHER, 1),
+            stack(0),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(OTHER),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(16),
+        ]),
+    Scenario::new("Destroying Captain's Hook also destroys the equipped creature")
+        .interaction(&[names::SHATTER])
+        .battlefield(
+            P0,
+            &[
+                HOOK,
+                BEARS,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[names::SHATTER])
+        .actions(&[
+            ME.activates(HOOK, 2),
+            Resolve,
+            ME.casts(names::SHATTER),
+            Resolve,
+            ME.has(Zone::Graveyard, HOOK, 1),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    Scenario::new("Protection detaches Captain's Hook and its ability needs no target")
+        .interaction(&[names::TEL_JILAD_DEFIANCE])
+        .battlefield(P0, &[HOOK, BEARS, FOREST, FOREST, FOREST])
+        .hand(P0, &[names::TEL_JILAD_DEFIANCE])
+        .library(P0, &[FOREST, FOREST])
+        .actions(&[
+            ME.activates(HOOK, 2),
+            Resolve,
+            ME.casts(names::TEL_JILAD_DEFIANCE),
+            Resolve,
+            stack(1),
+            ME.pt(BEARS, 2, 2),
+            Resolve,
+            ME.controls(HOOK, 1),
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    Scenario::new("Captain's Hook cannot destroy the new creature that Cloudshift returns")
+        .interaction(&[names::CLOUDSHIFT])
+        .battlefield(P0, &[HOOK, BEARS, PLAINS, PLAINS])
+        .hand(P0, &[names::CLOUDSHIFT])
+        .actions(&[
+            ME.activates(HOOK, 2),
+            Resolve,
+            ME.casts(names::CLOUDSHIFT),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.pt(BEARS, 2, 2),
+            ME.has_subtype(BEARS, Subtype::Pirate, false),
+        ]),
+    Scenario::new("An indestructible creature survives losing Captain's Hook")
+        .interaction(&[MYR])
+        .battlefield(P0, &[HOOK, MYR, BEARS, PLAINS, PLAINS])
+        .actions(&[
+            ME.activates(HOOK, 2),
+            ME.targets(MYR),
+            Resolve,
+            ME.activates(HOOK, 2),
+            ME.targets(BEARS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.pt(MYR, 0, 1),
+            ME.pt(BEARS, 4, 2),
+        ]),
+    Scenario::new("Planar Cleansing removes Captain's Hook and its creature with one trigger")
+        .interaction(&[names::PLANAR_CLEANSING])
+        .battlefield(
+            P0,
+            &[
+                HOOK, BEARS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .hand(P0, &[names::PLANAR_CLEANSING])
+        .actions(&[
+            ME.activates(HOOK, 2),
+            Resolve,
+            ME.casts(names::PLANAR_CLEANSING),
+            Resolve,
+            ME.has(Zone::Graveyard, HOOK, 1),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            stack(1),
+            Resolve,
+            stack(0),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (HOOK, UNATTACHED),
     (names::DARK_KNIGHTS_GREATSWORD, LIFE),
     (names::CLOUD_PLANETS_CHAMPION, DISCOUNT),
     (names::FREYA_CRESCENT, MANA),
