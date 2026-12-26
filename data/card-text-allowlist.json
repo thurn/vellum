@@ -9164,5 +9164,23 @@
       "other"
     ],
     "extra": []
+  },
+  "In Oketra's Name": {
+    "reason": "wording",
+    "note": "The second creatures are the ones that are not Zombies, which are the \"other\" creatures after the Zombies; the set is locked as the spell resolves.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "non-zombie"
+    ]
+  },
+  "Vizier of Deferment": {
+    "reason": "wording",
+    "note": "The renderer says the condition before \"you may\" and calls the target a permanent. It is checked as the ability resolves either way.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   }
 }

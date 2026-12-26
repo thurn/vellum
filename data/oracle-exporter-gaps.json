@@ -8012,5 +8012,17 @@
     "card": "Emergency Powers",
     "scenario": "generated 1: cast from hand",
     "gap": "Vellum puts no card onto the battlefield from the optional Addendum choice, and the script has no answer for it in Forge, whose AI puts one, so Forge's hand holds one card fewer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shed Weakness",
+    "scenario": "generated 4: cast and on to the next upkeep from hand",
+    "gap": "XMage does not ask whether to remove a -1/-1 counter when the creature has none. Vellum asks, so XMage's test player has an answer left over."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shed Weakness",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage does not ask whether to remove a -1/-1 counter when the creature has none. Vellum asks, so XMage's test player has an answer left over."
   }
 ]
