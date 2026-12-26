@@ -516,51 +516,6 @@ impl Ctx {
             })
     }
 
-    /// "Return each creature card from your graveyard to the battlefield with a finality
-    /// counter on it. Those creatures are Vampires in addition to their other types."
-    fn return_each_from_your_graveyard(&mut self, onto: &PutOnto, tapped: &str) -> Option<String> {
-        let Objects::InZoneOf {
-            zone: crate::Zone::Graveyard,
-            players: Players::You,
-            filter,
-        } = onto.objects
-        else {
-            return None;
-        };
-        if onto.under.is_some() || onto.attacking.is_some() {
-            return None;
-        }
-        // "Return all land cards from your graveyard to the battlefield tapped".
-        if onto.changed.is_empty() {
-            if !onto.counters.is_empty() {
-                return None;
-            }
-            let kind = Kind::Card(None);
-            let cards = self.noun(filter, kind).plural(kind);
-            self.plural = true;
-            return Some(format!(
-                "return all {cards} from your graveyard to the battlefield{tapped}"
-            ));
-        }
-        let Filter::Types(types) = filter else {
-            return None;
-        };
-        if types != crate::Types::CREATURE
-            || !matches!(onto.changed, [Modification::AddSubtypeWord(_)])
-        {
-            return None;
-        }
-        let counters = self.with_counters(onto, false);
-        let changed = self.changed_as_entering(onto.changed, true)?;
-        let changed = changed.replacen("they're ", "those creatures are ", 1);
-        self.plural = true;
-        Some(format!(
-            "return each creature card from your graveyard to the battlefield{tapped}{counters}. \
-             {}",
-            capitalized(&changed)
-        ))
-    }
-
     /// `what`, the target card `objects` put onto the battlefield under a player's control,
     /// with whose graveyard it comes from.
     fn say_whose_graveyard(&self, objects: Objects, what: &str) -> String {
@@ -702,7 +657,7 @@ impl Ctx {
 
 impl Ctx {
     /// " with a hexproof counter and an indestructible counter on it", or nothing.
-    fn with_counters(&mut self, onto: &PutOnto, plural: bool) -> String {
+    pub(super) fn with_counters(&mut self, onto: &PutOnto, plural: bool) -> String {
         if onto.counters.is_empty() {
             return String::new();
         }
@@ -747,7 +702,11 @@ impl Ctx {
 
     /// "It's a Skeleton in addition to its other types and has no abilities", what a permanent put
     /// onto the battlefield enters changed to.
-    fn changed_as_entering(&mut self, changed: &[Modification], plural: bool) -> Option<String> {
+    pub(super) fn changed_as_entering(
+        &mut self,
+        changed: &[Modification],
+        plural: bool,
+    ) -> Option<String> {
         // "It's a Treasure artifact with "...," and it loses all other card types", since a set
         // card type replaces the old ones (see CR 205.1a).
         if let [
