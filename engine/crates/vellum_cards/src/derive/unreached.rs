@@ -200,5 +200,7 @@ impl Generator<'_> {
 fn takes_a_variable_number(def: &CardDef) -> bool {
     (def.faces.iter())
         .flat_map(|face| face.abilities.iter())
-        .any(|ability| (ability.targets().iter()).any(|spec| spec.count == u8::MAX || spec.exactly_x))
+        .any(|ability| {
+            (ability.targets().iter()).any(|spec| spec.count == u8::MAX || spec.exactly_x)
+        })
 }
