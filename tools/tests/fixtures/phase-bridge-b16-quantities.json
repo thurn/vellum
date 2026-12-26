@@ -1,0 +1,122 @@
+{
+ "Change of Fortune": {
+  "type": "Ref",
+  "qty": {
+   "type": "CardsDiscardedThisTurn",
+   "player": {
+    "type": "Controller"
+   }
+  }
+ },
+ "Dream Salvage": {
+  "type": "Ref",
+  "qty": {
+   "type": "CardsDiscardedThisTurn",
+   "player": {
+    "type": "Target"
+   }
+  }
+ },
+ "Rite of the Serpent": {
+  "type": "Ref",
+  "qty": {
+   "type": "CountersOn",
+   "scope": {
+    "type": "ChainRootTarget"
+   },
+   "counter_type": "P1P1"
+  }
+ },
+ "Parting Thoughts": {
+  "type": "Ref",
+  "qty": {
+   "type": "CountersOn",
+   "scope": {
+    "type": "Target"
+   }
+  }
+ },
+ "Bishop of Binding": {
+  "type": "Ref",
+  "qty": {
+   "type": "PropertyAggregate",
+   "function": "Sum",
+   "property": "Power",
+   "source": {
+    "type": "ExiledBySource"
+   }
+  }
+ },
+ "Battle Cry Goblin": {
+  "type": "Ref",
+  "qty": {
+   "type": "PropertyAggregate",
+   "function": "Sum",
+   "property": "Power",
+   "source": {
+    "type": "TrackedSet",
+    "set": "TriggeringBatch"
+   }
+  }
+ },
+ "Foreboding Fruit": {
+  "type": "QuantityCheck",
+  "lhs": {
+   "type": "Ref",
+   "qty": {
+    "type": "ManaSpentToCast",
+    "scope": "SelfObject",
+    "metric": {
+     "type": "OfColor",
+     "color": "Black"
+    }
+   }
+  },
+  "comparator": "GE",
+  "rhs": {
+   "type": "Fixed",
+   "value": 3
+  }
+ },
+ "Marut": {
+  "type": "Ref",
+  "qty": {
+   "type": "ManaSpentToCast",
+   "scope": "SelfObject",
+   "metric": {
+    "type": "FromSource",
+    "source_filter": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Treasure"
+      }
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  }
+ },
+ "Graven Lore": {
+  "type": "Ref",
+  "qty": {
+   "type": "ManaSpentToCast",
+   "scope": "SelfObject",
+   "metric": {
+    "type": "FromSource",
+    "source_filter": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": null,
+     "properties": [
+      {
+       "type": "HasSupertype",
+       "value": "Snow"
+      }
+     ]
+    }
+   }
+  }
+ }
+}
