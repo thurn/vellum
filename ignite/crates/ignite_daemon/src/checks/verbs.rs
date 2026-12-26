@@ -403,7 +403,15 @@ pub(super) fn gate_view_of(
     landing: Option<&TicketId>,
 ) -> GateView {
     let families = prepared.iter().map(|p| p.family.as_str());
-    let stats = super::sources::scoring_stats(checks, families, &catches.areas, &catches.records);
+    // Family-share ranking reads each check's cost and the family's totals, never per-area runs;
+    // asking with one empty area omits area counts, matching `tip_stats::TipStats::read`.
+    let none = [String::new()];
+    let stats_areas = if ctx.config.family_shares() {
+        &none[..]
+    } else {
+        &catches.areas[..]
+    };
+    let stats = super::sources::scoring_stats(checks, families, stats_areas, &catches.records);
     let manifest = &checks.settings.manifest;
     let family = |name: &str| manifest.families.get(name).map(|d| &d.family);
     let mut deleted = changes.deleted_input_checks.clone();

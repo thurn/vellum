@@ -521,3 +521,78 @@ fn a_result_lookup_reply_over_ten_mebibytes_is_read_whole() {
     let results = cloud_hub(hub.port).lookup(&[key]).unwrap();
     assert!(matches!(results.as_slice(), [None]));
 }
+
+#[test]
+fn large_cloud_result_lookups_go_in_chunks_and_respect_the_budget() {
+    use ignite_core::protocol::hub::{LookupReply, LookupRequest, ResultKey};
+    use ignite_core::traits::Hub as _;
+
+    let hub = FakeHttpHub::start(|_, _, body| {
+        let req: LookupRequest = serde_json::from_str(body).unwrap();
+        let reply = LookupReply {
+            results: vec![None; req.keys.len()],
+        };
+        (200, serde_json::to_string(&reply).unwrap())
+    });
+    let keys: Vec<ResultKey> = (0..2_500)
+        .map(|i| ResultKey {
+            check: format!("rust:check_{i}").parse().unwrap(),
+            hash: "0".repeat(64).parse().unwrap(),
+            platform: None,
+        })
+        .collect();
+    let results = cloud_hub(hub.port).lookup(&keys).unwrap();
+    assert_eq!(results.len(), keys.len());
+    let seen = hub.seen.lock().unwrap().clone();
+    assert_eq!(
+        seen.len(),
+        2,
+        "2,500 keys must split across two chunked requests"
+    );
+    assert!(seen.iter().all(|r| r.url == "/cloud/v1/results/lookup"));
+
+    let mut budgeted = cloud_hub(hub.port);
+    budgeted.lookup_budget = std::time::Duration::ZERO;
+    let results = budgeted.lookup(&keys).unwrap();
+    assert_eq!(results.len(), keys.len());
+    assert_eq!(
+        hub.seen.lock().unwrap().len(),
+        3,
+        "with zero budget, only the first chunk is sent and the rest return as misses"
+    );
+}
+
+#[test]
+fn cloud_check_history_stops_paginating_when_its_budget_runs_out() {
+    use crate::checks::sources::CheckHistory as _;
+    use crate::cloud_hub::CloudHistory;
+
+    let hub = FakeHttpHub::start(|_, _, _| {
+        let page = serde_json::json!({
+            "family": "script",
+            "family_rate": 0.0,
+            "checks": [{
+                "check": "script:a",
+                "family": "script",
+                "state": "on",
+                "areas": [],
+                "median_cost": 1.0,
+                "unit": "billions"
+            }],
+            "next_after": "script:a"
+        });
+        (200, page.to_string())
+    });
+    let mut cloud = cloud_hub(hub.port);
+    cloud.history_budget = std::time::Duration::ZERO;
+    let history = CloudHistory(std::sync::Arc::new(cloud));
+    let err = history.stats_in("script", &[]).unwrap_err();
+    assert!(
+        err.to_string().contains("exceeded"),
+        "expected budget error, got: {err}"
+    );
+    assert!(
+        hub.seen.lock().unwrap().is_empty(),
+        "zero budget stops before sending unbounded pages"
+    );
+}

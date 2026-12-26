@@ -216,6 +216,7 @@ impl Hub for HubClient {
     /// 180,000 keys, and a busy hub could not answer that in one request within
     /// [`REQUEST_TIMEOUT`], which failed the whole round.
     fn lookup(&self, keys: &[ResultKey]) -> Result<Vec<Option<CachedResult>>> {
+        let _waiting = crate::steps::waiting("the hub for cached results");
         let path = "/results/lookup";
         let mut results = Vec::with_capacity(keys.len());
         for chunk in keys.chunks(LOOKUP_CHUNK) {

@@ -198,8 +198,12 @@ pub(super) fn slow_read(family: &str, from: &str, seconds: f64, checks: usize) -
     })
 }
 
+/// Most concurrent family-history reads one gate runs at once, so a landing with dozens of
+/// families does not flood the hub's cloud listener with 20+ simultaneous requests.
+const MAX_CONCURRENT_STATS: usize = 6;
+
 /// Each family's record at the hub with the runs and failures in `areas` only (see
-/// [`CheckHistory::stats_in`]), all asked at once. A family the hub gave no record for is
+/// [`CheckHistory::stats_in`]), asked in bounded parallel. A family the hub gave no record for is
 /// left out. Asked one after another, the 30 families of one gate took 85 s.
 /// With `tip`, each record is as tip verification reads it ([`CheckHistory::stats_in_day`]).
 pub(crate) fn stats_of<'a>(
@@ -208,44 +212,61 @@ pub(crate) fn stats_of<'a>(
     areas: &[String],
     tip: Option<TipView<'_>>,
 ) -> BTreeMap<String, CheckStatsReply> {
-    let families: BTreeSet<&str> = families.collect();
+    let _waiting = crate::steps::waiting("the hub for check history");
+    let queue: std::sync::Mutex<Vec<&str>> =
+        std::sync::Mutex::new(families.collect::<BTreeSet<&str>>().into_iter().collect());
+    let workers = queue
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .len()
+        .min(MAX_CONCURRENT_STATS);
     std::thread::scope(|scope| {
-        let asked: Vec<_> = families
-            .into_iter()
-            .map(|family| {
+        let handles: Vec<_> = (0..workers)
+            .map(|_| {
+                let queue = &queue;
                 scope.spawn(move || {
-                    let reply = match tip {
-                        Some(tip) => {
-                            let asked = tip.clock.now();
-                            let reply = history.stats_in_day(
-                                family,
-                                areas,
-                                tip.day,
-                                tip.platforms.get(family).copied().flatten(),
-                            );
-                            let seconds = tip.clock.now().seconds_since(asked);
-                            let checks = reply.as_ref().map_or(0, |reply| reply.checks.len());
-                            if let Some(line) = slow_read(family, "the hub", seconds, checks) {
-                                eprintln!("{line}");
+                    let mut out = Vec::new();
+                    loop {
+                        let family = queue
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                            .pop();
+                        let Some(family) = family else {
+                            break;
+                        };
+                        let reply = match tip {
+                            Some(tip) => {
+                                let asked = tip.clock.now();
+                                let reply = history.stats_in_day(
+                                    family,
+                                    areas,
+                                    tip.day,
+                                    tip.platforms.get(family).copied().flatten(),
+                                );
+                                let seconds = tip.clock.now().seconds_since(asked);
+                                let checks =
+                                    reply.as_ref().map_or(0, |reply| reply.checks.len());
+                                if let Some(line) = slow_read(family, "the hub", seconds, checks) {
+                                    eprintln!("{line}");
+                                }
+                                reply
                             }
-                            reply
-                        }
-                        None => history.stats_in(family, areas),
-                    };
-                    (family, reply)
+                            None => history.stats_in(family, areas),
+                        };
+                        out.push((family, reply));
+                    }
+                    out
                 })
             })
             .collect();
-        asked
+        handles
             .into_iter()
-            .filter_map(|thread| {
-                let (family, reply) = thread.join().ok()?;
-                match reply {
-                    Ok(reply) => Some((family.to_owned(), reply)),
-                    Err(error) => {
-                        eprintln!("ignite: no check history for {family}: {error}");
-                        None
-                    }
+            .flat_map(|thread| thread.join().unwrap_or_default())
+            .filter_map(|(family, reply)| match reply {
+                Ok(reply) => Some((family.to_owned(), reply)),
+                Err(error) => {
+                    eprintln!("ignite: no check history for {family}: {error}");
+                    None
                 }
             })
             .collect()

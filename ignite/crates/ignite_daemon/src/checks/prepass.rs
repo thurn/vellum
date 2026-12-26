@@ -184,6 +184,7 @@ impl Checks {
         run: &mut CheckRun,
     ) -> Result<ListedGroup, Box<GateRun>> {
         let listing = Stopwatch::start(ctx);
+        let listing_wait = crate::steps::waiting("listing check families");
         let own = shared.catches.regressions.iter();
         let own = own.filter(|(_, ticket)| options.ticket.as_ref() == Some(*ticket));
         // A family that is not listed whole here is listed for the checks the gate must name:
@@ -216,6 +217,7 @@ impl Checks {
         let judging = Stopwatch::start(ctx);
         self.leave_unaffected(ctx, tree, &mut prepared, shared.changes, run);
         run.slow(ctx, "judging the listed checks", judging);
+        drop(listing_wait);
         run.stage(ctx, "listing", listing);
         if !run.passed() {
             return Err(Box::new(GateRun {

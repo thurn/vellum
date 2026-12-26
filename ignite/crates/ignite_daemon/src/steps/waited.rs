@@ -147,6 +147,10 @@ pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
         "landing-tree"
     } else if has(" lease: it is the turn of ") {
         "landing-turn"
+    } else if what.starts_with("the hub") {
+        "hub"
+    } else if what.starts_with("listing ") {
+        "listing"
     } else if has("lock") {
         "lock"
     } else {
@@ -224,7 +228,11 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
     let by = std::mem::take(&mut state.waited.by)
         .into_iter()
         .filter(|(cause, s)| {
-            *s >= 0.5 || (*cause == "disk-space" && !state.waited.disk_admissions.is_empty())
+            if matches!(cause.as_ref(), "hub" | "listing") {
+                *s >= 60.0
+            } else {
+                *s >= 0.5 || (*cause == "disk-space" && !state.waited.disk_admissions.is_empty())
+            }
         })
         .collect();
     let mut texts: Vec<_> = std::mem::take(&mut state.waited.unrecognized)
@@ -593,6 +601,8 @@ mod tests {
                 "build-pack",
             ),
             ("published products in use in tree-07", "outputs-in-use"),
+            ("the hub for check history", "hub"),
+            ("listing check families", "listing"),
             // A resource's name can hold any of the other words.
             ("the shared resource lock-vm", "resource:lock-vm"),
             ("something new", "other"),
@@ -745,5 +755,48 @@ mod tests {
         let by = &lock(&check.state).waited.by;
         assert_eq!(by.len(), 1);
         assert_eq!(by.get("build-outputs"), Some(&20.0));
+    }
+
+    #[test]
+    fn hub_and_listing_waits_over_a_minute_are_recorded() {
+        use ignite_core::fakes::FakeHub;
+        use ignite_core::ids::MachineId;
+
+        let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
+        let steps = Steps::new(clock.clone());
+        let hub = Arc::new(FakeHub::default());
+        let cache = crate::cache::ResultCache::new(
+            ignite_store::local::open_in_memory().unwrap(),
+            hub.clone(),
+            MachineId::new("cloud-machine").unwrap(),
+            clock.clone(),
+        );
+        let run_land = |hub_s: f64, list_s: f64| {
+            let verb = steps.begin(Kind::Verb("land".to_owned()), Work::default());
+            let entered = verb.enter();
+            {
+                let _h = waiting("the hub for check history");
+                clock.advance(hub_s);
+            }
+            {
+                let _l = waiting("listing check families");
+                clock.advance(list_s);
+            }
+            drop(entered);
+            cache.record_waits_and_disk(&verb.test_snapshot(), "version");
+        };
+        run_land(30.0, 45.0);
+        assert!(hub.stored_records().iter().all(|r| r.verb != "wait"));
+        run_land(65.0, 75.0);
+        let waits: Vec<_> = hub
+            .stored_records()
+            .into_iter()
+            .filter(|r| r.verb == "wait")
+            .map(|r| (r.family.unwrap(), r.wall_s))
+            .collect();
+        assert_eq!(
+            waits,
+            [("land:hub".to_owned(), 65.0), ("land:listing".to_owned(), 75.0)]
+        );
     }
 }

@@ -16,26 +16,27 @@
 //! on without the lease (`Hub::lands_without_lease`): a push that loses a race for `staging` is
 //! refused by the remote anyway.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+#[path = "cloud_hub_history.rs"]
+mod history;
+pub use history::{CloudHistory, CloudTellVerb};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use ignite_core::admission::Worked;
 use ignite_core::explore::{AuditReply, AuditRequest};
-use ignite_core::ids::{CheckName, Commit, MachineId, RecordId, SessionId, TicketId};
-use ignite_core::protocol::client::{Exit, Reply, Request};
+use ignite_core::ids::{Commit, MachineId, RecordId, SessionId, TicketId};
 use ignite_core::protocol::cloud::{
     BundleStored, CloudClaim, CloudClose, CloudComment, CloudFailure, CloudGateFailure,
     CloudProgress, CloudRelease, CloudSessionFile, RETRYABLE_STATUS,
 };
 use ignite_core::protocol::hub::{
-    self, AuditReport, BaselineFailure, BaselineResolution, CachedResult, CheckFix, CheckState,
-    CheckStatsReply, Claim, ExplorationFind, FindFiled, FlakyReport, Landed, LandedReply,
-    LookupReply, LookupRequest, MachineFree, MetricsImport, NewResult, Record, RecordBatch,
-    RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey, TicketBrief, TipClaim,
-    TipClaimReply, TipVerified,
+    self, AuditReport, BaselineFailure, BaselineResolution, CachedResult, Claim, ExplorationFind,
+    FindFiled, FlakyReport, Landed, LandedReply, LookupReply, LookupRequest, MachineFree,
+    MetricsImport, NewResult, Record, RecordBatch, RegressionFiled, RegressionReport, ReportFiled,
+    Reservation, ResultKey, TicketBrief, TipClaim, TipClaimReply, TipVerified,
 };
 use ignite_core::protocol::tell::{CloudTell, CloudTold};
 use ignite_core::protocol::tickets::{
@@ -45,7 +46,6 @@ use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
 use ignite_core::traits::{Error, Hub, Result};
 
 use crate::claim::{ClaimRequest, ReleaseRequest, Target, TicketDesk};
-use crate::server::{Context, Verb};
 
 /// How long one request to the cloud listener may take. A bundle of saved work is the largest
 /// body, at most a few hundred megabytes.
@@ -54,6 +54,22 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 /// How long one request about the `staging` lease may take. The hub gives up on its write lock
 /// after 20 seconds, and a longer wait here would outlast the renewals of a held lease.
 const LEASE_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// How long one request for optional check history or cached results may take. A landing can
+/// proceed without them, so they must never stall on [`REQUEST_TIMEOUT`].
+const HISTORY_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Total wall-clock budget for reading one family's paginated check history during a cloud
+/// landing. Large families (hundreds of thousands of checks) would otherwise spend 15 to 26
+/// minutes paginating over the internet.
+const HISTORY_BUDGET: Duration = Duration::from_secs(30);
+
+/// How many result keys one `POST /cloud/v1/results/lookup` sends. Smaller chunks keep each
+/// upload body well under 1 MiB so slow links do not hit the gateway's body-read timeout.
+const CLOUD_LOOKUP_CHUNK: usize = 2_000;
+
+/// Total wall-clock budget across all chunks of one cloud result-cache lookup.
+const LOOKUP_BUDGET: Duration = Duration::from_secs(45);
 
 /// How many times a claim is sent before its failure is the answer. A claim by the session that
 /// already holds the ticket answers its brief again, so sending it again is safe whatever
@@ -93,6 +109,12 @@ pub struct CloudHub {
     agent: ureq::Agent,
     /// For requests about the `staging` lease, which end after [`LEASE_TIMEOUT`].
     lease_agent: ureq::Agent,
+    /// For optional check history and result-cache lookups, which end after [`HISTORY_TIMEOUT`].
+    history_agent: ureq::Agent,
+    /// Total budget for one family's paginated check history (see [`HISTORY_BUDGET`]).
+    pub history_budget: Duration,
+    /// Total budget for one chunked result-cache lookup (see [`LOOKUP_BUDGET`]).
+    pub lookup_budget: Duration,
     /// The pause before the first retry of a claim or a bundle; each later retry waits one
     /// pause longer.
     pub retry_pause: Duration,
@@ -171,6 +193,9 @@ impl CloudHub {
         CloudHub {
             agent: crate::cloud::agent(&session.listener, Some(REQUEST_TIMEOUT)),
             lease_agent: crate::cloud::agent(&session.listener, Some(LEASE_TIMEOUT)),
+            history_agent: crate::cloud::agent(&session.listener, Some(HISTORY_TIMEOUT)),
+            history_budget: HISTORY_BUDGET,
+            lookup_budget: LOOKUP_BUDGET,
             session,
             retry_pause: Duration::from_millis(500),
         }
@@ -290,6 +315,17 @@ impl CloudHub {
         self.request("GET", path, None)
     }
 
+    pub(super) fn get_history<T: DeserializeOwned>(&self, path: &str) -> Result<T> {
+        self.send_with(
+            &self.history_agent,
+            &self.session.tokens.work_token,
+            "GET",
+            path,
+            None,
+        )
+        .decode("GET", path)
+    }
+
     fn post<B: Serialize, T: DeserializeOwned>(&self, path: &str, body: &B) -> Result<T> {
         let body = serde_json::to_vec(body).map_err(|error| Error::Invalid(error.to_string()))?;
         self.request("POST", path, Some(("application/json", &body)))
@@ -354,25 +390,27 @@ impl CloudHub {
         tries: u32,
         again: impl Fn(&Sent) -> bool,
     ) -> Sent {
+        self.send_retrying_with(&self.agent, method, path, body, tries, again)
+    }
+
+    fn send_retrying_with(
+        &self,
+        agent: &ureq::Agent,
+        method: &str,
+        path: &str,
+        body: Option<(&str, &[u8])>,
+        tries: u32,
+        again: impl Fn(&Sent) -> bool,
+    ) -> Sent {
         let mut attempt = 1;
         loop {
-            let sent = self.send(method, path, body);
+            let sent = self.send_with(agent, &self.session.tokens.work_token, method, path, body);
             if attempt >= tries || !again(&sent) {
                 return sent;
             }
             std::thread::sleep(self.retry_pause * attempt);
             attempt += 1;
         }
-    }
-
-    fn send(&self, method: &str, path: &str, body: Option<(&str, &[u8])>) -> Sent {
-        self.send_with(
-            &self.agent,
-            &self.session.tokens.work_token,
-            method,
-            path,
-            body,
-        )
     }
 
     fn send_with(
@@ -383,6 +421,8 @@ impl CloudHub {
         path: &str,
         body: Option<(&str, &[u8])>,
     ) -> Sent {
+        let _waiting = (path != "/staging-lease")
+            .then(|| crate::steps::waiting(format!("the hub for {method} {path}")));
         let url = self.session.url(path);
         let bearer = format!("Bearer {token}");
         let sent = match (method, body) {
@@ -459,24 +499,45 @@ impl Hub for CloudHub {
         }
     }
 
-    /// The fleet's entries for `keys` (`POST /cloud/v1/results/lookup`). A failure to ask is an
-    /// error, which the result cache counts as a miss for every key.
+    /// The fleet's entries for `keys` (`POST /cloud/v1/results/lookup`), sent in chunks of
+    /// [`CLOUD_LOOKUP_CHUNK`] within [`CloudHub::lookup_budget`]. A failure on a chunk is an
+    /// error; exceeding the budget leaves remaining keys as misses so a slow hub never stalls
+    /// a landing.
     fn lookup(&self, keys: &[ResultKey]) -> Result<Vec<Option<CachedResult>>> {
         if keys.is_empty() {
             return Ok(Vec::new());
         }
-        let request = LookupRequest {
-            keys: keys.to_vec(),
-        };
-        let reply: LookupReply = self.post("/results/lookup", &request)?;
-        if reply.results.len() != keys.len() {
-            return Err(Error::Invalid(format!(
-                "the hub answered {} of {} result keys",
-                reply.results.len(),
-                keys.len()
-            )));
+        let started = Instant::now();
+        let mut results = Vec::with_capacity(keys.len());
+        for chunk in keys.chunks(CLOUD_LOOKUP_CHUNK) {
+            if !results.is_empty() && started.elapsed() >= self.lookup_budget {
+                results.resize(keys.len(), None);
+                return Ok(results);
+            }
+            let request = LookupRequest {
+                keys: chunk.to_vec(),
+            };
+            let body =
+                serde_json::to_vec(&request).map_err(|error| Error::Invalid(error.to_string()))?;
+            let sent = self.send_retrying_with(
+                &self.history_agent,
+                "POST",
+                "/results/lookup",
+                Some(("application/json", &body)),
+                LANDING_TRIES,
+                Sent::retryable,
+            );
+            let reply: LookupReply = sent.decode("POST", "/results/lookup")?;
+            if reply.results.len() != chunk.len() {
+                return Err(Error::Invalid(format!(
+                    "the hub answered {} of {} result keys",
+                    reply.results.len(),
+                    chunk.len()
+                )));
+            }
+            results.extend(reply.results);
         }
-        Ok(reply.results)
+        Ok(results)
     }
 
     fn store(&self, _results: &[NewResult]) -> Result<()> {
@@ -739,86 +800,6 @@ impl TicketDesk for CloudHub {
             },
         )?;
         Ok(())
-    }
-}
-
-/// `ignite tell` in a cloud session: the hub makes the tell, as a fleet machine's daemon makes
-/// it (see `ignite_core::protocol::tell`), with the session as the sender.
-pub struct CloudTellVerb(pub std::sync::Arc<CloudHub>);
-
-impl Verb for CloudTellVerb {
-    fn name(&self) -> &'static str {
-        "tell"
-    }
-
-    fn run(&self, _ctx: &Context, req: &Request) -> Reply {
-        let tell = CloudTell {
-            args: req.args.clone(),
-        };
-        match self.0.tell(&tell) {
-            Ok(CloudTold {
-                refused: true,
-                text,
-            }) => Reply::text(Exit::Usage, text),
-            Ok(CloudTold { text, .. }) => Reply::text(Exit::Success, text),
-            Err(error) => Reply::text(crate::dispatchd::hub_exit(&error), error.to_string()),
-        }
-    }
-}
-
-/// The check history of a cloud session: the fleet's, read through the cloud listener as a
-/// fleet machine reads it on the private API (see `crate::checks::sources::HubHistory`).
-pub struct CloudHistory(pub std::sync::Arc<CloudHub>);
-
-impl crate::checks::sources::CheckHistory for CloudHistory {
-    fn stage_history(&self, family: &str) -> Option<ignite_core::score::shares::StageHistory> {
-        self.0
-            .get(&format!(
-                "/checks/stats?family={}&stage_history=1",
-                crate::checks::sources::encoded(family)
-            ))
-            .ok()
-    }
-    fn states(&self, checks: &BTreeSet<CheckName>) -> Result<BTreeMap<CheckName, CheckState>> {
-        crate::checks::sources::read_states(checks, |path| self.0.get(path))
-    }
-    fn retired(&self, family: &str) -> Result<ignite_core::protocol::hub::retired::Page> {
-        crate::checks::sources::read_retired(family, |path| self.0.get(path))
-    }
-    fn build_report(&self, _family: &str) -> Result<ignite_core::protocol::builds::BuildReport> {
-        Err(ignite_core::traits::Error::Io(
-            "Build reports require the private hub listener".to_owned(),
-        ))
-    }
-
-    fn stats(&self, family: &str) -> Result<CheckStatsReply> {
-        self.stats_in(family, &[])
-    }
-
-    fn stats_in(&self, family: &str, areas: &[String]) -> Result<CheckStatsReply> {
-        crate::checks::sources::read_stats(family, areas, None, |path| self.0.get(path))
-    }
-
-    fn stats_in_day(
-        &self,
-        family: &str,
-        areas: &[String],
-        day: i64,
-        platform: Option<ignite_core::config::Os>,
-    ) -> Result<CheckStatsReply> {
-        let tip = Some((day, platform));
-        crate::checks::sources::read_stats(family, areas, tip, |path| self.0.get(path))
-    }
-
-    fn fix_outcomes(&self, check: &str) -> Result<Vec<CheckFix>> {
-        let check = crate::checks::sources::encoded(check);
-        self.0.get(&format!(
-            "/checks/fix-outcomes?include_gate=1&check={check}"
-        ))
-    }
-
-    fn product_fixes(&self) -> Result<Vec<CheckFix>> {
-        self.0.get("/checks/fix-outcomes?outcome=product")
     }
 }
 

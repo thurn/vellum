@@ -13,6 +13,7 @@
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
 use ignite_core::protocol::attachments::MAX_ATTACHMENT_BYTES;
@@ -36,9 +37,16 @@ const RATE_WINDOW_MS: i64 = 60_000;
 /// refused delegate request lists the versions the daemons run.
 const DAEMON_SEEN_WITHIN_S: f64 = 600.0;
 
+/// The most concurrent `PUT /cloud/v1/transcript` uploads the cloud listener streams at once.
+/// Transcripts are multi-megabyte bodies uploaded over the internet on hook stops; capping them
+/// leaves the rest of `MAX_CLOUD_THREADS` and the uplink free for landing requests.
+pub const MAX_TRANSCRIPT_UPLOADS: usize = 4;
+
 /// The cloud listener's own state.
 pub(super) struct CloudState {
     rates: RateLimit,
+    /// Concurrent `PUT /cloud/v1/transcript` uploads currently streaming.
+    transcript_uploads: AtomicUsize,
     /// The cloud sessions' transcripts, beside the database.
     transcripts: PathBuf,
     /// Bundles being pushed, beside the database.
@@ -53,10 +61,37 @@ impl CloudState {
             .map_or_else(PathBuf::new, std::path::Path::to_path_buf);
         CloudState {
             rates: RateLimit::default(),
+            transcript_uploads: AtomicUsize::new(0),
             transcripts: dir.join("cloud-transcripts"),
             bundles: dir.join("cloud-bundles"),
             target,
         }
+    }
+
+    fn acquire_transcript_slot(&self) -> Option<TranscriptSlot<'_>> {
+        let mut current = self.transcript_uploads.load(Ordering::Acquire);
+        loop {
+            if current >= MAX_TRANSCRIPT_UPLOADS {
+                return None;
+            }
+            match self.transcript_uploads.compare_exchange_weak(
+                current,
+                current + 1,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            ) {
+                Ok(_) => return Some(TranscriptSlot(&self.transcript_uploads)),
+                Err(actual) => current = actual,
+            }
+        }
+    }
+}
+
+struct TranscriptSlot<'a>(&'a AtomicUsize);
+
+impl Drop for TranscriptSlot<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Release);
     }
 }
 
@@ -154,26 +189,25 @@ pub(super) fn respond(
         shared.give_back(conn);
         return failure(413, "the request body is too large");
     }
-    let (response, conn) = if let (Some(grant), CloudRouteKind::Transcript) = (&grant, route.kind) {
-        let body = http.as_reader();
-        caught(conn, |_| cloud::store_transcript(grant, body, &files))
-    } else {
-        let mut body = Vec::new();
-        let read = http.as_reader().take(limit + 1).read_to_end(&mut body);
-        if read.is_err() || body.len() as u64 > limit {
-            shared.give_back(conn);
-            return failure(413, "the request body is too large or was cut off");
-        }
-        let query = super::parse_query(query);
-        let call = CloudCall {
-            route,
-            path: cloud::rest_of(path),
-            query: &query,
-            grant: grant.as_ref(),
-            body: &body,
-        };
-        caught(conn, |conn| cloud::handle(conn, &call, &files, now))
+    if let (Some(grant), CloudRouteKind::Transcript) = (&grant, route.kind) {
+        return handle_transcript(shared, conn, grant, http, &files);
+    }
+    let Some((conn, body)) = read_body(shared, conn, http, route.kind, limit) else {
+        return failure(413, "the request body is too large or was cut off");
     };
+    let conn = match conn {
+        Ok(conn) => conn,
+        Err(response) => return response,
+    };
+    let query = super::parse_query(query);
+    let call = CloudCall {
+        route,
+        path: cloud::rest_of(path),
+        query: &query,
+        grant: grant.as_ref(),
+        body: &body,
+    };
+    let (response, conn) = caught(conn, |conn| cloud::handle(conn, &call, &files, now));
     match conn {
         Some(conn) => shared.give_back(conn),
         None => shared.discard(),
@@ -182,6 +216,67 @@ pub(super) fn respond(
         crate::routes::feed::notify();
     }
     response
+}
+
+fn handle_transcript(
+    shared: &Shared,
+    conn: rusqlite::Connection,
+    grant: &ignite_store::hub::cloud_tokens::Grant,
+    http: &mut tiny_http::Request,
+    files: &CloudFiles<'_>,
+) -> Response {
+    // Streaming a transcript never touches the database; return the connection first so slow
+    // uploads cannot hold SQLite pool slots, and cap concurrent uploads so they cannot crowd
+    // out landing requests.
+    shared.give_back(conn);
+    let Some(_slot) = shared.cloud.acquire_transcript_slot() else {
+        return Response::json(
+            503,
+            &serde_json::json!({
+                "error": "too many transcript uploads in flight",
+                "retryable": true,
+            }),
+        );
+    };
+    let response = cloud::store_transcript(grant, http.as_reader(), files);
+    crate::routes::feed::notify();
+    response
+}
+
+/// Reads the request body up to `limit`, releasing `conn` while reading large network bodies so
+/// a slow upload does not hold a SQLite pool slot. Returns `None` if the body exceeds `limit`.
+fn read_body(
+    shared: &Shared,
+    conn: rusqlite::Connection,
+    http: &mut tiny_http::Request,
+    kind: CloudRouteKind,
+    limit: u64,
+) -> Option<(Result<rusqlite::Connection, Response>, Vec<u8>)> {
+    let release_for_read = matches!(
+        kind,
+        CloudRouteKind::LookupResults
+            | CloudRouteKind::Bundle
+            | CloudRouteKind::UploadAttachment
+    );
+    let conn = if release_for_read {
+        shared.give_back(conn);
+        None
+    } else {
+        Some(conn)
+    };
+    let mut body = Vec::new();
+    let read = http.as_reader().take(limit + 1).read_to_end(&mut body);
+    if read.is_err() || body.len() as u64 > limit {
+        if let Some(conn) = conn {
+            shared.give_back(conn);
+        }
+        return None;
+    }
+    let conn = match conn {
+        Some(conn) => Ok(conn),
+        None => shared.connection(),
+    };
+    Some((conn, body))
 }
 
 fn body_limit(kind: CloudRouteKind) -> u64 {
@@ -238,5 +333,27 @@ mod tests {
         assert!(!limit.allow("a", 3, start.plus_seconds(59.0)));
         assert!(limit.allow("b", 3, start), "each key counts apart");
         assert!(limit.allow("a", 3, start.plus_seconds(60.0)));
+    }
+
+    #[test]
+    fn transcript_upload_slots_are_capped_and_released_on_drop() {
+        let state = CloudState::beside(std::path::Path::new("hub.db"), None);
+        let mut held = Vec::new();
+        for _ in 0..MAX_TRANSCRIPT_UPLOADS {
+            held.push(
+                state
+                    .acquire_transcript_slot()
+                    .expect("slot below cap should be granted"),
+            );
+        }
+        assert!(
+            state.acquire_transcript_slot().is_none(),
+            "uploads beyond MAX_TRANSCRIPT_UPLOADS must be refused"
+        );
+        held.pop();
+        assert!(
+            state.acquire_transcript_slot().is_some(),
+            "dropping a slot frees it for the next upload"
+        );
     }
 }

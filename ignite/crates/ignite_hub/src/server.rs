@@ -61,8 +61,10 @@ const MAX_BODY: u64 = ignite_core::protocol::hub::MAX_BODY_BYTES;
 pub const MAX_REQUEST_THREADS: usize = 64;
 
 /// The most requests the cloud listener answers at the same time, and the most connections its
-/// relay holds open. Cloud sessions are few, and each sends one request at a time.
-pub const MAX_CLOUD_THREADS: usize = 16;
+/// relay holds open. Dozens of cloud sessions run at once, and a landing asks for several
+/// families' records in parallel; slow transcript uploads have their own smaller cap in
+/// `server_cloud` so they cannot fill these slots.
+pub const MAX_CLOUD_THREADS: usize = 64;
 
 /// The most database connections open at once. The long-poll waiters of `/feed` hold some of
 /// them (`routes::feed::MAX_WAITERS`), so this stays well above that.
