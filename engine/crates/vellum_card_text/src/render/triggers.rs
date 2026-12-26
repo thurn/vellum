@@ -286,10 +286,10 @@ impl Ctx {
             {
                 "at the beginning of each of your main phases".to_owned()
             }
-            TriggerEvent::MainPhase => format!(
-                "at the beginning of {}",
-                self.whose_step(trigger, "main phase")
-            ),
+            TriggerEvent::MainPhase => self.main_phase_text(trigger),
+            TriggerEvent::SacrificedWhileCasting(with) => {
+                self.sacrificed_while_casting(trigger, with)
+            }
             TriggerEvent::CreatesTokens => {
                 let tokens = match trigger.subject {
                     Subject::A(crate::Filter::Any)
@@ -548,6 +548,7 @@ impl Ctx {
             | TriggerEvent::BecomesUnattached
             | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::Sacrifices
+            | TriggerEvent::SacrificedWhileCasting(_)
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. }
             | TriggerEvent::FinalSagaChapterResolves => "that permanent",
@@ -754,7 +755,9 @@ impl Ctx {
             } => self.becomes_attached(*to, no_greater_mana_value),
             TriggerEvent::BecomesUntapped => "becomes untapped".to_owned(),
             TriggerEvent::BecomesUnattached => "becomes unattached from a permanent".to_owned(),
-            TriggerEvent::Sacrifices => "is sacrificed".to_owned(),
+            TriggerEvent::Sacrifices | TriggerEvent::SacrificedWhileCasting(_) => {
+                "is sacrificed".to_owned()
+            }
             TriggerEvent::Cycles => "is cycled".to_owned(),
             TriggerEvent::Acts(acts) => super::acts::act_verb(acts),
             TriggerEvent::Exploits => "exploits a creature".to_owned(),

@@ -8666,5 +8666,170 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thirsting Axe",
+    "scenario": [
+      "Thirsting Axe moved to a creature that fought takes nothing as it ",
+      "resolves"
+    ],
+    "reason": [
+      "XMage's condition for Thirsting Axe is true when the equipped creature ",
+      "dealt combat damage to a creature this turn, the opposite of the ",
+      "card's \"didn't\", so the ability triggers for a creature that did and ",
+      "never for one that didn't."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/ThirstingAxe.java#apply",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thirsting Axe",
+    "scenario": [
+      "Thirsting Axe spares a creature that fought before it was equipped"
+    ],
+    "reason": [
+      "XMage's condition for Thirsting Axe is true when the equipped creature ",
+      "dealt combat damage to a creature this turn, the opposite of the ",
+      "card's \"didn't\", so the ability triggers for a creature that did and ",
+      "never for one that didn't."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/ThirstingAxe.java#apply",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thirsting Axe",
+    "scenario": "Thirsting Axe spares a creature that killed its blocker",
+    "reason": [
+      "XMage's condition for Thirsting Axe is true when the equipped creature ",
+      "dealt combat damage to a creature this turn, the opposite of the ",
+      "card's \"didn't\", so the ability triggers for a creature that did and ",
+      "never for one that didn't."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/ThirstingAxe.java#apply",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thirsting Axe",
+    "scenario": "Thirsting Axe takes a creature that damaged only a player",
+    "reason": [
+      "XMage's condition for Thirsting Axe is true when the equipped creature ",
+      "dealt combat damage to a creature this turn, the opposite of the ",
+      "card's \"didn't\", so the ability triggers for a creature that did and ",
+      "never for one that didn't."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/ThirstingAxe.java#apply",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thirsting Axe",
+    "scenario": [
+      "Thirsting Axe takes a creature whose combat damage was prevented"
+    ],
+    "reason": [
+      "XMage's condition for Thirsting Axe is true when the equipped creature ",
+      "dealt combat damage to a creature this turn, the opposite of the ",
+      "card's \"didn't\", so the ability triggers for a creature that did and ",
+      "never for one that didn't."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/ThirstingAxe.java#apply",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thirsting Axe",
+    "scenario": [
+      "Thirsting Axe takes the creature it moved to after the first one fought"
+    ],
+    "reason": [
+      "XMage's condition for Thirsting Axe is true when the equipped creature ",
+      "dealt combat damage to a creature this turn, the opposite of the ",
+      "card's \"didn't\", so the ability triggers for a creature that did and ",
+      "never for one that didn't."
+    ],
+    "code": "Mage.Sets/src/mage/cards/t/ThirstingAxe.java#apply",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
   }
 ]

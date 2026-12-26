@@ -310,6 +310,427 @@ pub const CHOSEN_NAME: &[Scenario] = &[
         ]),
 ];
 
+const CONDUIT: &str = names::CONDUIT_OF_STORMS_CONDUIT_OF_EMRAKUL;
+const MOUNTAIN: &str = names::MOUNTAIN;
+const GIANT: &str = names::HILL_GIANT;
+
+/// The conduit attacks alone, unblocked, and its attack trigger resolves.
+const CONDUIT_ATTACKS: [Action; 4] = [
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(CONDUIT),
+    Resolve,
+];
+
+/// "Whenever this creature attacks, add {R} at the beginning of your next main phase this turn."
+/// The ability is of the turn it was made in, so one that no main phase follows ends unused
+/// ([CR 603.7b](https://yawgatog.com/resources/magic-rules/#R6037b)), and either main phase will
+/// do ([CR 505.1](https://yawgatog.com/resources/magic-rules/#R5051)).
+pub const NEXT_MAIN_PHASE_THIS_TURN: &[Scenario] = &[
+    Scenario::new("Conduit of Storms adds one red mana at the next main phase and at no later one")
+        .battlefield(P0, &[CONDUIT])
+        .library(P0, &[MOUNTAIN; 3])
+        .library(P1, &[MOUNTAIN; 3])
+        .actions(&[
+            CONDUIT_ATTACKS[0],
+            CONDUIT_ATTACKS[1],
+            CONDUIT_ATTACKS[2],
+            CONDUIT_ATTACKS[3],
+            ME.mana(ManaColor::Red, 0),
+            advance_to(1, TurnStep::PostcombatMain),
+            stack(1),
+            Resolve,
+            ME.mana(ManaColor::Red, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            stack(0),
+            ME.mana(ManaColor::Red, 0),
+        ]),
+    Scenario::new("Conduit of Storms transformed after it attacked still adds red mana")
+        .battlefield(
+            P0,
+            &[CONDUIT, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+        )
+        .actions(&[
+            CONDUIT_ATTACKS[0],
+            CONDUIT_ATTACKS[1],
+            CONDUIT_ATTACKS[2],
+            // With the attack trigger still on the stack.
+            ME.activates(CONDUIT, 1),
+            Resolve,
+            Resolve,
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(15),
+            stack(1),
+            Resolve,
+            ME.mana(ManaColor::Red, 1),
+            ME.mana(ManaColor::Colorless, 0),
+        ]),
+    Scenario::new("Conduit of Emrakul adds two colorless mana")
+        .battlefield(
+            P0,
+            &[CONDUIT, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+        )
+        .actions(&[
+            ME.activates(CONDUIT, 1),
+            Resolve,
+            CONDUIT_ATTACKS[0],
+            CONDUIT_ATTACKS[1],
+            CONDUIT_ATTACKS[2],
+            CONDUIT_ATTACKS[3],
+            advance_to(1, TurnStep::PostcombatMain),
+            stack(1),
+            Resolve,
+            ME.mana(ManaColor::Red, 0),
+            ME.mana(ManaColor::Colorless, 2),
+        ]),
+    Scenario::new("Conduit of Storms adds its mana after it died in combat")
+        .battlefield(P0, &[CONDUIT])
+        .battlefield(P1, &[GIANT])
+        .actions(&[
+            CONDUIT_ATTACKS[0],
+            CONDUIT_ATTACKS[1],
+            CONDUIT_ATTACKS[2],
+            CONDUIT_ATTACKS[3],
+            THEM.chooses(DecisionKind::Blocker, GIANT),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.has(Zone::Graveyard, CONDUIT, 1),
+            stack(1),
+            Resolve,
+            ME.mana(ManaColor::Red, 1),
+        ]),
+    Scenario::new("Conduit of Storms adds mana after each combat it attacks in")
+        .interaction(&[names::RELENTLESS_ASSAULT])
+        .battlefield(P0, &[CONDUIT, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[names::RELENTLESS_ASSAULT])
+        .actions(&[
+            CONDUIT_ATTACKS[0],
+            CONDUIT_ATTACKS[1],
+            CONDUIT_ATTACKS[2],
+            CONDUIT_ATTACKS[3],
+            advance_to(1, TurnStep::PostcombatMain),
+            Resolve,
+            // The Conduit's own mana is the fourth.
+            ME.casts(names::RELENTLESS_ASSAULT),
+            Resolve,
+            ME.mana(ManaColor::Red, 0),
+            CONDUIT_ATTACKS[0],
+            CONDUIT_ATTACKS[1],
+            CONDUIT_ATTACKS[2],
+            CONDUIT_ATTACKS[3],
+            advance_to(1, TurnStep::PostcombatMain),
+            stack(1),
+            Resolve,
+            ME.mana(ManaColor::Red, 1),
+        ]),
+    Scenario::new("Conduit of Storms adds no mana on a later turn if its turn ends in combat")
+        .interaction(&[names::TIME_STOP])
+        .battlefield(P0, &[CONDUIT])
+        .library(P0, &[MOUNTAIN; 3])
+        .battlefield(P1, &[names::ISLAND; 6])
+        .hand(P1, &[names::TIME_STOP])
+        .library(P1, &[MOUNTAIN; 3])
+        .actions(&[
+            CONDUIT_ATTACKS[0],
+            CONDUIT_ATTACKS[1],
+            CONDUIT_ATTACKS[2],
+            CONDUIT_ATTACKS[3],
+            ME.passes(),
+            THEM.casts(names::TIME_STOP),
+            Resolve,
+            advance_to(3, TurnStep::PrecombatMain),
+            stack(0),
+            ME.mana(ManaColor::Red, 0),
+        ]),
+];
+
+const AXE: &str = names::THIRSTING_AXE;
+const EQUIPS: u8 = 2;
+
+/// The Axe is attached to the Giant, which attacks alone.
+const GIANT_ATTACKS: [Action; 5] = [
+    ME.activates(AXE, EQUIPS),
+    Resolve,
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(GIANT),
+];
+
+/// "At the beginning of your end step, if equipped creature didn't deal combat damage to a creature
+/// this turn, sacrifice it." The creature asked about is the one equipped as the ability would
+/// trigger, and again as it resolves
+/// ([CR 603.4](https://yawgatog.com/resources/magic-rules/#R6034)), and only damage that was dealt
+/// counts ([CR 510.2](https://yawgatog.com/resources/magic-rules/#R5102)).
+pub const NO_COMBAT_DAMAGE_TO_A_CREATURE: &[Scenario] = &[
+    Scenario::new("Thirsting Axe spares a creature that killed its blocker")
+        .battlefield(P0, &[AXE, GIANT, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            GIANT_ATTACKS[0],
+            GIANT_ATTACKS[1],
+            GIANT_ATTACKS[2],
+            GIANT_ATTACKS[3],
+            GIANT_ATTACKS[4],
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::End),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            stack(0),
+            ME.pt(GIANT, 7, 3),
+        ]),
+    Scenario::new("Thirsting Axe takes a creature that damaged only a player")
+        .battlefield(P0, &[AXE, GIANT, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            GIANT_ATTACKS[0],
+            GIANT_ATTACKS[1],
+            GIANT_ATTACKS[2],
+            GIANT_ATTACKS[3],
+            GIANT_ATTACKS[4],
+            advance_to(1, TurnStep::End),
+            THEM.life(13),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Graveyard, GIANT, 1),
+            ME.controls(AXE, 1),
+        ]),
+    Scenario::new("Thirsting Axe takes a creature whose combat damage was prevented")
+        .interaction(&[names::GUARD_GOMAZOA])
+        .battlefield(P0, &[AXE, GIANT, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[names::GUARD_GOMAZOA])
+        .actions(&[
+            GIANT_ATTACKS[0],
+            GIANT_ATTACKS[1],
+            GIANT_ATTACKS[2],
+            GIANT_ATTACKS[3],
+            GIANT_ATTACKS[4],
+            THEM.chooses(DecisionKind::Blocker, names::GUARD_GOMAZOA),
+            advance_to(1, TurnStep::End),
+            THEM.controls(names::GUARD_GOMAZOA, 1),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Graveyard, GIANT, 1),
+        ]),
+    Scenario::new("Thirsting Axe spares a creature that fought before it was equipped")
+        .battlefield(P0, &[AXE, GIANT, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            GIANT_ATTACKS[2],
+            GIANT_ATTACKS[3],
+            GIANT_ATTACKS[4],
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            GIANT_ATTACKS[0],
+            GIANT_ATTACKS[1],
+            ME.pt(GIANT, 7, 3),
+            advance_to(1, TurnStep::End),
+            stack(0),
+            ME.controls(GIANT, 1),
+        ]),
+    Scenario::new("Thirsting Axe takes the creature it moved to after the first one fought")
+        .battlefield(
+            P0,
+            &[
+                AXE, GIANT, WATCHWOLF, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.activates(AXE, EQUIPS),
+            ME.targets(GIANT),
+            Resolve,
+            GIANT_ATTACKS[2],
+            GIANT_ATTACKS[3],
+            GIANT_ATTACKS[4],
+            ME.done_attacking(),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.activates(AXE, EQUIPS),
+            ME.targets(WATCHWOLF),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            stack(1),
+            Resolve,
+            ME.controls(GIANT, 1),
+            ME.has(Zone::Graveyard, WATCHWOLF, 1),
+        ]),
+    Scenario::new("Thirsting Axe moved to a creature that fought takes nothing as it resolves")
+        .interaction(&[names::MAGNETIC_THEFT])
+        .battlefield(P0, &[AXE, GIANT, WATCHWOLF, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[names::MAGNETIC_THEFT])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            GIANT_ATTACKS[2],
+            GIANT_ATTACKS[3],
+            GIANT_ATTACKS[4],
+            ME.done_attacking(),
+            ME.passes(),
+            THEM.chooses(DecisionKind::Blocker, BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.activates(AXE, EQUIPS),
+            ME.targets(WATCHWOLF),
+            Resolve,
+            advance_to(1, TurnStep::End),
+            stack(1),
+            ME.casts(names::MAGNETIC_THEFT),
+            ME.targets(GIANT),
+            Resolve,
+            ME.pt(GIANT, 7, 3),
+            Resolve,
+            ME.controls(GIANT, 1),
+            ME.controls(WATCHWOLF, 1),
+        ]),
+    Scenario::new("Thirsting Axe attached to nothing never triggers")
+        .battlefield(P0, &[AXE, GIANT])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::End),
+            stack(0),
+            ME.controls(GIANT, 1),
+            ME.controls(AXE, 1),
+        ]),
+];
+
+const EMISSARY: &str = names::FOUL_EMISSARY;
+/// {8}, with emerge {5}{C}{U}.
+const RIDDLEKEEPER: &str = names::TWISTED_RIDDLEKEEPER;
+const ALTAR: &str = names::ASHNODS_ALTAR;
+const HERIGAST: &str = names::HERIGAST_ERUPTING_NULLKITE;
+const ISLAND: &str = names::ISLAND;
+/// "{T}: Add {C}."
+const COLORLESS_LAND: &str = names::GEIER_REACH_SANITARIUM;
+const HORROR: &str = "Eldrazi Horror Token";
+
+/// "When you sacrifice this creature while casting a spell with emerge, create a 3/2 colorless
+/// Eldrazi Horror creature token." The Emissary may be sacrificed for the emerge cost
+/// ([CR 702.119c](https://yawgatog.com/resources/magic-rules/#R702119c)) or for mana while the cost
+/// is paid ([CR 601.2g](https://yawgatog.com/resources/magic-rules/#R6012g)), and the ability is
+/// put on the stack above the spell.
+pub const SACRIFICED_WHILE_CASTING: &[Scenario] = &[
+    Scenario::new("Foul Emissary sacrificed for an emerge cost makes a token before the spell")
+        .interaction(&[RIDDLEKEEPER, COLORLESS_LAND])
+        .battlefield(P0, &[EMISSARY, COLORLESS_LAND, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[RIDDLEKEEPER])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: RIDDLEKEEPER,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            ME.has(Zone::Graveyard, EMISSARY, 1),
+            ME.chooses(DecisionKind::TriggerOrder, EMISSARY),
+            ME.target_count(0),
+            stack(3),
+            Resolve,
+            Resolve,
+            ME.controls(HORROR, 1),
+            ME.token_pt(HORROR, 3, 2),
+            stack(1),
+            Resolve,
+            ME.controls(RIDDLEKEEPER, 1),
+        ]),
+    Scenario::new("Foul Emissary sacrificed for mana while casting a spell with emerge")
+        .interaction(&[RIDDLEKEEPER, ALTAR])
+        .battlefield(
+            P0,
+            &[
+                EMISSARY, ALTAR, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
+        .hand(P0, &[RIDDLEKEEPER])
+        .actions(&[
+            ME.casts(RIDDLEKEEPER),
+            ME.has(Zone::Graveyard, EMISSARY, 1),
+            ME.chooses(DecisionKind::TriggerOrder, EMISSARY),
+            ME.target_count(0),
+            stack(3),
+            Resolve,
+            Resolve,
+            ME.controls(HORROR, 1),
+        ]),
+    Scenario::new("Foul Emissary sacrificed for mana before the spell is cast makes nothing")
+        .interaction(&[RIDDLEKEEPER, ALTAR])
+        .battlefield(
+            P0,
+            &[
+                EMISSARY, ALTAR, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
+        .hand(P0, &[RIDDLEKEEPER])
+        .actions(&[
+            ME.activates(ALTAR, 0),
+            ME.mana(ManaColor::Colorless, 2),
+            stack(0),
+            ME.casts(RIDDLEKEEPER),
+            ME.target_count(0),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.controls(RIDDLEKEEPER, 1),
+            ME.controls(HORROR, 0),
+        ]),
+    Scenario::new("Foul Emissary sacrificed with the cast spell on the stack makes nothing")
+        .interaction(&[RIDDLEKEEPER, ALTAR])
+        .battlefield(P0, &[EMISSARY, ALTAR])
+        .permanents(P0, &[Permanent::new(ISLAND); 8])
+        .hand(P0, &[RIDDLEKEEPER])
+        .actions(&[
+            ME.casts(RIDDLEKEEPER),
+            ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+            ME.target_count(0),
+            stack(2),
+            ME.activates(ALTAR, 0),
+            ME.has(Zone::Graveyard, EMISSARY, 1),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.controls(HORROR, 0),
+        ]),
+    Scenario::new("Foul Emissary sacrificed for mana for a spell without emerge makes nothing")
+        .interaction(&[ALTAR])
+        .battlefield(P0, &[EMISSARY, ALTAR, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[GIANT])
+        .actions(&[
+            ME.casts(GIANT),
+            ME.has(Zone::Graveyard, EMISSARY, 1),
+            stack(1),
+            Resolve,
+            ME.controls(GIANT, 1),
+            ME.controls(HORROR, 0),
+        ]),
+    // Foul Emissary's mana value of 3 leaves {R} of Hill Giant's {3}{R}.
+    Scenario::new("Foul Emissary sacrificed for an emerge cost that Herigast gives")
+        .interaction(&[HERIGAST])
+        .battlefield(P0, &[EMISSARY, HERIGAST, MOUNTAIN])
+        .hand(P0, &[GIANT])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: GIANT,
+                face: FaceIx::FRONT,
+                costs: Castings::NONE.with_emerge(),
+            },
+            ME.picks(EMISSARY),
+            stack(2),
+            Resolve,
+            ME.controls(HORROR, 1),
+        ]),
+    Scenario::new("Foul Emissary sacrificed for mana for a spell that Herigast gives emerge")
+        .interaction(&[HERIGAST, ALTAR])
+        .battlefield(P0, &[EMISSARY, HERIGAST, ALTAR, MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[GIANT])
+        .actions(&[
+            ME.casts(GIANT),
+            ME.picks(EMISSARY),
+            ME.answers(DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+            ME.has(Zone::Graveyard, EMISSARY, 1),
+            ME.controls(HERIGAST, 1),
+            stack(2),
+            Resolve,
+            ME.controls(HORROR, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -318,4 +739,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FLICKERWISP, RETURN_TO_OWNER),
     (LANDSEEKER, YOUR_NEXT_TURN),
     (CLONE_SAGA, CHOSEN_NAME),
+    (CONDUIT, NEXT_MAIN_PHASE_THIS_TURN),
+    (AXE, NO_COMBAT_DAMAGE_TO_A_CREATURE),
+    (EMISSARY, SACRIFICED_WHILE_CASTING),
 ];

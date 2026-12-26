@@ -122,6 +122,7 @@ impl super::Scope<'_> {
             | Condition::AttackingBattle(objects)
             | Condition::AttackingAlone(objects)
             | Condition::AttackedBattleThisTurn(objects)
+            | Condition::DealtCombatDamageToCreatureThisTurn(objects)
             | Condition::Paired(objects)
             | Condition::Renowned(objects) => names_those(objects),
             _ => false,

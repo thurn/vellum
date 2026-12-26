@@ -33,6 +33,8 @@ mod expend;
 mod for_objects;
 pub(crate) mod gift;
 mod graveyard;
+mod in_progress;
+pub(crate) use in_progress::is_casting_with;
 mod keyed;
 pub(crate) mod land;
 mod legal;

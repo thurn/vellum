@@ -253,6 +253,7 @@ fn numbers() {
         (Memo::BlockedEarlierBy(link), 97),
         (Memo::ExiledFaceDownWith(link), 98),
         (Memo::ReturnSource(link), 99),
+        (Memo::CombatDamagedCreature, 100),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

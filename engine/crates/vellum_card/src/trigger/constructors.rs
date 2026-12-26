@@ -89,6 +89,7 @@ impl Trigger {
                     | TriggerEvent::LeavesWithoutDying
                     | TriggerEvent::ReturnedToHand
                     | TriggerEvent::Sacrifices
+                    | TriggerEvent::SacrificedWhileCasting(_)
             )
     }
 

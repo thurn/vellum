@@ -88,6 +88,7 @@ impl Condition {
             | Condition::AttackingAlone(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
+            | Condition::DealtCombatDamageToCreatureThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)

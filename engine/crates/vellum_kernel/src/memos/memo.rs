@@ -555,6 +555,8 @@ pub enum Memo<L: Layout = Small> {
     /// The permanent whose ability will return this spell's card if the replacement
     /// exiles it as it resolves (see CR 603.7e). Ends when the spell leaves the stack.
     ReturnSource(Link<L>),
+    /// Dealt combat damage to a creature this turn: only with [`crate::Capability::CombatDamagedCreature`].
+    CombatDamagedCreature,
 }
 
 impl<L: Layout> Memo<L> {
@@ -602,6 +604,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamageTaken(_)
             | Memo::Damaged
             | Memo::NoncombatDamaged
+            | Memo::CombatDamagedCreature
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
@@ -676,6 +679,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamageTaken(_)
             | Memo::Damaged
             | Memo::NoncombatDamaged
+            | Memo::CombatDamagedCreature
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }

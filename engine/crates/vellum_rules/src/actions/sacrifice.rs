@@ -88,8 +88,9 @@ pub(crate) fn instruction<L: Layout>(
     if objects == Objects::Granter {
         let you = run.scene().you();
         permanents = run.state().permanents_in(granters(run, you));
-    } else if objects == Objects::ChosenPermanent {
-        // See CR 701.21a: its controller may be another player by now.
+    } else if matches!(objects, Objects::ChosenPermanent | Objects::AttachedTo) {
+        // See CR 701.21a: its controller may be another player by now, or the Equipment's
+        // controller may not be the creature's.
         let you = run.scene().you();
         let yours = (permanents.slots()).filter(|slot| run.state().controller(slot) == you);
         permanents = run.state().permanents_in(yours);

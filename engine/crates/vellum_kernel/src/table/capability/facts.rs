@@ -343,6 +343,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::CombatDeclarations.bit() | Capability::BlockDeclarationRules.bit()
         }
         Node::Condition(Condition::AttackedBattleThisTurn(_)) => Capability::AttackedBattle.bit(),
+        Node::Condition(Condition::DealtCombatDamageToCreatureThisTurn(_)) => {
+            Capability::CombatDamagedCreature.bit()
+        }
         // "If you cast it", of what triggered: asked of its last known information once it
         // has left.
         Node::Condition(Condition::Cast(Objects::TriggeredOn)) => {

@@ -562,6 +562,8 @@ pub enum TriggerEvent {
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     Sacrifices,
+    /// This was sacrificed during casting of a spell with this keyword.
+    SacrificedWhileCasting(crate::ReducingKeyword),
     /// "Whenever [whose] commit a crime" ([CR 700.13]): "A player commits a crime as that
     /// player casts a spell, activates an ability, or puts a triggered ability on the stack and
     /// that spell or ability targets at least one opponent; at least one permanent, spell, or

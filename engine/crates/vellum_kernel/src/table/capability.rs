@@ -595,4 +595,12 @@ with_first_capabilities! {
     ProcessesExiled = 273,
     /// A permanent can offer to reveal its controller's first draw each turn.
     RevealFirstDraw = 274,
+    /// A card asks whether a permanent dealt combat damage to a creature this turn
+    /// ([`Condition::DealtCombatDamageToCreatureThisTurn`]), so each that does is marked
+    /// ([`crate::Memo::CombatDamagedCreature`]).
+    CombatDamagedCreature = 275,
+    /// An ability triggers on a sacrifice made while casting a spell
+    /// ([`vellum_card::TriggerEvent::SacrificedWhileCasting`]), so the state says that a spell is
+    /// being cast even when its caster is asked nothing.
+    WatchesCastSacrifices = 276,
 }

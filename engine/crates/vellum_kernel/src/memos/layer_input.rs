@@ -75,6 +75,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamageTaken(_)
             | Memo::Damaged
             | Memo::NoncombatDamaged
+            | Memo::CombatDamagedCreature
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }

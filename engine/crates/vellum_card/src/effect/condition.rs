@@ -258,6 +258,8 @@ pub enum Condition {
     /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedBattleThisTurn(Objects),
+    /// An object named here dealt combat damage to a creature this turn (see CR 510.2).
+    DealtCombatDamageToCreatureThisTurn(Objects),
     /// The objects were declared as attackers or blockers this combat, even if later
     /// removed from combat (see CR 506.4). Entering attacking or blocking does not count.
     AttackedOrBlockedThisCombat(Objects),
@@ -708,6 +710,7 @@ impl Condition {
             | Condition::AttackingAlone(objects)
             | Condition::AttackedOrBlockedThisCombat(objects)
             | Condition::AttackedBattleThisTurn(objects)
+            | Condition::DealtCombatDamageToCreatureThisTurn(objects)
             | Condition::ColoredManaSymbolsAtLeast(objects, _)
             | Condition::HasSingleTarget(objects)
             | Condition::Renowned(objects)
@@ -807,6 +810,7 @@ impl Condition {
                 | Condition::AttackingAlone(_)
                 | Condition::AttackedOrBlockedThisCombat(_)
                 | Condition::AttackedBattleThisTurn(_)
+                | Condition::DealtCombatDamageToCreatureThisTurn(_)
                 | Condition::ColoredManaSymbolsAtLeast(..)
                 | Condition::HasSingleTarget(_)
                 | Condition::Renowned(_)
