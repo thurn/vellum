@@ -86,8 +86,11 @@ pub enum Unapplied {
     /// are attacking or tapped: a change in that marks the layer results stale only for the
     /// abilities the permanents have ([`Inputs`]).
     Unwatched,
-    /// A static ability a card grants reads an amount as its layer applies: the layers read
-    /// amounts by the ability's place on its permanent's face, and a granted one has none.
+    /// A static ability a card grants defines a power or toughness ([`Modification::DefinePt`]),
+    /// which only a characteristic-defining ability does, and a granted ability is one only of
+    /// what a copy effect or the effect that makes a token gives (see CR 604.3a). Or it borrows
+    /// keywords or protection ([`Modification::BorrowKeywords`],
+    /// [`Modification::BorrowProtection`]), which no card grants.
     GrantedAmount,
     /// An emblem's static ability affects anything but the permanents a filter accepts,
     /// such as "this" or "enchanted creature": an emblem is no object and attaches to none
@@ -751,36 +754,20 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
     if (def.faces.iter())
         .flat_map(|face| face.grants)
         .filter_map(vellum_card::Ability::layer)
-        .any(|spec| spec.modifications.iter().any(|&m| read_layer_amount(m)))
+        .any(|spec| {
+            (spec.modifications.iter()).any(|m| {
+                matches!(
+                    m,
+                    Modification::DefinePt { .. }
+                        | Modification::BorrowKeywords { .. }
+                        | Modification::BorrowProtection(_)
+                )
+            })
+        })
     {
         return Err(Unapplied::GrantedAmount);
     }
     Ok(())
-}
-
-/// Whether the layers read the amount of `modification` as its layer applies, rather than
-/// settling it as the ability is listed. A characteristic-defining amount is always read
-/// as the layer applies. Base power and toughness can be settled when both are numbers.
-fn read_layer_amount(modification: Modification) -> bool {
-    if matches!(
-        modification,
-        Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_)
-    ) {
-        return true;
-    }
-    let Some((power, toughness)) = modification.pt_amounts() else {
-        return false;
-    };
-    let settled = matches!(
-        modification,
-        Modification::SetBasePt(..)
-            | Modification::SetBasePower(_)
-            | Modification::SetBaseToughness(_)
-    ) && [power, toughness]
-        .into_iter()
-        .flatten()
-        .all(|amount| matches!(amount, Amount::Fixed(_)));
-    !settled
 }
 
 #[cfg(test)]

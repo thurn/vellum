@@ -74,27 +74,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             }
             // A card exiled face down has no characteristics (see CR 406.3a), which the reads
             // of an object off the battlefield ask only in a game with this bit.
-            if effect.any(&|instruction| {
-                matches!(
-                    instruction,
-                    Effect::Keyword(
-                        vellum_card::KeywordEffect::ExileFaceDown(_)
-                            | vellum_card::KeywordEffect::ExileFaceDownLinked(_)
-                            | vellum_card::KeywordEffect::ExileFaceDownSeenBy { .. }
-                            | vellum_card::KeywordEffect::CloakShuffled(_)
-                            | vellum_card::KeywordEffect::CloakShuffledTapped(_)
-                    ) | Effect::Dig {
-                        take: vellum_card::Taken::FaceDown(_),
-                        ..
-                    } | Effect::Search {
-                        found: vellum_card::Found::ExileFaceDown,
-                        ..
-                    } | Effect::SearchZones {
-                        found: vellum_card::Found::ExileFaceDown,
-                        ..
-                    }
-                )
-            }) {
+            if effect.any(&exiles_face_down) {
                 found |= Capability::OtherZoneCharacteristics.bit();
             }
             if effect.any(&|instruction| {
@@ -476,6 +456,31 @@ fn copies_itself(effect: &Effect) -> bool {
     })
 }
 
+/// Whether an instruction exiles cards face down, by itself or as a search or a look at a library does,
+/// or exiles permanents in a face-down pile.
+fn exiles_face_down(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::Keyword(
+            vellum_card::KeywordEffect::ExileFaceDown(_)
+                | vellum_card::KeywordEffect::ExileFaceDownLinked(_)
+                | vellum_card::KeywordEffect::ExileFaceDownSeenBy { .. }
+                | vellum_card::KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
+                | vellum_card::KeywordEffect::CloakShuffled(_)
+                | vellum_card::KeywordEffect::CloakShuffledTapped(_)
+        ) | Effect::Dig {
+            take: vellum_card::Taken::FaceDown(_),
+            ..
+        } | Effect::Search {
+            found: vellum_card::Found::ExileFaceDown,
+            ..
+        } | Effect::SearchZones {
+            found: vellum_card::Found::ExileFaceDown,
+            ..
+        }
+    )
+}
+
 /// Whether an instruction casts a card face down ([`vellum_card::CastFace::DownTurnedUpWhenUsed`]),
 /// puts one onto the battlefield face down or turns a permanent face down.
 fn puts_face_down(instruction: &Effect) -> bool {
@@ -496,11 +501,19 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             rule.what,
             Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
+                | Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
                 | Governed::PlayFromExileOnceEachTurn { .. }
         ),
         Capability::CastsExiled,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::PlayExiledFreeOnceOnYourTurn),
+        Capability::AbilityUsedThisTurn,
+    ) | Capabilities::when(
+        // It is cast for nothing rather than for its mana cost.
+        matches!(rule.what, Governed::PlayExiledFreeOnceOnYourTurn),
+        Capability::AlternativeCostRule,
     ) | Capabilities::when(
         matches!(
             rule.what,

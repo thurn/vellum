@@ -10,8 +10,8 @@
 
 use vellum_card::effect::build::add_counters;
 use vellum_card::{
-    Ability, Amount, CardDef, Condition, CounterKind, Effect, Face, Keywords, LayerSpec,
-    Modification, Objects, Players, Subject, Trigger, TriggerEvent, Types,
+    Ability, Amount, CardDef, CounterKind, Effect, Face, Keywords, LayerSpec, Modification,
+    Objects, Players, Subject, Trigger, TriggerEvent, Types,
 };
 use vellum_kernel::event::Recipient;
 use vellum_kernel::format::Format;
@@ -403,12 +403,11 @@ fn a_granted_sacrifice_trigger_triggers_as_it_is_sacrificed() {
     assert_eq!(life(&g, them), 19);
 }
 
-/// "When this creature's last time counter is removed", "when chapter I", a state trigger, an
-/// exploit and "whenever you sacrifice a creature" are refused as grants: the engine matches
+/// "When this creature's last time counter is removed", "when chapter I", an exploit and
+/// "whenever you sacrifice a creature" are refused as grants: the engine matches
 /// them only from a face's own abilities, so a granted one would never trigger.
 #[test]
 fn a_table_refuses_a_grant_the_engine_cannot_match() {
-    static STATE: Condition = Condition::EnteredThisTurn(Objects::This);
     macro_rules! refused {
         ($($name:literal: $trigger:expr),* $(,)?) => {$({
             static AURA: CardDef = aura!($name, $trigger, DRAIN);
@@ -424,7 +423,6 @@ fn a_table_refuses_a_grant_the_engine_cannot_match() {
     refused!(
         "Test Countdown": Trigger::last_counter_removed(CounterKind::Time),
         "Test Chapter": Trigger::of(TriggerEvent::Chapter { first: 1, last: 1 }, Subject::This),
-        "Test State": Trigger::state(&STATE),
         "Test Exploit": Trigger::of(TriggerEvent::Exploits, Subject::This),
         "Test Altar": Trigger::sacrifices(
             Players::You,

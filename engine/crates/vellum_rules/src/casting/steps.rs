@@ -150,7 +150,14 @@ pub(crate) fn begin_cast<L: Layout>(
     {
         super::legal::use_library_permission(s, t, player, slot, face)?;
     }
-    if standing {
+    if from == Zone::Exile
+        && costs.is_free()
+        && resolving.is_none()
+        && t.can(Capability::CastsExiled)
+        && super::legal::free::relies_on_exiler(s, t, player, slot, face)
+    {
+        exiled::use_once(s, t, player, slot)?;
+    } else if standing {
         exiled::use_once_each_turn(s, t, player, slot, Some(face))?;
     }
     // A card in exile that holds an effect "until this card is cast from exile" holds it as a spell.

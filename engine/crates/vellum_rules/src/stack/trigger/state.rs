@@ -28,7 +28,10 @@ use super::{
 /// cannot begin to hold between two recomputes. One that waits or is on the stack keeps them due,
 /// because leaving the stack marks nothing stale and the check after it must trigger the ability
 /// again if its condition still holds. A game with a state trigger that is not watched
-/// ([`Capability::UnwatchedStateTrigger`]) reads them at every check. In debug builds, a check
+/// ([`Capability::UnwatchedStateTrigger`]) reads them at every check. So does one whose cards grant
+/// a state trigger, as "It gains 'When you don't control a legendary Vampire, exile this
+/// creature.'" does: a granted one is matched from the table of grants, for each permanent that has
+/// it. In debug builds, a check
 /// that skips them asserts that none would have triggered.
 ///
 /// [CR 603.8]: https://yawgatog.com/resources/magic-rules/#R6038
@@ -74,6 +77,11 @@ fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Resul
         for (of, trigger) in super::other_zones::lent(s, t, kind)? {
             state_trigger_of(s, t, of, &trigger, None)?;
         }
+    }
+    if t.listens_granted().hears(kind) && !s.grant_rows().is_empty() {
+        super::other_zones::match_granted(s, t, kind, None, &mut |s, trigger, of, words| {
+            state_trigger_through(s, t, of, trigger, words)
+        })?;
     }
     if t.listens_away().hears(kind) {
         for &slot in s.in_game_order(t, away(s, t))?.iter() {
@@ -206,6 +214,24 @@ fn state_trigger_of<L: Layout>(
     }
 }
 
+/// [`state_trigger_of`] for an ability that an effect granted, whose text `words` changes where the
+/// text that granted it was changed. It keeps them as it triggers.
+fn state_trigger_through<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    of: AbilityRef<L, TriggeredAbility>,
+    trigger: &Trigger,
+    words: Option<Words>,
+) -> Result<(), Full> {
+    if let Due::Holds(mut pending) = due_through(s, t, of, trigger, &mut None, words) {
+        if let Some(words) = words {
+            pending.words = Some(s.capture_ability_words(words)?);
+        }
+        enqueue(s, t, pending)?;
+    }
+    Ok(())
+}
+
 /// Where a state-triggered ability stands at a check ([`match_states`]).
 enum Due<L: Layout> {
     /// It is waiting or on the stack, so it does not trigger again (CR 603.8).
@@ -226,17 +252,29 @@ fn due<L: Layout>(
     trigger: &Trigger,
     answer: &mut Option<bool>,
 ) -> Due<L> {
+    due_through(s, t, of, trigger, answer, None)
+}
+
+/// [`due`] with the condition read through `words`, those of the text that granted the ability, or
+/// through its source's if there are none.
+fn due_through<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: AbilityRef<L, TriggeredAbility>,
+    trigger: &Trigger,
+    answer: &mut Option<bool>,
+    words: Option<Words>,
+) -> Due<L> {
     let TriggerEvent::State(condition) = trigger.event else {
         unreachable!("a listener of state triggers is a state trigger");
     };
+    // A permanent's ability is the same one after another player gains control of the permanent. In
+    // a zone the players share, each player has an instance of a card's ability.
+    let on_battlefield = (of.source).is_some_and(|source| s.permanent(source).is_some());
     let same = |other: &AbilityRef<L, TriggeredAbility>| {
-        (
-            other.source,
-            other.card,
-            other.face,
-            other.ability,
-            other.controller,
-        ) == (of.source, of.card, of.face, of.ability, of.controller)
+        (other.source, other.card, other.face, other.ability)
+            == (of.source, of.card, of.face, of.ability)
+            && (on_battlefield || other.controller == of.controller)
     };
     if waiting_or_on_stack(s, same) {
         return Due::Pending;
@@ -248,6 +286,7 @@ fn due<L: Layout>(
         words: None,
         batch: Default::default(),
     };
-    let holds = *answer.get_or_insert_with(|| crate::interpret::holds(s, t, &pending, condition));
+    let holds = *answer
+        .get_or_insert_with(|| crate::interpret::holds_through(s, t, &pending, condition, words));
     if holds { Due::Holds(pending) } else { Due::No }
 }

@@ -5555,5 +5555,19 @@
     "card": "Curse of Surveillance",
     "scenario": "a copy of Curse of Surveillance's ability can't target the enchanted player",
     "gap": "XMage asks for the target of the ability and of its copy with choices of its own, and the script has no answer left for one of them in turn 3's upkeep. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jacob Hauken, Inspector",
+    "scenario": "Hauken's Insight casts a card that Jacob Hauken, Inspector exiled",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "Jacob Hauken's ability exiles a card from the hand as it resolves. XMage asks for that card as a target, and the exporter queues no TARGET answer for the choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jacob Hauken, Inspector",
+    "scenario": "generated 24: choose from hand with only P1 holding permanent cards on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "Jacob Hauken's ability exiles a card from the hand as it resolves. XMage asks for that card as a target, and the exporter queues no TARGET answer for the choice."
   }
 ]

@@ -12,8 +12,9 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, ObjectRef, RuleKind, State};
 use crate::table::{Capability, GameTable};
-use vellum_card::ChosenKind;
+use vellum_card::{ChosenKind, Objects};
 use vellum_kernel::Number as _;
+use vellum_kernel::filter::same_name;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// The subject of a triggered ability, read from the state at the time it triggers.
@@ -150,7 +151,9 @@ impl<L: Layout> MatchSubject<'_, L> {
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's
     /// filter may read a value its source chose ([`vellum_card::Filter::Chosen`]), compare the
     /// spell's mana value with an amount ([`vellum_card::StatValue::Amount`]) or ask what the
-    /// spell targets ([`vellum_card::Filter::Targets`]), which reads the ability's source, or in
+    /// spell targets ([`vellum_card::Filter::Targets`]), which reads the ability's source, compare
+    /// its name with those of the cards exiled with the source
+    /// ([`vellum_card::Filter::reads_exiled_names`]), or in
     /// which a rule may give a spell `caster` casts convoke, delve or improvise
     /// ([`payment_keywords::of`]). The
     /// amount is read now, for the ability's source, as the spell is cast (see [CR 603.2]):
@@ -214,18 +217,33 @@ impl<L: Layout> MatchSubject<'_, L> {
                     .and_then(|value| value.card_name(t))
                     .is_some_and(|name| s.has_name(t, spell.slot, name));
             }
+            if matches!(filter, Filter::SameNameAs(Objects::ExiledWithThis)) {
+                return self.names_an_exiled_card(spell.slot);
+            }
             filter.matches_x(s, t, spell.slot, you, &words, x)
         };
-        Ok(match given {
-            Some(given) => {
-                let has = self.state.keywords(self.table, spell.slot).union(given);
-                passes_with(filter, has, &passes)
-            }
-            None if named => {
-                let has = self.state.keywords(self.table, spell.slot);
-                passes_with(filter, has, &passes)
-            }
-            None => passes(filter),
+        Ok(if given.is_some() || named {
+            let has = self.state.keywords(self.table, spell.slot);
+            passes_with(filter, has.union(given.unwrap_or(Keywords::NONE)), &passes)
+        } else {
+            passes(filter)
+        })
+    }
+
+    /// Whether the spell in `slot` has a name in common with a card in exile that the source
+    /// exiled, for good or until it leaves the battlefield (see [CR 607.2a]): "The second ability
+    /// refers only to cards in the exile zone that were put there as a result of an instruction to
+    /// exile them in the first ability." A token that was exiled is no card there.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    #[cold]
+    #[inline(never)]
+    fn names_an_exiled_card(&self, slot: L::Slot) -> bool {
+        let (s, t) = (self.state, self.table);
+        let names = s.names_of(t, slot);
+        self.source.is_some_and(|source| {
+            s.exiled_with(t, s.object_ref(source))
+                .any(|card| same_name(names, s.names_of(t, card)))
         })
     }
 

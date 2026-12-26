@@ -206,6 +206,7 @@ impl Governed {
             | Governed::VentureCap(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
+            | Governed::PlayExiledFreeOnceOnYourTurn
             | Governed::UntapAtMost { .. }
             | Governed::BeAttackedWithPlaneswalkers
             | Governed::PlayFromExile { .. }

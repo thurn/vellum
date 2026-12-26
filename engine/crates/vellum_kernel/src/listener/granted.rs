@@ -22,11 +22,12 @@ use crate::event::EventKind;
 /// `look_back_granted`). Of those, one about "one or more" of them is matched on a path of its
 /// own that reads only a face's own abilities, and so is a sacrifice of anything but the
 /// permanent with the ability, and exploit, which shares the sacrifice's kind: each is
-/// refused. So are the abilities only an object's own rules text has (a state trigger, a
-/// chapter ability, a Class level, a mutation, becoming monstrous), and a counter removed
+/// refused. So are the abilities only an object's own rules text has (a chapter ability, a Class
+/// level, a mutation, becoming monstrous), and a counter removed
 /// and a card becoming plotted, which are matched in exile, where no grant applies. The kinds that other
 /// paths raise (an act, a mana ability's tap, a batch of discards) are accepted, because each
-/// of those paths walks the table of grants too.
+/// of those paths walks the table of grants too. So does the check for state triggers
+/// (`vellum_rules`' `match_states`), which no event raises.
 ///
 /// [CR 113.2c]: https://yawgatog.com/resources/magic-rules/#R1132c
 /// [CR 603.2]: https://yawgatog.com/resources/magic-rules/#R6032
@@ -84,7 +85,8 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::Played
             | EventKind::PlayerCounters
             | EventKind::PhasesIn
-            | EventKind::FinalSagaChapter),
+            | EventKind::FinalSagaChapter
+            | EventKind::State),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
         Ok(Some(kind @ EventKind::Sacrificed))
@@ -99,7 +101,6 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
                 EventKind::Dies
                 | EventKind::Leaves
                 | EventKind::Sacrificed
-                | EventKind::State
                 | EventKind::Mutated
                 | EventKind::Chapter
                 | EventKind::ClassLevel

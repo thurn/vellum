@@ -1,5 +1,6 @@
 //! The terms of a permanent's permission to cast the cards it exiled
-//! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`]).
+//! ([`Governed::CastExiledWithThis`], [`Governed::CastOwnedExiledWithThis`],
+//! [`Governed::PlayExiledFreeOnceOnYourTurn`]).
 
 use crate::CounterKind;
 use crate::filter::Filter;
@@ -37,6 +38,28 @@ pub struct ExiledCasts {
     /// "If you cast a spell this way, that creature enters with a finality counter on it": the
     /// kind of counter and how many.
     pub enters_with: Option<(CounterKind, u8)>,
+    /// "Without paying its mana cost", an alternative cost (see CR 118.9) and the only way this
+    /// permission lets a spell be cast.
+    pub free: bool,
+    /// "Once during each of your turns": the permanent lets its controller play one card on each
+    /// of their turns.
+    pub once_on_your_turn: bool,
+}
+
+impl ExiledCasts {
+    /// "You may cast cards exiled with this": every card, for its own costs.
+    pub const PLAIN: ExiledCasts = ExiledCasts {
+        flash: false,
+        any_mana: false,
+        any_color: false,
+        snow_as_any_color: false,
+        lands: false,
+        pay_life: false,
+        owned: None,
+        enters_with: None,
+        free: false,
+        once_on_your_turn: false,
+    };
 }
 
 impl Governed {
@@ -52,12 +75,9 @@ impl Governed {
             Some(ExiledCasts {
                 flash,
                 any_mana,
-                any_color: false,
-                snow_as_any_color: false,
                 lands,
                 pay_life,
-                owned: None,
-                enters_with: None,
+                ..ExiledCasts::PLAIN
             })
         } else if let Governed::CastOwnedExiledWithThis {
             spells,
@@ -65,14 +85,16 @@ impl Governed {
         } = *self
         {
             Some(ExiledCasts {
-                flash: false,
-                any_mana: false,
-                any_color: false,
-                snow_as_any_color: false,
-                lands: false,
-                pay_life: false,
                 owned: Some(spells),
                 enters_with,
+                ..ExiledCasts::PLAIN
+            })
+        } else if let Governed::PlayExiledFreeOnceOnYourTurn = *self {
+            Some(ExiledCasts {
+                lands: true,
+                free: true,
+                once_on_your_turn: true,
+                ..ExiledCasts::PLAIN
             })
         } else {
             None

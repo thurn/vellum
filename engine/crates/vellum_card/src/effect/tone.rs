@@ -490,6 +490,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         KeywordEffect::ExileFaceDown(objects)
         | KeywordEffect::ExileFaceDownLinked(objects)
         | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. }
+        | KeywordEffect::ExileFaceDownLinkedSeenBy { cards: objects, .. }
         | KeywordEffect::CloakShuffled(objects)
         | KeywordEffect::CloakShuffledTapped(objects)
         | KeywordEffect::Detain(objects)
@@ -764,6 +765,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
+        | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::AttacksOthersIfAble(_)
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }

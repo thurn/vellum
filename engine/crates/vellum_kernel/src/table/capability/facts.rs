@@ -355,6 +355,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::SharesCardTypeWith(Objects::TriggeredOn)) => {
             Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit()
         }
+        // The matcher of a cast compares the spell's name with those of the cards exiled with the
+        // ability's source.
+        Node::Filter(Filter::SameNameAs(Objects::ExiledWithThis)) => {
+            Capability::SameName.bit() | Capability::ManaValueAmount.bit()
+        }
         Node::Filter(
             Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)

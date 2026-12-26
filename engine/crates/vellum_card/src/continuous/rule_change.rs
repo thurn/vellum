@@ -743,6 +743,18 @@ pub enum Governed {
         spells: Filter,
         enters_with: Option<(CounterKind, u8)>,
     },
+    /// "Once during each of your turns, you may play a land or cast a spell from among the cards
+    /// exiled with this permanent without paying its mana cost.": as
+    /// [`Governed::CastExiledWithThis`], but its controller plays one card for each permanent that
+    /// says it on each of their turns, and casts a spell only for nothing ([CR 118.9]): "An
+    /// alternative cost is a cost listed in a spell's text, or applied to it from another effect,
+    /// that its controller may pay rather than paying the spell's mana cost." So X is 0 (see
+    /// CR 107.3b), and additional costs are still paid. The card is played with its normal timing.
+    /// The permanent remembers the use for the turn, whatever becomes of the spell. Made with
+    /// [`When::AsUsual`] for "you". Hauken's Insight.
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    PlayExiledFreeOnceOnYourTurn,
     /// "You may play cards you don't own with stash counters on them from exile": a permission to
     /// play each exiled card that the filter accepts, whoever exiled it, for as long as this
     /// permanent stays on the battlefield and the static ability's condition holds ([CR 601.3]):

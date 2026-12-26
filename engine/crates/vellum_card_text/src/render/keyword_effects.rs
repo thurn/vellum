@@ -63,6 +63,15 @@ impl Ctx {
             | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. } => {
                 vec![self.exile_face_down(effect, objects)]
             }
+            KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => {
+                let exile = self.exile_face_down(effect, cards);
+                let that = if self.plural {
+                    ("those cards", "they remain")
+                } else {
+                    ("that card", "it remains")
+                };
+                vec![exile, self.may_look_at_exiled(viewer, that)]
+            }
             KeywordEffect::CloakShuffled(_) | KeywordEffect::ReturnFaceDown(_) => {
                 vec![self.put_face_down(effect)]
             }
@@ -219,6 +228,17 @@ impl Ctx {
         });
         self.plural = self.is_plural(objects);
         clause
+    }
+
+    /// "You may look at that card for as long as it remains exiled"
+    /// ([`KeywordEffect::ExileFaceDownLinkedSeenBy`]), of the card or cards `that` names.
+    pub(super) fn may_look_at_exiled(
+        &mut self,
+        viewer: Players,
+        (that, remains): (&str, &str),
+    ) -> String {
+        let who = self.player(viewer);
+        format!("{who} may look at {that} for as long as {remains} exiled")
     }
 
     /// "You may look at and play those cards for as long as they remain exiled. If you cast a spell

@@ -23,6 +23,7 @@ mod conditionals;
 mod delayed_tokens;
 mod exchange;
 mod exile;
+mod exiled_from_hand;
 mod for_each;
 mod instead;
 mod looks;

@@ -153,6 +153,18 @@ impl Ctx {
         }
     }
 
+    /// "Once during each of your turns, you may play a land or cast a spell from among the cards
+    /// exiled with this permanent without paying its mana cost"
+    /// ([`Governed::PlayExiledFreeOnceOnYourTurn`]).
+    pub(super) fn exiled_free(&mut self, who: &str, players: Players) -> String {
+        format!(
+            "once during each of {} turns, {who} may play a land or cast a spell from among the \
+             cards exiled with {} without paying its mana cost",
+            self.possessive(players),
+            self.this
+        )
+    }
+
     /// "You may cast Dinosaur creature spells from among cards you own exiled with this creature. If
     /// you cast a spell this way, that creature enters with a finality counter on it"
     /// ([`Governed::CastOwnedExiledWithThis`]).

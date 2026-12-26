@@ -67,6 +67,29 @@ impl Filter {
         matches!(self, Filter::Owned(crate::Players::EachPlayer))
     }
 
+    /// Whether this compares a spell's name with those of the cards exiled with the filter's source
+    /// ([`Filter::SameNameAs`] of [`crate::Objects::ExiledWithThis`]), itself or through a filter
+    /// it is made of. Only the matcher of a cast reads it outside a resolution, as "whenever an
+    /// opponent casts a Vampire spell with the same name as a card exiled with this enchantment".
+    pub const fn reads_exiled_names(&self) -> bool {
+        if let Filter::SameNameAs(objects) = self {
+            matches!(objects, crate::Objects::ExiledWithThis)
+        } else if let Filter::Not(filter) = self {
+            filter.reads_exiled_names()
+        } else if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].reads_exiled_names() {
+                    return true;
+                }
+                i += 1;
+            }
+            false
+        } else {
+            false
+        }
+    }
+
     /// The objects a spell must share a card type with to pass this
     /// ([`Filter::SharesCardTypeWith`]), itself or through a filter it is made of. The caller
     /// passes their card types as X.

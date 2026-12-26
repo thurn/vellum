@@ -208,6 +208,30 @@ pub(super) fn unresolved_static_change<L: Layout>(
     }
 }
 
+/// The static ability of `source` that a [`crate::state::LayerChange::Read`] names: the one at
+/// `ability` of `face`, or, with the bit [`GRANTED`], the one at the place below it among the
+/// grants of all the card's faces, which a permanent was granted or a copy exception gave it.
+#[inline]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads a static ability by the card, face and place its layer change recorded"
+)]
+pub(super) fn read_by<L: Layout>(
+    t: &GameTable,
+    source: L::Card,
+    face: crate::card::FaceIx,
+    ability: crate::card::AbilityIx,
+) -> &'static Ability {
+    if ability.get() & GRANTED == 0 {
+        return &t.def(source).face(face).abilities[ability.index()];
+    }
+    GrantRef::<L> {
+        card: source,
+        grant: GrantIx::new(ability.get() & !GRANTED),
+    }
+    .ability(t)
+}
+
 /// The zero-based place of `(face, ability, part)` among `source`'s [`crate::card::Modification::Lend`]
 /// parts across all its faces, stored in a lent row of the table of grants.
 #[allow(

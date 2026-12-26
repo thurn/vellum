@@ -137,10 +137,17 @@ pub(super) fn pay_with_object<L: Layout>(
                 paying.chosen = Bitboard::EMPTY;
             } else if paying.left == 0 {
                 let part = part_at(t, top(s), paying.part);
-                if keeps_paid(t, top(s), action, part) {
+                let keeps = keeps_paid(t, top(s), action, part);
+                // An exiled card is a new object (see CR 400.7), and the effect names the card in
+                // exile, "a copy of the exiled card", so it is recorded there.
+                let exiles = action == CostAction::Exile;
+                if keeps && !exiles {
                     record_paid(s, t, sink, action, paying.chosen)?;
                 }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+                if keeps && exiles {
+                    record_paid(s, t, sink, action, paying.chosen)?;
+                }
                 link_paid(s, t, sink, action, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
             }

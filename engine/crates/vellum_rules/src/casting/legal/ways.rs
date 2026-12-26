@@ -160,6 +160,7 @@ impl Ways {
                     && s.object(slot).zone() == Zone::Library;
                 let exiled = t.can(Capability::CastsExiled)
                     && (super::super::exiled::asks_life(s, t, player, slot)
+                        || super::super::exiled::asks_free(s, t, player, slot)
                         || super::super::exiled::asks_face(s, t, player, slot));
                 let (graveyard, printed_graveyard) =
                     if t.can_either(Capability::CastsFromGraveyard, Capability::GraveyardCasts) {
@@ -601,11 +602,12 @@ fn graveyard_permits<L: Layout>(
     if s.object(slot).zone() == Zone::Library {
         return library_top::permits(s, t, player, slot, face, false);
     }
-    // As the permanent that exiled the card says: some spells for their own costs, or only for
+    // As the permanent that exiled the card says: some spells for their own costs, every spell
+    // but only for nothing ([`super::super::exiled::gives_free`]), or only for
     // life equal to the spell's mana value ([`super::super::exiled::asks_life`]), casts that
     // [`library_top::life_options`] lists.
     if s.object(slot).zone() == Zone::Exile {
-        return super::super::exiled::permits(s, t, player, slot, face);
+        return super::super::exiled::permits(s, t, player, slot, face, costs);
     }
     (t.can(Capability::GraveyardCasts)
         && s.holds(player, slot)

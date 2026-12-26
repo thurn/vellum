@@ -252,6 +252,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::VentureCap(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
+        | Governed::PlayExiledFreeOnceOnYourTurn
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }
@@ -803,6 +804,9 @@ impl RuleChange {
             ) => "with loyalty abilities they may activate twice each turn".to_owned(),
             (Governed::CastExiledWithThis { .. } | Governed::CastOwnedExiledWithThis { .. }, _) => {
                 "able to cast the cards a permanent exiled".to_owned()
+            }
+            (Governed::PlayExiledFreeOnceOnYourTurn, _) => {
+                "able to play a card a permanent exiled for free once each turn".to_owned()
             }
             (Governed::PlayFromExile { .. }, _) => "able to play some exiled cards".to_owned(),
             (Governed::CastFromExile { .. }, _) => "able to cast some exiled cards".to_owned(),

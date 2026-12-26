@@ -73,7 +73,9 @@ pub enum LayerChange<L: Layout = Small> {
     /// it applies at any given moment to whatever its text indicates." "Power is equal to
     /// [amount]" (layer 7a, see [CR 613.4a]) and "has base power and toughness equal to
     /// [amount]" (layer 7b) are read this way. The change names the expression and holds no
-    /// number.
+    /// number. An ability granted to a permanent is on no face, so `ability` is then its place
+    /// among all the abilities that the source card grants, with the high bit set, and `face`
+    /// says nothing (`vellum_rules`' `layers::granted::read_by`).
     ///
     /// [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
     /// [CR 613.4a]: https://yawgatog.com/resources/magic-rules/#R6134a

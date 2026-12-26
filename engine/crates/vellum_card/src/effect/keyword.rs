@@ -43,6 +43,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     ExileFaceDownSeenBy { cards: Objects, viewer: Players },
+    /// "Exile [cards] face down. You may look at that card for as long as it remains exiled.":
+    /// [`KeywordEffect::ExileFaceDownLinked`], for cards that `viewer` may look at as
+    /// [`KeywordEffect::ExileFaceDownSeenBy`] says. Jacob Hauken, Inspector and the permanent it
+    /// transforms into each say it, and what either exiled stays linked to the one permanent
+    /// ([CR 712.15]): "When a double-faced permanent transforms or converts, it doesn't become a
+    /// new object."
+    ///
+    /// [CR 712.15]: https://yawgatog.com/resources/magic-rules/#R71215
+    ExileFaceDownLinkedSeenBy { cards: Objects, viewer: Players },
     /// "Exile [permanents] in a face-down pile, shuffle that pile, then cloak them"
     /// ([CR 701.24a]): "To shuffle a library or a face-down pile of cards, randomize the cards
     /// within it so that no player knows their order." So no opponent can tell which cloaked
@@ -349,6 +358,7 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
@@ -396,7 +406,8 @@ impl KeywordEffect {
                 amount: Some(times),
                 ..Operands::NONE
             },
-            KeywordEffect::ExileFaceDownSeenBy { cards, viewer } => Operands {
+            KeywordEffect::ExileFaceDownSeenBy { cards, viewer }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => Operands {
                 players: Some(viewer),
                 objects: Some(cards),
                 ..Operands::NONE
@@ -452,6 +463,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
@@ -495,6 +507,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
@@ -580,6 +593,7 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
@@ -614,6 +628,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
@@ -666,6 +681,7 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)
@@ -711,6 +727,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
+            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
             | KeywordEffect::CloakShuffled(_)
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ReturnFaceDown(_)

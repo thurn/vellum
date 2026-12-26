@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The parent module declares these rules.
 
-use crate::card::{Face, FaceIx};
+use crate::card::{Castings, Face, FaceIx};
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -13,7 +13,7 @@ use crate::state::{Free, State};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
-use super::super::start;
+use super::super::{exiled, start};
 use super::ways::{self, Ways};
 use super::{Situation, costs_life, library_top, refused};
 
@@ -101,7 +101,8 @@ pub(super) fn discard_options<L: Layout, const TARGETS: bool>(
 /// cost listed in a spell's text, or applied to it from another effect, that its controller may
 /// pay rather than paying the spell's mana cost." Nahiri, Forged in Fury's "You may cast
 /// Equipment spells this way without paying their mana costs." "This way" is by the permission,
-/// so an effect that offers the cast as it resolves reads none ([`From::Resolution`]).
+/// so an effect that offers the cast as it resolves reads none ([`From::Resolution`]). The
+/// permission may be that of the permanent that exiled the card ([`exiled::gives_free`]).
 ///
 /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
 #[cold]
@@ -116,14 +117,52 @@ pub(super) fn free_by_permission<L: Layout>(
     from: From,
 ) -> bool {
     from == From::Priority
-        && s.cast_permissions().any(|p| {
-            p.terms.free == Free::Some
-                && p.card.slot == slot
-                && p.terms.player == player
-                && p.terms.allows_face(ix, face)
-                && p.terms.available_on(s.turn())
-                && start::permission_met(s, t, &p)
-                && (t.def(p.source).permit_free_for())
-                    .is_some_and(|&spells| rule_change::accepts(spells, face, 0))
-        })
+        && (free_by_effect(s, t, player, slot, ix, face)
+            || t.can(Capability::CastsExiled) && exiled::gives_free(s, t, player, slot, face))
+}
+
+/// [`free_by_permission`] of the permissions that effects started.
+fn free_by_effect<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ix: FaceIx,
+    face: &Face,
+) -> bool {
+    s.cast_permissions().any(|p| {
+        p.terms.free == Free::Some
+            && p.card.slot == slot
+            && p.terms.player == player
+            && p.terms.allows_face(ix, face)
+            && p.terms.available_on(s.turn())
+            && start::permission_met(s, t, &p)
+            && (t.def(p.source).permit_free_for())
+                .is_some_and(|&spells| rule_change::accepts(spells, face, 0))
+    })
+}
+
+/// Whether the free cast that `player` begins of the card in `slot`, still in exile, as its face
+/// `face` relies on the permission of the permanent that exiled it for one card each turn, so that
+/// it uses that up ([`exiled::use_once`]): no effect lets the card be cast for its costs while an
+/// effect or a rule change makes that cast free.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+pub(in crate::casting) fn relies_on_exiler<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> bool {
+    let def_face = s.copiable(slot).turned(t, face).face(t);
+    let castable = start::permission(s, t, player, slot, face).is_some()
+        || exiled::permits(s, t, player, slot, def_face, Castings::NONE);
+    let free = ways::free_by_rule(s, t, player, slot, def_face)
+        || free_by_effect(s, t, player, slot, face, def_face);
+    exiled::gives_free(s, t, player, slot, def_face) && !(castable && free)
 }

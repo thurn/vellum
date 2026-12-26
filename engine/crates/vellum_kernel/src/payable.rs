@@ -525,7 +525,8 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// Whether the engine keeps what `a`'s cost took for its effect to read
 /// ([`vellum_card::Objects::Paid`]): `a` is an activated ability whose cost has one chosen
 /// part, which takes exactly one object (station's "Tap another untapped creature you
-/// control", "Sacrifice a creature") by tapping or sacrificing it, and every reference to what the cost took names that
+/// control", "Sacrifice a creature", "Exile a creature card from your graveyard") by tapping or
+/// sacrificing it or exiling it from a graveyard, and every reference to what the cost took names that
 /// part's action. The casting steps record that object on the ability's stack entry.
 ///
 /// Of a part that sacrifices any number of permanents from one up ([`Measure::AtLeast`]) it
@@ -571,10 +572,22 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     if many {
         return !a.cost().announces_x() && names_only_how_many(a, action);
     }
-    // Only a sacrificed permanent keeps its last-known information for the effect, and a
-    // tapped one stays where it was: a discarded or exiled card is a new object the effect
-    // could not find (see CR 400.7).
-    if !matches!(action, CostAction::Sacrifice | CostAction::Tap) {
+    // Only a sacrificed permanent keeps its last-known information for the effect, a tapped one
+    // stays where it was, and a card exiled from a graveyard is recorded once it is in exile: a
+    // discarded card is a new object the effect could not find (see CR 400.7).
+    let exiles_card = a.cost().parts().iter().any(|part| {
+        matches!(
+            part,
+            CostPart::Chosen(
+                CostAction::Exile,
+                Chosen {
+                    zone: vellum_card::Zone::Graveyard,
+                    ..
+                }
+            )
+        )
+    });
+    if !(matches!(action, CostAction::Sacrifice | CostAction::Tap) || exiles_card) {
         return false;
     }
     names_only(a, action) && counts_paid(a) == 0

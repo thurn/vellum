@@ -11,7 +11,7 @@ pub(crate) use together::create_on_each;
 pub(crate) use together::enter_as_its_kind;
 use together::{Kinds, add_kind, create_for, host_left, make_kind};
 
-use vellum_card::{Amount, Arrival, Attacking, ExceptIx, Objects, Players};
+use vellum_card::{Amount, Arrival, Attacking, CostAction, ExceptIx, Objects, Players};
 
 use vellum_kernel::Number as _;
 
@@ -509,14 +509,25 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         let x = sized_x(table, what, run.state().x_of(object.slot()));
         copy(what, copies, x)?;
     }
+    // "The exiled card", which the ability's cost took and which has left exile since, as it last
+    // was there (see CR 608.2h).
+    if matches!(of, Objects::Paid(CostAction::Exile))
+        && let Some(paid) = run.scene().paid_object()
+        && !run.state().is_current(paid)
+        && let Some(what) = run.state().last_known(paid).map(|row| row.copiable)
+    {
+        copy(what, count, L::Count::ZERO)?;
+    }
     // The cards an instruction before moved, as "for each creature card exiled this way" names
     // them, are copied where they are now (see CR 400.7j), and so is a card exiled with this
-    // object, as "a copy of the exiled card" names it (see CR 607.2a), and each card in exile that
+    // object, as "a copy of the exiled card" names it (see CR 607.2a), or by the ability's cost (see
+    // CR 608.2k), and each card in exile that
     // a filter accepts, "for each creature card you own in exile with a memory counter on it".
     if matches!(
         of,
         Objects::Those
             | Objects::ExiledWithThis
+            | Objects::Paid(CostAction::Exile)
             | Objects::All {
                 zone: Zone::Exile,
                 ..

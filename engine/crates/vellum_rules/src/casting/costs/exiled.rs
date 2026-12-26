@@ -58,9 +58,13 @@ pub fn cost_from_exile<L: Layout>(
             // Its owner can't cast it yet, or not at this moment (see CR 702.170d).
             ManaCost::NONE.map_generic(u64::from)
         } else {
-            // The permanent that exiled the card lets it be cast for its mana cost.
-            super::super::exiled::permission(s, t, player, slot)?;
-            printed
+            // The permanent that exiled the card lets it be cast for its mana cost, or only for
+            // nothing.
+            if super::super::exiled::permission(s, t, player, slot)?.free {
+                ManaCost::NONE.map_generic(u64::from)
+            } else {
+                printed
+            }
         };
     let cost = rule_change::spell_cost(s, t, player, slot, face, Castings::NONE, 0, base).ok()?;
     (cost != printed).then_some(cost)
