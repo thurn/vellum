@@ -294,7 +294,7 @@ cpu_minutes = 0.1
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
-needs = ["python-env", "engine-bins"]
+needs = ["python-env", "engine-scenario"]
 # `list` names one check per card file from the file names alone; `run` renders the cards.
 list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-text list"
@@ -352,9 +352,9 @@ inputs = [
 # list as `interaction`, and its `digest` is what `vellum_scenario sources` prints: a hash of the
 # positions its generated scenarios start from, what is done from each, and the definitions of
 # the cards there, which an edit to another card's file can change. The card files are the
-# family's `digest_inputs`, so a check does not inherit them from `engine-bins`, and an edit to
+# family's `digest_inputs`, so a check does not inherit them from `engine-scenario`, and an edit to
 # one card file reruns only the checks whose own inputs or digest it changed. Every other input
-# of `engine-bins`, the engine crates and the data they embed, is hashed into every check, so an
+# of `engine-scenario`, the engine crates and the data they embed, is hashed into every check, so an
 # edit there reruns them all.
 #
 # `list` chooses every card's starting positions for the digests but does not play them: 14
@@ -381,7 +381,7 @@ cpu_minutes = 1.6
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
-needs = ["python-env", "engine-bins"]
+needs = ["python-env", "engine-scenario"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios list"
 list_names = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios names"
 list_cores = 4
@@ -484,22 +484,35 @@ inputs = [
 ]
 outputs = ["engine/target/clippy"]
 
-# The command-line tool `vellum_cli`, which the script and oracle checks run, and `vellum_scenario`,
-# which dumps the oracle scenarios and renders the cards' rules text, in one Cargo invocation.
-# Two products with one command each took two build leases and two Cargo runs over the same
-# workspace and `engine/target` whenever a run needed both binaries. The selected packages
-# share the Rust test build's library artifacts while skipping unrelated workspace libraries
-# (`vellum_art`, `vellum_bench`, `vellum_exhaust`, `vellum_net`, `vellum_shell`, `vellum_test_files`).
-# Whether `vellum_card_build` is selected changes no unit only while the engine's `test` profile
-# leaves `lto` at its default (the root `Cargo.toml` and `CLI_SCOPE` in tools/src/vellum_tools/paths.py).
-# tools/tests/test_cli_build.py fails if a dev-dependency turns on a feature that no normal
-# dependency does, which would split the two builds again. Inputs use `crate-lib:` so edits to
-# integration tests, benches, examples, or dev-dependencies do not invalidate the binaries.
-# The binaries land in engine/target/debug. The `test` profile builds the hot engine and scenario
-# crates at opt-level 1 (the root `Cargo.toml`): an unoptimized `vellum_scenario` took 48 s to dump
-# the scenarios, against 4.5 s.
-[product.engine-bins]
-build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_cli --bin vellum_scenario"
+# The two programs the engine checks run: `vellum_scenario`, which dumps and checks the card
+# scenarios and renders the cards' rules text (the oracle, card-scenarios, card-text and
+# phase-drafts checks), and the command-line tool `vellum_cli` (the script and
+# recording-references checks). Each is a product of its own, so a gate that runs only one of
+# them does not link the other, and does not compile the `vellum_cli` library for
+# `vellum_scenario`. In one product, a card edit whose gate ran no script check still linked
+# `vellum_cli`. Both commands name the same packages, profile and `--lib`, so Cargo resolves the
+# same features and compiles each library once, whichever builds first; a gate that needs both
+# pays one more Cargo start. tools/tests/test_cli_build.py holds the two commands to that and to
+# `CLI_BUILD` (tools/src/vellum_tools/paths.py), and the two input lists to each other. The
+# selected packages share the Rust test build's library artifacts while skipping unrelated
+# workspace libraries (`vellum_art`, `vellum_bench`, `vellum_exhaust`, `vellum_net`,
+# `vellum_shell`, `vellum_test_files`). Whether `vellum_card_build` is selected changes no unit
+# only while the engine's `test` profile leaves `lto` at its default (the root `Cargo.toml` and
+# `CLI_SCOPE` in paths.py). tools/tests/test_cli_build.py fails if a dev-dependency turns on a
+# feature that no normal dependency does, which would split these builds from the tests'. Inputs
+# use `crate-lib:` so edits to integration tests, benches, examples, or dev-dependencies do not
+# invalidate the binaries. The binaries land in engine/target/debug. The `test` profile builds
+# the hot engine and scenario crates at opt-level 1 (the root `Cargo.toml`): an unoptimized
+# `vellum_scenario` took 48 s to dump the scenarios, against 4.5 s.
+#
+# The families that need a program run it from `engine/target/debug`; `target` holds only
+# compiled crates. Checks run it from a snapshot beside the tree (`paths.built_program`), so that
+# `rust-tests` and other products of the same directory build while a check runs. Neither program
+# looks for a file beside itself. Any adapter that needs one of these products must find its
+# program that way, because a build may replace the one in `engine/target/debug` while the
+# adapter runs.
+[product.engine-scenario]
+build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_scenario"
 dir = "engine"
 inputs = [
   "engine/.cargo/config.toml",
@@ -518,10 +531,28 @@ inputs = [
   "data/set-groups.json",
 ]
 outputs = ["target", "engine/target/debug"]
-# The families that need these programs run them from here. `target` holds only compiled crates.
 used_outputs = ["engine/target/debug"]
-# Checks run these from a snapshot beside the tree (`paths.built_program`), so that `rust-tests`
-# and other products of the same directory build while a check runs. Neither program looks for a
-# file beside itself. Any adapter that needs this product must find its programs that way,
-# because a build may replace the ones in `engine/target/debug` while the adapter runs.
-programs = ["engine/target/debug/vellum_cli", "engine/target/debug/vellum_scenario"]
+programs = ["engine/target/debug/vellum_scenario"]
+
+[product.engine-cli]
+build = "cargo build --locked --quiet --profile test -p vellum_cli_main -p vellum_cards -p vellum_workspace_hack -p vellum_card_build --lib --bin vellum_cli"
+dir = "engine"
+inputs = [
+  "engine/.cargo/config.toml",
+  "crate-lib:vellum_cli_main",
+  "crate-lib:vellum_cards", # Owns the dump binary and supplies the card and rules-library scenarios.
+  "crate-lib:vellum_scenario",
+  "crate-lib:vellum_protocol",
+  "crate-lib:vellum_workspace_hack",
+  "Cargo.toml",
+  "data/card-store.tsv",
+  "data/catalogs.json",
+  "data/deck-printings.csv",
+  "data/save-breaks.json",
+  "data/ui-conventions.json",
+  "data/words/**",
+  "data/set-groups.json",
+]
+outputs = ["target", "engine/target/debug"]
+used_outputs = ["engine/target/debug"]
+programs = ["engine/target/debug/vellum_cli"]

@@ -375,7 +375,7 @@ def test_a_landing_must_draft_what_borrows_for_each_path_that_selects_drafts() -
         *(f"{s}**" if s.endswith("/") else s for s in draft_scope.SHARED),
     ]
     for name in ("phase-drafts-borrowed", "phase-drafts-daily"):
-        assert "engine-bins" in families[name]["needs"]
+        assert "engine-scenario" in families[name]["needs"]
         # Listing one of them must not wait for the build.
         assert families[name]["list_needs"] == ["python-env"]
     assert "needs" not in families["source"]

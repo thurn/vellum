@@ -35,7 +35,7 @@ def test_the_manifest_declares_the_families_and_their_products() -> None:
     families = tomllib.loads(MANIFEST.read_text())["family"]
     assert set(families) == {"script", *native_app.CHECKS}
     script = families["script"]
-    assert script["needs"] == ["engine-bins", "python-env"]
+    assert script["needs"] == ["engine-cli", "python-env"]
     # Each fixture check declares `data/client/fixtures.json` in its own inputs, so the
     # family omits it and fixture edits do not invalidate card-moment checks.
     assert adapter.FIXTURES not in script["inputs"]
@@ -159,7 +159,7 @@ def covered(path: str, patterns: list[str]) -> bool:
 
 @functools.cache
 def built_from() -> frozenset[str]:
-    """The directories, from the repository's root, of the engine packages `engine-bins` builds:
+    """The directories, from the repository's root, of the engine packages `engine-cli` builds:
     each `crate-lib:` input of the product and the packages it depends on, development
     dependencies left out, as Ignite resolves `crate-lib:` (docs/ignite.md, "Declaring a
     family")."""
@@ -191,7 +191,7 @@ def built_from() -> frozenset[str]:
     rust = tomllib.loads((MANIFEST.parent / "rust.toml").read_text())
     todo = [
         p.removeprefix("crate-lib:")
-        for p in rust["product"]["engine-bins"]["inputs"]
+        for p in rust["product"]["engine-cli"]["inputs"]
         if p.startswith("crate-lib:")
     ]
     seen: set[str] = set()
@@ -208,7 +208,7 @@ def reaches(path: str) -> str | None:
     in the family's own inputs or its Python environment, which every check hashes whole;
     `"digest"` when only through `digest_inputs`, so the family is listed again and only the
     moments whose play changed run; or `None` when the gate leaves the family out of scope.
-    `engine-bins`' own inputs are the same crates and data files as `digest_inputs`, which the
+    `engine-cli`' own inputs are the same crates and data files as `digest_inputs`, which the
     first test checks."""
     script = tomllib.loads(MANIFEST.read_text())["family"]["script"]
     python = tomllib.loads((MANIFEST.parent / "python.toml").read_text())
@@ -228,15 +228,15 @@ def reaches(path: str) -> str | None:
     return None
 
 
-def test_digest_inputs_name_what_engine_bins_is_built_from() -> None:
+def test_digest_inputs_name_what_engine_cli_is_built_from() -> None:
     """A moment's check hashes its products' inputs less what `digest_inputs` names, so every
-    input of `engine-bins` must be named there too, or an edit to it would give every moment's
+    input of `engine-cli` must be named there too, or an edit to it would give every moment's
     check a new key. Naming the product's crates, not `engine/**`, keeps an edit to a package
     the build never reads out of the family's scope."""
     script = tomllib.loads(MANIFEST.read_text())["family"]["script"]
     rust = tomllib.loads((MANIFEST.parent / "rust.toml").read_text())
     digested = script["digest_inputs"]
-    for pattern in rust["product"]["engine-bins"]["inputs"]:
+    for pattern in rust["product"]["engine-cli"]["inputs"]:
         assert pattern in digested or reaches(pattern) == "digest", pattern
     assert "engine/**" not in digested
 

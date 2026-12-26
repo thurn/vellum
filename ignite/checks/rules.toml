@@ -68,10 +68,10 @@ inputs = [
 
 # The phase-drafts check of `source` for the drafts that borrow an ability from a hand-written
 # card: 45 of the 5,327 on 2026-12-23. The drafter must see the card rendered, with the
-# `vellum_scenario` binary of `engine-bins`. The check once ran `cargo run` itself, inside
+# `vellum_scenario` binary of `engine-scenario`. The check once ran `cargo run` itself, inside
 # `source`, after every change to the vocabulary: 172 s and 455 CPU-seconds on a 20-core machine.
 # A landing must pass it when it touches a path of `always_when`, the paths that can select a
-# draft (`draft_scope.affected`). The `oracle` family builds `engine-bins` for every edited card
+# draft (`draft_scope.affected`). The `oracle` family builds `engine-scenario` for every edited card
 # file already, so a card landing builds nothing more. A change to the vocabulary is not among
 # them, and `phase-drafts-daily` finds a draft that it alters.
 [family.phase-drafts-borrowed]
@@ -81,7 +81,7 @@ cpu_minutes = 0.15
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
-needs = ["python-env", "engine-bins"]
+needs = ["python-env", "engine-scenario"]
 # The one check and its input patterns are constants.
 list_needs = ["python-env"]
 always = true
@@ -174,7 +174,7 @@ schedule_hours = 24
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
-needs = ["python-env", "engine-bins"]
+needs = ["python-env", "engine-scenario"]
 list_needs = ["python-env"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-daily"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-daily {checks}"

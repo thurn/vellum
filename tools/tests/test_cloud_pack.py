@@ -155,7 +155,12 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
 
     builds = {b.product: b for b in cloud_builds.declared_builds(REPO)}
     assert "rust-tests" in builds
-    assert builds["engine-bins"].command == paths.CLI_BUILD
+    for name, program in (
+        ("engine-scenario", "vellum_scenario"),
+        ("engine-cli", "vellum_cli"),
+    ):
+        assert builds[name].command[:-2] == paths.CLI_BUILD[:-4]
+        assert builds[name].command[-2:] == ["--bin", program]
     lint = builds["clippy"]
     assert lint.outputs == ("engine/target/clippy",)
     assert lint.command[lint.command.index("-m") + 1 :] == [

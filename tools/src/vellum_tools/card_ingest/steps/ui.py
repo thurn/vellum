@@ -62,7 +62,7 @@ if TYPE_CHECKING:
 # as much.
 WINDOWS = "1440x900,375x647"
 
-# The debug `vellum_cli` that `script` checks run, built as the `engine-bins` product builds it
+# The debug `vellum_cli` that `script` checks run, built as the `engine-cli` product builds it
 # (ignite/checks/rust.toml).
 BUILD_CLI: list[str] = [
     "cargo",

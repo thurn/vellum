@@ -1526,7 +1526,7 @@ Rules for trees:
 - A product that lists its `programs` is copied when its build ends, and a
   command that needs it runs the copy and holds no output directory
   (`build/programs.rs`). So `rust-tests` builds while a check runs the programs
-  of `engine-bins`, which are in the same directory, and `client-tests` builds
+  of `engine-scenario`, which are in the same directory, and `client-tests` builds
   while a check runs those of `client-headless` or `client`. The copies are
   beside the tree in `.<tree>.programs/<product>/<input hash>-<n>/`, and the
   command finds them through `IGNITE_PROGRAMS`, a list of directories separated
@@ -2665,7 +2665,7 @@ The fields:
   Vellum's `script` family uses this: its listing already plays every card
   moment to learn the moments' names, so each moment's check carries a digest of
   what its play produced, and an engine edit reruns only the moments it changed.
-  Its `digest_inputs` name the crates of `engine-bins`, so an edit to a
+  Its `digest_inputs` name the crates of `engine-cli`, so an edit to a
   benchmark crate or to an engine crate's tests does not replay every moment to
   relist it. Vellum's `card-scenarios` family names only the card files as
   `digest_inputs`: each card's check lists its own card file and the files of

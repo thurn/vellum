@@ -29,6 +29,17 @@ def package_selection(command: list[str]) -> list[str]:
     return selection
 
 
+# The program each of the two products builds (ignite/checks/rust.toml).
+PRODUCT_PROGRAMS = {"engine-scenario": "vellum_scenario", "engine-cli": "vellum_cli"}
+
+
+def without_bin(command: list[str], program: str) -> list[str]:
+    """`command` without its `--bin program`."""
+    at = command.index(program)
+    assert command[at - 1] == "--bin"
+    return command[: at - 1] + command[at + 1 :]
+
+
 def cli_commands() -> dict[str, list[str]]:
     """The Cargo invocations that build the shared CLI and scenario binaries."""
     manifest = paths.REPO / "ignite/checks/rust.toml"
@@ -47,7 +58,7 @@ def cli_commands() -> dict[str, list[str]]:
         if "cargo build " in part
     )
     return {
-        "engine-bins": shlex.split(products["engine-bins"]["build"]),
+        **{name: shlex.split(products[name]["build"]) for name in PRODUCT_PROGRAMS},
         "CLI_BUILD": paths.CLI_BUILD,
         "build.COMMAND": build.COMMAND,
         "just review": shlex.split(review_build),
@@ -89,10 +100,25 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         assert package_selection(command) == paths.CLI_SCOPE, label
         assert command[command.index("--profile") + 1] == "test", label
         assert "--lib" in command, label
-        if label == "engine-bins":
-            assert "vellum_cli" in command and "vellum_scenario" in command, label
     # The oracle lane's dump also uses CLI_BUILD's scenario binary.
     assert "vellum_scenario" in paths.CLI_BUILD
+
+
+def test_each_program_has_a_product_that_builds_only_it() -> None:
+    """A check that runs one program builds that one. The two products otherwise name what
+    `CLI_BUILD` names and hash the same inputs, so they share their compiled libraries and a
+    gate that needs both gets programs of the same sources."""
+    products = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())[
+        "product"
+    ]
+    scenario, cli = (products[name] for name in PRODUCT_PROGRAMS)
+    for name, program in PRODUCT_PROGRAMS.items():
+        (other,) = set(PRODUCT_PROGRAMS.values()) - {program}
+        command = shlex.split(products[name]["build"])
+        assert command == without_bin(paths.CLI_BUILD, other), name
+        assert products[name]["programs"] == [f"engine/target/debug/{program}"], name
+    for field in ("dir", "inputs", "outputs", "used_outputs"):
+        assert scenario[field] == cli[field], field
 
 
 def test_cli_products_match_the_rust_test_features_on_both_sides() -> None:
@@ -117,7 +143,11 @@ def test_adapters_run_the_copies_of_the_engines_programs() -> None:
     adapter asks `paths.built_program` for the copy, and Ignite copies each one they ask for.
     """
     manifest = tomllib.loads((paths.REPO / "ignite/checks/rust.toml").read_text())
-    copied = set(manifest["product"]["engine-bins"]["programs"])
+    copied = {
+        program
+        for name in PRODUCT_PROGRAMS
+        for program in manifest["product"][name]["programs"]
+    }
     asked: set[str] = set()
     for adapter in (paths.TOOLS / "src/vellum_tools/ignite").glob("*.py"):
         named = re.findall(

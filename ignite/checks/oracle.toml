@@ -8,7 +8,7 @@
 # data/oracle-unconfirmed.json and
 # data/oracle-exporter-gaps.json that name it. The family `inputs` are only the modules whose
 # code decides a verdict once the scenario is exported (`RUN_MODULES` in the adapter). Every
-# other module the adapter loads, and the `engine-bins` product's inputs, are under
+# other module the adapter loads, and the `engine-scenario` product's inputs, are under
 # `digest_inputs`, because they reach XMage and Forge only through the exported text already
 # hashed into each check's `digest`: editing a card, a narrow rules area or an exporter then
 # invalidates only the scenarios whose export changed (plus generated scenarios whose drawn card
@@ -18,7 +18,7 @@
 #
 # With `digest_inputs` declared, the family's listing is kept under a hash that covers them, and
 # a landing that touches none of these files leaves the family out instead of building
-# `engine-bins` and listing it. Most of a listing is `vellum_scenario dump`, which generates every
+# `engine-scenario` and listing it. Most of a listing is `vellum_scenario dump`, which generates every
 # card's scenarios again and plays each mutant of the card against them, so it grows with the
 # number of cards. On 2026-12-22, with 7,601 cards, the dump took 10.7 CPU-minutes, 2 min 52 s of
 # wall time on a 4-core cloud container. It took 88.3 CPU-minutes when the plays also ran the
@@ -31,7 +31,7 @@
 # engines' sides (`tools/src/vellum_tools/ignite/oracle_listing.py`). A relisting exports only
 # the lines that changed, and an edit to an exporter module exports them all again. Rows no
 # listing has used in 14 days are deleted. Before, `list` exported every scenario on each build
-# of `engine-bins` and kept four whole-pool dumps of 650 MB each, which at 15,000 cards would
+# of `engine-scenario` and kept four whole-pool dumps of 650 MB each, which at 15,000 cards would
 # have been about 10 GB a build. `run` dumps only the scenarios its checks name.
 #
 # Why the tip reran so many checks (measured on 2026-12-10). In the 24 hours to 04:45Z, tip
@@ -62,7 +62,7 @@
 
 # Lessons from the checks Ignite replaces:
 #
-# - The dump binary is the `engine-bins` product (rust.toml), built in the `test` profile at
+# - The dump binary is the `engine-scenario` product (rust.toml), built in the `test` profile at
 #   opt-level 1: an unoptimized `vellum_scenario` took 48 s to dump against 4.5 s.
 # - A machine without `just oracle-setup` cannot run the oracles. `list` and `next` then fail
 #   and `run` reports nothing, so the family is `incomplete` there, which is never a failure.
@@ -113,7 +113,7 @@ platforms = "any"
 # can still share a round's batches. Recorded costs fall as more checks share each start-up,
 # so batches grow further and settle at a few.
 tip_claim_seconds = 300
-needs = ["engine-bins", "python-env"]
+needs = ["engine-scenario", "python-env"]
 resources = ["oracle"]
 # A listing runs `vellum_scenario dump` and hashes the exported text. It starts neither engine's
 # JVM, which is what the resource limits. In the 24 hours to 8:35 AM Pacific on 2026-12-23,
@@ -246,7 +246,7 @@ digest_inputs = [
   "tools/src/vellum_tools/xmage_trample.py",
   "tools/src/vellum_tools/xmage_untap.py",
   "tools/src/vellum_tools/xmage_waterbend.py",
-  # Inputs of `engine-bins`: they reach XMage and Forge only through `vellum_scenario dump`,
+  # Inputs of `engine-scenario`: they reach XMage and Forge only through `vellum_scenario dump`,
   # whose exported Java method and Forge JSON are hashed into each check's `digest`.
   "Cargo.toml",
   "Cargo.lock",
@@ -291,7 +291,7 @@ list_inputs = ["tools/src/vellum_tools/ignite/oracle.py"]
 kind = "exploration"
 adapter = "jsonl"
 platforms = "any"
-needs = ["engine-bins", "python-env"]
+needs = ["engine-scenario", "python-env"]
 resources = ["oracle"]
 # One command plays a whole nightly batch, and each engine it runs keeps one core busy. The
 # adapter runs as many engines at once as it holds cores, so all four of a cloud container's.
@@ -424,7 +424,7 @@ kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 tip_claim_seconds = 300
-needs = ["engine-bins", "python-env"]
+needs = ["engine-scenario", "python-env"]
 resources = ["oracle"]
 # As in the `oracle` family, a listing starts neither engine.
 list_without_resources = true

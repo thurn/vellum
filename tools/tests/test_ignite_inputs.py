@@ -272,7 +272,7 @@ def test_legacy_scenario_edits_require_recording_references_on_linux() -> None:
     assert name in config["rules"]["rollback_protected"]
     assert name in config["machine"]["cygnus"]["families"]
     assert name not in config["pool"]["cloud"]["skips"]
-    assert set(family["needs"]) == {"engine-bins", "python-env"}
+    assert set(family["needs"]) == {"engine-scenario", "python-env"}
     assert family["list_needs"] == ["python-env"]
     paths = [pattern(path) for path in family["legacy_always_when"]]
     for changed in (
@@ -390,11 +390,11 @@ def test_every_crate_input_names_a_workspace_package() -> None:
     assert named - packages == set()
 
 
-def test_engine_bins_uses_crate_lib_and_omits_non_compile_inputs() -> None:
-    """`engine-bins` compiles only libraries and binaries, never test targets or runtime-only
+def test_engine_products_uses_crate_lib_and_omits_non_compile_inputs() -> None:
+    """`engine-scenario` compiles only libraries and binaries, never test targets or runtime-only
     decks, so its inputs use `crate-lib:` and exclude test/runtime-only data files."""
     manifest = tomllib.loads((REPO / "ignite" / "checks" / "rust.toml").read_text())
-    inputs = manifest["product"]["engine-bins"]["inputs"]
+    inputs = manifest["product"]["engine-scenario"]["inputs"]
     assert not [p for p in inputs if p.startswith("crate:")]
     assert "crate-lib:vellum_cli_main" in inputs
     assert "crate-lib:vellum_cards" in inputs

@@ -322,7 +322,7 @@ def every_phase_draft_check(root: Path) -> list[str]:
 def phase_drafts(root: Path, base: str | None, part: str) -> list[str]:
     """The problems of `card_recall.problems`, with how many files it drafted on standard
     error. A tree with no unread draft passes without drafting anything. The cards a draft
-    borrows from are rendered by the binary of the `engine-bins` product, which the families
+    borrows from are rendered by the binary of the `engine-scenario` product, which the families
     that borrow need, and never by a build of the check's own. A machine without the pinned
     Phase JSON or that binary has no verdict."""
     # Imported here: drafting pulls in the translator, which no other check of the family
