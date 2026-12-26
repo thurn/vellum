@@ -5,8 +5,8 @@
 
 use vellum_card::filter::stat::mana_value_is;
 use vellum_card::{
-    Ability, Behavior, CardDef, Colors, Effect, FaceIx, Filter, Keywords, Modification, Node, Objects,
-    Players, Protection, Stat, StatValue, Types, Words,
+    Ability, Behavior, CardDef, Colors, Effect, FaceIx, Filter, Keywords, Modification, Node,
+    Objects, Players, Protection, Stat, StatValue, Types, Words,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::filter::matches_outside;
