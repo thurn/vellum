@@ -657,11 +657,14 @@ fn provider_exclusions_apply_to_local_and_cloud_launches() {
         let mut conn = hub_with_cloud();
         add_codex(&mut conn, ignite_core::config::CODEX_CLIENT_VERSION);
         let mut routing = Routing::load(&conn).unwrap();
-        routing.provider_exclusions.insert("codex".to_owned(), ignite_core::pins::ProviderExclusion {
-            text: vec!["import drafts".to_owned()],
-            labels: vec!["special".to_owned()],
-            paths: vec!["engine/src/special/**".to_owned()],
-        });
+        routing.provider_exclusions.insert(
+            "codex".to_owned(),
+            ignite_core::pins::ProviderExclusion {
+                text: vec!["import drafts".to_owned()],
+                labels: vec!["special".to_owned()],
+                paths: vec!["engine/src/special/**".to_owned()],
+            },
+        );
         routing.publish(&conn).unwrap();
         set_cloud_policy(&mut conn, true, 1, 1);
         let excluded = ticket(&mut conn, "special work", &labels, path);
@@ -672,7 +675,13 @@ fn provider_exclusions_apply_to_local_and_cloud_launches() {
             at(1.0),
         );
         assert_eq!(status, 409, "{reply}");
-        assert!(reply["error"].as_str().unwrap().contains("excludes provider codex"), "{reply}");
+        assert!(
+            reply["error"]
+                .as_str()
+                .unwrap()
+                .contains("excludes provider codex"),
+            "{reply}"
+        );
         let mut local = free("m-2", &["local_codex"]);
         local["room"] = json!({"start": 1, "providers": [{"name": "codex", "tiers": ["light"]}], "memory_pressed": false});
         let (status, reply) = post(&mut conn, "/next", &local, at(1.5));
@@ -684,7 +693,12 @@ fn provider_exclusions_apply_to_local_and_cloud_launches() {
         assert_eq!(claude["ticket"], excluded.as_str(), "{claude}");
 
         // Referencing a special file alongside ordinary work does not classify the ticket.
-        let ordinary = ticket(&mut conn, "ordinary work", &[], "engine/src/b.rs` and inspect `engine/src/special/a.rs");
+        let ordinary = ticket(
+            &mut conn,
+            "ordinary work",
+            &[],
+            "engine/src/b.rs` and inspect `engine/src/special/a.rs",
+        );
         let codex = ask_offering(&mut conn, &["codex"], at(4.0));
         assert_eq!(codex["ticket"], ordinary.as_str(), "{codex}");
     }

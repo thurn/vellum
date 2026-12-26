@@ -58,7 +58,10 @@ pub(super) fn effective(
             }
             return Ok(pins);
         }
-        if live && !pins.excludes_provider(&affinity.landing.provider) && !pins.refused_by(&affinity.landing.provider) {
+        if live
+            && !pins.excludes_provider(&affinity.landing.provider)
+            && !pins.refused_by(&affinity.landing.provider)
+        {
             pins.machine = Some(machine.to_owned());
             pins.provider = Some(affinity.landing.provider);
         } else {

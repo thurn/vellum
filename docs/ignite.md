@@ -8534,9 +8534,9 @@ A repository can also set `[provider_exclusions.<name>]` in `ignite.toml`.
 Dispatch skips the provider when a ticket has any of the listed `labels`, its
 body or acceptance criteria contain any literal string in `text`, or a file on
 its saved branch matches any pattern in `paths`. A ticket that names files
-matches the path rule when every named file matches. This lets a UI ticket
-cite card definitions alongside the client files it changes. The rules apply
-to existing tickets the next time dispatch chooses a worker.
+matches the path rule when every named file matches. This lets a UI ticket cite
+card definitions alongside the client files it changes. The rules apply to
+existing tickets the next time dispatch chooses a worker.
 
 Tickets are filed without a provider pin, so that the fleet settings decide
 which provider takes each one. Only the arms of a model trial carry one. When

@@ -16,10 +16,23 @@ pub struct ProviderExclusion {
 }
 
 impl ProviderExclusion {
-    pub fn matches(&self, labels: &[String], text: &str, files: &[String], saved: &[String]) -> bool {
-        let excluded = |path: &String| self.paths.iter().any(|pattern| crate::inputs::path_matches(pattern, path));
+    pub fn matches(
+        &self,
+        labels: &[String],
+        text: &str,
+        files: &[String],
+        saved: &[String],
+    ) -> bool {
+        let excluded = |path: &String| {
+            self.paths
+                .iter()
+                .any(|pattern| crate::inputs::path_matches(pattern, path))
+        };
         labels.iter().any(|label| self.labels.contains(label))
-            || self.text.iter().any(|needle| !needle.is_empty() && text.contains(needle))
+            || self
+                .text
+                .iter()
+                .any(|needle| !needle.is_empty() && text.contains(needle))
             || saved.iter().any(excluded)
             || (!files.is_empty() && files.iter().all(excluded))
     }
@@ -52,7 +65,9 @@ impl Pins {
     }
 
     pub fn excludes_provider(&self, provider: &str) -> bool {
-        self.excluded.iter().any(|name| name.eq_ignore_ascii_case(provider))
+        self.excluded
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(provider))
     }
 
     pub fn admits_provider(&self, provider: &str) -> bool {
@@ -126,7 +141,8 @@ pub fn from_labels(labels: &[String]) -> Pins {
     Pins {
         machine: first_value(labels, "machine:"),
         provider: first_value(labels, "provider:"),
-        excluded: labels.iter()
+        excluded: labels
+            .iter()
             .filter_map(|label| label.strip_prefix("no-provider:"))
             .filter(|name| !name.is_empty())
             .map(str::to_owned)
@@ -162,7 +178,10 @@ mod tests {
 
     #[test]
     fn provider_exclusions_match_saved_changes_even_with_mixed_references() {
-        let rule = ProviderExclusion { paths: vec!["special/**".into()], ..ProviderExclusion::default() };
+        let rule = ProviderExclusion {
+            paths: vec!["special/**".into()],
+            ..ProviderExclusion::default()
+        };
         let files = ["special/a.rs".to_owned(), "other/b.rs".to_owned()];
         assert!(!rule.matches(&[], "", &files, &[]));
         assert!(rule.matches(&[], "", &files, &files));
