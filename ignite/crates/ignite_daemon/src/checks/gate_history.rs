@@ -111,7 +111,11 @@ impl GateHistory {
         let missing: Vec<&str> = families
             .iter()
             .copied()
-            .filter(|family| !spent.records.contains_key(&StatsKey::new(family, &key_areas)))
+            .filter(|family| {
+                !spent
+                    .records
+                    .contains_key(&StatsKey::new(family, &key_areas))
+            })
             .collect();
         if !missing.is_empty() {
             let started = clock.now();

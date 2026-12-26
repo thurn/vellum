@@ -412,10 +412,9 @@ pub(super) fn gate_view_of(
     let manifest = &checks.settings.manifest;
     let family = |name: &str| manifest.families.get(name).map(|d| &d.family);
     // Only regression families are scored in `GateView::new`; exploration families ignore stats.
-    let families = prepared
-        .iter()
-        .map(|p| p.family.as_str())
-        .filter(|name| family(name).is_some_and(|f| f.kind == ignite_core::manifest::Kind::Regression));
+    let families = prepared.iter().map(|p| p.family.as_str()).filter(|name| {
+        family(name).is_some_and(|f| f.kind == ignite_core::manifest::Kind::Regression)
+    });
     // Family-share ranking reads each check's cost and the family's totals, never per-area runs;
     // asking with one empty area omits area counts, matching `tip_stats::TipStats::read`.
     let none = [String::new()];
