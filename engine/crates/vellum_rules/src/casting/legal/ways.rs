@@ -575,8 +575,7 @@ fn free_under<L: Layout>(
         let Governed::AlternativeCost { spells, from, .. } = t.rule(id).what else {
             unreachable!("a rule of kind AlternativeCost");
         };
-        from.is_none_or(|from| from == zone)
-            && rule_change::accepts_free(s, player, spells, face)
+        from.is_none_or(|from| from == zone) && rule_change::accepts_free(s, player, spells, face)
     })
 }
 
