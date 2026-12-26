@@ -514,10 +514,12 @@ impl RuleKind {
             ) => {
                 // Only a spell already on the stack can distinguish a cast from a copy.
                 let accepts = |part: Filter| part == Filter::WasCast || of_a_spells_characteristics(part);
-                if !match filter {
-                    Filter::All(parts) => parts.iter().copied().all(accepts),
-                    other => accepts(other),
-                } {
+                let supported = if let Filter::All(parts) = filter {
+                    parts.iter().copied().all(accepts)
+                } else {
+                    accepts(filter)
+                };
+                if !supported {
                     return Err(Unchecked::Filter);
                 }
                 for_players(RuleKind::SpellsCantBeCountered)

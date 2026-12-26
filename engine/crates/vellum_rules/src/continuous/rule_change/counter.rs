@@ -105,6 +105,8 @@ fn matches_spell<L: Layout>(
         Filter::All(filters) => filters.iter().all(matches),
         Filter::AnyOf(filters) => filters.iter().any(matches),
         Filter::Any
+        | Filter::Keywords(_)
+        | Filter::WasCast
         | Filter::Types(_)
         | Filter::Supertypes(_)
         | Filter::Historic
@@ -125,7 +127,6 @@ fn matches_spell<L: Layout>(
             cmp: Comparison::AtMost,
             value: StatValue::Number(_),
         } => filter.matches(s, t, spell.slot(), you, words),
-        Filter::Keywords(_) | Filter::WasCast => filter.matches(s, t, spell.slot(), you, words),
         Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

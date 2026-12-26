@@ -251,6 +251,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Targeted(_)
         // The exploiting creature, and the exploit ability's controller.
         | ClassifiedTrigger::Exploits
+        // The mutated creature and its controller.
+        | ClassifiedTrigger::Mutated
         // The cycled card, "this card" or another, and the cycler.
         | ClassifiedTrigger::Cycled
         // The creature declared, "this creature", "equipped creature" or the one a filter
@@ -312,7 +314,6 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         },
         ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),
-        ClassifiedTrigger::Mutated => (About::Either, true),
         ClassifiedTrigger::Attack(AttackTrigger::AttacksWithOther(_)) => (About::This, true),
     };
     if !AWAY.union(ZoneSet::BATTLEFIELD).includes(zones) {
