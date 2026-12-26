@@ -15,9 +15,10 @@ use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, counted_removal, has_dynamic_kinds, has_price,
-    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_instant_mana,
-    is_life_price, is_outlet_mana, is_planned, is_simple, is_sorcery_mana, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, removed_counter, reveal_mana,
+    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_energy_price, is_exert_price,
+    is_instant_mana, is_life_price, is_outlet_mana, is_planned, is_simple, is_sorcery_mana,
+    is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
+    reveal_mana,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -453,7 +454,8 @@ pub(crate) fn begin_instant<L: Layout>(
         && (removed_counter(printed).is_some()
             || counted_removal(printed).is_some()
             || is_life_price(printed)
-            || is_energy_price(printed))
+            || is_energy_price(printed)
+            || is_exert_price(printed))
     {
         return activate_product(s, t, sink, permanent, ability, printed, 0);
     }
@@ -560,6 +562,7 @@ pub(crate) fn is_standalone_activate<L: Layout>(
                         || counted_removal(printed).is_some()
                         || is_life_price(printed)
                         || is_energy_price(printed)
+                        || is_exert_price(printed)
                         || is_raised_mana(s, t, slot, printed)
                         || is_tap_product(
                             printed,

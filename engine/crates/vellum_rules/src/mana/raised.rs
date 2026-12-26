@@ -16,8 +16,8 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, announces_x, counted_removal, has_price, is_energy_price, is_life_price,
-    is_outlet_mana, removed_counter,
+    Capability, GameTable, announces_x, counted_removal, has_price, is_energy_price,
+    is_exert_price, is_life_price, is_outlet_mana, removed_counter,
 };
 
 use super::limits::used_up;
@@ -149,7 +149,7 @@ pub(super) fn kept_from_price<L: Layout>(
 
 /// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose whole cost is
 /// paying life, with an optional {T} ([`is_life_price`]), or energy with {T}
-/// ([`is_energy_price`]), that `player` can activate now: they have the life (see CR 119.4) or the
+/// ([`is_energy_price`]), or exerting the source with {T} ([`is_exert_price`]), that `player` can activate now: they have the life (see CR 119.4) or the
 /// energy (see CR 118.3), the source can be tapped if the cost says {T}, and the
 /// ability's mana is unrestricted.
 pub(super) fn is_toll_mana_now<L: Layout>(
@@ -160,7 +160,7 @@ pub(super) fn is_toll_mana_now<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    (is_life_price(a) || is_energy_price(a))
+    (is_life_price(a) || is_energy_price(a) || is_exert_price(a))
         && s.controller(slot) == player
         && super::toll::can_pay(s, t, player, slot, a)
         && !a.timing().needs_priority()

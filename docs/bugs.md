@@ -89,6 +89,25 @@ was not found and fixed in the same session. Newest first.
   Guard: the test `choosing_four_permanents_takes_four_tokens_of_a_stack`. No
   type stops the class, since a `Bitboard` counts places.
 
+- A payment of {1}{G} exerted Oasis Ritualist although an untapped Forest could
+  have paid with it. The payer drops a plan as wasteful when the cost can be
+  paid with one source fewer, and it counted the two mana that the Ritualist
+  makes only by exerting itself. A plan that exerts nothing is now judged beside
+  what the sources make without exerting (`Judged` in
+  `engine/crates/vellum_rules/src/mana/rich/waste.rs`). Guard: the scenario "a
+  payment that another land completes exerts nothing" in Oasis Ritualist's card
+  file.
+
+- A player who was told "unless they sacrifice another nonland permanent" could
+  sacrifice the very creature that the spell targeted. `Effect::Unless` read its
+  sacrifice cost's filter without the resolution, where a filter that names the
+  target accepts nothing, so "not the target" accepted everything. Both readers
+  of such a cost now share `accepted` in
+  `engine/crates/vellum_rules/src/casting/payment/either.rs`, which reads a
+  filter that names an object in the resolution. Guard: the scenario "the target
+  can't be the permanent that its controller sacrifices" in Torment of Venom's
+  card file.
+
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
   with no Gideon left. The card table accepts a condition on such a rule, but

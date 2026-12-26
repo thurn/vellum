@@ -103,6 +103,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             if !of_a_permanent(group.filter) {
                 return Err(Unchecked::Filter);
             }
+            // "Creatures target opponent controls attack this turn if able": the filter's "you" is
+            // the player the effect began for, whom a static ability can't name
+            // ([`super::number`]).
+            if matches!(rule.players, Players::Target(_)) {
+                return Ok(RuleKind::MustAttack);
+            }
             for_controller(rule, RuleKind::MustAttack)
         }
         // Of the same creatures as `MustAttack`: "target creature blocks this turn if able".

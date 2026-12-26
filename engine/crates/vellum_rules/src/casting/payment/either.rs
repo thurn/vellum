@@ -11,7 +11,9 @@
 //! since the player may always decline, and not at all when they have no permanent the cost
 //! takes and no card in hand.
 
-use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, Effect, Players, Recipients};
+use vellum_card::{
+    Amount, Chosen, Cost, CostAction, CostPart, Effect, Filter, Players, Recipients,
+};
 use vellum_kernel::Number as _;
 
 use crate::actions::{discard, sacrifice};
@@ -28,6 +30,22 @@ use crate::state::{Zone, ZoneKey};
 
 use super::has_left;
 
+/// Those of `from` that `filter` accepts for `player`, who pays the cost it describes. A filter
+/// that names an object of the resolution, as "another nonland permanent" names the target it
+/// leaves out, is read in the resolution's scene.
+pub(super) fn accepted<L: Layout>(
+    run: &Run<'_, '_, L>,
+    player: Seat,
+    filter: Filter,
+    from: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    let scene = run.scene();
+    if filter.compares_names() {
+        return scene.passing_by_name(from, filter);
+    }
+    filter.select(run.state(), scene.t, from, player, &scene.words())
+}
+
 /// Asks `player` for one permanent to sacrifice or card to discard that one of `alternatives`
 /// takes, none of them in `chosen`, as `prompt` says. None when they decline or have nothing
 /// to be asked about. A token of a stack is chosen alone.
@@ -41,17 +59,13 @@ fn choose_either<L: Layout>(
     if rule_change::cant_cause_discard_or_sacrifice(run.state(), run.scene().t, player, run.you()) {
         return Ok(None);
     }
-    let (game, resolution) = run.resolving();
-    let hand = game
-        .state
-        .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
-    let controlled = game
-        .state
+    let state = run.state();
+    let hand = state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
+    let controlled = state
         .in_zone(Zone::Battlefield)
-        .filter(|slot| game.state.controller(slot) == player);
+        .filter(|slot| state.controller(slot) == player);
     // "Can't be sacrificed" (see CR 118.3).
-    let controlled = rule_change::sacrificable(game.state, game.table, controlled);
-    let words = resolution.words(game);
+    let controlled = rule_change::sacrificable(state, run.scene().t, controlled);
     let mut candidates = Bitboard::EMPTY;
     for cost in alternatives {
         let [CostPart::Chosen(action, Chosen { filter, .. })] = cost.parts() else {
@@ -62,11 +76,12 @@ fn choose_either<L: Layout>(
         } else {
             hand
         };
-        candidates |= filter.select(game.state, game.table, from & !chosen, player, &words);
+        candidates |= accepted(run, player, *filter, from & !chosen);
     }
     if candidates.is_empty() && (hand & !chosen).is_empty() {
         return Ok(None);
     }
+    let (game, resolution) = run.resolving();
     let Some(slot) = choices::hidden_pick(game, resolution, player, candidates, prompt)? else {
         return Ok(None);
     };

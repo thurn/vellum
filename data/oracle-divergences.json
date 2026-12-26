@@ -10313,5 +10313,28 @@
       "that object enters the battlefield under that player's control unless ",
       "the effect states otherwise.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Torment of Venom",
+    "scenario": [
+      "the target can't be the permanent that its controller sacrifices"
+    ],
+    "reason": [
+      "When the target's controller has nothing to sacrifice or discard, ",
+      "Forge runs a fallback that takes 3 life from each remembered player, ",
+      "but the spell remembered only the target creature, so nobody loses ",
+      "life."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/t/torment_of_venom.txt#SVar:LoseLifeFallback"
+    ],
+    "cr": [
+      "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): ",
+      "\"Some spells, activated abilities, and triggered abilities read, '[Do ",
+      "something] unless [a player does something else].' This means the same ",
+      "thing as '[A player may do something else]. If [that player doesn't], ",
+      "[do something].'\""
+    ]
   }
 ]

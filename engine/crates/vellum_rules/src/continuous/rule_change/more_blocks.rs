@@ -54,8 +54,9 @@ pub(crate) fn more_blocks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot)
     (1 + additional).saturating_sub(declared)
 }
 
-/// How many attackers the creature in `slot` and its attachments let it block besides the first
-/// ([`Governed::BlockAdditional`]).
+/// How many attackers the creature in `slot`, its attachments and the resolved effects on it let it
+/// block besides the first ([`Governed::BlockAdditional`]). Each effect adds its own number, as
+/// each ability does.
 fn additional<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
     let of_kind = t.rules_of(RuleKind::BlockAdditional);
     if of_kind.is_empty() {
@@ -74,6 +75,11 @@ fn additional<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
             && (!s.abilities_may_be_lost() || maker_of(s, t, slot, id).is_some())
             && own_condition_holds(s, t, slot, id)
         {
+            total += usize::from(more);
+        }
+    }
+    for id in s.object_rules_each(s.object_ref(slot), of_kind) {
+        if let Governed::BlockAdditional(_, more) = t.rule(id).what {
             total += usize::from(more);
         }
     }

@@ -9587,5 +9587,15 @@
     "extra": [
       "ability"
     ]
+  },
+  "Torment of Venom": {
+    "reason": "wording",
+    "note": "The one permanent named before the sacrifice is the target creature, so \"a nonland permanent other than it\" and \"another nonland permanent\" leave out the same one.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "other"
+    ]
   }
 }

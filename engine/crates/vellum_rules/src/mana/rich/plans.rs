@@ -42,7 +42,7 @@ use super::super::{KINDS, Taps};
 mod by_source;
 
 use super::walk::{Chosen, Free, Walk, WalkCost, is_free, restricted_units, unrestricted};
-use super::waste::Wastes;
+use super::waste::{Judged, Wastes};
 use super::{Sequence, Step, each_pool_payment, pays_as_counted, recount, unlimited};
 
 /// Adds to `out` the plans of a payment of `cost` by `player` with none of `exclude`, for what
@@ -98,6 +98,7 @@ pub(in crate::mana) fn plans<L: Layout>(
             plan_taps(p),
         )
     };
+    let judged = Judged::new(sources);
     let mut search = |tap_alternatives: bool, out: &mut RankedPlans<L>| {
         run_search(
             s,
@@ -130,7 +131,7 @@ pub(in crate::mana) fn plans<L: Layout>(
                 } else {
                     is_wasteful_plan(
                         init_pool,
-                        sources,
+                        &judged,
                         &entry.taps,
                         extra_used,
                         entry.remembered,
@@ -193,6 +194,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
     on_plan: &mut dyn FnMut(Plan<L>, Sequence<L::Mana>) -> bool,
 ) -> Result<(), Full> {
     let init_pool = sources.pool(s, player);
+    let judged = Judged::new(sources);
     run_search(
         s,
         t,
@@ -205,7 +207,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
                 || {
                     is_wasteful_plan(
                         init_pool,
-                        sources,
+                        &judged,
                         &entry.taps,
                         extra_used,
                         entry.remembered,
@@ -321,6 +323,7 @@ fn run_search<L: Layout>(
         cost: wide_cost,
         sources,
         wastes: wastes.as_ref(),
+        beside: Judged::new(sources),
         options,
         sequence: Sequence::default(),
         on_plan,
@@ -362,6 +365,8 @@ struct PlanSearch<'a, L: Layout> {
     sources: &'a Sources<L>,
     /// Which sets of sources are wasteful, where the search remembers it ([`Wastes::of`]).
     wastes: Option<&'a Wastes<'a, L>>,
+    /// What the payments that [`Wastes`] says nothing of are judged beside.
+    beside: Judged<'a, L>,
     /// Every activation of every extra with a priced ability, for each thing it can make.
     options: Vec<Priced<L::Mana>>,
     // The callback takes this sequence only when it accepts the candidate. The next
@@ -496,9 +501,15 @@ impl<L: Layout> PlanSearch<'_, L> {
                     restricted_made: o.restricted_made,
                 });
             let pool = self.init_pool;
-            let wasteful = match self.wastes {
-                Some(wastes) => Ok(wastes.all_wasteful(&taps, used, 0)),
-                None => is_wasteful_beside(pool, self.sources, &taps, used, 0, self.cost, exerted),
+            let wasteful = if let Some(wastes) = self.wastes {
+                Ok(wastes.all_wasteful(&taps, used, 0))
+            } else {
+                let exerts = chosen.iter().any(|&i| {
+                    let o = &self.options[i];
+                    self.sources.extras[usize::from(o.extra)].activations[o.activation].exerts
+                });
+                let sources = self.beside.beside(exerts);
+                is_wasteful_beside(pool, sources, &taps, used, 0, self.cost, exerted)
             };
             match wasteful {
                 Ok(wasteful) if !wasteful || self.recounts => {

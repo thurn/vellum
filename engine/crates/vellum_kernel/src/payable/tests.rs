@@ -76,6 +76,28 @@ static RITE: CardDef = CardDef {
     }],
     tokens: &[],
 };
+/// "{T}, Exert this artifact: Add {U}{U}."
+static EXERT_MANA: CardDef = vellum_card::definition::card(
+    "Exert Mana",
+    &[Face {
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::TAP, CostPart::EXERT]),
+            ManaSet::of(ManaColor::Blue, 2),
+        )],
+        ..Face::EMPTY
+    }],
+);
+/// "Exert this artifact: Add {U}.", which could be paid forever (see CR 701.43b).
+static EXERT_ALONE: CardDef = vellum_card::definition::card(
+    "Exert Alone",
+    &[Face {
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::EXERT]),
+            ManaSet::one(ManaColor::Blue),
+        )],
+        ..Face::EMPTY
+    }],
+);
 /// "Exile this artifact: ...", which the casting steps pay once the mana is.
 static BLOODLETTER: CardDef = CardDef {
     name: "Bloodletter",
@@ -480,6 +502,8 @@ static CARDS: CardTable = CardTable::new(&[
     &MAKER,
     &RITE,
     &BLOODLETTER,
+    &EXERT_MANA,
+    &EXERT_ALONE,
     &HAND_EXILER,
     &DISCARDING_ALTAR,
     &LIFE_MANA,
@@ -530,6 +554,7 @@ fn a_table_holds_every_cost_the_engine_pays() {
     assert!(table("Mine").is_ok());
     assert!(table("Life Mana").is_ok());
     assert!(table("Bloodletter").is_ok());
+    assert!(table("Exert Mana").is_ok());
     assert!(table("Discarding Altar").is_ok());
 }
 
@@ -568,6 +593,10 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
     assert_eq!(
         table("Priced Prism").err(),
         refused("Priced Prism", Unpayable::ManaAbility)
+    );
+    assert_eq!(
+        table("Exert Alone").err(),
+        refused("Exert Alone", Unpayable::ManaAbility)
     );
     assert_eq!(
         table("Life Petal").err(),

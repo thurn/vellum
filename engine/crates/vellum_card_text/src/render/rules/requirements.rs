@@ -237,12 +237,27 @@ impl Ctx {
         format!("{blockers} {verb} {attackers} {when} if able")
     }
 
-    /// "Each creature attacks this turn if able", of every creature there is, and "those creatures
-    /// attack this turn if able".
-    pub(in crate::render) fn group_attacks_this_turn(&mut self, what: Governed) -> Option<String> {
+    /// "Each creature attacks this turn if able", of every creature there is, "those creatures
+    /// attack this turn if able", "creatures target opponent controls attack this turn if able",
+    /// and "target creature can block an additional creature this turn".
+    pub(in crate::render) fn combat_change_this_turn(
+        &mut self,
+        rule: &RuleChange,
+    ) -> Option<String> {
+        let what = rule.what;
+        if let Governed::BlockAdditional(blockers, more) = what {
+            let text = self.blocks_more(blockers, Some(more));
+            return Some(text.replace("each combat", "this turn"));
+        }
         let Governed::MustAttack(objects) = what else {
             return None;
         };
+        // The filter's "you" is the player the effect is for.
+        if let Players::Target(_) = rule.players {
+            let theirs = format!("{} controls", self.player(rule.players));
+            let text = self.attacks_if_able(objects, "this turn");
+            return Some(text.replacen("you control", &theirs, 1));
+        }
         let every = |group: Group| group.filter == Filter::Types(Types::CREATURE);
         if what.group().is_some_and(every) {
             return Some("each creature attacks this turn if able".to_owned());

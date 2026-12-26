@@ -109,6 +109,25 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// Those of `among` that resolved effects make for the object `object`, each once for each
+    /// effect that started it ([`State::effect_rules_on`] has each once): two effects that each
+    /// let a creature block an additional creature let it block two more.
+    #[cold]
+    #[inline(never)]
+    pub fn object_rules_each(
+        &self,
+        object: ObjectRef<L>,
+        among: Rules,
+    ) -> impl Iterator<Item = RuleId> + '_ {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::RULE).iter()).filter_map(move |e| {
+            let Payload::Rule(rule) = e.payload else {
+                return None;
+            };
+            (e.affected == affected && among.contains(rule)).then_some(rule)
+        })
+    }
+
     /// Ends the effects that hold the rule change the game numbered `rule` for `player`, and
     /// gives the card of the first, if there was one: "the next spell you cast this turn can't be
     /// countered" is such an effect, which the next spell takes from its caster.

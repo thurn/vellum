@@ -90,7 +90,7 @@ pub fn is_tap_for_mana(a: &Ability) -> bool {
 /// Add {W}{U}." does, a part that chooses what pays it ([`CostPart::Chosen`]) or a choice of
 /// such parts, as
 /// "Sacrifice an artifact: Add {C}{C}." does, a part that removes counters from its source
-/// ([`removed_counter`], [`super::counted_removal`]), or a part that pays life ([`mana_life`]) or energy ([`mana_energy`]), as
+/// ([`removed_counter`], [`super::counted_removal`]), a part that exerts its source ([`is_exert_price`]), or a part that pays life ([`mana_life`]) or energy ([`mana_energy`]), as
 /// "{T}, Pay 1 life: Add one mana of any color." does. Paying such a cost may take the mana or the permanents of other
 /// sources, or may be possible only as many times as the source has counters or its controller
 /// has life or energy, so the plain
@@ -107,7 +107,14 @@ pub fn is_priced(a: &Ability) -> bool {
             || a.cost()
                 .parts()
                 .iter()
-                .any(|part| matches!(part, CostPart::Chosen(..) | CostPart::OneOf(_)))
+                .any(|part| {
+                    matches!(
+                        part,
+                        CostPart::Chosen(..)
+                            | CostPart::OneOf(_)
+                            | CostPart::This(CostAction::Exert)
+                    )
+                })
             || removed_counter(a).is_some()
             || super::counted_removal(a).is_some()
             || mana_life(a) != 0
@@ -173,6 +180,19 @@ pub fn is_energy_price(a: &Ability) -> bool {
         && matches!(
             a.cost().parts(),
             [CostPart::TAP, CostPart::PayCounters(..)] | [CostPart::PayCounters(..), CostPart::TAP]
+        )
+}
+
+/// Whether a mana ability's whole cost is {T} and exerting its source, as "{T}, Exert this creature:
+/// Add two mana of any one color." says. The source then skips its next untap step (see CR 701.43a),
+/// so a payment activates it only where the other sources cannot pay. An exertion with no {T} is no
+/// such cost: it can always be paid again (see CR 701.43b), so no payment would end.
+pub fn is_exert_price(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana
+        && a.cost().mana.is_zero()
+        && matches!(
+            a.cost().parts(),
+            [CostPart::TAP, CostPart::EXERT] | [CostPart::EXERT, CostPart::TAP]
         )
 }
 

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Cuts the walks of `mana::rich::plans` short.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::collections::BTreeMap;
 
 use crate::card::ManaCost;
@@ -13,6 +13,48 @@ use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
 use super::extra::Priced;
 use super::prune::is_wasteful;
+
+/// The sources that a payment could do without some of, as the waste tests read them. A payment
+/// that exerts nothing is judged beside what the sources make without being exerted: a creature
+/// that makes one mana for {T}, or two for {T} and exerting it, pays {2} alone, but a payment that
+/// taps a land with it instead wastes nothing, since the creature then untaps as usual (see
+/// CR 701.43a).
+pub(super) struct Judged<'a, L: Layout> {
+    all: &'a Sources<L>,
+    /// The sources without the activations that exert, once asked for: `None` where there are none.
+    unexerted: OnceCell<Option<Sources<L>>>,
+}
+
+impl<'a, L: Layout> Judged<'a, L> {
+    pub(super) fn new(all: &'a Sources<L>) -> Self {
+        Self {
+            all,
+            unexerted: OnceCell::new(),
+        }
+    }
+
+    /// Every source, with every activation.
+    pub(super) fn all(&self) -> &'a Sources<L> {
+        self.all
+    }
+
+    /// The sources that a payment is judged beside, which `exerts` a permanent or none.
+    pub(super) fn beside(&self, exerts: bool) -> &Sources<L> {
+        if exerts {
+            return self.all;
+        }
+        let unexerted = self.unexerted.get_or_init(|| {
+            super::may_exert(&self.all.extras).then(|| {
+                let mut sources = self.all.clone();
+                for extra in &mut sources.extras {
+                    extra.keep_activations(|act| !act.exerts);
+                }
+                sources
+            })
+        });
+        unexerted.as_ref().unwrap_or(self.all)
+    }
+}
 
 /// Whether a payment that taps each set of sources the search has met is wasteful
 /// ([`is_wasteful`]). That depends on the sources alone, not on what they make, and a source
@@ -51,7 +93,7 @@ impl<'a, L: Layout> Wastes<'a, L> {
         let by_sources = || {
             (sources.extras.iter())
                 .flat_map(|extra| &extra.activations)
-                .all(|act| act.removes.is_none() && !(act.exerts && act.rider))
+                .all(|act| act.removes.is_none() && !act.exerts)
         };
         (several && !recounts && by_sources()).then(|| Self {
             pool,

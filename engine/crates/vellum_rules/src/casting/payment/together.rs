@@ -12,7 +12,7 @@ use crate::actions::{discard, sacrifice};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Stop};
 use crate::continuous::rule_change;
-use crate::filter::{Evaluate, Filter};
+use crate::filter::Filter;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Run, choices};
@@ -125,15 +125,14 @@ fn choose_unless_sacrifices<L: Layout>(
     if has_left(run.state(), player) {
         return Ok(None);
     }
-    let (game, resolution) = run.resolving();
-    let controlled = game
-        .state
+    let state = run.state();
+    let controlled = state
         .in_zone(Zone::Battlefield)
-        .filter(|slot| game.state.controller(slot) == player)
+        .filter(|slot| state.controller(slot) == player)
         & !excluded;
-    let words = resolution.words(game);
-    let controlled = rule_change::sacrificable(game.state, game.table, controlled);
-    let candidates = filter.select(game.state, game.table, controlled, player, &words);
+    let controlled = rule_change::sacrificable(state, run.scene().t, controlled);
+    let candidates = super::either::accepted(run, player, filter, controlled);
+    let (game, resolution) = run.resolving();
     if n > 1 {
         return choose_unless_sacrifices_several(game, resolution, player, candidates, n);
     }
