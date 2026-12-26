@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The search could panic while choosing a dungeon after Acererak the Archlich
+  returned to hand. The player answering during resolution could see stale
+  controllers for the remaining permanents. The engine now refreshes the
+  battlefield before asking for an inline answer. The replay tests in
+  `vellum_rules_tests` check that every such answer sees current layer results.
+  [Fix](https://github.com/thurn/vellum/commit/243505e7a8b4d8cd3126e8f8aa288e0cbdd1838e).
+
 - The payment reference gave no answer for four creatures that could tap for one
   mana of any color or sacrifice themselves for mana. It listed five separate
   choices for each tap and exceeded its limit on starting pools. It now keeps
