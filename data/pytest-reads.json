@@ -561,8 +561,7 @@
       "client/crates/vellum_update/tests/fixtures/manifest.json",
       "client/crates/vellum_update/tests/fixtures/manifest.json.sig",
       "client/crates/vellum_update/tests/fixtures/public.key",
-      "client/crates/vellum_update/tests/fixtures/test-secret.key",
-      "ignite/checks"
+      "client/crates/vellum_update/tests/fixtures/test-secret.key"
     ],
     "tools/tests/test_mobile_bugs.py": [
       "tools/src/vellum_tools/bug_receiver.py",
