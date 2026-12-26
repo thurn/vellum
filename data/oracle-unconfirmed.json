@@ -1949,5 +1949,24 @@
       "resulting total cost becomes 'locked in.' If effects would change the ",
       "total cost after this time, they have no effect.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Gadwick, the Wizened",
+    "scenario": "generated 14: cast from hand with filter partners",
+    "kind": "unproven",
+    "reason": [
+      "Gadwick is cast with X = 1 announced, and Forge draws no card when it ",
+      "enters. The cause in Forge or in the script has not been found."
+    ],
+    "cr": [
+      "CR 107.3m (https://yawgatog.com/resources/magic-rules/#R1073m): \"If ",
+      "an object's enters-the-battlefield triggered ability or replacement ",
+      "effect refers to X, and the spell that became that object as it ",
+      "resolved had a value of X chosen for any of its costs, the value of X ",
+      "for that ability is the same as the value of X for that spell, ",
+      "although the value of X for that permanent is 0. This is an exception ",
+      "to rule 107.3i.\""
+    ]
   }
 ]

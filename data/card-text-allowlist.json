@@ -8536,5 +8536,82 @@
       "your"
     ],
     "order": "exile, create -> exile, exile, create"
+  },
+  "Blow Your House Down": {
+    "reason": "wording",
+    "note": "Destroying \"the Wall cards among them\" destroys each of the targeted creatures that is a Wall, which is what \"destroy any of them that are Walls\" says.",
+    "missing": [
+      "any"
+    ],
+    "extra": [
+      "among",
+      "card"
+    ]
+  },
+  "Escape to the Wilds": {
+    "reason": "wording",
+    "note": "\"Those cards\" are the cards just exiled, so the permission is the one the text gives to cards exiled this way.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
+  "Rampart Smasher": {
+    "reason": "wording",
+    "note": "\"Knight or Wall creatures\" are the same blockers as \"Knights or Walls\", since only creatures block.",
+    "missing": [],
+    "extra": [
+      "creature"
+    ]
+  },
+  "Redcap Melee": {
+    "reason": "wording",
+    "note": "The condition reads the permanent that was just dealt damage, so \"if it isn't red\" asks whether a nonred permanent was dealt damage this way, and \"sacrifice a land\" is said to its controller.",
+    "missing": [
+      "dealt",
+      "nonred",
+      "permanent",
+      "you"
+    ],
+    "extra": [
+      "not",
+      "red"
+    ]
+  },
+  "Robber of the Rich": {
+    "reason": "wording",
+    "note": "The intervening condition compares the two hand sizes, the defending player's top card is exiled, and the permission lasts while it stays exiled and applies on a turn you attacked with a Rogue.",
+    "missing": [
+      "during",
+      "more"
+    ],
+    "extra": [
+      "exiled",
+      "greater",
+      "long",
+      "remain",
+      "your"
+    ]
+  },
+  "Specter's Shriek": {
+    "reason": "wording",
+    "note": "Choosing is optional and the exile takes only the chosen card, so nothing happens when none is chosen, as \"if you do, that player exiles that card\" says.",
+    "missing": [
+      "if-done",
+      "player"
+    ],
+    "extra": [
+      "1",
+      "least"
+    ]
+  },
+  "Witch's Vengeance": {
+    "reason": "wording",
+    "note": "The type is chosen as the spell resolves and the creatures of that type get -3/-3, which is \"the creature type of your choice\".",
+    "missing": [
+      "choice",
+      "your"
+    ],
+    "extra": []
   }
 }

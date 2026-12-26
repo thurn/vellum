@@ -7560,5 +7560,17 @@
     "scenario": "generated 30: attack a player with less life",
     "failure": "Life amounts are not equal for player PlayerA expected:<23> but was:<20>",
     "gap": "XMage asks whether to use the attack trigger and then whether to cast Oust. The exporter supplies one yes for the single cast offer, so the test player declines the second question. Forge casts Oust on the attacker and its controller gains 3 life."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Specter's Shriek",
+    "scenario": "generated 12: choose from hand with only P1 holding permanent cards from hand",
+    "gap": "The scenario answers yes and then names a card in the opponent's hand, but XMage exiles no card from that hand. The exporter's answers do not reach this optional choice of up to one card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Specter's Shriek",
+    "scenario": "generated 17: choose among two matching cards in opponent's hand from hand",
+    "gap": "The scenario names a card in the caster's hand to exile after the opponent's nonblack card, but XMage leaves the caster's hand unchanged. The exporter's answers do not reach this second choice."
   }
 ]
