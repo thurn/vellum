@@ -20,7 +20,7 @@ use super::Undo;
 use super::lanes::{FamilySearch, window_over};
 use crate::server::Context;
 use crate::tip::batch::Lane;
-use crate::tip::{Culprit, ListingPhase, TipCheck, TipLanding, TipOutcome, TipVerifier, touches};
+use crate::tip::{Culprit, TipCheck, TipLanding, TipOutcome, TipVerifier, touches};
 
 /// A train can bisect every failing check across a full six-hour cut.
 pub(in crate::tip::train) const TRAIN_SEARCH_SECONDS: f64 = 3.0 * 60.0 * 60.0;
@@ -80,7 +80,8 @@ impl TipVerifier {
     ) -> Result<TipOutcome> {
         let pin = &record.pin;
         let late = window_over(ctx, record);
-        let listing = self.candidate_checks(ctx, &pin.head, ListingPhase::All)?;
+        let needed: Vec<CheckName> = failures.iter().map(|k| k.check.clone()).collect();
+        let listing = self.undo_checks(ctx, &pin.head, &needed)?;
         self.record_preflight(ctx, &listing);
         let checks: Vec<_> = listing
             .checks

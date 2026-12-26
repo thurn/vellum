@@ -237,26 +237,31 @@ impl FakeWork {
 }
 
 impl FakeWork {
-    fn listing(&self, at: &Commit, phase: ListingPhase, filter: FamilyFilter<'_>) -> TipSet {
+    fn listing(
+        &self,
+        at: &Commit,
+        phase: ListingPhase,
+        witnesses: &BTreeSet<CheckName>,
+        filter: FamilyFilter<'_>,
+    ) -> TipSet {
         let mut listed = self.listed(at);
-        let mut partial = BTreeSet::new();
-        if let Some(narrowed) = filter.narrowed() {
-            listed.retain(|check| {
-                let paths = narrowed.edited.get(&check.family);
-                paths.is_none_or(|paths| touches(paths, &check.inputs))
+        let partial = filter.narrowed().map_or_else(BTreeSet::new, |n| {
+            listed.retain(|c| {
+                n.edited.get(&c.family).is_none_or(|p| {
+                    touches(p, &c.inputs) || (n.required && witnesses.contains(&c.check))
+                })
             });
-            partial.extend(narrowed.edited.keys().cloned());
-        }
+            n.edited.keys().cloned().collect()
+        });
         let off = self.off.lock().unwrap();
         let off = off.get(at).map(Vec::as_slice).unwrap_or_default();
-        let build_families: HashSet<String> = listed
+        let builds: HashSet<String> = listed
             .iter()
             .chain(off)
-            .filter(|check| check.is_build())
-            .map(|check| check.family.clone())
+            .filter(|c| c.is_build())
+            .map(|c| c.family.clone())
             .collect();
-        let is_build_family = |family: &str| build_families.contains(family);
-        let allowed = |family: &str| filter.includes(family, is_build_family(family));
+        let allowed = |family: &str| filter.includes(family, builds.contains(family));
         let matches = |check: &TipCheck| {
             phase.includes(check.is_build())
                 && allowed(&check.family)
@@ -273,9 +278,7 @@ impl FakeWork {
             .get(at)
             .into_iter()
             .flatten()
-            .filter(|missing| {
-                phase.includes(is_build_family(&missing.family)) && allowed(&missing.family)
-            })
+            .filter(|m| phase.includes(builds.contains(m.family.as_str())) && allowed(&m.family))
             .filter(|missing| match phase {
                 ListingPhase::Build => missing.reportable,
                 ListingPhase::PeerBuild => !missing.reportable,
@@ -393,7 +396,7 @@ impl TipWork for FakeWork {
         ctx: &Context,
         at: &Commit,
         phase: ListingPhase,
-        _witnesses: &BTreeSet<CheckName>,
+        witnesses: &BTreeSet<CheckName>,
         _off_platforms: &BTreeSet<ignite_core::config::Os>,
         filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
@@ -405,7 +408,7 @@ impl TipWork for FakeWork {
         if let Some(error) = self.listing_errors.lock().unwrap().get(&ctx.machine) {
             return Err(error.clone());
         }
-        let listing = self.listing(at, phase, filter);
+        let listing = self.listing(at, phase, witnesses, filter);
         let families: BTreeSet<String> = listing
             .checks
             .iter()
@@ -414,8 +417,10 @@ impl TipWork for FakeWork {
             .chain(listing.unlisted.iter().map(|u| u.family.clone()))
             .collect();
         self.listed_families.lock().unwrap().push(families);
-        let partial = listing.partial.clone();
-        self.listed_partly.lock().unwrap().push(partial);
+        self.listed_partly
+            .lock()
+            .unwrap()
+            .push(listing.partial.clone());
         // The build step lists only the families declared `builds = true`, so with none there is
         // no command to run.
         let lists = match phase {
@@ -516,7 +521,7 @@ impl TipWork for FakeWork {
         let known = self.checks.lock().unwrap().contains_key(at)
             && !self.cold_listings.lock().unwrap().contains(at);
         Ok(known.then(|| CachedTipSet {
-            listing: self.listing(at, ListingPhase::All, FamilyFilter::All),
+            listing: self.listing(at, ListingPhase::All, &BTreeSet::new(), FamilyFilter::All),
             covered_by: self.covered_by(),
         }))
     }

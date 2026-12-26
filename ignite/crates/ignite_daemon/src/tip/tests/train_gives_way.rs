@@ -289,3 +289,69 @@ fn idle_work_starts_no_command_while_a_train_verifies_on_the_machine() {
         server.stop_internal(&handles[0]);
     }
 }
+
+#[test]
+fn staging_undo_lists_only_builds_and_the_failing_evidence_family() {
+    let fleet = Fleet::new();
+    fleet.receipts();
+    let mut build = check("build", 'b');
+    build.family = "build".into();
+    build.check = CheckName::new("build:bin").unwrap();
+    build.key.check = build.check.clone();
+    build.kind = TipCheckKind::Build;
+
+    let mut failing = check("card_a", 'a');
+    failing.family = "scenarios".into();
+    failing.check = CheckName::new("scenarios:set/card_a").unwrap();
+    failing.key.check = failing.check.clone();
+
+    let mut unrelated = check("slow", 'c');
+    unrelated.family = "unrelated".into();
+    unrelated.check = CheckName::new("unrelated:slow").unwrap();
+    unrelated.key.check = unrelated.check.clone();
+
+    let work = &fleet.world.work;
+    work.set_checks(
+        &commit(CUT),
+        vec![build.clone(), failing.clone(), unrelated.clone()],
+    );
+    work.set_outcome(&commit(CUT), &failing.check, Outcome::Fail);
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    fleet.peer().verify(&fleet.windows, &commit(CUT)).unwrap();
+
+    // Attribution lists only build families and the failing check's family, narrowed to it.
+    work.listed_families.lock().unwrap().clear();
+    work.listed_partly.lock().unwrap().clear();
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    assert_eq!(
+        *work.listed_families.lock().unwrap(),
+        vec![BTreeSet::from(["build".to_owned(), "scenarios".to_owned()])]
+    );
+    assert_eq!(
+        *work.listed_partly.lock().unwrap(),
+        vec![BTreeSet::from(["scenarios".to_owned()])]
+    );
+
+    fleet.world.clock.advance(7200.);
+    fleet.clean(UNDO);
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
+
+    // Undoing on staging likewise lists only build families and the failing evidence's family.
+    work.listed_families.lock().unwrap().clear();
+    work.listed_partly.lock().unwrap().clear();
+    fleet.clean(STAGED);
+    assert_eq!(fleet.undo_on_staging(), TipOutcome::Recovered);
+    assert_eq!(
+        fleet.decisions()[0].staging,
+        Branch::Removed(commit(STAGED))
+    );
+
+    let listed = work.listed_families.lock().unwrap().clone();
+    assert_eq!(
+        listed,
+        vec![BTreeSet::from(["build".to_owned(), "scenarios".to_owned()])]
+    );
+    let partly = work.listed_partly.lock().unwrap().clone();
+    assert_eq!(partly, vec![BTreeSet::from(["scenarios".to_owned()])]);
+}

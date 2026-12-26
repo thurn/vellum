@@ -1,7 +1,7 @@
 //! Search the immutable cut by receipt. A fix or an earlier undo may have
 //! changed the head since then, so confirm the failure and its cure there too.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use std::sync::Arc;
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
@@ -18,7 +18,8 @@ use crate::server::Context;
 use crate::tip::dependents::PreflightFailure;
 use crate::tip::round::require_running;
 use crate::tip::{
-    ListingPhase, TipCheck, TipLanding, TipOutcome, TipVerifier, candidate, revert, work,
+    FamilyFilter, ListingPhase, Narrowed, TipCheck, TipLanding, TipOutcome, TipSet, TipVerifier,
+    candidate, revert, work,
 };
 
 /// Bound speculative combinations. Exhaustion leaves the P0 repair in place.
@@ -232,7 +233,7 @@ impl TipVerifier {
         if commit == *base {
             return Err(Error::Conflict("no exclusion commit was produced".into()).into());
         }
-        let listing = self.candidate_checks(ctx, &commit, ListingPhase::All)?;
+        let listing = self.undo_checks(ctx, &commit, &[])?;
         self.record_preflight(ctx, &listing);
         let paths: Vec<_> = undone.into_iter().flat_map(|l| l.paths).collect();
         self.undo_preflight(ctx, &commit, &paths, None)
@@ -433,15 +434,56 @@ impl TipVerifier {
         self.push_undo(ctx, record, &mutation, action)
     }
 
+    /// Lists only the families an undo or attribution needs at `tip`: build families, the
+    /// families of `needed`, and the families of any configured revert preflight checks.
+    /// Costly families whose needed checks all belong to groups are narrowed to those checks.
+    pub(super) fn undo_checks(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        needed: &[CheckName],
+    ) -> Result<TipSet> {
+        let mut witnesses: BTreeSet<CheckName> = needed.iter().cloned().collect();
+        witnesses.extend(ctx.config.revert.preflight_checks.iter().cloned());
+        let families: BTreeSet<String> = witnesses
+            .iter()
+            .map(|check| check.family().to_owned())
+            .collect();
+        let edited: BTreeMap<String, Vec<String>> = families
+            .iter()
+            .filter(|family| {
+                witnesses
+                    .iter()
+                    .filter(|check| check.family() == family.as_str())
+                    .all(|check| check.as_str().contains('/'))
+            })
+            .map(|family| (family.clone(), Vec::new()))
+            .collect();
+        let off = self
+            .fleet_notice()
+            .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
+        let narrowed = Narrowed {
+            edited: &edited,
+            required: true,
+        };
+        self.work.candidate_checks(
+            ctx,
+            tip,
+            ListingPhase::All,
+            &witnesses,
+            &off,
+            FamilyFilter::Required(&families, Some(narrowed)),
+        )
+    }
+
     /// Undoes on `staging` a landing that the train already undid, if it fails there as well and
     /// the undo passes the gate. Otherwise `staging` retains the landing, and its owner repairs it
     /// in place.
     ///
-    /// The train does not wait for this. On December 23 the only verifier of train 34 listed 35
-    /// families at `staging` for it, and the train's new generation waited 30 minutes for its
-    /// first round. The hub now offers a platform the verification first, and the undo ends once
-    /// the train needs this machine ([`Self::staging_undo_unless`]). It is then still pending and
-    /// is tried again later, with the listings and results it already has in the cache.
+    /// Verification still comes first, and the undo ends once the train needs this machine
+    /// ([`Self::staging_undo_unless`]). Promotion does wait for this decision, so the listing at
+    /// `staging` covers only build families and the families of the failing evidence and preflight
+    /// checks rather than every family in the manifest.
     fn stage_undo(
         &mut self,
         ctx: &Context,
@@ -492,9 +534,10 @@ impl TipVerifier {
         {
             return retain();
         }
-        let listing = match self.staging_undo_unless(ctx, claim, || {
-            self.candidate_checks(ctx, &base, ListingPhase::All)
-        }) {
+        let evidence: Vec<CheckName> = decision.evidence.iter().map(|k| k.check.clone()).collect();
+        let listing = match self
+            .staging_undo_unless(ctx, claim, || self.undo_checks(ctx, &base, &evidence))
+        {
             Ok(listing) => listing?,
             Err(by) => return Ok(TipOutcome::Superseded { by }),
         };
