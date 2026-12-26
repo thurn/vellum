@@ -470,6 +470,9 @@ impl CatalogPage {
 /// is four, paid in each of a [`Small`] decision's [`OPTIONS`] places on every engine step. The
 /// slots of [`Candidates::Objects`], [`Decision::about`] and an open question
 /// ([`crate::state::Pending`]) are bare for the same reason.
+///
+/// Append new options at the end. A pending decision hashes each option by its position
+/// in this enum, so inserting one changes the canonical hash of existing games.
 #[derive(Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Opt<L: Layout = Small> {
     /// Pass priority.
@@ -477,15 +480,6 @@ pub enum Opt<L: Layout = Small> {
     Pass,
     /// Play the land card in this slot with the first of its faces that is a land.
     PlayLand(L::Slot),
-    /// Play the card in `slot` as a land with its face `face`, a land face after the first, as
-    /// the back of a modal double-faced card whose faces are both lands is
-    /// (see [CR 712.9](https://yawgatog.com/resources/magic-rules/#R7129)): "A player playing a
-    /// modal double-faced card or a copy of a modal double-faced card as a land chooses one of
-    /// its faces that’s a land before putting it onto the battlefield."
-    PlayLandFace {
-        slot: L::Slot,
-        face: FaceIx,
-    },
     /// Take the first turn.
     Play,
     /// Let the other player take the first turn.
@@ -578,6 +572,15 @@ pub enum Opt<L: Layout = Small> {
     Lock {
         slot: L::Slot,
         door: Door,
+    },
+    /// Play the card in `slot` as a land with its face `face`, a land face after the first, as
+    /// the back of a modal double-faced card whose faces are both lands is
+    /// (see [CR 712.9](https://yawgatog.com/resources/magic-rules/#R7129)): "A player playing a
+    /// modal double-faced card or a copy of a modal double-faced card as a land chooses one of
+    /// its faces that’s a land before putting it onto the battlefield."
+    PlayLandFace {
+        slot: L::Slot,
+        face: FaceIx,
     },
 }
 
