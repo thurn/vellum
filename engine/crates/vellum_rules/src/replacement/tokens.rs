@@ -411,21 +411,7 @@ fn replaced<L: Layout>(
             // "That many [tokens] are created instead": of each kind that has one of the types,
             // those another effect added among them.
             Change::CreateInstead(token, of) => {
-                let t = game.table;
-                let what = predefined::<L>(t, token.0);
-                for (at, (count, kind)) in kinds.iter_mut().enumerate() {
-                    if !count.is_zero() && kind.is_made(of) {
-                        *kind = TokenKind::of(t, &what);
-                        kind.instead = Some(token.0);
-                        if at == 0 {
-                            shown = what.record(t).0.index();
-                        }
-                    }
-                }
-                for (other, count) in std::mem::take(added) {
-                    let replaced = kind_added(t, other).types.intersects(of);
-                    add::<L>(added, if replaced { token } else { other }, count)?;
-                }
+                create_instead::<L>(game.table, (token, of), kinds, &mut shown, added)?;
             }
             // "Those tokens plus an additional one": one of the first kind.
             Change::Plus(_) => {
@@ -436,6 +422,34 @@ fn replaced<L: Layout>(
             // No effect creates fewer tokens, or one in place of several.
             Change::Minus(_) | Change::Halve | Change::One | Change::TransformAndSetLife(_) => {}
         }
+    }
+    Ok(())
+}
+
+/// Makes `token` instead of the tokens of `kinds`, and of those `added`, that are made with one
+/// of the types `of` ([`Rewrite::CreateInstead`]). `shown` follows the first kind.
+fn create_instead<L: Layout>(
+    t: &GameTable,
+    (token, of): (AddedToken, Types),
+    kinds: &mut [(L::Count, TokenKind)],
+    shown: &mut usize,
+    added: &mut AddedTokens<L>,
+) -> Result<(), Full> {
+    let what = predefined::<L>(t, token.0);
+    for (at, (count, kind)) in kinds.iter_mut().enumerate() {
+        if !count.is_zero() && kind.is_made(of) {
+            *kind = TokenKind::of(t, &what);
+            kind.instead = Some(token.0);
+            if at == 0 {
+                *shown = what.record(t).0.index();
+            }
+        }
+    }
+    for (other, count) in std::mem::take(added) {
+        let replaced = TokenKind::of(t, &predefined::<L>(t, other.0))
+            .types
+            .intersects(of);
+        add::<L>(added, if replaced { token } else { other }, count)?;
     }
     Ok(())
 }

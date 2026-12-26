@@ -190,21 +190,7 @@ impl Ctx {
             return "Spend this mana only on costs that contain {X}.".to_string();
         }
         let spell = self.restricted_spell(restriction, made);
-        let rider = match restriction.rider {
-            Some(Rider::Rule(&RuleChange {
-                what: Governed::Counter(_),
-                when: When::Never,
-                ..
-            })) => ", and that spell can't be countered",
-            Some(Rider::Rule(_)) => ", and that spell is changed",
-            Some(
-                Rider::Gains { .. }
-                | Rider::Triggers { .. }
-                | Rider::WheneverCast { .. }
-                | Rider::EntersWithCounters { .. },
-            )
-            | None => "",
-        };
+        let rider = also_to_the_spell(restriction.rider);
         if let AlsoPays::AbilitiesOf(&abilities) = restriction.also
             && matches!(restriction.cast, Filter::AnyOf([]))
         {
@@ -405,4 +391,23 @@ fn spent_from_a_place(restriction: &ManaRestriction, spell: &str, rider: &str) -
         return None;
     };
     Some(format!("Spend this mana only to cast {said}{rider}."))
+}
+
+/// What [`Ctx::spend_only`] adds to "Spend this mana only ..." about the spell paid for.
+fn also_to_the_spell(rider: Option<Rider>) -> &'static str {
+    match rider {
+        Some(Rider::Rule(&RuleChange {
+            what: Governed::Counter(_),
+            when: When::Never,
+            ..
+        })) => ", and that spell can't be countered",
+        Some(Rider::Rule(_)) => ", and that spell is changed",
+        Some(
+            Rider::Gains { .. }
+            | Rider::Triggers { .. }
+            | Rider::WheneverCast { .. }
+            | Rider::EntersWithCounters { .. },
+        )
+        | None => "",
+    }
 }
