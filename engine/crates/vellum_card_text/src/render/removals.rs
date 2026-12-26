@@ -3,7 +3,7 @@
 use super::Ctx;
 use super::words::with_article;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players, Recipients};
 
 impl Ctx {
     /// "Remove a +1/+1 counter from this creature", "Remove up to three counters from target
@@ -34,6 +34,17 @@ impl Ctx {
         }
         let from = self.each_of(objects);
         vec![self.removed_from(kind, count, up_to, &from)]
+    }
+
+    /// "Target opponent loses all counters", and of anything else "Remove all counters from
+    /// [`from`]" ([`Effect::RemoveAllCountersFrom`]).
+    pub(super) fn remove_all_counters_from(&mut self, from: Recipients) -> Vec<String> {
+        if let Recipients::Players(players) = from {
+            let all = |_: &mut Ctx| "all counters".to_owned();
+            return vec![self.stated(players, ("lose", "loses"), all)];
+        }
+        let rest = format!("all counters from {}", self.recipients(from));
+        vec![self.clause(Players::You, ("remove", "removes"), |_| rest.clone())]
     }
 
     /// "Remove [up to] [count] [kind] counters from [`from`]".

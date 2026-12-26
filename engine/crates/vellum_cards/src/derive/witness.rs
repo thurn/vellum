@@ -13,7 +13,7 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Amount, Colors, Condition, CostAction, CostPart, CounterKind, Filter, Governed, KeywordEffect,
-    Node, Zone as CardZone,
+    Node, Recipients, Zone as CardZone,
 };
 use vellum_engine::Zone;
 use vellum_engine::card::{
@@ -580,7 +580,11 @@ fn of(effect: &Effect) -> Vec<&'static Witness> {
         }
         Effect::Keyword(KeywordEffect::CreateAttached { .. }) => out.push(&ROLE_ON_CREATURE),
         Effect::Keyword(KeywordEffect::Incubate { .. }) => out.push(&MANA_TO_TRANSFORM),
-        Effect::Proliferate | Effect::RemoveAllCounters(_) => out.push(&COUNTERS),
+        Effect::Proliferate
+        | Effect::RemoveAllCounters(_)
+        | Effect::RemoveAllCountersFrom(Recipients::Permanents(_) | Recipients::Both(..)) => {
+            out.push(&COUNTERS);
+        }
         effect if stuns(effect) => out.push(&TAPPED_CREATURE),
         _ => {}
     }

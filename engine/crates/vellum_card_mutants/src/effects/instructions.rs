@@ -730,6 +730,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Explore(o) => objects_of(o, Effect::Explore, &mut add),
         Effect::Mutate(o) => objects_of(o, Effect::Mutate, &mut add),
         Effect::RemoveAllCounters(o) => objects_of(o, Effect::RemoveAllCounters, &mut add),
+        Effect::RemoveAllCountersFrom(from) => damage::all_counters(from, &mut add),
         Effect::DoubleCounters { objects, kind } => {
             counters::one_kind_doubled(objects, kind, &mut add);
             objects_of(objects, |objects| Effect::DoubleCounters { objects, kind }, &mut add);

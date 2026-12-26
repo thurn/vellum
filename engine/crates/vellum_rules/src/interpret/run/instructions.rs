@@ -3,9 +3,8 @@
 //! "Modules"). The instructions that hold others ([`Effect::Sequence`], [`Effect::If`] and
 //! the like) carry those out through [`Run::carry_out`].
 //!
-//! An instruction acts on all named objects together when its primitive supports that.
-//! Otherwise it visits permanents in battlefield entry order, independent of the random
-//! slot assignment. [`at_once`] keeps the resulting events in one group.
+//! An instruction acts on all named objects together when its primitive supports that. Otherwise it
+//! visits permanents in the order they entered. [`at_once`] keeps the events in one group.
 //!
 //! Implements: CR 608.2f
 
@@ -32,9 +31,8 @@ use crate::zones::{self, counters, drawing, emblems, library, proliferate, token
 use crate::{combat::damage, continuous, mana, replacement};
 
 impl<L: Layout> Run<'_, '_, L> {
-    /// Carries out one instruction: the table of the entries, each naming its arm. The
-    /// outcome is what the instruction after reads. An instruction that holds others comes
-    /// to the outcome of the last one it carried out, which [`Run::carry_out`] has kept.
+    /// Carries out one instruction: the table of the entries, each naming its arm. The outcome is
+    /// what the instruction after reads: of one that holds others, that of the last carried out.
     #[inline]
     #[allow(clippy::too_many_lines)] // A line or five per entry.
     pub(super) fn instruction(&mut self, effect: &'static Effect) -> Result<Outcome<L>, Stop> {
@@ -520,6 +518,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 up_to,
             } => counters::any::remove_player_instruction(self, player, kind, count, up_to)?,
             Effect::RemoveAllCounters(objects) => counters::remove_all_instruction(self, objects)?,
+            Effect::RemoveAllCountersFrom(from) => counters::any::remove_all_from(self, from)?,
             Effect::DoubleCounters { objects, kind } => counters::double(self, objects, kind)?,
             Effect::MoveCounter { kind, from, to } => counters::move_one(self, kind, from, to)?,
             Effect::MoveOneOfEachMissingCounter { from, to } => {
@@ -768,12 +767,12 @@ impl<L: Layout> Run<'_, '_, L> {
 /// action is processed simultaneously. If the action can't be processed simultaneously, it's
 /// instead processed considering each affected player or object individually."
 ///
-/// Not so the instructions of several steps (a search and its shuffle, a look and what is
-/// done with each card), those that take whole other actions (casting a spell), nor draws
-/// (see [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)): "Cards may only be drawn
-/// one at a time. If a player is instructed to draw multiple cards, that player performs
-/// that many individual card draws." A move of several cards those make is still one event,
-/// which the move itself says (`event::move_batch`).
+/// Not so the instructions of several steps (a search and its shuffle, a look and what is done with
+/// each card), those that take whole other actions (casting a spell), nor draws (see
+/// [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)): "Cards may only be drawn one at a
+/// time. If a player is instructed to draw multiple cards, that player performs that many
+/// individual card draws." A move of several cards those make is still one event, which the move
+/// itself says (`event::move_batch`).
 ///
 /// A recording sink asks, and a game with a "one or more" trigger on tapping or excess damage.
 #[cold]
@@ -831,6 +830,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
+            | Effect::RemoveAllCountersFrom(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::MoveOneOfEachMissingCounter { .. }

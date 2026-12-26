@@ -87,8 +87,8 @@ pub(crate) use opponent_rules::{
     cant_cause_discard_or_sacrifice, cant_search_own_library, without_opponent_untargetable,
 };
 pub(crate) use permanent_rules::{
-    attackers_allowed, boasts_again, cant_get_counters, entering_cant_get_counters, loyalty_again,
-    permanent_cant_get_counters, too_new_to_tap,
+    attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter,
+    entering_cant_get_counters, loyalty_again, permanent_cant_get_counters, too_new_to_tap,
 };
 use player::player_rules_of;
 pub use player::{
@@ -347,6 +347,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::GetAnyCounters
         | Governed::VentureCap(_)
         | Governed::MoreSpellsThisTurn(_)
         | Governed::CastExiledWithThis { .. }

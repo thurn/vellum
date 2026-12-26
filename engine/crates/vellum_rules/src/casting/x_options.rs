@@ -31,8 +31,7 @@ use super::targets::{Itself, costs as target_costs, targetable, x::XTargets};
 /// Upper bound for X search in `Large`, matching `Large::ManaSupply`'s `i64::MAX` cap.
 const MAX_X_CAP: u64 = i64::MAX as u64;
 
-/// The X values the payment can still cover, from the least allowed, counting the creatures
-/// and artifacts convoke and improvise may tap.
+/// The X values the payment can still cover, with convoke and improvise, from the least allowed.
 ///
 /// When a `Large` state can pay more than 63 for X, emits a compact canonical set of at most
 /// 64 values (`0..=32`, powers of 2 / powers of 10 up to `max_x`, `max_x / 2`, and `max_x`)
@@ -60,6 +59,7 @@ pub(super) fn x_options<L: Layout>(
             entry.ability_in(t).map_or(0, vellum_card::Ability::least_x)
         }
     });
+    let least = least.max(ability_cost::least_loyalty_x(s, t, c.player, entry));
     // The permission to cast it from the top of a library may ask for a larger X.
     let least = match entry.item {
         StackItem::Spell {

@@ -723,6 +723,7 @@ fn prevention_filter(effect: &'static Effect, read: shields::FilterOf) -> Option
         | Effect::RemoveCounters { .. }
         | Effect::RemovePlayerCounters { .. }
         | Effect::RemoveAllCounters(_)
+        | Effect::RemoveAllCountersFrom(_)
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }
         | Effect::MoveOneOfEachMissingCounter { .. }

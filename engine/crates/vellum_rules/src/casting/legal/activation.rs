@@ -16,7 +16,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
 use crate::objects::designation;
-use crate::state::{State, Tracker, Zone, ZoneKey};
+use crate::state::{CounterKind, State, Tracker, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 
 use super::super::activation_payment::{self, ActivationPayment};
@@ -118,7 +118,8 @@ fn nothing_to_reveal<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, a: &A
 /// `player` activates it. CR 606.6: "A loyalty ability with a negative loyalty cost, taking
 /// into account any additional costs, can't be activated unless the permanent has at least that
 /// many loyalty counters on it." "−X" can be activated with an X of 0, and the X offered stops at
-/// the counters there.
+/// the counters there. A cost that puts counters on a permanent that can't have them can't be paid
+/// (see CR 118.3).
 #[inline]
 fn loyalty_payable<L: Layout>(
     s: &State<L>,
@@ -128,10 +129,14 @@ fn loyalty_payable<L: Layout>(
     a: &Ability,
 ) -> bool {
     // An addition to loyalty costs is part of the total (see CR 606.5).
-    let change = i64::from(a.cost().loyalty_change().unwrap_or(0))
+    let printed = a.cost().loyalty_change();
+    let change = i64::from(printed.unwrap_or(0))
         .saturating_add(ability_cost::loyalty_added(s, t, player, slot));
     let counters = vellum_kernel::Number::to_i64(s.object(slot).counters().loyalty);
+    // An X may take off all that is added ([`super::super::x_options`]).
+    let puts = change > 0 && printed.is_some();
     counters.saturating_add(change) >= 0
+        && !(puts && rule_change::permanent_cant_get_counters(s, t, slot, CounterKind::Loyalty))
 }
 
 /// Why `player` may not activate the loyalty ability `a` of the permanent in `slot` now, if its
@@ -204,6 +209,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         || (a.cost().does(CostAction::Sacrifice)
             && rule_change::cant_sacrifice_to_pay(s, t, player, slot))
         || (t.can(Capability::SecretChoices) && nothing_to_reveal(s, player, slot, a))
+        || rule_change::costs_a_barred_counter(s, t, slot, a)
     {
         return Some(Failure::Cost);
     }

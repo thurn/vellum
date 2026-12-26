@@ -215,6 +215,7 @@ impl Governed {
             | Governed::DyingCausesNoTriggers(_)
             | Governed::EnteringCausesNoTriggersOf { .. }
             | Governed::GetCounters(_)
+            | Governed::GetAnyCounters
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::MoreSpellsThisTurn(_)

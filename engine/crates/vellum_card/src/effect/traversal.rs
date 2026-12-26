@@ -196,6 +196,7 @@ impl Effect {
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
+            | Effect::RemoveAllCountersFrom(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::MoveOneOfEachMissingCounter { .. }
@@ -442,6 +443,7 @@ impl Effect {
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
+            | Effect::RemoveAllCountersFrom(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::MoveOneOfEachMissingCounter { .. }
@@ -762,6 +764,7 @@ impl Effect {
             | Effect::RemoveCounters { .. }
             | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
+            | Effect::RemoveAllCountersFrom(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
             | Effect::MoveOneOfEachMissingCounter { .. }

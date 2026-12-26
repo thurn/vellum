@@ -1,7 +1,7 @@
 //! The templates of a change to a rule of the game ([`RuleChange`]) and of a restriction on
 //! the mana a mana ability makes ([`ManaRestriction`]).
 
-mod again;
+pub(super) mod again;
 mod clauses;
 mod costs;
 mod equip;
@@ -243,6 +243,7 @@ impl Ctx {
                 return self.permanent_rule(rule.what, &who);
             }
             Governed::GetCounters(kind) => format!("get additional {} counters", kind.name()),
+            Governed::GetAnyCounters => "get counters".to_owned(),
             // "You may cast cards exiled with Azula and you may cast them as though they had
             // flash." The mana that may be spent is its own sentence ([`Self::static_clauses`]).
             Governed::CastExiledWithThis { flash, lands, .. } => {
@@ -706,6 +707,7 @@ impl Ctx {
             | Governed::EnteringCausesNoTriggersOf { .. }
             | Governed::OfPermanents { .. }
             | Governed::GetCounters(_)
+            | Governed::GetAnyCounters
             | Governed::VentureCap(_)
             | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }

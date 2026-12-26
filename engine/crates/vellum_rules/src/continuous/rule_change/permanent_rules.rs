@@ -4,7 +4,9 @@
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{CounterKind, Governed, ObjectAbility, Objects, PermanentRule};
+use vellum_card::{
+    Ability, CostAction, CostPart, CounterKind, Governed, ObjectAbility, Objects, PermanentRule,
+};
 
 use super::makers::makers;
 use crate::card::{Keywords, Types};
@@ -145,8 +147,8 @@ fn least_allowed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Optio
 }
 
 /// Whether a rule change in force keeps `player` from getting counters of `kind`
-/// ([`Governed::GetCounters`]), so that they get none and no replacement applies (see CR 614.17c).
-/// One test in a game with no such card.
+/// ([`Governed::GetCounters`], [`Governed::GetAnyCounters`]), so that they get none and no
+/// replacement applies (see CR 614.17c). The layers must be up to date. One test in a game with no such card.
 #[inline]
 pub(crate) fn cant_get_counters<L: Layout>(
     s: &State<L>,
@@ -156,13 +158,17 @@ pub(crate) fn cant_get_counters<L: Layout>(
 ) -> bool {
     let of_kind = t.rules_of(RuleKind::CantGetCounters);
     !of_kind.is_empty()
-        && (s.rules_for(player).common(of_kind).iter())
-            .any(|id| matches!(t.rule(id).what, Governed::GetCounters(of) if of == kind))
+        && s.rules_for(player).common(of_kind).iter().any(|id| {
+            let what = t.rule(id).what;
+            matches!(what, Governed::GetAnyCounters)
+                || matches!(what, Governed::GetCounters(of) if of == kind)
+        })
 }
 
 /// Whether a rule change in force keeps the permanent in `slot` from having counters of `kind`
-/// put on it ([`PermanentRule::CantGetCounters`], see CR 122.1, see CR 122.6), so that it gets
-/// none and no replacement applies (see CR 614.17c). One test in a game with no such card.
+/// put on it ([`PermanentRule::CantGetCounters`], see CR 122.1, see CR 122.6), or an effect on it
+/// keeps it from having any ([`PermanentRule::CantGetAnyCounters`]), so that it gets none and no
+/// replacement applies (see CR 614.17c). Two tests in a game with no such card.
 #[inline]
 pub(crate) fn permanent_cant_get_counters<L: Layout>(
     s: &State<L>,
@@ -170,8 +176,13 @@ pub(crate) fn permanent_cant_get_counters<L: Layout>(
     slot: L::Slot,
     kind: CounterKind,
 ) -> bool {
-    !t.rules_of(RuleKind::PermanentCantGetCounters).is_empty()
-        && permanent_blocked_from_counters(s, t, slot, kind)
+    (!t.rules_of(RuleKind::PermanentCantGetCounters).is_empty()
+        && permanent_blocked_from_counters(s, t, slot, kind))
+        || super::restricted_by_an_effect(
+            s,
+            slot,
+            t.rules_of(RuleKind::PermanentCantGetAnyCounters),
+        )
 }
 
 #[cold]
@@ -190,8 +201,29 @@ fn permanent_blocked_from_counters<L: Layout>(
     })
 }
 
+/// Whether the cost of `ability`, of the permanent in `slot`, puts on that permanent a counter that
+/// it can't have, so that the cost can't be paid
+/// (see CR 118.3). Two tests in a game with no such card.
+#[inline]
+pub(crate) fn costs_a_barred_counter<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: &Ability,
+) -> bool {
+    let rules = t
+        .rules_of(RuleKind::PermanentCantGetCounters)
+        .union(t.rules_of(RuleKind::PermanentCantGetAnyCounters));
+    !rules.is_empty()
+        && ability.cost().parts().iter().any(|part| {
+            matches!(part, CostPart::This(CostAction::PutCounters(kind, _))
+                if permanent_cant_get_counters(s, t, slot, *kind))
+        })
+}
+
 /// [`permanent_cant_get_counters`] for an object entering the battlefield with counters
-/// (see CR 122.6, see CR 614.12): checks the permanent as it would exist on the battlefield.
+/// (see CR 122.6, see CR 614.12): checks the permanent as it would exist on the battlefield. No
+/// effect that names a permanent is on one that is only entering (see CR 400.7).
 /// One test in a game with no such card.
 #[inline]
 pub(crate) fn entering_cant_get_counters<L: Layout>(

@@ -235,6 +235,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::EnteringCausesNoTriggersOf { .. }
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
+        | Governed::GetAnyCounters
         | Governed::VentureCap(_)
         | Governed::MoreSpellsThisTurn(_)
         | Governed::CastExiledWithThis { .. }

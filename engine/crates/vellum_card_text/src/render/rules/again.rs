@@ -6,6 +6,21 @@ use super::super::filters::Kind;
 use crate::continuous::{Governed, PermanentRule, RuleChange, TriggerCause, TriggerSources};
 use crate::filter::Filter;
 
+/// Whether an effect that starts `what` says how long it lasts at the end: "Its activated abilities
+/// can't be activated for as long as it remains tapped", "It can't have counters put on it for as
+/// long as this creature remains on the battlefield".
+pub(in super::super) fn says_how_long_last(what: Governed) -> bool {
+    matches!(
+        what,
+        Governed::ActivateAbilitiesOf(_)
+            | Governed::GetAnyCounters
+            | Governed::OfPermanents {
+                rule: PermanentRule::CantGetAnyCounters,
+                ..
+            }
+    )
+}
+
 impl Ctx {
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time.", or with a cause, "If a permanent entering causes a
@@ -134,6 +149,10 @@ impl Ctx {
                 self.group(permanents),
                 kind.name()
             ),
+            PermanentRule::CantGetAnyCounters => {
+                let it = self.objects(permanents);
+                format!("{it} can't have counters put on it")
+            }
         }
     }
 

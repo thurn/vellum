@@ -1,7 +1,9 @@
 //! Builders for counters on objects and mana in a player's pool.
 
 use crate::counter::CounterKind;
-use crate::effect::{Amount, ColorChooser, DividedTotal, Effect, Objects, OneColorTerms, Players};
+use crate::effect::{
+    Amount, ColorChooser, DividedTotal, Effect, Objects, OneColorTerms, Players, Recipients,
+};
 use crate::index::SpecIx;
 use crate::mana::{ManaColor, ManaSet};
 
@@ -134,6 +136,14 @@ pub const fn monstrosity(count: u8) -> Effect {
 /// [`Effect::RemoveAllCounters`]: "remove all counters from [objects]".
 pub const fn remove_all_counters(objects: Objects) -> Effect {
     Effect::RemoveAllCounters(objects)
+}
+
+/// [`Effect::RemoveAllCountersFrom`] of players: "[player] loses all counters", those of every
+/// kind they have ([CR 122.1]): "A counter is a marker placed on an object or player". Suncleanser.
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+pub const fn lose_all_counters(player: Players) -> Effect {
+    Effect::RemoveAllCountersFrom(Recipients::Players(player))
 }
 
 /// [`Effect::DoubleCounters`]: "double the number of [kind] counters on [objects]".

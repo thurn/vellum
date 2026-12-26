@@ -722,6 +722,8 @@ pub enum Governed {
     /// Getting counters of this kind (see CR 122.1). With [`When::Never`], "you can't get
     /// additional poison counters this turn", which a resolving effect or a replacement starts.
     GetCounters(CounterKind),
+    /// Getting counters of any kind: "That player can't get counters for as long as ...".
+    GetAnyCounters,
     /// "You may cast cards exiled with this creature": a permission to cast each card its linked
     /// abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent
     /// stays on the battlefield and the static ability's condition holds. Its terms are on
@@ -814,7 +816,6 @@ pub enum Governed {
     /// to match later stays legal, and so does one that an effect gives the spell. It is read off
     /// the face being cast, never a rule in force: made with
     /// [`RuleChange::cant_target_when_casting`] on a static ability that works on the stack.
-    /// Enthralling Hold.
     ///
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     CantTargetWhenCasting(Filter),

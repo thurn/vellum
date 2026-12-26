@@ -39,6 +39,7 @@ mod attack_keywords;
 mod attackers_count;
 mod attacking_groups;
 mod banned;
+mod barred_counters;
 mod batched_storm;
 mod batched_triggers;
 mod battles;

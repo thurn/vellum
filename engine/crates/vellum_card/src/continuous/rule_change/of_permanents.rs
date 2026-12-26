@@ -42,6 +42,15 @@ pub enum PermanentRule {
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     CantGetCounters(CounterKind),
+    /// "[It] can't have counters put on it for as long as [this permanent] remains on the
+    /// battlefield.": forbid placement of any counter while this rule applies ([CR 122.1],
+    /// [CR 122.6]). Only a resolving effect says it, of each permanent it targeted or acted on, so
+    /// the permanent keeps the rule under a new controller, and a card that leaves and returns is
+    /// a new object without it (see CR 400.7). Suncleanser.
+    ///
+    /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    CantGetAnyCounters,
     /// "Lethal damage dealt to creatures you control is determined by their power rather than their
     /// toughness.": wherever the rules compare damage with a creature's toughness, they compare it
     /// with its power: as state-based actions destroy it ([CR 704.5g]), as trample assigns lethal
@@ -81,6 +90,9 @@ impl PermanentRule {
                 "with permanents that can't have {} counters put on them",
                 kind.name()
             ),
+            PermanentRule::CantGetAnyCounters => {
+                "with permanents that can't have counters put on them".to_owned()
+            }
             PermanentRule::LethalDamageByPower => {
                 "with creatures whose power says what damage is lethal".to_owned()
             }

@@ -4,7 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{FaceAbility, FaceIx, Keywords, ObjectAbility, Prompt, Purpose, Subtype, Types};
-use crate::continuous::layers;
+use crate::continuous::{layers, rule_change};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -197,6 +197,7 @@ pub fn advance<L: Layout>(
             && derived.types.contains(Types::ENCHANTMENT)
             && saga.of(derived.subtypes)
             && chapters(s, t, slot).next().is_some()
+            && !rule_change::permanent_cant_get_counters(s, t, slot, CounterKind::Lore)
         {
             adding.insert(slot);
         }

@@ -10,10 +10,12 @@ use vellum_kernel::Number as _;
 use crate::actions::sacrifice;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Prompt, Purpose, Stop};
+use crate::continuous::{layers, rule_change};
 use crate::filter::Filter;
 use crate::ids::Seat;
 use crate::interpret::{Run, choices::yes_no};
 use crate::layout::Layout;
+use crate::state::RuleKind;
 
 /// The yes or no of an [`Effect::May`], about nothing but the effect.
 const MAY: Prompt = Prompt::new(Purpose::May);
@@ -279,7 +281,10 @@ pub(super) fn instruction<L: Layout>(
             let (Some(source), Some(one)) = (sources.sole(), onto.sole()) else {
                 return run.carry_out_or_nothing(None);
             };
-            if source == one || run.state().counters_of(source, kind).is_zero() {
+            if source == one
+                || run.state().counters_of(source, kind).is_zero()
+                || all_barred(run, onto, kind)
+            {
                 return run.carry_out_or_nothing(None);
             }
             let index = CounterKind::ALL
@@ -288,6 +293,20 @@ pub(super) fn instruction<L: Layout>(
                 .unwrap_or(0);
             let prompt = Prompt::new(Purpose::Graft).most(u16::try_from(index).unwrap_or(0));
             (prompt, onto)
+        }
+        // Nor about counters that none of the permanents or players named can have.
+        Effect::AddCounters { objects, kind, .. }
+            if let onto = run.permanents(objects).slots()
+                && all_barred(run, onto, kind) =>
+        {
+            return run.carry_out_or_nothing(None);
+        }
+        Effect::AddPlayerCounters {
+            player: getters,
+            kind,
+            ..
+        } if gets_nothing(run, getters, kind)? => {
+            return run.carry_out_or_nothing(None);
         }
         // "You may have target opponent gain control of target permanent you control" is no
         // choice once either target is illegal (see CR 608.2d).
@@ -454,6 +473,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::RemoveCounters { .. }
         | Effect::RemovePlayerCounters { .. }
         | Effect::RemoveAllCounters(_)
+        | Effect::RemoveAllCountersFrom(_)
         | Effect::DoubleCounters { .. }
         | Effect::Monstrosity(_)
         | Effect::Adapt(_)
@@ -553,7 +573,35 @@ fn draws_nothing<L: Layout>(run: &mut Run<'_, '_, L>, drawers: Players) -> bool 
     let game = run.game();
     players.all(|who| {
         use vellum_kernel::Number as _;
-        crate::continuous::rule_change::draws_allowed(game.state, game.table, who, L::Count::ONE)
-            .is_zero()
+        rule_change::draws_allowed(game.state, game.table, who, L::Count::ONE).is_zero()
     })
+}
+
+/// Whether `permanents` are some, and none of them can have a counter of `kind` put on it
+/// (`rule_change::permanent_cant_get_counters`).
+fn all_barred<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    permanents: Bitboard<L::Slot>,
+    kind: CounterKind,
+) -> bool {
+    let game = run.game();
+    let barred =
+        |slot| rule_change::permanent_cant_get_counters(game.state, game.table, slot, kind);
+    !permanents.is_empty() && permanents.all(barred)
+}
+
+/// Whether none of `getters` can get a counter of `kind` (`rule_change::cant_get_counters`).
+fn gets_nothing<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    getters: Players,
+    kind: CounterKind,
+) -> Result<bool, Stop> {
+    let mut players = run.in_turn_order(getters);
+    let game = run.game();
+    if game.table.rules_of(RuleKind::CantGetCounters).is_empty() {
+        return Ok(false);
+    }
+    // An instruction before this one may have changed what the layers read.
+    layers::refresh(game.state, game.table, game.sink)?;
+    Ok(players.all(|who| rule_change::cant_get_counters(game.state, game.table, who, kind)))
 }

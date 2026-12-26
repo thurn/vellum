@@ -567,7 +567,8 @@ pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
         | PermanentRule::ActivateLoyaltyTwice
         | PermanentRule::LethalDamageByPower
         | PermanentRule::BoastTwice
-        | PermanentRule::CantGetCounters(_) => objects_of(permanents, |permanents| {
+        | PermanentRule::CantGetCounters(_)
+        | PermanentRule::CantGetAnyCounters => objects_of(permanents, |permanents| {
             Governed::OfPermanents { permanents, rule }
         }),
     }
