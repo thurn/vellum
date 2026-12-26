@@ -8213,11 +8213,10 @@ was not found and fixed in the same session. Newest first.
   effect put the copied face up whenever it started or ended, but face-down
   status applies after copy effects (CR 613.2b). Fixed: copy effects leave a
   face-down permanent face down, one turned face up later shows the copied face,
-  and turning it face up reads the card that represents it for whether it may and
-  for its mana cost (`State::represented_def`, CR 701.40b). Regression test in
-  `vellum_cards` (`knowledge.rs`). Prevention: a copy effect sets a face only
+  and turning it face up reads the card that represents it for whether it may
+  and for its mana cost (`State::represented_def`, CR 701.40b). Regression test
+  in `vellum_cards` (`knowledge.rs`). Prevention: a copy effect sets a face only
   through `State::show_copied_face`, and the knowledge invariant holds what it
   lets through. A creature that became a copy of a face-down one also took its
   hidden card, where CR 707.2 copies only the blank values; the copy instruction
   now takes `Copiable::recorded`, as token copies and entering copies do.
-
