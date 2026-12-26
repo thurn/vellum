@@ -263,6 +263,15 @@ fn card_type(filter: Filter) -> Option<Filter> {
 }
 
 impl super::Ctx {
+    /// Whether the spell's additional cost is "discard X cards", whose effect speaks of all of them.
+    pub(super) fn discards_x(&self) -> bool {
+        self.face.is_some_and(|face| {
+            face.additional_cost
+                .iter()
+                .any(|part| *part == CostPart::discard_x())
+        })
+    }
+
     /// What a cost took, named by the noun of the part of the ability's cost that took it:
     /// "the sacrificed creature", "the tapped creature" (see CR 608.2k). A cost with no such
     /// part, or one that takes any permanent or a choice between several kinds of permanent

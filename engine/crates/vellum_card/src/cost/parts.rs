@@ -673,7 +673,7 @@ impl CostPart {
     }
 
     /// "Discard X cards", X announced as the ability is activated ([`Measure::ExactlyX`];
-    /// see CR 107.3a). X may be 0.
+    /// see CR 107.3a). X may be 0. A spell reads their total as [`crate::Amount::ManaValue`].
     pub const fn discard_x() -> CostPart {
         CostPart::Chosen(
             CostAction::Discard,

@@ -180,7 +180,15 @@ impl Ctx {
                 if let Some(chosen) = self.ability.and_then(|a| a.cost().chosen_sacrifice()) =>
             {
                 let kind = Kind::Permanent;
-                let noun = self.noun(chosen.filter, kind).singular(kind);
+                // The source went with "any number of other non-Eldrazi creatures", and only the
+                // others had to be that: "each creature sacrificed this way".
+                let source_too =
+                    (self.ability).is_some_and(|a| a.cost().sacrifices_this_and_others());
+                let filter = match chosen.filter {
+                    Filter::All(&[kind @ Filter::Types(_), ..]) if source_too => kind,
+                    filter => filter,
+                };
+                let noun = self.noun(filter, kind).singular(kind);
                 format!("{noun} sacrificed this way")
             }
             other @ (Objects::This

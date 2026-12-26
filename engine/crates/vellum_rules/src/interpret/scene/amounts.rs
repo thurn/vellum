@@ -226,9 +226,13 @@ impl<L: Layout> Scene<'_, L> {
     pub(crate) fn value(&self, amount: Amount) -> Result<i64, Full> {
         Ok(match amount {
             Amount::Fixed(n) => i64::from(n),
-            // The spell keeps the total power of what it sacrificed as its X
-            // (`casting::parts::object_picks`).
+            // A spell keeps the total of what its cost took as its X (`casting::parts::paid`).
             Amount::TotalPowerPaid => vellum_kernel::Number::to_i64(self.x),
+            Amount::ManaValue(Objects::Paid(CostAction::Discard))
+                if self.paid_object().is_none() =>
+            {
+                self.x.to_i64()
+            }
             Amount::X => vellum_kernel::Number::to_i64(self.x_value()),
             // See CR 608.2d, see CR 614.12a: this resolution's chosen number, else the source's.
             Amount::ChosenNumber => {
@@ -351,16 +355,13 @@ impl<L: Layout> Scene<'_, L> {
                 self.mana_spent_from(objects, ManaMark::Types(from))
             }
             Amount::SnowManaSpent => self.mana_spent_from(Objects::This, ManaMark::Snow),
-            // The check keeps it to "this".
             Amount::ColorSpent(_, color) => match self.source() {
-                Some(this) => self.s.color_spent(this.slot, color).into(),
+                Some(this) => self.s.color_spent(this.slot, color).into(), // Always "this".
                 None => self.subject.info.amount.to_i64(),
             },
-            // Of those the instruction acted on, the ones each of the players controlled
-            // as it set out to (CR 608.2h).
+            // Of those acted on, the ones each player controlled as it set out (CR 608.2h).
             Amount::ThoseOf(players) => self.those_of(players),
-            // How many permanents a part of the ability's cost took, of one that takes any
-            // number, is kept as its X (`casting::parts::object_picks`).
+            // An ability keeps how many permanents its cost took as its X (`casting::parts`).
             Amount::Count(Objects::Paid(_)) => self.x.to_i64(),
             Amount::Count(Objects::Convoked) => self.convokers(),
             Amount::Count(Objects::Sacrificed) => {

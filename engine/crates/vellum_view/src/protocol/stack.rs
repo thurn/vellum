@@ -7,7 +7,7 @@ use vellum_engine::card::{
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
-use vellum_engine::state::{AbilityTarget, StackEntry};
+use vellum_engine::state::{AbilityTarget, Pending, StackEntry};
 use vellum_engine::{GameTable, Layout, Observation, SlotId, UnsignedNumber as _};
 
 use super::build::{ability_order, name};
@@ -177,6 +177,29 @@ fn named_x<L: Layout>(e: &StackEntry<L>, ability: &vellum_engine::card::Ability)
     }
 }
 
+/// The X of the spell `e`. One that reads the total mana value of the X cards its cost discarded
+/// keeps that total in its place once it is cast, which is no X the card names.
+fn spell_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>) -> u64 {
+    let shown = obs.shown();
+    let being_cast = matches!(shown.pending(), Pending::Casting(_))
+        && (shown.stack().last()).is_some_and(|top| top.spell() == e.spell());
+    if being_cast {
+        return e.x.to_u64();
+    }
+    let mut reads_total = false;
+    if let Some(ability) = e.ability_in(t).filter(|ability| ability.names_paid()) {
+        ability.walk(&mut |node| {
+            reads_total |= matches!(
+                node,
+                vellum_card::Node::Amount(Amount::ManaValue(vellum_card::Objects::Paid(
+                    vellum_card::CostAction::Discard
+                )))
+            );
+        });
+    }
+    if reads_total { 0 } else { e.x.to_u64() }
+}
+
 /// [`stack_item`] for a spell known to have been cast for a flashback cost or not, as its
 /// cast said.
 pub(super) fn stack_item_cast<L: Layout>(
@@ -192,7 +215,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         return StackItem::Spell {
             slot: source.expect("a spell's card"),
             targets,
-            x: e.x.to_u64(),
+            x: spell_x(t, obs, e),
             paid: paid_costs(t, e, flashback),
             taps_to_pay: vellum_engine::waterbends(obs.shown(), t, e).then_some(true),
             count: e.batch.count(),

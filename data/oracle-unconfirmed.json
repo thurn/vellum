@@ -2159,5 +2159,27 @@
       "refers only to cards in the exile zone that were put there as a result ",
       "of an instruction to exile them in the first ability.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Emrakul's Evangel",
+    "scenario": "A creature sacrificed with Emrakul's Evangel sees it die",
+    "kind": "unproven",
+    "reason": [
+      "Forge pays \"sacrifice this creature\" and \"sacrifice any number of ",
+      "other creatures\" as two parts of the cost, one after the other ",
+      "(CostPayment.payCost), so Blood Artist has left before Emrakul's ",
+      "Evangel dies and triggers only for itself. Vellum sacrifices them ",
+      "together, as the cost names them in one instruction, but no rule says ",
+      "outright that they are one event."
+    ],
+    "cr": [
+      "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): ",
+      "\"Some zone-change triggers look back in time. These are ",
+      "leaves-the-battlefield abilities, abilities that trigger when a player ",
+      "sacrifices a permanent, abilities that trigger when a card leaves a ",
+      "graveyard, and abilities that trigger when an object that all players ",
+      "can see is put into a hand or library.\""
+    ]
   }
 ]
