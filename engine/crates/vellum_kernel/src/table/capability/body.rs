@@ -5,7 +5,7 @@
 use core::cell::Cell;
 
 use vellum_card::{
-    Behavior, Effect, Governed, ManaRestriction, Objects, Recipients, Rider, RuleChange,
+    Behavior, Effect, Filter, Governed, ManaRestriction, Objects, Recipients, Rider, RuleChange,
 };
 
 use super::keywords::keyword_grants;
@@ -174,12 +174,16 @@ pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabil
 }
 
 /// The capability that `instruction` needs by being in the game at all: a card given an ability or
-/// suspend, a creature type noted for its source, or a prevention shield that asks what each source of damage is, a permanent that has
-/// left included.
+/// suspend, a creature type noted for its source, or a prevention shield that asks what a source of
+/// damage is, a permanent that has left included. A shield whose chosen source may be anything asks
+/// nothing about it.
 fn named_capabilities(instruction: &Effect) -> Capabilities {
     let prevents_by = matches!(
         instruction,
         Effect::PreventDamage { prevention, .. } if prevention.covers_each_source()
+    ) || matches!(
+        instruction,
+        Effect::PreventDamage { from: Some(filter), .. } if !matches!(**filter, Filter::Any)
     ) || matches!(
         instruction,
         Effect::PreventDamage {

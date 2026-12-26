@@ -17,6 +17,7 @@ use crate::trigger::TriggerEvent;
 
 mod redirect;
 mod rider;
+mod shielded;
 
 impl Ctx {
     /// "This deals X damage to target creature, where X is ... Excess damage is dealt to that
@@ -330,18 +331,7 @@ impl Ctx {
         if prevention == Prevention::AllFromOthersToYouAndYours {
             return "prevent all damage that would be dealt to you and permanents you control this turn by sources you don't control".to_owned();
         }
-        let subject = match (prevention, to) {
-            (
-                Prevention::All | Prevention::AllUntilYourNextTurn,
-                Recipients::Permanents(Objects::Target(n)),
-            ) if let Some(spec) = self.targets.get(n.index()).copied()
-                && !spec.several() =>
-            {
-                self.target(n)
-                    .unwrap_or_else(|| self.noun(spec.filter, Kind::Permanent).that_permanent())
-            }
-            _ => self.recipients(to),
-        };
+        let subject = self.shielded(to, prevention);
         let damage = if combat_only {
             "combat damage"
         } else {
@@ -385,6 +375,15 @@ impl Ctx {
             && subject.contains(" with ")
         {
             return format!("prevent all {damage} that would be dealt this turn by {subject}");
+        }
+        // "Prevent all damage that would be dealt to you this turn by a source of your choice."
+        if prevention == Prevention::All
+            && side == PreventSide::To
+            && let Some(source) = &source
+        {
+            return format!(
+                "prevent all {damage} that would be dealt to {subject} this turn by {source}"
+            );
         }
         let event = match (side, source.as_deref()) {
             (_, None) if everything => "would be dealt".to_owned(),

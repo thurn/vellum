@@ -11,6 +11,15 @@ was not found and fixed in the same session. Newest first.
   with no Gideon left. The card table accepts a condition on such a rule, but
   `emblems::player_rules` never read it. Guard: the scenario in Gideon of the
   Trials's card file that loses with no Gideon left.
+- Circle of Protection: Red let Mogg Fanatic's damage through when its player
+  had chosen the Fanatic as the source and it was then sacrificed to deal the
+  damage. A shield with a chosen source applied only while that source was still
+  where it had been chosen, although a sacrificed permanent remains the source
+  of its ability's damage and is read as it last existed (CR 608.2h). The shield
+  now compares the object alone and reads its last known information. Guard: the
+  scenario "Consulate Surveillance stops a source that was sacrificed to deal
+  its damage". No lint finds the class, because other rules do ask whether an
+  object is still in its zone.
 
 - A creature card in a graveyard that Pithing Needle named could still be
   embalmed after Cursecloth Wrappings gave it embalm. The abilities that effects

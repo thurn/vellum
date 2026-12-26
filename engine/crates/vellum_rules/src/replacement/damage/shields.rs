@@ -17,7 +17,9 @@ use crate::table::GameTable;
 /// source does to damage from that object while it still passes the filter it was chosen
 /// with ([CR 615.9]): "When the source would deal damage, the shield rechecks the source's
 /// properties. If the properties no longer match, the damage isn't prevented or replaced and
-/// the shield isn't used up." The filter is read for the affected player.
+/// the shield isn't used up." The filter is read for the affected player. A chosen permanent that
+/// was sacrificed to deal its damage is still the source of it, and its properties are those it
+/// last had on the battlefield (see CR 608.2h).
 ///
 /// [CR 615.9]: https://yawgatog.com/resources/magic-rules/#R6159
 pub(super) fn applies<L: Layout>(
@@ -46,9 +48,8 @@ pub(super) fn applies<L: Layout>(
         ShieldFilter::Source(chosen) => {
             let words = Words::of_color_changes(chosen.chosen_by.colors);
             chosen.object == p.source
-                && s.is_current(p.source)
                 && filter_at::<L>(t, shield.source, chosen.chosen_by, source_filter).is_none_or(
-                    |filter| filter.matches(s, t, p.source.slot, affected(s, p.to), &words),
+                    |filter| accepts_source(s, t, *filter, p.source, affected(s, p.to), &words),
                 )
         }
         ShieldFilter::Permanents(at) => {
