@@ -8716,5 +8716,23 @@
       "twice",
       "{x}"
     ]
+  },
+  "Prohibit": {
+    "reason": "wording",
+    "note": "Each branch counters the target spell only if its mana value fits, 2 or less unkicked and 4 or less kicked, which the renderer says as \"if target spell is a card with mana value N or less\".",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Stream of Thought": {
+    "reason": "wording",
+    "note": "Its controller chooses up to four cards from their own graveyard, which the renderer says as \"choose up to four from among your graveyard\" before the shuffle.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "among"
+    ]
   }
 }

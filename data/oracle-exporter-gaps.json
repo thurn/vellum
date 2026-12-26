@@ -7760,5 +7760,17 @@
     "card": "Leyline Tyrant",
     "scenario": "generated 10: attack on the battlefield with a shield counter",
     "gap": "Forge asks once for the number of times to pay a cost that may be paid any number of times. Vellum asks yes or no before each payment, so the script's answers do not line up."
+  },
+  {
+    "oracle": "forge",
+    "card": "Twisted Reflection",
+    "scenario": "generated 10: cast with options 1 and on to the next upkeep from hand",
+    "gap": "Forge's harness can't target the entwined spell whose two modes each take a creature ('Couldn't add to stack, failed to target'), so the game ends before the first step."
+  },
+  {
+    "oracle": "forge",
+    "card": "Twisted Reflection",
+    "scenario": "generated 5: cast with options 1 from hand",
+    "gap": "Forge's harness can't target the entwined spell whose two modes each take a creature ('Couldn't add to stack, failed to target'), so the game ends before the first step."
   }
 ]
