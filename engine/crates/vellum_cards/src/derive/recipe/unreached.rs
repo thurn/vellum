@@ -242,11 +242,16 @@ pub(in crate::derive) fn spliced(def: &'static CardDef) -> Option<Opening> {
     }
     let mut opening = Opening::new(def, Place::Hand, "splice onto an Arcane spell");
     // A spliced card's targets must be legal for it to be spliced (see CR 702.47b).
-    let targets_permanent = (def.front().spell_ability().into_iter())
-        .flat_map(vellum_card::Ability::targets)
-        .any(|spec| spec.kind == TargetKind::Permanent);
-    if targets_permanent {
-        opening.permanent(P0, props::GREEN_CREATURE.card);
+    if let Some(spell) = def.front().spell_ability() {
+        let targets = spell.targets();
+        if targets.iter().any(|spec| spec.kind == TargetKind::Permanent) {
+            opening.permanent(P0, props::GREEN_CREATURE.card);
+        }
+        for target in targets {
+            if target.kind == TargetKind::GraveyardCard {
+                opening.graveyard_target(def, target.filter);
+            }
+        }
     }
     opening.cast(def, P0, arcane);
     opening.stimuli.push(Stimulus::Keep);
