@@ -4450,5 +4450,10 @@
     "label": "A landing that waited for a protected landing takes the turn it is due after the wait, and a recheck begins none of its checks when the newest tip already changed what they read. In the two-advance tests the checks run once on the final base after the wait or the listings.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A Linux count gate builds each checkout from one folder that keeps the times of unchanged files, so a relative count no longer cleans the workspace between the base and the candidate. In a fixture with one changed and one unchanged dependency, the pair of counts compiles three dependencies, down from four, and a second attempt compiles two.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

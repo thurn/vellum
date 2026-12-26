@@ -100,13 +100,14 @@ just bench -p vellum_bench --bench example_timing
   change in percent. With no base it counts the commit the work started from:
   where the branch meets `origin/staging`, or `origin/master` when there is no
   staging. It fails when the count rises past the file's `tolerance_percent`. It
-  runs only on a Linux host, which counts on itself instead of in a VM, and
-  builds the base in a temporary worktree. It needs no calibration. A plain
-  `just count-gate` on a Linux host whose tools match no calibration, such as a
-  cloud container after an Ubuntu update to one of the shared packages, runs
-  this comparison by itself. So "run `just count-gate`" is the one instruction
-  for every machine. Tip verification still judges the calibrated bars on the
-  fleet's verifiers.
+  runs only on a Linux host, which counts on itself instead of in a VM. It
+  checks the base out in a temporary worktree and builds both sides from one
+  folder, so the second build compiles only the crates that differ and those
+  that depend on them. It needs no calibration. A plain `just count-gate` on a
+  Linux host whose tools match no calibration, such as a cloud container after
+  an Ubuntu update to one of the shared packages, runs this comparison by
+  itself. So "run `just count-gate`" is the one instruction for every machine.
+  Tip verification still judges the calibrated bars on the fleet's verifiers.
 
 Name benchmark targets by kind: `<subject>_counts`, `<subject>_abba`,
 `<subject>_timing`.
