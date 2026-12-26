@@ -5,10 +5,18 @@
 //! edits, `b.txt` for a crate that depends on it, so `unit:both` is that crate's check, and
 //! `c.txt` for an unrelated crate.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
+
 use ignite_core::protocol::client::Exit;
 use ignite_core::traits::Hub;
 
+use super::super::watch::in_activity;
+use super::turn::{LONG_S, SHORT_S};
 use super::{World, base_of, in_verdict_mode, store_verdict, world};
+
+use crate::steps;
 
 /// The ticket's edit: as when a function gains an argument.
 const NEW_SIGNATURE: &str = "fn with_commanders(a, b, c, d, e)";
@@ -392,4 +400,141 @@ fn a_replay_that_breaks_a_check_the_change_names_is_refused_without_the_build_se
     assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
     assert_eq!(world.gate.checks_runs.lock().unwrap()[0].1, ["unit:both"]);
     assert!(world.git.pushes().is_empty());
+}
+
+/// The checks each recheck ran.
+fn rechecks(world: &World) -> Vec<Vec<String>> {
+    let runs = world.gate.checks_runs.lock().unwrap();
+    runs.iter().map(|(_, ran)| ran.clone()).collect()
+}
+
+/// During each of the first `passes` rechecks another machine lands an edit of `path`, after
+/// which the recheck goes on for `seconds`. With `waits`, for each pass, it then waits to be
+/// stopped before it runs its checks.
+fn staging_moves(world: &World, path: &'static str, seconds: f64, waits: &'static [bool]) {
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let count = AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        let n = count.fetch_add(1, Ordering::SeqCst);
+        let Some(waits) = waits.get(n as usize) else {
+            return;
+        };
+        assert!(hub.other_takes("staging", || {
+            git.land_other(&[(path, &format!("landed {n}"))]);
+        }));
+        clock.advance(seconds);
+        let activity = steps::current().expect("the landing's activity");
+        // Only a hang ends the first of these waits without a stop. The second gives a watcher
+        // that is wrong the time to stop the recheck.
+        let limit = Duration::from_secs(if *waits { 120 } else { 0 });
+        assert_eq!(activity.wait_stop_requested(limit), *waits);
+    });
+}
+
+/// `staging` moves under a recheck that already runs for longer than a turn may last. Its checks
+/// would have to run again on the new tip, so they do not run on the old one at all: the check
+/// ran twice for this landing before, and now runs once, on the commit that is pushed.
+#[test]
+fn a_long_recheck_ends_when_staging_changes_what_it_reads() {
+    let world = gated_ticket();
+    world.git.land_other(&[("b.txt", "since the base")]);
+    staging_moves(&world, "b.txt", LONG_S, &[true]);
+
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(!activity.stop_requested());
+    assert_eq!(rechecks(&world), [vec![], vec!["unit:both".to_owned()]]);
+    assert!(
+        reply.text.contains("so it was ended after 241 s"),
+        "{}",
+        reply.text
+    );
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 0);
+    assert_eq!(world.git.pushes().len(), 1);
+    // The tree was kept from one pass to the next, and is free again.
+    assert_eq!(world.trees.leased.lock().unwrap().len(), 1);
+    assert_eq!(world.trees.landing.lock().unwrap().len(), 1);
+}
+
+/// The commit that ends the recheck does not compile together with the change.
+#[test]
+fn a_recheck_ended_for_a_commit_that_breaks_its_build_is_refused_on_the_new_tip() {
+    let world = gated_ticket();
+    world.git.land_other(&[("b.txt", "since the base")]);
+    staging_moves(&world, "b.txt", LONG_S, &[true]);
+    does_not_compile_with(
+        &world,
+        vec![("a.txt", NEW_SIGNATURE), ("b.txt", "landed 0")],
+    );
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("passes on staging"), "{}", reply.text);
+    assert!(world.git.pushes().is_empty());
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+/// A recheck of 4 minutes fits in a turn, so it runs to its end and is timed, and the landing
+/// takes its turn for the next pass. So does one that `staging` leaves with nothing to repeat:
+/// the next pass pushes on its results.
+#[test]
+fn a_recheck_that_fits_in_a_turn_or_is_still_of_use_runs_to_its_end() {
+    for (path, seconds, second, turns) in [
+        ("b.txt", SHORT_S, vec!["unit:both".to_owned()], 1),
+        ("z.txt", LONG_S, vec![], 0),
+    ] {
+        let world = gated_ticket();
+        world.git.land_other(&[("b.txt", "since the base")]);
+        staging_moves(&world, path, seconds, &[false]);
+
+        let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(rechecks(&world), [vec!["unit:both".to_owned()], second]);
+        assert_eq!(world.hub.turns_taken(), turns, "{}", reply.text);
+    }
+}
+
+/// `staging` moves in every pass. The pass after one that was ended runs to its end, so the
+/// landing always gets on with a long compile.
+#[test]
+fn two_rechecks_in_a_row_are_never_ended() {
+    let world = gated_ticket();
+    world.git.land_other(&[("b.txt", "since the base")]);
+    staging_moves(&world, "b.txt", LONG_S, &[true, false, true]);
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let whole = vec!["unit:both".to_owned()];
+    assert_eq!(rechecks(&world), [vec![], whole.clone(), vec![], whole]);
+}
+
+/// Every landing tree is busy when the landing needs one, and `staging` moves before one is
+/// free. The pass begins again on the new tip and runs nothing on the old one.
+#[test]
+fn a_recheck_does_not_begin_on_a_tip_that_moved_while_it_waited_for_a_tree() {
+    let mut world = gated_ticket();
+    world.git.land_other(&[("b.txt", "since the base")]);
+    let busy = world.trees.landing.lock().unwrap().pop().unwrap();
+    let (trees, git, clock) = (world.trees.clone(), world.git.clone(), world.clock.clone());
+    let busy = std::sync::Mutex::new(Some(busy));
+    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |seconds| {
+        clock.advance(seconds);
+        if let Some(tree) = busy.lock().unwrap().take() {
+            git.land_other(&[("b.txt", "landed meanwhile")]);
+            trees.landing.lock().unwrap().push(tree);
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(rechecks(&world), [["unit:both"]]);
+    assert!(reply.text.contains("so nothing ran"), "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 0);
+    assert_eq!(world.git.pushes().len(), 1);
 }

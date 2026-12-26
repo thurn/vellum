@@ -15,6 +15,7 @@ use ignite_core::traits::{Error, Result};
 use ignite_git::{push, refs, save};
 
 use super::both_sides::Sides;
+use super::stale::ReadPaths;
 use crate::checks::{Carried, CheckRun, Excused, GateRun, RunOptions};
 use crate::server::Context;
 use crate::trees::{self, Trees};
@@ -318,6 +319,19 @@ pub trait LandGate: Send + Sync {
         families: &[String],
         both: Option<&Sides>,
         options: &RunOptions,
+    ) -> Vec<CheckVerdict>;
+    /// [`LandGate::run_checks_and_families`] for a replay with these `sides`, which adds what the
+    /// listed checks read to `reads` before any of them runs (see [`crate::land::stale`]).
+    #[allow(clippy::too_many_arguments)]
+    fn run_replay(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        families: &[String],
+        sides: &Sides,
+        options: &RunOptions,
+        reads: &ReadPaths,
     ) -> Vec<CheckVerdict>;
     /// The families this machine runs that are declared `builds = true`, whose checks fail when
     /// the code does not compile, each with the products it needs.

@@ -10,6 +10,7 @@ use ignite_core::protocol::hub::ResultKey;
 use super::{CacheGate, key};
 use crate::checks::{Carried, CheckRun, RunOptions};
 use crate::land::env::GateTree;
+use crate::land::stale::ReadPaths;
 use crate::server::Context;
 
 /// The families of `judged` that listed and whose every check passed, as the real gate names
@@ -24,6 +25,33 @@ pub(super) fn finished(judged: &[String], run: &CheckRun) -> BTreeSet<String> {
 }
 
 impl CacheGate {
+    /// Adds to `reads` what `checks` and every check of `families` read, as the real gate does
+    /// once it has listed them.
+    pub(super) fn note_reads(&self, checks: &[CheckName], families: &[String], reads: &ReadPaths) {
+        for (name, paths) in &self.checks {
+            let check = CheckName::new(*name).unwrap();
+            if checks.contains(&check) || families.iter().any(|f| f == check.family()) {
+                reads.add(paths.iter().copied());
+            }
+        }
+    }
+
+    /// Runs the hook of [`CacheGate::during_recheck`]. Returns the checks to run: none of
+    /// `checks` once a replay's recheck has been stopped.
+    pub(super) fn starting<'a>(
+        &self,
+        checks: &'a [CheckName],
+        options: &RunOptions,
+    ) -> &'a [CheckName] {
+        if let Some(during) = self.on_recheck.lock().unwrap().as_ref() {
+            during();
+        }
+        if options.verb == "replay" && crate::steps::stop_requested() {
+            return &[];
+        }
+        checks
+    }
+
     /// Records incomplete family listings and authoritative listings for `judged` in `run`.
     pub(super) fn record_listings(
         &self,

@@ -45,7 +45,7 @@ use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Error;
 
 use super::both_sides::Sides;
-use super::by_verdict::recheck::TREE_WAIT_S;
+use super::by_verdict::in_tree::TREE_WAIT_S;
 use super::comparison::left_out_as_known;
 use super::env::{CheckVerdict, GateTree};
 use super::evidence;

@@ -91,6 +91,7 @@ mod retire_only;
 mod set_aside;
 mod settle;
 mod stack;
+pub mod stale;
 mod timeline;
 mod train;
 mod tree;

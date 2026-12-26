@@ -98,6 +98,7 @@ use super::kept_tree::Kept;
 use super::lease::{HeldLease, Pass, Want};
 use super::possibly_fixed::Doubted;
 use super::protection::Seen;
+use super::stale::{Heeds, Stale};
 use super::timeline::Timeline;
 use super::turn_cores::{self, Marked};
 use super::{Landing, Stop, line, stop};
@@ -203,6 +204,8 @@ pub(super) struct Turns {
     /// Whether a turn was cut off at its limit and no pass has completed since. The next one
     /// finds the checks that the turn finished in the result cache, so its time says nothing.
     cut_off: bool,
+    /// What the next recheck does when `staging` moves, unless [`Turns::heeds`] rules that out.
+    next_heeds: Option<Heeds>,
     /// Whether this landing has had a turn.
     had_turn: bool,
     /// The turn, while the landing has one. Behind a lock so that the checks that run in it can
@@ -273,10 +276,44 @@ impl Turns {
     /// Notes that this pass's checks ran on its replay for `seconds`. The recheck after a turn
     /// that was cut off repeats only what the turn did not finish, so its time is no measure.
     pub(super) fn note_recheck(&mut self, seconds: f64) {
+        self.next_heeds = None;
         if !std::mem::take(&mut self.cut_off) {
             self.recheck_s = Some(seconds);
             self.outlasted = false;
         }
+    }
+
+    /// What the recheck about to run does when `staging` moves. The one after a recheck that was
+    /// ended for that runs to its end, so that every second one at least compiles all it needs
+    /// and is timed. A check that an earlier pass found failing on `staging` was just run there,
+    /// and its result on the replay then settles the landing wherever the tip is (see
+    /// `Landing::judge_on_staging`).
+    pub(super) fn heeds(&self) -> Heeds {
+        if self.has_turn() || !self.fails_on_staging.is_empty() {
+            return Heeds::Nothing;
+        }
+        self.next_heeds.unwrap_or(Heeds::Always)
+    }
+
+    /// Notes that this pass gave its recheck up because `staging` moved from `onto`, and says so
+    /// as the reason the pass ended. The time its checks had run is the least a complete recheck
+    /// takes. When they had not begun, the pass has built nothing, so it brings the landing no nearer to its turn: the turn
+    /// would hold the lease for a cold build.
+    pub(super) fn went_stale(&mut self, staging: &str, onto: &Commit, stale: &Stale) -> String {
+        let (onto, tip) = (super::short(onto), super::short(&stale.tip));
+        let Some(seconds) = stale.ran_s else {
+            self.passes = self.passes.saturating_sub(1);
+            self.since_turn = self.since_turn.saturating_sub(1);
+            return format!(
+                "{staging} moved from {onto} to {tip} before the recheck began, so nothing ran"
+            );
+        };
+        self.next_heeds = Some(Heeds::BeforeItBegins);
+        self.recheck_s = Some(self.recheck_s.unwrap_or(0.0).max(seconds));
+        format!(
+            "{staging} moved from {onto} to {tip} and changed what the recheck reads, so it was \
+             ended after {seconds:.0} s"
+        )
     }
 
     /// Notes that this pass ran checks on the `staging` commit for `seconds`, before its recheck
@@ -691,83 +728,4 @@ impl Landing {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn after(seconds: f64, same: bool) -> Turns {
-        Turns {
-            measured: Some(Measured { seconds, same }),
-            ..Turns::default()
-        }
-    }
-
-    #[test]
-    fn an_exact_tip_landing_takes_no_turn_after_a_pass_of_over_four_minutes() {
-        assert_eq!(Turns::default().limit(), Limit::Turn);
-        assert_eq!(after(240.0, true).limit(), Limit::Turn);
-        assert_eq!(after(241.0, true).limit(), Limit::TooLong(241.0));
-        // The whole gate takes longer than the families that a turn judges.
-        assert_eq!(after(2000.0, false).limit(), Limit::Turn);
-    }
-
-    #[test]
-    fn a_recheck_of_four_minutes_needs_one_lost_pass_and_a_longer_one_two() {
-        let mut turns = Turns::default();
-        assert_eq!(turns.lost_passes(), 2);
-        turns.note_recheck(240.0);
-        assert_eq!(turns.lost_passes(), 1);
-        turns.note_recheck(241.0);
-        assert_eq!(turns.lost_passes(), 2);
-    }
-
-    #[test]
-    fn a_recheck_needs_the_time_of_its_runs_on_staging_and_on_the_replay() {
-        let mut turns = Turns::default();
-        assert_eq!(turns.recheck_limit(), Limit::Turn);
-        turns.note_recheck(140.0);
-        turns.note_on_staging(100.0);
-        turns.fails_on_staging.push(ResultKey {
-            check: "unit:both".parse().unwrap(),
-            hash: "0".repeat(64).parse().unwrap(),
-            platform: None,
-        });
-        assert_eq!(turns.recheck_limit(), Limit::Turn);
-        // A pass that is lost during the run on `staging` measures only that run.
-        turns.note_on_staging(101.0);
-        assert_eq!(turns.recheck_limit(), Limit::TooLong(241.0));
-        // A check that no longer fails on `staging` runs only on the replay.
-        turns.fails_on_staging.clear();
-        assert_eq!(turns.recheck_limit(), Limit::Turn);
-    }
-
-    #[test]
-    fn a_landing_whose_turn_was_cut_off_takes_none_until_a_short_recheck_is_timed() {
-        let mut turns = Turns::default();
-        turns.note_recheck(60.0);
-        assert!(turns.over_limit("recheck").contains("after 4 minutes"));
-        assert_eq!(turns.recheck_limit(), Limit::CutOff);
-        assert_eq!(turns.lost_passes(), 2);
-        // This one repeats only what the turn did not finish.
-        turns.note_recheck(5.0);
-        assert_eq!(turns.recheck_limit(), Limit::CutOff);
-        turns.note_recheck(500.0);
-        assert_eq!(turns.recheck_limit(), Limit::TooLong(500.0));
-        turns.note_recheck(240.0);
-        assert_eq!(turns.recheck_limit(), Limit::Turn);
-        assert_eq!(turns.lost_passes(), 1);
-    }
-
-    #[test]
-    fn an_exact_tip_landing_whose_turn_was_cut_off_takes_none_until_a_short_pass_is_timed() {
-        let mut turns = after(200.0, true);
-        turns.over_limit("checks");
-        assert_eq!(turns.limit(), Limit::CutOff);
-        // The whole gate says nothing about a turn's checks when it takes longer than a turn.
-        turns.note_pass(900.0, false);
-        assert_eq!(turns.limit(), Limit::CutOff);
-        turns.note_pass(300.0, true);
-        assert_eq!(turns.limit(), Limit::TooLong(300.0));
-        turns.note_pass(240.0, true);
-        assert_eq!(turns.limit(), Limit::Turn);
-    }
-}
+mod tests;

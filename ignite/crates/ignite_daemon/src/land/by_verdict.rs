@@ -76,6 +76,7 @@ use crate::server::{Context, error_reply};
 use crate::steps;
 
 mod held;
+pub(super) mod in_tree;
 mod lines;
 mod mixed;
 mod on_staging;
@@ -625,7 +626,7 @@ impl Landing {
                             format!("the tip moved from {} to {}", short(&tip), short(&now));
                         continue;
                     }
-                    recheck::Checked::TurnOver(why) => {
+                    recheck::Checked::EndedEarly(why) => {
                         last_cause = why;
                         continue;
                     }

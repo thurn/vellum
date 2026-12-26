@@ -1,0 +1,238 @@
+//! A replay's checks in a landing tree: the wait for the tree, and the run in it.
+
+use ignite_core::ids::Commit;
+use ignite_core::traits::Error;
+
+use super::super::base::NO_FREE_TREE;
+use super::super::env::{CheckVerdict, GateTree, WaitGuard};
+use super::super::kept_tree::KeptTree;
+use super::super::stale::{self, Heeds, ReadPaths, Stale};
+use super::held;
+use super::planned::Recheck;
+use super::recheck::not_run;
+use super::turn::{self, Turns};
+use super::{Landing, Rebased, Stop, stopped};
+use crate::checks::{CheckRun, RunOptions};
+use crate::server::Context;
+use crate::steps;
+
+/// What a run in a landing tree found.
+pub(super) struct Ran {
+    pub verdicts: Vec<CheckVerdict>,
+    /// The run of [`Recheck::held`].
+    pub held: CheckRun,
+    /// How long the checks ran.
+    pub seconds: f64,
+    pub tree: KeptTree,
+}
+
+/// The verdicts of a run in a landing tree, the run of [`Recheck::held`], and how long they took.
+type Results = (Vec<CheckVerdict>, CheckRun, f64);
+
+/// How long a replay's recheck waits for a free landing tree before it gives up, and how often
+/// it asks for one meanwhile.
+///
+/// The recheck ran in a landing tree leased at once, and when every landing tree was busy (two
+/// on a machine, held by other landings' gates, tip rounds or prebuilds) it refused the landing
+/// with "run ignite land again when a landing tree is free". In the three days to 2026-12-11 on
+/// one machine, 81 of the 190 `ignite land` commands that landed nothing ended that way, and
+/// one session ran `ignite land` 36 times in a row, each run rebasing and formatting again only
+/// to find the trees still busy. A landing by verdict holds no landing tree of its own while it
+/// rechecks (its gate runs in the ticket tree), so waiting here cannot deadlock two landings,
+/// and the trees' holders free them within minutes. The landing waits as it waits for the
+/// `staging` lease, and the bound only ends a wait on trees that something holds for good.
+pub(in crate::land) const TREE_WAIT_S: f64 = 30.0 * 60.0;
+const TREE_POLL_S: f64 = 15.0;
+
+impl Landing {
+    /// Runs `recheck` at `commit`, the replayed commit or the `staging` commit under it, in a
+    /// landing tree: the tree kept from the pass before, or one it waits for. A turn without a
+    /// kept tree ends first, so that the lease is not held for a cold build. The held checks run
+    /// first, and nothing else runs when one of them did not pass. A run on the replayed commit
+    /// outside a turn gives up when `staging` has moved before it begins, or moves during it in a
+    /// way that makes it useless (see [`stale`]). `Ok(Err)` says why the pass ended first.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn verdicts_at(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        candidate: &Rebased,
+        commit: &Commit,
+        recheck: &Recheck<'_>,
+        options: &RunOptions,
+        turns: &mut Turns,
+    ) -> Result<Result<Ran, String>, Stop> {
+        let holder = format!("{holder}:replay");
+        // A cloud container's one tree is warm from the gate, whether or not a pass kept it.
+        if !self.trees.lends_only_tree() {
+            turns.needs_kept_tree();
+        }
+        let kept = turns.kept.take();
+        let limit_s = if turns.has_turn() {
+            turn::TREE_WAIT_S
+        } else {
+            TREE_WAIT_S
+        };
+        let heeds = if *commit == candidate.head {
+            turns.heeds()
+        } else {
+            Heeds::Nothing
+        };
+        let mut families = recheck.families.to_vec();
+        families.extend(recheck.held.iter().map(|check| check.family().to_owned()));
+        let ran = turns.limited(ctx, || {
+            let replay = self
+                .wait_for_tree(ctx, &holder, commit, &families, limit_s)
+                .map(|leased| {
+                    let tree = leased?;
+                    if let Some(kept) = kept {
+                        kept.leased_again(&tree);
+                    }
+                    let found = self.run_in(ctx, &tree, &candidate.onto, recheck, options, heeds);
+                    let tree = KeptTree::new(self.trees.clone(), tree, commit.clone());
+                    Some((found, tree))
+                });
+            if steps::stop_requested() {
+                return Err(stopped());
+            }
+            replay.map_err(|error| not_run(candidate, recheck, &error.to_string()))
+        })?;
+        match ran {
+            None => Ok(Err(turns.over_limit("recheck"))),
+            Some(None) if turns.has_turn() => {
+                turns.end();
+                Ok(Err(format!(
+                    "this landing's turn ended because {NO_FREE_TREE} within {limit_s:.0} seconds"
+                )))
+            }
+            Some(None) => Err(not_run(
+                candidate,
+                recheck,
+                &self.tree_wait_timeout(limit_s),
+            )),
+            Some(Some((Ok((verdicts, held, seconds)), tree))) => Ok(Ok(Ran {
+                verdicts,
+                held,
+                seconds,
+                tree,
+            })),
+            Some(Some((Err(stale), tree))) => {
+                turns.kept.set(tree);
+                let staging = &ctx.config.repository.staging;
+                Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)))
+            }
+        }
+    }
+
+    /// Runs `recheck` in the leased `tree`, for a replay onto `onto`. `Err` when `staging` moved
+    /// and `heeds` lets the recheck end for that.
+    fn run_in(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        onto: &Commit,
+        recheck: &Recheck<'_>,
+        options: &RunOptions,
+        heeds: Heeds,
+    ) -> Result<Results, Stale> {
+        if heeds != Heeds::Nothing
+            && let Ok(tip) = ctx.git.tip(&ctx.config.repository.staging)
+            && tip != *onto
+        {
+            return Err(Stale { tip, ran_s: None });
+        }
+        let started = ctx.clock.now();
+        let reads = ReadPaths::default();
+        let run = || {
+            let held = self.run_held(ctx, tree, recheck.held, options);
+            let refused = !held::unproven(recheck.held, &held).is_empty();
+            let verdicts = if refused || recheck.judges_nothing() {
+                Vec::new()
+            } else {
+                self.gate.run_replay(
+                    ctx,
+                    tree,
+                    recheck.checks,
+                    recheck.families,
+                    recheck.sides,
+                    options,
+                    &reads,
+                )
+            };
+            (verdicts, held)
+        };
+        let ran = if heeds == Heeds::Always {
+            stale::unless_stale(ctx, onto, &reads, run)
+        } else {
+            Ok(run())
+        };
+        let seconds = ctx.clock.now().seconds_since(started);
+        ran.map(|(verdicts, held)| (verdicts, held, seconds))
+            .map_err(|tip| Stale {
+                tip,
+                ran_s: Some(seconds),
+            })
+    }
+
+    /// Leases a landing tree at `commit` for `families`, waiting up to `limit_s` seconds while
+    /// every one is busy. `None` when none came free in that time; `Err` when the lease failed
+    /// or the landing was stopped.
+    pub(in crate::land) fn wait_for_tree(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        commit: &Commit,
+        families: &[String],
+        limit_s: f64,
+    ) -> Result<Option<GateTree>, Error> {
+        let products = self.gate.family_products(families);
+        let started = ctx.clock.now();
+        let mut waiting = None;
+        let mut guard = WaitGuard {
+            trees: self.trees.as_ref(),
+            holder,
+            active: true,
+        };
+        loop {
+            if steps::stop_requested() {
+                return Err(Error::Conflict("the landing was stopped".to_owned()));
+            }
+            if let Some(tree) = self
+                .trees
+                .lease_landing_for_replay(holder, commit, &products)?
+            {
+                guard.active = false;
+                return Ok(Some(tree));
+            }
+            if steps::stop_requested() {
+                return Err(Error::Conflict("the landing was stopped".to_owned()));
+            }
+            let elapsed = ctx.clock.now().seconds_since(started);
+            if elapsed >= limit_s {
+                return Ok(None);
+            }
+            waiting.get_or_insert_with(|| steps::waiting("a free landing tree"));
+            (self.pause)(TREE_POLL_S);
+        }
+    }
+
+    pub(in crate::land) fn tree_wait_timeout(&self, elapsed: f64) -> String {
+        let waited_s = elapsed.max(0.0).round() as u64;
+        let minutes = waited_s / 60;
+        let rem_s = waited_s % 60;
+        let duration = if rem_s == 0 {
+            format!("{minutes} minutes ({waited_s}s)")
+        } else {
+            format!("{minutes} minutes {rem_s} seconds ({waited_s}s)")
+        };
+        let holders = self.trees.landing_holders().unwrap_or_default();
+        if holders.is_empty() {
+            format!("{NO_FREE_TREE} after waiting {duration}")
+        } else {
+            format!(
+                "{NO_FREE_TREE} after waiting {duration}; held by {}",
+                holders.join(", ")
+            )
+        }
+    }
+}

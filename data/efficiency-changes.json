@@ -4115,5 +4115,10 @@
     "label": "A landing stops as soon as it sees that the committed gate policy changed during it, instead of finishing the gate, replay or wait for the staging lease and being held just before the push.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's recheck that has run for 4 minutes without the `staging` lease ends when `staging` moves to a commit that changes what its checks read, and the landing replays its change onto the new tip in the same tree. A recheck does not begin at all when the tip moved while the landing waited for a tree. Until now such a recheck compiled to its end for a tip that was already old. Baseline: from 8:04 to 10:13 PM Pacific on December 25, 2026, 38 of the 41 landing passes that did not land had lost the tip, and rechecks took 84 minutes of `clippy`, 57 of `engine-bins` and 37 of `client-phone-clippy`. In the three hours after 8:04 PM landings completed at 11.3 per hour, and took 94.4 minutes at the median and 190.6 at the 90th percentile. Judge it 24 hours after it lands by the minutes of those families under verb `replay` in `ignite_records` for each landing, by the lost passes for each landing in the pass comments of cloud tickets, and by the completions per hour, median and 90th percentile of all landings.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

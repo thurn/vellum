@@ -12,10 +12,12 @@ use ignite_core::traits::Result;
 
 use super::output::{build_failure_text, failure_text, family_fault, unfinished};
 use super::{CheckVerdict, GateTree, LandGate};
+use crate::checks::reach;
 use crate::checks::{
     Carried, CheckRun, Checks, Excused, GateRun, OpenTree, Prepared, RunOptions, Stopwatch,
 };
 use crate::land::both_sides::Sides;
+use crate::land::stale::ReadPaths;
 use crate::server::Context;
 
 /// [`LandGate`] over the check runner.
@@ -67,6 +69,131 @@ fn keyed_inputs(prepared: &[Prepared]) -> Vec<(CheckName, Read)> {
             (keyed.listed.check.clone(), (keyed.key.platform, inputs))
         })
         .collect()
+}
+
+impl ChecksGate {
+    /// [`LandGate::run_checks_and_families`], adding what the listed checks read to `reads`.
+    #[allow(clippy::too_many_arguments)]
+    fn run_noting_reads(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        whole: &[String],
+        both: Option<&Sides>,
+        options: &RunOptions,
+        reads: Option<&ReadPaths>,
+    ) -> Vec<CheckVerdict> {
+        let started = Stopwatch::start(ctx);
+        let (runner, open) = match self.checks.open(ctx, &tree.tree) {
+            Ok(opened) => opened,
+            Err(error) => {
+                self.checks
+                    .record_baseline(ctx, &tree.tree, options, started);
+                // A tree whose crate graph cannot be read, such as one whose replay left a
+                // `Cargo.toml` with a duplicate key, gives every check this reason, so the
+                // refusal says what to fix instead of only that the check did not complete.
+                let reason = format!("tree {} could not be read: {error}", tree.tree);
+                return checks
+                    .iter()
+                    .map(|check| unfinished(check, reason.clone()))
+                    .collect();
+            }
+        };
+        // A family the tree's manifests do not declare for this machine is left out, as
+        // `run_family` leaves it.
+        let whole: Vec<&str> = whole
+            .iter()
+            .map(String::as_str)
+            .filter(|family| runner.families().any(|(name, _)| name == *family))
+            .collect();
+        let mut families: Vec<&str> = checks.iter().map(CheckName::family).collect();
+        families.extend(&whole);
+        families.sort_unstable();
+        families.dedup();
+        let scopes = runner.named_scopes(&open, checks, &whole);
+        // Families that share no build go from their listing to their results on their own.
+        let ran = runner.apart(&families, |families, run| {
+            let mut prepared = runner.prepare_scoped(ctx, &open, families, &scopes, options, run);
+            if let Some(sides) = both {
+                narrow(&runner, ctx, &open, sides, &mut prepared, checks, &whole);
+            }
+            for listed in &mut prepared {
+                listed.keep(
+                    |check| checks.contains(check) || whole.contains(&check.family()),
+                    run,
+                );
+            }
+            if let Some(reads) = reads {
+                for keyed in prepared.iter().flat_map(|listed| &listed.keyed) {
+                    reads.add(reach::keyed_inputs(keyed));
+                }
+            }
+            let keyed_checks = keyed_inputs(&prepared);
+            runner.run_prepared(ctx, &open, prepared, options, run);
+            keyed_checks
+        });
+        let mut run = CheckRun::default();
+        let mut keyed_checks = BTreeMap::new();
+        for (keyed, own) in ran {
+            keyed_checks.extend(keyed);
+            run.absorb(own);
+        }
+        let mut verdicts: Vec<CheckVerdict> = run
+            .outcomes
+            .iter()
+            .map(|(check, outcome)| {
+                let (platform, inputs) = keyed_checks.remove(check).unwrap_or_default();
+                let failure = run.failures.iter().find(|failure| failure.check == *check);
+                let build_failed = failure
+                    .is_some_and(|failure| failure.reason == Some(IncompleteReason::BuildFailed));
+                CheckVerdict {
+                    check: check.clone(),
+                    outcome: *outcome,
+                    failed_key: run
+                        .failed_keys
+                        .iter()
+                        .find(|key| &key.check == check)
+                        .cloned(),
+                    platform,
+                    inputs,
+                    output: match failure {
+                        // The check's own output only says that a build failed; the build's
+                        // output says what does not compile.
+                        Some(_) if build_failed => build_failure_text(&run),
+                        Some(failure) => failure_text(failure),
+                        None => String::new(),
+                    },
+                    build_failed,
+                    seen_at: None,
+                }
+            })
+            .collect();
+        for check in checks {
+            if verdicts.iter().any(|verdict| verdict.check == *check) {
+                continue;
+            }
+            if let Some(reason) = family_fault(&run, check.family()) {
+                verdicts.push(unfinished(check, reason));
+            }
+        }
+        // A whole family that gave no verdict at all, because its listing or the build its
+        // listing needs failed, answers as `<family>:*`.
+        for family in whole {
+            if verdicts
+                .iter()
+                .any(|verdict| verdict.check.family() == family)
+            {
+                continue;
+            }
+            let check = CheckName::new(format!("{family}:*"));
+            if let (Some(reason), Ok(check)) = (family_fault(&run, family), check) {
+                verdicts.push(unfinished(&check, reason));
+            }
+        }
+        runner.record_baseline(ctx, &tree.tree, options, started);
+        verdicts
+    }
 }
 
 impl LandGate for ChecksGate {
@@ -199,110 +326,20 @@ impl LandGate for ChecksGate {
         both: Option<&Sides>,
         options: &RunOptions,
     ) -> Vec<CheckVerdict> {
-        let started = Stopwatch::start(ctx);
-        let (runner, open) = match self.checks.open(ctx, &tree.tree) {
-            Ok(opened) => opened,
-            Err(error) => {
-                self.checks
-                    .record_baseline(ctx, &tree.tree, options, started);
-                // A tree whose crate graph cannot be read, such as one whose replay left a
-                // `Cargo.toml` with a duplicate key, gives every check this reason, so the
-                // refusal says what to fix instead of only that the check did not complete.
-                let reason = format!("tree {} could not be read: {error}", tree.tree);
-                return checks
-                    .iter()
-                    .map(|check| unfinished(check, reason.clone()))
-                    .collect();
-            }
-        };
-        // A family the tree's manifests do not declare for this machine is left out, as
-        // `run_family` leaves it.
-        let whole: Vec<&str> = whole
-            .iter()
-            .map(String::as_str)
-            .filter(|family| runner.families().any(|(name, _)| name == *family))
-            .collect();
-        let mut families: Vec<&str> = checks.iter().map(CheckName::family).collect();
-        families.extend(&whole);
-        families.sort_unstable();
-        families.dedup();
-        let scopes = runner.named_scopes(&open, checks, &whole);
-        // Families that share no build go from their listing to their results on their own.
-        let ran = runner.apart(&families, |families, run| {
-            let mut prepared = runner.prepare_scoped(ctx, &open, families, &scopes, options, run);
-            if let Some(sides) = both {
-                narrow(&runner, ctx, &open, sides, &mut prepared, checks, &whole);
-            }
-            for listed in &mut prepared {
-                listed.keep(
-                    |check| checks.contains(check) || whole.contains(&check.family()),
-                    run,
-                );
-            }
-            let keyed_checks = keyed_inputs(&prepared);
-            runner.run_prepared(ctx, &open, prepared, options, run);
-            keyed_checks
-        });
-        let mut run = CheckRun::default();
-        let mut keyed_checks = BTreeMap::new();
-        for (keyed, own) in ran {
-            keyed_checks.extend(keyed);
-            run.absorb(own);
-        }
-        let mut verdicts: Vec<CheckVerdict> = run
-            .outcomes
-            .iter()
-            .map(|(check, outcome)| {
-                let (platform, inputs) = keyed_checks.remove(check).unwrap_or_default();
-                let failure = run.failures.iter().find(|failure| failure.check == *check);
-                let build_failed = failure
-                    .is_some_and(|failure| failure.reason == Some(IncompleteReason::BuildFailed));
-                CheckVerdict {
-                    check: check.clone(),
-                    outcome: *outcome,
-                    failed_key: run
-                        .failed_keys
-                        .iter()
-                        .find(|key| &key.check == check)
-                        .cloned(),
-                    platform,
-                    inputs,
-                    output: match failure {
-                        // The check's own output only says that a build failed; the build's
-                        // output says what does not compile.
-                        Some(_) if build_failed => build_failure_text(&run),
-                        Some(failure) => failure_text(failure),
-                        None => String::new(),
-                    },
-                    build_failed,
-                    seen_at: None,
-                }
-            })
-            .collect();
-        for check in checks {
-            if verdicts.iter().any(|verdict| verdict.check == *check) {
-                continue;
-            }
-            if let Some(reason) = family_fault(&run, check.family()) {
-                verdicts.push(unfinished(check, reason));
-            }
-        }
-        // A whole family that gave no verdict at all, because its listing or the build its
-        // listing needs failed, answers as `<family>:*`.
-        for family in whole {
-            if verdicts
-                .iter()
-                .any(|verdict| verdict.check.family() == family)
-            {
-                continue;
-            }
-            let check = CheckName::new(format!("{family}:*"));
-            if let (Some(reason), Ok(check)) = (family_fault(&run, family), check) {
-                verdicts.push(unfinished(&check, reason));
-            }
-        }
-        runner.record_baseline(ctx, &tree.tree, options, started);
-        verdicts
+        self.run_noting_reads(ctx, tree, checks, whole, both, options, None)
+    }
+
+    fn run_replay(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        whole: &[String],
+        sides: &Sides,
+        options: &RunOptions,
+        reads: &ReadPaths,
+    ) -> Vec<CheckVerdict> {
+        self.run_noting_reads(ctx, tree, checks, whole, Some(sides), options, Some(reads))
     }
 
     fn run_family(

@@ -19,6 +19,7 @@ use ignite_core::traits::{Error, Git, Push, Rebase, Result};
 use crate::checks::{Carried, CheckRun, Excused, Failure, GateRun, RunOptions};
 use crate::land::both_sides::Sides;
 use crate::land::env::{CheckVerdict, GateTree, LandGate};
+use crate::land::stale::ReadPaths;
 use crate::server::Context;
 
 mod held;
@@ -601,6 +602,20 @@ impl LandGate for CacheGate {
         self.run_checks(ctx, tree, &named, options)
     }
 
+    fn run_replay(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        families: &[String],
+        sides: &Sides,
+        options: &RunOptions,
+        reads: &ReadPaths,
+    ) -> Vec<CheckVerdict> {
+        self.note_reads(checks, families, reads);
+        self.run_checks_and_families(ctx, tree, checks, families, Some(sides), options)
+    }
+
     fn replayed_gate_families(&self, _changed: &[String]) -> Vec<String> {
         let replayed = self.replayed.lock().unwrap();
         replayed.iter().map(|family| (*family).to_owned()).collect()
@@ -642,9 +657,7 @@ impl LandGate for CacheGate {
                 hook();
             }
         }
-        if let Some(during) = self.on_recheck.lock().unwrap().as_ref() {
-            during();
-        }
+        let checks = self.starting(checks, options);
         let mut verdicts = Vec::new();
         let mut ran = Vec::new();
         for (name, paths) in &self.checks {

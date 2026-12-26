@@ -3906,6 +3906,23 @@ A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of
 its checks' inputs, the next pass builds nothing and pushes at once.
 
+A recheck that needs more than 4 minutes ends early when `staging` moves under
+it. While it runs without the lease, the landing reads the tip every 10 seconds.
+Once the recheck has run for 4 minutes and a commit since its tip touches a file
+that one of its checks reads, its commands are stopped, and the next pass
+replays the change onto the new tip in the same tree. What had passed is kept,
+and so are the crates Cargo had compiled. A recheck whose files no new commit
+touches goes on, because the next pass uses all its results. One of at most 4
+minutes also goes on, because its time is what gives the landing its turn. The
+pass after one that ended early runs to its end, so that a `staging` that moves
+all the time cannot stop the same long compile twice in a row. And when the tip
+has moved before the recheck begins, for instance while the landing waited for a
+tree, the pass begins again at once and does not count towards a turn. From 8:04
+to 10:13 PM Pacific on December 25, 2026, 38 of the 41 passes that did not land
+had lost the tip, and their rechecks ran `clippy` for 84 minutes, `engine-bins`
+for 57 and `client-phone-clippy` for 37, whether or not the tip was still the
+one they had been replayed onto.
+
 A landing gated on the exact tip takes turns too, with the same limit (see
 [Changes to Ignite's own source](#changes-to-ignites-own-source)): the pass
 takes the lease before it rebases, and holds it through the gate and the push.

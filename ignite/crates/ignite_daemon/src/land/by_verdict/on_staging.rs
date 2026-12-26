@@ -93,7 +93,7 @@ impl Landing {
                     turns.kept.set(ran.tree);
                     Ok(ran.verdicts)
                 }
-                Ok(Err(why)) => Err(Ok(Checked::TurnOver(why))),
+                Ok(Err(why)) => Err(Ok(Checked::EndedEarly(why))),
                 Err(stop) => Err(Err(stop)),
             }
         };
