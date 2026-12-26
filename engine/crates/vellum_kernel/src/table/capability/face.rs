@@ -308,7 +308,7 @@ impl Capability {
             if let Some(restriction) = a.spend() {
                 found |= restriction_capabilities(restriction);
             }
-            if a.companion_condition().is_some() {
+            if a.is_companion() {
                 found |= Capability::Companion.bit();
             }
             if a.opening_hand_action().is_some() {

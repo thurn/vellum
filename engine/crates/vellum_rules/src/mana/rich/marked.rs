@@ -101,7 +101,12 @@ pub(in crate::mana) fn spent<L: Layout>(
             }
         }
         if watched {
-            let spent = step.restricted_made.iter().zip(seq.restricted_spend);
+            let spent = if act.colored {
+                seq.colored_spend
+            } else {
+                seq.restricted_spend
+            };
+            let spent = step.restricted_made.iter().zip(spent);
             restricted += spent.map(|(m, n)| m.to_u64().min(n.into())).sum::<u64>();
         }
     }

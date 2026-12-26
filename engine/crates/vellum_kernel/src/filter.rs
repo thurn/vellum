@@ -397,7 +397,16 @@ pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i
         StatValue::OwnPower | StatValue::BasePower => own_power(),
         StatValue::XPlus(n) => i64::from(x) + i64::from(n),
         StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => i64::from(x),
+        StatValue::Odd | StatValue::Even => unreachable!("`parity_holds` reads these"),
     }
+}
+
+/// Whether `have` is odd or even as `value` asks, or is not where the comparison is no "equal to".
+/// 0 is even.
+#[cold]
+pub(super) fn parity_holds(have: i64, cmp: Comparison, value: StatValue) -> bool {
+    let odd = have.rem_euclid(2) == 1;
+    (odd == (value == StatValue::Odd)) == (cmp == Comparison::Equal)
 }
 
 /// Tests a card that a wish could bring in. No zone effects or status apply here
@@ -528,6 +537,9 @@ fn matches_printed(
                 }
             };
             let power = || i64::from(front.power.unwrap_or(0));
+            if value.is_parity() {
+                return parity_holds(have, cmp, value);
+            }
             cmp.holds_wide(have, stat_value(value, x, power))
         }
         // A split card's mana cost is its two halves' together (see CR 709.4b), which is never

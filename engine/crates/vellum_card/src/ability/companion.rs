@@ -16,6 +16,29 @@ pub struct DeckCondition {
     pub has: Filter,
 }
 
+/// A condition that a companion ability sets on a starting deck as a whole, which no test of each
+/// card alone answers ([`DeckCondition`] is such a test). Each card is read as it is outside the
+/// game, a split card with both halves' characteristics.
+#[derive(Clone, Copy, Debug)]
+pub enum DeckRule {
+    /// "Your starting deck contains at least [this many] cards more than the minimum deck size."
+    /// (Yorion, Sky Nomad). No deck has as many where the rules set its exact size, as those of
+    /// Commander do ([CR 903.5a]): "Each deck must contain exactly 100 cards, including its
+    /// commander."
+    ///
+    /// [CR 903.5a]: https://yawgatog.com/resources/magic-rules/#R9035a
+    ExtraCards(u8),
+    /// "Each [card the filter accepts] in your starting deck has a different name." (Lutri, the
+    /// Spellchaser).
+    UniqueNames(Filter),
+    /// "Each [card the filter accepts] in your starting deck shares a card type.": some one card
+    /// type is a type of every such card (Umori, the Collector).
+    SharedCardType(Filter),
+    /// "No card in your starting deck has more than one of the same mana symbol in its mana cost."
+    /// (Jegantha, the Wellspring): [`crate::ManaCost::repeats_a_symbol`].
+    NoDuplicateManaSymbols,
+}
+
 impl Ability {
     /// "A deck can have any number of cards named [this].", which changes how many copies of the
     /// card a constructed deck may hold ([CR 100.2a]): "A constructed deck may contain any number
@@ -83,11 +106,40 @@ impl Ability {
         }
     }
 
-    /// The condition of a companion ability ([`Ability::companion`]).
+    /// "Companion—[Condition]", where the condition is on the starting deck as a whole
+    /// ([`DeckRule`]). It is a companion ability as [`Ability::companion`] is.
+    pub const fn companion_rule(rule: &'static DeckRule) -> Ability {
+        Ability {
+            of_kind: OfKind::CompanionRule(rule),
+            zones: ZoneSet::NONE,
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// The condition of a companion ability on the starting deck as a whole
+    /// ([`Ability::companion_rule`]).
+    pub const fn companion_deck_rule(&self) -> Option<&'static DeckRule> {
+        if let OfKind::CompanionRule(rule) = self.of_kind {
+            Some(rule)
+        } else {
+            None
+        }
+    }
+
+    /// Whether this is a companion ability, whichever kind of condition it has.
+    pub const fn is_companion(&self) -> bool {
+        matches!(
+            self.of_kind,
+            OfKind::Companion(_) | OfKind::CompanionRule(_)
+        )
+    }
+
+    /// The condition of a companion ability on each card of the deck ([`Ability::companion`]).
     pub const fn companion_condition(&self) -> Option<&'static DeckCondition> {
         match self.of_kind {
             OfKind::Companion(condition) => Some(condition),
-            OfKind::OpeningHand
+            OfKind::CompanionRule(_)
+            | OfKind::OpeningHand
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)

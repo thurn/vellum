@@ -680,6 +680,7 @@ impl<L: Layout> PlanSearch<'_, L> {
         steps: &[Step<L::Mana>],
     ) -> bool {
         self.weighed += 1;
+        let mut colored_spend = [0; KINDS];
         let (rest, restricted_spend) = if self.sources.has_memory() {
             let mut units = restricted_units(self.sources, ch, &extra_restricted);
             for (k, &n) in pool.iter().enumerate() {
@@ -688,7 +689,23 @@ impl<L: Layout> PlanSearch<'_, L> {
             if !units.pays(self.cost) {
                 return false;
             }
-            after_restricted(self.cost, self.sources, ch, &extra_restricted)
+            if let Some(colored) = self.sources.colored() {
+                let (sources, cost) = (self.sources, self.cost);
+                let restricted = &extra_restricted;
+                match super::colored::spend(sources, colored, ch, pool, restricted, steps, cost) {
+                    Ok(Some(spent)) => {
+                        colored_spend = spent.colored;
+                        (spent.rest, spent.restricted)
+                    }
+                    Ok(None) => return false,
+                    Err(_) => {
+                        self.full = true;
+                        return false;
+                    }
+                }
+            } else {
+                after_restricted(self.cost, self.sources, ch, &extra_restricted)
+            }
         } else {
             (self.cost, [0; KINDS])
         };
@@ -722,6 +739,7 @@ impl<L: Layout> PlanSearch<'_, L> {
         self.sequence.steps.extend_from_slice(steps);
         self.sequence.final_spend = final_spend;
         self.sequence.restricted_spend = restricted_spend;
+        self.sequence.colored_spend = colored_spend;
         if self.recounts {
             let (s, t, player) = self.board;
             match recount::settle(

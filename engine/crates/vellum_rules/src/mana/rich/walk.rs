@@ -432,15 +432,23 @@ enum RestrictedOrigin {
 }
 
 /// Visit the same restricted mana when testing a plan and when paying its cost.
-/// Order matters because a unit can pay a matching symbol or a generic one.
+/// Order matters because a unit can pay a matching symbol or a generic one. Without `colored`,
+/// the mana of `ch` that can't pay generic mana is left out ([`super::super::colored`]).
 fn each_restricted<L: Layout>(
     sources: &Sources<L>,
     ch: &Chosen<L>,
     extra_restricted: &[u32; KINDS],
+    colored: bool,
     mut visit: impl FnMut(RestrictedOrigin, usize, u64),
 ) {
+    let left_out = if colored {
+        0
+    } else {
+        sources.colored_entries()
+    };
+    let spent = ch.rem_used & !left_out;
     for (ri, &(_, kind, _)) in sources.remembered().iter().enumerate() {
-        if ch.rem_used & (1 << ri) != 0 {
+        if spent & (1 << ri) != 0 {
             visit(RestrictedOrigin::RememberedOrPlain, usize::from(kind), 1);
         }
     }
@@ -455,6 +463,10 @@ fn each_restricted<L: Layout>(
         }
     }
     for step in &ch.steps {
+        let extra = &sources.extras[usize::from(step.extra)];
+        if !colored && extra.activations[step.activation].colored {
+            continue;
+        }
         for (k, &n) in step.restricted_made.iter().enumerate() {
             if !n.is_zero() {
                 visit(RestrictedOrigin::Step, k, n.to_u64());
@@ -475,13 +487,14 @@ pub(super) fn restricted_units<L: Layout>(
     extra_restricted: &[u32; KINDS],
 ) -> RichSupply {
     let mut units = RichSupply::NONE;
-    each_restricted(sources, ch, extra_restricted, |_, kind, amount| {
+    each_restricted(sources, ch, extra_restricted, true, |_, kind, amount| {
         units.add(1 << kind, amount.to_i64());
     });
     units
 }
 
-/// Returns the unpaid cost and how much restricted mana the activation steps spent.
+/// Returns the unpaid cost and how much restricted mana the activation steps spent, but for the
+/// mana that can't pay generic mana, whose share of the cost is paid before.
 pub(super) fn after_restricted<L: Layout>(
     mut cost: ManaCost<u64, u64>,
     sources: &Sources<L>,
@@ -489,17 +502,23 @@ pub(super) fn after_restricted<L: Layout>(
     extra_restricted: &[u32; KINDS],
 ) -> (ManaCost<u64, u64>, [u32; KINDS]) {
     let mut step_spend = [0u32; KINDS];
-    each_restricted(sources, ch, extra_restricted, |origin, kind, amount| {
-        for _ in 0..amount {
-            // Once a unit pays nothing, no more of this kind can help.
-            if !pay_unit(&mut cost, kind) {
-                break;
+    each_restricted(
+        sources,
+        ch,
+        extra_restricted,
+        false,
+        |origin, kind, amount| {
+            for _ in 0..amount {
+                // Once a unit pays nothing, no more of this kind can help.
+                if !pay_unit(&mut cost, kind) {
+                    break;
+                }
+                if matches!(origin, RestrictedOrigin::Step) {
+                    step_spend[kind] += 1;
+                }
             }
-            if matches!(origin, RestrictedOrigin::Step) {
-                step_spend[kind] += 1;
-            }
-        }
-    });
+        },
+    );
     (cost, step_spend)
 }
 

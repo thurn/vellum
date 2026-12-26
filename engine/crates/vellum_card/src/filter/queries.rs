@@ -608,7 +608,9 @@ impl Filter {
                 StatValue::Number(_)
                 | StatValue::SourcePower
                 | StatValue::OwnPower
-                | StatValue::BasePower => false,
+                | StatValue::BasePower
+                | StatValue::Odd
+                | StatValue::Even => false,
             },
             Filter::Whose(players)
             | Filter::Owned(players)

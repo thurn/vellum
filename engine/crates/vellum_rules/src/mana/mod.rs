@@ -21,6 +21,7 @@ mod announced;
 pub(crate) mod approximate;
 mod big_pool;
 mod changes;
+mod colored;
 mod colorless;
 mod colors;
 mod counted;

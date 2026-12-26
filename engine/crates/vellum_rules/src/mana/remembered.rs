@@ -22,7 +22,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _, Queue, Small};
 use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
+use vellum_kernel::mana_memory::{REMEMBERED_MANA, RememberedMana, RestrictionId};
 use vellum_kernel::reference::{Permanent, Spell};
 
 mod reserved;
@@ -420,7 +420,7 @@ impl<L: Layout> Paying<L> {
             return (bit
                 && (self.source)
                     .is_none_or(|source| source::has_chosen(s, t, also, source, chosen_type)))
-                || also == AlsoPays::Everything;
+                || also.pays_everything();
         };
         let restriction: &ManaRestriction = t.restriction(restriction);
         // See CR 601.2a: a spell is cast from the zone its card was in before the stack.
@@ -469,7 +469,7 @@ impl<L: Layout> Paying<L> {
 fn pays_everything(t: &GameTable) -> bool {
     t.restrictions()
         .last()
-        .is_some_and(|r| r.also == AlsoPays::Everything)
+        .is_some_and(|r| r.also.pays_everything())
 }
 
 /// [`Paying::activating`] for the object in `slot`: out of line, as only a game whose cards
@@ -776,8 +776,8 @@ pub(crate) fn accepted_entries<L: Layout>(
     t: &GameTable,
     player: Seat,
     paying: Paying<L>,
-) -> L::Queue<(u8, u8, bool), 4> {
-    let mut out: L::Queue<(u8, u8, bool), 4> = Default::default();
+) -> L::Queue<(u8, u8, bool), REMEMBERED_MANA> {
+    let mut out: L::Queue<(u8, u8, bool), REMEMBERED_MANA> = Default::default();
     if !paying.reads_restrictions(t) {
         return out;
     }

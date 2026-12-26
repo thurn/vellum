@@ -18,6 +18,7 @@
 
 mod additions;
 mod carry;
+mod colored;
 mod converted;
 mod extra;
 mod manual;
@@ -93,6 +94,9 @@ pub(crate) struct Sequence<M> {
     pub(super) final_spend: [M; KINDS],
     /// Concrete restricted mana from `steps` spent on the final cost.
     pub(super) restricted_spend: [u32; KINDS],
+    /// The mana from `steps` that can't pay generic mana ([`super::colored`]) spent on the cost,
+    /// apart from `restricted_spend`.
+    pub(super) colored_spend: [u32; KINDS],
 }
 
 impl<M> Sequence<M> {
@@ -341,8 +345,8 @@ pub(super) fn pays_from_state_memo<L: Layout>(
 
 /// [`pays_from_state_with`] with the pool and any unplayed land already counted in `base`,
 /// remembering the answer of a search in `memo` when one is given.
-#[allow(clippy::too_many_arguments)]
-fn pays_from_units_with<L: Layout>(
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+pub(super) fn pays_from_units_with<L: Layout>(
     mut base: RichSupply,
     sources: &Sources<L>,
     taps: &Taps<L>,
@@ -356,6 +360,10 @@ fn pays_from_units_with<L: Layout>(
         return super::monocolored::any(cost, &mut |cost| {
             pays_from_units_with(base, sources, taps, rem_used, extra_used, cost, spare, None)
         });
+    }
+    if let Some(colored) = sources.colored() {
+        let (used, spent) = (extra_used, rem_used);
+        return super::colored::pays(&base, colored, sources, taps, spent, used, cost, spare);
     }
     let mut restricted = *spare;
     for (i, &(_, kind, _)) in sources.remembered().iter().enumerate() {

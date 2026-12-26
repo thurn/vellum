@@ -182,6 +182,9 @@ pub(super) fn reference_sequences_with<L: Layout>(
     exclude: Bitboard<L::Slot>,
     spare: &[u8],
 ) -> Option<bool> {
+    if super::limits_generic(t) {
+        return None;
+    }
     let whole = |cost| reference_sequences_with(s, t, player, cost, paying, exclude, spare);
     if let Some(costs) = super::halves(cost) {
         return super::either_pays(costs.map(whole));

@@ -214,7 +214,8 @@ pub(super) fn wasteful<L: Layout>(
     seq: &Sequence<L::Mana>,
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
-    if plan.remembered != 0 || seq.restricted_spend != [0; KINDS] || sources.counts_for_snow() {
+    let restricted = [seq.restricted_spend, seq.colored_spend] != [[0; KINDS]; 2];
+    if plan.remembered != 0 || restricted || sources.counts_for_snow() {
         return Ok(false);
     }
     let held: [u64; KINDS] =

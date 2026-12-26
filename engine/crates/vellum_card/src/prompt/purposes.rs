@@ -487,10 +487,6 @@ purposes! {
     /// (see [CR 107.3a](https://yawgatog.com/resources/magic-rules/#R1073a)): exactly
     /// [`Prompt::count`] of them, with no way to decline. Secluded Starforge asks it.
     TapX = "tap-x" => Pick,
-    /// The tapped permanents an "Untap N tapped ... you control" cost untaps
-    /// ([`crate::CostPart::untap_n`], CR 601.2h), as many as [`Prompt::most`] says are left. Halo
-    /// Fountain asks it.
-    UntapCost = "untap-cost" => Pick,
     /// The keyword an effect gives, of those it offers, chosen as it resolves (CR 608.2d). Each
     /// option is the bit of one keyword in `Keywords`.
     ChooseKeyword = "choose-keyword" => Mode,
@@ -540,8 +536,6 @@ purposes! {
     SearchPair = "search-pair" => Pick,
     /// Find cards that do not share a name with any previous pick.
     SearchDifferentNames = "search-different-names" => Pick,
-    /// Find cards that do not share a power with any previous pick.
-    SearchDifferentPowers = "search-different-powers" => Pick,
     /// What an Aura enchants as it enters the battlefield other than by resolving as an Aura
     /// spell ([CR 303.4f]): "that player chooses what it will enchant as the Aura enters the
     /// battlefield." The question is about the Aura, and the candidates are the objects and
@@ -726,4 +720,10 @@ purposes! {
     /// ([`super::Prompt::put_counter_on`]), and the prompt is about what was already picked for the
     /// kinds before.
     PutCounterOn = "put-counter-on" => Pick,
+    /// The tapped permanents an "Untap N tapped ... you control" cost untaps
+    /// ([`crate::CostPart::untap_n`], CR 601.2h), as many as [`Prompt::most`] says are left. Halo
+    /// Fountain asks it.
+    UntapCost = "untap-cost" => Pick,
+    /// Find cards that do not share a power with any previous pick.
+    SearchDifferentPowers = "search-different-powers" => Pick,
 }

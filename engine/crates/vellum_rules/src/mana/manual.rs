@@ -208,8 +208,8 @@ pub(super) fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
 ) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
     let sources = Sources::of(s, t, player, exclude, paying)?;
     let pool = sources.pool(s, player);
-    let rich =
-        t.can_either(Capability::PricedMana, Capability::ManaChanges) && !sources.extras.is_empty();
+    let rich = t.can_either(Capability::PricedMana, Capability::ManaChanges)
+        && (!sources.extras.is_empty() || sources.colored().is_some());
     let mut out: L::Queue<ManualOption<L>, OPTIONS> = Default::default();
     list_pool_options(remaining, pool, &sources, rich, filtered, &mut out)?;
     for (i, c) in sources.classes().iter().enumerate() {
@@ -451,11 +451,21 @@ fn list_pool_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount
         }
         let mut after = pool;
         let mut spent = 0;
-        if !pool[kind].is_zero() {
+        // Mana that can't pay generic mana first, where it pays a symbol, as [`manual_step`] does.
+        let colored = sources.colored_entries();
+        let entry = |among: bool| {
+            (sources.remembered().iter().enumerate()).position(|(i, &(_, k, _))| {
+                usize::from(k) == kind && (colored & (1 << i) != 0) == among
+            })
+        };
+        let colored = (colored != 0 && super::colored::helps(remaining, kind))
+            .then(|| entry(true))
+            .flatten();
+        if let Some(i) = colored {
+            spent = 1 << i;
+        } else if !pool[kind].is_zero() {
             after[kind] -= L::Mana::ONE;
-        } else if let Some(i) =
-            (sources.remembered().iter()).position(|&(_, k, _)| usize::from(k) == kind)
-        {
+        } else if let Some(i) = entry(false) {
             spent = 1 << i;
         } else {
             continue;
@@ -705,14 +715,29 @@ pub(super) fn manual_step<
     if pool > made {
         // A restricted ability made it: the mana that remembers, last in the pool.
         remembered::spend(s, t, player, pool - 1, paying)?;
-    } else if !vellum_kernel::Number::is_zero(paying.pool(s, player)[color.index()]) {
-        remembered::spend_counted(s, t, player, color, L::Mana::ONE, &paying)?;
     } else {
         let accepted = remembered::accepted_entries(s, t, player, paying);
-        let &(at, ..) = (accepted.iter())
-            .find(|&&(_, kind, _)| usize::from(kind) == color.index())
-            .expect("mana of the kind an option names");
-        remembered::spend(s, t, player, usize::from(at), paying)?;
+        let held = s.player(player).remembered_mana();
+        let entry = |colored: bool| {
+            (accepted.iter())
+                .find(|&&(at, kind, _)| {
+                    usize::from(kind) == color.index()
+                        && super::colored::is_colored(t, held[usize::from(at)].restriction)
+                            == colored
+                })
+                .map(|&(at, ..)| usize::from(at))
+        };
+        // Mana that can't pay generic mana pays a symbol before other mana of its color, which
+        // may be needed for the generic mana.
+        let first = entry(true).filter(|_| super::colored::helps(remaining, color.index()));
+        if let Some(at) = first {
+            remembered::spend(s, t, player, at, paying)?;
+        } else if !vellum_kernel::Number::is_zero(paying.pool(s, player)[color.index()]) {
+            remembered::spend_counted(s, t, player, color, L::Mana::ONE, &paying)?;
+        } else {
+            let at = entry(false).expect("mana of the kind an option names");
+            remembered::spend(s, t, player, at, paying)?;
+        }
     }
     super::unspent::settle_unspent(s, t, sink)?;
     let paid = pay_unit_keeping(&mut remaining, color.index(), &mut |rest| {

@@ -238,7 +238,7 @@ fn put_into_hand<L: Layout>(
         .front()
         .abilities
         .iter()
-        .find(|ability| ability.companion_condition().is_some())
+        .find(|ability| ability.is_companion())
     {
         crate::coverage::hit(ability);
     }

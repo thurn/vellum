@@ -303,6 +303,23 @@ impl Format {
         }
     }
 
+    /// The fewest cards a deck of the format may have, where a player may play more
+    /// (see [CR 100.2a]): "In constructed play (a way of playing in which each player creates their own
+    /// deck ahead of time), each deck has a minimum deck size of 60 cards."
+    ///
+    /// None where the rules set a deck's exact size, as they do for Commander (see [CR 903.5a]:
+    /// "Each deck must contain exactly 100 cards, including its commander."), and for the shared
+    /// deck of the shared-deck format, which is no player's own.
+    ///
+    /// [CR 100.2a]: https://yawgatog.com/resources/magic-rules/#R1002a
+    /// [CR 903.5a]: https://yawgatog.com/resources/magic-rules/#R9035a
+    pub const fn minimum_deck(self) -> Option<usize> {
+        match self.0 {
+            0 => Some(60),
+            _ => None,
+        }
+    }
+
     /// Upper bound on sideboard size across formats, for stack-allocated determinization buffers.
     pub const MAX_SIDEBOARD: usize = 15;
 

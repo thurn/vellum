@@ -40,6 +40,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, Table};
 use crate::state::{Derived, State};
 use crate::table::{Capability, FaceFacts, GameTable};
+use vellum_kernel::mana_memory::REMEMBERED_MANA;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::remembered::{self, Paying, has_restricted};
@@ -179,7 +180,7 @@ pub(crate) struct Sources<L: Layout = Small> {
     pub(super) classes: L::Queue<Class<L>, CLASSES>,
     /// Accepted remembered mana, with each entry's place in the pool, its [`ManaColor`]
     /// index and whether its restriction has a rider.
-    remembered: L::Queue<(u8, u8, bool), 4>,
+    remembered: L::Queue<(u8, u8, bool), REMEMBERED_MANA>,
     restricted: bool,
     /// Whether any mana activation sacrifices its source.
     pub(super) has_consumed: bool,
@@ -199,7 +200,7 @@ pub(crate) struct Sources<L: Layout = Small> {
     rider_remembered: RememberedSet,
     /// The entries of `remembered` before entry `i` that are the same mana as it: one color,
     /// restriction and source ([`Sources::spends_in_order`]).
-    same_before: L::Queue<RememberedSet, 4>,
+    same_before: L::Queue<RememberedSet, REMEMBERED_MANA>,
     /// Bit `i` is set if `classes[i]` has a rider (for `i < 32`).
     rider_classes: u32,
     /// Whether each mana with a rider does its own thing to the spell, so that plans that spend
@@ -221,9 +222,8 @@ pub(crate) struct Sources<L: Layout = Small> {
     /// Which sources make mana that the spell paid for counts by what made it
     /// ([`Paying::marks`]). `None` for any other payment.
     pub(super) watched: Option<Box<watched::Watched>>,
-    /// The floating mana the payment may spend, where only some of the player's mana pays for it
-    /// ([`limited`]). `None` for any other payment.
-    limited: Option<Box<[L::Mana; KINDS]>>,
+    /// What few payments ask of the player's mana ([`limited::Apart`]). `None` for any other.
+    apart: Option<Box<limited::Apart<L>>>,
 }
 
 pub(super) use super::limits::allowed;
@@ -623,6 +623,9 @@ impl<L: Layout> Sources<L> {
         }
         if let Some(watched) = watched {
             out.watch(s, player, watched, paying);
+        }
+        if out.memory {
+            out.note_colored(s, t, player);
         }
         Ok(out)
     }

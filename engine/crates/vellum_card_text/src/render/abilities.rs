@@ -20,6 +20,7 @@ use crate::index::GrantIx;
 use crate::trigger::{Subject, TriggerEvent};
 mod backup;
 mod commander;
+mod companion;
 pub(super) mod counters;
 mod craft;
 mod cycling;
@@ -101,8 +102,8 @@ impl Ctx {
         {
             return keyword;
         }
-        if let Some(condition) = ability.companion_condition() {
-            return format!("Companion — {}", sentence(&self.deck_condition(condition)));
+        if let Some(companion) = self.companion(ability) {
+            return companion;
         }
         if let Some(opening) = ability.opening_hand_action() {
             return self.opening_hand(opening);
@@ -383,20 +384,6 @@ impl Ctx {
             from.push(said.strip_prefix("protection ").unwrap_or(&said).to_owned());
         }
         Some(format!("Protection {}", list(&from, "and")))
-    }
-
-    /// A companion's condition: "each permanent card in your starting deck has mana value 2
-    /// or less". What every card must pass is said after "has" when it is only words after
-    /// the noun ("card with mana value 2 or less"), and as "is a [noun]" otherwise.
-    fn deck_condition(&mut self, condition: &crate::DeckCondition) -> String {
-        let kind = Kind::Card(None);
-        let each = self.noun(condition.each, kind).singular(kind);
-        let has = self.noun(condition.has, kind).singular(kind);
-        let has = match has.strip_prefix("card with ") {
-            Some(rest) => format!("has {rest}"),
-            None => format!("is {}", with_article(&has)),
-        };
-        format!("each {each} in your starting deck {has}")
     }
 
     /// "[Its] power is equal to [amount]", "[its] toughness is equal to [amount]", or both, of

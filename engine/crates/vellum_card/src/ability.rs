@@ -40,7 +40,7 @@ pub use behavior::{Behavior, Custom, Says};
 pub use block_keywords::{BUSHIDO_MOST, RAMPAGE_MOST};
 pub use combat_triggers::{AFFLICT_MOST, POISONOUS_MOST};
 pub use commander::CommanderKeyword;
-pub use companion::DeckCondition;
+pub use companion::{DeckCondition, DeckRule};
 pub use designation::Designation;
 pub use graveyard_play::GraveyardPlay;
 pub use keywords::DEVOUR_MOST;

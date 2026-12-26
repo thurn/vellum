@@ -84,7 +84,8 @@ pub(super) fn pays<L: Layout>(
     sources.need_snow(snow);
     let mut pays = false;
     each_plan(plain, sources.pool(s, player), sources, &mut |p| {
-        pays = sources.keeps_limit(PlanRef::plain(p), total, snow);
+        pays = sources.keeps_limit(PlanRef::plain(p), total, snow)
+            && sources.keeps_generic(p.remembered, plain);
         !pays
     })?;
     if pays || !t.can_either(Capability::PricedMana, Capability::ManaChanges) {
@@ -189,7 +190,10 @@ pub(super) fn spend<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     } else {
         let accepted = remembered::accepted_entries(s, t, player, paying);
         let of_color = (accepted.iter())
-            .filter(|&&(_, kind, _)| usize::from(kind) == color.index())
+            .filter(|&&(at, kind, _)| {
+                usize::from(kind) == color.index()
+                    && !super::colored::is_colored(t, restricted[usize::from(at)].restriction)
+            })
             .map(|&(at, ..)| usize::from(at));
         let snow = of_color.clone().find(|&at| paying.is_snow(&restricted[at]));
         let counts: [L::Mana; KINDS] = paying.pool(s, player);

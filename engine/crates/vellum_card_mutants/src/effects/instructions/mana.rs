@@ -435,7 +435,7 @@ fn restrictions(
 }
 
 /// Neighbours of what some mana may be spent on beside spells: without equip abilities or
-/// costs with {X}, without special actions, and for each special action alone.
+/// costs with {X}, without special actions, for generic mana too, and for each special action alone.
 fn other_uses(
     restriction: &'static ManaRestriction,
     out: &mut Neighbours<&'static ManaRestriction>,
@@ -453,6 +453,12 @@ fn other_uses(
         if restriction.also == also {
             out.push((format!("not for {costs}"), without(AlsoPays::Nothing)));
         }
+    }
+    if restriction.also == AlsoPays::EverythingButGeneric {
+        out.push((
+            "for generic costs too".to_owned(),
+            without(AlsoPays::Everything),
+        ));
     }
     if let AlsoPays::SpecialActions(actions) = restriction.also {
         out.push((

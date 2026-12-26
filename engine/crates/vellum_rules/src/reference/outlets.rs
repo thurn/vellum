@@ -158,6 +158,9 @@ pub fn reference_outlets<L: Layout>(
     cost: ManaCost,
     paying: Paying<L>,
 ) -> Option<bool> {
+    if super::limits_generic(t) {
+        return None;
+    }
     let whole = |cost| reference_outlets(s, t, player, cost, paying);
     if let Some(costs) = super::halves(cost) {
         return super::either_pays(costs.map(whole));
@@ -206,6 +209,9 @@ pub fn reference_outlet_outcome<L: Layout>(
     cost: ManaCost,
     paying: Paying<L>,
 ) -> Option<bool> {
+    if super::limits_generic(t) {
+        return None;
+    }
     let board = collect_permanents(before, t, player, paying)?;
     let pool = pool_units_for_outcome(before, after, t, player)?;
     let spare = spare_units(before, t, player, paying)?;

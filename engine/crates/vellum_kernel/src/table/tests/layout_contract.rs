@@ -50,7 +50,7 @@ fn layout_contract() {
     // the permanent that made the mana, a slot and an incarnation, for an ability that asks which
     // spells were cast with it.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 10);
-    assert_eq!(size_of::<State<Small>>(), 21_272);
+    assert_eq!(size_of::<State<Small>>(), 21_288);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -443,7 +443,6 @@ fn turn_trackers() {
         Count::CoinsFlipped,
         Count::ExhaustActivations,
         Count::EquipActivations,
-        Count::ArtifactActivations,
         Count::CreaturesExiled,
         Count::EnteredKinds,
         Count::EnteredKindsAgain,

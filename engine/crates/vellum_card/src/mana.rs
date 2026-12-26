@@ -9,6 +9,7 @@ mod monocolored;
 mod payment;
 mod phyrexian;
 mod reduce;
+mod repeats;
 mod restriction;
 mod snow;
 mod terms;

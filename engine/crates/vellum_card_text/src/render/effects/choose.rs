@@ -96,6 +96,11 @@ impl Ctx {
                     let from = c.objects(from);
                     format!("{} from among {from}", c.one_of_each_kind(kinds))
                 } else if count == crate::Amount::Fixed(u8::MAX) {
+                    // "Any number of other nonland permanents".
+                    let among = match named {
+                        Objects::Other(_) => c.several(named, false),
+                        _ => among.to_owned(),
+                    };
                     format!("any number of {among}")
                 } else if count == crate::Amount::CountersPaid {
                     // "Choose up to that many creatures tapped this way".

@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- With mana floating that can't pay generic mana costs (Jegantha, the
+  Wellspring's), a convoke spell for {5} was offered and could not be paid for.
+  The check of convoke payments counted every floating mana that the payment
+  accepts as one that pays for anything. It now asks the planner that knows
+  which mana pays only colored symbols. Guard:
+  `convoke_pays_the_generic_mana_that_floating_mana_cannot` in
+  `engine/crates/vellum_rules_tests/tests/all/colored_mana.rs`, whose other
+  tests compare every payment check with a small matcher.
+
 - When a player took control of The True Scriptures, chapter III returned
   Sheoldred under the card owner's control. The definition left the controller
   implicit, which Vellum's battlefield instruction reads as the owner. Chapter
@@ -13,6 +22,7 @@ was not found and fixed in the same session. Newest first.
   as CR 110.2a requires. The scenario "The True Scriptures returns Sheoldred to
   the player who controlled chapter III" checks the result after Steal
   Enchantment changes who controls the Saga.
+
 - **An Aura's "when enchanted creature dies, return that card" returned
   nothing.** Demonic Vigor's trigger resolved and left the creature card in the
   graveyard, which XMage and Forge both moved. "That card" named only the
@@ -92,6 +102,7 @@ was not found and fixed in the same session. Newest first.
   is offered before the creature that pays for it is chosen" in the same file,
   and the engine's assertion that no decision is empty. No type can say that a
   later question will have an answer.
+
 - A permanent that chooses something as it enters was not asked when it returned
   from an exile that lasted until another permanent left the battlefield: a
   Siege got its first anchor word and a Saga with read ahead started on chapter
@@ -115,6 +126,7 @@ was not found and fixed in the same session. Newest first.
   "Vesuvan Duplimancy copies a target that has left as it last existed"; no type
   ties a new `Objects` variant to the information it needs kept, because the
   scan matches the variants it cares about.
+
 - An ability that costs {1}{S} could not be activated with Sol Ring and one
   Snow-Covered Island. Sol Ring alone makes two mana, so the payment search left
   out every plan that also tapped the Island, as one that taps a source in vain.

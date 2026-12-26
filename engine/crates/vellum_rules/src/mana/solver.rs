@@ -446,8 +446,11 @@ pub(super) fn plans_from<L: Layout>(
     let failed = Cell::new(false);
     // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
     let check_all = check_all || (check && paying.tap_cost.is_some());
+    let remembers = sources.has_memory();
     let mut accepted = |p: PlanRef<'_, L>| {
-        if !sources.keeps_limit(p, cost.total(0), snow) {
+        if !sources.keeps_limit(p, cost.total(0), snow)
+            || (remembers && p.sequence.is_none() && !sources.keeps_generic(p.remembered, cost))
+        {
             return false;
         }
         if !check_all && (!check || (sources.sacrificed(p) == 0 && !sources.untaps(p))) {
@@ -654,6 +657,9 @@ pub(super) fn plans_from<L: Layout>(
     }
     if sources.costly.is_some() {
         drop_costlier(sources, &mut kept);
+    }
+    if remembers && sources.colored_entries() != 0 && !colors && !watching && !sources.has_rider() {
+        super::colored::keep_most_spent(sources, &mut kept);
     }
     // Only a pool can leave mana floating that a source would make again: a source's own
     // leftover mana is `wasteful`'s.
