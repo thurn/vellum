@@ -1,7 +1,9 @@
 //! What a finished walk hands back as a run.
 
-use vellum_card::{CardDef, Effect};
-use vellum_engine::{Outcome, StallReason};
+use std::cell::Cell;
+
+use vellum_card::{Amount, CardDef, Effect};
+use vellum_engine::{Outcome, REMEMBERED_MANA, StallReason};
 use vellum_scenario::{Action, Assertion, Ending};
 
 use super::{Run, Walk};
@@ -18,6 +20,31 @@ fn starts_subgame(def: &CardDef) -> bool {
         })
 }
 
+/// Whether one ability of `def` adds more restricted mana than Small's pool holds. Such a game
+/// starts in Large when replayed, so the generator keeps the run that stopped at capacity.
+fn overfills_the_pool(def: &CardDef) -> bool {
+    def.faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .any(|ability| {
+            let added = Cell::new(0_usize);
+            for effect in ability.data_effects() {
+                effect.any(&|effect| {
+                    if let Effect::AddManaOfKind {
+                        amount: Amount::Fixed(n),
+                        spent_only: Some(_),
+                        ..
+                    } = effect
+                    {
+                        added.set(added.get() + usize::from(*n));
+                    }
+                    false
+                });
+            }
+            added.get() > REMEMBERED_MANA
+        })
+}
+
 impl Walk {
     /// The run, done: a script that ends the game says so, or the runner, which plays no
     /// further than its last action asks, would stop before the end. In a mana opening, keep
@@ -26,10 +53,13 @@ impl Walk {
         let Walk { live, mut run, .. } = self;
         let s = live.state();
         // A game that outgrew the small layout stopped partway through an event. The product
-        // replays it in the large layout, so what this run reached is no scenario. A subgame
-        // needs the large layout from its start, so its card's run always stops there: its
-        // actions reach no further than the resolution that starts the subgame, and replay.
-        if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity)) && !starts_subgame(def) {
+        // replays it in the large layout, so what this run reached is no scenario. A card that
+        // starts a subgame or adds more restricted mana than Small's pool holds always starts in
+        // Large when replayed, so its actions reach the resolution and are kept.
+        if s.outcome() == Some(Outcome::Stalled(StallReason::Capacity))
+            && !starts_subgame(def)
+            && !overfills_the_pool(def)
+        {
             run.unavailable = true;
         }
         let ending = match s.outcome() {

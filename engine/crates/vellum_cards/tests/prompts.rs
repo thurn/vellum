@@ -286,7 +286,11 @@ impl DecisionVisitor for CheckPrompt<'_> {
         let fits = match part {
             Part::Pick => !matches!(shape, Shape::Split),
             Part::Whether | Part::Instead | Part::Count => shape == Shape::Pick,
-            Part::First | Part::Second => shape == Shape::Split,
+            // ExiledPiles is a two-step Mode choice: First chooses which pile turns face up,
+            // and Second chooses which pile to put into hand.
+            Part::First | Part::Second => {
+                shape == Shape::Split || d.prompt.purpose == Purpose::ExiledPiles
+            }
             Part::Aim => shape == Shape::Declare,
             Part::Plan => shape == Shape::Pay,
             Part::CostedMode => shape == Shape::Mode,

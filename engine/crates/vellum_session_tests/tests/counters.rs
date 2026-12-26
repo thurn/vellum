@@ -35,7 +35,15 @@ fn a_card_counters_its_target_exactly_where_its_text_says_so() {
             "{}",
             card.name
         );
+        let token_countering: Vec<&Ability> = card
+            .tokens
+            .iter()
+            .flat_map(|token| token.faces)
+            .flat_map(|face| face.abilities.iter().chain(face.grants))
+            .filter(|a| counters(a))
+            .collect();
         let mut printed_counters = false;
+        let mut face_counters = false;
         for (index, printed) in card.printed_face_ixs().zip(printed_faces) {
             let text = printed.oracle_text.as_deref().unwrap_or_default();
             let lower = text.to_lowercase();
@@ -52,12 +60,28 @@ fn a_card_counters_its_target_exactly_where_its_text_says_so() {
                 .chain(face.grants)
                 .filter(|a| counters(a))
                 .collect();
-            assert_eq!(!countering.is_empty(), says, "{}: {text:?}", printed.name);
+            face_counters |= !countering.is_empty();
+            // A card whose token counters spells quotes that text on the card face
+            // (for example Mage's Attendant), so check the token's abilities too.
+            let found = !countering.is_empty() || (says && !token_countering.is_empty());
+            assert_eq!(found, says, "{}: {text:?}", printed.name);
             for ability in countering {
                 match ability.body() {
                     Behavior::Data(_) => read.push(card.name),
                     Behavior::Custom(_) => declared.push(card.name),
                 }
+            }
+        }
+        assert_eq!(
+            face_counters || !token_countering.is_empty(),
+            printed_counters,
+            "{}",
+            card.name
+        );
+        for ability in token_countering {
+            match ability.body() {
+                Behavior::Data(_) => read.push(card.name),
+                Behavior::Custom(_) => declared.push(card.name),
             }
         }
         if card.shape.has_fuse() {
