@@ -46,6 +46,35 @@ pub(super) fn packages_naming(tree: &OpenTree, words: &[&str]) -> Option<BTreeSe
     Some(packages_of(tree, &files))
 }
 
+/// The packages that mention, in one file's path or text or across several, every piece that some
+/// word of `words` is cut into at its wildcards and colons. A package left out cannot hold a test
+/// that a word names unless a build script puts the name together. `None` when a word has no
+/// piece or one that is no identifier, or git cannot search the tree, so nothing can be said.
+pub(super) fn packages_mentioning(tree: &OpenTree, words: &[&str]) -> Option<BTreeSet<String>> {
+    let borrowed = borrowed(tree)?;
+    let mut found = BTreeSet::new();
+    for word in words {
+        let mut holding: Option<BTreeSet<String>> = None;
+        for piece in word.split(['*', '?', ':']).filter(|p| !p.is_empty()) {
+            if !piece.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                return None;
+            }
+            let mut files: BTreeSet<String> = ignite_git::tracked::mentioning(&tree.path, piece)
+                .ok()?
+                .into_iter()
+                .collect();
+            files.extend(tree.tracked.iter().filter(|p| p.contains(piece)).cloned());
+            let mut named = compiling(tree, &borrowed, &files);
+            if let Some(holding) = &holding {
+                named.retain(|p| holding.contains(p));
+            }
+            holding = Some(named);
+        }
+        found.extend(holding?);
+    }
+    Some(found)
+}
+
 /// The packages whose directories or external target directories hold `files`.
 fn packages_of(tree: &OpenTree, files: &BTreeSet<String>) -> BTreeSet<String> {
     let packages = &tree.graph.packages;

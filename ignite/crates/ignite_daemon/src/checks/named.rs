@@ -253,9 +253,10 @@ pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, 
 /// runs their checks.
 ///
 /// When every bare word matched, a `nextest` family found through its newest listing alone is
-/// listed for the packages that can hold the names. For broad patterns or when source
-/// discovery cannot narrow the request, include every package the branch changes alongside
-/// the known matches ([`Checks::test_scope`]).
+/// listed for the packages that can hold the names. For a glob, the packages the branch changes
+/// are included alongside the known matches ([`Checks::test_scope`]), less those that can hold
+/// no match and mention no piece of any word; when source discovery cannot narrow the request,
+/// all of them are.
 ///
 /// Where the listings cannot say whether a `nextest` family holds a word (it was never listed
 /// here, or a word is in no listing), the files that name each word say which of its packages
@@ -503,15 +504,19 @@ pub(crate) fn test_families<'a>(
         };
         // A library edit can require rebuilding a test that depends on it without adding
         // any matching test names in the library's own package.
-        let scope = if focused {
-            located::named_scope(checks, tree, (&name, family), &bare)
-        } else {
-            None
-        };
-        if let Some(scope) = scope {
-            scopes.insert(name, scope);
+        let held = located::named_scope(checks, tree, (&name, family), &bare);
+        if focused && let Some(held) = held {
+            scopes.insert(name, held);
         } else if let Ok(changed) = changed.get_or_init(|| changed_paths(checks, ctx, tree)) {
-            scopes.insert(name, Checks::test_scope(tree, &packages, changed));
+            let mut scope = Checks::test_scope(tree, &packages, changed);
+            // A glob keeps each changed package that could hold a match.
+            if let Some(held) = held
+                && let Some(mentioning) = located::packages_mentioning(tree, &bare)
+            {
+                scope
+                    .retain(|p| packages.contains(p) || held.contains(p) || mentioning.contains(p));
+            }
+            scopes.insert(name, scope);
         }
     }
     scopes.extend(narrowed());

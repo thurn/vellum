@@ -4435,5 +4435,10 @@
     "label": "Edits to the client tools that a frame count never loads, such as the phone, packaging and swap tools, no longer make the next frame count run again.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test` of a bare glob such as `*name*` no longer builds a package the branch changes when that package can hold no match and mentions no piece of the name. A two-package fixture whose changed library package says nothing of the name builds one package, down from two, and runs the same test.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -142,6 +142,33 @@ fn a_bare_name_relists_its_new_test_without_building_an_edited_dependency_test()
     }
 }
 
+/// A glob used to build every package the branch changes beside the known matches, even one
+/// that nowhere mentions the name. A changed package that gained a matching test is still built,
+/// and its test is found.
+#[test]
+fn a_glob_builds_a_changed_package_only_when_it_could_hold_a_match() {
+    for (core, expected) in [
+        ("#[test]\nfn a() {}\n", vec!["cards"]),
+        ("#[test]\nfn exiles_it_too() {}\n", vec!["cards", "core"]),
+    ] {
+        let (world, _) = tested_world();
+        let mut trees = workspace_trees(&world, &[]);
+        trees.changed = vec![CORE.into(), "game/cards/src/lib.rs".into()];
+        let checks = daemon(
+            &world,
+            ignite_store::local::open_in_memory().unwrap(),
+            trees,
+        );
+        *world.launcher.listing.lock().unwrap() =
+            both_packages().replace("\"b\":", "\"exiles_it\":");
+        gate_listing(&world, &checks);
+        change_both(&world, core);
+
+        let built = built_for(&world, &checks, "*exiles_it*");
+        assert_eq!(built[0], expected, "{core}: {built:?}");
+    }
+}
+
 /// A finished landing waits for a request to verify a staging failure, so what its worker runs
 /// is built and tested in the class of a landing. Any other ticket's run is an agent's.
 #[test]

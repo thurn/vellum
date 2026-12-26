@@ -424,7 +424,9 @@ The verbs an agent uses while working:
   When every name matched, a `nextest` family found only through its newest
   listing, whose `list` says `{packages}`, is built and listed for the packages
   of the matching tests and the packages the branch changes, and that listing is
-  not kept. Listing a Rust test family builds every test binary it lists: on
+  not kept. A name without wildcards that reads as a test's is listed as a
+  prefixed name is, above. A glob keeps the changed packages that could hold a
+  match or mention its pieces, and leaves out the others. Listing a Rust test family builds every test binary it lists: on
   2026-11-19 `ignite test fork` after a one-line change to a card file
   recompiled 35 crates (33 s alone, 77 s beside other builds) to run one test of
   one package. A test added in a package the branch does not change, whose name
