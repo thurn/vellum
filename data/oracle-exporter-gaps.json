@@ -5471,5 +5471,17 @@
     "card": "Raffine's Guidance",
     "scenario": "generated 10: cast with options 1 on the battlefield with filter partners",
     "gap": "Forge offers no castable spell for the script's cast from the graveyard for {2}{W}, the card's own alternative cost, so the script cannot drive it. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dokuchi Silencer",
+    "scenario": "generated 11: attack on the battlefield with regeneration shields",
+    "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dokuchi Silencer",
+    "scenario": "generated 34: attack on the battlefield with filter partners",
+    "gap": "XMage asks yes or no before the discard and then which card, while Vellum asks once for up to one creature card, so the script does not answer XMage's question and nothing is discarded."
   }
 ]

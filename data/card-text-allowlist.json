@@ -4588,5 +4588,62 @@
     "extra": [
       "card"
     ]
+  },
+  "Coiling Stalker": {
+    "reason": "wording",
+    "note": "\"With no +1/+1 counters on it\" and \"that doesn't have a +1/+1 counter on it\" accept the same creatures.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "no"
+    ]
+  },
+  "Dokuchi Silencer": {
+    "reason": "wording",
+    "note": "Choosing a creature card in your hand and discarding it is how you may discard a creature card; choosing none discards nothing and triggers nothing.",
+    "missing": [],
+    "extra": [
+      "hand",
+      "owner",
+      "your"
+    ]
+  },
+  "Futurist Operative": {
+    "reason": "wording",
+    "note": "The definition sets the creature type to Human and then adds Citizen, so it is a Human Citizen and no longer a Ninja while tapped.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "other",
+      "type"
+    ]
+  },
+  "Hidetsugu, Devouring Chaos": {
+    "reason": "wording",
+    "note": "The reflexive trigger fires when a nonland card is exiled by this ability, and \"that card\" is the exiled card.",
+    "missing": [],
+    "extra": [],
+    "order": "exile, play, exile, deal -> exile, play, deal"
+  },
+  "Moon-Circuit Hacker": {
+    "reason": "wording",
+    "note": "\"If it didn't enter this turn, discard a card\" and \"discard a card unless it entered this turn\" are the same instruction.",
+    "missing": [
+      "entered",
+      "unless"
+    ],
+    "extra": [
+      "enter",
+      "not"
+    ]
+  },
+  "Thousand-Faced Shadow": {
+    "reason": "wording",
+    "note": "A creature can only enter from its controller's own hand through ninjutsu or a cast, and the token arrives tapped and attacking in the same instruction.",
+    "missing": [
+      "your"
+    ],
+    "extra": []
   }
 }

@@ -1901,5 +1901,12 @@
     "scenario": "generated 7: activate ability 1 on the battlefield with every permanent an enchantment",
     "cr": "CR 707.9 (https://yawgatog.com/resources/magic-rules/#R7079): \"Copy effects may include modifications or exceptions to the copying process.\"",
     "reason": "XMage's copy applier adds the Vehicle subtype as a game-state change on the copy blueprint, so the copy loses the subtype that the copy exception gives it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Coiling Stalker",
+    "scenario": "generated 14: activate ability 0 after blockers from hand",
+    "cr": "CR 115.1d (https://yawgatog.com/resources/magic-rules/#R1151d): \"A triggered ability is targeted if it identifies something it will affect by using the phrase 'target [something],' where the 'something' is a phrase that describes an object and/or player. The target(s) are chosen as the ability is put on the stack; see rule 603.3d.\"",
+    "reason": "XMage's class adds the trigger's target twice, so it asks for a second creature that the one target in the Oracle text does not have."
   }
 ]
