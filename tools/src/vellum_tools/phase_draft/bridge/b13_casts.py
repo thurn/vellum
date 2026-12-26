@@ -47,7 +47,7 @@ ANY_SPELL: Branches = [frozenset()]
 # ("an artifact, instant, or sorcery spell") stays whole.
 OPENING: re.Pattern[str] = re.compile(
     r"^(?:Whenever|When) (?P<who>you cast|a player casts|an opponent casts) "
-    r"(?P<phrase>.+?\bspell\b[^,]*(?:, [^,]*?\b(?:from|with|that)\b[^,]*)??), "
+    r"(?P<phrase>.+?\bspell\b[^,]*(?:, [^,]*?\b(?:from|with|that)\b[^,]*)??)(?:, |$)"
 )
 PHRASE: re.Pattern[str] = re.compile(
     r"^(?P<article>an?|another) (?:(?P<head>.+?) )??spell(?: (?P<tail>.+))?$"
