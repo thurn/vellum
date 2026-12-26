@@ -539,6 +539,11 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "draw a card if you've discarded a card this turn.",
             "draw a card if you discarded a card this turn.",
         ),
+        (
+            "if you have more life than an opponent , ~ gains flying .",
+            "if your life total is greater than the least your life total among each "
+            "opponent , ~ gains flying .",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

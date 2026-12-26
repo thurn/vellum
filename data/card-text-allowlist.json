@@ -5907,5 +5907,43 @@
     ],
     "extra": [],
     "order": "activate -> "
+  },
+  "Arcus Acolyte": {
+    "reason": "wording",
+    "note": "Outlast is the keyword for an activated ability that costs its mana and {T}, puts a +1/+1 counter on the creature and is activated only as a sorcery, and the renderer writes that out, both for Arcus Acolyte and for the ability it grants.",
+    "missing": [
+      "outlast",
+      "without"
+    ],
+    "extra": [
+      "+1/+1",
+      "+1/+1",
+      "activate",
+      "no",
+      "only",
+      "sorcery",
+      "{t}",
+      "{t}"
+    ],
+    "order": " -> activate, activate"
+  },
+  "Harmonic Prodigy": {
+    "reason": "wording",
+    "note": "The two rules split \"a Shaman or another Wizard\" into the Shamans and the other Wizards that are not Shamans, so each such permanent's triggered ability triggers one additional time.",
+    "missing": [],
+    "extra": [
+      "non-shaman"
+    ]
+  },
+  "Scion of Draco": {
+    "reason": "wording",
+    "note": "Twice the number of basic land types is {2} for each of them, and each color's sentence gives its keyword to the creatures you control of that color.",
+    "missing": [
+      "{2}"
+    ],
+    "extra": [
+      "twice",
+      "{x}"
+    ]
   }
 }
