@@ -132,6 +132,10 @@ pub struct Decision<L: Layout = Small> {
     /// prompt takes cards a filter describes (a search, a look, a card put from a hand), so
     /// that the prompt can name them as the card does: "Search for an artifact card with
     /// mana value 1 or less." `None` where no filter narrower than "a card" chose them.
+    ///
+    /// On a choice made after a look at an opponent's hand, such as Sorcerous Spyglass's card
+    /// name, it says whose hand instead ([`FilterIx::looked_at`]): the viewer may know other
+    /// hands from earlier looks.
     pub filter: Option<FilterIx>,
 }
 

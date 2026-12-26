@@ -197,6 +197,10 @@ pub struct Sink<L: Layout = Small> {
     /// `None` for a discard that no spell or ability causes as it resolves: a cost of casting or
     /// activating, and the cleanup step's.
     pub discard_by: Option<Seat>,
+    /// The permanent entering that last had an opponent's hand looked at, and whose hand, for
+    /// the choice that follows the look ([`crate::Decision::filter`]). Set and read within one
+    /// run of the entry, as `chosen` is.
+    pub looked: Option<(L::Slot, Seat)>,
     /// The merged or melded commanders of the batch of moves under way whose owners chose the
     /// command zone instead of a hand or library (see CR 903.9c), each with that hand or
     /// library: the permanent's other cards go there and its commander cards to the command
@@ -317,6 +321,7 @@ impl<L: Layout> Sink<L> {
             applied: Default::default(),
             taker: None,
             discard_by: None,
+            looked: None,
             parted: Default::default(),
             added: Bitboard::EMPTY,
             kinds: Vec::new(),

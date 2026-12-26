@@ -476,6 +476,7 @@ fn run_answered<L: Layout>(
             // Values and copies chosen for permanents of a batch that stopped before they
             // moved.
             sink.chosen.clear();
+            sink.looked = None;
             sink.copies.clear();
             sink.exiled_by.clear();
             sink.entered_once.clear();

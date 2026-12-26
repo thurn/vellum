@@ -846,7 +846,13 @@ pub(crate) fn answer<L: Layout>(
         return Ok(Choice(i.into()));
     }
     if asking.is_open() {
-        return Err(asking.stop(d.clone()));
+        let mut d = d.clone();
+        if let Some((slot, seat)) = sink.looked
+            && d.about.sole() == Some(slot)
+        {
+            d.filter = Some(vellum_card::FilterIx::looked_at_hand_of(seat));
+        }
+        return Err(asking.stop(d));
     }
     Ok(Choice(0))
 }

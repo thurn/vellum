@@ -2,17 +2,20 @@
 
 use crate::common::{english, views};
 use crate::play::Play;
+use crate::shortcuts::recorded_among;
 use vellum_cards::names::{
     BARTER_IN_BLOOD, BYGONE_COLOSSUS, CLOSE_ENCOUNTER, COLDSTEEL_HEART, CONVINCING_MIRAGE,
     EARTH_KINGDOM_SOLDIER, FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS, GRIZZLY_BEARS,
     HEI_BAI_SPIRIT_OF_BALANCE, ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, MULTIVERSAL_PASSAGE,
-    NYXATHID, ORNITHOPTER, PLAINS, STUFFY_DOLL, SWAMP, TAPESTRY_WARDEN, TRINKET_MAGE,
-    WARMAKER_GUNSHIP, WETLAND_SAMBAR, ZERO_POINT_BALLAD,
+    NYXATHID, ORNITHOPTER, PLAINS, SORCEROUS_SPYGLASS, STUFFY_DOLL, SWAMP, TAPESTRY_WARDEN,
+    TRINKET_MAGE, WARMAKER_GUNSHIP, WETLAND_SAMBAR, ZERO_POINT_BALLAD,
 };
 use vellum_scenario::Permanent;
-use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
+use vellum_scenario::prelude::{ME, P0, P1, P2, Resolve, Scenario, TurnStep};
 use vellum_session::prompt::{ButtonId, Click, Purpose, ShapeBody};
-use vellum_session::protocol::{Candidate, GameEvent, Side, StackItem, Step, ZoneName};
+use vellum_session::protocol::{
+    Candidate, GameEvent, Kind, Side, StackItem, Status, Step, ZoneName,
+};
 use vellum_session::script::Subject;
 
 fn cast(scenario: &Scenario) -> Play {
@@ -132,6 +135,48 @@ fn a_land_that_asks_for_its_type_is_held_up() {
             .map(|&card| play.object(card).name.as_deref().unwrap())
             .collect();
         assert_eq!(names, held_up);
+    }
+}
+
+/// A second look, at another opponent's hand, holds up only that hand, though the viewer still
+/// knows the first one: nothing, where the second hand is empty.
+#[test]
+fn a_look_holds_up_only_the_hand_just_looked_at() {
+    for second_hand in [&[FOREST, ISLAND][..], &[]] {
+        let scenario = Scenario::new("two looks in a three-player game")
+            .seats(3)
+            .at(3, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[ISLAND; 4])
+            .hand(P0, &[SORCEROUS_SPYGLASS; 2])
+            .library(P0, &[ISLAND; 3])
+            .hand(P1, &[GRIZZLY_BEARS])
+            .hand(P2, second_hand);
+        // Only the large layout seats a third player, so the game starts from a checkpoint.
+        let (game, view) = recorded_among(&scenario, &[0], &[], |view| {
+            matches!(&view.status, Status::Deciding { decision }
+                if decision.candidates.iter().any(|c| matches!(c.option, Candidate::Cast { .. })))
+        });
+        let mut play = Play { game, view };
+        for (opponent, hand) in [(1, &[GRIZZLY_BEARS][..]), (2, second_hand)] {
+            play.choose(|c| matches!(c, Candidate::Cast { .. }));
+            let player = Side::new(opponent);
+            while play.decision().kind == Kind::Priority {
+                play.choose(|c| *c == Candidate::Pass);
+            }
+            play.choose(|c| *c == Candidate::Player { player });
+            let prompt = &play.decision().prompt;
+            assert!(prompt.is(Purpose::CardName), "{:?}", prompt.purpose);
+            let ShapeBody::Catalog { about, .. } = &prompt.body else {
+                panic!("a list of card names, not {:?}", prompt.body);
+            };
+            let mut names: Vec<_> = (about.iter())
+                .map(|&card| play.object(card).name.as_deref().unwrap())
+                .collect();
+            names.sort_unstable();
+            assert_eq!(names, hand);
+            play.click(Click::Entry { index: 0 });
+            play.press(ButtonId::Confirm);
+        }
     }
 }
 

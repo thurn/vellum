@@ -76,7 +76,7 @@ fn recorded_with(
 
 /// [`recorded_with`], offering the shortcuts of `shortcuts`, in a game of as many seats as
 /// `scenario` has players.
-fn recorded_among(
+pub(crate) fn recorded_among(
     scenario: &Scenario,
     humans: &[u8],
     shortcuts: &'static [&'static ShortcutDef],
