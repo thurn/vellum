@@ -6074,5 +6074,42 @@
       "least"
     ],
     "extra": []
+  },
+  "Tempted by the Oriq": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"for each opponent\" and keeps \"that player controls\": the target is declared once per opponent, up to one of each opponent's creatures or planeswalkers.",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": []
+  },
+  "Thunderous Orator": {
+    "reason": "wording",
+    "note": "The renderer spells \"the same is true for\" out as one conditional keyword grant per listed keyword.",
+    "missing": [
+      "same",
+      "true"
+    ],
+    "extra": [],
+    "order": "double -> double, double"
+  },
+  "Verdant Mastery": {
+    "reason": "wording",
+    "note": "The renderer spells the search out as choosing up to four basic land cards in your library, then moving the chosen ones and returning the others to your hand, which gives the same results as the printed text.",
+    "missing": [
+      "1",
+      "rest",
+      "search",
+      "{3}",
+      "{g}"
+    ],
+    "extra": [
+      "alternative",
+      "among",
+      "chosen",
+      "owner",
+      "player",
+      "revealed"
+    ]
   }
 }

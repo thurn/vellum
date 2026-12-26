@@ -6357,5 +6357,29 @@
     "card": "Culling Ritual",
     "scenario": "generated 3: cast from hand with regeneration shields",
     "gap": "XMage asks how much of the mana is black as one number. The exporter answers Vellum's color choices as picks, so it has no answer for that number."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thrilling Discovery",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge discards both cards without asking when the hand holds exactly two, so the harness has no Forge question for Vellum's discard choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Verdant Mastery",
+    "scenario": "Verdant Mastery for its mana cost puts two lands onto the battlefield",
+    "gap": "XMage asks for the found lands as targets of the library search. Vellum's script names them as card choices, which the exporter does not turn into XMage targets."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Verdant Mastery",
+    "scenario": "Verdant Mastery's alternative cost gives an opponent one of the lands",
+    "gap": "XMage asks for the found lands as targets of the library search. Vellum's script names them as card choices, which the exporter does not turn into XMage targets."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Verdant Mastery",
+    "scenario": "generated 10: cast with exact mana for option 0 from hand",
+    "gap": "XMage asks for the found lands as targets of the library search. Vellum's script names them as card choices, which the exporter does not turn into XMage targets."
   }
 ]
