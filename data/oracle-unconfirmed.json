@@ -1968,5 +1968,24 @@
       "although the value of X for that permanent is 0. This is an exception ",
       "to rule 107.3i.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fires of Invention",
+    "scenario": [
+      "two spells are cast free with mana values up to the lands you control"
+    ],
+    "kind": "harmless",
+    "reason": [
+      "XMage's playable list asks AlternativeCostSourceAbility.isAvailable, ",
+      "which matches the filter without the controller of Fires of Invention, ",
+      "so the land count is skipped and Shivan Dragon is listed. The cast ",
+      "itself applies the count, so the spell still cannot be cast free."
+    ],
+    "cr": [
+      "CR 118.9a (https://yawgatog.com/resources/magic-rules/#R1189a): \"Only ",
+      "one alternative cost can be applied to any one spell as it's being ",
+      "cast.\""
+    ]
   }
 ]

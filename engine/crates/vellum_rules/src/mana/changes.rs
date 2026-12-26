@@ -644,6 +644,7 @@ pub(super) fn dynamic_kinds<L: Layout>(
         Kinds::ColorsOfExiledWithThis
         | Kinds::ColorsOfThis
         | Kinds::IfExiledWithThis(_)
+        | Kinds::IfControlsColor(_)
         | Kinds::CommanderIdentity
         | Kinds::ColorsOfMatchingInGraveyard(_)
         | Kinds::ColorsAmong(_)
@@ -668,6 +669,9 @@ pub(super) fn own_kinds<L: Layout>(
         Kinds::IfExiledWithThis(color) => {
             exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
         }
+        Kinds::IfControlsColor(color) => {
+            colors_you_control(s, t, s.controller(slot), &words()) & (1 << color.index())
+        }
         Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
         Kinds::ColorsOfMatchingInGraveyard(filter) => {
             s.graveyard_colors(t, s.controller(slot), *filter, &words())
@@ -677,6 +681,23 @@ pub(super) fn own_kinds<L: Layout>(
         // Which colors depends on the devotion, which a payment reads color by color.
         Kinds::CouldProduce(_) | Kinds::DevotionColor => 0,
     }
+}
+
+/// The colors among the permanents `controller` controls, as [`Kinds::IfControlsColor`] reads
+/// them.
+pub(crate) fn colors_you_control<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    controller: Seat,
+    words: &Words,
+) -> u8 {
+    colors_among(
+        s,
+        t,
+        controller,
+        &vellum_card::effect::build::yours(),
+        words,
+    )
 }
 
 /// The colors among the permanents that `filter` accepts for `controller`, a bit each, as

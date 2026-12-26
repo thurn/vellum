@@ -61,4 +61,12 @@ impl Ctx {
         });
         format!("for each color among monocolored permanents you control, {add}")
     }
+
+    /// "For each color among permanents you control, add one mana of that color."
+    pub(super) fn each_color_among_yours(&mut self, player: Players) -> String {
+        let add = self.clause(player, ("add", "adds"), |_| {
+            "one mana of that color".to_owned()
+        });
+        format!("for each color among permanents you control, {add}")
+    }
 }

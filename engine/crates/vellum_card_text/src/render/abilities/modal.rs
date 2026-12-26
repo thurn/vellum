@@ -2,7 +2,7 @@
 
 use super::{Ability, AbilityKind, Ctx};
 use crate::effect::{Amount, Effect};
-use crate::render::words::{capitalized, keywords, list, uncapitalized};
+use crate::render::words::{capitalized, colors_in_pair_order, keywords, list, uncapitalized};
 
 impl Ctx {
     /// "That spell gains deathtouch and lifelink.": a mode of a cast trigger that gives the
@@ -45,6 +45,38 @@ impl Ctx {
                 modes
             }
         }
+    }
+
+    /// "Choose one at random. Create a red and white creature token with those
+    /// characteristics.", and a line of characteristics for each mode, where every mode of
+    /// `modal` creates one creature token of the same colors.
+    pub(in crate::render) fn random_tokens(&mut self, modal: &crate::Modal) -> Option<String> {
+        let tokens = modal.modes.iter().map(|mode| match mode.effect {
+            Effect::CreateTokens {
+                token,
+                count: Amount::Fixed(1),
+                ..
+            } => Some(*token),
+            _ => None,
+        });
+        let tokens = tokens.collect::<Option<Vec<_>>>()?;
+        let colors = tokens.first()?.front().colors;
+        if tokens.iter().any(|token| token.front().colors != colors) {
+            return None;
+        }
+        let colored = format!("{} ", list(&colors_in_pair_order(colors), "and"));
+        let mut text = format!(
+            "Choose one at random. Create a {colored}creature token with those characteristics."
+        );
+        for token in tokens {
+            let said = self.created_tokens(token, Amount::Fixed(1), crate::Arrival::NONE);
+            let said = said.strip_prefix("a ")?.replacen(&colored, "", 1);
+            let said = said.replacen(" creature token", "", 1);
+            text.push_str("\n• ");
+            text.push_str(said.trim_end_matches('.'));
+            text.push('.');
+        }
+        Some(text)
     }
 
     /// The instruction the modes of `modal` share ([`crate::Modal::shared`]), said before them:

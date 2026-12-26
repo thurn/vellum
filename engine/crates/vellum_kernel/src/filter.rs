@@ -370,6 +370,7 @@ pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i
         StatValue::XPlus(n) => i64::from(x) + i64::from(n),
         StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => i64::from(x),
         StatValue::Odd | StatValue::Even => unreachable!("`parity_holds` reads these"),
+        StatValue::ControllerGraveyardCount => unreachable!("only a target's filter reads it"),
     }
 }
 
@@ -645,7 +646,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         // The walk visits this comparison before its amount. The supported land count
         // contains one controller filter, which the casting rule reads for the caster.
         if let Filter::Stat {
-            cmp: Comparison::MoreThan,
+            cmp: Comparison::MoreThan | Comparison::AtMost,
             value: StatValue::Amount(amount),
             ..
         } = filter

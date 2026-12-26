@@ -548,7 +548,7 @@ pub(crate) fn target_trigger<L: Layout>(
     };
     if let Some(modal) = ability.modes() {
         // Its modes are chosen before their targets (see CR 700.2b).
-        let Some(step) = super::modal::of_trigger(s, t, modal)? else {
+        let Some(step) = super::modal::of_trigger(s, t, sink, modal)? else {
             remove_unannounced(s, sink);
             return Ok(());
         };

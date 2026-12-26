@@ -54,6 +54,14 @@ impl Ctx {
         {
             return (None, format!("{text} unless {}", self.condition(*lifted)));
         }
+        // "You can cast spells only during your turn": a ban while it is another player's.
+        if condition == Some(Condition::Not(&Condition::TurnOf(Players::You)))
+            && rule.when == When::Never
+            && rule.players == Players::You
+            && matches!(rule.what, Governed::CastSpells(crate::Filter::Any))
+        {
+            return (None, "you can cast spells only during your turn".to_owned());
+        }
         // "This creature can't block if you control an untapped land.": while a permanent is on
         // the battlefield, the ban says "if". Its counters and other zones say "as long as".
         if let Some(asked @ Condition::Compare(Amount::Count(counted), _, Amount::Fixed(_))) =

@@ -62,8 +62,8 @@ pub(super) use conditions::{any_maker_holds, in_a_scene, maker_of, own_condition
 
 pub(crate) use blocking::{can_block_any_number, cant_block};
 pub(crate) use cast_limit::{
-    CastProbe, least_allowed_x, prohibited_x_values, prohibits_cast_at_x, raised_least_x,
-    total_after,
+    CastProbe, accepts_free, least_allowed_x, prohibited_x_values, prohibits_cast_at_x,
+    raised_least_x, total_after,
 };
 pub(crate) use counter::protects_abilities;
 pub(crate) use crews::cant_crew;

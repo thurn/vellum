@@ -317,6 +317,11 @@ fn product_terms<L: Layout>(
             }
             vellum_card::Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
             vellum_card::Kinds::ColorsOfThis => s.colors(t, slot).0,
+            vellum_card::Kinds::IfControlsColor(color) => {
+                let yours = vellum_card::effect::build::yours();
+                reference_colors_among(s, t, s.controller(slot), &yours, words)
+                    & (1 << color.index())
+            }
             vellum_card::Kinds::IfExiledWithThis(color) => {
                 reference_exiled_colors(s, t, slot) & (1 << color.index())
             }

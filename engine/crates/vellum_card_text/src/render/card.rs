@@ -670,7 +670,14 @@ impl Ctx {
         modes: impl IntoIterator<Item = &'static crate::Mode>,
     ) -> String {
         let count = super::words::number(modal.choose.min);
-        let mut text = if modal.choose.budget != 0 {
+        if modal.choose.random
+            && let Some(text) = self.random_tokens(modal)
+        {
+            return text;
+        }
+        let mut text = if modal.choose.random {
+            "Choose one at random —".to_owned()
+        } else if modal.choose.budget != 0 {
             format!(
                 "Choose up to {} {{P}} worth of modes. You may choose the same mode more than once.",
                 super::words::number(modal.choose.budget)

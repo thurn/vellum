@@ -491,6 +491,9 @@ impl Ctx {
         {
             return vec![self.each_exiled_color(player)];
         }
+        if terms == crate::mana::Term::EACH_COLOR_AMONG_YOUR_PERMANENTS {
+            return vec![self.each_color_among_yours(player)];
+        }
         if terms == crate::mana::Term::EACH_MONOCOLORED_COLOR {
             return vec![self.each_monocolored_color(player)];
         }
@@ -608,6 +611,9 @@ impl Ctx {
             }
             crate::mana::Kinds::IfExiledWithThis(color) => {
                 return format!("{} if an exiled card is that color", symbol(color));
+            }
+            crate::mana::Kinds::IfControlsColor(color) => {
+                return format!("{} if you control a permanent of that color", symbol(color));
             }
             crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
             crate::mana::Kinds::DevotionColor => {

@@ -8909,5 +8909,15 @@
       "1",
       "least"
     ]
+  },
+  "Fires of Invention": {
+    "reason": "wording",
+    "note": "\"You can cast no more than two spells each turn\" and \"you can't cast more than two spells each turn\" are the same limit.",
+    "missing": [
+      "no"
+    ],
+    "extra": [
+      "can't"
+    ]
   }
 }

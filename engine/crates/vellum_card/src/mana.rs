@@ -505,6 +505,11 @@ pub enum Kinds {
     /// mana: one of the five terms of "For each color among the exiled cards used to craft this
     /// creature, add one mana of that color." ([`Term::if_exiled`]).
     IfExiledWithThis(ManaColor),
+    /// "Add one mana of `color` if you control a permanent of that color": yields 1 mana of
+    /// `color` when the controller controls at least one permanent with `color` (including
+    /// multicolored permanents, without overcounting), else none
+    /// ([`Term::EACH_COLOR_AMONG_YOUR_PERMANENTS`]).
+    IfControlsColor(ManaColor),
     /// The colors of the ability's source ([CR 105.2]): "An object can be one or more of the five
     /// colors, or it can be no color at all." A source with no color makes no mana. The colors
     /// are those it has as the ability is activated, after every effect that changes them.
@@ -658,6 +663,25 @@ impl Term {
         Term::if_exiled(ManaColor::Black),
         Term::if_exiled(ManaColor::Red),
         Term::if_exiled(ManaColor::Green),
+    ];
+
+    /// One mana of `color` if you control a permanent of it ([`Kinds::IfControlsColor`]).
+    const fn if_controls(color: ManaColor) -> Term {
+        Term {
+            kinds: Kinds::IfControlsColor(color),
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
+    /// "For each color among permanents you control, add one mana of that color.", as
+    /// Faeburrow Elder says: the product of its [`crate::Ability::mana_of`].
+    pub const EACH_COLOR_AMONG_YOUR_PERMANENTS: [Term; 5] = [
+        Term::if_controls(ManaColor::White),
+        Term::if_controls(ManaColor::Blue),
+        Term::if_controls(ManaColor::Black),
+        Term::if_controls(ManaColor::Red),
+        Term::if_controls(ManaColor::Green),
     ];
 
     /// "For each color among monocolored permanents you control, add one mana of that color.",
