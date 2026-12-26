@@ -11,6 +11,7 @@ use vellum_engine::{
 use super::{EXPLORATION, ROLLOUTS, Sight};
 use crate::eval::outcome_values;
 use crate::rollout::{RolloutPolicy, rollout};
+use crate::throws;
 use crate::trees::{advance_fixed_world, chance_seeds, deal, visit};
 use crate::wide::{Rerun, charge, ran_out};
 
@@ -27,6 +28,10 @@ struct Leaf {
     answer: Option<Choice>,
     seed: u64,
 }
+
+/// The answers to the throws' questions an iteration came to ([`crate::throws`]), each with
+/// how many choices of its path came before it. They have no node, so the path lacks them.
+type Thrown = Vec<(usize, Choice)>;
 
 /// One decision in a tree. Its children, one per candidate, are contiguous in the arena.
 #[derive(Clone, Copy, Debug)]
@@ -158,7 +163,8 @@ impl<L: Layout> Tree<L> {
         let mut depth = 0;
         let mut node = self.root;
         let mut leaf = None;
-        let outcome = loop {
+        let mut thrown = Thrown::new();
+        let outcome = 'game: loop {
             let child = self.select(node);
             path[depth] = child;
             depth += 1;
@@ -169,9 +175,20 @@ impl<L: Layout> Tree<L> {
             }
             let mut answer = None;
             if self.nodes[child as usize].visits > 0 && depth < path.len() {
-                let below = match next(&mut s, t, &mut self.x, &mut Replay) {
-                    Step::Over(outcome) => break outcome,
-                    Step::Decide(d) => d,
+                let below = loop {
+                    let d = match next(&mut s, t, &mut self.x, &mut Replay) {
+                        Step::Over(outcome) => break 'game outcome,
+                        Step::Decide(d) => d,
+                    };
+                    // Where to throw a card is worked out, and the tree goes on to the next
+                    // decision.
+                    let x = &mut self.x;
+                    let throw = throws::answer(policy, t, &d, || observe(&s, t, x, d.decider));
+                    let Some(c) = throw else {
+                        break d;
+                    };
+                    apply(&mut s, t, &mut self.x, &mut Replay, c);
+                    thrown.push((depth, c));
                 };
                 let hash = decision_hash(&below);
                 if self.nodes[child as usize].children == 0 {
@@ -193,7 +210,7 @@ impl<L: Layout> Tree<L> {
             break rollout(&mut s, t, &mut self.x, policy);
         };
         let outcome = if ran_out(&s) {
-            self.widened_outcome(t, policy, &path[..depth], chance, leaf)
+            self.widened_outcome(t, policy, &path[..depth], &thrown, chance, leaf)
                 .unwrap_or(outcome)
         } else {
             outcome
@@ -209,7 +226,7 @@ impl<L: Layout> Tree<L> {
     }
 
     /// The outcome of the iteration down `path` played again, if the root's state is `Small`:
-    /// the same choices, in `Small` and in `Large` from the engine call that ran out
+    /// the same choices and throws, in `Small` and in `Large` from the engine call that ran out
     /// ([`Rerun`]), then the rollout in `Large` from the seed the leaf drew, if reached.
     #[cold]
     #[inline(never)]
@@ -218,13 +235,15 @@ impl<L: Layout> Tree<L> {
         t: &GameTable,
         policy: &RolloutPolicy,
         path: &[u32],
+        thrown: &[(usize, Choice)],
         chance: u64,
         leaf: Option<Leaf>,
     ) -> Option<Outcome> {
         let mut game = Rerun::new(visit(&self.state, chance), None)?;
         let mut node = self.root;
         let mut outcome = None;
-        for (depth, &child) in path.iter().enumerate() {
+        let mut thrown = thrown.iter().peekable();
+        'path: for (depth, &child) in path.iter().enumerate() {
             // The tree's step to the decision at `node`, which reached it the first time and
             // so reaches it again.
             if depth > 0
@@ -239,6 +258,13 @@ impl<L: Layout> Tree<L> {
                 game.smart();
             }
             node = child;
+            while let Some(&(_, c)) = thrown.next_if(|&&(after, _)| after == depth + 1) {
+                outcome = game.next(t);
+                if outcome.is_some() {
+                    break 'path;
+                }
+                game.apply(t, c);
+            }
         }
         if outcome.is_none()
             && let Some(c) = leaf.as_ref().and_then(|l| l.answer)

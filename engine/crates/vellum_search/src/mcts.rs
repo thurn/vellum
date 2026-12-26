@@ -315,7 +315,8 @@ impl<L: Layout> Agent<L> for Mcts<L> {
     /// The candidate visited most across the trees, the first of equals. A decision with one
     /// candidate is never searched, nor is passing with one's own object on top of the stack,
     /// nor a pick that only orders cards bound for the bottom of a library, which its rollouts
-    /// almost never reach.
+    /// almost never reach. Where to throw a card is worked out without a search
+    /// ([`crate::throws`]).
     ///
     /// Asked a decision other than the one after its last (a game resumed, or taken back by an
     /// undo), it forgets the trees it kept and searches afresh.
@@ -347,6 +348,9 @@ impl<L: Layout> Mcts<L> {
         self.last = None;
         if d.len() < 2 || d.prompt.orders_library_bottom() {
             return Choice(0);
+        }
+        if let Some(c) = crate::throws::answer(&self.policy, &self.table, d, || obs) {
+            return c;
         }
         if passes_own_stack(obs, d) {
             debug_assert_eq!(d.candidates.option(Choice(0)), Some(Opt::Pass));

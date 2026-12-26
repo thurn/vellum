@@ -20,6 +20,9 @@ use vellum_engine::{
     Replay, Scratch, Seat, SlotId, State, Step, Zone, apply, next, observe,
 };
 
+/// The key of the one child of a throw's question ([`crate::throws`]) below the root.
+const THROWN: u64 = 0;
+
 /// One node: an action, by its key, and the games through it.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Node {
@@ -330,7 +333,10 @@ impl<L: Layout> Tree<L> {
                 && combat::handles(d.kind)
                 && s.elapsed_turns() == root_turn;
             let policy_only = !at_root && self.family.options.mid && answered_by_policy(&d);
-            let (child, choice) = if combat_only {
+            let throw = self.throw(node, t, policy, &s, &d, &keys);
+            let (child, choice) = if let Some(thrown) = throw {
+                thrown
+            } else if combat_only {
                 let c = combat::Sim::<_, combat::General>::new(
                     t,
                     policy,
@@ -356,7 +362,8 @@ impl<L: Layout> Tree<L> {
                 if at_root {
                     trace.enter(choice);
                 } else {
-                    trace.advance(t, &s, &d, choice, policy_only || combat_only);
+                    let answered = policy_only || combat_only || throw.is_some();
+                    trace.advance(t, &s, &d, choice, answered);
                 }
             }
             path[depth] = child;
@@ -373,12 +380,8 @@ impl<L: Layout> Tree<L> {
             }
             match next(&mut s, t, &mut self.x, &mut Replay) {
                 Step::Over(outcome) => {
-                    break value(
-                        outcome,
-                        s.players(),
-                        self.turns(&s),
-                        self.family.options.bonus,
-                    );
+                    let bonus = self.family.options.bonus;
+                    break value(outcome, s.players(), self.turns(&s), bonus);
                 }
                 Step::Decide(below) => {
                     d = below;
@@ -396,6 +399,28 @@ impl<L: Layout> Tree<L> {
             n.visits += 1;
             n.reward += values[n.mover.index()];
         }
+    }
+
+    /// The answer to `d`, asked at `node`, if it is where to throw a card, and its child. It is
+    /// worked out and never searched ([`crate::throws`]), so the question has one child below
+    /// the root whatever the answer, which depends on what earlier random events left in play.
+    fn throw(
+        &mut self,
+        node: u32,
+        t: &GameTable,
+        policy: &RolloutPolicy,
+        s: &State<L>,
+        d: &Decision<L>,
+        keys: &[u64],
+    ) -> Option<(u32, Choice)> {
+        let x = &mut self.x;
+        let c = crate::throws::answer(policy, t, d, || observe(s, t, x, d.decider))?;
+        let key = if node == self.root {
+            keys[usize::from(c.index())]
+        } else {
+            THROWN
+        };
+        Some((self.only(node, key, d.decider), c))
     }
 
     /// The child of `node` to play next among the actions `keys` names, adding any it lacks

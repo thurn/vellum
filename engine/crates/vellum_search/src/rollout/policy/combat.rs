@@ -12,13 +12,22 @@ use crate::values::CardInfo;
 impl<L: Layout> Policy<'_, L> {
     /// The score of activating ability `i` of the permanent in `slot` where a rule of its own
     /// decides it ([`CardInfo::scored_apart`]), or `None` where it is scored as any other. A
-    /// return that protects its source is worth what it protects, and an unattach waits until
-    /// our creatures have attacked, as it would take an Equipment's bonus off one.
+    /// return that protects its source is worth what it protects, an unattach waits until
+    /// our creatures have attacked, as it would take an Equipment's bonus off one, and a
+    /// throw is worth nothing without a permanent worth hitting.
     #[cold]
     #[inline(never)]
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads an ability by its place on the front face, which is up"
+    )]
     pub(super) fn apart_worth(&self, slot: L::Slot, info: CardInfo, i: u8) -> Option<i32> {
         if info.bounce_to_protect(i) {
             return Some(self.bounce_protection_worth(slot));
+        }
+        if info.throws(i) {
+            let ability = &self.t.def(self.obs.card(slot)?).front().abilities[usize::from(i)];
+            return (!self.worth_throwing(slot, ability)).then_some(0);
         }
         (info.after_combat(i) && self.before_attacking()).then_some(0)
     }
@@ -121,7 +130,7 @@ impl<L: Layout> Policy<'_, L> {
 
     /// The damage left to kill `slot`: its toughness, or its power where a rule change says so
     /// ([`vellum_engine::lethal_total`]), less the damage marked on it.
-    pub(super) fn left_to_kill(&self, slot: L::Slot) -> i64 {
+    pub(crate) fn left_to_kill(&self, slot: L::Slot) -> i64 {
         let toughness = self.obs.derived(slot).toughness;
         vellum_engine::lethal_total(self.obs.shown(), self.t, slot, toughness)
             - self.obs.object(slot).damage().quantity_i64()

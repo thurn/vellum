@@ -167,6 +167,9 @@ impl<L: Layout> Agent<L> for ExpertAgent<L> {
                 return c;
             }
         }
+        if let Some(c) = crate::throws::answer(&self.policy, t, d, || obs) {
+            return c;
+        }
         let e = Expert::new(self.policy.view(t, obs, d.player, true));
         match d.kind {
             DecisionKind::Priority => best(d, |c| c.option().map(|o| e.action(o))),

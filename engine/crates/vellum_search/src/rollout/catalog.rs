@@ -4,15 +4,19 @@
 //! destroys. Each other catalog question (a color, a creature type, a basic land type, another card type)
 //! takes its first value. A player a permanent or a resolution chooses
 //! ([`Purpose::ChoosePlayer`]) is the first opponent in turn order, never the chooser, whom
-//! option 0 would often be (Stuffy Doll dealing damage to its own controller).
+//! option 0 would often be (Stuffy Doll dealing damage to its own controller). Of several
+//! opponents, one who controls something the question is about comes first, as the one whose
+//! permanents a card is to be thrown at does ([`most_valuable`]).
 //!
 //! [`DecisionKind::ChooseObject`]: vellum_engine::DecisionKind::ChooseObject
+
+use std::cmp::Reverse;
 
 use vellum_engine::card::{
     ChosenKind, Effect, FaceIx, Filter, Objects, Purpose, Quantities, Subtypes, TextWord,
 };
 use vellum_engine::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
-use vellum_engine::{Candidates, Decision, Layout, Opt, PlayerSet, SlotId, Zone, ZoneKey};
+use vellum_engine::{Candidates, Decision, Layout, Opt, PlayerSet, Seat, SlotId, Zone, ZoneKey};
 
 use super::policy::Policy;
 use super::{Candidate, LIBRARY_LOW};
@@ -57,7 +61,12 @@ impl Catalog {
             Purpose::CardNameOfKind => Catalog::CardName(hand_name(p, d)),
             Purpose::PlaneswalkerType => Catalog::PlaneswalkerType(planeswalker_type(p)),
             Purpose::CardType => Catalog::DestroyType(destroyed_types(p)?),
-            Purpose::ChoosePlayer => Catalog::Opponent(p.obs.shown().opponents_of(d.player)),
+            Purpose::ChoosePlayer => {
+                let opponents = p.obs.shown().opponents_of(d.player);
+                let several = opponents.sole().is_none() && !d.about.is_empty();
+                let one = several.then(|| most_valuable(p, d, opponents)).flatten();
+                Catalog::Opponent(one.map_or(opponents, PlayerSet::only))
+            }
             _ => return None,
         })
     }
@@ -95,6 +104,22 @@ impl Catalog {
             Catalog::Opponent(_) => return None,
         })
     }
+}
+
+/// The one of `opponents` who controls the most valuable of the objects `d` is about, if any
+/// of them controls one.
+#[cold]
+#[inline(never)]
+fn most_valuable<L: Layout>(
+    p: &Policy<'_, L>,
+    d: &Decision<L>,
+    opponents: PlayerSet,
+) -> Option<Seat> {
+    let theirs = |slot| opponents.contains(p.obs.controller(slot));
+    let listed = d.about.filter(theirs);
+    // Of equals, the first.
+    let (_, Reverse(slot)) = listed.max(|slot| (p.value(slot), Reverse(slot)))?;
+    Some(p.obs.controller(slot))
 }
 
 /// The number of the planeswalker type to choose: the one that most planeswalkers the player

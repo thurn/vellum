@@ -278,6 +278,8 @@ impl Effects {
                 modifications,
                 ..
             } if modifications.iter().any(|&m| hinders(m)) => e.removal = removed(objects),
+            // A thrown card hits one permanent more often than not, sometimes its neighbor too.
+            Effect::Throw(_) => e.removal = 1,
             // Taking the opponent's permanent for one of one's own.
             Effect::ExchangeControl(_, theirs) => e.removal = removed(theirs),
             // Ending the turn exiles every spell on the stack, as a counterspell would remove
