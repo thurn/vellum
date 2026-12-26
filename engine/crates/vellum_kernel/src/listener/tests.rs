@@ -237,6 +237,24 @@ fn a_filtered_creature_dealing_combat_damage_is_matched() {
     assert_eq!(listens_to(&trigger, B), Ok(Some(EventKind::Damage)));
 }
 
+/// "Until end of turn, whenever a creature is dealt damage" waits in the delayed-trigger store, which
+/// is offered each creature once. One that counts each source of the damage is refused.
+#[test]
+fn a_delayed_ability_may_wait_for_a_creature_to_be_dealt_damage() {
+    let creature = Subject::A(Filter::Types(Types::CREATURE));
+    let until = vellum_card::Duration::EndOfTurn;
+    let dealt = Trigger::is_dealt_damage(creature, false).until(until);
+    assert_eq!(listens_to(&dealt, B), Ok(None));
+    let by_source = Trigger {
+        event: TriggerEvent::IsDealtDamage {
+            to: vellum_card::DamageTaker::PermanentBySource,
+            combat: false,
+        },
+        ..dealt
+    };
+    assert_eq!(listens_to(&by_source, B), Err(Unmatched::Delayed));
+}
+
 /// "Whenever a creature attacks you" is about the player attacked. A delayed ability can't ask.
 #[test]
 fn an_attack_may_name_the_player_attacked() {

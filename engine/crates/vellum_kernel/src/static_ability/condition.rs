@@ -424,6 +424,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::Paid(_)
         | Condition::OnBattlefield(Objects::This)
         | Condition::Monstrous(Objects::This)
+        | Condition::Cast(Objects::This)
         // "As long as it attacked a battle this turn", marked as attackers are declared.
         | Condition::AttackedBattleThisTurn(Objects::This)
         // "As long as it's attacking alone", read of the attackers as they are now.
@@ -690,6 +691,7 @@ pub fn holds<L: Layout>(
         Condition::AttackedBattleThisTurn(Objects::This) => {
             s.attacked_battle_this_turn(s.battlefield()[at])
         }
+        Condition::Cast(Objects::This) => s.was_cast(s.battlefield()[at]),
         Condition::AttackingAlone(Objects::This) => s.is_attacking_alone(s.battlefield()[at]),
         // See CR 702.112b: "Once a permanent becomes renowned, it stays renowned until it
         // leaves the battlefield."

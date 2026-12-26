@@ -44,6 +44,12 @@ static COLORS: [Ability; 1] = [Ability::spell()
 static ONE_NAME: [Ability; 1] = [Ability::spell()
     .targeting(&[TargetSpec::creature().different(Quality::Name)])
     .effect(&TAP)];
+static X_MANA_VALUES: [Ability; 1] = [Ability::spell()
+    .targeting(&[X.different(Quality::ManaValue)])
+    .effect(&TAP)];
+static X_NAMES: [Ability; 1] = [Ability::spell()
+    .targeting(&[X.different(Quality::Name)])
+    .effect(&TAP)];
 static OTHERS: [Ability; 2] = [
     Ability::activated(Cost::NONE)
         .effect(&TAP)
@@ -102,6 +108,10 @@ fn several_objects_can_differ_in_a_quality_with_one_value() {
     assert_eq!(checked(&NAMES), Ok(()));
     assert_eq!(checked(&COLORS), Err(Malformed::Different));
     assert_eq!(checked(&ONE_NAME), Err(Malformed::Different));
+    // "X target cards with different mana values". An object may have two names, so which X targets
+    // have different names can depend on the order in which they are chosen.
+    assert_eq!(checked(&X_MANA_VALUES), Ok(()));
+    assert_eq!(checked(&X_NAMES), Err(Malformed::Different));
 }
 
 #[test]

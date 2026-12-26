@@ -266,7 +266,11 @@ impl Ctx {
                     format!("{cards} in {owner} {}", zone_name(zone))
                 }
             }
-            Objects::Other(&Objects::All { zone, filter }) => {
+            Objects::Other(&Objects::All { zone, filter })
+            | Objects::ExceptThose(&Objects::All {
+                zone: zone @ Zone::Battlefield,
+                filter,
+            }) => {
                 let kind = Kind::of_zone(zone);
                 format!("other {}", self.noun(filter, kind).plural(kind))
             }

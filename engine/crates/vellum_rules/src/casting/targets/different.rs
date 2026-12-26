@@ -40,6 +40,7 @@ pub(crate) fn differ<L: Layout>(
             named && !(a.names(t).into_iter().flatten()).any(|name| b.has_name(t, name))
         }
         Quality::Power => s.power(t, a) != s.power(t, b),
+        Quality::ManaValue => s.mana_value(t, a) != s.mana_value(t, b),
         Quality::Controller => s.controller(a) != s.controller(b),
         Quality::CardType
         | Quality::PermanentType
@@ -47,8 +48,7 @@ pub(crate) fn differ<L: Layout>(
         | Quality::BasicLandType
         | Quality::Color
         | Quality::CounterKind
-        | Quality::ColorPair
-        | Quality::ManaValue => {
+        | Quality::ColorPair => {
             unreachable!("the definition check refuses a quality with several values")
         }
     }

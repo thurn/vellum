@@ -54,11 +54,15 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         if targets[i].exactly_x && !x {
             return Err(Malformed::ExactlyX);
         }
-        // Each object has one power, and its names are compared as one value. A fixed number
-        // of different targets would need the count of values before the spell is offered.
+        // Each object has one power and one mana value, and its names are compared as one value.
         match targets[i].different {
             None => {}
-            Some(Quality::Name | Quality::Power)
+            // Two objects with a third's power or mana value have each other's, so X targets can
+            // be chosen in any order whenever there are X values to choose from.
+            Some(Quality::Power | Quality::ManaValue)
+                if targets[i].exactly_x && !matches!(targets[i].kind, TargetKind::Player) => {}
+            // Names have no such order: an object may have two of them (see CR 709.4c).
+            Some(Quality::Name | Quality::Power | Quality::ManaValue)
                 if targets[i].several()
                     && !targets[i].exactly_x
                     && targets[i].required() == 0

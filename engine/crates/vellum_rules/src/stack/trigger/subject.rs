@@ -14,7 +14,7 @@ use crate::state::{AttackTarget, ObjectRef, RuleKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, Objects};
 use vellum_kernel::Number as _;
-use vellum_kernel::filter::same_name;
+use vellum_kernel::filter::{creature_types, same_name, subtypes_share_creature_type};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 /// The subject of a triggered ability, read from the state at the time it triggers.
@@ -153,7 +153,7 @@ impl<L: Layout> MatchSubject<'_, L> {
     /// spell's mana value with an amount ([`vellum_card::StatValue::Amount`]) or ask what the
     /// spell targets ([`vellum_card::Filter::Targets`]), which reads the ability's source, compare
     /// its name with those of the cards exiled with the source
-    /// ([`vellum_card::Filter::reads_exiled_names`]), or in
+    /// ([`vellum_card::Filter::compares_with_cards`]), or in
     /// which a rule may give a spell `caster` casts convoke, delve or improvise
     /// ([`payment_keywords::of`]). The
     /// amount is read now, for the ability's source, as the spell is cast (see [CR 603.2]):
@@ -219,6 +219,9 @@ impl<L: Layout> MatchSubject<'_, L> {
             }
             if matches!(filter, Filter::SameNameAs(Objects::ExiledWithThis)) {
                 return self.names_an_exiled_card(spell.slot);
+            }
+            if let Some(cards) = filter.shares_type_with_graveyard() {
+                return shares_type_with_graveyard(s, t, spell.slot, &cards, you, &words);
             }
             filter.matches_x(s, t, spell.slot, you, &words, x)
         };
@@ -416,6 +419,27 @@ impl<L: Layout> MatchSubject<'_, L> {
             });
         self.state.count_objects(matching)
     }
+}
+
+/// Whether the spell in `slot` has a creature type in common with a card in the graveyard of `you`
+/// that `cards` accepts, as the spell is cast ([`Filter::shares_type_with_graveyard`]). A spell cast
+/// from that graveyard has left it. A spell or a card with no creature types shares none (see
+/// CR 205.3m), and one with changeling is every creature type in each zone (see CR 702.73a).
+#[cold]
+#[inline(never)]
+fn shares_type_with_graveyard<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    cards: &Filter,
+    you: Seat,
+    words: &Words,
+) -> bool {
+    let mine = creature_types(s, t, slot);
+    s.graveyard(you).iter().any(|&card| {
+        cards.matches(s, t, card, you, words)
+            && subtypes_share_creature_type(t, mine, creature_types(s, t, card))
+    })
 }
 
 /// Whether a spell that has the keywords `has` passes `filter`, of which `passes` answers each

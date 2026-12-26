@@ -151,6 +151,22 @@ impl Ctx {
                 self.excluding = was;
                 noun.suffix(format!("other than {excluded}"));
             }
+            // "That doesn't share a creature type with a creature you control or a creature card in
+            // your graveyard."
+            Filter::AnyOf(
+                [
+                    Filter::SharesCreatureTypeWith(permanent),
+                    Filter::SharesCreatureTypeWithObjects(cards @ Objects::InZoneOf { .. }),
+                ],
+            ) => {
+                let permanent = self.noun(**permanent, Kind::Permanent);
+                let one = permanent.indefinite(Kind::Permanent);
+                let card = with_article(&self.one_of_counted(**cards));
+                noun.numbered_suffix(
+                    format!("that doesn't share a creature type with {one} or {card}"),
+                    format!("that don't share a creature type with {one} or {card}"),
+                );
+            }
             Filter::AnyOf(parts)
                 if alternatives::is_outlaw(parts) && !self.words.changes_subtypes() =>
             {

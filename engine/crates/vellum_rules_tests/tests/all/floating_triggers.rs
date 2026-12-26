@@ -6,17 +6,24 @@
 //!
 //! [`Effect::GrantTrigger`]: vellum_card::Effect::GrantTrigger
 
-use vellum_card::effect::build::{grant_trigger, modify, that_card};
+use vellum_card::effect::build::{gain_life, grant_trigger, modify, that_card, you};
 use vellum_card::{Duration, Modification};
 
 use super::LAND;
 use super::cast::{BEAR, Game, cast};
 use crate::facade::card::{Ability, CardDef, Face, Subject, Trigger, TriggerEvent, Types};
 use crate::facade::decision::Opt;
+use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::profile::Breakpoint;
+use crate::facade::replacement::event::{Recipient, Sink};
 use crate::facade::state::{DelayedTrigger, TurnStep, Zone};
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Profile};
+use crate::facade::{
+    CardTable, Choice, DecisionKind, Decklist, Large, Profile, Replay, Scratch, Step, apply, next,
+};
+use vellum_kernel::ids::{LargeCardIx, LargeSlot, SlotId as _};
+use vellum_kernel::query::Copiable;
+use vellum_kernel::zone::Place;
 
 /// "Until your next turn, whenever a creature attacks you or a planeswalker you control, it
 /// gets -1/-0 until end of turn", for no mana.
@@ -42,6 +49,22 @@ static WATCH: CardDef = vellum_card::definition::card(
         ])],
 );
 
+/// "Until end of turn, whenever a creature is dealt damage, you gain 1 life", for no mana.
+static GAS: CardDef = vellum_card::definition::card(
+    "Test Gas",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[
+            Ability::spell().effect(&grant_trigger(1)),
+            Ability::triggered(
+                &Trigger::is_dealt_damage(Subject::A(Filter::Types(Types::CREATURE)), false)
+                    .until(Duration::EndOfTurn),
+            )
+            .effect(&gain_life(you(), 1)),
+        ])],
+);
+
 static WALKER: CardDef = vellum_card::definition::card(
     "Test Walker",
     &[Face::EMPTY
@@ -50,12 +73,13 @@ static WALKER: CardDef = vellum_card::definition::card(
         .loyalty(4)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WATCH, &WALKER]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WATCH, &WALKER, &GAS]);
 const DECK: &Decklist = &[
     (30, LAND.name),
     (6, BEAR.name),
     (2, WATCH.name),
     (2, WALKER.name),
+    (1, GAS.name),
 ];
 
 /// A game in the starting player's precombat main phase after they cast `watches` Test
@@ -194,6 +218,47 @@ fn two_such_abilities_both_trigger() {
     resolve_all(&mut g);
     assert_eq!(g.s.power(&g.t, bear), 0);
     assert_eq!(g.s.delayed().len(), 2);
+}
+
+/// In the large layout five alike tokens are one stack. Each is a creature of its own, so damage
+/// dealt to each of them triggers the ability five times.
+#[test]
+fn each_token_of_a_stack_that_is_dealt_damage_triggers_it() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let gas = g.give(g.me, GAS.name, Zone::Hand);
+    g.pick(cast(gas));
+    while !g.s.stack().is_empty() {
+        g.choose(Choice(0));
+    }
+    let (me, them) = (g.me, g.them);
+    let mut large = g.s.widen();
+    let card = g.t.index_of::<LargeCardIx>(&BEAR).unwrap();
+    let slot = LargeSlot::pool()
+        .find(|&slot| large.object(slot).zone() == Zone::Nowhere)
+        .expect("a free slot");
+    large
+        .make_token_stack(&g.t, slot, them, Copiable::of_card(card), 5)
+        .unwrap();
+    large
+        .move_object(&mut Sink::off(), slot, Zone::Battlefield, Place::Top)
+        .unwrap();
+    let mut x = Scratch::<Large>::new();
+    crate::facade::continuous::layers::refresh(&mut large, &g.t, &mut x.events).unwrap();
+    let tokens = large.object_ref(slot);
+    let mut game = crate::facade::game::Game::new(&mut large, &g.t, &mut x.events);
+    crate::facade::combat::damage::deal(&mut game, tokens, Recipient::Permanent(tokens), 1, false)
+        .unwrap();
+    loop {
+        match next(&mut large, &g.t, &mut x, &mut Replay) {
+            Step::Decide(d) if d.kind == DecisionKind::Priority && large.stack().is_empty() => {
+                break;
+            }
+            Step::Decide(_) => apply(&mut large, &g.t, &mut x, &mut Replay, Choice(0)),
+            Step::Over(o) => panic!("the game ended: {o:?}"),
+        }
+    }
+    let life = vellum_kernel::Number::to_i64(large.player(me).life());
+    assert_eq!(life, 25, "one trigger for each token");
 }
 
 /// The duration lives in the card's trigger, so an entry of the delayed-trigger store holds

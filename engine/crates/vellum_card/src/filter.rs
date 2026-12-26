@@ -155,7 +155,7 @@ pub enum Filter {
     /// Names are copiable values, which no text-changing effect touches, and a split card off
     /// the stack has both its names. An object with no name, such as a face-down permanent,
     /// shares none. Only the interpreter of a resolution reads it ([`Filter::compares_names`]), or
-    /// the matcher of a cast ([`Filter::reads_exiled_names`]).
+    /// the matcher of a cast ([`Filter::compares_with_cards`]).
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     SameNameAs(&'static crate::Objects),
@@ -796,8 +796,8 @@ pub enum Filter {
     /// Has a creature type in common with one of these objects, which the resolution names
     /// (see CR 205.3m). Holy Frazzle-Cannon's "each other creature you control that shares a
     /// creature type with it", of [`crate::Objects::TriggeredOn`]. An object that has left the
-    /// battlefield is read as it was last known (see CR 608.2h). Only the instructions of a
-    /// resolving spell or ability read it ([`Filter::compares_names`]).
+    /// battlefield is read as it was last known (see CR 608.2h). Only a resolution reads it, and
+    /// a cast trigger of cards in your graveyard ([`Filter::shares_type_with_graveyard`]).
     SharesCreatureTypeWithObjects(&'static crate::Objects),
 }
 

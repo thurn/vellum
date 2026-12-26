@@ -83,7 +83,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Half { of: amount, .. } => of(amount),
             Amount::Sum(a, b) => of(a).union(of(b)),
             Amount::Count(
-                &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
+                &(Objects::All { filter, .. }
+                | Objects::Other(&Objects::All { filter, .. })
+                | Objects::ExceptThose(&Objects::All { filter, .. })),
             )
             | Amount::UnlockedDoors(&Objects::All { filter, .. })
             | Amount::Counters(Objects::All { filter, .. }, _)

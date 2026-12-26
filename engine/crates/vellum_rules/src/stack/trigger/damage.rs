@@ -290,7 +290,27 @@ pub(super) fn dealt_damage<L: Layout>(
             }
             fire_through(s, t, trigger, of, &matched, words)
         },
-    )
+    )?;
+    if combat || s.deals_at_once() {
+        return Ok(());
+    }
+    offer_delayed(s, t, &matched)
+}
+
+/// Offers damage as its recipient sees it to the delayed triggers waiting: "until end of turn,
+/// whenever a creature an opponent controls is dealt damage". The card table lets none of them count
+/// each source ([`DamageTaker::by_source`]), so each recipient is offered once for all the damage
+/// dealt to it at one time.
+fn offer_delayed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    dealt: &MatchedEvent<L>,
+) -> Result<(), Full> {
+    if s.delayed().is_empty() {
+        Ok(())
+    } else {
+        super::delayed::match_delayed(s, t, dealt)
+    }
 }
 
 /// One recipient of a step's combat damage, with the damage dealt to it after prevention and
@@ -535,6 +555,7 @@ fn match_totals<L: Layout>(
                 Some(_) | None => Ok(()),
             },
         )?;
+        offer_delayed(s, t, &matched)?;
     }
     Ok(())
 }

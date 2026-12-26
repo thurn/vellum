@@ -407,6 +407,7 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
     match spec.different {
         Some(Quality::Name) => noun.before_zone("with different names".to_owned()),
         Some(Quality::Power) => noun.before_zone("with different powers".to_owned()),
+        Some(Quality::ManaValue) => noun.before_zone("with different mana values".to_owned()),
         Some(Quality::Controller) => {
             noun.before_zone("controlled by different players".to_owned());
         }
@@ -417,8 +418,7 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
             | Quality::BasicLandType
             | Quality::Color
             | Quality::CounterKind
-            | Quality::ColorPair
-            | Quality::ManaValue,
+            | Quality::ColorPair,
         )
         | None => {}
     }

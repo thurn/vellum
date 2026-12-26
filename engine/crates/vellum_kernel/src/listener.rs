@@ -29,6 +29,7 @@ mod exile_grants;
 pub use exile_grants::exiled_kind;
 pub(crate) use exile_grants::{gained as gained_in_exile, given_in_exile};
 mod granted;
+mod raised;
 pub use granted::granted_kind;
 mod places;
 pub use places::found_where_it_works;
@@ -512,13 +513,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]) and passes the
     // source a spell's targets are compared with ([`vellum_card::Filter::Targets`]), which the
     // matcher of an activated ability passes too. It alone finds the cards exiled with the source,
-    // whose names a spell's is compared with ([`vellum_card::Filter::reads_exiled_names`]).
+    // whose names a spell's is compared with ([`vellum_card::Filter::compares_with_cards`]).
     if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
         && kind != EventKind::Cast
         && (filter.reads_amount().is_some()
             // It compares a spell with the name its source chose too.
             || filter == Filter::Chosen(ChosenKind::CardName)
-            || filter.reads_exiled_names()
+            || filter.compares_with_cards()
             || filter.reads_spell_targets() && kind != EventKind::Acted)
     {
         return Err(Unmatched::Subject);
@@ -594,7 +595,9 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::DesignationTaken
         | EventKind::CombatDamageBatch
         | EventKind::Acted
-            if !matches!(trigger.subject, Subject::This | Subject::AttachedTo) =>
+        | EventKind::DealtDamage
+            if !matches!(trigger.subject, Subject::This | Subject::AttachedTo)
+                && !raised::counts_each_source(trigger) =>
         {
             Ok(None)
         }
@@ -690,37 +693,13 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
                         trigger,
                         zones: ability.zones(),
                     });
-                } else if trigger.delayed
-                    && matches!(
-                        trigger.event,
-                        TriggerEvent::CombatDamageBatch | TriggerEvent::CombatDamageBatchOrBattle
-                    )
-                {
-                    // Combat only emits damage batches in games with a subscriber.
-                    delayed_events |= Listens::event(EventKind::CombatDamageBatch);
-                } else if trigger.delayed && matches!(trigger.event, TriggerEvent::Blocks { .. }) {
-                    // The declaration of blockers is matched only in games with a subscriber.
-                    delayed_events |= Listens::event(EventKind::Block);
-                } else if matches!(trigger.event, TriggerEvent::ControlChanges { .. }) {
-                    // Control changes are looked for only in games with a subscriber.
-                    delayed_events |= Listens::event(EventKind::ControlChanged);
-                } else if trigger.delayed && matches!(trigger.event, TriggerEvent::Acts(_)) {
-                    // The rules raise acts only in a game with a card that listens for them.
-                    delayed_events |= Listens::event(EventKind::Acted);
-                } else if trigger.delayed && kind_is_played(trigger) {
-                    // A cast and a land's entry are matched as a play only in a game with a
-                    // subscriber.
-                    delayed_events |= Listens::event(EventKind::Played);
+                } else if let Some(kind) = raised::for_a_listener(trigger) {
+                    delayed_events |= Listens::event(kind);
                 }
             }
         }
     }
     Ok((listeners, delayed_events))
-}
-
-/// Whether `trigger` is on a card being played, as a land or as a spell.
-const fn kind_is_played(trigger: &Trigger) -> bool {
-    matches!(trigger.event, TriggerEvent::PlaysFrom { lands: true, .. })
 }
 
 /// The grants of `face` that a copy exception of it gives ([`CopyChange::Has`]): read as part of

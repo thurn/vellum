@@ -1,9 +1,11 @@
-//! "Each other creature you control with the same name as that creature": a count that a static
-//! ability reads apart for each permanent it affects.
+//! "Each other creature you control with the same name as that creature" and "the number of other
+//! Skeletons you control": counts that a static ability reads apart for each permanent it affects.
 //!
-//! Implements: none. Names the shape of the amount, which the layers count.
+//! Implements: none. Names the shapes of the amounts, which the layers count.
 
 use vellum_card::{Filter, Objects, Zone};
+
+use super::{ATTACHED_TO_IT, attached_to_it};
 
 /// The part of a [`namesakes`] filter that compares names: the permanents that share a name with
 /// each permanent the static ability affects (see CR 201.2a).
@@ -22,5 +24,37 @@ pub fn namesakes(objects: &Objects) -> Option<&'static [Filter]> {
         Some(parts)
     } else {
         None
+    }
+}
+
+/// The filter of "other [permanents]", if `objects` says that of each permanent the static ability
+/// affects: "+X/+0, where X is the number of other Skeletons you control"
+/// leaves out the Skeleton that gets the bonus. [`Objects::Other`] leaves out the permanent with
+/// the ability instead.
+pub fn others_than_it(objects: &Objects) -> Option<Filter> {
+    if let Objects::ExceptThose(&Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    }) = *objects
+    {
+        Some(filter)
+    } else {
+        None
+    }
+}
+
+/// Whether `read` accepts each part of a count that differs for each permanent the static ability
+/// affects ([`namesakes`], [`attached_to_it`], [`others_than_it`]), or `None` of any other count.
+/// The part that names the affected permanent is always read: no layer after the third changes a
+/// name, and none changes what a permanent is attached to. Attaching one marks the results stale
+/// (`State::attach_to` and `State::unattach`).
+pub(super) fn counted_for_each(objects: &Objects, read: &dyn Fn(Filter) -> bool) -> Option<bool> {
+    let but = |parts: &[Filter], own: Filter| parts.iter().all(|&part| part == own || read(part));
+    if let Some(parts) = namesakes(objects) {
+        Some(but(parts, SHARES_ITS_NAME))
+    } else if let Some(parts) = attached_to_it(objects) {
+        Some(but(parts, ATTACHED_TO_IT))
+    } else {
+        others_than_it(objects).map(read)
     }
 }

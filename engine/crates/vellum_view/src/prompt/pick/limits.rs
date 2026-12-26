@@ -59,8 +59,8 @@ pub(super) enum Limit {
     AnyNumber,
     Power(i64, Vec<(Subject, i64)>),
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
-    /// Each card's power: every card picked has another.
-    Powers(Vec<(ObjectId, i64)>),
+    /// Each card's power or mana value: every card picked has another.
+    Values(Vec<(ObjectId, i64)>),
     /// Each card's owner or each permanent's controller, and whether the picks must all have
     /// one ("from a single graveyard") or each another ("for each opponent").
     Seats(Vec<(ObjectId, Seat)>, bool),
@@ -170,7 +170,7 @@ impl Limit {
                     .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
                     .collect(),
             ),
-            Purpose::SearchDifferentPowers => Self::Powers(
+            Purpose::SearchDifferentPowers => Self::Values(
                 cards
                     .map(|(id, slot)| (id, s.power(table.t, slot).to_i64()))
                     .collect(),
@@ -222,7 +222,7 @@ impl Limit {
             | Self::AnyNumber
             | Self::Power(..)
             | Self::Names(_)
-            | Self::Powers(_)
+            | Self::Values(_)
             | Self::Seats(..) => eligible.len(),
             Self::Kinds(kinds) => {
                 (kinds.iter()).fold(0, |all, &(_, _, count)| all.saturating_add(count))
@@ -256,7 +256,8 @@ impl Limit {
     }
 
     /// The limit on the targets of the spell or ability being announced: "with different
-    /// names" (`TargetSpec::different`) rules out a card whose name an earlier pick has. Only
+    /// names" (`TargetSpec::different`) rules out a card whose name an earlier pick has, and so do
+    /// different powers and different mana values. Only
     /// a prompt that takes the count with the targets (`counted`) holds earlier picks.
     pub(super) fn targets<L: Layout>(
         table: &Table<'_, L>,
@@ -288,17 +289,33 @@ impl Limit {
             });
             return Self::Seats(seats.collect(), spec.same_owner);
         }
-        if spec.different != Some(Quality::Name) {
-            return Self::None;
-        }
-        let names = eligible.iter().filter_map(|&on| {
+        let cards = eligible.iter().filter_map(|&on| {
             let Subject::Object { slot: id } = on else {
                 return None;
             };
-            let slot = L::Slot::from_num(id.0)?;
-            Some((id, s.copiable(slot).names(table.t)))
+            Some((id, L::Slot::from_num(id.0)?))
         });
-        Self::Names(names.collect())
+        match spec.different {
+            Some(Quality::Name) => Self::Names(
+                cards
+                    .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
+                    .collect(),
+            ),
+            Some(Quality::Power) => Self::Values(
+                cards
+                    .map(|(id, slot)| (id, s.power(table.t, slot).to_i64()))
+                    .collect(),
+            ),
+            Some(Quality::ManaValue) => Self::Values(
+                cards
+                    .map(|(id, slot)| {
+                        let value = s.mana_value(table.t, slot);
+                        (id, i64::try_from(value).unwrap_or(i64::MAX))
+                    })
+                    .collect(),
+            ),
+            _ => Self::None,
+        }
     }
 
     pub(super) fn power(&self, picked: &[Subject]) -> Option<(i64, i64)> {
@@ -366,7 +383,7 @@ impl Limit {
         } else {
             &[]
         };
-        let powers = if let Self::Powers(list) = self {
+        let values = if let Self::Values(list) = self {
             list.as_slice()
         } else {
             &[]
@@ -406,9 +423,9 @@ impl Limit {
                 (!first && !kind_is_left(kinds, picked, mask)).then_some(id)
             }))
             .chain(seats.iter().filter_map(taken))
-            .chain(powers.iter().filter_map(move |&(id, power)| {
+            .chain(values.iter().filter_map(move |&(id, power)| {
                 (!picked.contains(&card(id))
-                    && (powers.iter())
+                    && (values.iter())
                         .any(|&(other, theirs)| theirs == power && picked.contains(&card(other))))
                 .then_some(id)
             }))

@@ -84,7 +84,7 @@ impl Malformed {
                 "`Modification::MultiplyPt` belongs in an `Effect::Modify`, with a `factor` of 2 or 3 and at least one of `power` and `toughness`"
             }
             Malformed::Different => {
-                "`TargetSpec::different` takes a quality with one value for each object: `Quality::Name` or `Quality::Power` on a spec that chooses several objects and requires none, or `Quality::Controller` on permanents, either so or as a fixed number of two or more"
+                "`TargetSpec::different` takes a quality with one value for each object: `Quality::Name`, `Quality::Power` or `Quality::ManaValue` on a spec that chooses several objects and requires none, `Quality::Power` or `Quality::ManaValue` on `TargetSpec::exactly_x`, or `Quality::Controller` on permanents, either so or as a fixed number of two or more"
             }
             Malformed::ExactlyX => {
                 "`TargetSpec::exactly_x` belongs on the own target of a spell, of an activated ability with {X} in its mana cost or of \"When this enters\", not on a mode's or on another triggered ability's, whose X nothing limits to the legal targets"

@@ -175,6 +175,9 @@ pub enum Objects {
     /// the battlefield are named. Nothing while this object has not left it.
     WasAttachedToThis(&'static Filter),
     /// Objects in the set except those the preceding instruction acted on.
+    ///
+    /// In an amount of a static ability, "those" is each permanent the ability affects: "gets +X/+0,
+    /// where X is the number of other Skeletons you control" leaves out the Skeleton that gets it.
     ExceptThose(&'static Objects),
     /// Objects in the set except those the preceding instruction took from the battlefield under
     /// the control of these players, as [`crate::Amount::ThoseOf`] counts them: "another
