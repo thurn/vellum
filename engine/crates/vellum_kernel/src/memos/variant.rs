@@ -65,7 +65,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ControlledBy(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
-            | Memo::Damaged | Memo::NoncombatDamaged | Memo::AbilityUsedThisTurn(_)
+            | Memo::CombatDamagedCreature | Memo::Damaged | Memo::NoncombatDamaged | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
             | Memo::SecretChoice { .. }
             | Memo::FaceUnderCopy(_)
@@ -259,6 +259,7 @@ impl<L: Layout> Memo<L> {
             Memo::CastFromGraveyard(card_type) => Memo::CastFromGraveyard(card_type),
             Memo::Damaged => Memo::Damaged,
             Memo::NoncombatDamaged => Memo::NoncombatDamaged,
+            Memo::CombatDamagedCreature => Memo::CombatDamagedCreature,
             Memo::DamageTaken(amount) => Memo::DamageTaken(number(amount)),
             Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
             Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability.relayout()),

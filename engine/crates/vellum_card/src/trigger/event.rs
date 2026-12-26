@@ -13,6 +13,12 @@ pub enum Cause {
 }
 
 impl TriggerEvent {
+    /// Whether the event is a player sacrificing a permanent, at any time or while casting a
+    /// spell: matched as the permanent leaves, and wherever a replacement effect sends it.
+    pub const fn is_sacrifice(self) -> bool {
+        matches!(self, Self::Sacrifices | Self::SacrificedWhileCasting(_))
+    }
+
     /// "Put into a graveyard from the battlefield" names the destination graveyard and
     /// looks back at the departing permanent, unlike "from anywhere" (see CR 603.6c).
     pub const fn to_graveyard_from_battlefield(self) -> bool {

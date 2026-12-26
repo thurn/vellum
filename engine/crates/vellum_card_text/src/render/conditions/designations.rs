@@ -5,7 +5,9 @@
 use super::super::words::with_article;
 use super::{Ctx, be};
 use crate::PlayerDesignation;
+use crate::Types;
 use crate::effect::{Condition, Objects};
+use crate::filter::Filter;
 
 impl Ctx {
     /// "This creature is monstrous", "it's renowned", or with `is` false, "isn't monstrous":
@@ -30,6 +32,27 @@ impl Ctx {
         let what = self.condition_subject(objects);
         let attacked = if did { "attacked" } else { "didn't attack" };
         format!("{what} {attacked} a battle this turn")
+    }
+
+    /// "Equipped creature dealt combat damage to a creature this turn", or with `did` false, "didn't
+    /// deal" any.
+    pub(super) fn damaged_a_creature(&mut self, objects: Objects, did: bool) -> String {
+        let what = self.condition_subject(objects);
+        let dealt = if did { "dealt" } else { "didn't deal" };
+        format!("{what} {dealt} combat damage to a creature this turn")
+    }
+
+    /// "Equipped creature didn't deal combat damage to a creature this turn", of an Equipment that
+    /// is attached to one: naming the creature says that there is one.
+    pub(super) fn attached_undamaging(&mut self, conditions: &[Condition]) -> Option<String> {
+        let [
+            Condition::Is(Objects::AttachedTo, Filter::Types(Types::CREATURE)),
+            Condition::Not(Condition::DealtCombatDamageToCreatureThisTurn(Objects::AttachedTo)),
+        ] = *conditions
+        else {
+            return None;
+        };
+        Some(self.damaged_a_creature(Objects::AttachedTo, false))
     }
 
     /// "It has three or more colored mana symbols in its mana cost", or with `has` false, "it

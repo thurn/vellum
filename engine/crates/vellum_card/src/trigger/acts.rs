@@ -29,6 +29,15 @@ impl Trigger {
         Trigger::of(TriggerEvent::Sacrifices, subject).whose(whose)
     }
 
+    /// "When you sacrifice this while casting a spell with [keyword]"
+    /// ([`TriggerEvent::SacrificedWhileCasting`]): for the keyword's own cost, for another cost of
+    /// the spell or for a mana ability activated to pay for it, and whether or not the spell is
+    /// cast for the keyword's cost. Foul Emissary.
+    pub const fn sacrificed_while_casting(keyword: crate::ReducingKeyword) -> Trigger {
+        Trigger::of(TriggerEvent::SacrificedWhileCasting(keyword), Subject::This)
+            .whose(Players::You)
+    }
+
     /// "When you cycle this card" ([`TriggerEvent::Cycles`]): the cycler is its owner, who
     /// had it in hand. Shark Typhoon and Decree of Justice have this trigger.
     pub const CYCLED: Trigger = Trigger::cycles(Players::You, Subject::This);

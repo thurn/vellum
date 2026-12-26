@@ -447,6 +447,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::PlaysExiledWithThis
         | TriggerEvent::Trains
         | TriggerEvent::Sacrifices
+        | TriggerEvent::SacrificedWhileCasting(_)
         | TriggerEvent::Takes(_)
         | TriggerEvent::RevealFirstDraw | TriggerEvent::Miracle
         | TriggerEvent::Room(_)

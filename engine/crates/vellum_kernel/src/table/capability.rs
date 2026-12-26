@@ -600,4 +600,12 @@ with_first_capabilities! {
     PricesByGraveyard = 275,
     /// A throw can land on tokens. Each token needs its own cell on the mat.
     ThrowsOntoTokens = 276,
+    /// A card asks whether a permanent dealt combat damage to a creature this turn
+    /// ([`Condition::DealtCombatDamageToCreatureThisTurn`]), so each that does is marked
+    /// ([`crate::Memo::CombatDamagedCreature`]).
+    CombatDamagedCreature = 277,
+    /// An ability triggers on a sacrifice made while casting a spell
+    /// ([`vellum_card::TriggerEvent::SacrificedWhileCasting`]), so the state says that a spell is
+    /// being cast even when its caster is asked nothing.
+    WatchesCastSacrifices = 278,
 }

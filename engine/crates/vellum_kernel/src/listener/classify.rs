@@ -254,8 +254,9 @@ pub enum ClassifiedTrigger {
     BecomesUnattached,
     /// A permanent becomes untapped ([`TriggerEvent::BecomesUntapped`]).
     Untapped,
-    /// A player sacrifices a permanent ([`TriggerEvent::Sacrifices`]), matched as the permanent
-    /// is about to leave the battlefield (see CR 603.10a).
+    /// A player sacrifices a permanent ([`TriggerEvent::Sacrifices`]), or does while casting a spell
+    /// ([`TriggerEvent::SacrificedWhileCasting`]), matched as the permanent is about to leave the
+    /// battlefield (see CR 603.10a).
     Sacrificed,
     /// A player commits a crime ([`TriggerEvent::CommitsCrime`]).
     Crime,
@@ -473,7 +474,7 @@ impl ClassifiedTrigger {
             TriggerEvent::BecomesUntapped => Self::Untapped,
             TriggerEvent::BecomesUnattached => Self::BecomesUnattached,
             TriggerEvent::UntapsInUntapStep => Self::UntappedInStep,
-            TriggerEvent::Sacrifices => Self::Sacrificed,
+            TriggerEvent::Sacrifices | TriggerEvent::SacrificedWhileCasting(_) => Self::Sacrificed,
             TriggerEvent::CommitsCrime => Self::Crime,
             TriggerEvent::RingTempts => Self::RingTempted,
             TriggerEvent::ChoosesRingBearer => Self::RingBearerChosen,

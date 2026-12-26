@@ -181,6 +181,7 @@ impl<L: Layout> State<L> {
                 | Memo::DamageTaken(_)
                 | Memo::Damaged
                 | Memo::NoncombatDamaged
+                | Memo::CombatDamagedCreature
                 | Memo::Resolutions(..)
                 | Memo::AbilityUsedThisTurn(_)
                 | Memo::AbilityTriggered { .. }

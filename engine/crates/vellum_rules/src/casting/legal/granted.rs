@@ -274,7 +274,7 @@ pub(in crate::casting) fn use_once_each_turn<L: Layout>(
 
 /// Whether a rule change in force gives the spell `face` of the card in `slot` emerge. A face with no mana cost,
 /// as a face-down spell's, has no cost for emerge to equal (see CR 118.6).
-fn given_emerge<L: Layout>(
+pub(in crate::casting) fn given_emerge<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

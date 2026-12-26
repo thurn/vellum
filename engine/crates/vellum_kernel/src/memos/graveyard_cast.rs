@@ -332,6 +332,12 @@ impl<L: Layout> State<L> {
         (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::NoncombatDamaged)
     }
 
+    /// Whether this permanent dealt combat damage to a creature since the turn began, in a game with
+    /// a card that asks ([`Memo::CombatDamagedCreature`]).
+    pub fn combat_damaged_creature(&self, slot: L::Slot) -> bool {
+        (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::CombatDamagedCreature)
+    }
+
     /// How much damage this permanent was dealt this turn, in a game with a card that asks
     /// ([`Memo::DamageTaken`]). With no memo of the turn in the game, one AND.
     #[inline]
@@ -710,6 +716,7 @@ impl<L: Layout> State<L> {
                         | Memo::DamageTaken(_)
                         | Memo::Damaged
                         | Memo::NoncombatDamaged
+                        | Memo::CombatDamagedCreature
                         | Memo::Resolutions(..)
                         | Memo::AbilityUsedThisTurn(_)
                         | Memo::AbilityTriggered { .. }

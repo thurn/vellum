@@ -28,6 +28,9 @@ impl PartialEq for TriggerEvent {
                     if dealing == d && to == t && at_least == n && exactly_toughness == e
             ),
             TriggerEvent::Draws(a) => matches!(other, TriggerEvent::Draws(b) if a == b),
+            TriggerEvent::SacrificedWhileCasting(a) => {
+                matches!(other, TriggerEvent::SacrificedWhileCasting(b) if a == b)
+            }
             TriggerEvent::RolledNatural(a) => {
                 matches!(other, TriggerEvent::RolledNatural(b) if a == b)
             }
@@ -243,6 +246,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CastsFrom(zone) => zone.hash(h),
             TriggerEvent::PlaysFrom { from, lands } => (from, lands).hash(h),
             TriggerEvent::Draws(draws) => draws.hash(h),
+            TriggerEvent::SacrificedWhileCasting(keyword) => keyword.hash(h),
             TriggerEvent::Takes(designation) => designation.hash(h),
             TriggerEvent::Room(room) => room.name.hash(h),
             TriggerEvent::Chapter { first, last } => (first, last).hash(h),

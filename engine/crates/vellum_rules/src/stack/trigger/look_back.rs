@@ -349,7 +349,7 @@ pub(super) fn look_back<L: Layout>(
     // An exploit trigger is indexed under the sacrifice event too, but matches through
     // `super::exploited`; a sacrifice trigger hears only the players its `whose` names.
     let checks_player =
-        trigger.event == TriggerEvent::Sacrifices || trigger.event.to_graveyard_from_battlefield();
+        trigger.event.is_sacrifice() || trigger.event.to_graveyard_from_battlefield();
     let heard = !checks_player
         || crate::filter::is_for(
             &trigger.whose,
@@ -363,6 +363,11 @@ pub(super) fn look_back<L: Layout>(
     if exploit || !heard || !goes_there(trigger, to) {
         return Ok(());
     }
+    if let TriggerEvent::SacrificedWhileCasting(keyword) = trigger.event
+        && !crate::casting::is_casting_with(s, t, s.controller(left.slot), keyword)
+    {
+        return Ok(());
+    }
     let subject = MatchSubject {
         state: s,
         table: t,
@@ -371,8 +376,7 @@ pub(super) fn look_back<L: Layout>(
         controller: of.controller.seat(),
     };
     if !subject.matches_dying(left, words)
-        || (trigger.event != TriggerEvent::Sacrifices
-            && super::death_is_silent(s, t, left.slot, to))
+        || (!trigger.event.is_sacrifice() && super::death_is_silent(s, t, left.slot, to))
     {
         return Ok(());
     }

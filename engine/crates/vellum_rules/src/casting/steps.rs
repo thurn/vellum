@@ -273,7 +273,10 @@ pub(crate) fn begin_cast<L: Layout>(
     let kind = CastKind::Spell(SpellCast::new(free, resolving.is_some()));
     // A spell that asks its caster nothing is paid for at once, and nothing would say that it is
     // being cast. The card now on top of the library lends no ability until it is (see CR 401.5).
-    if from == Zone::Library && t.can(Capability::LendsLibraryTop) {
+    // An ability that triggers on a sacrifice made while casting asks the same ([`super::in_progress`]).
+    if from == Zone::Library && t.can(Capability::LendsLibraryTop)
+        || t.can(Capability::WatchesCastSacrifices)
+    {
         let begun = Casting::new(player, kind, CastStep::TargetCount);
         s.ask(Pending::Casting(Casting { from, ..begun }));
     }

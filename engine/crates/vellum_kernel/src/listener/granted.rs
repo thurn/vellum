@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Says what the rules find among the abilities a permanent has.
 
-use vellum_card::{Ability, Subject, TriggerEvent, ZoneSet};
+use vellum_card::{Ability, Subject, ZoneSet};
 
 use super::listens_to;
 use crate::event::EventKind;
@@ -93,7 +93,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),
         Ok(Some(kind @ EventKind::Sacrificed))
-            if trigger.event == TriggerEvent::Sacrifices
+            if trigger.event.is_sacrifice()
                 && matches!(trigger.subject, Subject::This)
                 && !trigger.batched =>
         {

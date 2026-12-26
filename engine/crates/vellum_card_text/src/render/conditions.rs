@@ -198,6 +198,9 @@ impl Ctx {
                 self.combat_declaration(objects, true)
             }
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, true),
+            Condition::DealtCombatDamageToCreatureThisTurn(objects) => {
+                self.damaged_a_creature(objects, true)
+            }
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, true)
             }
@@ -341,6 +344,9 @@ impl Ctx {
             return clause;
         }
         if let Some(clause) = self.both_cast(conditions) {
+            return clause;
+        }
+        if let Some(clause) = self.attached_undamaging(conditions) {
             return clause;
         }
         let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
@@ -509,6 +515,9 @@ impl Ctx {
                 self.combat_declaration(objects, false)
             }
             Condition::AttackedBattleThisTurn(objects) => self.attacked_battle(objects, false),
+            Condition::DealtCombatDamageToCreatureThisTurn(objects) => {
+                self.damaged_a_creature(objects, false)
+            }
             Condition::ColoredManaSymbolsAtLeast(objects, least) => {
                 self.colored_symbols(objects, least, false)
             }

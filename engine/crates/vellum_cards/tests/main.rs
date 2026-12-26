@@ -3,6 +3,7 @@
 //! card, so 7 of them made a one-line `vellum_rules` change relink 7 binaries.
 
 mod agree;
+mod attached_sacrifice;
 mod cast_offers;
 mod commander_decks;
 mod commander_returned;

@@ -8,9 +8,9 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Count, ObjectRef, State};
+use crate::state::{Count, Memo, ObjectRef, State};
 use crate::table::{Capability, GameTable};
-use vellum_card::{Words, Zone};
+use vellum_card::{Types, Words, Zone};
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::Met;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -95,7 +95,7 @@ pub(super) fn note_permanent<L: Layout>(
     // CR 120.8: "If a source would deal 0 damage, it does not deal damage at all."
     // Only damage left after prevention reaches this point, including infect.
     if game.table.can(Capability::PermanentDamaged) && !game.state.was_damaged(slot) {
-        (game.state).remember(slot, vellum_kernel::state::Memo::Damaged)?;
+        (game.state).remember(slot, Memo::Damaged)?;
     }
     // A creature that fights or bites deals damage as the effect of a spell or ability, which is
     // not combat damage (see CR 120.2b).
@@ -103,7 +103,10 @@ pub(super) fn note_permanent<L: Layout>(
         && game.table.can(Capability::NoncombatDamaged)
         && !game.state.was_dealt_noncombat_damage(slot)
     {
-        (game.state).remember(slot, vellum_kernel::state::Memo::NoncombatDamaged)?;
+        (game.state).remember(slot, Memo::NoncombatDamaged)?;
+    }
+    if combat && game.table.can(Capability::CombatDamagedCreature) {
+        note_damaged_creature(game.state, source, slot)?;
     }
     if !stacked && game.table.can(Capability::ReadsDamageTaken) {
         game.state.remember_damage_taken(slot, amount)?;
@@ -183,6 +186,28 @@ fn note_damaged_by<L: Layout>(
     };
     if remembered {
         s.remember_damaged_by(slot, source)?;
+    }
+    Ok(())
+}
+
+/// Has `source` remember for the turn that it dealt combat damage to the permanent in `slot`, if
+/// that is a creature as it is dealt the damage
+/// ([`vellum_card::Condition::DealtCombatDamageToCreatureThisTurn`]). The source keeps the mark
+/// itself, so what becomes of the creature later changes nothing, and a source that left and
+/// returned is a new object with no mark (see CR 400.7).
+#[cold]
+#[inline(never)]
+fn note_damaged_creature<L: Layout>(
+    s: &mut State<L>,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    if s.is_current(source)
+        && s.object(source.slot).on_battlefield()
+        && s.derived(slot).types.contains(Types::CREATURE)
+        && !s.combat_damaged_creature(source.slot)
+    {
+        s.remember(source.slot, Memo::CombatDamagedCreature)?;
     }
     Ok(())
 }

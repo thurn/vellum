@@ -67,6 +67,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::AttackingAlone(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::AttackedBattleThisTurn(_)
+        | Condition::DealtCombatDamageToCreatureThisTurn(_)
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
         | Condition::Renowned(_)
