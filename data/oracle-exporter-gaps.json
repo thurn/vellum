@@ -5876,5 +5876,12 @@
     "card": "Stitched Assistant",
     "scenario": "generated 11: cast from hand with two creatures to sacrifice",
     "gap": "The exporter does not answer XMage's choice of what to exploit, so XMage still waits on a decision when the script expects none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Celestus Sanctifier",
+    "scenario": "generated 10: day becomes night on the battlefield",
+    "failure": "Missing TARGET def for turn 2, step UPKEEP, PlayerA",
+    "gap": "The exporter does not queue the target answer XMage uses to choose which of the two cards looked at goes to the graveyard."
   }
 ]

@@ -5074,5 +5074,45 @@
       "nontoken",
       "rest"
     ]
+  },
+  "Celestus Sanctifier": {
+    "reason": "wording",
+    "note": "With two cards looked at and one put into the graveyard, \"put the rest on top of your library\" leaves the other card where it was.",
+    "missing": [],
+    "extra": [
+      "any",
+      "order",
+      "rest"
+    ]
+  },
+  "Siphon Insight": {
+    "reason": "wording",
+    "note": "With two cards looked at and one exiled, the rest is the other card, and a random order of one card is no choice.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "order",
+      "random",
+      "rest"
+    ]
+  },
+  "Turn the Earth": {
+    "reason": "wording",
+    "note": "\"Shuffle up to three target cards into its owner's library\" moves the same cards as the graveyard targets the card names, each to its owner's library.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": []
+  },
+  "Wake to Slaughter": {
+    "reason": "wording",
+    "note": "The renderer says the opponent's choice before the targets and \"its owner's hand\" for your hand, since the targets are cards in your graveyard.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }
