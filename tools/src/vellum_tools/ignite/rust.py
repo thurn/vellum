@@ -302,7 +302,7 @@ EMBEDDED: tuple[Embedded, ...] = (
 
 def clippy_list(chosen: Sequence[Package]) -> list[Listed]:
     """One check per package, which also reads the `EMBEDDED` data that its build depends on."""
-    by_name = {p.name: p for p in chosen}
+    by_name: dict[str, Package] = {p.name: p for p in chosen}
 
     def closure(name: str) -> set[str]:
         found: set[str] = set()
