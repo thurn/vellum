@@ -528,9 +528,10 @@ fn every_room_of_every_dungeon_resolves_without_a_source() {
 /// The permanents `emblem` needs beside it: a rule it changes "as long as" something holds is
 /// exercised only while that does.
 fn needed_by(emblem: &CardDef) -> &'static [&'static CardDef] {
+    static NEEDED: [&CardDef; 1] = [&PLANESWALKER];
     let conditional = (emblem.front().abilities.iter())
         .any(|ability| ability.rule().is_some() && ability.condition().is_some());
-    if conditional { &[&PLANESWALKER] } else { &[] }
+    if conditional { &NEEDED } else { &[] }
 }
 
 #[test]
