@@ -222,11 +222,8 @@ impl Ctx {
         if let AlsoPays::SpecialActions(actions) = restriction.also {
             return self.spent_on_actions(restriction.cast, actions, &spell, rider);
         }
-        // "Spend this mana only to cast a spell from anywhere other than your hand."
-        if restriction.from == ZoneSet::OUTSIDE_HAND {
-            return format!(
-                "Spend this mana only to cast {spell} from anywhere other than your hand{rider}."
-            );
+        if let Some(said) = spent_from_a_place(restriction, &spell, rider) {
+            return said;
         }
         if let Filter::AnyOf(groups) = restriction.cast
             && groups.iter().all(|group| matches!(group, Filter::All(_)))
@@ -236,10 +233,6 @@ impl Ctx {
             // creature spells with {X} in their mana costs.": a plural noun for each group.
             let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
             return format!("Spend this mana only to cast {spells}{rider}.");
-        }
-        // "Spend this mana only to cast a spell from your graveyard."
-        if restriction.from == ZoneSet::of(Zone::Graveyard) && restriction.cast == Filter::Any {
-            return format!("Spend this mana only to cast a spell from your graveyard{rider}.");
         }
         if restriction.from != ZoneSet::ALL {
             // "Spend this mana only to cast spells from exile.": the plural, before the zones.
@@ -317,4 +310,17 @@ fn adds_several(made: &str) -> bool {
         let what = what.split('.').next().unwrap_or(what);
         what.contains("}{") || what.starts_with("two mana") || what.starts_with("three mana")
     })
+}
+
+/// The words for mana restricted to casting from one place that Oracle text names whole.
+fn spent_from_a_place(restriction: &ManaRestriction, spell: &str, rider: &str) -> Option<String> {
+    let said = if restriction.from == ZoneSet::OUTSIDE_HAND {
+        // "Spend this mana only to cast a spell from anywhere other than your hand."
+        format!("{spell} from anywhere other than your hand")
+    } else if restriction.from == ZoneSet::of(Zone::Graveyard) && restriction.cast == Filter::Any {
+        "a spell from your graveyard".to_owned()
+    } else {
+        return None;
+    };
+    Some(format!("Spend this mana only to cast {said}{rider}."))
 }
