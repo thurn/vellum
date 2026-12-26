@@ -76,6 +76,7 @@ inputs = [
   "engine/crates/vellum_cli/**",
   "engine/crates/vellum_cli_main/**",
   "engine/crates/vellum_engine/**",
+  "engine/crates/vellum_engine_large/**",
   "engine/crates/vellum_kernel/**",
   "engine/crates/vellum_messages/**",
   "engine/crates/vellum_words/**",

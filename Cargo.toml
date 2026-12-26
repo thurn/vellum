@@ -260,6 +260,8 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_engine]
 opt-level = 1
+[profile.dev.package.vellum_engine_large]
+opt-level = 1
 [profile.dev.package.vellum_kernel]
 opt-level = 1
 [profile.dev.package.vellum_link]
@@ -442,18 +444,26 @@ debug = "line-tables-only"
 opt-level = 0
 debug = "line-tables-only"
 
-# The engine crates that the client links, with line tables. Those with `codegen-units = 16`
-# would otherwise be split into up to 256 units, the default with an incremental cache, and each
-# unit is compiled with copies of what it calls in the others. After a type is added to
-# `vellum_card` in a tree with no cache, 16 units took 6 to 17% fewer instructions in each of
-# these crates (arm64 macOS, 2026-12-24). An edit to one function of `vellum_rules` compiled them
-# no slower. `vellum_engine` and `vellum_rules` keep the default: with 16 units that edit took
-# 117 CPU-seconds in `engine-bins` instead of 62, all of it in `vellum_engine`.
+# The engine crates that the client links, with line tables. Those with `codegen-units = 1` would
+# otherwise be split into up to 256 units, the default with an incremental cache. Each unit is
+# compiled with copies of what it calls in the others, and rustc then runs ThinLTO across them.
+# On a cloud container with no cache (2026-12-25), one unit took this many CPU-seconds instead of
+# those at the setting before it: the rules for both layouts 121 instead of 204, `vellum_session`
+# 45 instead of 59, `vellum_search` 31 instead of 43, `vellum_card_text` 22 instead of 28,
+# `vellum_card_mutants` 16 instead of 23. What they compile to runs no slower. The crates compile
+# side by side, so the build uses its cores all the same; the rules alone would outlast the rest,
+# so each layout has a crate (`vellum_engine` for `Small`, `vellum_engine_large` for `Large`).
+#
+# An edit to one function of `vellum_rules` in a tree with a warm cache costs more this way,
+# because no part of the compiled rules is reused: such an `engine-bins` build took 273
+# CPU-seconds and 84 s on the clock instead of 149 and 44. That is the rarer case. In the day to 3:20 PM Pacific on 2026-12-25, builds that compiled
+# `vellum_engine` compiled `vellum_kernel` below it as well 2,863 times and did not 207 times, and
+# after an edit to `vellum_card` or `vellum_kernel` a warm cache saves almost nothing.
 [profile.test.package.vellum_art]
 debug = "line-tables-only"
 [profile.test.package.vellum_card]
 debug = "line-tables-only"
-codegen-units = 16
+codegen-units = 1
 [profile.test.package.vellum_card_names]
 debug = "line-tables-only"
 [profile.test.package.vellum_card_records]
@@ -467,7 +477,9 @@ debug = "line-tables-only"
 # copies compiled here, and `vellum_scenario sources` took 23.4 CPU-seconds instead of 17.4.
 [profile.test.package.vellum_card_text]
 debug = 0
-codegen-units = 16
+codegen-units = 1
+# Two codegen units, because this crate waits for every set crate and the binaries wait for it:
+# 36 s on the clock instead of 54 for one, and 53 CPU-seconds instead of 52 (2026-12-25).
 # Compiled whole, in one codegen unit: 77 CPU-seconds instead of 97, with the same time for
 # `vellum_scenario sources`, on a cloud container without an incremental cache. At opt-level 0 it
 # was 21, but `sources` took 279 instead of 215, because the scenario generator is here.
@@ -475,7 +487,7 @@ codegen-units = 16
 # message, and only the frames of a backtrace lose theirs.
 [profile.test.package.vellum_cards]
 debug = 0
-codegen-units = 1
+codegen-units = 2
 # The unit test target compiles at opt-level 0 while `vellum_cards` keeps opt-level 1 for
 # `vellum_scenario` and card checks.
 [profile.test.package.vellum_cards_tests]
@@ -486,6 +498,7 @@ debug = "line-tables-only"
 # adding ~5% CPU to `vellum_scenario sources`.
 [profile.test.package.vellum_card_mutants]
 debug = 0
+codegen-units = 1
 # `vellum_cli` is the only one of them at opt-level 0. Every edit to an engine crate compiles it
 # again, and at opt-level 1 it was about 60 of the 1,007 CPU-seconds of such a build of
 # `vellum_cli` and `vellum_scenario`. Its own code mostly calls the crates below it, which stay
@@ -495,7 +508,7 @@ opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
 debug = 0
-codegen-units = 16
+codegen-units = 1
 # The unit and query test targets compile at opt-level 0 while `vellum_kernel` keeps opt-level 1.
 [profile.test.package.vellum_kernel_tests]
 opt-level = 0
@@ -510,7 +523,7 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.vellum_protocol]
 debug = "line-tables-only"
-codegen-units = 16
+codegen-units = 1
 [profile.test.package.vellum_scenario_facts]
 debug = "line-tables-only"
 [profile.test.package.vellum_scenario_types]
@@ -523,12 +536,12 @@ debug = "line-tables-only"
 # A warm rebuild after an edit costs about 2.3 CPU seconds either way.
 [profile.test.package.vellum_search]
 debug = "line-tables-only"
-codegen-units = 16
+codegen-units = 1
 [profile.test.package.vellum_search_frozen]
 debug = "line-tables-only"
 [profile.test.package.vellum_session]
 debug = "line-tables-only"
-codegen-units = 16
+codegen-units = 1
 # Both session test binaries skip optimization. The integration tests and the CLI
 # share the session library at the profile's default opt-level 1.
 [profile.test.package.vellum_session_tests]
@@ -544,7 +557,7 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.vellum_view]
 debug = "line-tables-only"
-codegen-units = 16
+codegen-units = 1
 [profile.test.package.vellum_words]
 debug = "line-tables-only"
 
@@ -647,6 +660,7 @@ incremental = false
 # Keep the rules and the engine optimized for the CLI and for fast test execution.
 [profile.test.package.vellum_rules]
 debug = 0
+codegen-units = 1
 # Cargo applies a package's profile to all its targets. A separate package lets the tests
 # skip optimization and call the compiled rules for both layouts through `vellum_engine`.
 # On arm64 macOS this cut incremental rebuilds from 144.7 to 2.58 CPU-seconds and left
@@ -670,6 +684,10 @@ debug = "line-tables-only"
 # tables into every test binary. Keep the callers' own line tables.
 [profile.test.package.vellum_engine]
 debug = 0
+codegen-units = 1
+[profile.test.package.vellum_engine_large]
+debug = 0
+codegen-units = 1
 # Keep `vellum_scenario` at opt-level 1 without line tables (matching
 # `[profile.dev.package.vellum_scenario]`): `card-scenarios list` runs `vellum_scenario sources`
 # on every card landing and tip round, where unoptimized runner and setup code added significant
@@ -677,6 +695,7 @@ debug = 0
 [profile.test.package.vellum_scenario]
 opt-level = 1
 debug = 0
+codegen-units = 1
 
 # The client's crates keep line tables in `test`, as `dev` gives them, unless a table below says
 # otherwise.

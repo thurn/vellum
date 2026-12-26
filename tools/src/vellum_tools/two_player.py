@@ -19,6 +19,7 @@ from . import paths
 RULES = (
     "engine/crates/vellum_rules/src",
     "engine/crates/vellum_engine/src",
+    "engine/crates/vellum_engine_large/src",
     "engine/crates/vellum_cards/src",
     "engine/crates/vellum_card_mutants/src",
     "engine/crates/vellum_card_shared/src",

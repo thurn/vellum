@@ -8331,6 +8331,16 @@ dependencies = [
 name = "vellum_engine"
 version = "0.1.0"
 dependencies = [
+ "vellum_engine_large",
+ "vellum_kernel",
+ "vellum_rules",
+ "vellum_workspace_hack",
+]
+
+[[package]]
+name = "vellum_engine_large"
+version = "0.1.0"
+dependencies = [
  "vellum_kernel",
  "vellum_rules",
  "vellum_workspace_hack",

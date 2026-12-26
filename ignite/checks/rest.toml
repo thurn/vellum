@@ -193,6 +193,7 @@ inputs = [
   "engine/crates/vellum_card_store/**",
   "engine/crates/vellum_cards/**",
   "engine/crates/vellum_engine/**",
+  "engine/crates/vellum_engine_large/**",
   "engine/crates/vellum_kernel/**",
   "engine/crates/vellum_rules/**",
   "engine/crates/vellum_scenario/**",

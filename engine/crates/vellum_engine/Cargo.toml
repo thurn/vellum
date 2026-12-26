@@ -16,6 +16,7 @@ bench = false
 workspace = true
 
 [dependencies]
+vellum_engine_large = { path = "../vellum_engine_large" }
 vellum_kernel = { path = "../vellum_kernel" }
 vellum_rules = { path = "../vellum_rules" }
 
