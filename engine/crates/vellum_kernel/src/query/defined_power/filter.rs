@@ -112,6 +112,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::SameNameAs(_)
         | Filter::SharesCardTypeWith(_)
         | Filter::SharesCreatureTypeWithObjects(_)
+        | Filter::CouldBeTargetedBy(_)
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)

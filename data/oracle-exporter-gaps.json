@@ -8155,5 +8155,11 @@
     "card": "Eldrazi Mimic",
     "scenario": "Two arrivals at once each offer their own power and toughness",
     "gap": "The answer that orders the two abilities names only their source, which is the one Eldrazi Mimic for both. Forge's harness takes the other ability first, so the offers come in the other order."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Selective Snare",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks for the creature type even when only one has enough legal targets. Vellum asks nothing then, so the exporter has no answer to this extra choice."
   }
 ]

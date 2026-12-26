@@ -9170,5 +9170,17 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Beamsplitter Mage": {
+    "reason": "wording",
+    "note": "A count of other creatures of at least 1 is \"one or more other creatures\", which the renderer says as \"another creature\".",
+    "missing": [
+      "1",
+      "least",
+      "other"
+    ],
+    "extra": [
+      "another"
+    ]
   }
 }

@@ -52,7 +52,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if let Some(trigger) = ability.trigger() {
         found |= source_and_phase_facts(trigger);
     }
-    found |= Capabilities::when(ability.is_for_opponents(), Capability::OpponentsActivate);
+    found |= Capabilities::when(ability.is_for_others(), Capability::OpponentsActivate);
     if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
     }
@@ -399,9 +399,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::ReadsBlocks.bit()
         }
         // The card types of a spell that left the stack before the ability resolved.
-        Node::Filter(Filter::SharesCardTypeWith(Objects::TriggeredOn)) => {
-            Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit()
-        }
+        Node::Filter(
+            Filter::SharesCardTypeWith(Objects::TriggeredOn) | Filter::CouldBeTargetedBy(_),
+        ) => Capability::SameName.bit() | Capability::ReadsDepartedTriggeringSpell.bit(),
         // The creature types of a source that left before its ability resolved (see CR 608.2h).
         Node::Filter(Filter::SharesCreatureTypeWithObjects(Objects::This)) => {
             Capability::SameName.bit() | Capability::ReadsSourceStats.bit()

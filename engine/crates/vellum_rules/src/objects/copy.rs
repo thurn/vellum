@@ -48,7 +48,7 @@ use crate::table::GameTable;
 mod countered;
 mod targeting;
 pub(crate) use countered::instruction as countered_instruction;
-pub(crate) use targeting::instruction as targeting_instruction;
+pub(crate) use targeting::{could_target, instruction as targeting_instruction};
 
 /// Maximum number of individual retarget prompts offered during a large batched `CopySpell`
 /// before remaining copies keep the original targets in one batched stack entry, preventing
@@ -160,14 +160,14 @@ pub(crate) fn instruction<L: Layout>(
         && !refuses_copies(run.game().table, &row.entry)
     {
         if row.entry.spell().is_none() {
-            copies.make_ability(run, &row.entry, row.modes, &row.damage_shares)?;
+            copies.make_ability(run, &row.entry, row.announced.modes(), &row.damage_shares)?;
             return Ok(Outcome::acted_on(run.state(), made));
         }
         copies.make(
             run,
             &row.entry,
             row.copiable,
-            row.modes,
+            row.announced.modes(),
             &row.damage_shares,
             &mut made,
         )?;
@@ -299,7 +299,7 @@ impl<L: Layout> Copies<L> {
             }
             copy.batch = L::Batch::ONE;
             if self.new_targets && !copy.targets.is_empty() {
-                retarget_copy(game, resolution, self.controller, &mut copy, modes, None)?;
+                retarget_copy(game, resolution, self.controller, &mut copy, modes, None, 0)?;
             }
             game.state
                 .put_on_stack_with_words(game.sink, copy, Some(original.words))?;
@@ -504,6 +504,7 @@ fn choose_new_targets<L: Layout>(
     modes: ModePicks,
     what: Copiable<L>,
 ) -> Result<(), Stop> {
+    let chosen = casting::chosen_type::of_spell(game.state, game.table, copy.spell());
     copy.item = StackItem::Spell {
         object: ObjectRef::default(),
         controller,
@@ -516,7 +517,7 @@ fn choose_new_targets<L: Layout>(
         .table
         .can(Capability::Hexproof)
         .then(|| (what.colors(game.table), what.types(game.table)));
-    retarget_copy(game, resolution, controller, copy, modes, qualities)
+    retarget_copy(game, resolution, controller, copy, modes, qualities, chosen)
 }
 
 fn retarget_copy<L: Layout>(
@@ -526,6 +527,7 @@ fn retarget_copy<L: Layout>(
     copy: &mut StackEntry<L>,
     modes: ModePicks,
     qualities: Option<(vellum_card::Colors, vellum_card::Types)>,
+    chosen: u16,
 ) -> Result<(), Stop> {
     let Some(ability) = copy.ability_in(game.table) else {
         return Ok(());
@@ -550,7 +552,9 @@ fn retarget_copy<L: Layout>(
             copy,
             declaration,
             place,
-            casting::Itself::copy(copy.spell().is_some(), qualities).naming_triggered_on(copy),
+            casting::Itself::copy(copy.spell().is_some(), qualities)
+                .naming_triggered_on(copy)
+                .choosing(chosen),
             i,
         );
         let kept = (crate::stack::retarget::is_empty(&others)
@@ -710,6 +714,8 @@ pub(crate) fn peel_spell_copy<L: Layout>(
         casting::splice::copy(s, slot, new_slot)?;
     }
     casting::gift::copy(s, t, slot, new_slot)?;
+    let chosen = casting::chosen_type::of_spell(s, t, Some(s.object_ref(slot)));
+    casting::chosen_type::copy(s, chosen, new_slot)?;
     let new_ref = s.object_ref(new_slot);
     s.peel_spell_stack_entry(place, new_ref, shares)?;
     Ok(new_slot)
@@ -740,6 +746,7 @@ fn put_copy<L: Layout>(
         .filter(|_| original.is_none())
         .and_then(|spell| s.departed_spell(spell))
         .and_then(|row| row.colors_and_gift.gift_to());
+    let chosen = casting::chosen_type::of_spell(s, t, from);
     let kicked = original.map_or(L::Count::ZERO, |original| {
         casting::times_kicked(s, t, original.slot)
     });
@@ -786,6 +793,8 @@ fn put_copy<L: Layout>(
     } else if let Some(opponent) = departed_gift {
         s.remember(slot, Memo::GiftTo(opponent))?;
     }
+    // And the creature type chosen for its targets.
+    casting::chosen_type::copy(s, chosen, slot)?;
     s.put_on_stack(game.sink, copy)?;
     // CR 707.10: "A copy of a spell or ability copies both the characteristics of the spell
     // or ability and all decisions made for it, including modes, targets, the value of X,

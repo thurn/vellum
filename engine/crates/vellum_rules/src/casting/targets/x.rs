@@ -20,7 +20,7 @@ use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 
-use super::{Itself, costs, domain, specs_fillable, targetable, targetable_through};
+use super::{Itself, chosen_type, costs, domain, specs_fillable, targetable, targetable_through};
 use crate::casting::costs::within_x_max;
 use crate::casting::divide::shares_allow_x;
 use crate::casting::modal;
@@ -246,6 +246,19 @@ impl<'a, L: Layout> XTargets<'a, L> {
             ..
         } = *self;
         if t.can(Capability::DividesDamage) && !self.divides(x) {
+            return Ok(false);
+        }
+        // "Of the creature type of your choice": one type must have targets the caster can pay for.
+        if self.priced
+            && t.can(Capability::ReadsChosen)
+            && let Some(types) = chosen_type::to_try(s, t, ability.targets().iter(), itself)
+        {
+            for chosen in types {
+                let itself = itself.choosing(chosen);
+                if (Self { itself, ..*self }).allows(x, probe, pays)? {
+                    return Ok(true);
+                }
+            }
             return Ok(false);
         }
         let face = match of {

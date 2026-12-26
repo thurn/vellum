@@ -4,6 +4,7 @@
 //! Implements: none. Compares and carries over what the store holds.
 
 use super::{Layout, Memo, ObjectMarks, Zone};
+use crate::chosen::ChosenValue;
 use crate::layout::Number;
 use crate::relayout::{number, slot};
 
@@ -132,7 +133,8 @@ impl<L: Layout> Memo<L> {
     /// of a spell cast face down that turns face up as it is used, a spell on the stack too.
     /// A spell cast for its sneak cost remembers what the creature it returned was attacking,
     /// as a card in hand does for ninjutsu. A card in exile remembers that an effect gave it
-    /// suspend. A card in hand remembers the spell its owner will exile it for
+    /// suspend. A spell remembers the creature type its caster chose for its targets. A card in
+    /// hand remembers the spell its owner will exile it for
     /// ([`vellum_card::CastingOption::ReducingExileFromHand`]).
     #[inline]
     pub(super) fn held_in(self, zone: Zone) -> bool {
@@ -150,6 +152,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::EnteredFrom(_)
                     | Memo::Kicked(_)
                     | Memo::GiftTo(_)
+                    | Memo::Chosen(ChosenValue::CreatureType(_))
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)

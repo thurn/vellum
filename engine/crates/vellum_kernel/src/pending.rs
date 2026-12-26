@@ -80,6 +80,9 @@ pub enum CastStep<L: Layout = Small> {
     /// of each permanent type ([`vellum_card::Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]) leaves
     /// several of its types open: before anything else is announced.
     GraveyardType,
+    /// Choosing the creature type that a spell's targets must have, as "X target creatures of the
+    /// creature type of your choice" says, before those targets (see CR 601.2c).
+    TargetType,
     /// Choosing which alternative of a choice of costs to pay, as "blight 2 or pay {1}"
     /// offers, before the total cost is determined (see CR 601.2b and see CR 601.2f), in a game
     /// whose cards have one.

@@ -30,7 +30,7 @@ use super::phyrexian;
 use super::replicate;
 use super::spent;
 use super::start::{self, Offered};
-use super::targets::{Itself, paid};
+use super::targets::{Itself, chosen_type, paid};
 
 mod activate;
 mod counts;
@@ -367,6 +367,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::Divide { .. }
         | CastStep::Splice
         | CastStep::GraveyardType
+        | CastStep::TargetType
         | CastStep::Reduced
         | CastStep::CostChoice
         | CastStep::Gift => Ok(()),
@@ -430,6 +431,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Outlet { .. }
             | CastStep::Splice
             | CastStep::GraveyardType
+            | CastStep::TargetType
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::Gift => {
@@ -452,6 +454,10 @@ pub(super) fn advance<L: Layout>(
                     continue;
                 }
                 if c.step == CastStep::TargetCount {
+                    if chosen_type::asks(s, t, entry, spec) {
+                        c.step = CastStep::TargetType;
+                        break;
+                    }
                     // CR 601.2c: "If the spell has a variable number of targets, the player
                     // announces how many targets they will choose before they announce those
                     // targets."

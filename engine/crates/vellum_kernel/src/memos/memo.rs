@@ -50,7 +50,8 @@ pub enum Memo<L: Layout = Small> {
     /// effect that modifies how a permanent enters the battlefield requires a choice, that
     /// choice is made before the permanent enters the battlefield." It is no copiable value (see
     /// CR 707.2): a copy of the permanent makes its own choice as it enters, and a permanent that
-    /// becomes a copy keeps this one.
+    /// becomes a copy keeps this one. Or the creature type chosen for the targets of the spell, as
+    /// it was cast (see CR 601.2c).
     Chosen(ChosenValue<L>),
     /// The card the permanent really is, at this game index, while a copy effect gives it the
     /// values of another ([`crate::effects::copy`]): its definition field names the one it

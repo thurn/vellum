@@ -13,6 +13,7 @@ import forge.ai.ComputerUtilCost;
 import forge.ai.LobbyPlayerAi;
 import forge.ai.PlayerControllerAi;
 import forge.StaticData;
+import forge.card.CardType;
 import forge.card.CardStateName;
 import forge.card.ICardFace;
 import forge.deck.Deck;
@@ -2543,12 +2544,33 @@ public final class VellumForgeHarness {
             return offered;
         }
 
+        /**
+         * A permanent called `name` that another player controls and `player` may activate an
+         * ability of, as "Any player may activate this ability" says, where `player` controls none.
+         */
+        Card permanentOfAnother(Player player, String name, JsonObject step) {
+            Card found = null;
+            for (Card card : game.getCardsIn(ZoneType.Battlefield)) {
+                if (!named(card, name)) {
+                    continue;
+                }
+                if (card.getController() == player) {
+                    return null;
+                }
+                if (found == null && !offeredBy(player, card, step).isEmpty()) {
+                    found = card;
+                }
+            }
+            return found;
+        }
+
         SpellAbility activate(Player player, JsonObject step) {
             String name = step.get("card").getAsString();
             String selector = step.get("ability").getAsString();
             // An effect may let the player plot the top card of their library (CR 702.170f).
-            Card card = find(player, name, ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile,
-                    ZoneType.Library);
+            Card theirs = permanentOfAnother(player, name, step);
+            Card card = theirs != null ? theirs : find(player, name, ZoneType.Battlefield, ZoneType.Hand,
+                    ZoneType.Graveyard, ZoneType.Exile, ZoneType.Library);
             List<SpellAbility> offered = offeredBy(player, card, step);
             // The first of two permanents with one name can be tapped or used up, so the other
             // is the one that can activate.
@@ -2605,12 +2627,51 @@ public final class VellumForgeHarness {
             if (x != null) {
                 sa.setXManaCostPaid(x.get("n").getAsInt());
             }
+            if (announcesCreatureType(sa)) {
+                announceCreatureType(player, sa, x == null ? 1 : x.get("n").getAsInt());
+            }
             JsonObject replicate = takeRepeatedCount(player);
             if (replicate != null) {
                 pendingReplicate = replicate.get("n").getAsInt();
             }
             if (!scriptedModes(player, sa)) {
                 chooseTargets(player, sa, divided);
+            }
+        }
+
+        /**
+         * The creature type settled for the spell about to be cast. The card Forge moves to the
+         * stack is a new one, which has to be given it.
+         */
+        String announcedType;
+
+        /** Whether a creature type is chosen as `sa` is cast, for its targets. */
+        static boolean announcesCreatureType(SpellAbility sa) {
+            return "CreatureType".equals(sa.getParam("AnnounceType"));
+        }
+
+        /**
+         * Settles the creature type of the targets of `sa` before those are chosen: the scripted
+         * one, or the only one that `count` legal targets have, of which Vellum asks nothing.
+         */
+        void announceCreatureType(Player player, SpellAbility sa, int count) {
+            announceScriptedType(player, sa, count);
+            announcedType = sa.getHostCard().getChosenType();
+        }
+
+        private void announceScriptedType(Player player, SpellAbility sa, int count) {
+            Card host = sa.getHostCard();
+            JsonObject scripted = takeFollowingFor(player, "creature-type");
+            if (scripted != null) {
+                String type = scripted.get("name").getAsString();
+                host.setChosenType(type.equals("Another creature type") ? "Kithkin" : type);
+                return;
+            }
+            for (String type : CardType.getAllCreatureTypes()) {
+                host.setChosenType(type);
+                if (candidates(sa).size() >= count) {
+                    return;
+                }
             }
         }
 
@@ -3495,7 +3556,9 @@ public final class VellumForgeHarness {
                 exileGrantingCard(sa);
                 played = ComputerUtil.handlePlayingSpellAbility(player, sa,
                         run.scriptedModes(player, sa) ? spell -> run.chooseTargets(player, spell)
-                                : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell) : null);
+                                : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell)
+                                : Run.announcesCreatureType(sa)
+                                        ? spell -> spell.getHostCard().setChosenType(run.announcedType) : null);
                 if (played && run.exilePayment != null && !run.exilePayment.exile().isEmpty()) {
                     throw new StepFailed("unused exile picks for " + sa);
                 }

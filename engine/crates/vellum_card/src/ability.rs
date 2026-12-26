@@ -280,6 +280,8 @@ const RECIPIENT_FIRST: u16 = 1 << 8;
 const NEEDY: u16 = 1 << 9;
 /// Only the opponents of its object's controller activate it ([`Ability::opponents_only`]).
 const OPPONENTS_ONLY: u16 = 1 << 10;
+/// Any player activates it ([`Ability::any_player`]).
+const ANY_PLAYER: u16 = 1 << 11;
 
 /// The builders: one for each kind of ability.
 impl Ability {

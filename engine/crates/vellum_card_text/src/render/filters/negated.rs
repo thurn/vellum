@@ -250,6 +250,7 @@ impl Ctx {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::CouldBeTargetedBy(_)
             | Filter::Chosen(_)
             | Filter::ChosenNumberIs(_)
             | Filter::Targets { .. }

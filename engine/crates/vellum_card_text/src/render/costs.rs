@@ -97,12 +97,9 @@ impl Ctx {
             && ability.condition().is_some()
             && when.is_none()
             && ability.limit() == Limit::None;
+        text.push_str(super::paid::who_may_activate(ability));
         match ability.timing() {
-            Timing::Sorcery if ability.is_for_opponents() => text
-                .push_str(" Only your opponents may activate this ability and only as a sorcery."),
-            _ if ability.is_for_opponents() => {
-                text.push_str(" Only your opponents may activate this ability.");
-            }
+            _ if ability.is_for_opponents() => {}
             Timing::Sorcery if one_sentence => {}
             Timing::Sorcery if once_too => {
                 text.push_str(" Activate only as a sorcery and only once each turn.");

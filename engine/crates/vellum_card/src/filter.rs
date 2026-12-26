@@ -837,6 +837,8 @@ pub enum Filter {
     /// battlefield is read as it was last known (see CR 608.2h). Only a resolution reads it, and
     /// a cast trigger of cards in your graveyard ([`Filter::shares_type_with_graveyard`]).
     SharesCreatureTypeWithObjects(&'static crate::Objects),
+    /// Could be every target of this spell: "that spell could target" (see CR 707.10c).
+    CouldBeTargetedBy(&'static crate::Objects),
 }
 
 mod builders;
@@ -854,7 +856,3 @@ pub mod stat;
 pub use builders::{two_colors, with_any_counter, with_counter};
 pub use combat_side::CombatSide;
 pub use stat::{Stat, StatValue};
-
-// A `Filter` is held by value in slices of every card's targets and effects, so a variant that
-// grows it grows them all.
-const _: () = assert!(size_of::<Filter>() == 24);

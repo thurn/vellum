@@ -353,6 +353,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::CouldBeTargetedBy(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)

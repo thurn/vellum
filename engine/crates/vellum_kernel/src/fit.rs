@@ -588,6 +588,7 @@ impl<L: Layout> State<L> {
             | CastStep::Objects(_)
             | CastStep::Splice
             | CastStep::GraveyardType
+            | CastStep::TargetType
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::Gift => None,

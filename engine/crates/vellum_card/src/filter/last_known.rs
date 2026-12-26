@@ -116,6 +116,7 @@ impl Filter {
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::CouldBeTargetedBy(_)
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis
             | Filter::HasActivatedAbility

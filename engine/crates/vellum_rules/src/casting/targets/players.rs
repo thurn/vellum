@@ -129,6 +129,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::SameNameAs(_)
             | Filter::SharesCardTypeWith(_)
             | Filter::SharesCreatureTypeWithObjects(_)
+            | Filter::CouldBeTargetedBy(_)
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)

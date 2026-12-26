@@ -210,6 +210,11 @@ impl Scope<'_> {
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects) => self.objects(objects),
+            // Only the spell that made the ability trigger is read, on the stack or as it last was.
+            Filter::CouldBeTargetedBy(spell @ crate::Objects::TriggeredOn) => self.objects(spell),
+            Filter::CouldBeTargetedBy(_) => Err(Malformed::NotYet(
+                "what a spell other than the one the ability triggered on could target",
+            )),
             Filter::SharesNameWithAnother(other)
             | Filter::SharesCreatureTypeWith(other)
             | Filter::SharesColorWith(other)
