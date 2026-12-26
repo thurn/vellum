@@ -42,7 +42,7 @@ fn queue<L: crate::layout::Layout>(
     let Some(source) = s.memos(slot).exiled_with() else {
         return Ok(());
     };
-    let played = s.object_ref(slot);
+    let card = s.object_ref(slot);
     visit_kind(s, t, EventKind::Played, &mut |s, trigger, of, words| {
         let controller = of.controller.seat();
         if trigger.event != TriggerEvent::PlaysExiledWithThis
@@ -58,7 +58,7 @@ fn queue<L: crate::layout::Layout>(
             source: Some(source),
             controller,
         };
-        if !subject.matches(played, || words.unwrap_or_else(|| s.words_of(source))) {
+        if !subject.matches(card, || words.unwrap_or_else(|| s.words_of(source))) {
             return Ok(());
         }
         enqueue(
