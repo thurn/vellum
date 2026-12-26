@@ -26,7 +26,7 @@ from vellum_tools.ignite import rust
 from vellum_tools.ignite import client_build, client_validation, client_windows
 from vellum_tools.ignite import recording_references
 
-from test_ignite_inputs import read_by
+from .test_ignite_inputs import read_by
 
 MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
 
