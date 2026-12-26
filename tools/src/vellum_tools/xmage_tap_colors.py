@@ -73,6 +73,10 @@ def extra_any_color_choices(
         if entry.get("source") == name:
             color = cast(str, entry["color"])
             produced[color] = produced.get(color, 0) + cast(int, entry.get("amount", 1))
+    if tail == "one mana of any color" and produced:
+        # The first mana is the source's own. The tap command already queues its color.
+        first = next(iter(produced))
+        printed[first] = 1
     choices: list[str] = []
     for color, total in produced.items():
         extra = total - printed.get(color, 0)

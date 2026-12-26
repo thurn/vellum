@@ -39,8 +39,10 @@ from vellum_tools import (
     xmage_stack,
     xmage_start,
     xmage_take,
+    xmage_tap_colors,
     xmage_trace,
     xmage_trample,
+    xmage_waterbend,
 )
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "scenarios-xmage.json"
@@ -1982,6 +1984,19 @@ def test_odd_or_even_is_a_yes_or_no_or_the_word_itself(
     pick: card_facts.Json = {"pick": "Named", "name": "Even"}
     writer.answer({"player": 0, "kind": "ChooseObject", "pick": pick}, position)
     assert export.body == [f"setChoice(playerA, {queued});"]
+
+
+def test_a_targeted_waterbend_cost_is_answered_after_the_target() -> None:
+    exporter = SimpleNamespace(
+        index=0,
+        actions=[{"action": "Activate"}, {"kind": "Target"}, {"kind": "ManaPayment"}],
+        trace=[
+            position(purpose="priority"),
+            position(purpose="target"),
+            position(purpose="waterbend"),
+        ],
+    )
+    assert xmage_waterbend.picks_next(cast(Any, exporter))
 
 
 def test_a_waterbend_that_ends_unasked_still_declines_more_permanents() -> None:
@@ -5203,3 +5218,135 @@ def test_setup_refuses_ixidron_on_the_battlefield() -> None:
     }
     with pytest.raises(xmage.Unsupported, match="face down"):
         xmage_start.refuse_day_made_by_setup(setup, oracle)
+
+
+def test_forced_library_pick_answers_the_spell_that_just_resolved() -> None:
+    entomb = stacked("Entomb")
+    boomerang = stacked("Trusty Boomerang")
+    exporter = SimpleNamespace(
+        actions=[{"action": "Resolve"}],
+        index=1,
+        trace=[position(stack=[boomerang, entomb])],
+        cards=SimpleNamespace(choices_as_targets=lambda name: name == "Entomb"),
+    )
+    assert xmage_forced.searching(cast(Any, exporter), "Trusty Boomerang")
+
+
+def test_madness_offer_can_follow_the_rest_of_a_discard() -> None:
+    trace = [
+        position(purpose="discard"),
+        position(purpose="discard"),
+        position(kind="Priority", purpose="priority"),
+        position(kind="YesNo", purpose="madness"),
+    ]
+    assert xmage_guards.next_non_discard_purpose(trace, 0) == "madness"
+
+
+@pytest.mark.parametrize(
+    ("text", "made", "extra"),
+    [
+        ("{T}: Add one mana of any color", [("White", 1)], []),
+        ("{T}: Add one mana of any color", [("White", 2)], ["White"]),
+        ("{T}: Add {C}", [("Colorless", 1)], []),
+        ("{T}: Add {C}", [("Colorless", 1), ("Blue", 1)], ["Blue"]),
+    ],
+)
+def test_extra_mana_choices_exclude_the_sources_own_mana(
+    monkeypatch: pytest.MonkeyPatch,
+    text: str,
+    made: list[tuple[str, int]],
+    extra: list[str],
+) -> None:
+    monkeypatch.setattr(
+        xmage_tap_colors, "_has_any_color_mana_change", lambda cards: True
+    )
+    mana = [
+        {"source": "Source", "color": color, "amount": amount} for color, amount in made
+    ]
+    assert (
+        xmage_tap_colors.extra_any_color_choices(cast(Any, None), "Source", text, mana)
+        == extra
+    )
+
+
+def test_a_discard_cost_may_be_unpayable_before_xmage_asks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = "Ecstatic Electromancer"
+    export = xmage_java.Export(card=source, scenario="empty hand", method="discard")
+    writer = xmage.Exporter(
+        {"setup": {"turn": 1, "active": 0, "step": "PrecombatMain"}, "actions": []},
+        fixture_faces(),
+        export,
+    )
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda card, text: card == source
+        and text in ("new DoIfCostPaid(", "new DiscardCardCost("),
+    )
+    p = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "YesNo",
+            "purpose": "may",
+            "stack": [stacked(source)],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.answer({"player": 0, "kind": "YesNo", "pick": {"pick": "Yes"}}, p)
+    assert export.body == [
+        'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "Yes");'
+    ]
+
+
+def test_forced_discard_precedes_the_madness_decline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = "Bazaar of Baghdad"
+    export = xmage_java.Export(card=source, scenario="final discard", method="discard")
+    writer = xmage.Exporter(
+        {
+            "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+            "actions": [{"action": "Answer"}, {"action": "Resolve"}],
+        },
+        fixture_faces(),
+        export,
+    )
+    monkeypatch.setattr(
+        xmage_classes,
+        "uses",
+        lambda card, text: card == source and text == "DrawDiscardControllerEffect(",
+    )
+    pick = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "ChooseObject",
+        "purpose": "discard",
+        "pick": {"pick": "Card", "card": "Island"},
+    }
+    p = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "Priority",
+            "purpose": "priority",
+            "stack": [stacked("Murderous Compulsion")],
+            "flips": [],
+            "taps": [],
+            "forced": [pick],
+        }
+    )
+    writer.trace = [replace(p, purpose="discard", stack=[stacked(source)]), p]
+    writer.index = 1
+    writer.hand_cards.unoffered_madness.append("playerA")
+    xmage_answer.forced_answers(writer, p)
+    assert export.body == [
+        'setChoice(playerA, "Island");',
+        "setChoice(playerA, false);",
+    ]

@@ -25,11 +25,17 @@ def more_picks(exporter: Exporter, action: Json, p: Position) -> bool:
 
 
 def picks_next(exporter: Exporter) -> bool:
-    """Whether this activation records a waterbend choice, after announcing X if asked."""
-    i = exporter.index + 1
-    if i < len(exporter.actions) and exporter.actions[i].get("kind") == "X":
-        i += 1
-    return _picks_at(exporter, i)
+    """Whether waterbend picks follow the announcement of an ability's X and targets."""
+    for i in range(exporter.index + 1, len(exporter.trace)):
+        if _picks_at(exporter, i):
+            return True
+        if i >= len(exporter.actions) or exporter.actions[i].get("kind") not in (
+            "X",
+            "Target",
+            "TargetCount",
+        ):
+            break
+    return False
 
 
 def _picks_at(exporter: Exporter, i: int) -> bool:

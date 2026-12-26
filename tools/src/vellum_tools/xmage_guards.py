@@ -22,10 +22,10 @@ if TYPE_CHECKING:
     from .xmage_trace import Position
 
 
-def next_non_priority_purpose(trace: Sequence[Position], index: int) -> str | None:
-    """The purpose of the first decision after `index` that is not a priority pass."""
+def next_non_discard_purpose(trace: Sequence[Position], index: int) -> str | None:
+    """The purpose of the next decision after the current batch of discards."""
     for position in trace[index + 1 :]:
-        if position.kind != "Priority":
+        if position.kind != "Priority" and position.purpose != "discard":
             return position.purpose
     return None
 

@@ -694,15 +694,19 @@ def test_a_pick_of_up_to_one_card_asks_no_yes_or_no(
 
 
 @pytest.mark.parametrize(
-    ("asks", "one"),
-    [("", True), ("player.chooseUse(...)", False)],
+    "target",
+    [
+        "new TargetPermanent(0, 1, StaticFilters.FILTER_CONTROLLED_ANOTHER_CREATURE, true)",
+        "new TargetSacrifice(0, 1, filter)",
+    ],
+)
+@pytest.mark.parametrize(
+    ("asks", "one"), [("", True), ("player.chooseUse(...)", False)]
 )
 def test_a_sacrifice_of_up_to_one_permanent_asks_no_yes_or_no(
-    monkeypatch: pytest.MonkeyPatch, asks: str, one: bool
+    monkeypatch: pytest.MonkeyPatch, target: str, asks: str, one: bool
 ) -> None:
-    source = f"""{asks} new TargetPermanent(
-        0, 1, StaticFilters.FILTER_CONTROLLED_ANOTHER_CREATURE, true);
-        permanent.sacrifice(source, game)"""
+    source = f"{asks} {target}; permanent.sacrifice(source, game)"
     monkeypatch.setattr(xmage_classes, "uses", lambda _card, name: name in source)
     assert xmage_classes.sacrifices_up_to_one("Gadget") is one
 

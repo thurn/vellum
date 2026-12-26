@@ -7,6 +7,7 @@ from collections import Counter
 from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_guards import refuse_declined_siege_cast
 from .xmage_java import STEPS, java_string
@@ -37,6 +38,11 @@ def searching(exporter: Exporter, top: str | None) -> bool:
     """Whether the object that resolved last, `top` or the latest one on the stack in an
     earlier position, searches in a way XMage asks as a target (`Cards.choices_as_targets`).
     A forced answer belongs to the position after its object resolved."""
+    if exporter.index and exporter.actions[exporter.index - 1]["action"] == "Resolve":
+        # A spell under the one that searched can still be on the stack.
+        stack = exporter.trace[exporter.index - 1].stack
+        if stack:
+            top = cast(str, stack[-1]["name"])
     top = top or resolved_last(exporter)
     return top is not None and exporter.cards.choices_as_targets(top)
 
@@ -185,11 +191,20 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         return
     if kind in FORCED_CHOICES and "card" in pick:
         who = exporter.player(answer["player"])
-        if answer.get("purpose") == "discard" and discards_together(
-            exporter, top or resolved_last(exporter) or ""
-        ):
-            queue_discard(exporter, who, cast(str, pick["card"]))
-            return
+        if answer.get("purpose") == "discard":
+            # The final discard can leave a madness trigger on the stack. The preceding
+            # discard still shows the ability asking for the cards.
+            previous = exporter.trace[exporter.index - 1] if exporter.index else p
+            stack = previous.stack if previous.purpose == "discard" else p.stack
+            source = cast(str, stack[-1]["name"]) if stack else resolved_last(exporter)
+            if discards_together(exporter, source or ""):
+                queue_discard(exporter, who, cast(str, pick["card"]))
+                return
+            if source and xmage_classes.uses(source, "DrawDiscardControllerEffect("):
+                exporter.emit(
+                    f"setChoice({who}, {java_string(cast(str, pick['card']))});"
+                )
+                return
         # A search of identical cards (Beseech the Mirror's, of a library of Islands) is
         # asked as a target even when Vellum had one card to find (CR 701.23a).
         if answer.get("purpose") in SEARCH_PURPOSES and searching(exporter, top):

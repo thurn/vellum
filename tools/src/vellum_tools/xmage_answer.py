@@ -191,7 +191,7 @@ def queue_answer(
         purpose == "discard"
         and card is not None
         and exporter.cards.casting_bit(card, "Madness") is not None
-        and xmage_guards.next_non_priority_purpose(exporter.trace, exporter.index)
+        and xmage_guards.next_non_discard_purpose(exporter.trace, exporter.index)
         != "madness"
     ):
         exporter.hand_cards.unoffered_madness.append(who)
@@ -696,7 +696,11 @@ def queue_answer(
             return
         elif purpose == "discard" and p.discards_hand is not None:
             return  # XMage discards a whole hand without asking.
-        elif purpose == "discard" and forced_to_discard_next(exporter):
+        elif (
+            purpose == "discard"
+            and not xmage_classes.uses(resolving, "DrawDiscardControllerEffect(")
+            and forced_to_discard_next(exporter)
+        ):
             exporter.emit(optional_answer(exporter, who, p, p.object_name(card)))
             return
         elif purpose in ("discard", "sacrifice"):
@@ -737,9 +741,14 @@ def queue_answer(
             yes = "false" if what == "No" else "true"
             declines = what == "No" and may_discard(exporter.cards, resolving)
             unasked_yes = what == "Yes" and pays_without_asking(resolving)
+            discard_cost = (
+                purpose == "may"
+                and xmage_classes.uses(resolving, "new DoIfCostPaid(")
+                and xmage_classes.uses(resolving, "new DiscardCardCost(")
+            )
             exporter.emit(
-                optional_answer(exporter, who, p, "No" if declines else "Yes")
-                if declines or unasked_yes
+                optional_answer(exporter, who, p, "No" if what == "No" else "Yes")
+                if declines or unasked_yes or discard_cost
                 else f"setChoice({who}, {yes});"
             )
     elif kind == "X" and what == "Number":
@@ -786,13 +795,6 @@ def unasked(exporter: Exporter, p: Position) -> None:
     payer, the no XMage asks for (optional, should it not ask). The same for each ward trigger
     that left the stack without Vellum asking its payer, who could not pay (CR 118.3); and the
     payer of each new ward trigger, the opponent of its controller."""
-    if exporter.hand_cards.unoffered_madness and p.purpose != "discard":
-        # XMage asks a player who discarded a card with madness whether to cast it, as the
-        # discard ends, even when its cost cannot be paid (CR 702.35a: "may cast it"), where
-        # Vellum asks nothing.
-        for who in exporter.hand_cards.unoffered_madness:
-            exporter.emit(f"setChoice({who}, false);")
-        exporter.hand_cards.unoffered_madness.clear()
     on_stack = {cast(str, item["name"]) for item in p.stack}
     for card, payer in list(exporter.unless_pays.items()):
         if card not in on_stack:
@@ -851,4 +853,11 @@ def forced_answers(exporter: Exporter, p: Position) -> None:
         automatic_take(exporter, take)
     for answer in p.forced[forced:]:
         exporter.forced(answer, p)
+    if exporter.hand_cards.unoffered_madness and p.purpose != "discard":
+        # XMage asks a player who discarded a card with madness whether to cast it, as the
+        # discard ends, even when its cost cannot be paid (CR 702.35a: "may cast it"), where
+        # Vellum asks nothing.
+        for who in exporter.hand_cards.unoffered_madness:
+            exporter.emit(f"setChoice({who}, false);")
+        exporter.hand_cards.unoffered_madness.clear()
     unchanged_targets(exporter, p)
