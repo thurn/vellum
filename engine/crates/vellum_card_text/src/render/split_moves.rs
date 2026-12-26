@@ -2,7 +2,6 @@
 //! changes.
 
 use super::Ctx;
-use super::arrival::arrival_counters;
 use super::filters::Kind;
 use super::words::with_article;
 use crate::Found;
@@ -60,7 +59,7 @@ impl Ctx {
         if self.target_is_plural(spec) {
             return None;
         }
-        let counters = arrival_counters(onto.counters);
+        let counters = self.arrival_counters(onto.counters);
         let (number, kind) = counters.split_once(' ')?;
         let number = if number == "a" { "an" } else { number };
         let returned = self.put_onto(&PutOnto {

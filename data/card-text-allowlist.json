@@ -7751,7 +7751,7 @@
   },
   "Cosima, God of the Voyage // The Omenkeel": {
     "reason": "wording",
-    "note": "The renderer spells out that a card returns under its owner's control, which is the default, and names each number of voyage counters rather than calling it X.",
+    "note": "The renderer spells out that the card returns under its owner's control, which is the default.",
     "missing": [],
     "extra": [
       "owner"

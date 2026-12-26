@@ -4,7 +4,6 @@
 
 use super::Ctx;
 use super::abilities::sentences;
-use super::arrival::arrival_counters;
 use super::words::uncapitalized;
 use crate::ability::OpeningHand;
 use crate::effect::{Effect, Objects};
@@ -30,7 +29,7 @@ impl Ctx {
             let counters = if onto.counters.is_empty() {
                 String::new()
             } else {
-                format!(" with {} on it", arrival_counters(onto.counters))
+                format!(" with {} on it", self.arrival_counters(onto.counters))
             };
             match condition {
                 // "If this card is in your opening hand and you're not the starting player, you

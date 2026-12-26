@@ -321,7 +321,7 @@ impl Ctx {
                 if let Some(last) = clauses.last_mut() {
                     *last = format!("{last} {}", super::words::uncapitalized(&lead));
                 }
-                clauses.push(super::arrival::token_enters_with(arrival.counters));
+                clauses.push(self.token_enters_with(arrival.counters));
                 clauses
             }
             (Some(trigger), Behavior::Data(effect))
