@@ -8872,5 +8872,47 @@
     "card": "Retribution of the Ancients",
     "scenario": "A creature sacrificed for the mana gives none of the X counters",
     "gap": "Forge's AI declines to sacrifice a creature to Phyrexian Altar for the {B}, and the harness does not script that payment."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fight with Fire",
+    "scenario": "Fight with Fire unkicked deals five to one creature",
+    "gap": "The XMage script writes a target with a damage share for an unkicked cast too, because the card has a divided amount. XMage's unkicked creature target takes no share."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fight with Fire",
+    "scenario": "generated 39: cast from hand with a creature of toughness 10",
+    "gap": "The XMage script writes a target with a damage share for an unkicked cast too, because the card has a divided amount. XMage's unkicked creature target takes no share."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fight with Fire",
+    "scenario": "Fight with Fire kicked divides ten among a creature, a player and a planeswalker",
+    "gap": "The Forge harness asks for the scripted targets on the unkicked creature part, which has no targets in a kicked cast, so it finds no candidates."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fight with Fire",
+    "scenario": "Fight with Fire loses the share of a target that has left",
+    "gap": "The Forge harness asks for the scripted targets on the unkicked creature part, which has no targets in a kicked cast, so it finds no candidates."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Barrage",
+    "scenario": "Goblin Barrage kicked damages a creature and a player",
+    "gap": "The XMage script adds the kicked player target with targetPlayer=, which XMage's player-or-planeswalker target of this spell never consumes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Barrage",
+    "scenario": "Goblin Barrage still damages the player when the creature has left",
+    "gap": "The XMage script adds the kicked player target with targetPlayer=, which XMage's player-or-planeswalker target of this spell never consumes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin Barrage",
+    "scenario": "generated 18: cast with options 1 from hand with filter partners",
+    "gap": "The XMage script adds the kicked player target with targetPlayer=, which XMage's player-or-planeswalker target of this spell never consumes."
   }
 ]

@@ -89,6 +89,7 @@ pub mod crimes;
 pub mod cycling_and_planeswalkers;
 pub mod damage;
 pub mod damage_and_life;
+pub mod damage_at_once;
 pub mod damage_life_floors;
 mod damage_recipients;
 mod damaged_by_carried;
@@ -443,6 +444,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     crimes::BY_CARD,
     damage::BY_CARD,
     damage_and_life::BY_CARD,
+    damage_at_once::BY_CARD,
     damage_life_floors::BY_CARD,
     delayed_triggers::BY_CARD,
     departed_values::BY_CARD,

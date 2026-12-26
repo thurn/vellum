@@ -10395,5 +10395,24 @@
       "it once it's on the battlefield, and continuous effects that already ",
       "exist and would apply to the permanent.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Radiating Lightning",
+    "scenario": "Radiating Lightning with lifelink gains life once",
+    "reason": [
+      "XMage damages the player and each creature one after another, so ",
+      "lifelink gains life once per recipient and Ajani's Pridemate gets ",
+      "three counters."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "DamageTargetAndAllControlledEffect.java#apply"
+    ],
+    "cr": [
+      "CR 702.15e (https://yawgatog.com/resources/magic-rules/#R70215e): \"If ",
+      "multiple sources with lifelink deal damage at the same time, they ",
+      "cause separate life gain events (see rules 119.9-10).\""
+    ]
   }
 ]
