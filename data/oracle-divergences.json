@@ -6867,5 +6867,37 @@
       "This permanent becomes saddled until end of turn. Activate only as a ",
       "sorcery.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Runed Halo",
+    "scenario": [
+      "a sacrificed copy still has the chosen name when its trigger resolves"
+    ],
+    "reason": [
+      "XMage deals 1 damage to the player who named Voldaren Epicure. ",
+      "PlayerImpl.checkProtectionAbilities calls game.getObject(attackerId), ",
+      "which finds Clone in the graveyard before consulting its last known ",
+      "information. The source was a copy of Voldaren Epicure when it left ",
+      "the battlefield, so Runed Halo prevents the damage under CR 702.16e."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/players/PlayerImpl.java",
+      "#checkProtectionAbilities"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

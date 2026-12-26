@@ -11,15 +11,16 @@ use super::GameTable;
 /// The catalog skips tokens, emblems, [`FACE_DOWN_COPY`] and [`FACE_DOWN_WARD_CARD`]. A split card contributes each
 /// half's name (see [CR 709.4a], "Each split card has two names.").
 ///
-/// For preparation cards, see [CR 723.5], "If an effect instructs a player to choose a card
-/// name and the player wants to choose a preparation card’s alternative name, the player may
-/// do so."
+/// [CR 201.4c] says "If a player wants to choose a flip card’s alternative name, the player
+/// may do so." [CR 201.4f] also allows "the alternative name of an adventurer card, omen card,
+/// or preparation card".
 ///
 /// [CR 201.4d] says "If a player wants to choose the name of the back face of a double-faced
 /// card, the player may do so."
 ///
+/// [CR 201.4c]: https://yawgatog.com/resources/magic-rules/#R2014c
 /// [CR 201.4d]: https://yawgatog.com/resources/magic-rules/#R2014d
-/// [CR 723.5]: https://yawgatog.com/resources/magic-rules/#R7235
+/// [CR 201.4f]: https://yawgatog.com/resources/magic-rules/#R2014f
 /// [CR 709.4a]: https://yawgatog.com/resources/magic-rules/#R7094a
 pub(super) fn card_names(defs: &[&'static CardDef]) -> (Vec<usize>, Vec<&'static str>) {
     let is_card = |def: &CardDef| {
@@ -30,6 +31,7 @@ pub(super) fn card_names(defs: &[&'static CardDef]) -> (Vec<usize>, Vec<&'static
                 .any(|d| d.tokens.iter().any(|&token| std::ptr::eq(token, def)))
     };
     let mut names: Vec<usize> = Vec::new();
+    let mut alternative_names = Vec::new();
     for (i, &def) in defs.iter().enumerate() {
         if is_card(def)
             && !names
@@ -37,6 +39,9 @@ pub(super) fn card_names(defs: &[&'static CardDef]) -> (Vec<usize>, Vec<&'static
                 .any(|&n| defs[n].face_name(FaceIx::FRONT) == def.face_name(FaceIx::FRONT))
         {
             names.push(i);
+            if matches!(def.shape, Shape::Adventure | Shape::Omen | Shape::Flip) {
+                alternative_names.push(def);
+            }
         }
     }
     // Keep existing split and preparation choices at their catalog numbers.
@@ -49,7 +54,10 @@ pub(super) fn card_names(defs: &[&'static CardDef]) -> (Vec<usize>, Vec<&'static
         .copied()
         .filter(|def| def.shape.is_double_faced() && is_card(def));
     let mut additional_face_names = Vec::new();
-    for def in split_and_prepared_cards.chain(double_faced_cards) {
+    for def in split_and_prepared_cards
+        .chain(double_faced_cards)
+        .chain(alternative_names)
+    {
         let name = def.face_name(FaceIx::BACK);
         if !name.is_empty()
             && !additional_face_names.contains(&name)

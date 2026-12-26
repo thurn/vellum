@@ -25,6 +25,12 @@ pub enum Protection {
     ///
     /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
     ChosenColor,
+    /// From sources with the card name chosen as the permanent entered ([CR 702.16a]):
+    /// "If the quality happens to be a card name, it is treated as such only if the protection
+    /// ability specifies that the quality is a name."
+    ///
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    ChosenName,
     /// "Protection from colorless or from the color of your choice", as Angelic Intervention gives:
     /// as the effect begins, the controller of the resolving spell or ability chooses colorless
     /// or one of the five colors ([`crate::Purpose::ColorOrColorless`]). Colorless is no color
@@ -135,6 +141,7 @@ impl Protection {
     pub const fn is_read_from_the_game(&self) -> bool {
         match self {
             Protection::ChosenColor
+            | Protection::ChosenName
             | Protection::ColorlessOrChosenColor
             | Protection::ColorsOf(_) => true,
             Protection::From(filter) => filter.reads_chosen(),
@@ -149,6 +156,7 @@ impl Protection {
             Protection::Sparing(from, spared) => (*from, Some(spared)),
             Protection::ColorWords(_)
             | Protection::ChosenColor
+            | Protection::ChosenName
             | Protection::ColorlessOrChosenColor
             | Protection::From(_)
             | Protection::PermanentsCastThisTurn

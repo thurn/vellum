@@ -324,7 +324,10 @@ pub fn borrowed<L: Layout>(
                     bits = bits.union(types);
                 }
                 _ if needs_a_row(from) => {
-                    if has && !matches!(from, Protection::From(filter) if filter.reads_chosen()) {
+                    if has
+                        && !matches!(from, Protection::ChosenName)
+                        && !matches!(from, Protection::From(filter) if filter.reads_chosen())
+                    {
                         add_row(GrantRow::protecting(
                             card,
                             place,
@@ -335,6 +338,7 @@ pub fn borrowed<L: Layout>(
                 }
                 Protection::ColorWords(_)
                 | Protection::ChosenColor
+                | Protection::ChosenName
                 | Protection::ColorlessOrChosenColor
                 | Protection::From(_)
                 | Protection::PermanentsCastThisTurn
@@ -354,9 +358,10 @@ pub(crate) fn needs_a_row(from: Protection) -> bool {
         | Protection::ChosenColor
         | Protection::ColorlessOrChosenColor => false,
         Protection::From(filter) => Protections::from_filter(filter).is_none(),
-        Protection::PermanentsCastThisTurn | Protection::ColorsOf(_) | Protection::Sparing(..) => {
-            true
-        }
+        Protection::ChosenName
+        | Protection::PermanentsCastThisTurn
+        | Protection::ColorsOf(_)
+        | Protection::Sparing(..) => true,
     }
 }
 

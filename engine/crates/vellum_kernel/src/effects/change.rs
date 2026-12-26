@@ -349,6 +349,7 @@ impl<L: Layout> LayerChange<L> {
                     LayerChange::AddProtection(bits)
                 }
                 Protection::From(_)
+                | Protection::ChosenName
                 | Protection::PermanentsCastThisTurn
                 | Protection::ColorsOf(_)
                 | Protection::Sparing(..) => match t.number_of_protection(from) {

@@ -15,6 +15,7 @@ impl Scope<'_> {
         match protection {
             Protection::ColorWords(_)
             | Protection::ChosenColor
+            | Protection::ChosenName
             | Protection::PermanentsCastThisTurn => Ok(()),
             Protection::ColorlessOrChosenColor => Err(Malformed::NotYet(
                 "a static ability that gives protection from colorless or a chosen color",
@@ -62,6 +63,9 @@ impl Scope<'_> {
             | Protection::ColorlessOrChosenColor
             | Protection::From(Filter::Chosen(crate::ChosenKind::CardType))
             | Protection::PermanentsCastThisTurn => Ok(()),
+            Protection::ChosenName => Err(Malformed::NotYet(
+                "a resolving effect that gives protection from a chosen name",
+            )),
             Protection::From(filter) if filter.reads_chosen() => Err(Malformed::NotYet(
                 "a resolving effect that gives protection from what a permanent chose",
             )),

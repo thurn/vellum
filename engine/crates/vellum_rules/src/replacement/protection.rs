@@ -283,7 +283,7 @@ fn protected_by_quality<L: Layout>(
         !spared
             && qualities
                 .get_or_init(|| Qualities::of(s, t, source))
-                .are_in(s, t, given.from, &given.reader)
+                .are_in(s, t, source, given.from, &given.reader)
     })
 }
 
@@ -463,7 +463,7 @@ pub(crate) fn player_protection_giver<L: Layout>(
         match source {
             Some(source) => qualities
                 .get_or_init(|| Qualities::of(s, t, source))
-                .are_in(s, t, from, &reader),
+                .are_in(s, t, source, from, &reader),
             None => chooser.is_some_and(|by| quality::is_from_player(from, by, &reader)),
         }
     })

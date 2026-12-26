@@ -143,6 +143,9 @@ fn protection_capabilities(protection: Protection) -> Capabilities {
         Protection::From(_) | Protection::ColorsOf(_) | Protection::ColorlessOrChosenColor => {
             Capability::ClassProtection.bit()
         }
+        Protection::ChosenName => {
+            Capability::ClassProtection.bit() | Capability::ShieldsReadSource.bit()
+        }
         Protection::PermanentsCastThisTurn => {
             Capability::ClassProtection.bit()
                 | Capability::RemembersCast.bit()

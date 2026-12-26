@@ -30,6 +30,10 @@ was not found and fixed in the same session. Newest first.
   shares the links as it arrives, and a card may be exiled with two sources.
   Guard: `vecna_has_the_triggered_abilities_of_the_exiled_cards` in
   `engine/crates/vellum_cards/tests/vecna.rs`.
+- Players could name Bonecrusher Giant but could not name Stomp. The card name
+  catalog omitted the alternative names of adventurer, omen and flip cards. It
+  now includes those names. A Runed Halo scenario chooses Stomp and checks the
+  legal targets when the opponent casts the Adventure.
 
 - The search could panic while choosing a dungeon after Acererak the Archlich
   returned to hand. The player answering during resolution could see stale

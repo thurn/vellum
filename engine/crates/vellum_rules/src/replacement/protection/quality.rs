@@ -45,6 +45,27 @@ pub(super) struct Reader<L: Layout> {
     pub(super) chosen: Option<ChosenValue<L>>,
 }
 
+impl<L: Layout> Source<L> {
+    /// Read the name only for protection that specifies a name (see [CR 702.16a]). A spell
+    /// has the name of the face being cast. For a source that has left its zone, "the effect
+    /// uses the object’s last known information" (see [CR 608.2h]).
+    ///
+    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    fn has_name(self, s: &State<L>, t: &GameTable, name: &str) -> bool {
+        if let Some(face) = self.face {
+            return s.copiable(self.slot).turned(t, face).has_name(t, name);
+        }
+        if let Some(object) = self.object
+            && !s.is_current(object)
+            && let Some(known) = s.last_known(object)
+        {
+            return known.copiable.has_name(t, name);
+        }
+        s.has_name(t, self.slot, name)
+    }
+}
+
 impl Qualities {
     pub(super) fn of<L: Layout>(s: &State<L>, t: &GameTable, source: Source<L>) -> Qualities {
         let slot = source.slot;
@@ -95,11 +116,16 @@ impl Qualities {
         &self,
         s: &State<L>,
         t: &GameTable,
+        source: Source<L>,
         from: Protection,
         reader: &Reader<L>,
     ) -> bool {
         match from {
             Protection::ColorWords(colors) => self.colors.intersects(colors.read(&reader.words)),
+            Protection::ChosenName => reader
+                .chosen
+                .and_then(|chosen| chosen.card_name(t))
+                .is_some_and(|name| source.has_name(s, t, name)),
             Protection::ChosenColor => {
                 matches!(reader.chosen, Some(ChosenValue::Color(color)) if self.colors.intersects(color))
             }
@@ -111,7 +137,7 @@ impl Qualities {
             Protection::ColorsOf(objects) => {
                 self.colors.intersects(colors_among(s, t, *objects, reader))
             }
-            Protection::Sparing(from, _) => self.are_in(s, t, *from, reader),
+            Protection::Sparing(from, _) => self.are_in(s, t, source, *from, reader),
         }
     }
 
@@ -204,6 +230,7 @@ pub(super) fn is_from_player<L: Layout>(
         Protection::From(_)
         | Protection::ColorWords(_)
         | Protection::ChosenColor
+        | Protection::ChosenName
         | Protection::ColorlessOrChosenColor
         | Protection::PermanentsCastThisTurn
         | Protection::ColorsOf(_)

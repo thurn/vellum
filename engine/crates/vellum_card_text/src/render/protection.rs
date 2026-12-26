@@ -42,6 +42,7 @@ impl Ctx {
                     return format!("protection {}", list(&from, "and"));
                 }
             }
+            Protection::ChosenName => "the chosen card name".to_owned(),
             Protection::ChosenColor => match by {
                 SaidBy::Static => "the chosen color".to_owned(),
                 SaidBy::Resolving => "the color of your choice".to_owned(),

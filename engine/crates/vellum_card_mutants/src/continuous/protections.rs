@@ -52,6 +52,7 @@ pub(super) fn other_qualities(from: Protection) -> Vec<Protection> {
         Protection::From(_)
         | Protection::ColorWords(_)
         | Protection::ChosenColor
+        | Protection::ChosenName
         | Protection::PermanentsCastThisTurn => Vec::new(),
     }
 }

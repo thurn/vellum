@@ -150,19 +150,27 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::CantTargetWhenCasting(_)),
         Capability::LimitsCastTargets,
     );
-    found |= super::given_costs::facts(rule);
-    if let Governed::Player(changes) = rule.what {
-        found |=
-            Capabilities::when(
-                changes.contains(PlayerRules::ONE_DRAW_EACH_TURN),
-                Capability::CardsDrawn,
-            ) | Capabilities::when(!changes.hexproof_colors().is_empty(), Capability::Hexproof)
-                | Capabilities::when(
-                    !changes.unspent_mana().is_empty(),
-                    Capability::KeepsUnspentMana,
-                );
+    found | super::given_costs::facts(rule) | player_rule_facts(rule)
+}
+
+/// The facts a rule that changes a player or gives them protection reads.
+fn player_rule_facts(rule: &RuleChange) -> Capabilities {
+    // A source can leave before its ability resolves. Keep the name it had then, including
+    // the name it copied (see CR 608.2h).
+    if let Governed::PlayerProtection(vellum_card::Protection::ChosenName) = rule.what {
+        return Capability::ShieldsReadSource.bit();
     }
-    found
+    let Governed::Player(changes) = rule.what else {
+        return Capabilities::NONE;
+    };
+    Capabilities::when(
+        changes.contains(PlayerRules::ONE_DRAW_EACH_TURN),
+        Capability::CardsDrawn,
+    ) | Capabilities::when(!changes.hexproof_colors().is_empty(), Capability::Hexproof)
+        | Capabilities::when(
+            !changes.unspent_mana().is_empty(),
+            Capability::KeepsUnspentMana,
+        )
 }
 
 /// What a rule that changes what activating abilities costs has the game read.
