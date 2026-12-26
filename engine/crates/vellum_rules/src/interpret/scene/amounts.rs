@@ -247,7 +247,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::CountersPaid => self.registers.counters_paid.to_i64(),
             Amount::KeptOnTop => self.registers.kept_on_top.to_i64(),
             Amount::Carried if self.registers.saved_count.is_some() => {
-                self.registers.saved_count.map_or(0, |count| count.to_i64())
+                self.registers.saved_count.map_or(0, vellum_kernel::Number::to_i64)
             }
             // CR 608.2h: settled once, as the effect that made the delayed ability was
             // applied.

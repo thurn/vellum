@@ -383,6 +383,10 @@ enum Part {
 
 /// Where an expression is read: the ability it is part of, on its face.
 #[derive(Clone, Copy)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each says independently what holds the instruction"
+)]
 struct Scope<'a> {
     face: &'a Face,
     ability: &'a Ability,
