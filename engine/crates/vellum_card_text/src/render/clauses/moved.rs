@@ -22,7 +22,7 @@ impl Ctx {
             Objects::Other(&Objects::All {
                 zone: crate::Zone::Battlefield,
                 filter,
-            }) if !super::super::references::mentions_owner(filter) || yours(filter) => {
+            }) if !super::super::references::mentions_owner(filter) => {
                 self.this_named.set(false);
                 let zone = crate::Zone::Battlefield;
                 format!("all other {}", self.every_object(zone, filter, true))
@@ -199,15 +199,6 @@ fn from_your_graveyard(said: &str) -> String {
         return said.to_owned();
     };
     format!("{} from your graveyard{after}", before.replace(IN, ""))
-}
-
-/// Whether `filter` asks for what you control: "destroy all other creatures you control".
-fn yours(filter: crate::Filter) -> bool {
-    if let crate::Filter::All(parts) = filter {
-        parts.contains(&crate::Filter::Whose(&crate::effect::Players::You))
-    } else {
-        false
-    }
 }
 
 /// The battlefield objects whose mana value an effect caps or picks by a chosen quality, and

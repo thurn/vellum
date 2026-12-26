@@ -142,16 +142,6 @@ fn another_creature_or_artifact_takes_one_article() {
 }
 
 #[test]
-fn every_other_one_of_yours_is_destroyed_as_all_of_them() {
-    static MINE: Objects = permanents(Filter::All(&[CREATURES, YOURS]));
-    static DESTROY: Effect = destroy(Objects::Other(&MINE));
-    assert_eq!(
-        render_ability(&Ability::spell().effect(&DESTROY)),
-        "Destroy all other creatures you control."
-    );
-}
-
-#[test]
 fn each_creature_under_a_mana_value_cap_is_destroyed() {
     static SMALL: Filter = Filter::All(&[CREATURES, crate::prelude::mana_value_at_most(3)]);
     static DESTROY: Effect = destroy(permanents(SMALL));

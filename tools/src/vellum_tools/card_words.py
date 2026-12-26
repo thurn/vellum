@@ -204,7 +204,7 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"if at least one \1 was exiled this way",
     ),
     # One of the cards looked at is a card from among them.
-    (r"\bone of those cards\b", "a card from among them"),
+    (r"\bput one of (?:those cards|them)\b", "put a card from among them"),
     # A choice of one untapped permanent other than this one, then a tap of it.
     (
         r"\bchoose an? (untapped [\w ]+?) you control other than ~ ?\. tap it\b",
