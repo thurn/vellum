@@ -12,6 +12,20 @@ use crate::steps::waited::{BuildWait, waiting_with_progress};
 use crate::steps::{Activity, Kind, Waiting};
 
 impl State {
+    /// The answer to `plan` without a build: its product is held at these inputs, or its build
+    /// failed at them and the request is not to `retry_failure`.
+    fn known_result(&self, plan: &Plan, retry_failure: bool) -> Option<BuildResult> {
+        if self.held.get(&plan.request) == Some(&plan.hash) {
+            return Some(BuildResult::Current);
+        }
+        let (hash, output) = self.failed.get(&plan.request)?;
+        // Nothing ran for this request, so it reports no usage.
+        (*hash == plan.hash && !retry_failure).then(|| BuildResult::Failed {
+            output: output.clone(),
+            usage: Usage::default(),
+        })
+    }
+
     /// The build in `plan`'s tree that it has to wait for, because they share an output.
     ///
     /// A build that waits for readers lets a build go first that can start now. One of its own
@@ -145,18 +159,8 @@ impl BuildManager {
         // Whether another build of these outputs has ended since the last look at what it made.
         let mut waited = false;
         loop {
-            if state.held.get(&plan.request) == Some(&plan.hash) {
-                return BuildResult::Current;
-            }
-            if let Some((hash, output)) = state.failed.get(&plan.request)
-                && *hash == plan.hash
-                && !retry_failure
-            {
-                // Nothing ran for this request, so it reports no usage.
-                return BuildResult::Failed {
-                    output: output.clone(),
-                    usage: Usage::default(),
-                };
+            if let Some(known) = state.known_result(plan, retry_failure) {
+                return known;
             }
             if let Some(flight) = state.flights.get(&flight_key).cloned() {
                 state.joined += 1;

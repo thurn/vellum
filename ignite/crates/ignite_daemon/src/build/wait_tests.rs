@@ -760,7 +760,10 @@ fn a_test_build_of_named_packages_uses_the_larger_build_it_waited_for() {
     );
     // Nor does a later request wait for a command that reads the finished outputs.
     let reader = hold_outputs(&f.dir, &names(&["target"]), Use::Read).unwrap();
-    assert_eq!(f.manager.ensure(&tree(), "platform", &[]), BuildResult::Current);
+    assert_eq!(
+        f.manager.ensure(&tree(), "platform", &[]),
+        BuildResult::Current
+    );
     drop(reader);
     assert!(f.manager.current(&tree(), "platform", &[]));
     assert_eq!(f.launcher.builds().len(), 1);
