@@ -21,16 +21,14 @@ pub(crate) enum Branches<'a> {
     /// An effect in which [`super::Players::ThatPlayer`] is a player the instruction names.
     ForEachPlayer(&'static Effect),
     ForEachObject(&'static Effect),
-    /// An [`Effect::Repeat`]'s body, with the condition that keeps it going or the
-    /// number of its passes, if it has one.
+    /// An [`Effect::Repeat`]'s body, with what keeps it going or counts its passes, if any.
     Repeat {
         body: &'static Effect,
         condition: Option<&'static Condition>,
         action: Option<&'static Effect>,
         times: Option<&'static super::Amount>,
     },
-    /// The body of an [`Effect::ExileUntil`] or an [`Effect::ForEachColor`], or what follows an
-    /// [`Effect::Discover`].
+    /// An [`Effect::ExileUntil`]'s or [`Effect::ForEachColor`]'s body, or after a `Discover`.
     Within(&'static Effect),
     /// The `zero_or_less` branch and rows of an [`Effect::RollDie`].
     Table(&'static [Effect], &'static [super::DieResult]),
@@ -646,9 +644,8 @@ impl Effect {
         }
     }
 
-    /// The rule changes this instruction starts beside those an ability names
-    /// ([`Effect::started_rule`]), as "detain" does, or that a spell cast under the permission it
-    /// gives reads ([`crate::CastTerms::costs_more_unless`]). The game numbers them all the same.
+    /// The rule changes this starts beside [`Effect::started_rule`]'s, as "detain" does, or that a
+    /// permission's spell reads ([`crate::CastTerms::costs_more_unless`]), numbered alike.
     pub const fn shared_rules(&self) -> &'static [RuleChange] {
         if let Effect::Keyword(effect) = self {
             effect.shared_rules()
