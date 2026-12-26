@@ -16,7 +16,7 @@ use vellum_protocol::protocol::ObjectId;
 use vellum_protocol::testing;
 use vellum_protocol::throw::{HEIGHT, WIDTH, land};
 
-use super::flat_layer::{centre, client, decision, deciding, edges, find, pointer};
+use super::flat_layer::{centre, client, deciding, decision, edges, find, pointer};
 use super::touch::finger;
 
 const MS: u64 = 1_000_000;
@@ -325,10 +325,7 @@ fn a_keyboard_completes_a_throw() {
 fn auto_throw_asks_the_agent_to_answer() {
     let (mut client, _) = mat();
     press(&mut client, 600, "Auto-throw");
-    assert_eq!(
-        answers(&mut client),
-        [SessionCommand::Delegate(decision())]
-    );
+    assert_eq!(answers(&mut client), [SessionCommand::Delegate(decision())]);
     assert!(!pickup_shown(&mut client, 700));
 }
 

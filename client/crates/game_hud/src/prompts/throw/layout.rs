@@ -22,8 +22,9 @@ pub struct Layout {
     pub home: Vec2,
     pub target: f32,
     pub heading: Vec2,
-    /// The middle of the left and right edges of the buttons beside the card.
-    pub sides: [Vec2; 2],
+    /// Where the Practice and Auto-throw buttons hang, each with the fraction of its
+    /// width that lies left of the point.
+    pub buttons: [(Vec2, f32); 2],
 }
 
 #[allow(
@@ -38,7 +39,12 @@ impl Layout {
         let target = profile.data().checks.target_points;
         let heading = Vec2::new(area.centre().x, area.y + space::L);
         let top = heading.y + space::L;
-        let bottom = area.bottom() - space::M;
+        let edge = area.bottom() - space::M;
+        // A tall window has no room for a button on either side of the card, so there the
+        // buttons take a row each below it.
+        let tall = area.height > area.width;
+        let row = target + space::S;
+        let bottom = if tall { edge - 2.0 * row } else { edge };
         let width = (area.width - space::L * 2.0).max(1.0);
         let height = (bottom - top).max(1.0);
         let rows = f32::from(mat.rows());
@@ -56,6 +62,19 @@ impl Layout {
             bottom - (scale.y * HEIGHT as f32).max(target) / 2.0,
         );
         let origin = Vec2::new(heading.x, top + rows * pitch * scale.x / 2.0);
+        let buttons = if tall {
+            [1.5, 0.5].map(|rows| {
+                (
+                    Vec2::new(heading.x, edge - rows * target - (rows - 0.5) * space::S),
+                    0.5,
+                )
+            })
+        } else {
+            [
+                (Vec2::new(area.x + space::M, home.y), 0.0),
+                (Vec2::new(area.right() - space::M, home.y), 1.0),
+            ]
+        };
         let offset = if profile.size_class() == SizeClass::Compact {
             Vec2::Y * tuning.finger_offset_points
         } else {
@@ -70,10 +89,7 @@ impl Layout {
             home,
             target,
             heading,
-            sides: [
-                Vec2::new(area.x + space::M, home.y),
-                Vec2::new(area.right() - space::M, home.y),
-            ],
+            buttons,
             // A fixed reference keeps a flick equally fast as the board fills up.
             velocity_scale: fit(REFERENCE_COLUMNS, 1.0) * super::UNITS_PER_MM,
         }

@@ -21,8 +21,8 @@ use serde_json::Value;
 use vellum_protocol::GameUpdate;
 use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::ipc::{
-    self, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, FixtureMessage, PassOnRequest,
-    SetStopsRequest, UndoRequest,
+    self, CancelRequest, ChooseRequest, ConcedeRequest, DelegateRequest, FixtureMessage,
+    PassOnRequest, SetStopsRequest, UndoRequest,
 };
 use vellum_protocol::multiplayer::RoomView;
 use vellum_protocol::prompt::{Click, ClickReply};
