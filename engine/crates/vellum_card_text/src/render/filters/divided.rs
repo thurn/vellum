@@ -9,6 +9,44 @@ use crate::render::words::{list, number};
 use crate::target::{TargetKind, TargetSpec};
 
 impl Ctx {
+    /// "[This] deals X damage divided as you choose among [recipients]", and where X is doubled
+    /// from a number, "If X is 6 or more, [this] deals twice X damage divided as you choose
+    /// among them instead."
+    pub(in crate::render) fn divided_damage(
+        &mut self,
+        spec: crate::SpecIx,
+        total: DividedTotal,
+    ) -> String {
+        if let DividedTotal::Of(&crate::Amount::If {
+            condition,
+            then,
+            otherwise: &crate::Amount::X,
+        }) = total
+        {
+            let recipients = self.divided_recipients(spec, total);
+            let this = self.this_word();
+            let condition = self.condition(*condition);
+            let then = self.amount(*then);
+            return format!(
+                "{this} deals X damage divided as you choose among {recipients}. If {condition}, {} deals {then} damage divided as you choose among them instead",
+                self.this_word()
+            );
+        }
+        let damage = match total {
+            DividedTotal::Fixed(n) => format!("{n} damage"),
+            DividedTotal::X => "X damage".to_owned(),
+            DividedTotal::Of(amount) => {
+                self.announce_x(*amount);
+                "X damage".to_owned()
+            }
+        };
+        let recipients = self.divided_recipients(spec, total);
+        format!(
+            "{} deals {damage} divided as you choose among {recipients}",
+            self.this_word()
+        )
+    }
+
     /// The recipients after "divided as you choose among" or "distribute ... among".
     pub(in crate::render) fn divided_recipients(
         &mut self,

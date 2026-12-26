@@ -10,7 +10,7 @@ use crate::ability::Ability;
 use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
+use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 use crate::trigger::TriggerEvent;
@@ -46,36 +46,7 @@ impl Ctx {
         // The object is the source, so an amount read from it is read from "it".
         self.this_named.set(true);
         if let Amount::Divided { spec, total } = amount {
-            // "If X is 6 or more, [this] deals twice X damage divided as you choose among them
-            // instead."
-            if let DividedTotal::Of(&Amount::If {
-                condition,
-                then,
-                otherwise: &Amount::X,
-            }) = total
-            {
-                let recipients = self.divided_recipients(spec, total);
-                let this = self.this_word();
-                let condition = self.condition(*condition);
-                let then = self.amount(*then);
-                return vec![format!(
-                    "{this} deals X damage divided as you choose among {recipients}. If {condition}, {} deals {then} damage divided as you choose among them instead",
-                    self.this_word()
-                )];
-            }
-            let damage = match total {
-                DividedTotal::Fixed(n) => format!("{n} damage"),
-                DividedTotal::X => "X damage".to_owned(),
-                DividedTotal::Of(amount) => {
-                    self.announce_x(*amount);
-                    "X damage".to_owned()
-                }
-            };
-            let recipients = self.divided_recipients(spec, total);
-            return vec![format!(
-                "{} deals {damage} divided as you choose among {recipients}",
-                self.this_word()
-            )];
+            return vec![self.divided_damage(spec, total)];
         }
         if let Amount::Times(n, &Amount::Count(&Objects::Carried)) = amount
             && self.carries_exiled()
