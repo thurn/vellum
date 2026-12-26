@@ -16,7 +16,7 @@ use super::propagate::{Gated, Refusal, finish_propagate};
 use super::watch::unless_ended;
 use super::{Claim, candidate, remote, require_running};
 use crate::server::Context;
-use crate::tip::{ListingPhase, TipOutcome, TipVerifier};
+use crate::tip::{TipOutcome, TipVerifier};
 
 /// How long the checks may run before the adaptation is filed without their answer. Its worker
 /// waits for them.
@@ -145,7 +145,8 @@ impl TipVerifier {
                 missing.join(", ")
             )));
         }
-        let listing = self.candidate_checks(ctx, tip, ListingPhase::All)?;
+        let needed: Vec<_> = failures.iter().map(|key| key.check.clone()).collect();
+        let listing = self.undo_checks(ctx, tip, &needed)?;
         let mut names = Vec::new();
         let mut keys = Vec::new();
         for failed in failures {

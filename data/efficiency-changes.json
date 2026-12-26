@@ -4095,5 +4095,10 @@
     "label": "A check that runs the client's `client`, `gate`, `record` or `vellum` runs a copy made when `client-headless` or `client` was built, so it no longer holds up the builds of `client-tests` and other products in `client/target/debug`. From 11:30 AM to 7:08 PM Pacific on December 25, 2026, runs of `client-interface`, `client-completion` and the other client families were running for 163 of the 165 minutes that the measured cloud landings waited for outputs in use. Judge it 24 hours after it lands by the minutes of `land:outputs-in-use` in `ignite_records` (416 in the 24 hours before), and by the free disk space of cygnus, jarvis and multivac. It does not shorten `land:build-outputs`, which is one of a landing's own builds waiting while another compiles.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train no longer lists every card of the `script` family when its machine did so in the last 3 hours, whichever round made that listing, even if that round was stopped or the daemon restarted since. Until now only a sweep's listing counted. Baseline: on December 25, 2026, jarvis listed the family whole from 8:35 to 8:54 PM Pacific (10,458 CPU seconds) and again from 9:11 to 9:29 PM (10,340 CPU seconds) for train 46, whose first round posted 63 minutes after its cut. Judge it 24 hours after it lands by the runs of `script` in class `tip` on jarvis over 4,000 CPU seconds in `ignite_records`, which should never start within 3 hours of each other except for a sweep, and by the minutes from a train's cut to its first posted round, whose target is 30.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

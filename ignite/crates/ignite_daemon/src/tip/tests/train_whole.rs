@@ -1,11 +1,12 @@
 //! A canonical verifier's sweeps of `master` list a family whose whole listing is costly once in
-//! 12 hours. Its other sweeps, a helper's and a train's rounds list only edited files. `zeta` stands for the game's recordings, whose listing
-//! plays every card.
+//! 12 hours. Its other sweeps, a helper's and a train's rounds list only edited files. `zeta`
+//! stands for the game's recordings, whose listing plays every card.
 
 use std::collections::BTreeSet;
 
-use super::deferred::{promoting, ran_at, ship};
+use super::deferred::{promoting, ran_at, round, ship};
 use super::*;
+use ignite_core::traits::Clock;
 
 const HOUR: f64 = 3600.0;
 
@@ -29,6 +30,13 @@ fn swept() -> (Fleet, TipVerifier) {
     assert_eq!(sweep(&fleet, &mut verifier), (2, vec![]));
     assert!(partly(&fleet).is_empty());
     (fleet, verifier)
+}
+
+/// Promotes the verified train at `sha`.
+fn ship_at(fleet: &Fleet, verifier: &mut TipVerifier, sha: &str) {
+    assert_eq!(round(fleet, verifier), TipOutcome::Verified);
+    assert_eq!(fleet.world.master(), commit(sha));
+    assert_eq!(round(fleet, verifier), TipOutcome::Recovered);
 }
 
 /// Moves `master` to `sha`, whose landing edits `src/<card>` and at which `checks` are listed.
@@ -178,27 +186,122 @@ fn a_helper_never_lists_a_costly_family_whole() {
     assert!(verifier.sweep_target(&helper, &master).is_none());
 }
 
+/// Cuts a train at `sha`, whose landing edits `src/<card>` and at which `checks` are listed.
+fn cut(fleet: &Fleet, sha: &str, card: &str, checks: Vec<TipCheck>) {
+    let tip = commit(sha);
+    let path = format!("src/{card}");
+    fleet.world.work.add_landing("TK.3", &[sha], &[&path]);
+    fleet.world.work.set_checks(&tip, checks);
+    fleet.world.land(&tip);
+    candidate_round::accept(&fleet.db.lock().unwrap(), &tip, NOW, false).unwrap();
+}
+
+/// The costly families that `verifier`'s next round, which must be the train's, lists in part,
+/// and how it ended.
+fn round_lists(fleet: &Fleet, verifier: &mut TipVerifier) -> (BTreeSet<String>, TipOutcome) {
+    let work = &fleet.world.work;
+    let before = work.listed_partly.lock().unwrap().len();
+    let (tip, outcome) = verifier.round(&fleet.linux, 0).unwrap().unwrap();
+    assert_eq!(tip, fleet.active().pin.head);
+    let listings = work.listed_partly.lock().unwrap();
+    let partly = listings[before..].iter().flatten().cloned().collect();
+    (partly, outcome)
+}
+
 /// The costly families that the rounds of a second train, which edits `new` and is cut
 /// `after_h` hours after the whole listing, listed in part.
 fn train_lists(after_h: f64) -> BTreeSet<String> {
     let (fleet, mut verifier) = swept();
-    let cut = commit("cccc011");
-    let work = &fleet.world.work;
-    work.add_landing("TK.3", &["cccc011"], &["src/new"]);
-    work.set_checks(&cut, vec![card("new", '2')]);
-    fleet.world.land(&cut);
-    candidate_round::accept(&fleet.db.lock().unwrap(), &cut, NOW, false).unwrap();
+    cut(&fleet, "cccc011", "new", vec![card("new", '2')]);
     fleet.world.clock.advance(after_h * HOUR);
-    let before = work.listed_partly.lock().unwrap().len();
-    verifier.round(&fleet.linux, 0).unwrap().unwrap();
-    assert_eq!(fleet.active().cut, cut);
+    let (partly, _) = round_lists(&fleet, &mut verifier);
+    assert_eq!(fleet.active().cut, commit("cccc011"));
     assert!(!ran_at(&fleet, "cccc011", 0).is_empty());
-    let listings = work.listed_partly.lock().unwrap();
-    listings[before..].iter().flatten().cloned().collect()
+    partly
 }
 
 #[test]
 fn a_trains_round_lists_what_it_edits_until_the_whole_listing_is_18_hours_old() {
     assert_eq!(train_lists(17.0), ["zeta".to_owned()].into());
     assert!(train_lists(18.0).is_empty());
+}
+
+/// Generation 1 lists every card and finds `old` broken, which the train does not edit. The
+/// daemon then restarts and generation 2 begins. It lists the edited cards and `old`, whose
+/// failure still holds the train, and not every card again.
+#[test]
+fn a_later_generation_reuses_the_trains_whole_listing_and_still_runs_what_failed() {
+    let (mut fleet, mut verifier) = swept();
+    fleet.linux.config.train.verify_minutes = 600;
+    fleet.world.clock.advance(18.0 * HOUR);
+    let cards = |hash| vec![card("new", hash), card("old", hash), card("rest", hash)];
+    cut(&fleet, "cccc011", "new", cards('2'));
+    let broken = name("zeta:old");
+    let work = fleet.world.work.clone();
+    work.set_outcome(&commit("cccc011"), &broken, Outcome::Fail);
+    let (partly, outcome) = round_lists(&fleet, &mut verifier);
+    assert!(partly.is_empty());
+    assert!(matches!(outcome, TipOutcome::Failed { .. }), "{outcome:?}");
+
+    let now = fleet.world.clock.now();
+    let head = replace_pin(&fleet.db, &fleet.world.git, &fleet.linux, now);
+    work.add_landing("TK.4", &[head.as_str()], &["src/next"]);
+    work.set_checks(&head, cards('3'));
+    let (partly, outcome) = round_lists(&fleet, &mut fleet.local());
+    assert_eq!(fleet.active().pin.generation, 2);
+    assert_eq!(partly, ["zeta".to_owned()].into());
+    assert_eq!(outcome, TipOutcome::TrainChecked);
+    let mut ran = ran_at(&fleet, head.as_str(), 0);
+    ran.sort();
+    assert_eq!(ran, [name("zeta:new"), broken]);
+}
+
+/// With no sweep for 18 hours, a train lists every card. The next train, 2.5 hours later,
+/// lists only the card it edits, at that card's new inputs. The sweep after it still lists every
+/// card and runs `old`, whose inputs changed too, 20.5 hours after the last sweep.
+#[test]
+fn the_next_train_reuses_a_trains_whole_listing_and_the_sweep_after_it_does_not() {
+    let (mut fleet, mut verifier) = swept();
+    fleet.linux.config.train.verify_minutes = 600;
+    fleet.world.clock.advance(18.0 * HOUR);
+    cut(
+        &fleet,
+        "cccc011",
+        "new",
+        vec![card("new", '2'), card("old", '1')],
+    );
+    assert!(round_lists(&fleet, &mut verifier).0.is_empty());
+    ship_at(&fleet, &mut verifier, "cccc011");
+
+    fleet.world.clock.advance(2.5 * HOUR);
+    let cards = vec![card("new", '3'), card("old", '4')];
+    cut(&fleet, "cccc012", "new", cards);
+    let mut verifier = fleet.local();
+    let (partly, outcome) = round_lists(&fleet, &mut verifier);
+    assert_eq!(partly, ["zeta".to_owned()].into());
+    assert_eq!(outcome, TipOutcome::TrainChecked);
+    assert_eq!(ran_at(&fleet, "cccc012", 0), [name("zeta:new")]);
+    ship_at(&fleet, &mut verifier, "cccc012");
+
+    assert_eq!(sweep(&fleet, &mut verifier), (1, vec![]));
+    assert!(self::partly(&fleet).is_empty());
+    let ran = ran_at(&fleet, "cccc012", 0);
+    assert_eq!(ran, [name("zeta:new"), name("zeta:old")]);
+}
+
+/// Trains that leave no time for a sweep list every card again after 3 hours, before the 24-hour
+/// verdict bound.
+#[test]
+fn a_trains_whole_listing_serves_the_trains_after_it_for_3_hours() {
+    for (after_h, whole) in [(2.9, false), (3.0, true)] {
+        let (fleet, mut verifier) = swept();
+        fleet.world.clock.advance(18.0 * HOUR);
+        cut(&fleet, "cccc011", "new", vec![card("new", '2')]);
+        assert!(round_lists(&fleet, &mut verifier).0.is_empty());
+        ship_at(&fleet, &mut verifier, "cccc011");
+        fleet.world.clock.advance(after_h * HOUR);
+        cut(&fleet, "cccc012", "new", vec![card("new", '3')]);
+        let (partly, _) = round_lists(&fleet, &mut verifier);
+        assert_eq!(partly.is_empty(), whole, "after {after_h} hours");
+    }
 }

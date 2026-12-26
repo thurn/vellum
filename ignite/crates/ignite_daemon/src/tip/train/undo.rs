@@ -434,8 +434,9 @@ impl TipVerifier {
         self.push_undo(ctx, record, &mutation, action)
     }
 
-    /// Lists only the families an undo or attribution needs at `tip`: build families, the
-    /// families of `needed`, and the families of any configured revert preflight checks.
+    /// Lists only the families that an undo, an attribution or the settling of a conflicting
+    /// repair needs at `tip`: build families, the families of `needed`, and the families of any
+    /// configured revert preflight checks.
     /// Costly families whose needed checks all belong to groups are narrowed to those checks.
     pub(super) fn undo_checks(
         &self,

@@ -20,14 +20,24 @@
 //! once its last whole listing is [`TRAIN_WHOLE_S`] old. The sweep after that train uses the
 //! listing it kept.
 //!
+//! Until 2026-12-25 only a sweep's whole listing counted, so with no recent sweep every
+//! generation of every train listed the family whole. One was made from 8:35 to 8:54 PM Pacific
+//! that day for train 45. Train 46 made another from 9:11 to 9:29 PM, and its first round ended
+//! at 9:38 PM, when its generation changed. Now a whole listing kept in the last
+//! [`TRAIN_REUSE_S`] serves the rounds of later generations and trains, whichever round made it.
+//! The machine's store of listings holds its time, so it counts even when the round that made it
+//! was stopped or the daemon restarted. It does not count for the sweeps, which must still run the
+//! checks that the train deferred.
+//!
 //! A sweep that listed a family in part has not swept `master` for it. The sweep is due again at
 //! the same `master` when the family's whole listing is, and a failure is searched for from the
 //! last `master` at which the family was swept whole.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ignite_core::ids::Commit;
+use ignite_core::ids::{CheckName, Commit};
 use ignite_core::time::Timestamp;
+use ignite_core::tipround::shared::train::Evidence;
 use ignite_core::traits::Result;
 use serde::{Deserialize, Serialize};
 
@@ -40,6 +50,11 @@ const WHOLE_EVERY_S: f64 = 12.0 * 3600.0;
 /// How old the last whole listing may grow before a train's round makes one. It leaves 6 hours
 /// for that train to ship and be swept before a check waits past the 24-hour verdict bound.
 const TRAIN_WHOLE_S: f64 = 18.0 * 3600.0;
+
+/// How long a whole listing that no sweep made spares a train's rounds another one. It is half
+/// of the 6 hours that [`TRAIN_WHOLE_S`] leaves, so when no sweep follows the first train that
+/// listed the family whole, another train still does so before the verdict bound.
+const TRAIN_REUSE_S: f64 = 3.0 * 3600.0;
 
 /// What a verifier remembers of the costly families it sweeps.
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -150,8 +165,9 @@ impl TipVerifier {
     }
 
     /// The files a round of the train from `base` to `head` lists each costly family for: those
-    /// it edits. A family that no sweep has listed whole for [`TRAIN_WHOLE_S`], or any family when
-    /// the edits cannot be read, has no entry and is listed whole.
+    /// it edits. A family that no sweep has listed whole for [`TRAIN_WHOLE_S`] and nothing else
+    /// has for [`TRAIN_REUSE_S`], or any family when the edits cannot be read, has no entry and
+    /// is listed whole.
     pub(in crate::tip) fn edited_in_train(
         &self,
         ctx: &Context,
@@ -160,7 +176,11 @@ impl TipVerifier {
     ) -> BTreeMap<String, Vec<String>> {
         let now = ctx.clock.now();
         let mut families = self.work.costly_listings();
-        families.retain(|family| self.whole.recent(family, now, TRAIN_WHOLE_S));
+        families.retain(|family| {
+            let kept = || self.work.listed_whole_at(family);
+            self.whole.recent(family, now, TRAIN_WHOLE_S)
+                || kept().is_some_and(|at| now.seconds_since(at) < TRAIN_REUSE_S)
+        });
         if families.is_empty() {
             return BTreeMap::new();
         }
@@ -174,6 +194,26 @@ impl TipVerifier {
                 BTreeMap::new()
             }
         }
+    }
+
+    /// The checks a round of the train must name in its listing: its displaced catches and, of the
+    /// families in `edited`, those that failed earlier in the train or must run again. A whole
+    /// listing can find a failure in a file the train does not edit, and a later partial listing
+    /// would leave that check out, so the train could ship without a pass of it.
+    pub(super) fn named_in_train(
+        &self,
+        evidence: &Evidence,
+        edited: &BTreeMap<String, Vec<String>>,
+    ) -> BTreeSet<CheckName> {
+        let attempt = self.train.as_ref().expect("claimed train");
+        let mut named: BTreeSet<CheckName> = attempt
+            .forced_failures(evidence)
+            .into_iter()
+            .filter(|check| edited.contains_key(check.family()))
+            .cloned()
+            .collect();
+        named.extend(self.displaced_catches.iter().cloned());
+        named
     }
 
     /// Remembers each costly family that `listing`, just made at `master`, holds whole.

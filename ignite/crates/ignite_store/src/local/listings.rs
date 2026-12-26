@@ -67,6 +67,16 @@ pub fn latest(conn: &Connection, family: &str) -> Result<Option<String>> {
         .flatten())
 }
 
+/// When the newest listing stored for `family` was made or copied here, if one is stored.
+pub fn newest_at(conn: &Connection, family: &str) -> Result<Option<Timestamp>> {
+    let at: Option<String> = conn.query_row(
+        "SELECT max(at) FROM listing_entries WHERE family = ?1",
+        [family],
+        |row| row.get(0),
+    )?;
+    Ok(at.and_then(|at| at.parse().ok()))
+}
+
 /// Two trees can share a listing hash but differ in the files named by individual checks.
 /// Keep the displaced version under a local name that no hexadecimal hash can equal.
 /// It retains its age and counts towards the same per-family limit as any other listing.
@@ -275,6 +285,19 @@ mod tests {
             Some("third")
         );
         assert_eq!(latest(&conn, "unit").unwrap().as_deref(), Some("fourth"));
+    }
+
+    #[test]
+    fn the_newest_time_covers_every_key_of_one_family() {
+        let conn = open_in_memory().unwrap();
+        assert_eq!(newest_at(&conn, "unit").unwrap(), None);
+        let at = |s: f64| Timestamp::EPOCH.plus_seconds(s);
+        legacy_put(&conn, "a", "old", &at(20.0).to_string());
+        put(&conn, "unit", "b", "new", &at(10.0).to_string()).unwrap();
+        put(&conn, "other", "c", "other", &at(30.0).to_string()).unwrap();
+        assert_eq!(newest_at(&conn, "unit").unwrap(), Some(at(20.0)));
+        replace(&conn, "unit", "b", "newer", &at(25.0).to_string()).unwrap();
+        assert_eq!(newest_at(&conn, "unit").unwrap(), Some(at(25.0)));
     }
 
     #[test]

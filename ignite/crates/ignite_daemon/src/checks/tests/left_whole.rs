@@ -424,6 +424,7 @@ fn a_sweep_lists_only_the_cards_edited_since_the_whole_listing() {
     says_nothing_of_the_rest(&set);
     // Neither this machine nor the hub keeps it as the family's listing.
     assert!(w.checks.latest_listing("unit").is_none());
+    assert_eq!(w.checks.listed_whole_at("unit"), None);
 
     let mut w = fleet(&[]);
     let set = sweep(&mut w, Some(&["src/rules.rs"]));
@@ -477,6 +478,7 @@ fn a_whole_listing_a_train_kept_answers_the_sweep_after_it() {
     list(&w, &[RED, BLUE]);
     let whole = sweep(&mut w, None);
     assert_eq!(listed_paths(&w), [None]);
+    assert_eq!(w.checks.listed_whole_at("unit"), Some(w.ctx.clock.now()));
     for set in [whole, sweep(&mut w, Some(&["src/cards/red.py"]))] {
         assert!(set.partial.is_empty());
         assert_eq!(set.checks.len(), 2);

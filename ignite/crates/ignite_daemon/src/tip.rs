@@ -318,6 +318,10 @@ pub trait TipWork: Send + Sync {
     fn costly_listings(&self) -> BTreeSet<String> {
         BTreeSet::new()
     }
+    /// When this machine last kept a whole listing of `family`, whichever round made it.
+    fn listed_whole_at(&self, _family: &str) -> Option<Timestamp> {
+        None
+    }
     /// Every path the commits after `from`, up to `to`, changed.
     fn changed_paths(&self, _ctx: &Context, _from: &Commit, _to: &Commit) -> Result<Vec<String>> {
         Ok(Vec::new())

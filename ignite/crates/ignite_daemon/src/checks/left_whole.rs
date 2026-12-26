@@ -29,6 +29,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use ignite_core::ids::CheckName;
 use ignite_core::manifest::Family;
 use ignite_core::protocol::Class;
+use ignite_core::time::Timestamp;
 
 use super::execute::LIST;
 use super::named::group_scopes;
@@ -107,6 +108,13 @@ impl Checks {
             })
             .map(|(name, _)| name.clone())
             .collect()
+    }
+
+    /// When this machine last stored a whole listing of `family`, whichever command made it. A
+    /// listing is stored as soon as its family is listed, so this outlives a round that was
+    /// stopped later and a restart of the daemon. A partial listing is never stored.
+    pub(crate) fn listed_whole_at(&self, family: &str) -> Option<Timestamp> {
+        self.cache.newest_listing_at(family)
     }
 
     /// `scopes` with the groups of `checks` for each family that is not listed whole here, so

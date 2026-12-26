@@ -9,6 +9,7 @@ use ignite_core::ids::TreeId;
 use ignite_core::ids::{CheckName, Commit, MachineId, RecordId};
 use ignite_core::protocol::hub::{IncompleteReason, NewResult};
 use ignite_core::protocol::{Class, Outcome};
+use ignite_core::time::Timestamp;
 use ignite_core::traits::{BuildResult, CommandSpec, Result};
 use ignite_git::changed::CommitPaths;
 
@@ -122,6 +123,9 @@ pub(super) struct FakeWork {
     /// Families whose whole listing is costly. A sweep that names edited files for one lists only
     /// its checks that read those files.
     pub(super) costly: Mutex<BTreeSet<String>>,
+    /// When each costly family was last listed whole. It outlives a verifier, as the machine's
+    /// store of listings does.
+    pub(super) listed_whole: Mutex<BTreeMap<String, Timestamp>>,
     /// The costly families each listing held in part.
     pub(super) listed_partly: Mutex<Vec<BTreeSet<String>>>,
     /// How many batches at an [`FakeWork::until_stopped`] commit the round stopped.
@@ -421,6 +425,12 @@ impl TipWork for FakeWork {
             .lock()
             .unwrap()
             .push(listing.partial.clone());
+        for family in self.costly.lock().unwrap().iter() {
+            if listing.authoritative_listings.contains_key(family) {
+                let mut whole = self.listed_whole.lock().unwrap();
+                whole.insert(family.clone(), ctx.clock.now());
+            }
+        }
         // The build step lists only the families declared `builds = true`, so with none there is
         // no command to run.
         let lists = match phase {
@@ -473,6 +483,10 @@ impl TipWork for FakeWork {
 
     fn costly_listings(&self) -> BTreeSet<String> {
         self.costly.lock().unwrap().clone()
+    }
+
+    fn listed_whole_at(&self, family: &str) -> Option<Timestamp> {
+        self.listed_whole.lock().unwrap().get(family).copied()
     }
 
     fn changed_paths(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<String>> {

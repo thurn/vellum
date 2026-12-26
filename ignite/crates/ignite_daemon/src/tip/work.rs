@@ -687,6 +687,10 @@ impl TipWork for CheckTipWork {
         self.checks.costly_listings()
     }
 
+    fn listed_whole_at(&self, family: &str) -> Option<ignite_core::time::Timestamp> {
+        self.checks.listed_whole_at(family)
+    }
+
     fn changed_paths(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<String>> {
         changed_paths(ctx, from, to)
     }

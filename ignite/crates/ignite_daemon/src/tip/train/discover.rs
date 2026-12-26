@@ -77,19 +77,21 @@ impl TipVerifier {
             .candidate_checks(ctx, tip, phase, &self.displaced_catches, &off, filter)
     }
 
-    /// Lists a phase in the round's tree, which other work of the round may be using.
+    /// Lists a phase in the round's tree, which other work of the round may be using. The
+    /// listing must name the checks in `named`.
     fn list_train(
         &self,
         ctx: &Context,
         target: BatchTarget<'_>,
         phase: ListingPhase,
+        named: &BTreeSet<CheckName>,
         filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
         let off = self
             .fleet_notice()
             .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
         self.work
-            .candidate_checks_at(ctx, target, phase, &self.displaced_catches, &off, filter)
+            .candidate_checks_at(ctx, target, phase, named, &off, filter)
     }
 
     /// Lists the generation's checks, and runs its build checks meanwhile (see the module
@@ -144,9 +146,15 @@ impl TipVerifier {
         evidence: &Evidence,
         target: BatchTarget<'_>,
     ) -> Result<TipSet> {
-        let mut listing =
-            self.list_train(ctx, target, ListingPhase::PeerBuild, FamilyFilter::All)?;
+        let mut listing = self.list_train(
+            ctx,
+            target,
+            ListingPhase::PeerBuild,
+            &self.displaced_catches,
+            FamilyFilter::All,
+        )?;
         let edited = self.edited_in_train(ctx, base, &evidence.pin.head);
+        let named = self.named_in_train(evidence, &edited);
         let narrowed = Narrowed {
             edited: &edited,
             required: true,
@@ -157,11 +165,12 @@ impl TipVerifier {
             .filter(|_| ctx.config.train.verify_minutes > 0)
         else {
             let filter = FamilyFilter::Edited(narrowed);
-            listing.append(self.list_train(ctx, target, ListingPhase::Other, filter)?);
+            listing.append(self.list_train(ctx, target, ListingPhase::Other, &named, filter)?);
             return Ok(listing);
         };
         let families = self.deadline_families(ctx, base, evidence);
-        let (required, optional) = self.list_timed(ctx, target, &families, narrowed, deadline)?;
+        let (required, optional) =
+            self.list_timed(ctx, target, &families, (&named, narrowed), deadline)?;
         listing.append(required);
         if let Some(optional) = optional.filter(|_| ctx.clock.now() < deadline) {
             listing.append(optional);
@@ -176,6 +185,7 @@ impl TipVerifier {
                 ctx,
                 target,
                 ListingPhase::Other,
+                &named,
                 FamilyFilter::Required(&missing, Some(narrowed)),
             )?);
         }
@@ -190,12 +200,12 @@ impl TipVerifier {
         ctx: &Context,
         target: BatchTarget<'_>,
         required: &BTreeSet<String>,
-        narrowed: Narrowed<'_>,
+        (named, narrowed): (&BTreeSet<CheckName>, Narrowed<'_>),
         deadline: Timestamp,
     ) -> Result<(TipSet, Option<TipSet>)> {
         let list_required = || {
             let filter = FamilyFilter::Required(required, Some(narrowed));
-            self.list_train(ctx, target, ListingPhase::Other, filter)
+            self.list_train(ctx, target, ListingPhase::Other, named, filter)
         };
         let list_optional = || {
             let filter = FamilyFilter::Optional {
@@ -203,7 +213,7 @@ impl TipVerifier {
                 deadline,
                 narrowed,
             };
-            self.list_train(ctx, target, ListingPhase::Other, filter)
+            self.list_train(ctx, target, ListingPhase::Other, named, filter)
         };
         let budget = f64::from(ctx.config.train.verify_minutes) * 60.0;
         if deadline.seconds_since(ctx.clock.now()) < budget {

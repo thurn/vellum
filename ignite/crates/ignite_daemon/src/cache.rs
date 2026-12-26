@@ -329,6 +329,11 @@ impl ResultCache {
         listings::latest(&self.conn(), family).ok().flatten()
     }
 
+    /// When the newest listing of `family` in the local copy was stored.
+    pub fn newest_listing_at(&self, family: &str) -> Option<Timestamp> {
+        listings::newest_at(&self.conn(), family).ok().flatten()
+    }
+
     /// Stores, on this machine only, a listing of `family` that must not be kept for its inputs
     /// (see "Checks" in `docs/ignite.md`), so that [`Cache::latest_listing`] can still say which
     /// checks the family holds. It is stored under [`UNKEPT`], which no listing hash equals, so

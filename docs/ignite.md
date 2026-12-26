@@ -6230,6 +6230,16 @@ generation it has passed.
   lists the family whole when this verifier's sweeps have not done so for 18
   hours, because trains that run back to back leave no time for a sweep. The
   sweep after that train then uses the listing the round kept.
+- Such a listing also serves the later rounds of trains on that machine for 3
+  hours, whichever round made it. Its time comes from the machine's store of
+  listings, which holds it as soon as the family is listed, so it counts after
+  the daemon restarts and when the round that made it was stopped. A round that
+  reuses it also lists the groups of the checks that failed earlier in the
+  train. It does not count for the sweeps, which still run the checks that the
+  train deferred. Trains without a sweep between them list the family whole
+  again after the 3 hours, before the 24-hour bound. On December 25, 2026, train
+  46 listed every card for 18.3 minutes and 10,340 CPU seconds, 17 minutes after
+  another round had done so, because only a sweep's listing counted.
 - In the 24 hours to 2:40 PM Pacific on December 24, 2026, tip verification
   played every card about once an hour to list `script`, which took 22.5
   CPU-hours. Listing it whole once in 6 hours in each verifier's sweeps did not
