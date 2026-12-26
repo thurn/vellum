@@ -236,6 +236,23 @@ impl Ctx {
         vec![format!("as {this} enters, exile {one} from a graveyard")]
     }
 
+    /// "As this creature enters, you may return a nonland permanent you control to its owner's
+    /// hand" ([`crate::EntryAction::ReturnToHand`]).
+    pub(in crate::render) fn returns_as_it_enters(
+        &mut self,
+        this: &str,
+        per: u8,
+        filter: Filter,
+    ) -> Vec<String> {
+        let kind = Kind::Permanent;
+        let one = self.noun(filter, kind).indefinite(kind);
+        let counters = counted(per, "+1/+1 counter", "+1/+1 counters");
+        vec![
+            format!("as {this} enters, you may return {one} you control to its owner's hand"),
+            format!("if you do, {this} enters with {counters} on it"),
+        ]
+    }
+
     fn devoured_nouns(&mut self, filter: &Filter) -> (Option<String>, String) {
         let noun = self.noun(*filter, Kind::Permanent);
         let creatures = matches!(filter, Filter::Types(crate::Types::CREATURE));

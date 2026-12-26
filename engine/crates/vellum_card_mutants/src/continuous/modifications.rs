@@ -371,6 +371,7 @@ pub(super) fn copy_rewrites(
         except,
         when_you_do,
         duration,
+        type_counters,
     } = replacement.rewrite
     else {
         return;
@@ -382,6 +383,7 @@ pub(super) fn copy_rewrites(
         except,
         when_you_do,
         duration,
+        type_counters,
     };
     let mut push = |name: &str, rewrite| {
         out.push((
@@ -394,6 +396,22 @@ pub(super) fn copy_rewrites(
             },
         ));
     };
+    for left_out in 0..type_counters.len() {
+        let mut rest = type_counters.to_vec();
+        rest.remove(left_out);
+        push(
+            "no counter for a type",
+            Rewrite::EnterAsCopy {
+                of,
+                zone,
+                tapped,
+                except,
+                when_you_do,
+                duration,
+                type_counters: rest.leak(),
+            },
+        );
+    }
     if except.is_some() {
         push("an exact copy", build(zone, tapped, None, when_you_do));
     }
@@ -418,6 +436,7 @@ pub(super) fn copy_rewrites(
             except,
             when_you_do,
             duration: Duration::Indefinite,
+            type_counters,
         };
         push("a copy for as long as it stays", lasting);
     }

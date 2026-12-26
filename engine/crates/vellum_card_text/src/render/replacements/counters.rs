@@ -78,6 +78,15 @@ impl Ctx {
                 with_article(&singular)
             );
         }
+        // "A +1/+1 counter on it for each loyalty counter on planeswalkers you control".
+        if let Amount::Counters(objects @ Objects::All { .. }, counted) = n {
+            let on = self.counted_objects(objects);
+            return format!(
+                "{this} enters with {} on it for each {} counter on {on}",
+                with_article(&singular),
+                counted.name()
+            );
+        }
         if let Amount::Count(objects) = n {
             let each = self.one_of_counted(*objects);
             return format!(

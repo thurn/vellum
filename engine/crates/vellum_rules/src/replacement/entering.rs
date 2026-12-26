@@ -277,6 +277,7 @@ pub(super) fn entering<L: Layout>(
                 | Amount::Times(..)
                 | Amount::DividedBy { .. }
                 | Amount::Distinct(..)
+                | Amount::Counters(Objects::All { .. }, _)
                 | Amount::Count(
                     Objects::All {
                         zone: vellum_card::Zone::Battlefield,

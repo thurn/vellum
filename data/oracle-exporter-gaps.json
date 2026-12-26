@@ -8236,5 +8236,17 @@
     "card": "Daring Buccaneer",
     "scenario": "Daring Buccaneer cannot reveal a card exiled for its red mana",
     "gap": "The harness checks canPayCost without executing the mana plan. It counts Simian Spirit Guide as a source of red mana while that same card is the only Pirate available to reveal."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rescuer Sphinx",
+    "scenario": "Rescuer Sphinx may return nothing",
+    "gap": "XMage asks whether to return a permanent and then which one. Vellum asks one pick of up to one permanent, and the exporter has no answer to XMage's first question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rescuer Sphinx",
+    "scenario": "Rescuer Sphinx returns a permanent and enters with a counter",
+    "gap": "XMage asks whether to return a permanent and then which one. Vellum asks one pick of up to one permanent, and the exporter has no answer to XMage's first question."
   }
 ]

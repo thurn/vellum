@@ -84,6 +84,14 @@ impl Scope<'_> {
                             ..
                         }),
                     )
+                    // "For each loyalty counter on planeswalkers you control".
+                    | Amount::Counters(
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        },
+                        _,
+                    )
                     | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand))
                     | Amount::Tally(
                         crate::Players::You,

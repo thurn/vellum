@@ -42,9 +42,11 @@ impl Scope<'_> {
         // "All damage that would be dealt to creatures you control is dealt to that creature
         // instead": the creature chosen earlier in the resolution.
         // "All damage that would be dealt this turn to you and permanents you control is dealt
-        // to enchanted creature instead": the creature enchanted as the instruction resolves.
+        // to enchanted creature instead": the creature enchanted as the instruction resolves. Or
+        // "... is dealt to the chosen permanent instead": the one chosen.
         if let crate::Rewrite::DealtTo(to) = rewrite {
-            return if (matches!(to, Objects::Those) && to_permanents_of_a_kind(matching))
+            return if (matches!(to, Objects::Those)
+                && (to_permanents_of_a_kind(matching) || to_you_and_yours(matching)))
                 || (matches!(to, Objects::AttachedTo) && to_you_and_yours(matching))
             {
                 Ok(())

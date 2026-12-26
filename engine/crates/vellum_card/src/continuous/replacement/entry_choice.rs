@@ -54,6 +54,14 @@ pub enum EntryAction {
     /// [CR 607.2b]: https://yawgatog.com/resources/magic-rules/#R6072b
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ExileOneFromAnyGraveyard,
+    /// Return at most one chosen permanent its controller controls to its owner's hand: "As this
+    /// creature enters, you may return a nonland permanent you control to its owner's hand. If
+    /// you do, this creature enters with a +1/+1 counter on it" (Rescuer Sphinx). The choice is
+    /// among the permanents already on the battlefield, made before the permanent enters (see
+    /// [CR 614.12a]), and `per` counters are added if the chosen permanent left.
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    ReturnToHand,
 }
 
 impl Replacement {
@@ -150,6 +158,17 @@ impl Replacement {
         replaces: super::Replaced::Learn,
         rewrite: Rewrite::ReturnToBattlefield,
     };
+
+    /// "As this enters, you may return a [permanent `filter` accepts] you control to its owner's
+    /// hand. If you do, this enters with `per` +1/+1 counters on it"
+    /// ([`EntryAction::ReturnToHand`]). The filter need not say "you control".
+    pub const fn return_as_enters(per: u8, filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::ReturnToHand,
+            per,
+            filter,
+        })
+    }
 
     /// Devour N [quality] ([`EntryAction::Sacrifice`]): "As this enters, you may sacrifice any
     /// number of [permanents `filter` accepts]. It enters with N +1/+1 counters on it for each
