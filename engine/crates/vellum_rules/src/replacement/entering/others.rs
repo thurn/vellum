@@ -17,8 +17,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Number, Queue as _};
-use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::replacement::Move;
+use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::replacement::lasting;
 use crate::state::{AbilityMask, Continuous, CounterKind, Duration, State};
 use crate::table::{Capability, GameTable};
@@ -343,8 +343,7 @@ fn compleated<L: Layout>(
         return Ok(None);
     };
     let lost = layers::lost_entering(s, t, slot, entry, face, copied)?;
-    Ok((!lost.contains(crate::card::AbilityIx::new(n)))
-        .then(|| (ObjectAbility::own(n), 2 * paid)))
+    Ok((!lost.contains(crate::card::AbilityIx::new(n))).then(|| (ObjectAbility::own(n), 2 * paid)))
 }
 
 /// [`Effect::EntersWithAdditional`](vellum_card::Effect::EntersWithAdditional): "that creature
