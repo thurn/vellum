@@ -22,10 +22,7 @@ pub static CARD: CardDef = Printed::LittjaraMirrorlake
         .as_a_sorcery()
         .target(&TargetSpec::one(
             TargetKind::Permanent,
-            Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-            ]),
+            Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
         ))
         .effect(&create_copies_arriving(
             you(),

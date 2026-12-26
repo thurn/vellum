@@ -17,7 +17,11 @@ pub static CARD: CardDef = Printed::ProvokeTheTrolls
             // `Those` are the permanents that were dealt damage.
             if_then(
                 Condition::Is(those(), Filter::Types(Types::CREATURE)),
-                &modify(those(), &[Modification::ModifyPt(5, 0)], Duration::EndOfTurn),
+                &modify(
+                    those(),
+                    &[Modification::ModifyPt(5, 0)],
+                    Duration::EndOfTurn,
+                ),
             ),
         ]))])
     .card();

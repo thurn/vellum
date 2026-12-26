@@ -18,10 +18,7 @@ pub static CARD: CardDef = Printed::RootsOfWisdom
                 cards_in(
                     Zone::Graveyard,
                     &you(),
-                    Filter::AnyOf(&[
-                        Filter::Types(Types::LAND),
-                        Filter::Subtype(Subtype::Elf),
-                    ]),
+                    Filter::AnyOf(&[Filter::Types(Types::LAND), Filter::Subtype(Subtype::Elf)]),
                 ),
                 Prompt::new(Purpose::Choose)
                     .most(1)
