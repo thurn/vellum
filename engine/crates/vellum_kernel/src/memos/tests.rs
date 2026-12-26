@@ -500,6 +500,41 @@ fn a_lent_abilitys_use_is_remembered_from_small_to_large_and_back() {
     }
 }
 
+/// A use of an ability that came through other permanents is named by its donor and all of them,
+/// and is not taken for a use of the same ability that came another way. Each slot changes its
+/// number between layouts.
+#[test]
+fn a_use_of_an_ability_lent_on_names_the_whole_way() {
+    let (t, mut small, slots) = bears(2);
+    let ability = ObjectAbility::own(2);
+    let last = Slot::from_index(Slot::COUNT - 1);
+    let way = |steps: &[Slot]| {
+        let mut name: Vec<AbilityKey> = steps.iter().map(|&s| AbilityKey::step(s)).collect();
+        name.push(AbilityKey::end(ability));
+        name
+    };
+    let [used, also] = [way(&[slots[1], last]), way(&[slots[1], slots[0], last])];
+    for &key in used.iter().chain(&also) {
+        let memo = Memo::AbilityUsedThisTurn(key);
+        small.remember(slots[0], memo).unwrap();
+    }
+    derive(&t, &mut small);
+    let holds = |name: &[AbilityKey]| small.memos_name_uses(slots[0], false, name) == 1;
+    assert!(holds(&used) && holds(&also));
+    assert_eq!(small.memos_name_uses(slots[0], true, &used), 0);
+    for other in [way(&[slots[1]]), way(&[last]), way(&[slots[0], last])] {
+        assert!(!holds(&other), "{other:?}");
+    }
+    assert!(!holds(&[AbilityKey::lent_by(slots[1], ability)]));
+
+    let large: State<Large> = small.widen();
+    let wide = |slot: Slot| AbilityKey::step(slot.to::<LargeSlot>().unwrap());
+    let name = [wide(slots[1]), wide(last), AbilityKey::end(ability)];
+    let user = slots[0].to::<LargeSlot>().unwrap();
+    assert_eq!(large.memos_name_uses(user, false, &name), 1);
+    assert_eq!(large.try_relayout::<Small>(&t).as_ref(), Ok(&small));
+}
+
 /// Two objects whose slots in [`Large`] are 256 apart lend two abilities, each with its own
 /// limit. A donor in a slot that [`Small`] lacks keeps the game in [`Large`], even once the
 /// donor has left it.

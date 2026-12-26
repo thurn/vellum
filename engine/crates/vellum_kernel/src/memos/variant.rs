@@ -188,7 +188,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::AmountAsCast(a, _), Memo::AmountAsCast(b, _))
             | (Memo::Met(_, a), Memo::Met(_, b)) => a == b,
             (Memo::CastFromGraveyard(a), Memo::CastFromGraveyard(b)) => a == b,
-            (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
+            (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b && !a.is_part(),
             // A boast ability used twice in a turn has a memo for each use.
             // Several cards may be spliced onto one spell, two copies of one card among them
             // (see CR 702.47b: "You can't splice any one card onto the same spell more than

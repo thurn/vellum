@@ -47,8 +47,7 @@ pub(crate) fn begin_activate<L: Layout>(
     let (card, face) = source.record(t);
     let limit = s.activation_limit(t, ability, a);
     if limit != crate::card::Limit::None && t.can(Capability::AbilityUsedThisTurn) {
-        let key = s.ability_key(t, ability);
-        s.mark_limited_use(slot, limit, key)?;
+        s.mark_limited_use(t, slot, limit, ability)?;
         if a.limit() == crate::card::Limit::Exhaust {
             rule_change::exhaust_begun(s, t, player)?;
         }

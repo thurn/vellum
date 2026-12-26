@@ -333,30 +333,29 @@ fn limit_allows<L: Layout>(
 ) -> bool {
     // The use is kept by the ability's kind as well as its index, so a granted, merged or lent
     // ability at the index of an own ability has a limit of its own.
-    let key = s.ability_key(t, ability);
     let allowed = match s.activation_limit(t, ability, a) {
         // Only a triggered ability says "for the first time each turn", "do this only once each
         // turn" or "triggers only twice each turn".
         Limit::None | Limit::FirstTimeEachTurn | Limit::DoOnceEachTurn | Limit::TwiceEachTurn => {
             true
         }
-        Limit::OnceEachTurn => !s.ability_used_this_turn(slot, key),
+        Limit::OnceEachTurn => !s.used_this_turn(t, slot, ability),
         // See CR 702.142a: "Activate only if this creature attacked this turn and only once
         // each turn." Only a creature declared as an attacker attacked (see CR 508.4), which
         // the tracker notes. Or an effect lets the creature boast twice this turn.
         Limit::Boast => {
             s.tracked(Tracker::AttackedThisTurn, slot)
-                && (!s.ability_used_this_turn(slot, key)
-                    || rule_change::boasts_again(s, t, slot, key))
+                && (!s.used_this_turn(t, slot, ability)
+                    || rule_change::boasts_again(s, t, slot, ability))
         }
         // See CR 702.177a: "Activate only once." See CR 702.193a: "Activate this ability only
         // once." The memo ends with the object, so a permanent that returns is a new object
         // that may activate it again (see CR 400.7).
         // "Activate only once." (see CR 602.5b) is kept the same way.
-        Limit::PowerUp | Limit::Once => !s.ability_used_once(slot, key),
+        Limit::PowerUp | Limit::Once => !s.used_once(t, slot, ability),
         // Or an effect lets the player activate it as though it hadn't been (see CR 702.177b).
         Limit::Exhaust => {
-            !s.ability_used_once(slot, key) || rule_change::exhausts_again(s, t, player)
+            !s.used_once(t, slot, ability) || rule_change::exhausts_again(s, t, player)
         }
     };
     // See CR 602.5: "A player can't begin to activate an ability that's prohibited from being

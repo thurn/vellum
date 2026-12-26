@@ -34,6 +34,7 @@ use vellum_card::Monocolored;
 
 mod combat;
 mod grants;
+mod lending;
 mod limits;
 mod objects;
 mod outlets;

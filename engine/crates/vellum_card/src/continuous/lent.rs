@@ -27,12 +27,14 @@ pub enum LentFrom {
     /// lender: "creatures you control that don't have the same name as this creature", as Marvin,
     /// Murderous Mimic says. The filter may compare names with the lender
     /// ([`Filter::SameNameAs`] of [`crate::Objects::This`]). Each lends the abilities it has, its
-    /// own and those other effects gave it, but none that it was itself lent ([CR 613.1f]):
-    /// "Layer 6: Ability-adding effects, keyword counters, ability-removing effects, and effects
-    /// that say an object can't have an ability are applied." The lenders are read before layer 6
-    /// gives any lent ability, so two such permanents don't lend each other what they borrow.
+    /// own and those other effects gave it, those it was itself lent among them: an effect that
+    /// lends what another one lends depends on it and applies after it (see CR 613.8a). Two that
+    /// lend to each other form a loop and apply in timestamp order ([CR 613.8b]), so only the
+    /// later has what the earlier was lent: "If several dependent effects form a dependency
+    /// loop, then this rule is ignored and the effects in the dependency loop are applied in
+    /// timestamp order."
     ///
-    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    /// [CR 613.8b]: https://yawgatog.com/resources/magic-rules/#R6138b
     Battlefield(Filter),
     /// The card last chosen for the permanent the lending static ability is on
     /// ([`crate::Effect::ChooseFor`]), while it is in exile: "the last chosen card", as Koh,
@@ -48,8 +50,16 @@ pub enum LentFrom {
     /// [CR 401.5]: https://yawgatog.com/resources/magic-rules/#R4015
     LibraryTop(Filter),
     /// The permanent chosen as this entered, while it remains on the battlefield
-    /// (see CR 607.2d). As with [`Self::Battlefield`], it cannot lend borrowed abilities.
+    /// (see CR 607.2d). As with [`Self::Battlefield`], it lends on what it was itself lent.
     ChosenPermanent,
+}
+
+impl LentFrom {
+    /// Whether the effect takes the abilities that permanents have now, and so also those that
+    /// other effects lent them (see CR 613.8a). Every other one takes those that cards print.
+    pub const fn takes_from_permanents(self) -> bool {
+        matches!(self, LentFrom::Battlefield(_) | LentFrom::ChosenPermanent)
+    }
 }
 
 /// Which kinds of abilities of each lending card a lending effect ([`Lent`]) gives.

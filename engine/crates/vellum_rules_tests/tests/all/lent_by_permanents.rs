@@ -297,17 +297,92 @@ fn only_its_controllers_creatures_with_other_names_lend() {
     assert_eq!(g.s.object(mimic).counters().plus_one, 1);
 }
 
-/// Two with different names each have the other's own abilities and none that it borrows, and
-/// a creature that lends to both does so once to each.
+/// Two with different names lend to each other, so each one's effect depends on the other's and
+/// they apply in timestamp order (see CR 613.8b). The earlier has only what the later has of its
+/// own. The later has all that the earlier borrowed too: its own ability back, and a second
+/// instance of the one that a third creature lends them both.
 #[test]
-fn borrowed_abilities_are_not_lent_on() {
+fn of_two_that_lend_to_each_other_only_the_later_has_what_the_earlier_borrows() {
+    for first_is_mimic in [true, false] {
+        let mut g = game();
+        let mut names = ["Test Mimic", "Test Other Mimic"];
+        if !first_is_mimic {
+            names.reverse();
+        }
+        let [earlier, later] = names.map(|name| put(&mut g, name));
+        put(&mut g, "Test Grower");
+        refresh(&mut g);
+        if first_is_mimic {
+            assert_eq!(lenders(&g, earlier), ["Test Other Mimic", "Test Grower"]);
+            assert_eq!(
+                lenders(&g, later),
+                ["Test Other Mimic", "Test Grower", "Test Grower"]
+            );
+        } else {
+            assert_eq!(lenders(&g, earlier), ["Test Grower"]);
+            assert_eq!(
+                lenders(&g, later),
+                ["Test Other Mimic", "Test Grower", "Test Grower"]
+            );
+        }
+    }
+}
+
+/// Many that all lend to each other have an ability by a great many ways. The walk still ends,
+/// and each lends no more than its numbering has room for.
+#[test]
+fn a_crowd_that_lends_to_each_other_ends() {
     let mut g = game();
-    let mimic = put(&mut g, "Test Mimic");
-    let twin = put(&mut g, "Test Other Mimic");
-    put(&mut g, "Test Grower");
+    let mut last = None;
+    for _ in 0..4 {
+        put(&mut g, "Test Mimic");
+        last = Some(put(&mut g, "Test Other Mimic"));
+    }
+    put(&mut g, "Test Once A");
     refresh(&mut g);
-    assert_eq!(lenders(&g, mimic), ["Test Other Mimic", "Test Grower"]);
-    assert_eq!(lenders(&g, twin), ["Test Grower"]);
+    let count = lent(&g, last.unwrap()).len();
+    assert!((100..=255).contains(&count), "{count}");
+}
+
+/// The later of two that lend to each other has a donor's ability straight from the donor and
+/// again through the earlier. Each is an ability of its own (see CR 602.5b), and a use stays with
+/// the one that was used when the other way is gone.
+#[test]
+fn an_ability_lent_by_two_ways_has_a_use_for_each() {
+    for uses_direct in [true, false] {
+        let mut g = game();
+        let earlier = put(&mut g, "Test Mimic");
+        let later = put(&mut g, "Test Other Mimic");
+        put(&mut g, "Test Once A");
+        refresh(&mut g);
+        let ways: Vec<_> = (lent(&g, later).into_iter())
+            .filter(|&(_, name)| name == "Test Once A")
+            .map(|(ability, _)| ability)
+            .collect();
+        // The earlier entered first, so what it lends comes first.
+        let [through, direct] = ways[..] else {
+            panic!("two ways: {ways:?}")
+        };
+        let (used, other) = if uses_direct {
+            (direct, through)
+        } else {
+            (through, direct)
+        };
+        use_it(&mut g, later, used);
+        assert!(!offers(&mut g, later, used));
+        assert!(offers(&mut g, later, other));
+
+        g.s.move_object(&mut Sink::off(), earlier, Zone::Exile, Place::Top)
+            .unwrap();
+        refresh(&mut g);
+        let left = lent_by(&g, later, "Test Once A");
+        let d = g.decide();
+        let again = Opt::Activate {
+            slot: later,
+            ability: left,
+        };
+        assert_eq!(index_of(&d, again).is_none(), uses_direct);
+    }
 }
 
 #[test]
@@ -448,19 +523,84 @@ fn only_the_borrower_can_tap_for_mana() {
     assert!(g.offers_cast(spell));
 }
 
-#[test]
-fn mutual_choices_do_not_lend_the_same_ability_back() {
+/// Has `chooser` have chosen `donor` as it entered.
+fn choose(g: &mut Game, chooser: Slot, donor: Slot) {
     use vellum_kernel::memos::{LinkKind, Memo};
+    let link = Memo::linked(LinkKind::ChosenAsEntered, g.s.object_ref(chooser));
+    g.s.remember(donor, link).unwrap();
+}
+
+/// Two that chose each other form a loop (see CR 613.8b): the earlier has the later's own
+/// ability, and the later has the earlier's and, since the earlier has it, its own again.
+#[test]
+fn mutual_choices_apply_in_timestamp_order() {
     let mut g = game();
     let first = put(&mut g, CHOOSER.name);
     let second = put(&mut g, CHOOSER.name);
-    for (maker, donor) in [(first, second), (second, first)] {
-        let link = Memo::linked(LinkKind::ChosenAsEntered, g.s.object_ref(maker));
-        g.s.remember(donor, link).unwrap();
-    }
+    choose(&mut g, first, second);
+    choose(&mut g, second, first);
     refresh(&mut g);
+    assert_eq!(lenders(&g, first), [CHOOSER.name]);
+    assert_eq!(lenders(&g, second), [CHOOSER.name; 2]);
     for slot in [first, second] {
-        assert_eq!(lenders(&g, slot), [CHOOSER.name]);
         assert!(!offers(&mut g, slot, ObjectAbility::own(3)));
+    }
+}
+
+/// An effect that lends what another effect lends depends on it and applies after it, whichever
+/// has the earlier timestamp (see CR 613.8a): a chooser that chose a chooser that chose an
+/// artifact has the artifact's mana ability, until the artifact leaves.
+#[test]
+fn a_chain_of_choices_passes_a_mana_ability_on() {
+    for donor_side_is_earlier in [true, false] {
+        let mut g = game();
+        let rock = put(&mut g, ROCK.name);
+        let spell = g.give(g.me, ONE.name, Zone::Hand);
+        let (a, b) = (put(&mut g, CHOOSER.name), put(&mut g, CHOOSER.name));
+        let (middle, last) = if donor_side_is_earlier {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        choose(&mut g, middle, rock);
+        choose(&mut g, last, middle);
+        refresh(&mut g);
+        assert_eq!(lenders(&g, middle), [ROCK.name]);
+        assert_eq!(lenders(&g, last), [CHOOSER.name, ROCK.name]);
+        assert!(g.s.lent_any_color(&g.t, lent_by(&g, last, ROCK.name)));
+        // The artifact and the middle one were chosen, so only the last can make mana.
+        assert!(g.offers_cast(spell));
+        g.s.board().set_tapped(last, true);
+        assert!(!g.offers_cast(spell));
+        g.s.board().set_tapped(last, false);
+
+        g.s.move_object(&mut Sink::off(), rock, Zone::Exile, Place::Top)
+            .unwrap();
+        refresh(&mut g);
+        assert!(lent(&g, middle).is_empty());
+        assert_eq!(lenders(&g, last), [CHOOSER.name]);
+        assert!(!g.offers_cast(spell));
+    }
+}
+
+/// The mana ability that a basic land type gives (see CR 305.6) passes along a chain as well.
+#[test]
+fn a_chain_passes_on_the_mana_ability_of_a_basic_land_type() {
+    for donor_side_is_earlier in [true, false] {
+        let mut g = game();
+        let arbor = put(&mut g, "Test Arbor");
+        let (a, b) = (put(&mut g, CHOOSER.name), put(&mut g, CHOOSER.name));
+        let (middle, last) = if donor_side_is_earlier {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        choose(&mut g, middle, arbor);
+        choose(&mut g, last, middle);
+        refresh(&mut g);
+        let green = g.s.intrinsic_mana(&g.t, arbor);
+        assert_ne!(green, 0);
+        assert_eq!(g.s.intrinsic_mana(&g.t, middle), green);
+        assert_eq!(g.s.intrinsic_mana(&g.t, last), green);
     }
 }

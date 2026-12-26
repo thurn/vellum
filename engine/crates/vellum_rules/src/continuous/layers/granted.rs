@@ -238,7 +238,7 @@ pub(super) fn read_by<L: Layout>(
     clippy::disallowed_methods,
     reason = "indexes a lending static ability on its printed card definition"
 )]
-pub(super) fn lent_index<L: Layout>(
+fn lent_index<L: Layout>(
     t: &GameTable,
     source: L::Card,
     face: crate::card::FaceIx,
@@ -263,6 +263,39 @@ pub(super) fn lent_index<L: Layout>(
         }
     }
     unreachable!("a LayerChange::Lend names a Modification::Lend on its card")
+}
+
+/// The row of the table of grants for `change`, a part of an effect from `granter` printed on
+/// `source`, if it lends abilities.
+#[inline]
+pub(super) fn lent_row<L: Layout>(
+    t: &GameTable,
+    source: L::Card,
+    change: crate::state::LayerChange<L>,
+    granter: Option<GrantSource<L>>,
+) -> Option<GrantRow<L>> {
+    let crate::state::LayerChange::Lend {
+        face,
+        ability,
+        part,
+    } = change
+    else {
+        return None;
+    };
+    let Some(GrantSource::Permanent(lender)) = granter else {
+        unreachable!("a lending effect is a static ability of a permanent");
+    };
+    let place = lent_index::<L>(t, source, face, ability, part);
+    Some(GrantRow::lent(source, lender, place))
+}
+
+/// The row that `a` adds to the table of grants as it applies, if it lends abilities.
+pub(super) fn lending_row<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    a: &super::Apply<L>,
+) -> Option<GrantRow<L>> {
+    lent_row(t, a.source, a.change, granter(s, a))
 }
 
 /// Where the effect that supplies a grant comes from.

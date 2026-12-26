@@ -4,8 +4,7 @@
 //!
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
-use vellum_card::{CounterKind, Governed, Objects, PermanentRule};
-use vellum_kernel::memos::AbilityKey;
+use vellum_card::{CounterKind, Governed, ObjectAbility, Objects, PermanentRule};
 
 use super::makers::makers;
 use crate::card::{Keywords, Types};
@@ -87,10 +86,10 @@ pub(crate) fn boasts_again<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
-    ability: AbilityKey<L>,
+    ability: ObjectAbility,
 ) -> bool {
     !t.rules_of(RuleKind::BoastsTwice).is_empty()
-        && s.ability_uses_this_turn(slot, ability) < 2
+        && s.uses_this_turn(t, slot, ability) < 2
         && said_to_boast_twice(s, t, slot)
 }
 

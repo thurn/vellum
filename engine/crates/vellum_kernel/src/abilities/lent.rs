@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Indexes the donors of continuous effects that lend abilities.
 
+use std::cell::Cell;
 use std::ops::ControlFlow;
 
 use vellum_card::{
@@ -14,7 +15,6 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::memos::AbilityKey;
 use crate::memos::LinkKind;
 use crate::object::{AbilityMask, CACHED_LENT, CachedLent, GrantRow, LentAbility, LentSpan};
 use crate::pending::{Casting, ManaActionStart, Pending};
@@ -87,6 +87,32 @@ fn lends<L: Layout>(
     }
 }
 
+/// A permanent that lends on an ability it was lent itself, and the one that has the ability from
+/// it in turn: the way an ability took from the object that has it of its own to the borrower,
+/// the permanent nearest that object first.
+#[derive(Clone, Copy)]
+pub(super) struct Through<'a, L: Layout> {
+    pub(super) slot: L::Slot,
+    pub(super) next: Option<&'a Through<'a, L>>,
+}
+
+/// One ability that a row of the table of grants lends.
+#[derive(Clone, Copy)]
+pub(super) struct Loan<'a, L: Layout> {
+    /// The object that has the ability other than by a loan.
+    pub(super) donor: L::Slot,
+    /// The ability as one of the donor's, or `None` for one that a card away from the
+    /// battlefield prints.
+    pub(super) has: Option<ObjectAbility>,
+    /// The permanents the ability was lent to on its way to the borrower.
+    pub(super) through: Option<&'a Through<'a, L>>,
+    /// The card, face and place that print the ability.
+    pub(super) lent: LentIdentity<L>,
+}
+
+/// What is asked of each ability a row lends, in order, until it answers `Break`.
+type Visit<'a, L> = &'a mut dyn FnMut(Loan<'_, L>) -> ControlFlow<()>;
+
 impl<L: Layout> State<L> {
     /// The abilities lent by one row, indexed in `State::in_game_order` of the donors and
     /// then by each donor's face order. A live read covers rows that cannot be cached.
@@ -107,19 +133,19 @@ impl<L: Layout> State<L> {
                 CachedLent::Uncached => {}
             }
         }
-        self.read_lent(t, row, k).map(|(_, _, lent)| lent)
+        self.read_lent(t, row, k, |loan| loan.lent)
     }
 
-    /// The donor of the `k`th ability of the lent row at `row`, that ability as an ability of the
-    /// donor's, and the text changes its wording is read with: those of a permanent that lends an
-    /// ability of its own, or of the object that granted it the ability (see CR 612.3). A card
-    /// away from the battlefield is read as printed.
+    /// The text changes that the wording of the `k`th ability of the lent row at `row` is read
+    /// with: those of the permanent whose own ability it is, or of the object that granted that
+    /// permanent the ability (see CR 612.3), however many permanents lent it on. A card away
+    /// from the battlefield is read as printed.
     #[cold]
     #[inline(never)]
     pub(super) fn lent_words(&self, t: &GameTable, row: u8, k: u8) -> Words {
-        match self.read_lent(t, usize::from(row), k) {
-            Some((donor, Some(ability), _)) => self.ability_words(t, donor, ability),
-            Some((_, None, _)) | None => Words::NONE,
+        match self.read_lent(t, usize::from(row), k, |loan| (loan.donor, loan.has)) {
+            Some((donor, Some(ability))) => self.ability_words(t, donor, ability),
+            Some((_, None)) | None => Words::NONE,
         }
     }
 
@@ -134,7 +160,8 @@ impl<L: Layout> State<L> {
         let ObjectAbility::Lent(row, k) = ability else {
             return None;
         };
-        let (donor, Some(ObjectAbility::Granted(k)), _) = self.read_lent(t, usize::from(row), k)?
+        let (donor, Some(ObjectAbility::Granted(k))) =
+            self.read_lent(t, usize::from(row), k, |loan| (loan.donor, loan.has))?
         else {
             return None;
         };
@@ -189,70 +216,193 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// The key of `ability` of the object in `slot` for the memos that count its uses this turn
-    /// or since the object came to be. A lent ability is named by its donor and by which of the
-    /// donor's abilities it is, and not by its place among the abilities lent now, since donors
-    /// come and go between two uses.
-    #[inline]
-    pub fn ability_key(&self, t: &GameTable, ability: ObjectAbility) -> AbilityKey<L> {
-        if let ObjectAbility::Lent(row, k) = ability {
-            self.lent_key(t, row, k)
-        } else {
-            AbilityKey::of(ability)
-        }
-    }
-
+    /// What `read` makes of the `k`th ability that the lent row at `row` lends, if it lends so
+    /// many.
     #[cold]
     #[inline(never)]
-    fn lent_key(&self, t: &GameTable, row: u8, k: u8) -> AbilityKey<L> {
-        self.read_lent(t, usize::from(row), k).map_or_else(
-            || AbilityKey::of(ObjectAbility::Lent(row, k)),
-            |(donor, has, (_, _, printed, _))| {
-                let of_card = || match printed {
-                    FaceAbility::Own(i) => ObjectAbility::Own(i),
-                    FaceAbility::Grant(_) => unreachable!("a card lends its own abilities"),
-                };
-                AbilityKey::lent_by(donor, has.unwrap_or_else(of_card))
-            },
-        )
-    }
-
-    #[cold]
-    #[inline(never)]
-    fn read_lent(
+    pub(super) fn read_lent<T>(
         &self,
         t: &GameTable,
         row: usize,
         k: u8,
-    ) -> Option<(L::Slot, Option<ObjectAbility>, LentIdentity<L>)> {
-        let row = *self.grant_rows().get(row)?;
-        let lender = row.lender()?;
-        let spec = lent_spec(t, row)?;
-        let matching = self.donors(t, lender, spec.from);
-        let mut remaining = usize::from(k);
-        let mut nth = |found| {
+        read: impl Fn(Loan<'_, L>) -> T,
+    ) -> Option<T> {
+        let mut remaining = k;
+        let mut found = None;
+        self.walk_row_at(t, row, &mut |loan| {
             if remaining == 0 {
-                return ControlFlow::Break(found);
+                found = Some(read(loan));
+                return ControlFlow::Break(());
             }
             remaining -= 1;
             ControlFlow::Continue(())
-        };
-        if matches!(
-            spec.from,
-            LentFrom::Battlefield(_) | LentFrom::ChosenPermanent
-        ) {
-            return self
-                .walk_permanents(t, matching, spec.which, |donor, ability, lent| {
-                    nth((donor, Some(ability), lent))
-                })
-                .ok()
-                .flatten();
+        });
+        found
+    }
+
+    /// Shows `visit` each ability that the row at `row` of the table of grants lends.
+    fn walk_row_at(&self, t: &GameTable, row: usize, visit: Visit<'_, L>) {
+        if let Some(&lending) = self.grant_rows().get(row) {
+            // A list of donors with no room for one lends nothing.
+            let _ = self.walk_row(t, lending, row, None, &Cell::default(), visit);
         }
-        self.walk_lent(t, matching, spec.which, |donor, lent| {
-            nth((donor, None, lent))
-        })
-        .ok()
-        .flatten()
+    }
+
+    /// Shows `visit` each ability that `row` lends. A permanent lends what it has once the
+    /// effects before this one have applied, so of what it was lent, only what the rows before
+    /// `end` lent it. The rows stand in the order their effects applied, which waits for the
+    /// effects that an effect depends on ([CR 613.8b]): "An effect dependent on one or more other
+    /// effects waits to apply until just after all of those effects have been applied." So a
+    /// chain of loans passes an ability all the way on. "If several dependent effects form a
+    /// dependency loop, then this rule is ignored and the effects in the dependency loop are
+    /// applied in timestamp order", so of two permanents that lend to each other, only the later
+    /// has what the earlier was lent. Each step reads fewer rows, so every walk ends.
+    ///
+    /// `through` is the way from the owner of `row` to the borrower the walk began with. `barren`
+    /// collects the rows found to lend nothing, which are not walked again: many permanents that
+    /// lend to each other have a great many ways between them.
+    ///
+    /// [CR 613.8b]: https://yawgatog.com/resources/magic-rules/#R6138b
+    fn walk_row(
+        &self,
+        t: &GameTable,
+        row: GrantRow<L>,
+        end: usize,
+        through: Option<&Through<'_, L>>,
+        barren: &Cell<L::AbilityMask>,
+        visit: Visit<'_, L>,
+    ) -> Result<ControlFlow<()>, Full> {
+        let Some((lender, &Lent { from, which })) = row.lender().zip(lent_spec(t, row)) else {
+            return Ok(ControlFlow::Continue(()));
+        };
+        let donors = self.donors(t, lender, from);
+        if !from.takes_from_permanents() {
+            let stopped = self.walk_lent(t, donors, which, |donor, lent| {
+                visit(Loan {
+                    donor,
+                    has: None,
+                    through,
+                    lent,
+                })
+            })?;
+            return Ok(stopped.map_or(ControlFlow::Continue(()), ControlFlow::Break));
+        }
+        for &donor in self.in_game_order(t, donors)?.as_slice() {
+            for (ability, a) in self.unlent_abilities(t, donor) {
+                if gives(which, a)
+                    && let Some(lent) = self.printed_identity(t, donor, ability, a)
+                    && visit(Loan {
+                        donor,
+                        has: Some(ability),
+                        through,
+                        lent,
+                    })
+                    .is_break()
+                {
+                    return Ok(ControlFlow::Break(()));
+                }
+            }
+            let step = Through {
+                slot: donor,
+                next: through,
+            };
+            for (k, lending) in self.lent_rows_before(donor, end) {
+                if barren.get().has_row(k) {
+                    continue;
+                }
+                let mut lends_any = false;
+                let walked = self.walk_row(t, lending, k, Some(&step), barren, &mut |loan| {
+                    lends_any = true;
+                    if gives(which, loan.lent.3) {
+                        visit(loan)
+                    } else {
+                        ControlFlow::Continue(())
+                    }
+                })?;
+                if walked.is_break() {
+                    return Ok(walked);
+                }
+                if !lends_any && let Some(more) = barren.get().with_row(k) {
+                    barren.set(more);
+                }
+            }
+        }
+        Ok(ControlFlow::Continue(()))
+    }
+
+    /// The rows before `end` that lend abilities to the permanent in `slot`, with their places.
+    fn lent_rows_before(
+        &self,
+        slot: L::Slot,
+        end: usize,
+    ) -> impl Iterator<Item = (usize, GrantRow<L>)> + '_ {
+        let has = self.granted_to(slot);
+        (self.grant_rows().iter().copied().enumerate())
+            .take(end)
+            .filter(move |&(k, row)| row.is_lent() && row.protection().is_none() && has.has_row(k))
+    }
+
+    /// The card, face and place that print `a`, the ability `ability` that the permanent in `donor`
+    /// has other than by a loan.
+    fn printed_identity(
+        &self,
+        t: &GameTable,
+        donor: L::Slot,
+        ability: ObjectAbility,
+        a: &'static Ability,
+    ) -> Option<LentIdentity<L>> {
+        match ability {
+            ObjectAbility::Own(index) => {
+                let (card, face) = self.definition(donor).record(t);
+                Some((card, face, FaceAbility::Own(index), a))
+            }
+            ObjectAbility::Merged(..) => {
+                let (card, face, index, a) = self.merged_ability(t, donor, ability)?;
+                Some((card, face, FaceAbility::Own(index), a))
+            }
+            ObjectAbility::Granted(k) => {
+                let grant = self.granted_ability(donor, k)?;
+                let (face, index) = grant.printed(t);
+                Some((grant.card, face, FaceAbility::Grant(index), a))
+            }
+            ObjectAbility::Lent(..) => unreachable!("a donor's loans are walked row by row"),
+            ObjectAbility::CardGrant(_) => {
+                unreachable!("only a card that is no permanent has one")
+            }
+        }
+    }
+
+    /// A hash of what `row`, a lending row not yet in the table, would lend if its effect applied
+    /// now: the layers compare it before and after another effect applies, to find whether the
+    /// row's effect depends on that one (see [CR 613.8a]).
+    ///
+    /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn lending_now(&self, t: &GameTable, row: GrantRow<L>) -> u64 {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let mut h = DefaultHasher::new();
+        let end = self.grant_rows().len();
+        let mut left = u8::MAX;
+        let _ = self.walk_row(t, row, end, None, &Cell::default(), &mut |loan| {
+            let (card, face, printed, _) = loan.lent;
+            (loan.donor, card, face, printed.number()).hash(&mut h);
+            let mut through = loan.through;
+            while let Some(step) = through {
+                step.slot.hash(&mut h);
+                through = step.next;
+            }
+            // A row lends no more than the numbering of its abilities reaches.
+            left -= 1;
+            if left == 0 {
+                ControlFlow::Break(())
+            } else {
+                ControlFlow::Continue(())
+            }
+        });
+        self.land_mana_kinds(t, row, end, &Cell::default())
+            .hash(&mut h);
+        h.finish()
     }
 
     /// Rebuilds the index after the layers. Types and unconditional filters on cards away
@@ -284,10 +434,8 @@ impl<L: Layout> State<L> {
                 let spec = lent_spec(t, row)?;
                 // What a permanent has changes with the layers, so it is read as it is asked. So is
                 // the top card of a library, whose changes don't mark the layers stale.
-                if matches!(
-                    spec.from,
-                    LentFrom::Battlefield(_) | LentFrom::ChosenPermanent | LentFrom::LibraryTop(_)
-                ) {
+                if spec.from.takes_from_permanents() || matches!(spec.from, LentFrom::LibraryTop(_))
+                {
                     return None;
                 }
                 let (pool, filter) = self.lent_pool(t, lender, spec.from);
@@ -358,31 +506,55 @@ impl<L: Layout> State<L> {
         self.donors(t, lender, spec.from)
     }
 
-    /// The mana abilities that the basic land types of the permanents which lend through `row` give
+    /// The mana abilities that the basic land types of the permanents which lend through row `k` give
     /// them (see [CR 305.6]): "An object with the land card type and a basic land type has the
     /// intrinsic ability “{T}: Add [mana symbol]”". No face lists them, so a permanent that
     /// borrows them gets them as an effect's basic land type gives them, by a keyword. `None` for
-    /// a row that lends no permanent's abilities, or none that make mana.
+    /// a row that lends none.
     ///
     /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
     #[cold]
     #[inline(never)]
-    pub(crate) fn lent_land_mana(&self, t: &GameTable, row: GrantRow<L>) -> Option<Keywords> {
-        let lender = row.lender()?;
-        let &Lent { from, which } = lent_spec(t, row)?;
-        if !matches!(from, LentFrom::Battlefield(_) | LentFrom::ChosenPermanent) || !which.mana() {
-            return None;
+    pub(crate) fn lent_land_mana(&self, t: &GameTable, k: usize) -> Option<Keywords> {
+        let &row = self.grant_rows().get(k)?;
+        let kinds = self.land_mana_kinds(t, row, k, &Cell::default());
+        (kinds != 0).then(|| BasicLandTypes(kinds).mana())
+    }
+
+    /// The kinds of mana of the abilities [`State::lent_land_mana`] describes, those that the rows
+    /// before `end` lent a donor among them ([`State::walk_row`]). `seen` collects the rows
+    /// already read, which add nothing twice.
+    fn land_mana_kinds(
+        &self,
+        t: &GameTable,
+        row: GrantRow<L>,
+        end: usize,
+        seen: &Cell<L::AbilityMask>,
+    ) -> u8 {
+        let Some((lender, &Lent { from, which })) = row.lender().zip(lent_spec(t, row)) else {
+            return 0;
+        };
+        if !from.takes_from_permanents() || !which.mana() {
+            return 0;
         }
-        let kinds = self.donors(t, lender, from).fold(0, |kinds, donor| {
+        self.donors(t, lender, from).fold(0, |kinds, donor| {
             let row = self.derived(donor);
             let printed = if { row.lost } == <L::AbilityMask as AbilityMask>::ALL {
                 0
             } else {
                 crate::table::land_mana(self.definition(donor).face(t), &self.words_of(donor))
             };
-            kinds | printed | { row.keywords }.intrinsic_mana()
-        });
-        Some(BasicLandTypes(kinds).mana())
+            let mut kinds = kinds | printed | { row.keywords }.intrinsic_mana();
+            for (k, lending) in self.lent_rows_before(donor, end) {
+                if !seen.get().has_row(k)
+                    && let Some(more) = seen.get().with_row(k)
+                {
+                    seen.set(more);
+                    kinds |= self.land_mana_kinds(t, lending, k, seen);
+                }
+            }
+            kinds
+        })
     }
 
     /// The objects a lending effect of `lender` takes abilities from now.
@@ -481,54 +653,6 @@ impl<L: Layout> State<L> {
                 }
                 let index = FaceAbility::own(u8::try_from(i).expect("abilities under 256"));
                 if let ControlFlow::Break(value) = visit(slot, (card, face, index, ability)) {
-                    return Ok(Some(value));
-                }
-            }
-        }
-        Ok(None)
-    }
-
-    /// [`State::walk_lent`] of permanents, each with the abilities it has now
-    /// ([`State::unlent_abilities`]) rather than those of its card.
-    #[cold]
-    #[inline(never)]
-    fn walk_permanents<B>(
-        &self,
-        t: &GameTable,
-        donors: Bitboard<L::Slot>,
-        which: Lends,
-        mut visit: impl FnMut(L::Slot, ObjectAbility, LentIdentity<L>) -> ControlFlow<B>,
-    ) -> Result<Option<B>, Full> {
-        for &donor in self.in_game_order(t, donors)?.as_slice() {
-            let (card, face) = self.definition(donor).record(t);
-            for (ability, a) in self.unlent_abilities(t, donor) {
-                if !gives(which, a) {
-                    continue;
-                }
-                let identity = match ability {
-                    ObjectAbility::Own(index) => (card, face, FaceAbility::Own(index), a),
-                    ObjectAbility::Merged(..) => {
-                        let Some((card, face, index, a)) = self.merged_ability(t, donor, ability)
-                        else {
-                            continue;
-                        };
-                        (card, face, FaceAbility::Own(index), a)
-                    }
-                    ObjectAbility::Granted(k) => {
-                        let Some(grant) = self.granted_ability(donor, k) else {
-                            continue;
-                        };
-                        let (face, index) = grant.printed(t);
-                        (grant.card, face, FaceAbility::Grant(index), a)
-                    }
-                    ObjectAbility::Lent(..) => {
-                        unreachable!("a donor's lent abilities are left out")
-                    }
-                    ObjectAbility::CardGrant(_) => {
-                        unreachable!("only a card that is no permanent has one")
-                    }
-                };
-                if let ControlFlow::Break(value) = visit(donor, ability, identity) {
                     return Ok(Some(value));
                 }
             }

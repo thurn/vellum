@@ -21,18 +21,17 @@ pub(super) fn used_up<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    let key = s.ability_key(t, ability);
     match s.activation_limit(t, ability, a) {
         Limit::None => false,
         Limit::Exhaust => {
-            s.ability_used_once(slot, key) && !rule_change::exhausts_again(s, t, s.controller(slot))
+            s.used_once(t, slot, ability) && !rule_change::exhausts_again(s, t, s.controller(slot))
         }
-        Limit::PowerUp | Limit::Once => s.ability_used_once(slot, key),
+        Limit::PowerUp | Limit::Once => s.used_once(t, slot, ability),
         Limit::OnceEachTurn
         | Limit::Boast
         | Limit::FirstTimeEachTurn
         | Limit::DoOnceEachTurn
-        | Limit::TwiceEachTurn => s.ability_used_this_turn(slot, key),
+        | Limit::TwiceEachTurn => s.used_this_turn(t, slot, ability),
     }
 }
 
@@ -45,7 +44,7 @@ pub(super) fn reuses<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bo
             && s.abilities(t, slot).any(|(ability, a)| {
                 a.kind() == crate::card::AbilityKind::Mana
                     && a.limit() == Limit::Exhaust
-                    && s.ability_used_once(slot, s.ability_key(t, ability))
+                    && s.used_once(t, slot, ability)
                     && !used_up(s, t, slot, ability, a)
             })
     })

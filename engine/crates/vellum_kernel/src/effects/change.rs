@@ -661,11 +661,13 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
             | LayerChange::GrantToCards
-            | LayerChange::Lend { .. }
             | LayerChange::Read {
                 layer: Layer::Ability,
                 ..
             } => Characteristics::ADDS_ABILITIES,
+            LayerChange::Lend { .. } => {
+                Characteristics::ADDS_ABILITIES.union(Characteristics::LENDS_ABILITIES)
+            }
             LayerChange::LoseAllAbilities
             | LayerChange::LoseAbility(_)
             | LayerChange::LoseProtection
@@ -754,7 +756,7 @@ pub fn read_layer(modification: Modification) -> Layer {
 ///
 /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct Characteristics(u8);
+pub struct Characteristics(u16);
 
 impl Characteristics {
     pub const NONE: Characteristics = Characteristics(0);
@@ -766,6 +768,11 @@ impl Characteristics {
     pub const PT: Characteristics = Characteristics(1 << 5);
     pub const ADDS_ABILITIES: Characteristics = Characteristics(1 << 6);
     pub const REMOVES_ABILITIES: Characteristics = Characteristics(1 << 7);
+    /// The abilities that an effect lends ([`LayerChange::Lend`]), which another effect that takes
+    /// the abilities of permanents lends on. What such an effect takes of a permanent's own and
+    /// granted abilities needs no order: no effect that grants or removes an ability reads what
+    /// was lent, and what is lent is read once every layer has applied.
+    pub const LENDS_ABILITIES: Characteristics = Characteristics(1 << 8);
     /// What a filter may read of a permanent's layer results while a layer may still change it,
     /// and so what any static ability's set, "as long as" or counted amount may: never its
     /// power and toughness. The set of an effect that only changes power and toughness may read
@@ -777,12 +784,15 @@ impl Characteristics {
             | Characteristics::COLORS.0
             | Characteristics::CONTROLLER.0,
     );
-    /// What any effect may read: what a filter reads, and whether a static ability's
-    /// permanent has lost it. An effect that writes nothing of this, as one that changes
-    /// power and toughness or grants an ability, changes nothing another reads, but for a filter
-    /// that asks for toxic in layer 6 ([`crate::Capability::ReadsToxicInLayer6`]).
-    pub const READABLE: Characteristics =
-        Characteristics(Characteristics::FILTERED.0 | Characteristics::REMOVES_ABILITIES.0);
+    /// What any effect may read: what a filter reads, whether a static ability's permanent has
+    /// lost it, and what other effects lend. An effect that writes nothing of this, as one that
+    /// changes power and toughness or grants an ability, changes nothing another reads, but for
+    /// a filter that asks for toxic in layer 6 ([`crate::Capability::ReadsToxicInLayer6`]).
+    pub const READABLE: Characteristics = Characteristics(
+        Characteristics::FILTERED.0
+            | Characteristics::REMOVES_ABILITIES.0
+            | Characteristics::LENDS_ABILITIES.0,
+    );
 
     #[inline]
     #[must_use]

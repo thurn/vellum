@@ -86,17 +86,8 @@ pub(super) fn apply_to_members<L: Layout>(
             vellum_kernel::protection::row(t, source, number, giver),
         );
     }
-    if let LayerChange::Lend {
-        face,
-        ability,
-        part,
-    } = change
-    {
-        let Some(GrantSource::Permanent(lender)) = granter else {
-            unreachable!("a lending effect is a static ability of a permanent");
-        };
-        let lent_ix = super::granted::lent_index::<L>(t, source, face, ability, part);
-        return grant(s, members, GrantRow::lent(source, lender, lent_ix));
+    if let Some(row) = super::granted::lent_row(t, source, change, granter) {
+        return grant(s, members, row);
     }
     if let Some(from) = borrows_protection(t, source, change) {
         return borrowed::protect(s, t, members, from, by);

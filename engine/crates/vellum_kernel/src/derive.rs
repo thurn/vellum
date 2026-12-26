@@ -128,6 +128,9 @@ impl<L: Layout> Rederive<'_, L> {
             self.0.grants.fixed_kinds = 0;
             self.0.grants.only_lent = false;
             self.0.grants.rows.clear();
+            // The index is of the rows of the last run ([`State::index_lent_abilities`]).
+            self.0.grants.spans.clear();
+            self.0.grants.lent.clear();
         }
     }
 
@@ -161,6 +164,21 @@ impl<L: Layout> Rederive<'_, L> {
         }
     }
 
+    /// A hash of the abilities that `row`, a row of an effect that lends abilities and has not
+    /// applied yet, would lend against the layer results so far. Two hashes differ if another
+    /// effect applied between them changed what the row lends (see CR 613.8a).
+    #[cold]
+    #[inline(never)]
+    pub fn lending_so_far(&mut self, t: &GameTable, row: GrantRow<L>) -> u64 {
+        // The queries read the results so far as they will read the stored ones.
+        let dirty = std::mem::replace(&mut self.0.flags.derived_dirty, false);
+        let lost = std::mem::replace(&mut self.0.flags.abilities_lost, true);
+        let lending = self.0.lending_now(t, row);
+        self.0.flags.derived_dirty = dirty;
+        self.0.flags.abilities_lost = lost;
+        lending
+    }
+
     /// Stores which grant rows can make mana and returns whether any do. Called after
     /// the layers finish in games with a mana grant or an ability that lends abilities.
     #[inline(never)]
@@ -189,8 +207,8 @@ impl<L: Layout> Rederive<'_, L> {
         // Every layer has applied, so the results are read as they will be stored.
         let dirty = std::mem::replace(&mut self.0.flags.derived_dirty, false);
         let lent: Vec<_> = (self.0.grant_rows().iter().enumerate())
-            .filter_map(|(k, &row)| Some((k, self.0.lent_land_mana(t, row)?)))
-            .filter(|(_, mana)| !mana.is_empty())
+            .filter(|(_, row)| row.is_lent())
+            .filter_map(|(k, _)| Some((k, self.0.lent_land_mana(t, k)?)))
             .collect();
         self.0.flags.derived_dirty = dirty;
         for &(k, mana) in &lent {

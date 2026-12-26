@@ -24,6 +24,7 @@ use crate::state::State;
 use crate::table::{Capability, GameTable};
 
 mod lent;
+mod uses;
 
 pub use lent::LentIdentity;
 pub(crate) use lent::lent_spec;
@@ -69,8 +70,8 @@ impl<L: Layout> State<L> {
         self.ability_iter(t, slot, face, place, self.flags.abilities_lost)
     }
 
-    /// The abilities the permanent in `slot` has now without those lent to it: what it lends in
-    /// turn ([`vellum_card::LentFrom::Battlefield`]).
+    /// The abilities the permanent in `slot` has now without those lent to it, which whoever
+    /// lends them on walks row by row ([`vellum_card::LentFrom::Battlefield`]).
     fn unlent_abilities<'s>(&'s self, t: &'s GameTable, slot: L::Slot) -> Abilities<'s, L> {
         let mut all = self.abilities(t, slot);
         for (k, row) in self.grant_rows().iter().enumerate() {
@@ -508,7 +509,11 @@ impl<L: Layout> Abilities<'_, L> {
         while !self.granted.is_empty() {
             let row = self.granted.lowest();
             let k = self.next_lent;
-            if let Some((_, _, _, ability)) = self.state.lent_in_row(self.table, row, k) {
+            // The numbering of a row's abilities ends here. Only a crowd of permanents that lend
+            // to each other comes this far, each with the abilities many times over.
+            if k < u8::MAX
+                && let Some((_, _, _, ability)) = self.state.lent_in_row(self.table, row, k)
+            {
                 self.next_lent += 1;
                 let row = u8::try_from(row).expect("grant rows under 256");
                 return Some((ObjectAbility::Lent(row, k), ability));
