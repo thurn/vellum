@@ -37,6 +37,7 @@
 //! - **Move ordering.** Try more relevant cards first and pass last. Break ties by card
 //!   index so that dealing hidden cards into different slots does not reorder the search.
 
+use std::cell::OnceCell;
 use std::cmp::Reverse;
 use std::collections::HashMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -50,7 +51,7 @@ use vellum_engine::profile::Limits;
 use vellum_engine::table::ManaFace;
 use vellum_engine::{
     Bitboard, Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Opt, Outcome, Profile,
-    Replay, Scratch, Seat, StallReason, State, Step, TurnStep, Zone, ZoneKey, apply, next,
+    Replay, Scratch, Seat, StallReason, State, Step, TurnStep, Zone, ZoneKey, apply, next, observe,
 };
 
 use super::{Planned, Proof, ProveSettings, Win};
@@ -64,6 +65,8 @@ pub(super) struct Attempt<'a, 't, L: Layout> {
     shortcuts: &'a [&'static ShortcutDef],
     /// The rollout policy that blocks for the opponents after a shortcut that wins by attacking.
     finisher: Option<&'a crate::RolloutPolicy>,
+    /// The policy that values the permanents a card is thrown at, built for the first throw.
+    thrower: OnceCell<crate::RolloutPolicy>,
     x: &'a mut Scratch<L>,
     /// The last turn a line may reach.
     last_turn: u16,
@@ -150,6 +153,7 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
             settings,
             shortcuts,
             finisher,
+            thrower: OnceCell::new(),
             x,
             last_turn: 0,
             failed: HashMap::new(),
@@ -501,6 +505,19 @@ impl<'a, 't, L: Layout> Attempt<'a, 't, L> {
         order: &mut Vec<Choice>,
     ) {
         order.clear();
+        // Where to throw a card is worked out ([`crate::throws`]). Trying every aim would find
+        // the one that this world's random numbers happen to favor.
+        if crate::throws::may_ask(d) {
+            let policy = self
+                .thrower
+                .get_or_init(|| crate::RolloutPolicy::new(self.t));
+            let mut own = Scratch::unchecked();
+            let obs = observe(s, self.t, &mut own, self.me);
+            if let Some(c) = crate::throws::answer(policy, self.t, d, || obs) {
+                order.push(c);
+                return;
+            }
+        }
         if self.order != Order::Normal
             && let Some(c) = self.preferred_choice(s, d)
         {

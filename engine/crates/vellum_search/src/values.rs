@@ -46,6 +46,9 @@ pub struct CardInfo {
     /// Bit `i`: ability `i` of the front face waits until its controller's creatures have
     /// attacked, as reconfigure's unattach does, which would take its bonus off one.
     pub after_combat: u8,
+    /// Bit `i`: ability `i` of the front face throws a card onto a player's permanents
+    /// ([`Effect::Throw`]). It chooses no target, so what makes it worth using is asked apart.
+    pub throws: u8,
     /// Bit `i`: ability `i` of the front face spends a card, sacrifices its source, or
     /// discards its controller's hand only to add temporary mana.
     pub one_shot_mana: u8,
@@ -95,10 +98,15 @@ impl CardInfo {
         ability < 8 && self.one_shot_mana & (1 << ability) != 0
     }
 
-    /// Whether ability `i` is scored by a rule of its own: [`CardInfo::bounce_to_protect`] or
-    /// [`CardInfo::after_combat`], one test for both.
+    pub fn throws(self, ability: u8) -> bool {
+        ability < 8 && self.throws & (1 << ability) != 0
+    }
+
+    /// Whether ability `i` is scored by a rule of its own: [`CardInfo::bounce_to_protect`],
+    /// [`CardInfo::after_combat`] or [`CardInfo::throws`], one test for all.
     pub fn scored_apart(self, ability: u8) -> bool {
-        ability < 8 && (self.bounce_to_protect | self.after_combat) & (1 << ability) != 0
+        let apart = self.bounce_to_protect | self.after_combat | self.throws;
+        ability < 8 && apart & (1 << ability) != 0
     }
 }
 
@@ -247,6 +255,7 @@ fn derive(def: &CardDef) -> CardInfo {
         bounce_to_protect: bits(|a, e| a.kind() == AbilityKind::Activated && bounces_to_protect(e)),
         empties: bits(|_, e| e.wins_by_drawing_out()),
         after_combat: bits(|a, _| a.is_reconfigure_unattach()),
+        throws: bits(|a, _| crate::throws::throw_of(a).is_some()),
         one_shot_mana: bits(one_shot_mana),
         wins_instead: abilities().any(vellum_engine::wins_instead_of_drawing),
         empties_own: abilities().any(|a| effect(a).is_some_and(Effect::empties_own_library)),

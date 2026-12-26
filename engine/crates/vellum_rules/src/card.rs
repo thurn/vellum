@@ -18,11 +18,11 @@ pub use vellum_card::{
     Finish, Found, Governed, GrantIx, Hybrid, INTRINSIC_MANA, KeywordEffect, Keywords, Layer,
     LayerSpec, Limit, ManaColor, ManaCost, ManaSet, Measure, Modal, Mode, ModeIx, ModePicks,
     Modification, Node, ObjectAbility, Objects, OneAtATime, OptionKind, OptionTrigger, Part, Place,
-    Players, Prompt, Purpose, PutTo, Quantities, Recipients, Replaced, Replacement, Rewrite,
-    RuleChange, Says, Shape, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep, Span,
-    SpecIx, StackEffect, Subject, Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes, Tally,
-    TargetKind, TargetSpec, TargetTone, TextWord, Timing, Trigger, TriggerEvent, Types, Words,
-    ZoneSet, counter_kinds, mana,
+    Players, Prompt, Protection, Purpose, PutTo, Quantities, Recipients, Replaced, Replacement,
+    Rewrite, RuleChange, Says, Shape, ShortcutDef, ShortcutOutcome, ShortcutPick, ShortcutStep,
+    Span, SpecIx, StackEffect, Subject, Subtype, SubtypeWords, Subtypes, Supertypes, Taken, Takes,
+    Tally, TargetKind, TargetSpec, TargetTone, TextWord, Throw, Timing, Trigger, TriggerEvent,
+    Types, Words, ZoneSet, counter_kinds, mana, throw,
 };
 pub use vellum_card::{
     CostKeyword, GrantedKeyword, KeyedGrant, KeyedGrants, ReducedBy, ReducingKeyword,

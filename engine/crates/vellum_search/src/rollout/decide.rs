@@ -132,6 +132,20 @@ impl RolloutPolicy {
                 p.ring_bearer(d, pick)
             }
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Enlist => p.enlist(d, pick),
+            // A card to throw at: the opponent's most valuable, and the player's own least
+            // valuable. The first aim is a card's center ([`vellum_engine::card::throw::AIMS`]).
+            DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Throw => {
+                pick.choose_fixed(d, |c| {
+                    let slot = c.object()?;
+                    let value = p.value(slot);
+                    Some(if obs.controller(slot) == p.me {
+                        -value
+                    } else {
+                        value
+                    })
+                })
+            }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::Throw => pick.fixed(d, Choice(0)),
             DecisionKind::ChooseObject if let Some(catalog) = Catalog::of(&p, d) => {
                 pick.choose_fixed(d, |c| catalog.score(c))
             }

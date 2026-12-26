@@ -106,6 +106,7 @@ pub(crate) use paid_entry::{
     cost_to_enter, enough as enough_to_enter, pay as pay_to_enter, payable_with, paying_to_enter,
     pick as pick_to_enter, whether as whether_to_enter,
 };
+pub use protection::protected;
 
 /// A move proposed for one object of a batch, before the state changes: the proposal the
 /// replacement effects of a move rewrite ([`moving`]). Where in a library it goes and why it

@@ -52,7 +52,7 @@ pub(crate) struct Policy<'a, L: Layout> {
     /// Whether permanents are valued as the expert values them ([`crate::expert`]).
     pub(crate) expert: bool,
     pub(super) rules: Rules,
-    pub(super) weights: PolicyWeights,
+    pub(crate) weights: PolicyWeights,
     /// [`Policy::may_draw`], once asked: every option of a decision may ask it.
     pub(super) may_draw: Cell<Option<bool>>,
 }
@@ -335,7 +335,9 @@ impl<L: Layout> Policy<'_, L> {
                     | TurnStep::CombatDamage
                     | TurnStep::EndOfCombat
             );
-            !(combat && (target.is_some() || enters_target.is_some()))
+            // A throw is removal that chooses no target.
+            let throws = ability.is_some_and(|a| self.values.get(card).throws(index_of(f, a)));
+            !(combat && (target.is_some() || enters_target.is_some() || throws))
         } else {
             !self
                 .obs
@@ -473,6 +475,14 @@ impl<L: Layout> Policy<'_, L> {
         }
         match f.spell_ability_with(costs) {
             Some(a) if face == FaceIx::FRONT && info.draws(index_of(f, a)) && !self.may_draw() => 0,
+            Some(a)
+                if info.throws != 0
+                    && face == FaceIx::FRONT
+                    && info.throws(index_of(f, a))
+                    && !self.worth_throwing(slot, a) =>
+            {
+                0
+            }
             Some(a) => {
                 let i = index_of(f, a);
                 let spec = self.cast_target(a, f, costs);

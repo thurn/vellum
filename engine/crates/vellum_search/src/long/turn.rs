@@ -440,6 +440,13 @@ impl<L: Layout> TurnSearch<'_, L> {
                     .is_some_and(|e| e.controller() == d.player))
     }
 
+    /// Where to throw a card, whoever throws it, if `d` asks that. It is worked out, and never
+    /// a choice for the lines to compare ([`crate::throws`]).
+    fn throw(&mut self, line: &Line<L>, d: &Decision<L>) -> Option<Choice> {
+        let (t, x) = (self.table, &mut self.scratch);
+        crate::throws::answer(self.policy, t, d, || observe(&line.state, t, x, d.decider))
+    }
+
     fn forced(&mut self, line: &mut Line<L>, d: &Decision<L>, limit: u64) -> Option<Choice> {
         if self.passes(line, d) {
             return Some(Choice(0));
@@ -537,8 +544,13 @@ impl<L: Layout> TurnSearch<'_, L> {
         if !self.room(limit, 4) {
             return true;
         }
-        if d.decider != self.viewer || combat::handles(d.kind) || self.passes(&line, d) {
-            if let Some(c) = self.forced(&mut line, d, limit)
+        let throw = self.throw(&line, d);
+        if d.decider != self.viewer
+            || combat::handles(d.kind)
+            || self.passes(&line, d)
+            || throw.is_some()
+        {
+            if let Some(c) = throw.or_else(|| self.forced(&mut line, d, limit))
                 && self.room(limit, 2)
             {
                 self.apply(&mut line, d, c);
@@ -639,8 +651,11 @@ impl<L: Layout> TurnSearch<'_, L> {
             {
                 break;
             }
-            let ours =
-                d.decider == self.viewer && !combat::handles(d.kind) && !self.passes(line, &d);
+            let throw = self.throw(line, &d);
+            let ours = d.decider == self.viewer
+                && !combat::handles(d.kind)
+                && !self.passes(line, &d)
+                && throw.is_none();
             let seen = (ours && (proposing || policy.is_some())).then(|| {
                 let obs = observe(&line.state, self.table, &mut self.scratch, d.decider);
                 let actions = Self::actions(self.known, obs, &d);
@@ -658,7 +673,7 @@ impl<L: Layout> TurnSearch<'_, L> {
             let choice = if pass && d.kind == DecisionKind::Priority {
                 Some(Choice(0))
             } else {
-                planned.or_else(|| self.forced(line, &d, limit))
+                (throw.or(planned)).or_else(|| self.forced(line, &d, limit))
             };
             let Some(choice) = choice.filter(|_| self.room(limit, 2)) else {
                 return false;

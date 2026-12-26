@@ -67,6 +67,7 @@ mod search_zones;
 mod shared;
 mod shrink;
 mod splinter_twin;
+mod throws;
 mod turn;
 mod untap_self;
 mod waste;

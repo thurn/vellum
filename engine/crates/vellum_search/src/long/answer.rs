@@ -111,6 +111,9 @@ impl<L: Layout> LongSearch<L> {
         if d.prompt.orders_library_bottom() {
             return Choice(0);
         }
+        if let Some(c) = crate::throws::answer(self.root(), &self.table, d, || obs) {
+            return c;
+        }
         if !self.policy.shortcuts().is_empty()
             && let Some(c) = self.shortcut_root(obs, d, decision)
         {

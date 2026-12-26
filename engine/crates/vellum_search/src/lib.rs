@@ -29,6 +29,7 @@ mod simple;
 pub mod stop;
 pub mod threads;
 pub mod threat;
+mod throws;
 mod trees;
 mod values;
 mod wide;

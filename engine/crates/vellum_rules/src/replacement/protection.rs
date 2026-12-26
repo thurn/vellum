@@ -59,12 +59,7 @@ use quality::{Qualities, Reader};
 ///
 /// [CR 702.16f]: https://yawgatog.com/resources/magic-rules/#R70216f
 #[inline]
-pub(crate) fn protected<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    source: L::Slot,
-) -> bool {
+pub fn protected<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, source: L::Slot) -> bool {
     s.may_protect() && protected_cold(s, t, slot, Source::object(source))
 }
 
