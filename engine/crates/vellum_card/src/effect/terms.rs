@@ -678,6 +678,7 @@ pub enum Taken {
     /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
     /// [CR 701.20e]: https://yawgatog.com/resources/magic-rules/#R70120e
     OneOfEachLooked(&'static Filter),
+    /// One card of each of [`Filter::COLOR_PAIRS`] to hand, all revealed (Niv-Mizzet Reborn).
     OneOfEachColorPair,
     /// "Exile [n] of them face down", or all of them if there are fewer (CR 609.3), as hideaway
     /// says of one
@@ -696,9 +697,7 @@ pub enum Taken {
     /// controller of the spell or ability follows its instructions in the order written").
     /// `other` is who takes turns with you. With fewer cards the order is the same and stops
     /// when none is left (CR 609.3).
-    Alternate {
-        other: Players,
-    },
+    Alternate { other: Players },
     /// "Separate them into a face-down pile and a face-up pile. An opponent chooses one of those
     /// piles. Put that pile into your hand and the other into your graveyard." The player who
     /// looked puts each card into one pile ([CR 700.3a]): "Each of the affected objects must be
@@ -708,18 +707,14 @@ pub enum Taken {
     /// [`Effect`] larger. The outcome is the cards of the pile put into the hand.
     ///
     /// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
-    FaceDownPile {
-        chooser: &'static Players,
-    },
+    FaceDownPile { chooser: &'static Players },
     /// "Reveal the top five cards of your library and separate them into two piles. An opponent
     /// chooses one of those piles. Put that pile into your hand and the other into your
     /// graveyard": every card is revealed first, then the piles are made and chosen as for
     /// [`Taken::FaceDownPile`], but both lie face up. The outcome is the cards of the other pile
     /// that reached the graveyard, which a "for each card put into your graveyard this way"
     /// counts as [`Amount::ThatMany`]. Intrude on the Mind.
-    RevealedPiles {
-        chooser: &'static Players,
-    },
+    RevealedPiles { chooser: &'static Players },
     /// "Choose an opponent. They look at the top [n] cards of your library and separate them into
     /// a face-down pile and a face-up pile. Put one pile into your hand and the other into your
     /// graveyard": [`Taken::FaceDownPile`] with the roles swapped. `separator` looks and makes
@@ -728,15 +723,11 @@ pub enum Taken {
     /// the pile put into the hand. Sauron's Ransom.
     ///
     /// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
-    SeparatedBy {
-        separator: &'static Players,
-    },
+    SeparatedBy { separator: &'static Players },
     /// [`Taken::RevealedPiles`] with the roles swapped: "An opponent separates those cards".
     OpponentSeparatesPiles,
     /// Two piles of the look's count each, exiled face down, of which `chooser` picks yours.
-    ExiledPiles {
-        chooser: &'static Players,
-    },
+    ExiledPiles { chooser: &'static Players },
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:
@@ -807,8 +798,7 @@ pub struct PutOnto {
     pub counters_if: Option<Types>,
 }
 
-/// The most kinds of counter one effect gives a permanent as it arrives
-/// ([`PutOnto::counters`]).
+/// The most kinds of counter one effect gives a permanent as it arrives ([`PutOnto::counters`]).
 pub const MOST_ARRIVAL_COUNTERS: usize = 3;
 
 impl PutOnto {
