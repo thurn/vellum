@@ -644,7 +644,7 @@ impl<'a, L: Layout> Needs<'a, L> {
         }
         if t.can(Capability::DividesDamage)
             && let (Some(effect), Some(spell)) = (effect, itself.spell)
-            && let Some(shares) = divide::most_shares(s, t, effect, local, spell, you)?
+            && let Some(shares) = divide::most_shares(s, t, effect, local, spell, you, x)?
         {
             most = most.min(shares);
         }

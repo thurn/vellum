@@ -109,7 +109,10 @@ pub(super) fn mode_neighbours(
         ));
     }
     out.extend(price_neighbours(ability, modal, at, valid));
-    if let Some(&amount) = modal.choose.up_to {
+    // The amount of "choose any number instead" says nothing: it only marks the wording.
+    if let Some(&amount) = modal.choose.up_to
+        && !modal.any_number_if_kicked()
+    {
         let found = at_node(&format!("{at}, modes"), || {
             operands::amounts_matching(amount, &|changed| {
                 valid(choosing(ModeCount {

@@ -20,7 +20,7 @@ fn modal_kind_supported(
     ability: &Ability,
     modal: &vellum_card::Modal,
 ) -> bool {
-    let counted = modal.choose.up_to.is_none();
+    let counted = modal.choose.up_to.is_none() || modal.any_number_if_kicked();
     let plain = counted && !modal.choose.unchosen;
     let uncosted =
         !modal.tiered && !modal.spree && !modal.has_mode_costs() && ability.cost().mana.x == 0;
@@ -103,6 +103,7 @@ pub(super) fn check_modes(
         // its X.
         || (modal.choose.budget != 0
             && (modal.spree || modal.has_mode_costs() || face.cost.x != 0))
+        || (modal.any_number_if_kicked() && face.cost.x != 0)
         || !modal_kind_supported(face, ability, modal)
         || !ability.targets().is_empty()
         || !(2..=ModePicks::MAX_MODES).contains(&modal.modes.len())

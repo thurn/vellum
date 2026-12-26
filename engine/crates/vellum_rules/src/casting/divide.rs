@@ -90,11 +90,13 @@ pub(super) fn most_shares<L: Layout>(
     local: SpecIx,
     spell: L::Slot,
     player: Seat,
+    x: u64,
 ) -> Result<Option<u8>, Full> {
     let Some((_, DividedTotal::Of(amount))) = divided_by(effect, local) else {
         return Ok(None);
     };
-    let total = interpret::amount_for(state, table, spell, player, *amount)?;
+    let x = L::Count::try_from_u64(x).ok_or(Full::here())?;
+    let total = interpret::amount_for_x(state, table, spell, player, *amount, x)?;
     Ok(Some(u8::try_from(total).unwrap_or(u8::MAX)))
 }
 
@@ -131,8 +133,14 @@ fn total_of<L: Layout>(
             let source = entry
                 .object()
                 .expect("a spell or an ability that reads an amount has a source");
-            let value =
-                interpret::amount_for(state, table, source.slot, entry.controller(), *amount)?;
+            let value = interpret::amount_for_x(
+                state,
+                table,
+                source.slot,
+                entry.controller(),
+                *amount,
+                entry.x,
+            )?;
             L::Count::try_from_u64(value.into()).ok_or(Full::here())?
         }
     })

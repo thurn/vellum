@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A modal instant or sorcery whose extra modes depend on a cost ("If this spell
+  was kicked, choose …") would have been offered only its printed count, because
+  `mode_bounds` read `Condition::Paid` as an ability does, and what the spell
+  being cast pays is only on its stack entry. No card had the clause on a spell
+  until Inscription of Ruin. It now reads the casting options of the stack
+  entry. Guard: the kicked scenarios of
+  `engine/cards/cards_2020_h2/znr/inscription_of_ruin.rs`.
+
 - A cost whose sacrifice settles X (Nahiri's Sacrifice, Sidisi, Regent of the
   Mire, Scrap Welder) offered permanents that can't be sacrificed. `choices` in
   `engine/crates/vellum_rules/src/casting/x_from_cost.rs` lists the permanents

@@ -71,6 +71,9 @@ pub(crate) fn definition<L: Layout>(
 /// to two. A spell cast with its entwine cost chooses every mode without being asked
 /// ([`choose_all`]).
 ///
+/// "Choose one. If this spell was kicked, choose any number instead" is one mode, or for the
+/// kicked spell from none to all of them ([`Modal::any_if_kicked`]).
+///
 /// A spree spell chooses one or more ([CR 702.172a]): "Spree means 'Choose one or more modes.
 /// As an additional cost to cast this spell, pay the costs associated with those modes.'"
 ///
@@ -87,7 +90,7 @@ pub(super) fn mode_bounds<L: Layout>(
     if modal.spree {
         return (1, every_mode(modal));
     }
-    if modal.choose.up_to.is_some() {
+    if modal.choose.up_to.is_some() && modal.extra.is_none() {
         return (0, most_up_to(s, t, modal));
     }
     let printed = (modal.choose.min, modal.choose.max);
@@ -95,14 +98,22 @@ pub(super) fn mode_bounds<L: Layout>(
         return printed;
     };
     let holds = if let Some(slot) = itself.spell {
-        crate::interpret::holds_for(s, t, slot, player, &extra.condition)
+        // What the spell being cast pays is on its stack entry, which no ability reads yet.
+        if let vellum_card::Condition::Paid(kind) = extra.condition {
+            paid::kinds(s, t, itself).contains(kind)
+        } else {
+            crate::interpret::holds_for(s, t, slot, player, &extra.condition)
+        }
     } else {
         // "When you cast this spell, choose one. If it was kicked, choose both instead."
         choosing_trigger(s)
             .is_some_and(|trigger| crate::interpret::holds(s, t, &trigger, &extra.condition))
     };
     if holds {
-        let min = if extra.optional {
+        // "Choose any number instead": none too (see CR 700.2a).
+        let min = if modal.any_number_if_kicked() {
+            0
+        } else if extra.optional {
             modal.choose.min
         } else {
             extra.max

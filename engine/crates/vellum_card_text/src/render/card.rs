@@ -621,7 +621,9 @@ impl Ctx {
             "Tiered".to_owned()
         } else if modal.spree {
             "Spree".to_owned()
-        } else if let Some(&amount) = modal.choose.up_to {
+        } else if let Some(&amount) = modal.choose.up_to
+            && modal.extra.is_none()
+        {
             if matches!(amount, Amount::Fixed(n) if usize::from(n) == modal.modes.len()) {
                 "Choose any number —".to_owned()
             } else if let Amount::Fixed(n) = amount {
@@ -659,7 +661,9 @@ impl Ctx {
                 && count == "one"
                 && modal.modes.len() > 2
                 && usize::from(extra.max) == modal.modes.len();
-            let choose = if any_number {
+            let choose = if modal.any_number_if_kicked() {
+                "choose any number instead".to_owned()
+            } else if any_number {
                 "choose one or more instead".to_owned()
             } else if extra.optional {
                 format!("you may choose {max_word} instead")
@@ -672,7 +676,7 @@ impl Ctx {
                 extra.condition,
                 crate::Condition::Compare(Amount::Tally(_, crate::Tally::Descended, _), _, _)
             );
-            let when = if self.trigger.is_some() || descended {
+            let when = if self.trigger.is_some() || descended || modal.any_number_if_kicked() {
                 ""
             } else {
                 " as you cast this spell"

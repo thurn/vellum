@@ -63,7 +63,11 @@ pub(in crate::casting) fn required<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the casting options printed on the face the spell is cast as"
 )]
-fn kinds<L: Layout>(s: &State<L>, t: &GameTable, itself: Itself<L>) -> CastingKinds {
+pub(in crate::casting) fn kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    itself: Itself<L>,
+) -> CastingKinds {
     let (Some(slot), Some((face, costs))) = (itself.spell, itself.cast) else {
         return CastingKinds::NONE;
     };
