@@ -11,7 +11,10 @@ use vellum_engine::{GameTable, LargeCardIx, REMEMBERED_MANA};
 pub(super) fn overfills_the_pool(table: &GameTable) -> bool {
     table.indices::<LargeCardIx>().any(|card| {
         let faces = table.def(card).faces;
-        (faces.iter().flat_map(|face| face.abilities.iter().chain(face.grants))).any(|ability| {
+        (faces
+            .iter()
+            .flat_map(|face| face.abilities.iter().chain(face.grants)))
+        .any(|ability| {
             let added = Cell::new(0_usize);
             for effect in ability.data_effects() {
                 effect.any(&|effect| {

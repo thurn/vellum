@@ -37,21 +37,22 @@ pub mod scenarios {
         })
     }
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "playing the exiled land uses up the permission for the other card",
-    )
-    .interaction(&[BOLT, Card::Shock])
-    .hand(P0, &[Card::Shock, Card::Shock])
-    .battlefield(P0, &[WITNESS, Card::Mountain, Card::Mountain])
-    .library(P0, &[Card::Forest, BOLT])
-    .actions(&[
-        ME.casts(Card::Shock),
-        ME.targets(WITNESS),
-        Resolve,
-        Resolve,
-        can_cast_bolt(true),
-        ME.plays(Card::Forest),
-        ME.controls(Card::Forest, 1),
-        can_cast_bolt(false),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("playing the exiled land uses up the permission for the other card")
+                .interaction(&[BOLT, Card::Shock])
+                .hand(P0, &[Card::Shock, Card::Shock])
+                .battlefield(P0, &[WITNESS, Card::Mountain, Card::Mountain])
+                .library(P0, &[Card::Forest, BOLT])
+                .actions(&[
+                    ME.casts(Card::Shock),
+                    ME.targets(WITNESS),
+                    Resolve,
+                    Resolve,
+                    can_cast_bolt(true),
+                    ME.plays(Card::Forest),
+                    ME.controls(Card::Forest, 1),
+                    can_cast_bolt(false),
+                ]),
+        ];
 }
