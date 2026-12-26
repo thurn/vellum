@@ -10,10 +10,7 @@
 
 use crate::prelude::*;
 
-const NONLAND_PERMANENT: Filter = Filter::All(&[
-    Filter::Types(Types::PERMANENT),
-    nonland(),
-]);
+const NONLAND_PERMANENT: Filter = Filter::All(&[Filter::Types(Types::PERMANENT), nonland()]);
 
 pub static CARD: CardDef = Printed::DreamshaperShaman
     .abilities(&[

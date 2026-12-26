@@ -16,9 +16,7 @@ pub static CARD: CardDef = Printed::NessianBoar
             what: Governed::MustBlock(Objects::This),
             when: When::AsUsual,
         }),
-        Ability::triggered(
-            &const { Trigger::becomes_blocked_by(&Filter::Types(Types::CREATURE)) },
-        )
-        .effect(&draw(controller_of(Objects::TriggeredOn), 1)),
+        Ability::triggered(&const { Trigger::becomes_blocked_by(&Filter::Types(Types::CREATURE)) })
+            .effect(&draw(controller_of(Objects::TriggeredOn), 1)),
     ])
     .card();

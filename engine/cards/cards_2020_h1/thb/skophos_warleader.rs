@@ -10,19 +10,19 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SkophosWarleader
-    .abilities(&[
-        Ability::activated(Cost::of(
-            mana("{R}"),
-            &[CostPart::sacrifice_another(Filter::AnyOf(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Types(Types::ENCHANTMENT),
-            ]))],
-        ))
-        .effect(&modify(
-            this(),
-            &[Modification::ModifyPt(1, 0),
-            Modification::AddKeywords(Keywords::MENACE),],
-            Duration::EndOfTurn,
-        )),
-    ])
+    .abilities(&[Ability::activated(Cost::of(
+        mana("{R}"),
+        &[CostPart::sacrifice_another(Filter::AnyOf(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Types(Types::ENCHANTMENT),
+        ]))],
+    ))
+    .effect(&modify(
+        this(),
+        &[
+            Modification::ModifyPt(1, 0),
+            Modification::AddKeywords(Keywords::MENACE),
+        ],
+        Duration::EndOfTurn,
+    ))])
     .card();

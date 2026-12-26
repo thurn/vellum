@@ -48,18 +48,19 @@ pub static CARD: CardDef = Printed::TectonicGiant
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Tectonic Giant triggers when an opponent's spell targets it",
-    )
-    .battlefield(P0, &[Card::TectonicGiant])
-    .battlefield(P1, &[Card::Mountain])
-    .hand(P1, &[Card::LightningBolt])
-    .interaction(&[Card::LightningBolt])
-    .actions(&[
-        THEM.casts(Card::LightningBolt),
-        THEM.targets(Card::TectonicGiant),
-        ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
-        Resolve,
-        THEM.life(17),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Tectonic Giant triggers when an opponent's spell targets it")
+                .battlefield(P0, &[Card::TectonicGiant])
+                .battlefield(P1, &[Card::Mountain])
+                .hand(P1, &[Card::LightningBolt])
+                .interaction(&[Card::LightningBolt])
+                .actions(&[
+                    THEM.casts(Card::LightningBolt),
+                    THEM.targets(Card::TectonicGiant),
+                    ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                    Resolve,
+                    THEM.life(17),
+                ]),
+        ];
 }
