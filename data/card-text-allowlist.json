@@ -7679,5 +7679,90 @@
     "extra": [
       "was"
     ]
+  },
+  "Armed and Armored": {
+    "reason": "wording",
+    "note": "The renderer attaches the Equipment in a step for each chosen Dwarf, of which there is at most one, so it is the chosen Dwarf they go to.",
+    "missing": [],
+    "extra": [
+      "card",
+      "may"
+    ]
+  },
+  "Crippling Fear": {
+    "reason": "wording",
+    "note": "\"Creatures that isn't a permanent of that type\" is the renderer's words for the creatures that aren't of the chosen type.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Divine Gambit": {
+    "reason": "wording",
+    "note": "Putting a card from your hand onto the battlefield puts it there under your control, and that player owns the card they choose from their hand.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Great Hall of Starnheim": {
+    "reason": "wording",
+    "note": "The renderer says \"Sacrifice\" before each of the two permanents sacrificed, which is the same cost.",
+    "missing": [],
+    "extra": [],
+    "order": "sacrifice, create, activate -> sacrifice, sacrifice, create, activate"
+  },
+  "Littjara Mirrorlake": {
+    "reason": "wording",
+    "note": "The token is a copy of the target and arrives with one +1/+1 counter besides any it would enter with, which is what the exception does.",
+    "missing": [
+      "enter",
+      "except"
+    ],
+    "extra": []
+  },
+  "Provoke the Trolls": {
+    "reason": "wording",
+    "note": "The permanents the damage was dealt to are read, so \"if it's a creature card\" holds only for a creature that was dealt damage this way.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Rootless Yew": {
+    "reason": "wording",
+    "note": "A creature card with power 6 or greater or toughness 6 or greater, with the word \"creature\" placed differently.",
+    "missing": [
+      "creature"
+    ],
+    "extra": [
+      "6"
+    ]
+  },
+  "Roots of Wisdom": {
+    "reason": "wording",
+    "note": "\"If you don't\" after a mandatory return holds exactly when you can't return a card.",
+    "missing": [
+      "can't"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Smashing Success": {
+    "reason": "wording",
+    "note": "The objects the destroy instruction acted on are read, so an artifact that was not destroyed makes no Treasure.",
+    "missing": [
+      "destroyed"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }

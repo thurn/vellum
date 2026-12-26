@@ -7097,5 +7097,11 @@
     "card": "Settle the Wreckage",
     "scenario": "generated 10: search with 2 distinct matching cards in library from hand",
     "gap": "XMage stops without asking the target player anything when no attacking creature is exiled. Vellum still offers them the search, so the script has a Yes answer that XMage never asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Divine Gambit",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage has the opponent choose the permanent card from their hand as a target, and the exporter adds no target for that choice, so XMage stops with a missing target."
   }
 ]

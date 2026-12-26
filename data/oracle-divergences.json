@@ -7540,5 +7540,47 @@
       "has been under its controller's control continuously since their most ",
       "recent turn began. See rule 302.6.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Provoke the Trolls",
+    "scenario": "generated 23: cast from hand with a creature of toughness 10",
+    "reason": [
+      "XMage's effect gives the damaged creature +3/+0, but the card says ",
+      "+5/+0."
+    ],
+    "code": "Mage.Sets/src/mage/cards/p/ProvokeTheTrolls.java#apply",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Run Ashore",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "reason": [
+      "With both modes on one permanent, XMage returns it to hand from the ",
+      "library it has just been put into, though the card there is a new ",
+      "object."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "ReturnToHandTargetEffect.java#apply"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]
