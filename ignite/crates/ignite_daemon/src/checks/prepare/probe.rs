@@ -134,7 +134,8 @@ impl Checks {
     /// - A whole `nextest` family without `only` relies on per-package reuse instead (which
     ///   hashes every package's own files, since `nextest` checks carry no per-check `inputs`).
     /// - A family with `list_inputs` under `zero_extra_builds` whose exact listing hash missed
-    ///   had its `list_inputs` change, so it lists afresh when `only` is `None`.
+    ///   had its `list_inputs` change, so it lists afresh when `only` is `None`, and always when
+    ///   it says `list_inputs_complete`, since its sources hash then cannot show the change.
     /// - Every runnable check must have a passing cached result for its key at the tree (with
     ///   exact key match in release-train mode). One check left to run needs the product
     ///   anyway, and then listing afresh costs only the listing. With `only` (the checks
@@ -163,7 +164,7 @@ impl Checks {
             || (family.adapter == Adapter::Nextest && only.is_none())
             || (ctx.config.gate.zero_extra_builds
                 && !family.list_inputs.is_empty()
-                && only.is_none())
+                && (only.is_none() || family.list_inputs_complete))
             || needs
                 .iter()
                 .all(|product| ctx.builds.current(&tree.id, product, &[]))

@@ -2628,6 +2628,13 @@ The fields:
   checks while the virtual machine is busy, and the `oracle` families to list
   scenarios while another command plays some in XMage and Forge. Their run
   commands still reserve the resource.
+- `list_inputs_complete = true` says that what `list` prints, each check's own
+  inputs included, depends on `list_inputs` alone, as with one check per project
+  or per Cargo package. Such a listing has no sources hash of the files its
+  checks read, so a change to them reruns the checks without listing the family
+  again. It takes effect with `gate.zero_extra_builds`, and needs a `jsonl`
+  family without `digest_inputs`. Do not set it when `list` finds checks or
+  their inputs by reading files outside `list_inputs`.
 - `listing_ignores_comments = true` says that what `list` prints cannot depend
   on the comments in a Rust file, as with test names or what a built program
   does. The family's listing hash and its listing's sources hash then cover each

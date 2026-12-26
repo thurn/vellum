@@ -5,7 +5,8 @@
 //! among them, so a new file beside a check's file also invalidates the listing. When
 //! `check_inputs` is declared, [`refuse_undeclared_inputs`] rejects any check that prints a path
 //! outside `check_inputs`, so files are hashed directly without widening to unrelated siblings
-//! in the same directory.
+//! in the same directory. A family that says `list_inputs_complete` has no sources, since its
+//! listing hash already covers everything that decides its listing.
 
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
@@ -16,6 +17,7 @@ use ignite_core::inputs;
 use ignite_core::manifest::{Family, InputPattern};
 
 use super::{Checks, Listed, OpenTree};
+use crate::server::Context;
 
 impl Checks {
     /// The patterns that a listing's sources hash covers: each check's own inputs, and—when the
@@ -41,6 +43,21 @@ impl Checks {
             patterns.insert(text.clone());
         }
         patterns.into_iter().map(InputPattern::from).collect()
+    }
+
+    /// The sources of a listing in the tree: none when `list_inputs` alone decides it, since
+    /// its listing hash then covers it.
+    pub(crate) fn listed_source_paths(
+        ctx: &Context,
+        tree: &OpenTree,
+        graph: &inputs::CrateGraph,
+        family: &Family,
+        checks: &[Arc<Listed>],
+    ) -> Vec<String> {
+        if ctx.config.gate.zero_extra_builds && family.list_inputs_complete {
+            return Vec::new();
+        }
+        Self::source_paths(tree, graph, family, checks)
     }
 
     /// The paths of a listing's sources in the tree. A pattern that names nothing now names no

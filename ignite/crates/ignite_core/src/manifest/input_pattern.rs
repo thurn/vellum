@@ -94,6 +94,17 @@ pub(super) fn check_inputs(family: &super::Family) -> Result<(), (String, String
     if family.list_inputs.iter().any(|p| invalid_listing_path(p)) {
         return fail("list_inputs", "use repository-relative paths or globs");
     }
+    if family.list_inputs_complete
+        && (family.list_inputs.is_empty()
+            || family.adapter != super::Adapter::Jsonl
+            || family.machine_relative
+            || !family.digest_inputs.is_empty())
+    {
+        return fail(
+            "list_inputs_complete",
+            "requires list_inputs and a portable JSONL listing without digest_inputs",
+        );
+    }
     if family.digest_inputs.contains(&InputPattern::CrateClosure) {
         return fail(
             "digest_inputs",

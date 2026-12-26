@@ -145,3 +145,33 @@ fn a_held_family_is_listed_when_a_check_of_it_could_be_forced_or_is_protected() 
         assert_eq!(lists(&world), 2, "{gated:?}");
     }
 }
+
+/// Two passes of one landing: the tip advances between them and changes a file that `zlint`
+/// reads. Only a family that does not say its declaration is complete is listed again.
+#[test]
+fn a_second_pass_of_a_gate_reuses_a_completely_declared_listing() {
+    for (complete, calls) in [(false, 2), (true, 1)] {
+        let manifest = format!(
+            "{}list_inputs = [\"src/a.py\"]\nlist_inputs_complete = {complete}\n",
+            family("zlint", "", true)
+        );
+        let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+        world.ctx.config.gate.zero_extra_builds = true;
+        fs::create_dir_all(world.dir.join("src")).unwrap();
+        fs::write(world.dir.join("src/a.py"), "narrow").unwrap();
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\": \"zlint:ok\", \"inputs\":[\"src\"]}\n".to_owned();
+        let pass = || {
+            let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+            assert!(gated.run.passed(), "{gated:?}");
+            assert_eq!(gated.run.outcomes, [(name("zlint:ok"), Outcome::Pass)]);
+        };
+        pass();
+        assert_eq!(lists(&world), 1);
+        world
+            .git
+            .set_object("src", Oid::new("b".repeat(40)).unwrap());
+        pass();
+        assert_eq!(lists(&world), calls, "complete = {complete}");
+    }
+}

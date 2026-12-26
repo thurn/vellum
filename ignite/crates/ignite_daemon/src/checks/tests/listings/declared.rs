@@ -118,6 +118,43 @@ fn disabling_the_gate_restores_the_original_key_with_the_declaration_still_prese
     list(&world, &paths, 3);
 }
 
+/// A landing's second pass, after the tip changed a file that a check reads: `list` ran again
+/// (2 calls) although nothing that decides the listing had changed. It now runs once, and the
+/// check is selected and keyed as a fresh listing would key it.
+#[test]
+fn a_complete_declaration_keeps_the_listing_when_only_checked_files_change() {
+    for (extra, calls) in [("", 2), ("list_inputs_complete = true", 1)] {
+        let manifest = MANIFEST.replace(
+            r#"list = "lister""#,
+            &format!("list = \"lister\"\nlist_inputs = [\"tools/adapter.py\"]\n{extra}"),
+        );
+        let mut world = world(&manifest, &[], FakeHistory::default());
+        world.ctx.config.gate.zero_extra_builds = true;
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\": \"unit:a\", \"inputs\":[\"src\"]}\n".to_owned();
+        fs::create_dir_all(world.dir.join("tools")).unwrap();
+        fs::write(world.dir.join("tools/adapter.py"), "narrow").unwrap();
+        fs::create_dir_all(world.dir.join("src")).unwrap();
+        fs::write(world.dir.join("src/a.py"), "base").unwrap();
+        let paths = ["tools/adapter.py", "src/a.py"];
+        world
+            .git
+            .set_object("tools/adapter.py", Oid::new("c".repeat(40)).unwrap());
+        world
+            .git
+            .set_object("src/a.py", Oid::new("d".repeat(40)).unwrap());
+        list(&world, &paths, 1);
+        // The tip advances: a new file appears beside the checked one.
+        world
+            .git
+            .set_object("src", Oid::new("b".repeat(40)).unwrap());
+        list(&world, &paths, calls);
+        assert_eq!(world.launcher.commands("runner").len(), 2, "rekeyed");
+        fs::write(world.dir.join("tools/adapter.py"), "edited").unwrap();
+        list(&world, &paths, calls + 1);
+    }
+}
+
 const CLOSED_CHECK_INPUTS_MANIFEST: &str = r#"
 [product.player]
 build = "make player"
