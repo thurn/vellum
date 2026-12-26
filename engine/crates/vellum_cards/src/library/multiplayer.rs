@@ -54,7 +54,7 @@ pub(super) const POD: Scenario = Scenario::new("pod")
     .command_zone(P1, &[URZA])
     .command_zone(P2, &[REKI]);
 
-const fn attacks(attacker: Player, defender: Player) -> Action {
+pub(super) const fn attacks(attacker: Player, defender: Player) -> Action {
     attacker.answers(
         DecisionKind::AttackTarget,
         Pick::Player {

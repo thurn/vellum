@@ -402,6 +402,34 @@ fn mana_in_a_cards_own_colors_names_the_card() {
     );
 }
 
+/// Mana in a combination of some colors that is kept, for a number the trigger carries.
+#[test]
+fn kept_mana_in_a_combination_says_how_long_it_is_kept() {
+    use crate::prelude::{Colors, Duration, add_kept_mana_in_colors};
+    static UNTIL_TURN: Effect = add_kept_mana_in_colors(
+        you(),
+        Amount::Carried,
+        Colors::RED.union(Colors::GREEN),
+        Duration::EndOfTurn,
+    );
+    static UNTIL_COMBAT: Effect = add_kept_mana_in_colors(
+        you(),
+        Amount::Fixed(2),
+        Colors::RED.union(Colors::GREEN),
+        Duration::EndOfCombat,
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&UNTIL_TURN)),
+        "Add that much mana in any combination of {R} and/or {G}. Until end of turn, you don't \
+         lose this mana as steps and phases end."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&UNTIL_COMBAT)),
+        "Add two mana in any combination of {R} and/or {G}. Until end of combat, you don't lose \
+         this mana as steps and phases end."
+    );
+}
+
 /// A snow symbol is printed last in a cost, and "{S}" is also what a spell calls the snow mana spent
 /// to cast it: Frostpeak Yeti, Graven Lore and Berg Strider.
 #[test]

@@ -15,6 +15,7 @@ use vellum_scenario_types::{Action, Assertion, Pick, Scenario};
 
 mod arrival;
 mod costs;
+mod mana_colors;
 mod names;
 mod parts;
 mod targets;
@@ -737,6 +738,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         kind,
         may: shape.may,
         arrival: arrival::fact(effect),
+        colors: mana_colors::fact(effect),
         ..Instruction::default()
     };
     match *effect {
@@ -812,9 +814,6 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
                     vellum_card::DividedTotal::Of(total) => announced_amount(total),
                 });
             }
-        }
-        Effect::AddManaInAnyCombination { colors, .. } if colors.0 != 0b1_1111 => {
-            out.colors = (0..5).filter(|i| colors.0 & (1 << i) != 0).collect();
         }
         Effect::ChangeRule { rule, .. } => {
             out.rule = Some(rule_fact(&rule.what));

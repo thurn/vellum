@@ -175,6 +175,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AddManaKeptRestricted { .. }
         | Effect::AddManaInAnyCombination { .. }
         | Effect::AddManaInAnyCombinationOf(_)
+        | Effect::AddManaKeptInColors(_)
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddManaTwoColors(_)
         | Effect::AddProduct { .. }
@@ -598,6 +599,7 @@ pub(super) const fn keeps_mana_too_long(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::AddManaKept { until, .. }
+        | Effect::AddManaKeptInColors(crate::KeptManaInColors { until, .. })
             if !matches!(until, Duration::EndOfCombat | Duration::EndOfTurn)
     ) || matches!(
         effect,

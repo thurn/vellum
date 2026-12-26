@@ -232,6 +232,7 @@ mod identical_triggers;
 mod invariants;
 mod keep_by_type;
 mod keep_tapped;
+mod kept_mana_in_colors;
 mod kept_objects;
 mod kept_restricted_mana;
 mod keyed_costs_table;

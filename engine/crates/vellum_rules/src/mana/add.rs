@@ -296,7 +296,8 @@ fn keep<L: Layout>(
 ///
 /// If several players add mana, they choose in turn order before any of it is added
 /// (see [CR 101.4]): "Then the actions happen simultaneously." The resolution's answer
-/// record replays the choices when the spell resumes.
+/// record replays the choices when the spell resumes. Mana with a `kept` duration isn't lost as
+/// steps and phases end until then ([`keep`]).
 ///
 /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
@@ -307,6 +308,7 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
     players: Players,
     amount: Amount,
     colors: Colors,
+    kept: Option<Duration>,
 ) -> Result<Outcome<L>, Stop> {
     let amount = run
         .scene()
@@ -340,13 +342,11 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
         }
     }
     for &(player, kind) in picks.as_slice() {
-        add(
-            run.game(),
-            player,
-            source,
-            ManaColor::ALL[kind],
-            L::Mana::ONE,
-        )?;
+        let color = ManaColor::ALL[kind];
+        match kept {
+            Some(until) => keep(run.game(), player, source, color, L::Count::ONE, until)?,
+            None => add(run.game(), player, source, color, L::Mana::ONE)?,
+        }
     }
     Ok(outcome)
 }
@@ -359,7 +359,7 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
 /// [CR 106.5]: https://yawgatog.com/resources/magic-rules/#R1065
 #[cold]
 #[inline(never)]
-pub(crate) fn add_in_combination_of_instruction<L: Layout>(
+pub(crate) fn add_in_colors_of<L: Layout>(
     run: &mut Run<'_, '_, L>,
     mana: vellum_card::ManaInColorsOf,
 ) -> Result<Outcome<L>, Stop> {
@@ -367,7 +367,21 @@ pub(crate) fn add_in_combination_of_instruction<L: Layout>(
     if colors == Colors::NONE {
         return Ok(Outcome::NOTHING);
     }
-    add_in_any_combination_instruction(run, mana.player, mana.count, colors)
+    add_in_any_combination_instruction(run, mana.player, mana.count, colors, None)
+}
+
+/// [`Effect::AddManaKeptInColors`](vellum_card::Effect::AddManaKeptInColors):
+/// [`add_in_any_combination_instruction`] of mana that its player doesn't lose as steps and phases
+/// end. Each mana has its own marker (see [`keep`]), so mana that was already in the pool is lost
+/// as usual.
+#[cold]
+#[inline(never)]
+pub(crate) fn add_kept_in_colors<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    mana: vellum_card::KeptManaInColors,
+) -> Result<Outcome<L>, Stop> {
+    let until = Some(mana.until);
+    add_in_any_combination_instruction(run, mana.player, mana.amount, mana.colors, until)
 }
 
 /// [`Effect::AddManaOfOneColor`](vellum_card::Effect::AddManaOfOneColor):

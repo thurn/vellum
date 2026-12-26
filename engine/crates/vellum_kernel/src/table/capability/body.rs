@@ -150,8 +150,10 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
 
 /// Whether `instruction` adds mana that isn't lost as steps and phases end.
 fn keeps_mana(instruction: &Effect) -> bool {
-    matches!(instruction, Effect::AddManaKept { .. })
-        || matches!(instruction, Effect::AddManaOfOneColor { terms, .. } if terms.kept.is_some())
+    matches!(
+        instruction,
+        Effect::AddManaKept { .. } | Effect::AddManaKeptInColors(_)
+    ) || matches!(instruction, Effect::AddManaOfOneColor { terms, .. } if terms.kept.is_some())
 }
 
 /// What mana under `restriction` needs: the pool's entries that remember it, and where a spell

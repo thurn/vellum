@@ -705,6 +705,7 @@ impl Ctx {
                 colors,
             } => self.add_mana_in_combination(player, amount, colors),
             Effect::AddManaInAnyCombinationOf(mana) => self.add_mana_in_colors_of(mana),
+            Effect::AddManaKeptInColors(mana) => self.add_mana_kept_in_colors(mana),
             Effect::UntapUpTo {
                 player,
                 count,

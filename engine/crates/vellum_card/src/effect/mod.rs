@@ -96,7 +96,7 @@ pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
 pub use keyword::KeywordEffect;
 pub use next_time::NextTime;
-pub use one_color::{ColorChooser, ManaInColorsOf, OneColorTerms, TwoColorMana};
+pub use one_color::{ColorChooser, KeptManaInColors, ManaInColorsOf, OneColorTerms, TwoColorMana};
 pub use operands::Operands;
 pub use pick_limit::PickLimit;
 pub use reference::{Objects, Players, Recipients};

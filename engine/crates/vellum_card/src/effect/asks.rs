@@ -114,6 +114,7 @@ impl Effect {
             | Effect::Choice(_)
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
+            | Effect::AddManaKeptInColors(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddManaTwoColors(_)
             // Which room to move into, where the room the marker is on leads to two.
@@ -524,6 +525,7 @@ impl Effect {
             | Effect::AddManaKeptRestricted { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaInAnyCombinationOf(_)
+            | Effect::AddManaKeptInColors(_)
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddManaTwoColors(_)
             | Effect::AddProduct { .. }

@@ -113,6 +113,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             }
         }
         Effect::AddManaInAnyCombinationOf(mana) => in_colors_of(mana, add),
+        Effect::AddManaKeptInColors(mana) => kept_in_colors(mana, add),
         _ => unreachable!("only instructions that add an amount of mana"),
     }
 }
@@ -137,6 +138,46 @@ fn in_colors_of(mana: vellum_card::ManaInColorsOf, add: &mut impl FnMut(Kind, St
         colors: Colors(0b1_1111),
     };
     add(Kind::ManaProduct, "of any color".to_owned(), any);
+}
+
+/// Neighbours of kept mana in any combination of some colors: another player or number, any color,
+/// mana that is lost as combat ends, and mana that is not kept at all.
+fn kept_in_colors(mana: vellum_card::KeptManaInColors, add: &mut impl FnMut(Kind, String, Effect)) {
+    let with = |changed| Effect::AddManaKeptInColors(changed);
+    player_count(
+        mana.player,
+        mana.amount,
+        |player, amount| {
+            with(vellum_card::KeptManaInColors {
+                player,
+                amount,
+                ..mana
+            })
+        },
+        add,
+    );
+    if mana.colors != Colors::ALL {
+        let any = vellum_card::KeptManaInColors {
+            colors: Colors::ALL,
+            ..mana
+        };
+        add(Kind::ManaProduct, "of any color".to_owned(), with(any));
+    }
+    if mana.until == vellum_card::Duration::EndOfTurn {
+        let shorter = vellum_card::KeptManaInColors {
+            until: vellum_card::Duration::EndOfCombat,
+            ..mana
+        };
+        let name = "until end of combat".to_owned();
+        add(Kind::ModifyDuration, name, with(shorter));
+    }
+    let lost = Effect::AddManaInAnyCombination {
+        player: mana.player,
+        amount: mana.amount,
+        colors: mana.colors,
+    };
+    let name = "lost as the step ends".to_owned();
+    add(Kind::ModifyDuration, name, lost);
 }
 
 /// Neighbours of restricted mana that is kept: who adds it and how much, what it may be spent on,
