@@ -214,6 +214,7 @@ impl Ctx {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => {
@@ -291,6 +292,7 @@ impl Ctx {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)) => format!("X mana {colors}, where X is {}", c.amount(other)),
@@ -420,6 +422,7 @@ impl Ctx {
                         | Amount::ActivationColorsSpent
                         | Amount::ManaSpentFrom { .. }
                         | Amount::ManaSpentFromType { .. }
+                        | Amount::SnowManaSpent
                         | Amount::ManaSpentOnEntrants
                         | Amount::ColorSpent(..)
                         | Amount::ManaSpent(_)
@@ -698,6 +701,7 @@ impl Ctx {
                 | Amount::ActivationColorsSpent
                 | Amount::ManaSpentFrom { .. }
                 | Amount::ManaSpentFromType { .. }
+                | Amount::SnowManaSpent
                 | Amount::ManaSpentOnEntrants
                 | Amount::ColorSpent(..)
                 | Amount::ManaSpent(_)) => c.amount(other),
@@ -778,6 +782,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)

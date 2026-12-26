@@ -654,6 +654,8 @@ impl Ctx {
                 super::words::plural_types(from),
                 self.cast_object(objects)
             ),
+            // "The amount of {S} spent to cast this spell".
+            Amount::SnowManaSpent => "the amount of {S} spent to cast this spell".into(),
             Amount::ThoseOf(players) => {
                 let who = self.player(players);
                 format!("the number of them {who} controlled")

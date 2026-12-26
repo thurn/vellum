@@ -48,6 +48,7 @@ pub(crate) use reveal::asks as asks_as_it_runs;
 pub use vellum_kernel::memos::chosen_color;
 mod rich;
 mod scan;
+mod snow;
 mod solver;
 mod sources;
 pub(crate) mod toll;

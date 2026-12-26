@@ -297,6 +297,7 @@ impl Ctx {
             | Amount::ManaSpent(_)
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWho(..)

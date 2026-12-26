@@ -241,6 +241,7 @@ impl Amount {
             | Amount::ColorsSpent
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentOnEntrants
+            | Amount::SnowManaSpent
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
                 ..
@@ -343,6 +344,8 @@ impl Condition {
             | Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::ActivationSpentFrom(_)
+            | Condition::SpentSnowMana
+            | Condition::SpentSnowManaOfSpellsColor
             | Condition::FirstOfTurn(_)
             | Condition::During { turn: None, .. } => {}
             Condition::During {

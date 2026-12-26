@@ -520,6 +520,7 @@ impl crate::RuleChange {
             | Governed::EnteringCausesNoTriggers(filter)
             | Governed::SpendAnyTypeToCast(filter)
             | Governed::SpendAsAnyColorToCast(filter)
+            | Governed::SpendSnowAsAnyColor(filter)
             | Governed::PlayFromExile { cards: filter, .. }
             | Governed::PlayFromExileOnceEachTurn { cards: filter, .. }
             | Governed::AlternativeCost { spells: filter, .. }

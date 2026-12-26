@@ -58,6 +58,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
     }
+    found |= Capabilities::when(ability.cost().mana.snow() > 0, Capability::MarksMana);
     if ability.limit() != Limit::None
         || ability.kind() == AbilityKind::Activated && ability.condition().is_some()
     {
@@ -258,8 +259,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
             Capability::ColorsSpent.bit()
         }
-        Node::Amount(Amount::ManaSpentFrom { .. } | Amount::ManaSpentFromType { .. })
-        | Node::Condition(Condition::ActivationSpentFrom(_)) => Capability::MarksMana.bit(),
+        Node::Amount(
+            Amount::ManaSpentFrom { .. } | Amount::ManaSpentFromType { .. } | Amount::SnowManaSpent,
+        )
+        | Node::Condition(Condition::ActivationSpentFrom(_) | Condition::SpentSnowMana) => {
+            Capability::MarksMana.bit()
+        }
         Node::Amount(Amount::ManaSpent(Objects::This))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
         // Read of a spell countered in response: the kernel keeps what was spent on it as

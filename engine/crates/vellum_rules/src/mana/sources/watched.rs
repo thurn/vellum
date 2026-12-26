@@ -4,6 +4,8 @@
 //!
 //! Implements: none. Ranks the payments of the mana planner.
 
+use std::cell::Cell;
+
 use vellum_kernel::UnsignedNumber as _;
 
 use super::super::KINDS;
@@ -27,6 +29,12 @@ pub(in crate::mana) struct Watched {
     pool: [u64; KINDS],
     /// The entries of [`Sources::remembered`] marked as such, a bit each.
     remembered: RememberedSet,
+    /// Whether it is counted because it alone pays {S}, and not because the spell counts it: then
+    /// the player gains nothing by spending more of it than the {S} symbols take.
+    for_snow: bool,
+    /// How many {S} symbols the cost being paid has, which the search sets for each cost it tries
+    /// ([`Sources::need_snow`]): a scan does not depend on the cost.
+    needed: Cell<u64>,
 }
 
 /// Ranks the classes of `classes` whose sources are in `watched` before every other, so that a
@@ -75,6 +83,8 @@ impl<L: Layout> Sources<L> {
             extras: watched_extras(&self.extras, watched),
             pool,
             remembered,
+            for_snow: paying.asks_snow(),
+            needed: Cell::new(0),
         }));
     }
 
@@ -85,6 +95,60 @@ impl<L: Layout> Sources<L> {
         self.watched
             .as_ref()
             .map_or(0, |watched| self.counted_of(watched, plan, total))
+    }
+
+    /// How much of the mana that `plan` spends the spell gains by, so that a plan that spends more is
+    /// better: [`Sources::counted`], but 0 where the mana is counted only to pay {S}.
+    #[inline]
+    pub(in crate::mana) fn gained(&self, plan: PlanRef<'_, L>, total: u64) -> u64 {
+        match &self.watched {
+            Some(watched) if !watched.for_snow => self.counted_of(watched, plan, total),
+            _ => 0,
+        }
+    }
+
+    /// The most mana that a payment could spend and count, or more: `u64::MAX` where a source makes its
+    /// mana in sequence.
+    #[cold]
+    pub(in crate::mana) fn most_counted(&self) -> u64 {
+        let Some(watched) = &self.watched else {
+            return 0;
+        };
+        if watched.extras.contains(&true) {
+            return u64::MAX;
+        }
+        let made = (self.classes().iter().zip(&watched.classes))
+            .filter(|&(_, &counted)| counted)
+            .map(|(c, _)| u64::from(c.count()) * u64::from(c.amount));
+        (made.chain(watched.pool)).fold(watched.remembered.count_ones().into(), u64::saturating_add)
+    }
+
+    /// Notes that the cost to be paid next has `snow` {S} symbols.
+    #[inline]
+    pub(in crate::mana) fn need_snow(&self, snow: u64) {
+        if let Some(watched) = &self.watched {
+            watched.needed.set(snow);
+        }
+    }
+
+    /// Whether `plan` spends on a cost of `total` mana enough mana of snow sources for its {S}
+    /// symbols ([`Sources::need_snow`]).
+    #[inline]
+    pub(in crate::mana) fn pays_snow(&self, plan: PlanRef<'_, L>, total: u64) -> bool {
+        match &self.watched {
+            Some(watched) if watched.for_snow => {
+                self.counted_of(watched, plan, total) >= watched.needed.get()
+            }
+            _ => true,
+        }
+    }
+
+    /// Whether the mana that a plan spends is counted only to pay {S} ([`Watched::for_snow`]).
+    #[inline]
+    pub(in crate::mana) fn counts_for_snow(&self) -> bool {
+        self.watched
+            .as_ref()
+            .is_some_and(|watched| watched.for_snow)
     }
 
     #[cold]

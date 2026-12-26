@@ -86,6 +86,7 @@ pub(super) fn player_state<L: Layout>(
             green,
             colorless,
             kept: vellum_engine::keeps_unspent_mana(obs.shown(), t, p),
+            snow: u32::try_from(player.snow_mana(t)).unwrap_or(u32::MAX),
         },
         lands_played: player.lands_played(),
         land_plays_left: u8::try_from(vellum_engine::land_plays_left(obs.shown(), t, p))

@@ -10,6 +10,7 @@ use vellum_card::{
     ColorWords, Colors, Condition, Filter, Objects, Players, TurnPhase, TurnPoint, Zone,
 };
 use vellum_kernel::Number as _;
+use vellum_kernel::mana_memory::marks::ManaMark;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
 use crate::filter::matches_outside;
@@ -35,9 +36,7 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     fn activation_spent_from(&self, from: vellum_card::Subtype) -> bool {
-        let mark = self
-            .t
-            .mana_mark(vellum_kernel::mana_memory::marks::ManaMark::Subtype(from));
+        let mark = self.t.mana_mark(ManaMark::Subtype(from));
         mark.is_some_and(|mark| self.x.to_i64() & (1 << mark) != 0)
     }
 
@@ -78,6 +77,9 @@ impl<L: Layout> Scene<'_, L> {
             Condition::ItIs(time) => self.s.day_night() == crate::turn::day_night::of_time(time),
             Condition::SpentMana(cost) => self.spent_mana(cost),
             Condition::ActivationSpentFrom(from) => self.activation_spent_from(from),
+            Condition::SpentSnowMana => self.mana_spent_from(Objects::This, ManaMark::Snow) > 0,
+            // The definition check refuses a card that asks.
+            Condition::SpentSnowManaOfSpellsColor => false,
             // Each side is never less than zero (CR 107.1b).
             // A tally kept as yes or no is read from its flag (`scene::amounts::tally`).
             Condition::Compare(left, comparison, right)

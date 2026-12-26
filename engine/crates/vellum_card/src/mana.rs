@@ -10,6 +10,7 @@ mod payment;
 mod phyrexian;
 mod reduce;
 mod restriction;
+mod snow;
 mod terms;
 
 pub use devotion::devotion_symbols;
@@ -46,7 +47,8 @@ pub struct ManaCost<N = u8, S: SymbolCount = u8> {
     /// ([CR 107.3a](https://yawgatog.com/resources/magic-rules/#R1073a)): their value is
     /// announced as the spell is cast or the ability activated.
     pub x: u8,
-    /// Its two-color hybrid symbols, such as {W/B}, its monocolored ones, such as {2/W}, or how
+    /// Its two-color hybrid symbols, such as {W/B}, its monocolored ones, such as {2/W}, its snow
+    /// ones, {S} ([`ManaCost::snow`]), or how
     /// many of its symbols are Phyrexian. And whether colorless mana may pay its colored symbols
     /// ([`ManaCost::paid_with_colorless`]), which no printed cost says.
     pub hybrid: S::Hybrid,
@@ -167,7 +169,7 @@ impl ManaCost {
     }
 
     /// This cost with every colored and hybrid symbol moved into its generic part, leaving
-    /// `{C}` symbols untouched: what a player pays when they may spend mana as though it were
+    /// `{C}` and `{S}` symbols untouched: what a player pays when they may spend mana as though it were
     /// mana of any color (see [CR 107.4c], see [CR 107.4e]).
     ///
     /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
@@ -178,7 +180,8 @@ impl ManaCost {
             .iter()
             .copied()
             .fold(0u8, u8::saturating_add);
-        let hybrid = if self.hybrid.is_empty() {
+        let snow = self.hybrid.snow();
+        let hybrid = if self.hybrid.is_empty() || snow > 0 {
             0
         } else {
             u8::try_from(self.hybrid.total_cold()).unwrap_or(u8::MAX)
@@ -189,13 +192,13 @@ impl ManaCost {
             generic: self.generic.saturating_add(colored).saturating_add(hybrid),
             symbols,
             x: self.x,
-            hybrid: Hybrid::NONE,
+            hybrid: Hybrid::NONE.with_snow(snow),
         }
     }
 }
 
 impl<S: SymbolCount> ManaCost<u64, S> {
-    /// This cost with every symbol moved into its generic part, `{C}` symbols too: how a player
+    /// This cost with every symbol but `{S}` moved into its generic part, `{C}` symbols too: how a player
     /// may pay it when "mana of any type can be spent" ([CR 609.4b]): "this affects only how the
     /// player may pay a cost. It doesn't change that cost, and it doesn't change what mana was
     /// actually spent to pay that cost."
@@ -204,17 +207,17 @@ impl<S: SymbolCount> ManaCost<u64, S> {
     #[must_use]
     pub fn as_any_type(self) -> ManaCost<u64, S> {
         ManaCost {
-            generic: self.generic.saturating_add(S::total_symbols(self)),
+            generic: (self.generic).saturating_add(S::total_symbols(self) - u64::from(self.snow())),
             symbols: [S::NO_SYMBOLS; 6],
             x: self.x,
-            hybrid: Default::default(),
+            hybrid: S::Hybrid::default().with_snow(self.snow()),
         }
     }
 }
 
 impl<N, S: SymbolCount> ManaCost<N, S> {
     /// How many mana its colored and hybrid symbols take, and the cost without them, its `{C}`
-    /// symbols left: what a player pays who may spend mana as though it were mana of any color,
+    /// and `{S}` symbols left: what a player pays who may spend mana as though it were mana of any color,
     /// once the first is added to the generic part (see [CR 107.4c], see [CR 107.4e]).
     ///
     /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
@@ -224,6 +227,7 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
         let colorless = self.symbols[5];
         let mut symbols = [S::NO_SYMBOLS; 6];
         symbols[5] = colorless;
+        let snow = self.snow();
         let (generic, x) = (self.generic, self.x);
         let all = S::total_symbols(ManaCost {
             generic: (),
@@ -235,9 +239,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
             generic,
             symbols,
             x,
-            hybrid: Default::default(),
+            hybrid: S::Hybrid::default().with_snow(snow),
         };
-        (all - colorless.into(), left)
+        (all - colorless.into() - u64::from(snow), left)
     }
 }
 
@@ -703,8 +707,7 @@ impl Term {
 ///
 /// # Panics
 ///
-/// On anything else, snow symbols included, and on Phyrexian symbols
-/// [`crate::mana_notation::read`] refuses: in a `const` or `static`, at compile time.
+/// On anything else, and on Phyrexian and snow symbols [`crate::mana_notation::read`] refuses: in a `const` or `static`, at compile time.
 pub const fn mana(notation: &str) -> ManaCost {
     match parse_mana(notation) {
         Ok(cost) => cost,

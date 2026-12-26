@@ -407,6 +407,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ActivationColorsSpent
             | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentFromType { .. }
+            | Amount::SnowManaSpent
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)
             | Amount::ManaSpent(_)
@@ -537,6 +538,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
@@ -607,6 +609,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)
@@ -679,6 +682,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::ActivationColorsSpent
         | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentFromType { .. }
+        | Amount::SnowManaSpent
         | Amount::ManaSpentOnEntrants
         | Amount::ColorSpent(..)
         | Amount::ManaSpent(_)

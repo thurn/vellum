@@ -9,7 +9,7 @@ use crate::names;
 /// Supplement the base lands for the card's colored costs: a Mountain for each {R} and a Forest
 /// for each {G}, and the Plains, Islands or Swamps that a cost needs beyond those in [`LANDS`],
 /// as Doomsday's {B}{B}{B} needs a third Swamp. Battlefield openings also need to pay the
-/// visible face's activation costs.
+/// visible face's activation costs, with a snow-covered land for each {S}.
 pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
     let abilities = match place {
         Place::Battlefield(face) => def.face(face).abilities,
@@ -65,6 +65,14 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
     }
     lands.extend(vec![names::MOUNTAIN; usize::from(most(ManaColor::Red))]);
     lands.extend(vec![names::FOREST; usize::from(most(ManaColor::Green))]);
+    // An {S} takes the mana of a snow permanent, whatever the other lands make.
+    let snow = abilities
+        .iter()
+        .filter(|ability| ability.zones().contains(Zone::Battlefield))
+        .map(|ability| usize::from(ability.cost().mana.snow()))
+        .max()
+        .unwrap_or(0);
+    lands.extend(vec![names::SNOW_COVERED_ISLAND; snow]);
     let total = def
         .faces
         .iter()

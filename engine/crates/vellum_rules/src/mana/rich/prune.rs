@@ -387,7 +387,8 @@ pub(super) fn is_wasteful_beside<L: Layout>(
 }
 
 /// Whether `cost` could still be paid from `init_pool` with one fewer extra activation or one
-/// fewer plain tap than this plan used.
+/// fewer plain tap than this plan used. Of a cost with {S} it says no: a source that makes no more
+/// mana than the cost needs may be the snow one that pays the {S}.
 pub(super) fn is_wasteful<L: Layout>(
     init_pool: [L::Mana; KINDS],
     sources: &Sources<L>,
@@ -396,6 +397,9 @@ pub(super) fn is_wasteful<L: Layout>(
     rem_used: RememberedSet,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
+    if sources.counts_for_snow() {
+        return Ok(false);
+    }
     if !sources.has_memory() {
         if let Some(wasteful) = super::payability::wasteful_with_free_sources(
             init_pool, sources, plan_taps, extra_used, cost,

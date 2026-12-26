@@ -34,7 +34,7 @@ fn floats_for_nothing<L: Layout>(
         || q.left.iter().zip(&p.left).any(|(a, b)| a > b)
         || sources.sacrificed(PlanRef::plain(q)) > sources.sacrificed(PlanRef::plain(p))
         // More of the mana a spell counts by what made it is something.
-        || sources.counted(PlanRef::plain(p), total) > sources.counted(PlanRef::plain(q), total)
+        || sources.gained(PlanRef::plain(p), total) > sources.gained(PlanRef::plain(q), total)
         || (sources.has_memory()
             && (p.remembered != q.remembered
                 || sources.rides(PlanRef::plain(p)) != sources.rides(PlanRef::plain(q))))

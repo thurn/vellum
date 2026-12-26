@@ -94,7 +94,7 @@ pub(in crate::mana) fn plans<L: Layout>(
     let total = cost.total(0);
     let weight = |p: PlanRef<'_, L>| {
         (
-            std::cmp::Reverse(sources.counted(p, total)),
+            std::cmp::Reverse(sources.gained(p, total)),
             super::exerts(&sources.extras, p.sequence),
             counters_removed(&sources.extras, p.sequence),
             plan_taps(p),
@@ -297,7 +297,9 @@ fn run_search<L: Layout>(
             .all(|o| generic_only(o.price))
             .then(|| symbol_kinds(cost) | cost.hybrid.colors()),
     };
-    options.retain(|o| !only_wasteful(o, sources, &spare));
+    // An activation that makes no more than its price may still turn other mana into snow mana.
+    let for_snow = sources.counts_for_snow();
+    options.retain(|o| for_snow || !only_wasteful(o, sources, &spare));
     let recounts = recount::applies(sources);
     let needs = if options.iter().any(|o| o.exchanges) {
         let needs = unlimited::Needs::of(&sources.extras, cost);
@@ -310,7 +312,9 @@ fn run_search<L: Layout>(
         .map_generic(vellum_kernel::UnsignedNumber::to_u64)
         .try_map_symbols()
         .expect("wide symbols fit");
-    let wastes = Wastes::of(init_pool, wide_cost, sources, &options, recounts);
+    let wastes = (!for_snow)
+        .then(|| Wastes::of(init_pool, wide_cost, sources, &options, recounts))
+        .flatten();
     let mut ctx = PlanSearch {
         board: (s, t, player),
         recounts,
@@ -329,7 +333,7 @@ fn run_search<L: Layout>(
         counts: unlimited::counts(&sources.extras, cost),
         needs,
         exchanged: [0; KINDS],
-        judged: (by_outcome && !sources.has_memory() && !recounts).then(BTreeSet::new),
+        judged: (by_outcome && !sources.has_memory() && !recounts && !for_snow).then(BTreeSet::new),
         key: Vec::new(),
     };
     let budget = unlimited::fewest_exchanges(s, player, cost, sources)?;
@@ -552,8 +556,9 @@ impl<L: Layout> PlanSearch<'_, L> {
         );
         walk.each(used.clone(), &mut |ch, pool| {
             if chosen.is_empty() && ch.steps.is_empty() {
-                // A payment with no extra activation is the plain path's plan.
-                return Some(true);
+                // A payment with no extra activation is the plain path's plan. One for {S} may
+                // still lack snow mana that more sources make.
+                return (!sources.counts_for_snow()).then_some(true);
             }
             self.weighed += 1;
             if self.enough() {
@@ -735,6 +740,13 @@ impl<L: Layout> PlanSearch<'_, L> {
                     return false;
                 }
             }
+        }
+        let candidate = PlanRef {
+            plan: &found,
+            sequence: Some(&self.sequence),
+        };
+        if !self.sources.pays_snow(candidate, self.cost.total(0)) {
+            return false;
         }
         // The walk began from the members the priced activations use.
         self.has_plan |= (self.on_plan)(

@@ -85,6 +85,9 @@ fn pays_from<L: Layout>(
     paying: Paying<L>,
     outlets: Outlets,
 ) -> Result<bool, Full> {
+    if cost.snow() > 0 {
+        return crate::mana::snow::pays(sources, s, t, player, cost, exclude, paying);
+    }
     let pool = sources.pool(s, player);
     if sources.pays(pool, &Table::filled(0), cost) {
         return Ok(true);

@@ -474,7 +474,8 @@ pub(super) fn exact_pays<L: Layout, const MEMORY: bool>(
 /// of the unit's own kind first is never worse, and a hybrid symbol before generic mana
 /// neither: generic mana takes any unit. A monocolored hybrid symbol of the unit's color is paid
 /// before generic mana too, and one of another color after it, as half of its {2}. Between two hybrid pairs that share the kind, it pays
-/// the first in [`crate::card::Hybrid::PAIRS`] order.
+/// the first in [`crate::card::Hybrid::PAIRS`] order. It pays {S} last: a unit says nothing of its
+/// source, which [`super::snow`] looks at.
 ///
 /// Colorless mana that may pay colored symbols pays the first there is, and [`pay_unit_keeping`]
 /// one that leaves the rest payable.
@@ -557,14 +558,18 @@ fn pay_hybrid_unit<S: SymbolCount>(
         return true;
     }
     monocolored::pay_unit(remaining, kind)
+        || (remaining.generic.is_zero() && super::snow::pay_symbol(remaining))
 }
 
 /// Whether a unit of `kind` can pay part of the hybrid symbols of `remaining`, out of line. A
-/// monocolored symbol takes a unit of any kind, toward its {2}.
+/// monocolored symbol takes a unit of any kind, toward its {2}, and {S} one of any kind that a snow
+/// source made.
 #[cold]
 #[inline(never)]
 fn helps_hybrid<S: SymbolCount>(remaining: ManaCost<impl UnsignedNumber, S>, kind: usize) -> bool {
-    remaining.hybrid.has_monocolored() || first_pair_with(remaining.hybrid, kind).is_some()
+    remaining.hybrid.has_monocolored()
+        || remaining.snow() > 0
+        || first_pair_with(remaining.hybrid, kind).is_some()
 }
 
 /// The first hybrid pair with a half of `kind` (see CR 107.4e).

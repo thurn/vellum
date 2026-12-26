@@ -51,9 +51,16 @@ impl<L: Layout> Paying<L> {
         Paying { only, ..self }
     }
 
-    /// Whether only some of the player's mana may pay for it.
+    /// Whether only some of the player's mana may pay for it, or for its {S} symbols, so that how
+    /// much mana they have does not say whether they can pay.
     #[inline]
     pub(crate) fn is_limited(&self) -> bool {
+        self.only | self.snow != 0
+    }
+
+    /// Whether only some of the player's mana may pay for any of it ([`Paying::refused_sources`]).
+    #[inline]
+    pub(in crate::mana) fn refuses_sources(&self) -> bool {
         self.only != 0
     }
 

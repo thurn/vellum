@@ -69,7 +69,8 @@ macro_rules! with_first_capabilities {
                 /// looks for it.
                 RemembersMana = 11,
                 /// A card asks what made the mana spent to cast it ([`Amount::ManaSpentFrom`]), or which
-                /// spells were cast with the mana it made ([`vellum_card::Rider::WheneverCast`]), so the
+                /// spells were cast with the mana it made ([`vellum_card::Rider::WheneverCast`]), or has
+                /// an ability with {S} in its cost, so the
                 /// mana of such a permanent is marked ([`crate::mana_memory::marks`]).
                 MarksMana = 195,
                 /// A card has a characteristic-defining ability that defines its power, its toughness or

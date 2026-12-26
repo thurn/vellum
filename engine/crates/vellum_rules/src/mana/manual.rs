@@ -138,6 +138,9 @@ pub fn manual_options<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCoun
     paying: Paying<L>,
 ) -> Result<L::Queue<ManualOption<L>, OPTIONS>, Full> {
     let remaining = L::payment_cost(remaining);
+    if remaining.snow() > 0 {
+        return super::snow::manual_options(s, t, player, remaining, exclude, paying);
+    }
     let options = list(
         s,
         t,
@@ -193,7 +196,7 @@ pub(crate) fn manual_candidates<L: Layout, N: vellum_kernel::UnsignedNumber, S: 
 /// [`manual_options`], with the test that the rest stays payable if `filtered`, naming the
 /// members of `prefer` too ([`manual_candidates`]).
 #[allow(clippy::too_many_arguments)]
-fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
+pub(super) fn list<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -412,6 +415,9 @@ fn floats<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
     paying: Paying<L>,
     counted: bool,
 ) -> Result<bool, Full> {
+    if remaining.snow() > 0 {
+        return super::snow::floats(s, t, player, remaining, color, exclude, paying);
+    }
     if !super::rich::manual_can_spend_after(s, t, player, remaining, color, exclude, paying)? {
         return Ok(true);
     }
@@ -619,7 +625,12 @@ fn picked_kinds<L: Layout>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, const SPEND: bool>(
+pub(super) fn manual_step<
+    L: Layout,
+    N: vellum_kernel::UnsignedNumber,
+    S: SymbolCount,
+    const SPEND: bool,
+>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -679,6 +690,10 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
             color
         }
     };
+    if remaining.snow() > 0 {
+        return super::snow::spend(s, t, sink, player, remaining, color, made, paying);
+    }
+    let paying = paying.past_snow();
     // `activated_kind` falls back to a kind that pays nothing when none does, and
     // `manual_candidates` lists sources whose mana pays nothing, which `casting::outlets` tries
     // on a copy of the game. Such mana stays in the pool, as it does when an option only adds

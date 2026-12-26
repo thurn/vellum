@@ -20,7 +20,7 @@ use vellum_kernel::reference::Permanent;
 
 use super::KINDS;
 use super::colors;
-use super::remembered::{self, Paying, spend_counted};
+use super::remembered::{self, Paying, spend_planned};
 use super::resolved;
 use super::solver::{Plan, PlanRef, lowest_kind, spent_by_class};
 use super::sources::{Class, Sources};
@@ -72,7 +72,8 @@ pub(crate) fn pay_from_sources<L: Layout>(
     plan: PlanRef<'_, L>,
     paying: Paying<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
-    let cost = L::payment_cost(cost);
+    let (cost, snow) = super::snow::as_generic(L::payment_cost(cost));
+    let paying = paying.owing_snow(snow);
     sink.together();
     let paid = pay_whole(s, t, sink, player, cost, sources, plan, paying);
     sink.apart();
@@ -161,7 +162,7 @@ fn pay_units<L: Layout, const MEMORY: bool>(
     player: Seat,
     cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
     plan: &Plan<L>,
-    paying: Paying<L>,
+    mut paying: Paying<L>,
     sources: &Sources<L>,
 ) -> Result<[L::Mana; KINDS], Full> {
     let human = s.profile().taps_mana.contains(player);
@@ -197,7 +198,7 @@ fn pay_units<L: Layout, const MEMORY: bool>(
             From::Tap(slot) | From::Consumed(slot) => {
                 let consume = matches!(unit.from, From::Consumed(_));
                 activate_consuming(s, t, sink, tapped_source(s, slot), color, consume)?;
-                spend_counted(s, t, player, color, unit.n, &paying)?;
+                spend_planned(s, t, player, color, unit.n, &mut paying)?;
             }
             From::Amount(slot, amount) => {
                 let permanent = tapped_source(s, slot);
@@ -211,10 +212,10 @@ fn pay_units<L: Layout, const MEMORY: bool>(
                     Some(amount),
                     Some(&paying),
                 )?;
-                spend_counted(s, t, player, color, unit.n, &paying)?;
+                spend_planned(s, t, player, color, unit.n, &mut paying)?;
             }
             From::Hand(slot) => super::hand::spend(s, t, sink, player, slot, color, unit.n)?,
-            From::Pool => spend_counted(s, t, player, color, unit.n, &paying)?,
+            From::Pool => spend_planned(s, t, player, color, unit.n, &mut paying)?,
         }
     }
     debug_assert!(sources.is_limited() || s.player(player).mana().amounts() == plan.left);

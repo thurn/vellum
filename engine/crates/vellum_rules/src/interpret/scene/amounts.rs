@@ -81,7 +81,7 @@ impl<L: Layout> Scene<'_, L> {
     /// `entered`; see CR 608.2h).
     #[cold]
     #[inline(never)]
-    fn mana_spent_from(&self, objects: Objects, mark: ManaMark) -> i64 {
+    pub(super) fn mana_spent_from(&self, objects: Objects, mark: ManaMark) -> i64 {
         let of = if objects == Objects::TriggeredOn {
             self.triggered_on()
         } else {
@@ -294,6 +294,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaSpentFromType { objects, from } => {
                 self.mana_spent_from(objects, ManaMark::Types(from))
             }
+            Amount::SnowManaSpent => self.mana_spent_from(Objects::This, ManaMark::Snow),
             // The check keeps it to "this".
             Amount::ColorSpent(_, color) => match self.source() {
                 Some(this) => self.s.color_spent(this.slot, color).into(),

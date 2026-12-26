@@ -266,6 +266,7 @@ impl<L: Layout> ActivationPayment<L> {
         self.owes = paying.owes_all();
         self.exhausts = paying.exhausts;
         self.moved = paying.moved();
+        self.reads = paying.reads();
         self
     }
 
@@ -326,8 +327,9 @@ impl<L: Layout> ActivationPayment<L> {
             SpendsToActivate::AnyColor => symbols[5] = cost.symbols[5],
             SpendsToActivate::AnyType => {}
         }
-        let any = i64::try_from(cost.payment_symbols() - symbols[5].to_u64())
-            .map_err(|_| Full::here())?;
+        // No effect lets other mana pay {S}, which is no type of mana (see CR 107.4h).
+        let kept = symbols[5].to_u64() + u64::from(cost.snow());
+        let any = i64::try_from(cost.payment_symbols() - kept).map_err(|_| Full::here())?;
         let generic = cost
             .generic
             .to_i64()
@@ -339,7 +341,8 @@ impl<L: Layout> ActivationPayment<L> {
             symbols,
             hybrid: Default::default(),
             x: cost.x,
-        })
+        }
+        .with_snow(cost.snow()))
     }
 
     #[cold]
@@ -705,7 +708,7 @@ pub(super) fn has_rule(t: &GameTable) -> bool {
 }
 
 /// Whether `cost` has a symbol that a rule change may let mana of another kind pay: a colored or
-/// hybrid one, or a `{C}` ([`SpendsToActivate::AnyType`]).
+/// hybrid one, or a `{C}` ([`SpendsToActivate::AnyType`]). Not `{S}`, which no such rule changes.
 pub(super) fn has_symbols(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> bool {

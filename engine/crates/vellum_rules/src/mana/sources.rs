@@ -371,7 +371,7 @@ impl<L: Layout> Sources<L> {
     ) -> Result<Self, Full> {
         // Built in place: a copy of its classes costs every payment.
         let mut out = Sources::<L>::default();
-        let exclude = if paying.is_limited() {
+        let exclude = if paying.refuses_sources() {
             out.limit(s, player, paying);
             exclude | paying.refused_sources(s, t, player)
         } else {
@@ -399,7 +399,7 @@ impl<L: Layout> Sources<L> {
             if exclude.stops(slot, d) {
                 continue;
             }
-            let found = if paying.is_limited() {
+            let found = if paying.refuses_sources() {
                 limited::classify(&scan, slot, d)?
             } else {
                 scan.classify(slot, d)

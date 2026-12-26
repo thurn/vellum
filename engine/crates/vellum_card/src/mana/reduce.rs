@@ -15,16 +15,21 @@ impl ManaCost {
     /// monocolored one, such as {2/W}, reduces two generic mana where that many are left, else a
     /// symbol of its color. A monocolored symbol of this cost is reduced by its color, and by
     /// generic mana as [`super::Monocolored::reduced`] says.
+    /// An {S} of `by` reduces one generic mana ([CR 118.7g]): "If a cost is reduced by an amount of
+    /// mana represented by one or more snow mana symbols, the cost is reduced by that much generic
+    /// mana."
     /// Nothing goes below zero, and `by`'s X counts as nothing. The X of this cost stays.
     ///
     /// [CR 702.193b]: https://yawgatog.com/resources/magic-rules/#R702193b
     /// [CR 118.7b]: https://yawgatog.com/resources/magic-rules/#R1187b
     /// [CR 118.7e]: https://yawgatog.com/resources/magic-rules/#R1187e
+    /// [CR 118.7g]: https://yawgatog.com/resources/magic-rules/#R1187g
     #[must_use]
     pub fn reduced_by(self, by: &ManaCost) -> ManaCost {
         let mut cost = self;
         let phyrexian = self.phyrexian_color();
-        let mut excess = u32::from(by.generic);
+        // Snow mana reduces generic mana (CR 118.7g), and nothing reduces this cost's own {S}.
+        let mut excess = u32::from(by.generic) + u32::from(by.snow());
         for (have, &less) in cost.symbols.iter_mut().zip(&by.symbols) {
             let taken = (*have).min(less);
             *have -= taken;
@@ -102,6 +107,15 @@ mod tests {
         assert_eq!(mana("{5}{W}").reduced_by(&by), mana("{1}{W}"));
         assert_eq!(mana("{3}{W}").reduced_by(&by), mana("{1}"));
         assert_eq!(mana("{1}{U}").reduced_by(&by), mana("{U}"));
+    }
+
+    #[test]
+    fn snow_mana_reduces_generic_mana_and_no_snow_symbol() {
+        assert_eq!(
+            mana("{4}{S}").reduced_by(&mana("{1}{S}{S}")),
+            mana("{1}{S}")
+        );
+        assert_eq!(mana("{S}{S}").reduced_by(&mana("{3}{S}")), mana("{S}{S}"));
     }
 
     #[test]

@@ -58,6 +58,7 @@ mod protections;
 mod replacement;
 mod rooms;
 mod siege;
+mod snow;
 mod sources;
 mod suspend;
 mod target_amounts;
@@ -128,7 +129,10 @@ impl CardDef {
             let has_source = !matches!(self.shape, Shape::Designation(_) | Shape::Inherent)
                 && face.types.0 & crate::Types::DUNGEON.0 == 0;
             let abilities = both(
-                both(casting::check_casting(face), face_generic_x(face)),
+                both(
+                    casting::check_casting(face),
+                    both(face_generic_x(face), snow::face(face)),
+                ),
                 check_abilities(face, face.abilities, Source::of_ability(has_source), false),
             );
             let grants = both(

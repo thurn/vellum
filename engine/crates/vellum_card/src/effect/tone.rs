@@ -714,6 +714,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::SpendAnyTypeToActivate(_)
         | Governed::Equip(_)
         | Governed::SpendAsAnyColorToCast(_)
+        | Governed::SpendSnowAsAnyColor(_)
         | Governed::PlayFromExile { .. }
         | Governed::PlayFromExileOnceEachTurn { .. }
         | Governed::MustBlock(_)

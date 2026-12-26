@@ -197,9 +197,13 @@ fn mana_reads_a_hybrid_phyrexian_symbol() {
 }
 
 #[test]
-#[should_panic(expected = "a mana symbol a cost cannot hold")]
-fn mana_refuses_snow() {
-    mana("{S}");
+fn mana_reads_snow() {
+    assert_eq!(mana("{S}"), ManaCost::NONE.with_snow(1));
+    assert_eq!(mana("{1}{S}"), ManaCost::generic(1).with_snow(1));
+    assert_eq!(mana("{S}{S}{S}"), ManaCost::NONE.with_snow(3));
+    assert!(super::parse_mana("{S}{W/U}").is_err());
+    assert!(super::parse_mana("{S}{B/P}").is_err());
+    assert!(super::parse_mana("{S/W}").is_err());
 }
 
 #[test]

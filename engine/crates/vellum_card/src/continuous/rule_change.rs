@@ -336,6 +336,10 @@ pub enum Governed {
     /// [`Governed::SpendAnyTypeToCast`] otherwise: whatever zone and cost the spell is cast from
     /// and for. Made with [`When::AsUsual`] for "you". Case File Auditor.
     SpendAsAnyColorToCast(Filter),
+    /// "You may spend mana from snow sources as though it were mana of any color to cast those
+    /// spells.": [`Governed::SpendAsAnyColorToCast`] of the mana of snow sources alone. No game
+    /// carries it out yet, so the definition check refuses it. Draugr Necromancer.
+    SpendSnowAsAnyColor(Filter),
     /// "All creatures able to block [objects] do so.": each creature able to block one of
     /// these attackers has, for each of them, a requirement to block it.
     /// [Rules](combat_docs#mustblock).

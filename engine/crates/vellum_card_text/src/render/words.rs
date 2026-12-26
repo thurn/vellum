@@ -279,6 +279,8 @@ fn mana_text_in_order<S: SymbolCount>(
             text.push_str(&pair.replace('}', "/P}"));
         }
     }
+    // A snow symbol is printed last, as in "{1}{S}" and "{2}{G}{S}".
+    text.push_str(&"{S}".repeat(cost.snow().into()));
     text
 }
 
