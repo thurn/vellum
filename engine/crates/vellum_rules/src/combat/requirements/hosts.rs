@@ -113,7 +113,7 @@ fn obeyed_at<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     target: AttackTarget<L>,
-) -> Result<u8, Full> {
+) -> Result<u32, Full> {
     let aim = if let AttackTarget::Player(player) = target {
         Aim::Player(player)
     } else {
@@ -131,7 +131,7 @@ struct Sent {
     funds: bool,
     /// For each host, how many of its own requirements it obeys by attacking them or a planeswalker
     /// of theirs. `None` if it can't without paying.
-    toward: Vec<Option<u8>>,
+    toward: Vec<Option<u32>>,
 }
 
 /// The hosts no declared creature attacks, and the creatures that can still be sent to them.
@@ -205,7 +205,7 @@ impl Hosts {
         t: &GameTable,
         extra: Option<AttackPick<L::Slot>>,
         costs: Option<&AttackCosts<L>>,
-    ) -> Result<Option<u8>, Full> {
+    ) -> Result<Option<u32>, Full> {
         if self.is_empty() {
             board.best(s, t, extra, costs)
         } else {
@@ -227,7 +227,7 @@ impl Hosts {
         extra: Option<AttackPick<L::Slot>>,
         costs: Option<&AttackCosts<L>>,
         sent: &mut Vec<usize>,
-    ) -> Result<Option<u8>, Full> {
+    ) -> Result<Option<u32>, Full> {
         let Some(host) = self.unmet.get(at) else {
             return board.best(s, t, extra, costs);
         };
@@ -256,7 +256,7 @@ impl Hosts {
             }
             tried.push(creature);
             let pick = AttackPick {
-                required: own.saturating_add(host.permanents),
+                required: own + u32::from(host.permanents),
                 ..pick
             };
             let mut board = board.clone();
@@ -295,7 +295,7 @@ impl Hosts {
 pub(super) struct Joining<S: SlotId> {
     pub(super) hosts: Hosts,
     pub(super) board: AttackBoard<S>,
-    pub(super) goal: u8,
+    pub(super) goal: u32,
 }
 
 impl<S: SlotId> Joining<S> {
@@ -390,7 +390,7 @@ fn keep_targets_in_force<L: Layout>(
         eligible,
     };
     let creatures = board.eligible.clone();
-    let mut values: Vec<(Opt<L>, u16)> = Vec::new();
+    let mut values: Vec<(Opt<L>, u32)> = Vec::new();
     let mut most_for_free = None;
     for &opt in targets.as_slice() {
         let target = attack_cost::target_of(s, opt);
@@ -408,8 +408,8 @@ fn keep_targets_in_force<L: Layout>(
         } else {
             0
         };
-        let met: u16 = met.iter().map(|host| u16::from(host.permanents)).sum();
-        let value = u16::from(rest) + u16::from(own) + met;
+        let met: u32 = met.iter().map(|host| u32::from(host.permanents)).sum();
+        let value = rest + own + met;
         if is_free {
             most_for_free = most_for_free.max(Some(value));
         }

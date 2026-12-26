@@ -800,17 +800,27 @@ impl<L: Layout> State<L> {
     /// combat phase to begin makes none yet ([`Duration::ControllersNextCombat`]).
     #[inline]
     pub fn effect_rules_on(&self, object: ObjectRef<L>) -> Rules {
+        self.effect_rule_ids_on(object)
+            .fold(Rules::NONE, Rules::with)
+    }
+
+    /// Each live resolved effect's rule on `object`, including repeated rule IDs.
+    #[inline]
+    pub fn effect_rule_ids_on(&self, object: ObjectRef<L>) -> impl Iterator<Item = RuleId> + '_ {
         let affected = Affects::object(object);
-        (self.effects.of(Kinds::RULE).iter())
-            .filter(|e| e.affected == affected && e.duration != Duration::ControllersNextCombat)
-            .fold(Rules::NONE, |rules, e| {
-                if let Payload::Rule(rule) | Payload::RuleBy(rule, _) | Payload::RuleWith(rule, _) =
+        self.effects
+            .of(Kinds::RULE)
+            .iter()
+            .filter(move |e| {
+                e.affected == affected && e.duration != Duration::ControllersNextCombat
+            })
+            .filter_map(|e| {
+                let (Payload::Rule(rule) | Payload::RuleBy(rule, _) | Payload::RuleWith(rule, _)) =
                     e.payload
-                {
-                    rules.with(rule)
-                } else {
-                    rules
-                }
+                else {
+                    return None;
+                };
+                Some(rule)
             })
     }
 

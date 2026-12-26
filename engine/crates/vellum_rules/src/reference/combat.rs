@@ -42,7 +42,9 @@ use vellum_kernel::decision::interchangeable;
 
 mod blocking;
 mod hosts;
+mod requirements;
 use blocking::BlockEnv;
+use requirements::{aimed_requirements, creature_requirements};
 
 const MAX_CREATURES_PER_SIDE: usize = 6;
 
@@ -125,7 +127,7 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
 }
 
 /// The requirements to attack a player the creature in `slot`, whose combat rules are `on`,
-/// obeys by attacking, less those to attack some players its `MustAttack` count has: for each
+/// obeys by attacking: for each
 /// goader, one to attack and one to attack a player other than that goader (see CR 701.15b,
 /// see CR 701.15c), the same two for each effect that makes them of every creature, and each
 /// to attack some players this turn (see CR 508.1d). Attacking a
@@ -140,21 +142,21 @@ fn goad_requirements<L: Layout>(
 ) -> usize {
     let goaders = (on.common(t.rules_of(RuleKind::Goaded)).iter().next())
         .map_or_else(Default::default, |id| s.goaders(s.object_ref(slot), id));
-    let toward = crate::combat::attacks_player::count(t, on);
     let barred = combat::attackable::barred(s, t, slot).unattackable();
     let obeyed = (attacking.in_seat_order())
         .filter(|&p| !barred.contains(p))
         .filter(|&p| attack_cost(s, t, p).is_ok_and(ManaCost::is_zero))
         .map(|p| {
             goaders.without(p).count()
-                + crate::combat::attacks_player::obeyed_by(s, t, slot, on, p)
+                + u32::try_from(aimed_requirements(s, t, slot, p))
+                    .expect("fewer effects than fit in u32")
                 + crate::combat::attacks_player::of_hosts(s, t, slot, Some(p))
                 + crate::combat::attacks_others::obeyed_by(s, t, slot, p)
         })
         .max()
         .unwrap_or(0);
     let others = crate::combat::attacks_others::count(s, t, slot);
-    (goaders.count() + others + obeyed - toward) as usize
+    (goaders.count() + others + obeyed) as usize
 }
 
 /// Enumerates all subsets of `eligible` (as bitmasks) that form a legal attack declaration
@@ -200,8 +202,7 @@ fn enumerate_attacks<L: Layout>(
             return 0;
         }
         let on = combat_rules_on(s, t, slot);
-        on.common(t.rules_of(RuleKind::MustAttack)).iter().count()
-            + rule_change::groups::count(s, t, slot, RuleKind::MustAttack) as usize
+        creature_requirements(s, t, slot, RuleKind::MustAttack)
             + goad_requirements(s, t, slot, on, s.defending_players())
     };
 

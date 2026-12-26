@@ -13,7 +13,9 @@ use crate::card::{Keywords, Types};
 use crate::combat::block_cost;
 use crate::combat::defenders::counts_against;
 use crate::combat::{can_block, has};
-use crate::continuous::combat_rules::{blocker_bounds, blocks_only_allows, combat_rules_on};
+use crate::continuous::combat_rules::{
+    blocker_bounds, blocks_only_allows, combat_requirement_count, combat_rules_on,
+};
 use crate::continuous::rule_change::groups;
 use crate::engine::collapse;
 use crate::layout::Layout;
@@ -111,7 +113,7 @@ fn must_block_any<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: crate::ids::Seat,
-) -> Vec<(L::Slot, u16)> {
+) -> Vec<(L::Slot, u32)> {
     let of_kind = t.rules_of(RuleKind::BlocksAnyIfAble);
     if of_kind.is_empty() {
         return Vec::new();
@@ -127,27 +129,27 @@ fn must_block_in_force<L: Layout>(
     t: &GameTable,
     player: crate::ids::Seat,
     of_kind: Rules,
-) -> Vec<(L::Slot, u16)> {
+) -> Vec<(L::Slot, u32)> {
     (s.battlefield().iter())
         .filter(|&&slot| counts_as_blocker(s, slot, player))
         .filter_map(|&slot| {
             // Those about the creature itself, and one for each group it is in ("Creatures your
             // opponents control block this turn if able").
-            let own = combat_rules_on(s, t, slot).common(of_kind).iter().count();
-            let count = u16::try_from(own)
-                .unwrap_or(u16::MAX)
-                .saturating_add(grouped(s, t, slot));
+            let own =
+                combat_requirement_count(s, t, slot, combat_rules_on(s, t, slot).common(of_kind));
+            let count = u32::try_from(own).expect("fewer requirements than fit in u32")
+                + grouped(s, t, slot);
             (count > 0).then_some((slot, count))
         })
         .collect()
 }
 
 /// How many requirements to block if able the creature in `slot` has as one of a group.
-fn grouped<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u16 {
+fn grouped<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
     if !s.derived(slot).types.contains(Types::CREATURE) {
         return 0;
     }
-    u16::try_from(groups::count(s, t, slot, RuleKind::BlocksAnyIfAble)).unwrap_or(u16::MAX)
+    groups::count(s, t, slot, RuleKind::BlocksAnyIfAble)
 }
 
 /// The attackers and already declared blockers, which are the same for every proposed pick.
@@ -161,7 +163,7 @@ pub(super) struct BlockBoard<L: Layout> {
     groups: Vec<(L::Slot, Bitboard<L::Slot>)>,
     /// Each creature that must block if able and how many requirements say so, each obeyed once
     /// it blocks anything. Every attacker is tracked while there is one.
-    any: Vec<(L::Slot, u16)>,
+    any: Vec<(L::Slot, u32)>,
     plain: Bitboard<L::Slot>,
     declared: Bitboard<L::Slot>,
     limit: u16,
@@ -228,9 +230,12 @@ impl<L: Layout> BlockBoard<L> {
             } else {
                 combat_rules_on(s, t, slot)
             };
-            let mb = u16::try_from(rules.common(must_block).iter().count()).unwrap_or(u16::MAX);
-            let mbb =
-                u16::try_from(rules.common(must_be_blocked).iter().count()).unwrap_or(u16::MAX);
+            let count = |kind| {
+                u32::try_from(combat_requirement_count(s, t, slot, rules.common(kind)))
+                    .expect("fewer requirements than fit in u32")
+            };
+            let mb = count(must_block);
+            let mbb = count(must_be_blocked);
             let grouped = !rules.common(filtered).is_empty();
             if grouped {
                 let groups =
@@ -275,7 +280,7 @@ impl<L: Layout> BlockBoard<L> {
     }
 
     /// Whether finishing now is legal and obeys the most requirements.
-    fn can_finish(&self, s: &State<L>, t: &GameTable, goal: u8) -> bool {
+    fn can_finish(&self, s: &State<L>, t: &GameTable, goal: u32) -> bool {
         let count = self.declared.count();
         if count > u32::from(self.limit)
             || (count == 1
@@ -300,18 +305,18 @@ impl<L: Layout> BlockBoard<L> {
                 if attacker.already < attacker.minimum || attacker.already > attacker.maximum {
                     return false;
                 }
-                obeyed += attacker.mb * attacker.already + attacker.mbb;
+                obeyed += attacker.mb * u32::from(attacker.already) + attacker.mbb;
             }
         }
-        obeyed >= u16::from(goal)
+        obeyed >= goal
     }
 
     /// How many requirements to block one attacker the blocks declared so far obey.
-    fn pairs_obeyed(&self, s: &State<L>) -> u16 {
+    fn pairs_obeyed(&self, s: &State<L>) -> u32 {
         let obeyed = (self.pairs.iter())
             .filter(|&&(blocker, attacker)| s.object(blocker).blocks(attacker))
             .count();
-        u16::try_from(obeyed).unwrap_or(u16::MAX)
+        u32::try_from(obeyed).expect("fewer requirements than fit in u32")
     }
 
     /// The done option and candidate blockers from which a maximal declaration is reachable.
@@ -389,7 +394,7 @@ impl<L: Layout> BlockBoard<L> {
         &'a self,
         s: &'a State<L>,
         t: &'a GameTable,
-    ) -> impl Fn(Option<BlockPair<L::Slot>>, Option<u8>) -> Option<u8> + 'a {
+    ) -> impl Fn(Option<BlockPair<L::Slot>>, Option<u32>) -> Option<u32> + 'a {
         let single = SingleAttacker::of(self, s, t);
         move |extra, goal| {
             if let Some(single) = &single {
@@ -403,7 +408,7 @@ impl<L: Layout> BlockBoard<L> {
     }
 
     /// How many requirements to block `blocker` obeys by blocking anything.
-    fn any_required(&self, blocker: L::Slot) -> u16 {
+    fn any_required(&self, blocker: L::Slot) -> u32 {
         (self.any.iter())
             .find(|&&(slot, _)| slot == blocker)
             .map_or(0, |&(_, count)| count)
@@ -445,8 +450,8 @@ fn can_block_restricted<L: Layout>(
 /// An attacker with a blocking requirement or a restriction on its number of blockers.
 #[derive(Clone, Copy)]
 struct TrackedAttacker {
-    mb: u16,
-    mbb: u16,
+    mb: u32,
+    mbb: u32,
     /// The fewest creatures that may block it, if any do.
     minimum: u16,
     /// The most creatures that may block it, `u16::MAX` without a limit.

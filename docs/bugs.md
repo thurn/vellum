@@ -50,6 +50,12 @@ was not found and fixed in the same session. Newest first.
   Scenarios for those cards and Evolved Sleeper cover triggered, granted and
   printed abilities, including a subtype gained before death.
 
+- A blocker could choose an attacker with one Lure even when blocking a
+  different attacker would obey two Lures. The combat rule set kept one ID
+  for equal requirements and the declaration counted IDs. The engine now
+  counts each effect and ability once, and the reference counts them
+  independently. The Declare Dominance and Lure scenarios cover resolved
+  spells and attached Auras.
 - An emblem that changes a game rule applied it even when its "as long as" did
   not hold: Gideon of the Trials's emblem would have kept its owner from losing
   with no Gideon left. The card table accepts a condition on such a rule, but

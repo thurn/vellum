@@ -18,8 +18,8 @@ impl<L: Layout> BlockBoard<L> {
         s: &State<L>,
         t: &GameTable,
         extra: Option<BlockPair<L::Slot>>,
-        goal: Option<u8>,
-    ) -> Option<u8> {
+        goal: Option<u32>,
+    ) -> Option<u32> {
         let mut pairs = self.pairs.clone();
         let mut choices: Vec<Choice<L::Slot>> = Vec::new();
         for &(attacker, candidates) in &self.groups {

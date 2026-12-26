@@ -17,6 +17,7 @@ const GROUND: &str = props::VANILLA.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const FLASH: &str = props::FLASH_CREATURE.card;
 
+const LURE: &str = names::LURE;
 const DOMINANCE_CARD: &str = names::DECLARE_DOMINANCE;
 const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
 const ARTIFACT_CREATURE: &str = props::COLORLESS_CREATURE.card;
@@ -105,6 +106,33 @@ const KICKED_LURE: &[Scenario] = &[
 /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
 /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 const DOMINANCE: &[Scenario] = &[
+    Scenario::new("two Declare Dominance effects on one attacker outweigh one on another")
+        .hand(P0, &[DOMINANCE_CARD, DOMINANCE_CARD, DOMINANCE_CARD])
+        .battlefield(
+            P0,
+            &[
+                GROUND, BEARS, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+                FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+            ],
+        )
+        .battlefield(P1, &[FLASH])
+        .actions(&[
+            ME.casts(DOMINANCE_CARD),
+            ME.targets(GROUND),
+            Resolve,
+            ME.casts(DOMINANCE_CARD),
+            ME.targets(GROUND),
+            Resolve,
+            ME.casts(DOMINANCE_CARD),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GROUND),
+            ME.attacks_with(BEARS),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(15),
+        ]),
     Scenario::new(
         "each untapped creature must block Declare Dominance's target, and a tapped one not",
     )
@@ -197,7 +225,42 @@ const DOMINANCE: &[Scenario] = &[
         ]),
 ];
 
+const REPEATED_LURE: &[Scenario] =
+    &[
+        Scenario::new("two Lures on one attacker outweigh one on another")
+            .hand(P0, &[LURE, LURE, LURE])
+            .battlefield(
+                P0,
+                &[
+                    GROUND, BEARS, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST, FOREST,
+                    FOREST,
+                ],
+            )
+            .battlefield(P1, &[FLASH])
+            .actions(&[
+                ME.casts(LURE),
+                ME.targets(GROUND),
+                Resolve,
+                ME.casts(LURE),
+                ME.targets(GROUND),
+                Resolve,
+                ME.casts(LURE),
+                ME.targets(BEARS),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(GROUND),
+                ME.attacks_with(BEARS),
+                advance_to(1, TurnStep::EndOfCombat),
+                ME.has(Zone::Graveyard, GROUND, 1),
+                THEM.life(18),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(ARBORMAGE, KICKED_LURE), (DOMINANCE_CARD, DOMINANCE)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (ARBORMAGE, KICKED_LURE),
+    (DOMINANCE_CARD, DOMINANCE),
+    (LURE, REPEATED_LURE),
+];
