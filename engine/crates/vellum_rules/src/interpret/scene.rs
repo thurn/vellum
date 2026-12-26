@@ -22,7 +22,7 @@ pub(crate) use registers::Registers;
 mod sacrificed;
 pub(crate) use sacrificed::Sacrificed;
 
-use vellum_card::{CastingKind, Colors, Objects, Players, SpecIx, Words};
+use vellum_card::{CastingKind, Colors, Objects, Players, SpecIx, Types, Words};
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::{LinkKind, ObjectMarks};
 use vellum_kernel::reference::Current;
@@ -63,6 +63,8 @@ pub(crate) struct Known<L: Layout> {
     pub(crate) power: L::Pt,
     pub(crate) toughness: L::Pt,
     pub(crate) colors: Colors,
+    /// Its card types, those an effect gave it included.
+    pub(crate) types: Types,
     pub(crate) mana_value: u32,
     /// The mana spent to cast it, as last known (see CR 608.2h).
     pub(crate) mana_spent: u32,
@@ -613,6 +615,30 @@ impl<L: Layout> Scene<'_, L> {
             .unwrap_or(now)
     }
 
+    /// The object in `slot`, one [`Objects::Each`] names, as it last was on the battlefield or
+    /// the stack, if it was a target that an instruction moved (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn target_moved(&self, slot: L::Slot) -> Option<&Known<L>> {
+        if matches!(self.s.object(slot).zone(), Zone::Battlefield | Zone::Stack) {
+            return None;
+        }
+        placed(self.targets)
+            .find(|&(place, target)| {
+                self.registers.noted.contains(place)
+                    && (target.as_object())
+                        .is_some_and(|object| object.slot == slot && !self.s.is_current(object))
+            })
+            .map(|(place, _)| &self.registers.known.as_slice()[place.index()])
+    }
+
+    /// Who controls the object in `slot`, one [`Objects::Each`] names, or who controlled it as
+    /// an instruction moved it, if it was a target ([`Scene::target_moved`]).
+    pub(crate) fn last_controller(&self, slot: L::Slot) -> Seat {
+        self.target_moved(slot)
+            .map_or_else(|| self.controller_now(slot), |known| known.controller)
+    }
+
     /// What is known of the object in `slot` as it is now, for an effect about to move it.
     pub(crate) fn known(&self, slot: L::Slot) -> Known<L> {
         Known {
@@ -626,6 +652,7 @@ impl<L: Layout> Scene<'_, L> {
             power: self.s.power(self.t, slot),
             toughness: self.s.toughness(self.t, slot),
             colors: self.s.colors(self.t, slot),
+            types: self.s.types(self.t, slot),
             mana_value: u32::try_from(self.s.mana_value(self.t, slot)).unwrap_or(u32::MAX),
             mana_spent: self.kept_mana_spent(slot),
             counters: self.s.counters(slot).held(),

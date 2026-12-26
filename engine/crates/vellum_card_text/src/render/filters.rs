@@ -365,9 +365,13 @@ impl Ctx {
                     "that were activated this turn".to_owned(),
                 );
             }
-            // "That shares a card type with it": the spell the ability triggered on.
+            // "That shares a card type with it": the spell the ability triggered on, what was just
+            // sacrificed, or the one object an effect is being done for.
             Filter::SharesCardTypeWith(objects) => {
-                let with = if *objects == Objects::TriggeredOn {
+                let with = if matches!(
+                    *objects,
+                    Objects::TriggeredOn | Objects::Sacrificed | Objects::Each
+                ) {
                     "it".to_owned()
                 } else {
                     self.objects(*objects)

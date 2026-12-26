@@ -2322,5 +2322,33 @@
     "scenario": "Karn's Sylex stops K'rrik's life from paying for a spell",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
     "reason": "XMage lists Dark Ritual as castable with no black mana, although Karn's Sylex says that players can't pay life to cast spells and only K'rrik's life could pay for it. Forge does not offer the spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaotic Transformation",
+    "scenario": "a stolen artifact is replaced from the library of who stole it",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge has the owner of a stolen permanent reveal cards, instead of the player who controlled it as it was exiled."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaotic Transformation",
+    "scenario": "an animated land may be replaced by a creature",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge compares with the card in exile, which is only a land, instead of the artifact creature land that the permanent was as it last existed on the battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaotic Transformation",
+    "scenario": "a melded planeswalker is replaced once",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge compares with the front face of a card in exile, a creature, instead of the melded planeswalker that the permanent was as it last existed on the battlefield."
+  },
+  {
+    "oracle": "forge",
+    "card": "Braids, Arisen Nightmare",
+    "scenario": "a sacrificed land that was a creature shares a type with creatures",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge compares with the sacrificed card in the graveyard, which is only a land, instead of the artifact creature land that the permanent was as it last existed on the battlefield, so it offers no creature."
   }
 ]

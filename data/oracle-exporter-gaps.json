@@ -5207,5 +5207,23 @@
     "card": "Gix, Yawgmoth Praetor",
     "scenario": "generated 10: activate ability 1 on the battlefield",
     "gap": "The player declines an offer of two cards. XMage first asks which of the two to cast, and the exporter answers only the yes or no that XMage asks about a single card, because the trace does not say how many cards were offered. XMage and Forge both play the scenarios that play the exiled cards."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza Assembles the Titans",
+    "scenario": "generated 17: reach chapter 1 on the battlefield",
+    "gap": "a scry's cards for the bottom chosen one at a time, which XMage asks as targets"
+  },
+  {
+    "oracle": "forge",
+    "card": "Chaotic Transformation",
+    "scenario": "the controller chooses which of their permanents is replaced first",
+    "gap": "Forge asks for the whole order of the player's permanents at once. Vellum asks which is next, one pick at a time, and the harness does not match the two, so the script's pick is never taken."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaotic Transformation",
+    "scenario": "the controller chooses which of their permanents is replaced first",
+    "gap": "XMage takes the exiled permanents in the order of the targets and never asks their controller which is first, as the card's ruling says, so the script's pick has no question to answer."
   }
 ]

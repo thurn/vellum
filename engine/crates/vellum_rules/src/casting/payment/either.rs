@@ -180,7 +180,9 @@ pub(crate) fn lose_life_unless_each<L: Layout>(
 /// sacrifice and discard happens (see [CR 101.4]): "Then the actions happen simultaneously." The
 /// last instruction is carried out once, after them, with those who gave nothing as
 /// [`Players::Unpaid`] (see [CR 118.12a]). A player who can give nothing is not asked and has not
-/// paid, and one who has left the game is no longer a player to whom anything happens.
+/// paid, and one who has left the game is no longer a player to whom anything happens. An offer of
+/// a sacrifice alone names nothing hidden, so it is asked as any optional sacrifice is
+/// ([`sacrifice::optional_choice`]).
 ///
 /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 /// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
@@ -219,7 +221,15 @@ pub(crate) fn each_may_pay<L: Layout>(
         let prompt = Prompt::new(Purpose::SacrificeOrDiscard)
             .most(1)
             .count(damage);
-        match choose_either(run, player, alternatives, chosen, prompt)? {
+        let given = if let [cost] = alternatives
+            && let [CostPart::Chosen(CostAction::Sacrifice, Chosen { filter, other, .. })] =
+                cost.parts()
+        {
+            sacrifice::optional_choice(run, player, *filter, *other)?
+        } else {
+            choose_either(run, player, alternatives, chosen, prompt)?
+        };
+        match given {
             Some(slot) => chosen.insert(slot),
             None => unpaid.insert(player),
         }

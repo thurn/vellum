@@ -87,6 +87,13 @@ impl RuleKind {
                 | Governed::CastFreeOnceEachTurn { .. },
                 _,
             ) if !matches!(rule.players, Players::You) => Err(Unchecked::Players),
+            // A resolving effect may say it of the player an event named: "spells they cast this
+            // turn cost {2} more to cast".
+            (Governed::SpellCosts { spells, .. }, When::AsUsual)
+                if matches!(rule.players, Players::ThatPlayer) =>
+            {
+                of_cost(rule.what, spells)
+            }
             (
                 Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. },
                 When::AsUsual,
@@ -730,6 +737,21 @@ fn of_permanents(permanents: Objects, rule: PermanentRule) -> Result<RuleKind, U
         // Asked of the planeswalker itself.
         (PermanentRule::AttackedByAtMost(_), Objects::This) => Ok(RuleKind::AttackersLimited),
         (PermanentRule::ActivateLoyaltyTwice, Objects::This) => Ok(RuleKind::ActivatesLoyaltyTwice),
+        // "Planeswalkers you control": read of a planeswalker as its controller, who alone may
+        // activate its loyalty abilities (see CR 606.3), would activate one.
+        (
+            PermanentRule::ActivateLoyaltyTwice,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: filter @ Filter::All(parts),
+            },
+        ) if parts.contains(&Filter::Whose(&Players::You)) => {
+            if of_a_permanent(filter) {
+                Ok(RuleKind::ActivatesLoyaltyTwice)
+            } else {
+                Err(Unchecked::Filter)
+            }
+        }
         (
             PermanentRule::ActivateAsThoughHasty
             | PermanentRule::AttackedByAtMost(_)

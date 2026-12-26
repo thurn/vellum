@@ -4380,5 +4380,28 @@
       "any",
       "owner"
     ]
+  },
+  "Braids, Arisen Nightmare": {
+    "reason": "wording",
+    "note": "The renderer says \"of their choice\" after the filter and \"then each opponent who didn't sacrifice a permanent this way\" for \"for each opponent who doesn't, that player\". Both ask each opponent once, and each who gave nothing loses 2 life as you draw a card.",
+    "missing": [
+      "player"
+    ],
+    "extra": [],
+    "order": "sacrifice, sacrifice, lose 2, draw -> sacrifice, sacrifice, sacrifice, lose 2, draw"
+  },
+  "Chaotic Transformation": {
+    "reason": "wording",
+    "note": "The renderer says \"those cards\" for the permanents exiled this way, and \"the rest back into their library\" for the shuffle after the card found enters the battlefield. The instruction shuffles that library either way.",
+    "missing": [
+      "exiled",
+      "permanent",
+      "shuffle"
+    ],
+    "extra": [
+      "back",
+      "rest"
+    ],
+    "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
   }
 }
