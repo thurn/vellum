@@ -233,12 +233,12 @@ fn a_rollout_leaves_an_opponent_their_least_creature() {
         panic!("expected priority");
     };
     let activate = (0..priority.len())
-        .map(|i| Choice::at(i))
+        .map(Choice::at)
         .find(|&c| matches!(priority.candidates.option(c), Some(Opt::Activate { .. })))
         .unwrap();
     let t = live.table();
     let policy = RolloutPolicy::new(t);
-    let mut s = live.state().clone();
+    let mut s = *live.state();
     let mut x = Scratch::new();
     apply(&mut s, t, &mut x, &mut Replay, activate);
     let mut picks = 0;
