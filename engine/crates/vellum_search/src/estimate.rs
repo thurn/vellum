@@ -433,9 +433,10 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         // Every other card, and the last one, goes to the hand.
         Taken::Alternate { .. } => (amount(look) + 1) / 2,
         // The player who separates the piles makes them about even.
-        Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } | Taken::SeparatedBy { .. } => {
-            amount(look) / 2
-        }
+        Taken::FaceDownPile { .. }
+        | Taken::RevealedPiles { .. }
+        | Taken::SeparatedBy { .. }
+        | Taken::OpponentSeparatesPiles => amount(look) / 2,
         // A card exiled face down goes to exile, not to the hand: a card later, not now.
         // A card put onto the battlefield or elsewhere is not one in hand either.
         Taken::None

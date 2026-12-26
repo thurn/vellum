@@ -229,6 +229,34 @@ fn search_one_at_a_time<L: Layout>(
             }
             return Ok(chosen);
         }
+        if prompt.purpose == Purpose::SearchDifferentPowers {
+            use crate::casting::targets::different;
+            let mut chosen = first;
+            while chosen.count() < n {
+                let left = (found & !chosen).filter(|candidate| {
+                    !chosen.any(|old| {
+                        !different::differ(
+                            game.state,
+                            game.table,
+                            vellum_card::Quality::Power,
+                            candidate,
+                            old,
+                        )
+                    })
+                });
+                if left.is_empty() {
+                    break;
+                }
+                let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
+                let Some(next) =
+                    choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
+                else {
+                    break;
+                };
+                chosen.insert(next);
+            }
+            return Ok(chosen);
+        }
         if prompt.purpose == Purpose::SearchDifferentNames {
             let mut chosen = first;
             while chosen.count() < n {
@@ -357,6 +385,9 @@ pub(crate) fn instruction<L: Layout>(
             Found::DifferentNamesOpponentSplit { to_graveyard } => {
                 opponent_split(run, player, cards, to_graveyard)?;
             }
+            Found::DifferentQualityOpponentShuffles { shuffle, .. } => {
+                opponent_shuffles(run, player, cards, shuffle)?;
+            }
             Found::RevealToHand | Found::RevealOneOfEachToHand => {
                 let order = game.state.in_game_order(game.table, cards)?;
                 for &slot in order.iter() {
@@ -420,6 +451,43 @@ pub(crate) fn instruction<L: Layout>(
         all |= cards;
     }
     Ok(Outcome::acted_on(run.state(), all))
+}
+
+/// "Reveal them. An opponent chooses [count] of those cards. Shuffle the chosen cards into
+/// your library and put the rest into your hand." The chosen cards stay in the library, which
+/// the search shuffles afterwards. With no more than `count` cards found, all of them are
+/// chosen (see CR 609.3).
+#[cold]
+#[inline(never)]
+fn opponent_shuffles<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    count: u8,
+) -> Result<(), Stop> {
+    let order = run.in_game_order(cards)?;
+    for &slot in order.iter() {
+        reveal::reveal(run.game(), player, slot);
+    }
+    if cards.count() <= u32::from(count) {
+        return Ok(());
+    }
+    let chosen = match choices::choose_opponent(run, player, Players::EachOpponent)? {
+        Some(chooser) => {
+            let (game, resolution) = run.resolving();
+            let prompt = Prompt::new(Purpose::Choose).most(u16::from(count));
+            let count = count.into();
+            choices::pick_up_to(game, resolution, chooser, cards, count, count, prompt)?
+        }
+        None => Bitboard::EMPTY,
+    };
+    for &slot in order.iter() {
+        if !chosen.contains(slot) {
+            let card = run.state().object_ref(slot);
+            zones::move_to_by(run.game(), player, card, Zone::Hand, Reason::Effect)?;
+        }
+    }
+    Ok(())
 }
 
 /// The revealed cards remain in the library until the opponent finishes choosing

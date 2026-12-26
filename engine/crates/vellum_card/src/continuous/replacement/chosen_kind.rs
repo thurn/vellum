@@ -160,6 +160,7 @@ impl ChosenKind {
             | Purpose::Search
             | Purpose::SearchPair
             | Purpose::SearchDifferentNames
+            | Purpose::SearchDifferentPowers
             | Purpose::KeepByPower
             | Purpose::Untap
             | Purpose::ManifestDread

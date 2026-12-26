@@ -103,6 +103,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::ExiledThisWay
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
+        | Objects::TriggeringSpellTarget
         | Objects::ThisIn(_)
         | Objects::Granter
         | Objects::Carried

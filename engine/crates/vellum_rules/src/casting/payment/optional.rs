@@ -62,7 +62,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     let none = Bitboard::EMPTY;
     let paid = match *cost.parts() {
-        [] if cost.mana.x > 0 => return may_pay_x(run, player, cost.mana),
+        [] if cost.mana.x > 0 => return may_pay_x(run, player, cost.mana, u64::MAX),
         [] => may_pay(
             game,
             resolution,
@@ -378,13 +378,14 @@ fn may_pay_x<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     cost: vellum_card::ManaCost,
+    at_most: u64,
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
     let none = Bitboard::EMPTY;
     let paying = mana::Paying::NOTHING.with_x(true);
     let options = crate::casting::x_options::affordable_x_options::<L>(0, |x| {
         // A cost keeps its generic part in a byte.
-        if u64::from(cost.x).saturating_mul(x) > u64::from(u8::MAX - cost.generic) {
+        if x > at_most || u64::from(cost.x).saturating_mul(x) > u64::from(u8::MAX - cost.generic) {
             return Ok(false);
         }
         payable(game.state, game.table, player, cost.with_x(x), none, paying)
@@ -622,6 +623,32 @@ pub(super) fn may_pay_mana_and_life<L: Layout>(
         item: resolution.entry.clone(),
     });
     Ok(true)
+}
+
+/// [`vellum_card::Effect::MayPayUpTo`] and [`vellum_card::Effect::MayPayBoundedX`], the
+/// payments that are bounded. "X can't be greater than [max]" bounds the X that
+/// [`may_pay_x`] offers, with the bound read now (see CR 608.2h). Where it is 0 the only
+/// payment is {0}, which does nothing here, so nobody is asked.
+#[cold]
+#[inline(never)]
+pub(crate) fn may_pay_repeated<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: vellum_card::Effect,
+) -> Result<Outcome<L>, Stop> {
+    if let vellum_card::Effect::MayPayUpTo { player, cost, most } = effect {
+        return may_pay_up_to(run, player, cost, most);
+    }
+    let vellum_card::Effect::MayPayBoundedX { player, cost, max } = effect else {
+        unreachable!("only the bounded payments are dispatched here")
+    };
+    let Some(player) = run.one(player) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let max = run.scene().amount(*max)?.to_u64();
+    if max == 0 || has_left(run.state(), player) {
+        return Ok(Outcome::NOTHING);
+    }
+    may_pay_x(run, player, cost, max)
 }
 
 /// `cost` repeated `times` times, or `None` if any symbol count would overflow.

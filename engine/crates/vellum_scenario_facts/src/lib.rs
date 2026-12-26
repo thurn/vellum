@@ -776,7 +776,9 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         Effect::MayPay { cost, .. } if cost.parts().is_empty() => {
             out.cost = mana_cost_facts(cost.mana);
         }
-        Effect::MayPayUpTo { cost, .. } => out.cost = mana_cost_facts(cost),
+        Effect::MayPayUpTo { cost, .. } | Effect::MayPayBoundedX { cost, .. } => {
+            out.cost = mana_cost_facts(cost);
+        }
         Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
         Effect::DealDamage { amount, .. }
         | Effect::DealDamageExcess { amount, .. }

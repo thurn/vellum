@@ -189,6 +189,7 @@ pub mod replaced_events;
 pub mod replaced_moves;
 pub mod replacement;
 pub mod replicate_counters;
+pub mod resolution_effects;
 pub mod resolving_choices;
 pub mod retarget;
 mod returned_as_creatures;
@@ -312,6 +313,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     continuous::BY_CARD,
     become_treasures::BY_CARD,
     attach_and_instruct::BY_CARD,
+    resolution_effects::BY_CARD,
     top_card_guess::BY_CARD,
     becoming_attached::BY_CARD,
     control_changes::BY_CARD,

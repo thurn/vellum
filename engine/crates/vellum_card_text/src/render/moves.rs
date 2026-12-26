@@ -591,6 +591,11 @@ impl Ctx {
                     let n = super::words::number(to_graveyard);
                     return format!("{library} library for {cards} with different names and reveal them. An opponent chooses {n} of those cards. Put the chosen cards into {library} graveyard and the rest onto the battlefield tapped, then {shuffle}");
                 }
+                Found::DifferentQualityOpponentShuffles { quality, shuffle: chosen } => {
+                    let quality = quality.singular();
+                    let n = super::words::number(chosen);
+                    return format!("{library} library for {cards} with different {quality}s and reveal them. An opponent chooses {n} of those cards. {} the chosen cards into {library} library and put the rest into {library} hand", verb("shuffle", "shuffles"));
+                }
                 Found::OnTopAfterShuffle => {
                     return format!(
                         "{library} library for {cards}, then {shuffle} and {put} {that} on top"

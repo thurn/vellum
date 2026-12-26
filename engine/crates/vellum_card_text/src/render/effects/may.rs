@@ -210,7 +210,11 @@ impl Ctx {
         if std::mem::take(&mut self.may) {
             let who = self.player(player);
             // "You may tap target creature": you tap it yourself, so nothing is had done.
-            let have = if player == Players::You && matches!(effect, Effect::Tap(_)) {
+            let yours = matches!(
+                effect,
+                Effect::Tap(_) | Effect::OnStack(crate::StackEffect::CopyTargeting { .. })
+            );
+            let have = if player == Players::You && yours {
                 ""
             } else {
                 "have "

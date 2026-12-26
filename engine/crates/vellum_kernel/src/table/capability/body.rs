@@ -120,21 +120,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             // A spell countered before the trigger it made resolves is still copied, whether
             // that trigger copies it, has a permanent become a copy of it or carries it to a
             // reflexive ability that does.
-            if effect.any(&|instruction| {
-                matches!(
-                    instruction,
-                    Effect::CopySpell {
-                        spells: Objects::TriggeredOn,
-                        ..
-                    } | Effect::BecomeCopy {
-                        of: Objects::TriggeredOn,
-                        ..
-                    } | Effect::Reflexive {
-                        object: Some(Objects::TriggeredOn),
-                        ..
-                    }
-                )
-            }) {
+            if copies_triggering_spell(effect) {
                 found |= Capability::ReadsDepartedTriggeringSpell.bit();
             }
             // A card cast face down is turned face up as a morph is, and is told apart from
@@ -238,7 +224,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 walked.set(walked.get() | Capability::ReadsTriggeringController.bit());
             }
         } else if let Effect::CreateCopies {
-            of: vellum_card::Objects::TriggeredOn,
+            of: vellum_card::Objects::TriggeredOn | vellum_card::Objects::TriggeringSpellTarget,
             ..
         } = instruction
         {
@@ -429,6 +415,28 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
             | Effect::AdditionalPhases { .. }
     ) || matches!(instruction, Effect::ChangeRule { rule, .. }
             if matches!(rule.what, vellum_card::Governed::TakeStep(_)))
+}
+
+/// Whether `effect`, or an instruction it holds, copies the spell its ability triggered on.
+fn copies_triggering_spell(effect: &Effect) -> bool {
+    effect.any(&|instruction| {
+        matches!(
+            instruction,
+            Effect::CopySpell {
+                spells: Objects::TriggeredOn,
+                ..
+            } | Effect::OnStack(vellum_card::StackEffect::CopyTargeting {
+                of: Objects::TriggeredOn,
+                ..
+            }) | Effect::BecomeCopy {
+                of: Objects::TriggeredOn,
+                ..
+            } | Effect::Reflexive {
+                object: Some(Objects::TriggeredOn),
+                ..
+            }
+        )
+    })
 }
 
 /// Whether `effect`, or an instruction it holds, copies the spell whose ability it is.

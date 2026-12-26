@@ -469,14 +469,22 @@ fn targeted_is<L: Layout>(
         let Some(objects) = objects else {
             return false;
         };
+        let is_source = x
+            .checked_sub(1)
+            .and_then(|index| usize::try_from(index).ok())
+            .is_some_and(|index| object.slot.index() == index);
+        // "A single creature other than [this]" is every one of a set but the source.
+        let (objects, other) = if let Objects::Other(of) = objects {
+            (*of, true)
+        } else {
+            (objects, false)
+        };
         if let Objects::All { zone, filter } = objects {
-            return s.object(object.slot).zone == *zone
+            return !(other && is_source)
+                && s.object(object.slot).zone == *zone
                 && filter.matches(s, t, object.slot, you, words);
         }
-        return matches!(objects, Objects::This)
-            && x.checked_sub(1)
-                .and_then(|index| usize::try_from(index).ok())
-                .is_some_and(|index| object.slot.index() == index);
+        return matches!(objects, Objects::This) && is_source;
     }
     match (target.as_player(), players) {
         (Some(player), Some(players)) => {

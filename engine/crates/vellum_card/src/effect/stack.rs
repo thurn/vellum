@@ -52,6 +52,12 @@ pub enum StackEffect {
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     PlotAsResolves(Objects),
+    /// "Copy that spell. The copy targets [this]", as Ivy, Gleeful Spellthief says
+    /// ([CR 707.10c]). The copy's targets become the permanent `to` names. No copy is made if
+    /// that permanent can't be targeted by it.
+    ///
+    /// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
+    CopyTargeting { of: Objects, to: Objects },
 }
 
 /// How [`StackEffect::ChangeTargets`] changes the targets of a spell or ability.

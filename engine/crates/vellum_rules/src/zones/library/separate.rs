@@ -102,6 +102,36 @@ pub(super) fn instruction_separated_by<L: Layout>(
     Ok(Outcome::acted_on(run.state(), taken))
 }
 
+/// "Reveal the top [look] cards of your library. An opponent separates those cards into two
+/// piles. Put one pile into your hand and the other into your graveyard." The player whose
+/// library it is chooses which opponent after the cards are revealed, and then chooses the
+/// pile. The outcome is the cards of the pile chosen.
+#[cold]
+#[inline(never)]
+pub(super) fn instruction_opponent_separates<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    look: u32,
+) -> Result<Outcome<L>, Stop> {
+    let mut taken = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let shown = super::top(run.state(), player, look);
+        if shown.is_empty() {
+            continue;
+        }
+        revealed::reveal_dig(run.game(), player, shown)?;
+        let separator = choices::choose_a_player(run, player, Players::EachOpponent)?;
+        let Some(separator) = separator else {
+            continue;
+        };
+        let purposes = (Purpose::SeparateRevealed, Purpose::ChooseRevealedPile);
+        if let Some((chosen, _)) = piles(run, player, separator, shown, None, purposes)? {
+            taken |= chosen;
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), taken))
+}
+
 /// Has `separator` separate `cards`, on top of `player`'s library, into two piles and `chooser`
 /// (`player` where there is none) choose one, puts that pile into the player's hand and the other into their graveyard, and returns
 /// the pile chosen and the other.

@@ -42,6 +42,9 @@ impl Ctx {
             Effect::OnStack(crate::StackEffect::GainControl { of }) => {
                 vec![format!("gain control of {}", self.taken_spell(of))]
             }
+            Effect::OnStack(crate::StackEffect::CopyTargeting { of, to }) => {
+                vec![self.copy_targeting(of, to)]
+            }
             Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
                 vec![format!("{} gains rebound", self.objects(spells))]
             }
@@ -60,9 +63,7 @@ impl Ctx {
             Effect::ItBecomes(time) => vec![format!("it becomes {}", time_of_day(time))],
             Effect::ChangeSpeed { player, by } => vec![self.speed_change(player, by)],
             // Instructions that hold others.
-            Effect::Sequence(effects) => self
-                .taking_a_spell(effects)
-                .unwrap_or_else(|| self.sequence(effects)),
+            Effect::Sequence(effects) => self.sequence_bounding_x(effects),
             Effect::If {
                 condition,
                 then,
@@ -627,6 +628,9 @@ impl Ctx {
             Effect::MayPayAnyLife { player } => self.pay_any_life(player),
             Effect::MayPayUpTo { player, cost, most } => self.pay_up_to(player, cost, most),
             Effect::MayPay { player, cost } => self.offered_payment(player, cost),
+            Effect::MayPayBoundedX { player, cost, .. } => {
+                self.offered_payment(player, crate::Cost::mana(cost))
+            }
             Effect::RemoveCounters { .. } | Effect::RemovePlayerCounters { .. } => {
                 self.remove_counters(effect)
             }

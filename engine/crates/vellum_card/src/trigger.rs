@@ -838,3 +838,14 @@ pub enum TriggerEvent {
     /// non-ignored natural result equal to `n`. Allowed in `Zone::Graveyard` (Critical Hit).
     RolledNatural(u8),
 }
+
+impl Trigger {
+    /// Whether this is about a spell that targets only one thing, which
+    /// [`crate::Objects::TriggeringSpellTarget`] can then name.
+    pub const fn names_one_target(&self) -> bool {
+        matches!(
+            self.subject,
+            Subject::A(crate::Filter::Targets { only: true, .. })
+        )
+    }
+}

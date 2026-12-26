@@ -150,7 +150,10 @@ impl Purpose {
     pub const fn is_search(self) -> bool {
         matches!(
             self,
-            Self::Search | Self::SearchPair | Self::SearchDifferentNames
+            Self::Search
+                | Self::SearchPair
+                | Self::SearchDifferentNames
+                | Self::SearchDifferentPowers
         )
     }
 

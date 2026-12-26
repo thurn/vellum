@@ -23,6 +23,7 @@ pub(super) const fn purpose(found: Found) -> Purpose {
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::DifferentNamesExileWithThis => Purpose::SearchDifferentNames,
+        Found::DifferentQualityOpponentShuffles { .. } => Purpose::SearchDifferentPowers,
         Found::OntoBattlefieldTappedWithoutShuffle
         | Found::ToHand
         | Found::ItToHand

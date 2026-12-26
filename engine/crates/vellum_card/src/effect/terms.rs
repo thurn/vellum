@@ -673,6 +673,9 @@ pub enum Taken {
     ///
     /// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
     SeparatedBy { separator: &'static Players },
+    /// "An opponent separates those cards into two piles. Put one pile into your hand and the
+    /// other into your graveyard": [`Taken::RevealedPiles`] with the roles swapped.
+    OpponentSeparatesPiles,
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:

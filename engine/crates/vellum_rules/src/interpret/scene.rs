@@ -258,10 +258,12 @@ impl<L: Layout> Scene<'_, L> {
         if objects == Objects::AttachedTo {
             return self.departed_host().map(LastKnown::object);
         }
-        self.subject
-            .info
-            .object
-            .filter(|&object| objects == Objects::TriggeredOn && !self.s.is_current(object))
+        self.subject.info.object.filter(|&object| {
+            matches!(
+                objects,
+                Objects::TriggeredOn | Objects::TriggeringSpellTarget
+            ) && !self.s.is_current(object)
+        })
     }
 
     /// The permanent `objects` named, once it has left the battlefield, as an instruction to
@@ -310,6 +312,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Carried
@@ -481,6 +484,8 @@ impl<L: Layout> Scene<'_, L> {
                 self.carried_objects(objects == Objects::CarriedYouControl)
             }
             Objects::TriggeredOnIn(zone) => self.triggered_on_in(zone),
+            Objects::TriggeringSpellTarget => (self.triggered_on())
+                .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot)),
             Objects::ThisIn(zone) => self.this_in(zone),
             // See CR 607.2a: cards exiled with or put onto the battlefield with this object,
             // whether or not this object is still current (see CR 400.7).

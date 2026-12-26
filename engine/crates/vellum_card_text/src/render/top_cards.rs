@@ -138,6 +138,14 @@ impl Ctx {
             let whose = self.possessive(player);
             return format!("the {end} X cards of {whose} library, where X is their total power");
         }
+        // So is a domain count, where the ability calls it X.
+        if let Amount::Distinct(..) = count
+            && self.where_x
+        {
+            let whose = self.possessive(player);
+            let amount = self.amount(count);
+            return format!("the {end} X cards of {whose} library, where X is {amount}");
+        }
         // A counted number is said after the library, as X.
         if let Amount::Count(_)
         | Amount::Times(2, &Amount::Count(_))

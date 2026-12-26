@@ -21,6 +21,11 @@ impl Ctx {
     /// `only` "only a single creature you control".
     pub(in crate::render) fn targeted_by_spell(&mut self, what: Recipients, only: bool) -> String {
         let named = match what {
+            // "Only a single creature other than Ivy".
+            Recipients::Permanents(Objects::Other(of)) => {
+                let named = self.targeted_by_spell(Recipients::Permanents(*of), only);
+                return format!("{named} other than {}", self.this_word());
+            }
             Recipients::Permanents(Objects::This) => self.this_word(),
             Recipients::Permanents(Objects::All {
                 zone: Zone::Battlefield,

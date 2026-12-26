@@ -57,8 +57,7 @@ pub enum Effect {
         objects: Objects,
         effect: &'static Effect,
     },
-    /// "For each color, put a +1/+1 counter on a Dragon you control of that color"
-    /// ([`super::build::for_each_color`]).
+    /// "For each color, ... of that color" ([`super::build::for_each_color`]).
     ForEachColor(&'static Effect),
     /// "[Do this] or [do that]", chosen as it resolves ([`super::build::one_of`]).
     OneOf(&'static [Effect]),
@@ -190,8 +189,7 @@ pub enum Effect {
     /// "Put [objects] into their owners' graveyards" (CR 400.3), from wherever they are, by no
     /// keyword action: one put there from exile was not destroyed, sacrificed, milled or discarded.
     PutIntoGraveyard(Objects),
-    /// "Return [cards] to the battlefield under their owners' control":
-    /// [`super::build::return_to_battlefield`].
+    /// "Return [cards] to the battlefield" ([`super::build::return_to_battlefield`]).
     ReturnToBattlefield(Objects),
     /// [`PutOnto`]: [`super::build::put_onto_battlefield`].
     PutOntoBattlefield(&'static PutOnto),
@@ -456,8 +454,7 @@ pub enum Effect {
     /// A mutating creature spell merges with [objects], its target (see CR 702.140c): the spell
     /// ability only a cast for [`crate::CastingOption::Mutate`] has.
     Mutate(Objects),
-    /// "Put a [kind], [kind], or [kind] counter on [objects]": its controller chooses one of
-    /// `kinds` as it resolves (CR 608.2d).
+    /// "Put a [kind] or [kind] counter on [objects]", chosen as it resolves (CR 608.2d).
     AddCounterOfChoice {
         objects: Objects,
         kinds: &'static [CounterKind],
@@ -554,10 +551,9 @@ pub enum Effect {
     /// "[Player] adds [mana]" (see CR 106.3). Where the set has several kinds, the player
     /// chooses one of them.
     AddMana { player: Players, mana: ManaSet },
-    /// "[Player] adds [amount] mana of [kind]", by a spell or an ability that is no mana
-    /// ability, as "add an amount of {C} equal to that spell's mana value"
-    /// (see CR 106.4). No one chooses the kind. `spent_only` is what the mana may be spent on,
-    /// if it is restricted (see CR 106.6).
+    /// "[Player] adds [amount] mana of [kind]", by a spell or an ability that is no mana ability,
+    /// as "add an amount of {C} equal to that spell's mana value" (see CR 106.4). No one chooses
+    /// the kind. `spent_only` is what the mana may be spent on, if it is restricted (see CR 106.6).
     AddManaOfKind {
         player: Players,
         kind: ManaColor,
@@ -748,8 +744,7 @@ pub enum Effect {
     SetPrepared { objects: Objects, prepared: bool },
     /// The owners of the named cards discard them if still in their hands (see CR 701.9a).
     DiscardCards(Objects),
-    /// "[Player] may discard up to [count] cards", of that player's choice (see CR 701.9b).
-    /// `Amount::Fixed(u8::MAX)` is "any number".
+    /// "[Player] may discard up to [count] cards" (see CR 701.9b); `Fixed(u8::MAX)` is any number.
     DiscardUpTo { player: Players, count: Amount },
     /// "[Player] gets [count] [kind] counters", including "you get {E}".
     AddPlayerCounters {
@@ -770,6 +765,12 @@ pub enum Effect {
     },
     /// "[Player] may pay [cost]" as it resolves ([`super::build::may_pay`]).
     MayPay { player: Players, cost: Cost },
+    /// "You may pay {X}. ... X can't be greater than [max]" ([`super::build::may_pay_x_at_most`]).
+    MayPayBoundedX {
+        player: Players,
+        cost: crate::ManaCost,
+        max: &'static Amount,
+    },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).
     DiscardAtRandom { player: Players, count: Amount },
     /// "[Player] shuffles their library" (see CR 701.24a).

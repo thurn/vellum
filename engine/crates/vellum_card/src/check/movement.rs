@@ -54,7 +54,8 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             crate::StackEffect::ChangeTargets { .. }
             | crate::StackEffect::GainControl { .. }
             | crate::StackEffect::GainsRebound(_)
-            | crate::StackEffect::PlotAsResolves(_),
+            | crate::StackEffect::PlotAsResolves(_)
+            | crate::StackEffect::CopyTargeting { .. },
         )
         | Effect::Sequence(_)
         | Effect::RollDie(crate::Roll { .. })
@@ -140,6 +141,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::DistributeCountersBy { .. }
         | Effect::MayPayAnyLife { .. }
         | Effect::MayPayUpTo { .. }
+        | Effect::MayPayBoundedX { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -256,7 +258,9 @@ impl Moved {
             Objects::Target(target) if target.index() < 28 => 1 << target.index(),
             Objects::This | Objects::ThisIn(_) => Moved::THIS,
             Objects::AttachedTo => Moved::ATTACHED_TO,
-            Objects::TriggeredOn | Objects::TriggeredOnIn(_) => Moved::TRIGGERED_ON,
+            Objects::TriggeredOn | Objects::TriggeredOnIn(_) | Objects::TriggeringSpellTarget => {
+                Moved::TRIGGERED_ON
+            }
             Objects::Carried | Objects::CarriedYouControl => Moved::CARRIED,
             Objects::And(one, other) => Moved::bit(one) | Moved::bit(other),
             Objects::Target(_)
@@ -311,6 +315,7 @@ impl Moved {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -378,6 +383,7 @@ impl super::Scope<'_> {
             | Objects::ExiledThisWay
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
+            | Objects::TriggeringSpellTarget
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::ExiledWithThis
@@ -583,7 +589,8 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
         } => *first < 2 || matches!(count, Amount::Fixed(n) if *n <= *first),
         Effect::SearchZones {
             found:
-                Found::RevealOneOfEachToHand
+                Found::DifferentQualityOpponentShuffles { .. }
+                | Found::RevealOneOfEachToHand
                 | Found::OneOfEach(_)
                 | Found::Sorted { .. }
                 | Found::ByType(_)
@@ -597,6 +604,25 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
         // The count of cards exiled from one zone is a search of several.
         | Effect::Search {
             found: Found::ExileCounting { .. },
+            ..
+        }
+        // Cards are told apart by power alone so far.
+        | Effect::Search {
+            found:
+                Found::DifferentQualityOpponentShuffles {
+                    quality:
+                        Quality::CardType
+                        | Quality::PermanentType
+                        | Quality::BasicLandType
+                        | Quality::CreatureType
+                        | Quality::Color
+                        | Quality::Name
+                        | Quality::CounterKind
+                        | Quality::Controller
+                        | Quality::ManaValue
+                        | Quality::ColorPair,
+                    ..
+                },
             ..
         }
         // The count is the instruction's own.
@@ -791,6 +817,7 @@ pub(super) const fn attaches_one(put: &PutOnto, ability: &crate::Ability) -> boo
                 | Objects::ThisIn(_)
                 | Objects::TriggeredOn
                 | Objects::TriggeredOnIn(_)
+                | Objects::TriggeringSpellTarget
                 | Objects::Each
                 | Objects::LastOfThose
         )

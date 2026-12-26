@@ -59,6 +59,8 @@ pub(super) enum Limit {
     AnyNumber,
     Power(i64, Vec<(Subject, i64)>),
     Names(Vec<(ObjectId, [Option<&'static str>; 2])>),
+    /// Each card's power: every card picked has another.
+    Powers(Vec<(ObjectId, i64)>),
     /// Each card's owner or each permanent's controller, and whether the picks must all have
     /// one ("from a single graveyard") or each another ("for each opponent").
     Seats(Vec<(ObjectId, Seat)>, bool),
@@ -168,6 +170,11 @@ impl Limit {
                     .map(|(id, slot)| (id, s.copiable(slot).names(table.t)))
                     .collect(),
             ),
+            Purpose::SearchDifferentPowers => Self::Powers(
+                cards
+                    .map(|(id, slot)| (id, s.power(table.t, slot).to_i64()))
+                    .collect(),
+            ),
             Purpose::SearchPair => {
                 let Some(entry) = table.s.stack().last() else {
                     return Self::None;
@@ -211,9 +218,12 @@ impl Limit {
     pub(super) fn picks(&self, eligible: &[Subject]) -> usize {
         match self {
             Self::Counters(has) => has.iter().map(|&(_, n)| n).sum(),
-            Self::None | Self::AnyNumber | Self::Power(..) | Self::Names(_) | Self::Seats(..) => {
-                eligible.len()
-            }
+            Self::None
+            | Self::AnyNumber
+            | Self::Power(..)
+            | Self::Names(_)
+            | Self::Powers(_)
+            | Self::Seats(..) => eligible.len(),
             Self::Kinds(kinds) => {
                 (kinds.iter()).fold(0, |all, &(_, _, count)| all.saturating_add(count))
             }
@@ -356,6 +366,11 @@ impl Limit {
         } else {
             &[]
         };
+        let powers = if let Self::Powers(list) = self {
+            list.as_slice()
+        } else {
+            &[]
+        };
         let kinds = if let Self::Kinds(list) = self {
             list.as_slice()
         } else {
@@ -391,6 +406,12 @@ impl Limit {
                 (!first && !kind_is_left(kinds, picked, mask)).then_some(id)
             }))
             .chain(seats.iter().filter_map(taken))
+            .chain(powers.iter().filter_map(move |&(id, power)| {
+                (!picked.contains(&card(id))
+                    && (powers.iter())
+                        .any(|&(other, theirs)| theirs == power && picked.contains(&card(other))))
+                .then_some(id)
+            }))
     }
 }
 
