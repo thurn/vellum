@@ -4420,5 +4420,10 @@
     "label": "Card text checks save the render of every card under a digest of the renderer binary. Later commands of the same build compare against it instead of rendering all cards again.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A retry of `client-completion` or pinned `client-autoplay` skips each game that already passed with the same `vellum` program, arguments and recording, instead of playing it again.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

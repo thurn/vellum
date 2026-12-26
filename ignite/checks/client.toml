@@ -1652,6 +1652,9 @@ inputs = [
 # 325 left cost about 2,000 CPU-seconds in total (the measured total fell, so the seed count
 # was kept).
 #
+# A retry skips a pinned or completion game that already passed with the same `vellum` program and
+# arguments, and for a completion check the same recording (`pass_markers` in `autoplay.py`).
+#
 # Portable: `vellum --autoplay` plays the real client against a session with stub glyphs and
 # icons and checks each frame's layout on the CPU (`vellum_client/src/autoplay/host.rs`), and
 # opens no window or GPU, so a seed plays the same game on every system. In the hub's run records
@@ -1680,6 +1683,8 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.autoplay cli
 inputs = [
   "Cargo.toml",
   "tools/src/vellum_tools/__init__.py",
+  "tools/src/vellum_tools/client/__init__.py",
+  "tools/src/vellum_tools/client/paths.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/autoplay.py",
   "tools/src/vellum_tools/paths.py",

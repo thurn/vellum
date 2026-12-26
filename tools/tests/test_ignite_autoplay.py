@@ -11,6 +11,7 @@ from unittest.mock import Mock, patch
 import pytest
 
 from vellum_tools import cache_prune, system
+from vellum_tools.client import pack
 from vellum_tools.client import paths as client_paths
 from vellum_tools.ignite import Listed, Result, autoplay, client_build
 
@@ -455,6 +456,78 @@ def test_completion_cache_prunes_oldest_entries(
         assert len(kept) == autoplay.COMPLETION_CACHE_LIMIT
     finally:
         _forget_recordings()
+
+
+def test_a_retry_replays_only_what_failed_or_changed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pack_path: Path
+    binary: Path
+    rec: str
+    _cache_dir, pack_path, binary, rec = _completion_env(tmp_path, monkeypatch)
+    row: str = (
+        '{"name": "a/b", "seat": 0, "shape": "pick", "purpose": "target", "candidates": 2}'
+    )
+    recording: list[bytes] = [b"one"]
+    status: list[int] = [1]
+    played: list[list[str]] = []
+
+    def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
+        if command == [rec]:
+            return subprocess.CompletedProcess[str](command, 0, f"{pack_path}\n", "")
+        if command[1] == "--completion-list":
+            return subprocess.CompletedProcess[str](command, 0, row + "\n", "")
+        played.append(command)
+        return subprocess.CompletedProcess[str](command, status[0], "", "stuck")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    monkeypatch.setattr(
+        pack, "read", lambda _data: [pack.Entry("a/b", 0, recording[0])]
+    )
+    check: str = f"{autoplay.COMPLETION}:completion/pick/target/0/3"
+
+    def retry() -> tuple[bool, int]:
+        _forget_recordings()
+        before = len(played)
+        with patch.object(autoplay, "report"):
+            failed = autoplay.run_completions([check])
+        return failed, len(played) - before
+
+    try:
+        assert retry() == (True, 1)
+        assert retry() == (True, 1)
+        status[0] = 0
+        assert retry() == (False, 1)
+        assert retry() == (False, 0)
+        recording[0] = b"two"
+        assert retry() == (False, 1)
+        binary.write_bytes(b"binary-v2")
+        assert retry() == (False, 1)
+        assert retry() == (False, 0)
+    finally:
+        _forget_recordings()
+
+
+def test_a_pinned_retry_plays_only_new_seeds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _completion_env(tmp_path, monkeypatch)
+    played: list[str] = []
+
+    class Passing(autoplay.Worker):
+        def play(self, check: str) -> Result:
+            played.append(check)
+            return Result(check, "pass")
+
+    monkeypatch.setattr(autoplay, "Worker", Passing)
+    first = autoplay.name(autoplay.REGRESSION, 1, "legacy-lands", 0)
+    second = autoplay.name(autoplay.REGRESSION, 2, "legacy-lands", 0)
+    reported: list[Result] = []
+    with patch.object(autoplay, "report", reported.extend):
+        assert not autoplay.run_pinned([first])
+        assert not autoplay.run_pinned([first, second])
+    assert played == [first, second]
+    assert [result.check for result in reported] == [first, first, second]
 
 
 @pytest.fixture

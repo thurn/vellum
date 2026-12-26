@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -288,6 +289,69 @@ def completion_rows() -> list[dict[str, object]]:
     return rows
 
 
+# Passed games, one empty file each, in a directory named by the program and this adapter. A play
+# opens no file of the checkout, so its program and arguments fix what it does, and a retry need
+# not play it again. A failure is never kept.
+PASS_DIR: str = "ignite-autoplay-passes"
+PASS_BUILDS_KEPT: int = 8
+
+
+def pass_markers(
+    games: dict[str, tuple[list[str], str]],
+) -> dict[str, Path]:
+    """The file that records each check's pass, from its arguments to `vellum` and the digest of
+    the recording it stands for (empty when it stands for none). Empty when the program cannot
+    be read, so that every game is played.
+    """
+    from ..client import paths as client_paths
+
+    try:
+        program = _file_sha256(BINARY) + _file_sha256(Path(__file__))
+    except OSError:
+        return {}
+    build = hashlib.sha256(program.encode()).hexdigest()[:32]
+    kept = client_paths.cache() / PASS_DIR / build
+    return {
+        check: kept / hashlib.sha256(json.dumps(game).encode()).hexdigest()
+        for check, game in games.items()
+    }
+
+
+def _keep_pass(marker: Path) -> None:
+    """Records a pass and drops the passes of all but the newest programs. A cache that cannot
+    be written only costs a replay."""
+    try:
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        builds = sorted(
+            marker.parent.parent.iterdir(),
+            key=lambda build: build.stat().st_mtime,
+            reverse=True,
+        )
+    except OSError:
+        return
+    for old in builds[PASS_BUILDS_KEPT:]:
+        if old != marker.parent:
+            shutil.rmtree(old, ignore_errors=True)
+
+
+def recording_digests(moments: set[tuple[str, int]]) -> dict[tuple[str, int], str]:
+    """A digest of each `(moment, seat)` recording in the pack. A moment the pack does not
+    hold, or an unreadable pack, has none."""
+    from ..client import pack
+    from .client_build import recordings
+
+    try:
+        entries = pack.read(recordings(BINARY.parent).read_bytes())
+    except (OSError, ValueError):
+        return {}
+    return {
+        (entry.name, entry.seat): hashlib.sha256(entry.deflated).hexdigest()
+        for entry in entries
+        if (entry.name, entry.seat) in moments and entry.deflated is not None
+    }
+
+
 def cards_for_recordings(
     moments: list[str] | set[str], path: Path | None = None
 ) -> dict[str, list[str]]:
@@ -334,11 +398,10 @@ def completion_list() -> list[Listed]:
 COMPLETION_SEED: int = 1
 
 
-def run_completion(check: str, wanted: tuple[str, int, bool]) -> Result:
+def completion_args(wanted: tuple[str, int, bool]) -> list[str]:
     moment, seat, reorder = wanted
     card, _, scenario = moment.partition("/")
-    command = [
-        str(BINARY),
+    return [
         "--autoplay",
         str(COMPLETION_SEED),
         "--scenario",
@@ -347,6 +410,10 @@ def run_completion(check: str, wanted: tuple[str, int, bool]) -> Result:
         str(seat),
         *(["--reorder"] if reorder else []),
     ]
+
+
+def run_completion(check: str, wanted: tuple[str, int, bool]) -> Result:
+    command = [str(BINARY), *completion_args(wanted)]
     result = subprocess.run(
         command,
         cwd=paths.REPO / "client",
@@ -372,7 +439,26 @@ def run_completions(names: list[str]) -> bool:
         if name not in listed_checks:
             raise ValueError(f"unknown completion check: {name}")
         plays[name] = listed_checks[name]
-    return run_all(names, lambda name: run_completion(name, plays[name]))
+    digests = recording_digests({(moment, seat) for moment, seat, _ in plays.values()})
+    markers = pass_markers(
+        {
+            name: (completion_args(wanted), digests[wanted[:2]])
+            for name, wanted in plays.items()
+            if wanted[:2] in digests
+        }
+    )
+    return run_all(
+        names, lambda name: run_completion(name, plays[name]), markers=markers
+    )
+
+
+def run_pinned(checks: list[str]) -> bool:
+    """Plays the named pinned games that have not passed with this program."""
+    games: dict[str, tuple[list[str], str]] = {}
+    for check in checks:
+        seed, deck, seat = _game(check)
+        games[check] = (["--autoplay", seed, "--deck", deck, "--seat", seat], "")
+    return run_all(checks, markers=pass_markers(games))
 
 
 def _game(check: str) -> tuple[str, str, str]:
@@ -465,6 +551,7 @@ def run_all(
     play: Callable[[str], Result] | None = None,
     granted: Callable[[], int] = _cores,
     poll: float = GRANT_POLL,
+    markers: dict[str, Path] | None = None,
 ) -> bool:
     """Plays `checks` with as many games at once as Ignite grants cores, and reports each result
     as its game ends. Returns whether any failed.
@@ -486,12 +573,26 @@ def run_all(
     as hung, though each passed when rerun alone. The line restarts that timer, so only a stretch
     with no game ending, as when every running game waits forever, counts as a hang. Each line
     gives the game's wall time, so the saved output shows which games were slow.
+
+    A check whose file in `markers` exists passed before and is reported without a game. Each
+    check that passes now gets its file.
     """
-    pending = deque(checks)
+    markers = markers or {}
+    reused = [c for c in checks if c in markers and markers[c].is_file()]
+    if reused:
+        report([Result(check, "pass") for check in reused])
+        for check in reused:
+            _keep_pass(markers[check])
+        print(
+            f"{len(reused)} of {len(checks)} passed before with the same program",
+            file=sys.stderr,
+            flush=True,
+        )
+    pending = deque(c for c in checks if c not in set(reused))
     running: dict[Future[tuple[Result, float]], Worker | None] = {}
     idle: list[Worker] = []
     failed = False
-    ended = 0
+    ended = len(reused)
 
     def timed(check: str, game: Callable[[str], Result]) -> tuple[Result, float]:
         began = time.monotonic()
@@ -527,6 +628,8 @@ def run_all(
                     idle.append(worker)
                 result, seconds = future.result()
                 report([result])
+                if result.outcome == "pass" and result.check in markers:
+                    _keep_pass(markers[result.check])
                 ended += 1
                 print(
                     f"{result.check}: {result.outcome} in {seconds:.1f} s "
@@ -550,7 +653,9 @@ def main(args: list[str]) -> int:
             listed(completion_list())
         case [family, "run", *checks] if family == COMPLETION:
             return int(run_completions(checks))
-        case [family, "run", *checks] if family in (REGRESSION, EXPLORE):
+        case [family, "run", *checks] if family == REGRESSION:
+            return int(run_pinned(checks))
+        case [family, "run", *checks] if family == EXPLORE:
             return int(run_all(checks))
         case _:
             print("usage: autoplay <family> list|next|run [checks...]", file=sys.stderr)
