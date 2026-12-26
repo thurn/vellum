@@ -41,6 +41,7 @@
     "flight_ms": 650,
     "last_half_speed": 0.35,
     "result_ms": 700,
+    "fade_ms": 150,
     "lift_mm": 18,
     "apex_mm": 110,
     "aim_step_mm": 15,

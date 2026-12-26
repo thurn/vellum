@@ -24,7 +24,7 @@
 //!   interface checks, and a test can plant a fault in a script before it plays (`plant`).
 
 mod affect;
-mod compile;
+pub(crate) mod compile;
 mod compiled;
 mod counts;
 mod ended;
@@ -49,6 +49,7 @@ mod scroll;
 mod seen;
 mod sounds;
 pub(crate) mod step;
+mod throwing;
 mod tray;
 mod turn;
 mod wake;
@@ -70,6 +71,7 @@ use vellum_protocol::protocol::{Kind, PlayerView, Status};
 use vellum_protocol::script::{
     Act, Chain, OwnStep, StepTiming, Subject, Table as Played, Turn, Verb, own_timings,
 };
+use vellum_protocol::throw::Release;
 
 use self::compile::{bit, compile};
 use self::compiled::Compiled;
@@ -185,6 +187,9 @@ pub struct Show {
     prepared: Option<u64>,
     /// Whether every script is compiled whole as it arrives (`compile_whole`).
     whole: bool,
+    /// How the player released a card whose landing they watched on the throw screen, until the
+    /// script that tells that throw arrives (`saw_throw`).
+    seen_throw: Option<Release>,
     /// Each hand's order of arrival, which every view given is rearranged into.
     hands: HandOrder,
     /// Turns the messages the table's own labels are into text (`set_words`).
@@ -238,6 +243,7 @@ impl Show {
                 .map(|entry| entry.timing),
             prepared: None,
             whole: false,
+            seen_throw: None,
             hands: HandOrder::new(),
         }
     }
@@ -515,6 +521,7 @@ impl Show {
         timings: Option<Vec<StepTiming>>,
     ) {
         let timings = self.quicken(&update, timings);
+        let timings = self.skip_seen_throw(&update, timings);
         self.prepared = None;
         let number = self.given;
         self.given += 1;

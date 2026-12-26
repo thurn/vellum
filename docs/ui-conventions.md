@@ -2547,8 +2547,9 @@ recordings do not show them.
   spell or ability stays on the stack. No target is seen leaving in response
   (by-yfw, by-ad8, by-8uw, by-2wsl).
 - **A thrown card's script cue.** A throw step comes before the steps of what
-  the throw did. It names the card, how it was released and the permanents on
-  the mat. The step itself takes no time.
+  the throw did. Players who watch see the thrower's mat, the same flight and an
+  outline on each card touched. The player who threw the card has already seen
+  it land, so on their screen what the throw did follows at once.
 - **A token that leaves.** It dissolves in place like any permanent. No token
   leaving the battlefield is seen (by-1ug).
 - **A trigger from crewing a Vehicle.** A crew trigger (Veteran Motorist) goes
@@ -4214,9 +4215,14 @@ plays that timing. `just client check` checks the motion in a recording, and
   spell or ability and gives the cue a helpful or harmful tone. Vellum: 0 ms, in
   place. Effects: choice-helpful as it begins (helpful), choice-harmful as it
   begins (harmful), cycle as it begins (cycling) (on the library).
-- **throw.** A script says which card was thrown, how it was released, and which
-  permanents lay on the mat, in order. The step takes no time and nothing on the
-  table moves with it. Vellum: 0 ms, in place.
+- **throw.** A thrown card is shown to every player who did not throw it by
+  hand. The mat of permanents it was thrown at fades in over the dimmed table,
+  as its thrower saw it, with the card held above it where it was released.
+  After half a second the card flies, turning over, comes to rest, and an
+  outline shows each permanent it touched for 0.7 s. The mat then fades out and
+  what the throw did follows. On the screen of the player who threw the card,
+  who has just watched it land, the step takes no time. Vellum: 2000 ms, in
+  place.
 
 ## Effects
 

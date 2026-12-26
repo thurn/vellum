@@ -678,7 +678,7 @@ pub(super) fn subject_of(step: &Step) -> Option<usize> {
 }
 
 /// `verb`'s bit in `Compiled::unbuilt`.
-pub(super) fn bit(verb: Verb) -> u32 {
+pub(crate) fn bit(verb: Verb) -> u32 {
     let index = Verb::ALL
         .iter()
         .position(|other| *other == verb)

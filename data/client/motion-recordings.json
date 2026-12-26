@@ -15,7 +15,8 @@
     "announce": "verbs-combat",
     "point": "verbs-piles",
     "mark": "verbs-piles",
-    "lift": "verbs-dig"
+    "lift": "verbs-dig",
+    "throw": "chaos-orb/the-flip-touches-two-permanents"
   },
   "effects": {
     "glow": "verbs-burn",

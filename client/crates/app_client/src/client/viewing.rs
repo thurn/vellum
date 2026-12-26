@@ -536,7 +536,8 @@ impl Client {
             };
         }
         PromptCover {
-            playing: covers(false),
+            // The mat of a throw another player made lies over the table while it is shown.
+            playing: covers(false) || self.show.throw_at(self.table_time(self.now)).is_some(),
             settled: covers(true),
             tray: (self.features.prompts.answerable_prompt())
                 .is_some_and(game_hud::prompts::holds_up),

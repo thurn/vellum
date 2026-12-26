@@ -109,6 +109,8 @@ pub struct ThrowTuning {
     #[serde(deserialize_with = "positive_fraction")]
     pub last_half_speed: f32,
     pub result_ms: u32,
+    /// How long the mat takes to fade in and out over the table of a player who watches.
+    pub fade_ms: u32,
     #[serde(deserialize_with = "positive")]
     pub lift_mm: f32,
     #[serde(deserialize_with = "positive")]
@@ -175,8 +177,9 @@ impl PointerTuning {
             || flick.speed_ms == 0
             || flick.bend_ms == 0
             || flick.flight_ms == 0
+            || flick.fade_ms == 0
         {
-            return Err("pointer.json: a throw needs a tilt below 90 degrees and positive sample and flight times".to_owned());
+            return Err("pointer.json: a throw needs a tilt below 90 degrees and positive sample, flight and fade times".to_owned());
         }
         if tuning.scroll.coast_ms == 0 {
             return Err("pointer.json: scroll.coast_ms must be positive".to_owned());

@@ -4,6 +4,7 @@
 use app_screens::screens::Sheet;
 use game_hud::hud::banner;
 use game_hud::hud::{counts, notices, piles};
+use game_hud::prompts::throw;
 use game_play::play::Show;
 use game_table::faces::CARD_BACK;
 use glam::Vec2;
@@ -71,7 +72,9 @@ impl Client {
         self.pose_opening_coin(table_now);
         self.layer
             .visit_shows(|placement| self.show.update_show(placement));
-        let visible = self.hud_shown() && !self.features.throw_open();
+        let visible = self.hud_shown()
+            && !self.features.throw_open()
+            && self.show.throw_at(table_now).is_none();
         // An open pile viewer covers the table's life totals and pile counts, not notices.
         let counted = visible && self.features.viewer().open().is_none();
         let card = self.data().card.size();
@@ -277,6 +280,10 @@ fn write_game_layer(
                 plane,
                 builder,
             );
+        }
+        if let Some(thrown) = show.throw_at(table_now) {
+            let view = show.shown().map(|update| &update.view);
+            throw::draw_watched(thrown, view, table, faces, plane, builder);
         }
         if visible {
             game_hud::hud::orb_marks::write(

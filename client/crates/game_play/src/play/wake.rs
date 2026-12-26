@@ -3,6 +3,7 @@
 
 use super::Show;
 use super::playing::Playing;
+use crate::verbs::throw::throws;
 use kit_frame::frame::Wake;
 use kit_space::motion::Track;
 
@@ -90,7 +91,11 @@ impl Show {
             .flat_map(Track::segments)
             .map(|segment| (segment.start, segment.end()));
         let streaks = (compiled.streaks.iter()).map(|run| (run.over.from, run.over.to));
-        for (from, to) in segments.chain(streaks) {
+        let script = (playing.update.as_ref()).and_then(|update| update.view.script.as_ref());
+        let throws = (script.into_iter())
+            .flat_map(|script| throws(script, &compiled.laid, compiled.verbs))
+            .map(|(_, over)| (over.from, over.to));
+        for (from, to) in segments.chain(streaks).chain(throws) {
             if from <= t && t < to {
                 until = until.max(playing.real(to));
             }
@@ -151,6 +156,18 @@ impl Show {
             }
             if segment.start > t {
                 next = next.min(segment.start);
+            }
+        }
+        // A thrown card moves over the mat, on no track.
+        let script = (playing.update.as_ref()).and_then(|update| update.view.script.as_ref());
+        for (_, over) in
+            (script.into_iter()).flat_map(|script| throws(script, &compiled.laid, compiled.verbs))
+        {
+            if over.from <= t && t < over.to {
+                return Wake::Now;
+            }
+            if over.from > t {
+                next = next.min(over.from);
             }
         }
         // A streak is drawn on every frame while it runs, though it moves no card.

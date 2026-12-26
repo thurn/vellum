@@ -71,6 +71,10 @@ impl Client {
         }
         if let Some(request) = self.features.prompts.click(click, &mut self.show) {
             self.note_bug_hint_action();
+            // The throw screen sends its click once the card has landed.
+            if let Click::Throw { release } = request.click {
+                self.show.saw_throw(Some(release));
+            }
             self.commands.push_back(SessionCommand::Click(request));
         }
     }

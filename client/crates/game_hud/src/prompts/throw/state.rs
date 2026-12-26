@@ -324,6 +324,7 @@ impl State {
             face: grip.face,
             faces,
             plane,
+            alpha: 1.0,
         };
         match motion {
             Motion::Held(hold) => card.held(layout, hold.release(now, layout), builder),

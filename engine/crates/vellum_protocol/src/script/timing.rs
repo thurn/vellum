@@ -447,6 +447,10 @@ fn motion(
             ..own
         };
     }
+    // A throw covers the table with its mat, so it too waits until the turn's banner has gone.
+    if let Act::Throw { .. } = act {
+        return StepTiming { alone: true, ..own };
+    }
     // A row opens for the permanent that appears in it before that is seen: it has made room
     // by the end of the delay (Arena's token is whole in its own slot from its first frame,
     // `UrGalw_f35w 17:38.63`). A hand dealt has no neighbours to move.

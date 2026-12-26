@@ -168,6 +168,17 @@ fn announcements_pass_over_the_table_but_a_coin_is_waited_for() {
     assert!(!coin.passes && coin.alone);
 }
 
+/// A throw's mat covers the table, so the throw waits until no banner passes over it.
+#[test]
+fn a_throw_has_the_table_to_itself() {
+    let throw = alone(&Act::Throw {
+        object: card(1, ZoneName::Battlefield, Side::OPPONENT),
+        mat: vec![ObjectId(2)],
+        release: crate::throw::Release::default(),
+    });
+    assert!(throw.alone && !throw.passes && throw.duration > 0.0);
+}
+
 /// A row opens for a permanent before it appears there; a hand dealt opens nothing.
 #[test]
 fn a_permanent_that_appears_finds_its_row_open() {

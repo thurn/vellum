@@ -4,6 +4,7 @@
 use app_client::command::SessionCommand;
 use app_client::{Client, Input};
 use glam::{Vec2, Vec3};
+use kit_base::tokens::color;
 use kit_frame::frame::{Material, Role};
 use kit_ui::input::Input as DeviceInput;
 use kit_ui::input::PointerPhase::{Cancel, Down, Move, Up};
@@ -11,15 +12,109 @@ use kit_ui::input::{
     Key, KeyCode, KeyPhase, Lifecycle, Modifiers, Nav, NavPhase, PadButton, PadDirection, PadEvent,
     PadMove, PadStick,
 };
+use vellum_protocol::GameUpdate;
 use vellum_protocol::prompt::{Click, Purpose, ShapeBody};
-use vellum_protocol::protocol::ObjectId;
+use vellum_protocol::protocol::{ObjectId, Why, ZoneName};
+use vellum_protocol::script::{Act, Subject};
 use vellum_protocol::testing;
-use vellum_protocol::throw::{HEIGHT, WIDTH, land};
+use vellum_protocol::throw::{HEIGHT, Release, WIDTH, land};
 
 use super::flat_layer::{centre, client, deciding, decision, edges, find, pointer};
+use super::notices;
 use super::touch::finger;
 
 const MS: u64 = 1_000_000;
+
+/// A creature and a land of the opponent's in the sample table, which lie on the mat, and the
+/// card thrown.
+const MAT: [ObjectId; 2] = [ObjectId(26), ObjectId(23)];
+const CARD: ObjectId = ObjectId(10);
+
+/// The sample table, and the same table after a throw at `MAT` that destroys its first card.
+fn thrown(release: Release) -> [GameUpdate; 2] {
+    let view = testing::ViewBuilder::sample().build();
+    let object = |slot: ObjectId| view.objects[usize::from(slot.0)].clone();
+    let mut gone = object(MAT[0]);
+    gone.zone = ZoneName::Graveyard;
+    let beats = vec![
+        vec![Act::Throw {
+            object: object(CARD),
+            mat: MAT.to_vec(),
+            release,
+        }],
+        vec![Act::Vanish {
+            subject: Subject::Object { slot: gone.slot },
+            from: ZoneName::Battlefield,
+            why: Why::Destroy,
+            object: Some(gone.clone()),
+            at: None,
+        }],
+    ];
+    notices::scripted(beats, |after| {
+        after.view.battlefield.retain(|&slot| slot != MAT[0]);
+        let owner = after.view.players.at_mut(gone.owner);
+        owner.graveyard.push(MAT[0]);
+        after.view.objects[usize::from(MAT[0].0)] = gone;
+    })
+}
+
+/// How many cards the frame at `at` draws, and how many golden outlines.
+fn drawn(client: &mut Client, at: u64) -> (usize, usize) {
+    let frame = client.frame(at);
+    let count = |material: Material, ring: bool| {
+        (frame.draws.iter())
+            .filter(|draw| draw.material == material as u8)
+            .filter(|draw| !ring || draw.uv == color::GOLD.map(u16::from))
+            .count()
+    };
+    (count(Material::Card, false), count(Material::Panel, true))
+}
+
+#[test]
+fn a_watched_throw_shows_the_mat_the_flight_and_the_touched_cards_before_the_result() {
+    // It comes to rest across the gap between the two cards.
+    let release = Release {
+        y: 7500,
+        vy: -500,
+        ..Release::default()
+    };
+    let (mut client, steps) = notices::client(thrown(release));
+    let [(from, to), (destroyed, _)] = steps[..] else {
+        panic!("{steps:?}")
+    };
+    assert!(destroyed >= to, "the result waits for the throw");
+    let times = [from + 300 * MS, from + 800 * MS, to - 400 * MS, to];
+    let [mat, flight, landing, (table, rings)] = times.map(|at| drawn(&mut client, at));
+    // The two cards on the mat and the one thrown are drawn over the table.
+    assert_eq!(mat, (table + 3, rings), "the mat before the throw");
+    assert_eq!(flight, (table + 3, rings), "the flight");
+    assert_eq!(landing, (table + 3, rings + 2), "the landing");
+}
+
+#[test]
+fn the_player_who_threw_the_card_does_not_watch_it_again() {
+    let (mut client, home) = mat();
+    client.record();
+    flick(&mut client, 600, home);
+    finish(&mut client, 2300);
+    let sent = clicks(&mut client);
+    let [Click::Throw { release }] = sent.as_slice() else {
+        panic!("{sent:?}")
+    };
+    let mut lasted = |at: u64| {
+        let [_, after] = thrown(*release);
+        client.handle(Input::Update(Box::new(after)));
+        client.frame(at * MS);
+        let steps = &client.history().last().expect("a script").steps;
+        let lasted = steps[0].to - steps[0].from;
+        client.frame((at + 5000) * MS);
+        client.frame((at + 5001) * MS);
+        lasted
+    };
+    assert_eq!(lasted(2400), 0);
+    // Another throw let go in the same way is somebody else's.
+    assert_eq!(lasted(9000), 2000 * MS);
+}
 
 fn mat() -> (Client, Vec2) {
     mat_in(client(), None)

@@ -9,6 +9,9 @@ use kit_ui::input::{Button, Input as DeviceInput, Modifiers, Pointer, PointerKin
 use std::sync::atomic::Ordering;
 use vellum_protocol::prompt::{Purpose, ShapeBody};
 use vellum_protocol::protocol::{ObjectId, Status};
+use vellum_protocol::script::{Act, Table, time_script};
+use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
+use vellum_protocol::throw::Release;
 
 pub(super) fn flight_allocates_nothing() {
     const MS: u64 = 1_000_000;
@@ -63,5 +66,44 @@ pub(super) fn flight_allocates_nothing() {
             client.handle(point(PointerPhase::Up, home - Vec2::Y * 170.0));
             client.frame(580 * MS);
         }
+    }
+}
+
+/// Another player's throw, sampled as the mat fades in, as the card flies and as it lies among
+/// the cards it touched.
+pub(super) fn a_watched_flight_allocates_nothing() {
+    const MS: u64 = 1_000_000;
+    let mut client = client();
+    let mut before = ViewBuilder::sample();
+    before.script(ScriptBuilder::reset().build());
+    let before = before.update();
+    let mut script = ScriptBuilder::default();
+    script.beat([Act::Throw {
+        object: before.view.objects[10].clone(),
+        mat: before.view.battlefield.clone(),
+        release: Release {
+            vy: -750,
+            ..Release::default()
+        },
+    }]);
+    let mut script = script.build();
+    script.timing = time_script(&script, &Table::of(&before.view));
+    let mut after = before.clone();
+    after.view.script = Some(script);
+    client.handle(Input::Update(Box::new(before)));
+    client.frame(0);
+    client.handle(Input::Update(Box::new(after)));
+    client.frame(MS);
+    client.frame(2 * MS);
+    for now in [100, 300, 700, 900, 1300, 1950] {
+        client.prepare(now * MS);
+        let before = ALLOCATIONS.load(Ordering::Relaxed);
+        client.frame(now * MS);
+        let after = ALLOCATIONS.load(Ordering::Relaxed);
+        assert_eq!(
+            after - before,
+            0,
+            "allocations as a throw is watched at {now} ms"
+        );
     }
 }

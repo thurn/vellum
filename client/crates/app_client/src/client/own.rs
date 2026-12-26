@@ -55,6 +55,7 @@ impl Client {
     pub(super) fn take_click_reply(&mut self, reply: Result<ClickReply, SessionError>) {
         let order = self.order_version();
         let Ok(reply) = reply else {
+            self.show.saw_throw(None);
             self.features.prompts.rejected(&mut self.show);
             if self.features.throw_open() && self.features.throw_state().sent() {
                 self.dispatch(&kit_ui::element::Action::new(

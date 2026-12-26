@@ -67,7 +67,7 @@ impl Flight {
                 let ring = Draw::panel(
                     card.plane.layer_transform(rect),
                     [0; 4],
-                    color::GOLD,
+                    faded(color::GOLD, card.alpha),
                     outline,
                     size::ORDER_ITEM_RADIUS,
                     size::ORDER_ITEM_RING,
@@ -129,6 +129,8 @@ pub struct Card<'a> {
     pub face: FaceId,
     pub faces: &'a Faces,
     pub plane: &'a ScreenPlane,
+    /// How much of the card and its marks shows, from 0 to 1.
+    pub alpha: f32,
 }
 
 impl Card<'_> {
@@ -188,7 +190,7 @@ impl Card<'_> {
             Band::Layer,
             Draw::panel(
                 shadow,
-                faded(color::TRAY_SHADE, pose.alpha),
+                faded(color::TRAY_SHADE, pose.alpha * self.alpha),
                 [0; 4],
                 flat,
                 size::ORDER_ITEM_RADIUS,
@@ -214,21 +216,12 @@ impl Card<'_> {
         let transform = self.plane.layer_transform(bounds(raised, size))
             * Affine3A::from_scale(builder.card().recip().extend(DEPTH_SCALE))
             * Affine3A::from_quat(rotation);
-        let (quality, face, back) =
-            if let Some([face, back]) = self.faces.full_layers(Some(self.face)) {
-                (FaceSize::Full, face, back)
-            } else {
-                (
-                    FaceSize::Board,
-                    self.faces.board_layer_of(self.face).unwrap_or_default(),
-                    self.faces.board_layer_of(CARD_BACK).unwrap_or_default(),
-                )
-            };
+        let (quality, face, back) = layers(self.faces, self.face);
         builder.draw(
             Band::Layer,
             Draw::card(
                 transform,
-                faded([255; 4], pose.alpha),
+                faded([255; 4], pose.alpha * self.alpha),
                 quality,
                 face,
                 back,
@@ -239,11 +232,23 @@ impl Card<'_> {
     }
 }
 
+/// The sharpest pictures loaded of `face` and of a card's back.
+pub(super) fn layers(faces: &Faces, face: FaceId) -> (FaceSize, u16, u16) {
+    if let Some([face, back]) = faces.full_layers(Some(face)) {
+        return (FaceSize::Full, face, back);
+    }
+    (
+        FaceSize::Board,
+        faces.board_layer_of(face).unwrap_or_default(),
+        faces.board_layer_of(CARD_BACK).unwrap_or_default(),
+    )
+}
+
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
     reason = "a fraction of a byte is a byte"
 )]
-fn faded([red, green, blue, alpha]: [u8; 4], by: f32) -> [u8; 4] {
+pub(super) fn faded([red, green, blue, alpha]: [u8; 4], by: f32) -> [u8; 4] {
     [red, green, blue, (f32::from(alpha) * by).round() as u8]
 }

@@ -5,6 +5,7 @@ mod flight;
 mod gesture;
 mod layout;
 mod state;
+mod watch;
 
 use std::convert::Infallible;
 
@@ -24,6 +25,7 @@ use vellum_messages::Msg;
 use vellum_protocol::prompt::ShapeBody;
 use vellum_protocol::protocol::{ObjectId, Status};
 use vellum_protocol::throw::Mat;
+pub use watch::draw as draw_watched;
 
 use super::{Command, Inputs};
 use crate::hud::HudIn;

@@ -24,6 +24,7 @@ mod showcase;
 mod streak;
 mod strike;
 mod tap;
+pub(crate) mod throw;
 pub(crate) mod vanish;
 
 use vellum_protocol::script::Verb;
@@ -31,6 +32,7 @@ use vellum_protocol::script::Verb;
 pub use crate::play::step::{Places, StepIn, StepOut};
 use kit_base::pose::{Curve, Pose, Segment};
 pub use kit_base::pose::{Follows, Interval, StepTime};
+pub use throw::Throwing;
 
 /// The function that plays `verb`'s steps.
 #[must_use]
@@ -52,7 +54,8 @@ pub fn play(verb: Verb) -> fn(&StepIn<'_>, &mut StepOut<'_>) {
         Verb::Point => point::play,
         Verb::Mark => mark::play,
         Verb::Lift => lift::play,
-        Verb::Affect | Verb::Throw => |_, _| {},
+        Verb::Throw => throw::play,
+        Verb::Affect => |_, _| {},
     }
 }
 
@@ -77,7 +80,7 @@ pub const fn built(verb: Verb) -> bool {
         Verb::Mark => mark::BUILT,
         Verb::Lift => lift::BUILT,
         Verb::Affect => true,
-        Verb::Throw => false,
+        Verb::Throw => throw::BUILT,
     }
 }
 
