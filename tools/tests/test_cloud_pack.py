@@ -1403,6 +1403,10 @@ class Container:
         self.extra_env: dict[str, str] = {}
         self.fake("timeout", 'shift\nexec "$@"')
         self.fake("zstd", "cat")
+        # The simulated image has its packages unless a test models a missing
+        # one. Never query or install packages on the host running the tests.
+        self.fake("dpkg", 'test "$1" = -s')
+        self.fake("apt-get", "exit 1")
         for tool in ("just", "uv", "cargo-nextest"):
             self.fake(tool, "exit 0")
         self.fake("cargo", f'echo "$*" >> "{self.cargo_calls}"\nexit 1')
