@@ -158,7 +158,7 @@ class Cache:
     def __init__(
         self, db: sqlite3.Connection, key: str, records: Records | None = None
     ) -> None:
-        self.records = records or Records(None)
+        self.records: Records = records or Records(None)
         self.db = db
         self.key = key
         self.today = int(time.time()) // 86400
