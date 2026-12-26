@@ -101,6 +101,7 @@ fn a_ticket_write_ignores_the_test_runners_cloud_session() {
                 report_token: "fake-report-token".to_owned(),
                 report_expires_at: Timestamp::EPOCH,
             },
+            transcript: None,
         })
         .unwrap();
 

@@ -84,6 +84,7 @@ fn a_busy_hub_does_not_end_a_landing() {
             "report_token": "r", "report_expires_at": "2026-12-02T00:00:00Z",
         }))
         .unwrap(),
+        transcript: None,
     };
     let mut hub = ignite_daemon::cloud_hub::CloudHub::new(session);
     hub.retry_pause = std::time::Duration::ZERO;

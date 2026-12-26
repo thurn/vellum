@@ -6,7 +6,10 @@
 //! now calls this verb when the container holds a cloud session file, and it decides as the
 //! fleet's `turn-ended` (`dispatchd_turn`) does for a desktop worker:
 //!
-//! - `pass` when the session named is not this container's session, holds no ticket, or has
+//! - `pass` when the session named is not this container's session, when the process that stopped
+//!   (`--transcript`) is not the worker but another Claude that the worker started, such as a
+//!   reviewer (`ignite start` saved the worker's own transcript ID in the session file; when
+//!   either ID is unknown, the other rules decide), or when the session holds no ticket, or has
 //!   something running: an `ignite` verb of the session, or a live process under the session's
 //!   own process (`--parent`), such as a background Bash command, which the harness wakes the
 //!   worker for when it exits.
@@ -33,10 +36,11 @@ use ignite_core::protocol::hub::ReleaseCause;
 
 use super::cloud_release::CloudHolding;
 use crate::claim::Claims;
+use crate::cloud::CloudDir;
 use crate::server::{Context, Server, Verb};
 
-/// `ignite turn-ended --session <id> [--again] [--note <text>] [--parent <pid>]` in a cloud
-/// session's daemon.
+/// `ignite turn-ended --session <id> [--again] [--note <text>] [--parent <pid>]
+/// [--transcript <id>]` in a cloud session's daemon.
 pub struct CloudTurnEndedVerb {
     pub holding: Arc<CloudHolding>,
     pub claims: Arc<Claims>,
@@ -51,6 +55,8 @@ struct Ended {
     again: bool,
     note: Option<String>,
     parent: Option<u32>,
+    /// The transcript ID of the process that stopped.
+    transcript: Option<String>,
 }
 
 fn parse(args: &[String]) -> Option<Ended> {
@@ -62,10 +68,20 @@ fn parse(args: &[String]) -> Option<Ended> {
             "--again" => ended.again = true,
             "--note" => ended.note = Some(args.next()?.clone()),
             "--parent" => ended.parent = Some(args.next()?.parse().ok()?),
+            "--transcript" => ended.transcript = Some(args.next()?.clone()),
             _ => return None,
         }
     }
     ended.session.is_some().then_some(ended)
+}
+
+/// Whether `stopped` is the transcript of another process than the worker, whose own the session
+/// file holds. The file is read each time, because a later `ignite start` may have saved another.
+fn is_nested(stopped: Option<&str>) -> bool {
+    let env = |name: &str| std::env::var(name).ok();
+    let saved = CloudDir::from_env(env).load().ok().flatten();
+    let own = saved.and_then(|session| session.transcript);
+    matches!((own, stopped), (Some(own), Some(stopped)) if own != stopped)
 }
 
 /// What a worker is told that ends its turn while its landing runs and nothing waits for it.
@@ -101,6 +117,9 @@ impl CloudTurnEndedVerb {
         let session = &self.holding.session;
         if ended.session.as_deref() != Some(session.as_str()) {
             return pass("not this container's cloud session");
+        }
+        if is_nested(ended.transcript.as_deref()) {
+            return pass("another process that the worker started ended its turn");
         }
         let (ticket, leased) = match self.holding.in_tree() {
             Ok(Some(ticket)) => (ticket, true),
@@ -175,7 +194,8 @@ impl Verb for CloudTurnEndedVerb {
             Some(ended) => self.decide(ctx, &ended, req.pid),
             None => Reply::text(
                 Exit::Usage,
-                "usage: ignite turn-ended --session <id> [--again] [--note <text>] [--parent <pid>]",
+                "usage: ignite turn-ended --session <id> [--again] [--note <text>] [--parent <pid>] \
+                 [--transcript <id>]",
             ),
         }
     }

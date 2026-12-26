@@ -168,6 +168,10 @@ pub trait CliPool: Send + Sync {
     /// was lost while this machine was away (see `ignite_core::protocol::returning`). Returns
     /// whether the session had a slot.
     fn retire(&self, session: &SessionId) -> Result<bool>;
+    /// The transcript ID that the session's current turn printed, or `None` before it has.
+    fn current_transcript(&self, _session: &SessionId) -> Option<String> {
+        None
+    }
     /// How this worker started a regression or reverted ticket.
     fn handoff_note(&self, _session: &SessionId) -> Option<String> {
         None
@@ -681,6 +685,10 @@ impl CliPool for CliDaemon {
         admit: &mut dyn FnMut() -> bool,
     ) -> Result<Option<SessionId>> {
         self.begin_ticket(reservation, model, effort, resume, fresh, admit)
+    }
+
+    fn current_transcript(&self, session: &SessionId) -> Option<String> {
+        self.transcript_in_log(session)
     }
 
     fn handoff_note(&self, session: &SessionId) -> Option<String> {

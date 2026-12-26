@@ -56,7 +56,7 @@ pub fn provider() -> CloudProvider {
 pub fn start(ticket: &str, code: &str, listener: &str, cwd: PathBuf) -> Reply {
     let env = |name: &str| std::env::var(name).ok();
     let dir = CloudDir::from_env(env);
-    let traded = match trade(&dir, ticket, code, listener) {
+    let traded = match trade(&dir, ticket, code, listener, own_transcript(env)) {
         Ok(traded) => traded,
         Err(reply) => return reply,
     };
@@ -386,11 +386,24 @@ type Traded = (CloudSessionFile, &'static str);
 const REFUSED_CODE_NEXT: &str = "next     end this session now and run nothing else: it holds no \
                                  ticket, and the ticket goes to another worker";
 
+/// The transcript ID of the Claude Code process that runs this command.
+fn own_transcript(env: impl Fn(&str) -> Option<String>) -> Option<String> {
+    env("CLAUDE_CODE_SESSION_ID").filter(|id| !id.trim().is_empty())
+}
+
 /// Trades `code` for the session's tokens and saves them in `dir`, or finds those that an
-/// earlier start of the same ticket saved.
-fn trade(dir: &CloudDir, ticket: &str, code: &str, listener: &str) -> Result<Traded, Reply> {
+/// earlier start of the same ticket saved. Either way `transcript`, the worker's own ID, is saved
+/// with them.
+fn trade(
+    dir: &CloudDir,
+    ticket: &str,
+    code: &str,
+    listener: &str,
+    transcript: Option<String>,
+) -> Result<Traded, Reply> {
     match exchange(listener, code) {
-        Ok(session) => {
+        Ok(mut session) => {
+            session.transcript = transcript;
             // Saved even when the code was for another ticket: it is spent, and the hub
             // accepts the tokens for the ticket they were minted for only.
             dir.save(&session).map_err(|error| failed(&error))?;
@@ -400,13 +413,19 @@ fn trade(dir: &CloudDir, ticket: &str, code: &str, listener: &str) -> Result<Tra
         // one whose tree could not be leased, has already saved the tokens. A retry for the
         // same ticket uses those, so the session can recover without a new code.
         Err(error @ ignite_core::traits::Error::Invalid(_)) => match dir.load() {
-            Ok(Some(saved))
+            Ok(Some(mut saved))
                 if saved
                     .tokens
                     .ticket
                     .as_str()
                     .eq_ignore_ascii_case(ticket.trim()) =>
             {
+                // The start that saved them may have been an older `ignite`, which saved no
+                // transcript, or have run in a process that was resumed under another ID.
+                if transcript.is_some() && saved.transcript != transcript {
+                    saved.transcript = transcript;
+                    dir.save(&saved).map_err(|error| failed(&error))?;
+                }
                 Ok((saved, "uses the tokens an earlier start saved in"))
             }
             Ok(None) => {
@@ -432,7 +451,7 @@ pub fn start_with(
     listener: &str,
     claim: impl FnOnce(&str) -> Reply,
 ) -> Reply {
-    match trade(dir, ticket, code, listener) {
+    match trade(dir, ticket, code, listener, None) {
         Ok(traded) => claim_with(dir, &traded, ticket, claim),
         Err(reply) => reply,
     }

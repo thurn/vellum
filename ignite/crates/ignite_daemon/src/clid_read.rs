@@ -182,6 +182,16 @@ impl CliDaemon {
         }
     }
 
+    /// The transcript ID in the log of the session's current turn. The slot's row is not asked:
+    /// until the loop next reads the log, it names the transcript the turn resumed, and the turn
+    /// may report another.
+    pub(super) fn transcript_in_log(&self, session: &SessionId) -> Option<String> {
+        let row = self.row(session).ok().flatten()?;
+        let app = &self.app(&row.app).ok()?.app;
+        let text = self.turns.output(session, slot_of(&row).turn)?;
+        read_text(app.as_ref(), &text).transcript
+    }
+
     /// Applies the effects of the lines after `turn.lines_applied` and records them as applied.
     fn apply_lines(
         &self,

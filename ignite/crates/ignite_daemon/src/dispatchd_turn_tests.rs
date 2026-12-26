@@ -62,6 +62,17 @@ fn a_worker_that_stops_again_has_its_ticket_released_with_its_last_message() {
     );
 }
 
+/// A worker of the desktop app has no transcript that the daemon knows, so naming one changes
+/// nothing.
+#[test]
+fn a_stop_is_the_workers_own_when_its_transcript_is_unknown() {
+    let rig = holding(&[]);
+    let stop = ["--session", "local_w1", "--transcript", "some-id"];
+    assert_eq!(verdict(&ended(&rig, &stop)), "block");
+    let again = [&stop[..], &["--again"]].concat();
+    assert_eq!(verdict(&ended(&rig, &again)), "released");
+}
+
 #[test]
 fn a_persons_session_is_never_blocked_or_released() {
     let rig = holding(&[]);

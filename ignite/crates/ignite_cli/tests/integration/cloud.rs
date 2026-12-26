@@ -24,6 +24,7 @@ use ignite_store::hub::{self, cloud_tokens, tickets};
 
 #[cfg(unix)]
 mod host_dies;
+mod nested;
 #[cfg(unix)]
 mod newest;
 mod skips;

@@ -316,6 +316,11 @@ pub struct CloudSessionFile {
     /// [`CLOUD_PREFIX`].
     pub listener: String,
     pub tokens: ExchangeReply,
+    /// The worker's own Claude Code transcript ID, by which `ignite turn-ended` tells the
+    /// worker's stop from that of a Claude process it started. `None` in a session of another
+    /// app, or one that an older `ignite` saved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transcript: Option<String>,
 }
 
 impl CloudSessionFile {

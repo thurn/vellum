@@ -150,7 +150,11 @@ pub fn exchange(listener: &str, code: &str) -> Result<CloudSessionFile> {
         200 => {
             let tokens: ExchangeReply = serde_json::from_str(&text)
                 .map_err(|error| Error::Invalid(format!("the hub's exchange reply: {error}")))?;
-            Ok(CloudSessionFile { listener, tokens })
+            Ok(CloudSessionFile {
+                listener,
+                tokens,
+                transcript: None,
+            })
         }
         // The hub says nothing about why, so neither can this.
         401 => Err(Error::Invalid(

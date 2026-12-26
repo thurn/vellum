@@ -463,6 +463,10 @@ pub enum Command {
         /// running under it is waiting, not stopping.
         #[arg(long)]
         parent: Option<u32>,
+        /// The transcript ID of the process that stopped. A process that the worker started
+        /// has another one than the worker, and its stop changes nothing.
+        #[arg(long)]
+        transcript: Option<String>,
     },
     /// Checks this executable on this machine, for the daemon that is about to restart into it.
     #[command(hide = true)]

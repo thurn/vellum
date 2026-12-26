@@ -58,6 +58,11 @@
 //! `ignite_core::cli::decide`). Before this, a reviewer that stopped twice released the ticket of
 //! the Codex worker that was still working on it.
 //!
+//! A Claude worker can start another Claude process too, and there both run the hook. The hook
+//! can name the process that stopped by its transcript ID (`--transcript`). When the worker's
+//! current turn printed another ID, the verb answers `pass` and changes nothing. When either ID
+//! is unknown, the other rules decide.
+//!
 //! A session released either way may not claim a ticket again until the daemon hands it one
 //! (see `wake`), and the reply tells it to stop.
 //!
@@ -93,7 +98,8 @@ pub(super) const REASON_CHARS: usize = 400;
 
 pub(super) use ignite_core::cli::decide::release_reason;
 
-/// `ignite turn-ended --session <id> [--again] [--note <last message>] [--parent <pid>]`.
+/// `ignite turn-ended --session <id> [--again] [--note <last message>] [--parent <pid>]
+/// [--transcript <id>]`.
 pub struct TurnEndedVerb {
     headless_dispatch: Arc<HeadlessDispatch>,
     /// The machine's hostname, which names it in a justiciar report.
@@ -117,12 +123,15 @@ struct Ended {
     note: Option<String>,
     /// The session's own process, under which its background commands run.
     parent: Option<u32>,
+    /// The transcript ID of the process that stopped.
+    transcript: Option<String>,
 }
 
 fn parse(args: &[String]) -> Result<Ended> {
     let usage = || {
         Error::Invalid(
-            "usage: ignite turn-ended --session <id> [--again] [--note <text>] [--parent <pid>]"
+            "usage: ignite turn-ended --session <id> [--again] [--note <text>] [--parent <pid>] \
+             [--transcript <id>]"
                 .to_owned(),
         )
     };
@@ -140,6 +149,7 @@ fn parse(args: &[String]) -> Result<Ended> {
                 let value = args.next().ok_or_else(usage)?;
                 ended.parent = Some(value.parse().map_err(|_| usage())?);
             }
+            "--transcript" => ended.transcript = Some(args.next().ok_or_else(usage)?.clone()),
             _ => return Err(usage()),
         }
     }
@@ -231,7 +241,11 @@ impl HeadlessDispatch {
         let hookless = cli_provider(session)
             .and_then(|provider| adapter(ctx.config.cli_dialect(provider)))
             .is_some_and(|app| !app.runs_stop_hook());
-        if hookless {
+        let nested = || {
+            let own = self.cli.get()?.pool.current_transcript(session)?;
+            Some(own != *ended.transcript.as_ref()?)
+        };
+        if hookless || nested() == Some(true) {
             return pass("another process that the worker started ended its turn");
         }
         let Some(ticket) = self.host.holders().get(session).cloned() else {

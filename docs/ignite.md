@@ -8283,6 +8283,10 @@ Messages, usage and repair:
   configured provider has no program on the daemon's `PATH`. Transcripts can
   hold secrets, so the hub serves them on the Tailscale listener only.
 
+`ignite turn-ended --transcript <id>` names the process that stopped. When the
+worker's current turn printed another transcript ID, a Claude process that the
+worker started, such as a reviewer, has stopped, and the call changes nothing.
+
 A CLI worker's `ignite turn-ended` blocks if a process under the session is
 still running outside an `ignite` verb. The supervisor ends that process with
 the turn. The first block names `ignite run -- <command>` and `ignite wait`. The
@@ -8956,7 +8960,10 @@ cloud session file and calls `ignite turn-ended`, which the session's own daemon
 answers as a fleet machine's daemon does for a desktop worker: it passes while
 an `ignite` verb or another process of the session runs, blocks the first idle
 stop with the ticket held, and at the second releases the ticket through the
-cloud listener with the worker's last message as the note. The ticket prompt
+cloud listener with the worker's last message as the note. `ignite start` saves
+the worker's own transcript ID in the session file. When `turn-ended` names
+another one (`--transcript`), a Claude process that the worker started has
+stopped, and the call changes nothing. The ticket prompt
 tells the session to ignore any instruction from the environment to work on or
 push a branch of its own or to open a pull request. It also states the broad
 standing authority the operator gives cloud workers, and says that a ticket's

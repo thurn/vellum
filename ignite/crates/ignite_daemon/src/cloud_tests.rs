@@ -251,6 +251,7 @@ pub(crate) fn cloud_hub(port: u16) -> crate::cloud_hub::CloudHub {
     let session = CloudSessionFile {
         listener: format!("http://127.0.0.1:{port}"),
         tokens: serde_json::from_str(REPLY).unwrap(),
+        transcript: None,
     };
     let mut hub = crate::cloud_hub::CloudHub::new(session);
     hub.retry_pause = std::time::Duration::ZERO;
