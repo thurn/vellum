@@ -93,6 +93,33 @@ fn a_scry_holds_its_cards_in_one_row_between_the_names_of_its_ends() {
     );
 }
 
+/// Arena centers a scry's heading and what to do under it above the box, and Done below the
+/// box's ends (`E5Hzcz9AWLk` 27:23.5).
+#[test]
+fn a_scry_says_what_to_do_above_its_box_and_has_done_below_it() {
+    let mut page = at_prompt("shape-split", SCRY);
+    let row = page.find(ROW).rect();
+    let ends = page.find("text \"BOTTOM\"").rect();
+    let title = page.find("text \"Scry\"").rect();
+    let does = page
+        .find("text \"Drag cards to put them on the top or bottom of your library.\"")
+        .rect();
+    let done = page.find("button \"Done\"").rect();
+    let column = [title, does, row, ends, done];
+    for pair in column.windows(2) {
+        assert!(
+            pair[0].bottom() <= pair[1].y + 1.0,
+            "heading, instruction, box, ends and Done run down the window: {column:?}"
+        );
+    }
+    for rect in [title, does, done] {
+        assert!(
+            (rect.centre().x - row.centre().x).abs() < 1.0,
+            "centered on the box: {rect:?} on {row:?}"
+        );
+    }
+}
+
 #[test]
 fn a_card_clicked_goes_to_the_other_pile_and_one_carried_is_dropped_where_it_lands() {
     let mut page = at_prompt("shape-split", SCRY);

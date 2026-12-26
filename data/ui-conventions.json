@@ -1878,6 +1878,36 @@
     },
     {
       "kind": "settled",
+      "name": "An emblem",
+      "rule": "Each emblem name a player has gets a plate in the place of their designation badges, after the monarch's when they hold it, running toward the middle of the table. The plate shows the emblem's card and \"x2\" when the player has two of that name. The plate's tip shows the card at full size, which prints the emblem's text. While its owner can activate an ability of the emblem, the plate has a gold border, and a press on it activates the ability. On the desktop the row starts at the left edge of its owner's half, where Arena puts the emblem.",
+      "arena": {
+        "does": "As the ability that makes an emblem resolves and its card leaves the stack, a dark shield-shaped plate with the planeswalker's picture appears at the left edge of its owner's half of the table, and it stays there through the next turn. The trigger of Chandra's emblem comes out of her plate when its owner casts a spell.",
+        "evidence": [
+          {
+            "recording": "0VsYGs88NXA",
+            "time": "57:07.0"
+          },
+          {
+            "recording": "UrGalw_f35w",
+            "time": "29:51.0"
+          },
+          {
+            "recording": "SN9QFe2kM4Y",
+            "time": "1:06:03.0"
+          },
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "48:40.5"
+          },
+          {
+            "recording": "3sEoP_s4DQE",
+            "time": "48:43.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "An exalted trigger",
       "rule": "Each exalted trigger goes on the stack as its source's ability card with the plate text \"Exalted\" alone, without the reminder. Two exalted permanents put two cards on the stack, one after the other. The creature that attacked alone gets +1/+1 with the existing change of its power and toughness as each one resolves.",
       "arena": {
@@ -4113,7 +4143,7 @@
     {
       "kind": "settled",
       "name": "The local player's scry",
-      "rule": "The shaded table shows Scry, one box holding the face-up cards and a card back for the library in one overlapping row, BOTTOM under the box's left end and TOP under its right, and Done. The cards left of the card back go to the bottom of the library and those right of it stay on top, the rightmost on top of all; a card dragged across the card back changes pile (SN9QFe2kM4Y 29:18.5, IHPV6yRaFlk 19:58.0, Q-Hlet3WXig 15:53.5, FHDdnadkX70 6:24.5, HZqIS7wFshc 34:54.5). Surveil shows Graveyard and Library boxes, with a card back behind the face-up cards in the Library box. Explore asks about its one card in the same two boxes, and the card starts in the Library box (dozRqzCdFbc 30:03.5). Done closes the tray and returns the cards to their piles at pile size. A scry result pill can read “Scry: 1 top, 1 bottom.”",
+      "rule": "The shaded table shows Scry over \"Drag cards to put them on the top or bottom of your library.\", one box holding the face-up cards and a card back for the library in one overlapping row, BOTTOM under the box's left end and TOP under its right, and Done. On the desktop the heading is centered above the box and Done is centered below it, as for a surveil (E5Hzcz9AWLk 9:03.0, E5Hzcz9AWLk 27:23.5). The cards left of the card back go to the bottom of the library and those right of it stay on top, the rightmost on top of all; a card dragged across the card back changes pile (SN9QFe2kM4Y 29:18.5, IHPV6yRaFlk 19:58.0, Q-Hlet3WXig 15:53.5, FHDdnadkX70 6:24.5, HZqIS7wFshc 34:54.5). Surveil shows Graveyard and Library boxes, with a card back behind the face-up cards in the Library box. Explore asks about its one card in the same two boxes, and the card starts in the Library box (dozRqzCdFbc 30:03.5). Done closes the tray and returns the cards to their piles at pile size. A scry result pill can read “Scry: 1 top, 1 bottom.”",
       "reports": [
         "by-8qq",
         "by-2wn7",
@@ -5057,28 +5087,6 @@
       "kind": "not-seen",
       "name": "An Aura that takes control",
       "rule": "No Aura that gains control of what it enchants is in the recordings. Control Magic resolves as any Aura does: it flies from the stack to the creature and settles behind it in the creature's row. Then the creature slides, with the Aura, straight to its new controller's creature row, as a permanent changing sides does (Coveted Jewel, 0VsYGs88NXA 27:39.5). When the Aura leaves, the creature slides back the same way, after the spell that removed the Aura has gone."
-    },
-    {
-      "kind": "not-seen",
-      "name": "An emblem",
-      "rule": "Each emblem name a player has gets a plate in the place of their designation badges, after the monarch's when they hold it, running toward the middle of the table. The plate shows the emblem's card and \"x2\" when the player has two of that name. The plate's tip shows the card at full size, which prints the emblem's text. While its owner can activate an ability of the emblem, the plate has a gold border, and a press on it activates the ability. The abilities that make an emblem resolve on Arena's table and leave nothing beside the avatar or along the edge.",
-      "arena": {
-        "does": "Kaito's, Gideon's and Chandra's emblem abilities resolve from the stack and nothing appears on the table; Gideon's emblem shows only in the creatures' raised power and toughness.",
-        "evidence": [
-          {
-            "recording": "0VsYGs88NXA",
-            "time": "57:06.5"
-          },
-          {
-            "recording": "UrGalw_f35w",
-            "time": "29:49.5"
-          },
-          {
-            "recording": "SN9QFe2kM4Y",
-            "time": "1:06:00.5"
-          }
-        ]
-      }
     },
     {
       "kind": "not-seen",

@@ -38,7 +38,10 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_trigger_order_subtitle(),
                 ..Said::arranges(Msg::prompt_trigger_order_title())
             },
-            Purpose::Scry => Said::arranges(Msg::prompt_scry_title()),
+            Purpose::Scry => Said {
+                subtitle: Msg::prompt_scry_subtitle(),
+                ..Said::arranges(Msg::prompt_scry_title())
+            },
             Purpose::Surveil => Said {
                 subtitle: Msg::prompt_surveil_subtitle(),
                 ..Said::arranges(Msg::prompt_surveil_title())

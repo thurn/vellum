@@ -11,14 +11,12 @@
 //!
 //! An emblem (CR 114) gets a plate of the same kind after its owner's designation badges, one
 //! for each emblem name, showing the emblem's card, with a count when the player has more than
-//! one of that name. Its tip shows the card at full size, which prints the emblem's text. The
-//! recordings never show an emblem anywhere on Arena's table: the abilities that make one
-//! (`0VsYGs88NXA` 57:06.5, `UrGalw_f35w` 29:49.5, `SN9QFe2kM4Y` 1:06:00.5) resolve and leave
-//! nothing beside the avatar or along the edge, so this is the designation badge reused, as
-//! "Not seen in Arena" in `data/ui-conventions.json` lists. Emblems are read from the view at
-//! rest after the last script to end (`HudIn::played`). While the prompt offers an activated
-//! ability of an emblem, its plate wears the border of a card that can be used, and a press on
-//! it activates the ability (`activation`).
+//! one of that name. Its tip shows the card at full size, which prints the emblem's text. Arena
+//! puts a shield-shaped plate with the planeswalker's picture at the same place, the left edge
+//! of its owner's half, as the ability that makes the emblem resolves (`0VsYGs88NXA` 57:07.0,
+//! `3sEoP_s4DQE` 48:41.0). Emblems are read from the view at rest after the last script to end
+//! (`HudIn::played`). While the prompt offers an activated ability of an emblem, its plate wears
+//! the border of a card that can be used, and a press on it activates the ability (`activation`).
 //!
 //! The initiative (CR 725) gets a badge of the monarch's kind with a banner on it. A dungeon in
 //! its owner's command zone (CR 309.2b) gets a plate after their emblems, showing the dungeon's

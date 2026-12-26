@@ -27,9 +27,9 @@ use kit_ui::layout::{DOCK_BOTTOM, DOCK_RIGHT};
 use kit_ui::widgets::screen::centered_sections;
 use kit_ui::widgets::{button, primary};
 
-/// A desktop browser (surveil or graveyard exile cost) frames its tray with a centered heading
-/// and subtitle above, and its action buttons centered below (`2VW6ZzmS8U4 12:47.5`,
-/// `9-iWvWANENU 34:25.7`, `T83EnnSBzLA 8:58.1`).
+/// A desktop browser (scry, surveil or graveyard exile cost) frames its tray with a centered
+/// heading and subtitle above, and its action buttons centered below (`E5Hzcz9AWLk 9:03.0`,
+/// `2VW6ZzmS8U4 12:47.5`, `9-iWvWANENU 34:25.7`, `T83EnnSBzLA 8:58.1`).
 pub(super) fn browser(prompt: &PromptView, asks: &str, input: &HudIn) -> Element {
     let window = input.window;
     let (tray, _) = input.profile.tray().on_window(window.size);
