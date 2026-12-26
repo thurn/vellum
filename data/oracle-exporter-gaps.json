@@ -8368,5 +8368,19 @@
     "card": "Scapeshift",
     "scenario": "Scapeshift shuffles though it sacrificed nothing",
     "gap": "XMage asks its player to choose the lands to sacrifice as a choice of its own, which the exporter does not answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lethal Sting",
+    "scenario": "generated 2: cast from hand with regeneration shields",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which creature gets the -1/-1 counter as the cost is paid. The exporter writes no answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lethal Sting",
+    "scenario": "generated 7: cast from hand with filter partners",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which creature gets the -1/-1 counter as the cost is paid. The exporter writes no answer for that choice."
   }
 ]

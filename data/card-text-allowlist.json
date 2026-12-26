@@ -9164,5 +9164,80 @@
     "extra": [
       "another"
     ]
+  },
+  "Doomfall": {
+    "reason": "wording",
+    "note": "\"Target opponent exiles a creature they control\" renders as that player choosing one and exiling it, which is the same choice and the same exile.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Gideon's Defeat": {
+    "reason": "wording",
+    "note": "Whether the target is a Gideon planeswalker is read while it is still on the battlefield, and both branches exile it, so only the Gideon branch also gains 5 life.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "exile -> exile, exile"
+  },
+  "Hour of Eternity": {
+    "reason": "wording",
+    "note": "The token clause names the zone the targets left, which the targeting already limits to your graveyard.",
+    "missing": [],
+    "extra": [
+      "zone"
+    ]
+  },
+  "Hour of Glory": {
+    "reason": "wording",
+    "note": "Whether the target is a God is read while it is still on the battlefield, and both branches exile it, so only the God branch also reveals and exiles from its controller's hand.",
+    "missing": [
+      "was"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "exile, reveal, exile -> exile, reveal, exile, exile"
+  },
+  "Leave // Chance": {
+    "reason": "wording",
+    "note": "Every target is a permanent you own, so its owner's hand is your hand.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Lethal Sting": {
+    "reason": "wording",
+    "note": "Blight 1 is putting a -1/-1 counter on a creature you control (CR 701.68a).",
+    "missing": [
+      "-1/-1",
+      "control",
+      "counter",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "blight"
+    ],
+    "order": "destroy -> blight, destroy"
+  },
+  "Reason // Believe": {
+    "reason": "wording",
+    "note": "With one card looked at, putting it onto the battlefield or else into your hand leaves no rest to put on the bottom.",
+    "missing": [],
+    "extra": [
+      "among",
+      "bottom",
+      "order",
+      "random",
+      "rest"
+    ]
   }
 }
