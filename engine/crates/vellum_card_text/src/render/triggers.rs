@@ -704,6 +704,19 @@ impl Ctx {
             }
             TriggerEvent::Dies => "dies".to_owned(),
             TriggerEvent::DiesOrExiled if trigger.batched => "die or are put into exile".to_owned(),
+            // "Whenever an artifact is put into a graveyard from the battlefield or is put
+            // into exile from the battlefield": only creatures and planeswalkers die.
+            TriggerEvent::DiesOrExiled
+                if matches!(
+                    trigger.subject,
+                    Subject::A(filter) | Subject::Another(filter)
+                        if need_not_be_creature(&filter) && !creature_or_planeswalker(&filter)
+                ) =>
+            {
+                "is put into a graveyard from the battlefield or is put into exile from the \
+                 battlefield"
+                    .to_owned()
+            }
             TriggerEvent::DiesOrExiled => "dies or is put into exile".to_owned(),
             TriggerEvent::Leaves if trigger.batched => "leave the battlefield".to_owned(),
             TriggerEvent::Leaves => "leaves the battlefield".to_owned(),

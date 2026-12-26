@@ -92,6 +92,22 @@ impl Ctx {
         let Some(trigger) = granted.trigger() else {
             return clauses;
         };
+        // A permanent's ability that makes one for the turn says so first: "Until end of turn,
+        // whenever you cast a black spell, put a +1/+1 counter on this creature."
+        let from_a_permanent = (self.ability)
+            .is_some_and(|ability| ability.kind() != crate::AbilityKind::Spell);
+        if from_a_permanent
+            && trigger.until == Some(Duration::EndOfTurn)
+            && matches!(
+                trigger.event,
+                TriggerEvent::Dies
+            )
+            && let Some(first) = clauses.first_mut()
+        {
+            let said = first.replacen(" this turn", "", 1);
+            *first = format!("until end of turn, {}", super::words::uncapitalized(&said));
+            return clauses;
+        }
         let lead = match (trigger.until, trigger.event) {
             // These events already include "this turn".
             (

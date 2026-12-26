@@ -334,6 +334,11 @@ impl Ctx {
         }
         // "Return this card from your graveyard to your hand": a card goes to its
         // owner's graveyard (CR 404.1), so "your" names the card's owner.
+        // "If this card is in your graveyard, ... return this card to your hand": the trigger
+        // has said where it is.
+        if objects == Objects::This && self.said_buried {
+            return vec![self.acts(("return", "returns"), objects, " to your hand")];
+        }
         if objects == Objects::This && self.in_graveyard {
             return vec![self.acts(
                 ("return", "returns"),
@@ -387,8 +392,15 @@ impl Ctx {
         }
         let to = if self.is_plural(objects) && self.all_you_control(objects) {
             "their owner's hand".to_owned()
+        } else if self.opponents_graveyard_targets(objects) {
+            "their hand".to_owned()
         } else {
-            owners(self.is_plural(objects), "hand")
+            let others = matches!(objects, Objects::Other(&Objects::All { filter, .. })
+                if !super::references::mentions_owner(filter) && !self.all_you_control(Objects::All {
+                    zone: crate::Zone::Battlefield,
+                    filter,
+                }));
+            owners(others || self.is_plural(objects), "hand")
         };
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]
     }
@@ -448,7 +460,12 @@ impl Ctx {
         );
         let control = match under {
             Some(player) => format!("{} control", self.possessive(player)),
-            None if implicit_owner => return vec![format!("{clause} to the battlefield{how}")],
+            None if implicit_owner => {
+                return vec![format!(
+                    "{} to the battlefield{how}",
+                    total_before_graveyard(&clause)
+                )];
+            }
             None => owners(plural, "control"),
         };
         vec![format!("{clause} to the battlefield{how} under {control}")]
@@ -724,4 +741,13 @@ const fn exiles(found: Found) -> bool {
             | Found::DifferentNamesExileWithThis
             | Found::ExileFaceDown
     )
+}
+
+/// "Return any number of target creature cards with total power 10 or less from your graveyard":
+/// a total the cards share is said before where they are.
+fn total_before_graveyard(clause: &str) -> String {
+    match clause.split_once(" from your graveyard with total ") {
+        Some((cards, total)) => format!("{cards} with total {total} from your graveyard"),
+        None => clause.to_owned(),
+    }
 }

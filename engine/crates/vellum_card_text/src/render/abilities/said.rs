@@ -31,9 +31,41 @@ pub(super) fn saying_x(text: &str, x: &str) -> String {
     format!("{said}, where X is {x}{}", &text[end..])
 }
 
+/// Whether the whole of what an ability does begins by returning its own card, as "you may
+/// return this card from your graveyard to your hand" does.
+pub(super) fn returns_itself(body: Behavior) -> bool {
+    let Behavior::Data(mut effect) = body else {
+        return false;
+    };
+    loop {
+        match effect {
+            Effect::Sequence([first, ..]) => effect = first,
+            Effect::May { effect: inner, .. } => effect = inner,
+            _ => break,
+        }
+    }
+    matches!(
+        effect,
+        Effect::ReturnToHand(Objects::This) | Effect::ReturnToBattlefield { .. }
+    )
+}
+
+/// Whether any instruction of an ability returns its own card.
+pub(super) fn returns_this_anywhere(body: Behavior) -> bool {
+    let Behavior::Data(effect) = body else {
+        return false;
+    };
+    effect.any(&|instruction| {
+        matches!(
+            instruction,
+            Effect::ReturnToHand(Objects::This) | Effect::ReturnToBattlefield { .. }
+        )
+    })
+}
+
 /// Whether the first thing a triggered ability does takes its source off the battlefield or
 /// turns it over, so that the ability doesn't trigger again.
-pub(super) fn removes_its_source(body: Behavior) -> bool {
+pub(in crate::render) fn removes_its_source(body: Behavior) -> bool {
     let Behavior::Data(mut effect) = body else {
         return false;
     };

@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+from ..amounts import objects_of
 from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import QUANTITIES
@@ -51,7 +52,7 @@ def greatest(node: Node, build: Build) -> str:
     target = Node(node.take("filter"), "qty filter")
     if target.take("type") != "Typed":
         raise Unsupported("qty.filter: expected a Typed filter", "qty:Aggregate.filter")
-    objects = f"permanents({filter_of(target, build)})"
+    objects = objects_of(filter_of(target, build))
     target.finish()
     return f"Amount::Greatest({STATS[prop]}, &{objects})"
 
