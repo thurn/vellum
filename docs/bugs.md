@@ -110,6 +110,7 @@ was not found and fixed in the same session. Newest first.
   "Apostle of Invasion loses double strike as the only corrupted opponent
   leaves" in `engine/crates/vellum_cards/src/library/toxic.rs`, and the check
   that every scenario makes of the layer results against a fresh recompute.
+
 - With Sorcerer Class at level 3, casting Shock dealt no extra damage. "That
   spell deals damage to each opponent" found nothing to deal it while the spell
   was still on the stack, though it did once the spell had been countered.
