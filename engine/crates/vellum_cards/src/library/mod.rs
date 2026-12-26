@@ -31,6 +31,7 @@ pub mod bending;
 pub mod blighted_lands;
 pub mod block_triggers;
 mod cant_be_attacked;
+pub mod caps_and_thresholds;
 pub mod cases_and_combats;
 mod cast_from_anywhere;
 pub mod cast_memory;
@@ -551,6 +552,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     cast_from_anywhere::BY_CARD,
     cast_memory::BY_CARD,
     removed_counters::BY_CARD,
+    caps_and_thresholds::BY_CARD,
     targets_and_piles::BY_CARD,
     targets_filter::BY_CARD,
     targets_together::BY_CARD,

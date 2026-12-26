@@ -243,6 +243,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         }
         // Once for each permanent given counters, and not once for all of them.
         Event::CountersPutOnAny(kind) => Event::CountersPut(kind),
+        // One counter sooner, or for the first counter one later.
+        Event::CounterThreshold { kind, threshold } => Event::CounterThreshold {
+            kind,
+            threshold: if threshold > 1 { threshold - 1 } else { 2 },
+        },
         Event::FirstStep(step) => Event::Step(step),
         Event::Takes(vellum_card::PlayerDesignation::Monarch) => {
             Event::Takes(vellum_card::PlayerDesignation::Initiative)

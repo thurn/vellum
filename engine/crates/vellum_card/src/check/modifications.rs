@@ -148,6 +148,15 @@ impl Scope<'_> {
         if self.limits_nothing(rule.what) || unlock_cost_of_a_spell(rule.what) {
             return Err(Malformed::Rules);
         }
+        // Only a resolving effect can count from when it begins, and it keeps one player's total.
+        if matches!(rule.what, Governed::MoreSpellsThisTurn(_)) {
+            let started = !matches!(self.ability.kind(), crate::AbilityKind::Static);
+            return if started && matches!(rule.players, crate::Players::You) {
+                Ok(())
+            } else {
+                Err(Malformed::Rules)
+            };
+        }
         if let Governed::SpellCap { spells, limit } = rule.what {
             return if spell_cap_counted(&spells, limit) {
                 self.filter(&spells)

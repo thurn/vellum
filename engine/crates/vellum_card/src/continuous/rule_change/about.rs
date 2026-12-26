@@ -217,6 +217,7 @@ impl Governed {
             | Governed::GetCounters(_)
             | Governed::VentureCap(_)
             | Governed::MustAttackYouOrPlaneswalkers
+            | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn

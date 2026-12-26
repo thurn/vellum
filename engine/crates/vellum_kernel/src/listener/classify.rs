@@ -283,6 +283,12 @@ pub enum ClassifiedTrigger {
     /// placement is the trigger's `batched`, and once for all the permanents given counters
     /// together is its event ([`TriggerEvent::CountersPutOnAny`]).
     CountersPut(Option<CounterKind>),
+    /// The number of counters of a kind on a permanent reaches this many
+    /// ([`TriggerEvent::CounterThreshold`]).
+    CounterThreshold {
+        kind: CounterKind,
+        threshold: u8,
+    },
     /// A player puts counters on a permanent or a player
     /// ([`TriggerEvent::CountersPutAnywhere`]). It is indexed under counters put, and the rules
     /// raise those a player gets as an event of that kind too.
@@ -465,6 +471,9 @@ impl ClassifiedTrigger {
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
                 Self::CountersPut(kind)
             }
+            TriggerEvent::CounterThreshold { kind, threshold } => {
+                Self::CounterThreshold { kind, threshold }
+            }
             TriggerEvent::CountersPutAnywhere => Self::CountersPutAnywhere,
             TriggerEvent::Transforms => Self::Transformed,
             TriggerEvent::UnlocksDoor => Self::DoorUnlocked { fully: false },
@@ -559,9 +568,10 @@ impl ClassifiedTrigger {
             Self::LifeLost => EventKind::LifeLost,
             Self::LifeLostExactly(_) => EventKind::LifeLostExactly,
             Self::PlayerLost => EventKind::PlayerLost,
-            Self::CountersPut(_) | Self::CountersPutAnywhere | Self::Trains => {
-                EventKind::CountersPut
-            }
+            Self::CountersPut(_)
+            | Self::CounterThreshold { .. }
+            | Self::CountersPutAnywhere
+            | Self::Trains => EventKind::CountersPut,
             Self::Transformed => EventKind::Transformed,
             Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,

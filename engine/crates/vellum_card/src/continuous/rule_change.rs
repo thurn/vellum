@@ -15,6 +15,7 @@ mod about;
 mod another_cost;
 mod assigns;
 mod blocked_by;
+pub mod cap_docs;
 mod cause;
 pub mod combat_docs;
 mod crew_power;
@@ -58,11 +59,9 @@ pub enum Governed {
     CastSpells(Filter),
     /// Each affected player may cast at most `limit` matching spells per turn.
     SpellCap { spells: Filter, limit: u8 },
-    /// Venturing into the dungeon (see CR 701.49), more than this many times in a turn. With
-    /// [`When::Never`], "Each opponent can't venture into the dungeon more than once each turn.":
-    /// each further instruction to venture does nothing. The ventures of the turn count from its
-    /// beginning, also those made before the change began, and so does venturing into Undercity.
-    /// Keen-Eared Sentry says it.
+    /// "You can cast only one more spell this turn." [Rules](cap_docs#morespellsthisturn).
+    MoreSpellsThisTurn(u8),
+    /// "Can't venture into the dungeon more than once each turn." [Rules](cap_docs#venturecap).
     VentureCap(u8),
     /// Casting the spells with the card name the permanent with the ability chose as it
     /// entered, as Meddling Mage's "Spells with the chosen name can't be cast." and

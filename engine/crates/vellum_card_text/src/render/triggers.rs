@@ -251,6 +251,9 @@ impl Ctx {
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => {
                 self.counters_put_text(trigger, kind)
             }
+            TriggerEvent::CounterThreshold { kind, threshold } => {
+                self.counter_threshold_text(trigger, kind, threshold)
+            }
             TriggerEvent::CountersPutAnywhere => format!(
                 "whenever {} one or more counters on a permanent or player",
                 player_verb("put")
@@ -602,6 +605,7 @@ impl Ctx {
             // "Whenever one or more counters are put on this creature, tap it."
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::CountersPutOnAny(_)
+            | TriggerEvent::CounterThreshold { .. }
             | TriggerEvent::CountersPutAnywhere
             // "Whenever a creature deals damage to you, destroy it": the source.
             | TriggerEvent::IsDealtDamage {
@@ -829,6 +833,7 @@ impl Ctx {
             | TriggerEvent::CountersRemoved(_)
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::CountersPutOnAny(_)
+            | TriggerEvent::CounterThreshold { .. }
             | TriggerEvent::CountersPutAnywhere
             | TriggerEvent::State(_) => String::new(),
         }

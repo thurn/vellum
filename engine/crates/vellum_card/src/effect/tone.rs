@@ -768,6 +768,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
         | Governed::VentureCap(_)
+        | Governed::MoreSpellsThisTurn(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::PlayExiledFreeOnceOnYourTurn

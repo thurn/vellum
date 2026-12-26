@@ -727,6 +727,11 @@ pub(super) fn fires<L: Layout>(
             count,
             by,
         } => {
+            let placed = (object, kind, count, by);
+            if let ClassifiedTrigger::CounterThreshold { kind, threshold } = classified {
+                let info = counters::reached(&subject, (kind, threshold), placed, whose, words);
+                return Ok(info);
+            }
             let wanted = if let ClassifiedTrigger::CountersPut(wanted) = classified {
                 wanted
             } else if let ClassifiedTrigger::CountersPutAnywhere = classified {
@@ -734,7 +739,7 @@ pub(super) fn fires<L: Layout>(
             } else {
                 return Ok(None);
             };
-            let info = counters::put(&subject, wanted, (object, kind, count, by), whose, words);
+            let info = counters::put(&subject, wanted, placed, whose, words);
             // One of the permanents that the trigger is about together, so it names none of them.
             if counters::on_any(trigger) {
                 return Ok(info.map(|info| TriggerInfo {

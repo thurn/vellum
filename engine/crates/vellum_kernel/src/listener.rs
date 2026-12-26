@@ -269,6 +269,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::DoorUnlocked { .. }
         // The permanent counters are put on, and the player who puts them.
         | ClassifiedTrigger::CountersPut(_)
+        | ClassifiedTrigger::CounterThreshold { .. }
         // The permanent, or none for a player, and the player who puts them.
         | ClassifiedTrigger::CountersPutAnywhere
         // The permanent turned face up, and the player who turned it.

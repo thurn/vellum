@@ -226,9 +226,8 @@ impl RuleKind {
             (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::UmbraArmor)
             }
-            // "Players can't untap more than one nonbasic land during their untap steps": the
-            // filter is of permanents on the battlefield, read for the controller of the one
-            // that says it.
+            // "Players can't untap more than one nonbasic land during their untap steps": the filter
+            // is of permanents on the battlefield, read for the controller of the one that says it.
             (Governed::UntapAtMost { permanents, limit }, When::Never) if limit > 0 => {
                 if !of_a_permanent(permanents) {
                     return Err(Unchecked::Filter);
@@ -370,6 +369,7 @@ impl RuleKind {
                 of_permanents(permanents, rule).and_then(for_controller)
             }
             (Governed::GetCounters(_), When::Never) => for_players(RuleKind::CantGetCounters),
+            (Governed::MoreSpellsThisTurn(_), When::Never) => for_controller(RuleKind::SpellCap),
             (Governed::VentureCap(_), When::Never) => for_players(RuleKind::VentureCap),
             (
                 Governed::CastExiledWithThis { .. }
@@ -731,6 +731,7 @@ impl RuleKind {
                 | Governed::OfPermanents { .. }
                 | Governed::GetCounters(_)
                 | Governed::VentureCap(_)
+                | Governed::MoreSpellsThisTurn(_)
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastOwnedExiledWithThis { .. }
                 | Governed::PlayExiledFreeOnceOnYourTurn

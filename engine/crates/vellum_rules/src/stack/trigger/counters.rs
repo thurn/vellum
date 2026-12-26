@@ -58,6 +58,47 @@ pub(super) fn put<L: Layout>(
     .then(|| TriggerInfo::new(Some(object), s.controller(object.slot), count))
 }
 
+/// Whether "when the [threshold]th [kind] counter is put on [subject]" fires on a placement whose
+/// number is all the counters of its kind put on the permanent at one time: the permanent had
+/// fewer than `threshold` before them and has at least as many now. It carries no amount. The
+/// counters put at one time are one event (see [CR 603.2c]): "An ability triggers only once each
+/// time its trigger event occurs."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+pub(super) fn reached<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    (kind, threshold): (CounterKind, u8),
+    placed: Placement<L>,
+    whose: impl FnOnce(Seat) -> bool,
+    words: impl FnOnce() -> Words,
+) -> Option<TriggerInfo<L>> {
+    let (object, _, count, _) = placed;
+    let info = put(subject, Some(kind), placed, whose, words)?;
+    let now = subject.state.counters_of(object.slot, kind).to_i64();
+    let threshold = i64::from(threshold);
+    (now >= threshold && now - count.to_i64() < threshold).then_some(TriggerInfo {
+        amount: L::Count::ZERO,
+        ..info
+    })
+}
+
+/// All the counters of `kind` that `placed` put on `object`.
+fn put_in_all<L: Layout>(
+    placed: &[Option<Placement<L>>],
+    object: ObjectRef<L>,
+    kind: CounterKind,
+) -> Result<L::Count, Full> {
+    let mut all = L::Count::ZERO;
+    for &(on, of, count, _) in placed.iter().flatten() {
+        if on == object && of == kind {
+            all = all.checked_add(count).ok_or(Full::here())?;
+        }
+    }
+    Ok(all)
+}
+
 /// Has `pending`, an ability that triggered as `e` put counters of one kind on a permanent, carry
 /// that kind if its effect names it: "put one of each of those kinds of counters on up to one
 /// other target creature" ([`State::carry_counter_kind`]).
@@ -134,6 +175,7 @@ pub(crate) fn match_batched_counters<L: Layout>(
                 return Ok(());
             }
             let on_any = on_any(trigger);
+            let reaches = matches!(trigger.event, TriggerEvent::CounterThreshold { .. });
             let names_kinds = super::ability(t, &of).puts_triggered_counter_kinds();
             for (i, &(object, ..)) in placed.iter().flatten().enumerate() {
                 let same = |&&(other, ..): &&Placement<L>| on_any || other == object;
@@ -142,6 +184,12 @@ pub(crate) fn match_batched_counters<L: Layout>(
                 }
                 let mut all: Option<TriggerInfo<L>> = None;
                 for &(object, kind, count, by) in placed.iter().flatten().skip(i).filter(same) {
+                    // Whether a number is reached is asked of all the counters put at once.
+                    let count = if reaches {
+                        put_in_all(placed, object, kind)?
+                    } else {
+                        count
+                    };
                     let e = MatchedEvent::CountersPut {
                         object,
                         kind,

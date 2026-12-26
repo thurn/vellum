@@ -269,6 +269,9 @@ pub enum Malformed {
     /// a player cast this turn, so it can cap all spells at any number, and it notes whether
     /// the player cast a noncreature spell, so it can cap noncreature spells at one.
     SpellCap,
+    /// A [`crate::TriggerEvent::CounterThreshold`] of no counters, which are never put, or one
+    /// that [`crate::Trigger::counter_threshold`] did not make.
+    CounterThreshold,
     /// A [`crate::Governed::BlockedBy`] that says nothing or says "can't be blocked": a
     /// minimum of fewer than two blockers, or a maximum of none.
     BlockedBy,

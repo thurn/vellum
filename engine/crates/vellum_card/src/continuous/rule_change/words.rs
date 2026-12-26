@@ -173,6 +173,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::OfPermanents { .. }
         | Governed::GetCounters(_)
         | Governed::VentureCap(_)
+        | Governed::MoreSpellsThisTurn(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastOwnedExiledWithThis { .. }
         | Governed::PlayExiledFreeOnceOnYourTurn
@@ -370,6 +371,10 @@ impl RuleChange {
                 _,
             ) => {
                 format!("casting at most {limit} {} each turn", spells(filter))
+            }
+            (Governed::MoreSpellsThisTurn(limit), _) => {
+                let spells = if limit == 1 { "spell" } else { "spells" };
+                format!("casting at most {limit} more {spells} this turn")
             }
             (Governed::VentureCap(1), _) => {
                 "venturing into the dungeon at most once each turn".to_owned()

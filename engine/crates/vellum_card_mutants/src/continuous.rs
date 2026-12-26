@@ -669,6 +669,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             mana_abilities,
         } => activate_abilities(sources, mana_abilities),
         G::SpellCap { spells, limit } => spell_cap_neighbours(spells, limit),
+        G::MoreSpellsThisTurn(more) => spells::more_spells_neighbours(more),
         G::VentureCap(limit) => spells::venture_cap_neighbours(limit),
         G::SpellCosts {
             spells,

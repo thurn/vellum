@@ -33,6 +33,7 @@ impl Ctx {
         };
         let what = match rule.what {
             Governed::VentureCap(limit) => return super::designations::venture_cap(&who, limit),
+            Governed::MoreSpellsThisTurn(more) => return clauses::only_more_spells(&who, more),
             Governed::SpellCap { spells, limit } => {
                 let noun = self.noun(spells, Kind::Spell);
                 let name = if limit == 1 {
@@ -706,6 +707,7 @@ impl Ctx {
             | Governed::OfPermanents { .. }
             | Governed::GetCounters(_)
             | Governed::VentureCap(_)
+            | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }
             | Governed::PlayExiledFreeOnceOnYourTurn

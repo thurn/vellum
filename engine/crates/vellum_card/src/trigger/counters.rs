@@ -53,6 +53,19 @@ impl Trigger {
         Trigger::of(TriggerEvent::CountersPutOnAny(kind), permanents).batched()
     }
 
+    /// "When the [threshold]th [kind] counter is put on [subject]"
+    /// ([`TriggerEvent::CounterThreshold`]). It triggers once when counters of the kind are put
+    /// on the permanent that had fewer than `threshold` of them and then has that many or more,
+    /// also when it enters with them ([CR 122.6]), and not again while it has that many. It
+    /// triggers again if counters are removed and the number is reached anew. It is
+    /// [`Trigger::batched`], since all the counters put at one time are one event, and carries no
+    /// amount. The trigger's object is the permanent. Midnight Clock.
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    pub const fn counter_threshold(kind: CounterKind, threshold: u8, subject: Subject) -> Trigger {
+        Trigger::of(TriggerEvent::CounterThreshold { kind, threshold }, subject).batched()
+    }
+
     /// "Whenever [whose] put one or more counters on a permanent or player"
     /// ([`TriggerEvent::CountersPutAnywhere`]), counters of any kind: All Will Be One's. "That
     /// much" is [`crate::Amount::Carried`], the counters put on that permanent or player at one

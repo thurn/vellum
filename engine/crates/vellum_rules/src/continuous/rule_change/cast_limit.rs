@@ -113,6 +113,11 @@ pub(super) fn prohibits_cast_valued<L: Layout>(
                 } else {
                     s.casts_matching(t, &spells, player).to_u32_saturating() >= u32::from(limit)
                 }
+        } else if let Governed::MoreSpellsThisTurn(_) = rule.what {
+            // See CR 601.3: each effect that started the rule keeps the total it allows.
+            let cast = spells_cast(s, t, player);
+            s.started_rules_each(player, rules)
+                .any(|(of, total)| of == id && cast >= total)
         } else if keeps_a_number(rule) {
             // See CR 601.3: each effect that started the rule stops its own mana value.
             let value = valued.cost.mana_value_with_x(x);
@@ -151,6 +156,21 @@ fn accepts_but_for_the_number(filter: Filter, face: &Face) -> bool {
     } else {
         filter.is_of_chosen_mana_value() || accepts(filter, face, 0)
     }
+}
+
+/// How many spells `player` has cast this turn, countered ones too (see CR 601.2i).
+fn spells_cast<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u32 {
+    s.counted(t, Count::SpellsCast, vellum_card::Span::ThisTurn, player)
+        .to_u32_saturating()
+}
+
+/// The spells `player` may have cast this turn once `more` further ones are, counted now: what
+/// an effect that says "you can cast only [more] more spells this turn" keeps
+/// ([`Governed::MoreSpellsThisTurn`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn total_after<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, more: u8) -> u32 {
+    spells_cast(s, t, player).saturating_add(more.into())
 }
 
 /// Whether `rule` stops spells of the one mana value each effect that started it kept.
