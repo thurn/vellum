@@ -137,38 +137,40 @@ impl Ctx {
 
     /// An [`Effect::Unless`] or an [`Effect::UnlessAny`].
     pub(super) fn unless_form(&mut self, instruction: &Effect) -> Vec<String> {
-        match *instruction {
-            Effect::Unless {
-                effect,
-                player,
-                cost,
-            } => self
+        if let Effect::Unless {
+            effect,
+            player,
+            cost,
+        } = *instruction
+        {
+            return self
                 .offered_before_return(effect, player, cost)
-                .unwrap_or_else(|| self.unless_clauses(effect, player, cost)),
-            Effect::UnlessAny {
-                effect,
-                players,
-                cost,
-            } => {
-                // "Put that card into your hand unless any opponent pays 3 life."
-                let who = if players == Players::EachOpponent {
-                    "any opponent"
-                } else {
-                    "any player"
-                };
-                let mut clauses = self.effect(effect);
-                let unless = self.unless(players, who, cost);
-                match clauses.last_mut() {
-                    Some(last) => {
-                        last.push_str(" unless ");
-                        last.push_str(&unless);
-                    }
-                    None => clauses.push(format!("unless {unless}")),
-                }
-                clauses
-            }
-            _ => unreachable!("an unless instruction"),
+                .unwrap_or_else(|| self.unless_clauses(effect, player, cost));
         }
+        let Effect::UnlessAny {
+            effect,
+            players,
+            cost,
+        } = *instruction
+        else {
+            unreachable!("an unless instruction");
+        };
+        // "Put that card into your hand unless any opponent pays 3 life."
+        let who = if players == Players::EachOpponent {
+            "any opponent"
+        } else {
+            "any player"
+        };
+        let mut clauses = self.effect(effect);
+        let unless = self.unless(players, who, cost);
+        match clauses.last_mut() {
+            Some(last) => {
+                last.push_str(" unless ");
+                last.push_str(&unless);
+            }
+            None => clauses.push(format!("unless {unless}")),
+        }
+        clauses
     }
 
     /// "Counter target spell unless its controller pays {3}".

@@ -411,19 +411,23 @@ fn offer_unless<L: Layout>(
 
 /// The instruction of an [`Effect::Unless`] or an [`Effect::UnlessAny`].
 pub(crate) fn unless<L: Layout>(run: &mut Run<'_, '_, L>, instruction: &'static Effect) -> Flow {
-    match *instruction {
-        Effect::Unless {
-            effect,
-            player,
-            cost,
-        } => unless_instruction(run, effect, player, cost),
-        Effect::UnlessAny {
-            effect,
-            players,
-            cost,
-        } => unless_any(run, effect, players, cost),
-        _ => unreachable!("an unless instruction"),
+    if let Effect::UnlessAny {
+        effect,
+        players,
+        cost,
+    } = *instruction
+    {
+        return unless_any(run, effect, players, cost);
     }
+    let Effect::Unless {
+        effect,
+        player,
+        cost,
+    } = *instruction
+    else {
+        unreachable!("an unless instruction");
+    };
+    unless_instruction(run, effect, player, cost)
 }
 
 /// [`Effect::UnlessAny`]: "[Effect] unless any opponent pays [cost]". Each of `players` is
@@ -483,11 +487,12 @@ fn unless_life_about<L: Layout>(
     run: &Run<'_, '_, L>,
     effect: &'static Effect,
 ) -> (Prompt, Bitboard<L::Slot>) {
-    let (objects, position) = match *effect {
-        Effect::PutIntoLibrary { objects, position } => (objects, position),
-        // "Put that card into your hand unless any opponent pays 3 life": which card.
-        Effect::ReturnToHand(objects) => return (UNLESS_LIFE, run.scene().objects(objects)),
-        _ => return (UNLESS_LIFE, Bitboard::EMPTY),
+    // "Put that card into your hand unless any opponent pays 3 life": which card.
+    if let Effect::ReturnToHand(objects) = *effect {
+        return (UNLESS_LIFE, run.scene().objects(objects));
+    }
+    let Effect::PutIntoLibrary { objects, position } = *effect else {
+        return (UNLESS_LIFE, Bitboard::EMPTY);
     };
     let end = match position {
         LibraryPosition::Top | LibraryPosition::TopAnyOrder => Place::Top,
