@@ -246,6 +246,8 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
         now.target_life.set(0);
         refusal
     };
+    let after = now.for_targets(s, t, slot, face, costs);
+    let s = after.as_deref().unwrap_or(s);
     let ability = face.spell_ability_with(costs);
     let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
     if TARGETS

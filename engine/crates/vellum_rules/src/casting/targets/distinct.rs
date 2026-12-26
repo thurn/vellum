@@ -19,7 +19,7 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{ObjectRef, StackEntry, State, Target, TargetPlace, placed};
+use crate::state::{CastStep, Casting, ObjectRef, StackEntry, State, Target, TargetPlace, placed};
 use crate::table::GameTable;
 
 use super::paid::required;
@@ -131,10 +131,9 @@ pub(in crate::casting) fn fillable<L: Layout>(
     hall(s, &sets[..n.min(MOST_LINKED)], TargetSet::empty())
 }
 
-/// Hall's condition over `sets`, each a spec's candidates and how many it needs, with
-/// `taken` already chosen and out of all of them.
-fn hall<L: Layout>(s: &State<L>, sets: &[(TargetSet<L>, u8)], taken: TargetSet<L>) -> bool {
-    (1u32..1 << sets.len()).all(|subset| {
+/// The candidates and total demand of each nonempty subset of the linked specs.
+fn subsets<L: Layout>(sets: &[(TargetSet<L>, u8)]) -> impl Iterator<Item = (TargetSet<L>, u64)> {
+    (1u32..1 << sets.len()).map(|subset| {
         let mut union = TargetSet::empty();
         let mut need = 0u64;
         for (i, &(set, required)) in sets.iter().enumerate() {
@@ -143,26 +142,35 @@ fn hall<L: Layout>(s: &State<L>, sets: &[(TargetSet<L>, u8)], taken: TargetSet<L
                 need += u64::from(required);
             }
         }
-        need == 0 || union.minus(taken).count(s) >= need
+        (union, need)
     })
 }
 
-/// Narrows `set`, the options of the spec at `spec` of the top of the stack, `entry`, as its
+/// Hall's condition over `sets`, each a spec's candidates and how many it needs, with
+/// `taken` already chosen and out of all of them.
+fn hall<L: Layout>(s: &State<L>, sets: &[(TargetSet<L>, u8)], taken: TargetSet<L>) -> bool {
+    subsets(sets).all(|(union, need)| need == 0 || union.minus(taken).count(s) >= need)
+}
+
+/// Narrows `set`, the options of the spec at `c.spec` of the top of the stack, `entry`, as its
 /// targets are announced: a distinct spec loses what earlier specs of its ability or mode
 /// chose, and any spec keeps only the options that leave the later linked specs fillable with
 /// different choices, so that the spell is never left with a target it can't choose.
+/// At the count decision, returns how many targets the spec can take alongside the later
+/// ones. Otherwise the count is unrestricted.
 #[cold]
 #[inline(never)]
 pub(super) fn announce<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     entry: &StackEntry<L>,
-    spec: SpecIx,
+    c: &Casting<L>,
     itself: Itself<L>,
     set: &mut TargetSet<L>,
-) {
+) -> u64 {
+    let spec = c.spec;
     let Some((specs, start)) = group(s, t, entry, spec) else {
-        return;
+        return u64::MAX;
     };
     let local = spec.index() - start;
     let mut earlier = TargetSet::empty();
@@ -180,7 +188,7 @@ pub(super) fn announce<L: Layout>(
     }
     let n = linked(specs).unwrap_or(0).min(MOST_LINKED);
     if local + 1 >= n {
-        return;
+        return u64::MAX;
     }
     let mut later = [(TargetSet::<L>::empty(), 0); MOST_LINKED];
     for (place, spec) in later.iter_mut().zip(&specs[local + 1..n]) {
@@ -193,6 +201,18 @@ pub(super) fn announce<L: Layout>(
     }
     let later = &later[..n - local - 1];
     let taken = earlier.or(own);
+    // See CR 601.2c: "the player announces how many targets they will choose before they
+    // announce those targets." Each option may work alone without all working together.
+    // For each subset of later specs, add this spec to the subset and reserve the targets
+    // the others need. The smallest number left is the most this spec can take.
+    let limit = if c.step == CastStep::TargetCount {
+        subsets(later)
+            .map(|(union, need)| union.or(*set).minus(taken).count(s).saturating_sub(need))
+            .min()
+            .unwrap_or(u64::MAX)
+    } else {
+        u64::MAX
+    };
     let leaves = |choice: TargetSet<L>| hall(s, later, taken.or(choice));
     set.objects = set
         .objects
@@ -208,6 +228,7 @@ pub(super) fn announce<L: Layout>(
             set.abilities &= !(1 << place);
         }
     }
+    limit
 }
 
 /// Whether the modes `picks` of `modal` can each be given targets that no other of them has

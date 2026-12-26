@@ -435,6 +435,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         let at = (slot, face_index, face, costs);
         return reduced_cost::refused(s, t, now, at, &base, increase, free, least, reduces);
     }
+    let after = now.for_targets(s, t, slot, face, costs);
+    let view = after.as_deref().unwrap_or(s);
     if t.can(Capability::CostedModes)
         && let Some(modal) = face
             .spell_ability_with(costs)
@@ -442,7 +444,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         && modal.has_mode_costs()
     {
         return costed_refusal(
-            s,
+            view,
             t,
             now,
             Itself::casting(slot, face_index, costs).costing_more(increase),
@@ -457,7 +459,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 }
                 let pays = |raise| raised_base_refusal(0, &with_modes, raise).is_none();
                 payment::modes_refused(
-                    s, t, now, slot, face_index, face, costs, increase, picks, pays,
+                    view, t, now, slot, face_index, face, costs, increase, picks, pays,
                 )
                 .map(|refusal| unpriced.unwrap_or(refusal))
             },
@@ -467,7 +469,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         && let Some(least) = least
         && t.can(Capability::XTargets)
         && let Some(targets) = super::targets::x::XTargets::of(
-            s,
+            view,
             t,
             face,
             costs,
@@ -512,10 +514,10 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     }
     let ability = face.spell_ability_with(costs);
     let itself = Itself::casting(slot, face_index, costs).costing_more(increase);
-    if !targetable(s, t, ability, player, itself, 0, None)
+    if !targetable(view, t, ability, player, itself, 0, None)
         || (!costs.is_empty()
             && t.can(Capability::ModalSpells)
-            && super::modal::entwine_refused(s, t, face, costs, player, itself))
+            && super::modal::entwine_refused(view, t, face, costs, player, itself))
     {
         return Some(Refusal::Target);
     }
@@ -523,7 +525,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         return None;
     }
     let payable_at = |x| {
-        target_costs::some_payable(s, t, ability, face, player, itself, x, &mut |raise| {
+        target_costs::some_payable(view, t, ability, face, player, itself, x, &mut |raise| {
             // The cost without a target was checked above, where no target lowers it.
             Ok(!may_fall && raise == Raise::NONE || raised_refusal(x, raise).is_none())
         })

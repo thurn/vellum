@@ -5,7 +5,7 @@
 use vellum_card::Subtype;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+use vellum_scenario_types::{Assertion, ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
@@ -19,6 +19,65 @@ const VENOM: &str = names::EDDIE_BROCK;
 const ELK: &str = props::VANILLA.card;
 const BEAR: &str = props::GREEN_CREATURE.card;
 const SPIRIT: &str = props::FLIER.card;
+
+const CRAWLER: &str = names::PSYCHOSIS_CRAWLER;
+const REPEL: &str = names::REPEL_THE_VILE;
+const REAVE: &str = names::REAVE_SOUL;
+const TANDEM: &str = names::TANDEM_TAKEDOWN;
+const PLAINS: &str = names::PLAINS;
+const FOREST: &str = names::FOREST;
+
+// The spell leaves the hand before its controller chooses modes and targets. The only
+// creature goes from four power to three, losing one spell as an option and gaining another.
+const NO_MODE: &[Scenario] = &[Scenario::new("Repel the Vile leaves neither mode legal")
+    .interaction(&[CRAWLER])
+    .battlefield(P0, &[CRAWLER, PLAINS, PLAINS, PLAINS, PLAINS])
+    .hand(P0, &[REPEL, PLAINS, PLAINS, PLAINS])
+    .actions(&[Action::Assert {
+        assertion: Assertion::CastAvailable {
+            player: P0,
+            zone: Zone::Hand,
+            card: REPEL,
+            available: false,
+        },
+    }])];
+
+const NEW_TARGET: &[Scenario] = &[
+    Scenario::new("Reave Soul can target the Crawler as it shrinks")
+        .interaction(&[CRAWLER])
+        .battlefield(P0, &[CRAWLER, names::SWAMP, names::SWAMP])
+        .hand(P0, &[REAVE, PLAINS, PLAINS, PLAINS])
+        .actions(&[
+            ME.casts(REAVE),
+            Resolve,
+            ME.has(Zone::Graveyard, CRAWLER, 1),
+        ]),
+];
+
+const ANOTHER_TARGET: &[Scenario] = &[
+    Scenario::new("Tandem Takedown must leave another creature to take the damage")
+        .battlefield(P0, &[FOREST, FOREST, FOREST, ELK, BEAR])
+        .hand(P0, &[TANDEM])
+        .actions(&[
+            ME.casts(TANDEM),
+            ME.deciding(DecisionKind::TargetCount, 2),
+            ME.target_count(1),
+            ME.targets(ELK),
+            Resolve,
+            ME.has(Zone::Graveyard, BEAR, 1),
+        ]),
+    Scenario::new("Tandem Takedown can choose both creatures with a third to take the damage")
+        .battlefield(P0, &[FOREST, FOREST, FOREST, ELK, BEAR])
+        .battlefield(P1, &[SPIRIT])
+        .hand(P0, &[TANDEM])
+        .actions(&[
+            ME.casts(TANDEM),
+            ME.target_count(2),
+            ME.targets(ELK),
+            Resolve,
+            THEM.has(Zone::Graveyard, SPIRIT, 1),
+        ]),
+];
 
 /// Choose the mode at place `n` of the card's list.
 const fn mode(n: u64) -> Action {
@@ -258,6 +317,9 @@ pub const OTHER_ABILITIES: &[Scenario] =
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (REPEL, NO_MODE),
+    (REAVE, NEW_TARGET),
+    (TANDEM, ANOTHER_TARGET),
     (HIDE, EXACTLY_X),
     (BEHOLD, DIFFERENT_NAMES),
     (IDENTITY, NAMED_MODE),

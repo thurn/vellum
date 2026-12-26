@@ -825,7 +825,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether a card moving into or out of a hand can change a layer result.
-    pub(crate) fn layers_read_hands(&self) -> bool {
+    pub fn layers_read_hands(&self) -> bool {
         self.layer_inputs.contains(Inputs::HAND)
     }
 

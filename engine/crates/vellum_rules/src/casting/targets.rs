@@ -617,6 +617,15 @@ pub(super) fn target_options<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> TargetSet<L> {
+    options_with_limit(s, t, c).0
+}
+
+/// The choices and the limit an "another target" clause puts on their number.
+pub(super) fn options_with_limit<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+) -> (TargetSet<L>, u64) {
     let entry = top(s);
     // The spec, and whether a later spec of its ability is "another target", from one lookup
     // of the ability's specs. A modal spell's spec, or a spliced card's, is found apart.
@@ -637,8 +646,9 @@ pub(super) fn target_options<L: Layout>(
     for &target in entry.targets.iter().filter(|x| x.spec() == c.spec) {
         set.remove(target);
     }
+    let mut limit = u64::MAX;
     if spec.distinct || later {
-        distinct::announce(s, t, entry, c.spec, itself, &mut set);
+        limit = distinct::announce(s, t, entry, c, itself, &mut set);
         if let Some(Ok(specs)) = entry.ability_in(t).map(Ability::targets_or_modes) {
             let candidates = |spec: &TargetSpec| entry_candidates(s, t, entry, spec, itself);
             restricted::narrow_shared(s, specs, c.spec.index(), candidates, &mut set);
@@ -673,7 +683,7 @@ pub(super) fn target_options<L: Layout>(
     if costs::priced(t) {
         evidence::affordable(s, t, c, entry, &mut set).unwrap_or_default();
     }
-    set
+    (set, limit)
 }
 
 pub(super) fn target_candidates<L: Layout>(

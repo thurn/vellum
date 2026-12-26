@@ -9,7 +9,7 @@ use super::super::mana_payment::{self, OpenPlans};
 use super::super::parts;
 use super::super::phyrexian;
 use super::super::replicate;
-use super::super::targets::{target_candidates, target_options};
+use super::super::targets::{options_with_limit, target_candidates};
 use super::{
     advance, announcing, begin_announcing, pay_total, settle_optional_payment, splice_or_announce,
     target_spec, top,
@@ -84,13 +84,13 @@ pub(crate) fn decision<L: Layout>(
         CastStep::TargetCount => {
             use super::super::targets::{different, restricted};
             let spec = target_spec(s, t, top(s), c.spec).expect("the pending target spec");
-            let options = target_options(s, t, c);
+            let (options, limit) = options_with_limit(s, t, c);
             let most = match spec.different {
                 Some(quality) => different::most(s, t, options, quality),
                 None if restricted::restricts(spec) => restricted::most(s, spec, options),
                 None => options.count(s),
             };
-            divide::target_count_decision(s, t, c, spec, most)?
+            divide::target_count_decision(s, t, c, spec, most.min(limit))?
         }
         // The targets of one spec are one prompt, which says how many are still to choose.
         // A spec that can choose players lists them as options, by seat, which a `Choice`

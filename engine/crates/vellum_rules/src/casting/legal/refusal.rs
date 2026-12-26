@@ -21,6 +21,54 @@ use super::{
     Bitboard, Situation, granted, library_top, preparation, refused_on_face, special, window,
 };
 
+impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
+    /// See [CR 601.2a]: "To propose the casting of a spell, a player first moves that card
+    /// ... from where it is to the stack." A permanent whose characteristics depend on a
+    /// hand can gain or lose eligibility before the caster chooses modes and targets. Only
+    /// those checks use this copy. The cast permission still sees the card in its hand.
+    ///
+    /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
+    #[inline]
+    pub(super) fn for_targets(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        face: &Face,
+        costs: Castings,
+    ) -> Option<Box<State<L>>> {
+        if !TARGETS || !s.layers_read_hands() || s.object(slot).zone() != Zone::Hand {
+            return None;
+        }
+        let ability = face.spell_ability_with(costs)?;
+        if ability.targets().is_empty() && ability.modes().is_none() {
+            return None;
+        }
+        match leaving_hand(s, t, slot) {
+            Ok(after) => Some(after),
+            Err(_) => {
+                self.probe.mark_incomplete();
+                None
+            }
+        }
+    }
+}
+
+/// Keep the copy out of the stack frame of the ordinary cast check.
+#[cold]
+#[inline(never)]
+fn leaving_hand<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<Box<State<L>>, Full> {
+    let mut after = Box::new(s.clone());
+    let mut sink = crate::replacement::event::Sink::off();
+    after.move_object(&mut sink, slot, Zone::Stack, crate::zone::Place::Top)?;
+    crate::continuous::layers::refresh(&mut after, t, &mut sink)?;
+    Ok(after)
+}
+
 /// Keeps in `most` whichever of it and `r` got further through [`refused`]'s checks, which
 /// run in the order of `progress`.
 pub(super) fn keep_furthest<L: Layout>(most: &mut Option<Refusal<L>>, r: Refusal<L>) {
