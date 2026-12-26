@@ -176,8 +176,7 @@ impl Ctx {
             // "There are five colors among permanents you control": five is every color
             // (CR 105.1), so "at least five" goes unsaid.
             Amount::Distinct(Quality::Color, objects)
-                if n == 5
-                    && matches!(comparison, Comparison::AtLeast | Comparison::Equal) =>
+                if n == 5 && matches!(comparison, Comparison::AtLeast | Comparison::Equal) =>
             {
                 let among = self.counted_objects(*objects);
                 Some(format!("there are five colors among {among}"))

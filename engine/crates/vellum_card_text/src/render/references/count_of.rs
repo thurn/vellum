@@ -184,7 +184,11 @@ impl Ctx {
             // "Create a number of Food tokens equal to the number of opponents you have",
             // "draw cards equal to ...".
             Amount::PlayersWho(Players::EachOpponent, crate::Condition::All([])) => {
-                let lead = if singular == "card" { "" } else { "a number of " };
+                let lead = if singular == "card" {
+                    ""
+                } else {
+                    "a number of "
+                };
                 format!("{lead}{plural} equal to the number of opponents you have")
             }
             // "For each creature that died this turn", whoever controlled it.

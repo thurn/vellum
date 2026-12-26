@@ -34,11 +34,10 @@ impl Ctx {
             Subject::AttachedTo => self.attached_to(),
             Subject::Carried(filter) => format!("that {}", self.noun(filter, kind).singular(kind)),
             // "Whenever you tap a land for mana": what you tap is yours.
-            Subject::A(filter) | Subject::ThisOr(filter) if trigger.whose == Players::You => {
-                (self.noun_without_you(filter, kind))
-                    .unwrap_or_else(|| self.noun(filter, kind))
-                    .indefinite(kind)
-            }
+            Subject::A(filter) | Subject::ThisOr(filter) if trigger.whose == Players::You => (self
+                .noun_without_you(filter, kind))
+            .unwrap_or_else(|| self.noun(filter, kind))
+            .indefinite(kind),
             Subject::A(filter) | Subject::ThisOr(filter) => {
                 self.noun(filter, kind).indefinite(kind)
             }

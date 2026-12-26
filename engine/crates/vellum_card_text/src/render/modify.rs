@@ -293,7 +293,9 @@ impl Ctx {
             let each = if let Objects::Target(n) = objects
                 && self.target_is_plural(n)
                 && (!grants_only(modifications)
-                    || modifications.iter().any(|m| matches!(m, Modification::Grant(_)))
+                    || modifications
+                        .iter()
+                        .any(|m| matches!(m, Modification::Grant(_)))
                     || (self.targets.get(n.index())).is_some_and(|spec| spec.count == u8::MAX))
             {
                 " each"
@@ -374,8 +376,7 @@ impl Ctx {
         // "Loses all abilities and becomes a blue Frog with base power and toughness 1/1":
         // the creature type says it is a creature.
         let frog = modifications.contains(&Modification::LoseAllAbilities)
-            && (modifications.iter())
-                .any(|m| matches!(m, Modification::SetSubtypeWord(_)));
+            && (modifications.iter()).any(|m| matches!(m, Modification::SetSubtypeWord(_)));
         for &modification in modifications {
             if let Modification::SetTypes(set) = modification
                 && !(frog && set == crate::Types::CREATURE)
