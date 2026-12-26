@@ -2534,6 +2534,9 @@ recordings do not show them.
   moves, and an arrow is not drawn again at a card that changed zones while its
   spell or ability stays on the stack. No target is seen leaving in response
   (by-yfw, by-ad8, by-8uw, by-2wsl).
+- **A thrown card's script cue.** A throw step comes before the steps of what
+  the throw did. It names the card, how it was released and the permanents on
+  the mat. The step itself takes no time.
 - **A token that leaves.** It dissolves in place like any permanent. No token
   leaving the battlefield is seen (by-1ug).
 - **A trigger from crewing a Vehicle.** A crew trigger (Veteran Motorist) goes
@@ -4192,6 +4195,9 @@ plays that timing. `just client check` checks the motion in a recording, and
   spell or ability and gives the cue a helpful or harmful tone. Vellum: 0 ms, in
   place. Effects: choice-helpful as it begins (helpful), choice-harmful as it
   begins (harmful), cycle as it begins (cycling) (on the library).
+- **throw.** A script says which card was thrown, how it was released, and which
+  permanents lay on the mat, in order. The step takes no time and nothing on the
+  table moves with it. Vellum: 0 ms, in place.
 
 ## Effects
 

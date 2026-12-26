@@ -9,6 +9,7 @@
 use std::collections::VecDeque;
 use vellum_messages::Msg;
 
+use vellum_card::throw::Release;
 use vellum_engine::card::{ManaColor, ManaCost, Part, Prompt, Purpose, Shape};
 use vellum_engine::layout::Queue as _;
 use vellum_engine::{
@@ -26,6 +27,7 @@ use super::order::Order;
 use super::pay::Pay;
 use super::pick::Pick;
 use super::split::Split;
+use super::throw::Throw;
 use super::yes_no::YesNo;
 use super::{ButtonId, ButtonKind, Click, Lies, PromptButton, PromptView};
 use crate::protocol::ObjectId;
@@ -56,6 +58,7 @@ enum Shaped {
     Divide(Divide),
     Pay(Box<Pay>),
     Declare(Declare),
+    Throw(Throw),
     /// The question of forage: a mode, then the objects it takes, as one prompt.
     Forage(Forage),
 }
@@ -145,7 +148,7 @@ impl Held {
             Shape::Catalog => Shaped::Catalog(Catalog::open(&table, decision)?),
             Shape::Divide => Shaped::Divide(Divide::open(&table, purpose, decision)?),
             Shape::Pay => Shaped::Pay(Box::new(Pay::open(&table, purpose, decision)?)),
-            Shape::Throw => return None,
+            Shape::Throw => Shaped::Throw(Throw::open(&table, decision)?),
             Shape::Declare => Shaped::Declare(Declare::open(&table, purpose, decision)?),
         };
         let mut held = Held {
@@ -169,6 +172,17 @@ impl Held {
         let mut scratch = Scratch::new();
         let shown = vellum_engine::view(s, t, &mut scratch);
         Held::open(s, shown, t, d, view)
+    }
+
+    /// The prompt with `practice` throws allowed before the real one, or none for no limit,
+    /// where it asks for a throw.
+    #[must_use]
+    pub fn practicing(mut self, practice: Option<u8>) -> Held {
+        if let Shaped::Throw(throw) = &mut self.shape {
+            throw.allow_practice(practice);
+            self.show();
+        }
+        self
     }
 
     /// The prompt's whole state now.
@@ -200,6 +214,7 @@ impl Held {
                 None => Clicked::Same,
             },
             Shaped::Declare(declare) => declare.click(click),
+            Shaped::Throw(throw) => throw.click(click),
             Shaped::Forage(forage) => forage.click(click),
         };
         if matches!(clicked, Clicked::Changed) {
@@ -230,6 +245,7 @@ impl Held {
             Shaped::Divide(divide) => divide.show(&mut self.view),
             Shaped::Pay(pay) => pay.show(&mut self.view),
             Shaped::Declare(declare) => declare.show(&mut self.view),
+            Shaped::Throw(throw) => throw.show(&mut self.view),
             Shaped::Forage(forage) => forage.show(&mut self.view),
         }
     }
@@ -420,6 +436,8 @@ pub struct Run {
     /// For a triggered "you may" ability whose target was chosen or declined at target time:
     /// `Some(true)` if a target was chosen, `Some(false)` if the player clicked Decline.
     may_answer: Option<bool>,
+    /// How the player released the card they threw, for the pick that throws it.
+    release: Option<Release>,
 }
 
 /// One step of a run.
@@ -483,7 +501,22 @@ impl Run {
             trade: None,
             under: None,
             may_answer: None,
+            release: None,
         }
+    }
+
+    /// Has the card land as `release` sends it when the run answers the throw's aim.
+    #[must_use]
+    pub fn throwing(mut self, release: Release) -> Run {
+        self.release = Some(release);
+        self
+    }
+
+    /// Takes the player's release if `d`, which the run has just answered, is the pick that
+    /// throws the card.
+    pub fn take_release<L: Layout>(&mut self, d: &Decision<L>) -> Option<Release> {
+        let throws = (d.prompt.purpose, d.prompt.part) == (Purpose::Throw, Part::Aim);
+        self.release.take_if(|_| throws)
     }
 
     /// Records whether the player accepted (`true`) or declined (`false`) an optional

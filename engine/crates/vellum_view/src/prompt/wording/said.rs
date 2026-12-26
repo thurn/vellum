@@ -336,7 +336,10 @@ impl Holes<'_> {
                     Msg::prompt_enter_as_copy_title(),
                 ))
             }
-            Purpose::Throw => Said::picks(Msg::prompt_choose_title(one)),
+            Purpose::Throw => Said {
+                title: Msg::prompt_flick_to_throw(),
+                ..Said::default()
+            },
             Purpose::Choose => Said {
                 subtitle: match (zone, what) {
                     // The search has already found these cards. Name the destination

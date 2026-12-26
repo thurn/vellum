@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-use vellum_engine::card::Purpose;
+use vellum_engine::card::{Part, Purpose};
 use vellum_engine::layout::Queue;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::StackEntry;
@@ -75,8 +75,7 @@ impl Game {
             Ok(agent) => agent,
             Err(e) => {
                 // Nothing happened since the previous view.
-                self.events.clear();
-                self.said.clear();
+                self.forget_events();
                 return Err(Box::new((e, self.draw())));
             }
         };
@@ -90,6 +89,31 @@ impl Game {
             choice,
             continuation: false,
         });
+        // A throw is one prompt of two picks: the agent aims too, rather than leave the human
+        // at the prompt they asked it to answer.
+        let asks = |open: &Open, part| {
+            matches!(open, Open::Decision(d)
+                if (d.prompt.purpose, d.prompt.part) == (Purpose::Throw, part))
+        };
+        if !asks(&open, Part::Pick) {
+            return Ok(());
+        }
+        self.play_on(false);
+        if let At::Human(id, open) = self.at.clone()
+            && asks(&open, Part::Aim)
+        {
+            let choice = self.answer_for_human(&open, &mut *agent, AgentDecision(1));
+            if self.stop.load(Ordering::Relaxed) {
+                self.at = At::Stopped;
+                return Ok(());
+            }
+            let answer = Answer {
+                id,
+                choice,
+                continuation: true,
+            };
+            self.answer_as(answer, true);
+        }
         Ok(())
     }
 
@@ -507,7 +531,11 @@ impl Game {
             } else {
                 Entry::Choice(chosen)
             });
+        let thrown = self.ready_throw(d);
         self.board.apply(&self.table, c, &mut self.chance);
+        if let Some(thrown) = thrown {
+            self.note_throw(thrown);
+        }
         self.after_apply(d);
         self.shortcut_answered(d, c);
     }

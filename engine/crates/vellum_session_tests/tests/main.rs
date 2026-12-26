@@ -131,6 +131,7 @@ mod stopped_games;
 mod streaming;
 mod subgame;
 mod target_aim;
+mod throws;
 mod undergrowth;
 mod undo;
 mod zone_picks;

@@ -5069,6 +5069,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A thrown card's script cue",
+      "rule": "A throw step comes before the steps of what the throw did. It names the card, how it was released and the permanents on the mat. The step itself takes no time."
+    },
+    {
+      "kind": "not-seen",
       "name": "A token that leaves",
       "rule": "It dissolves in place like any permanent. No token leaving the battlefield is seen.",
       "reports": [
@@ -8160,6 +8165,16 @@
           "on": "library"
         }
       ]
+    },
+    {
+      "name": "throw",
+      "shows": "A script says which card was thrown, how it was released, and which permanents lay on the mat, in order. The step takes no time and nothing on the table moves with it.",
+      "values": {
+        "duration": 0,
+        "delay": null,
+        "stagger": null,
+        "curve": "none"
+      }
     }
   ],
   "effects": [

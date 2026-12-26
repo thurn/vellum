@@ -2,7 +2,8 @@
 
 use vellum_engine::event::{Event, Recipient, Tagged};
 use vellum_engine::{
-    Large, Outcome, Relayout, Scratch, Seat, SlotId as _, Zone, observe, paused_events,
+    Large, Layout, Observation, Outcome, Relayout, Scratch, Seat, SlotId as _, Zone, observe,
+    paused_events,
 };
 
 use crate::preview;
@@ -49,6 +50,7 @@ impl Game {
         self.said = self.names.follow(&self.table, &fresh);
         self.events = fresh;
         self.revealed = std::mem::take(&mut self.pending_revealed);
+        self.throws.tell();
         self.paused = paused;
         self.draw()
     }
@@ -118,6 +120,7 @@ impl Game {
         self.shortcuts.show_told();
         self.paused = paused;
         self.pending_revealed.clear();
+        self.throws.forget();
         self.note_hurt(&events);
         self.note_exiled(&events);
     }
@@ -163,6 +166,7 @@ impl Game {
             self.paused.clear();
             self.pending_revealed.clear();
             self.revealed.clear();
+            self.throws.forget();
             self.hurt_by = Default::default();
             self.departed = Default::default();
             self.exiled_this_turn = (0, Vec::new());
@@ -202,6 +206,7 @@ impl Game {
         let cancellable = self.cancellable();
         let halted = self.halted_seat();
         let stops = self.stops_of(viewer);
+        let practice = self.practice_throws(viewer);
         let (mut view, heard) = on_board!(&mut self.board, b => {
             // The session's decision, stack entry and events, in the game's layout.
             let decision = match &self.at {
@@ -250,13 +255,7 @@ impl Game {
                 view
             });
             view.turn.flip_winner = self.flip_winner.map(|p| side(obs, p));
-            // Each player who left the game, with why: a game rebuilt from a turn's board
-            // has no record of the events of one who left before that turn.
-            let players = shown.players();
-            for seat in shown.seated().in_seat_order().filter(|&p| !players.contains(p)) {
-                view.players.at_mut(side(obs, seat)).left =
-                    Some(self.departed[seat.index()].unwrap_or(LossReason::Effect));
-            }
+            mark_left(&mut view, obs, self.departed);
             mark_entered_exile(&mut view, &self.exiled_this_turn);
             // The stack as the engine's events name it: what the position shows, and the
             // resolving entry where it was.
@@ -275,6 +274,7 @@ impl Game {
             }
             let mut heard = heard(&self.table, obs, &events, &self.said, names);
             heard.revealed.extend(self.revealed.iter().cloned());
+            heard.throws.clone_from(&self.throws.told);
             if let Some(d) = asked {
                 preview::add_previews(&mut view, &b.state, &self.table, &mut Scratch::new(), d);
             }
@@ -284,11 +284,27 @@ impl Game {
                     decision.pass_on = None;
                 }
             }
-            super::prompts::hold(&mut self.prompt, &mut view, &b.state, shown, &self.table, asked);
+            super::prompts::hold(
+                &mut self.prompt,
+                &mut view,
+                &b.state,
+                shown,
+                &self.table,
+                asked,
+                practice,
+            );
             b.drawings.keep(viewer, Drawn::new(shown, &view.objects));
             keep_exhaust_unused(&mut view, exhausting);
             (view, heard)
         });
+        self.show_undo(&mut view);
+        self.show_shortcuts(viewer, &mut view);
+        view.script = Some(self.screens[viewer.index()].script(&view, &heard));
+        view
+    }
+
+    /// Writes into the open decision what an undo there takes back, and the shortcuts it offers.
+    fn show_undo(&mut self, view: &mut PlayerView) {
         if let Status::Deciding { decision } = &mut view.status {
             let undo = if self.undoable() { self.undo.len() } else { 0 };
             decision.undo = u16::try_from(undo).unwrap_or(u16::MAX);
@@ -296,9 +312,25 @@ impl Game {
             // Any human seat deciding at its priority is offered the shortcuts it may propose.
             decision.shortcuts = self.shortcut_offers(decision.id);
         }
-        self.show_shortcuts(viewer, &mut view);
-        view.script = Some(self.screens[viewer.index()].script(&view, &heard));
-        view
+    }
+}
+
+/// Writes why each player who left the game did, as `departed` has it by seat. A game rebuilt
+/// from a turn's board has no record of the events of one who left before that turn.
+fn mark_left<L: Layout>(
+    view: &mut PlayerView,
+    obs: Observation<'_, L>,
+    departed: [Option<LossReason>; Seat::MAX],
+) {
+    let shown = obs.shown();
+    let players = shown.players();
+    for seat in shown
+        .seated()
+        .in_seat_order()
+        .filter(|&p| !players.contains(p))
+    {
+        view.players.at_mut(side(obs, seat)).left =
+            Some(departed[seat.index()].unwrap_or(LossReason::Effect));
     }
 }
 
