@@ -48,7 +48,10 @@ pub static CARD: CardDef = card_with_shape(
                     Filter::Types(Types::CREATURE),
                     Filter::Types(Types::PLANESWALKER),
                 ])))
-                .effect(&put_onto_battlefield(&onto_battlefield_under(target(), you()))),
+                .effect(&put_onto_battlefield(&onto_battlefield_under(
+                    target(),
+                    you(),
+                ))),
             Ability::loyalty(-12)
                 .target(&TargetSpec::player())
                 .effect(&exile(Objects::LibraryTop {

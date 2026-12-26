@@ -19,10 +19,7 @@ pub static CARD: CardDef = Printed::LilianaTheNecromancer
         Ability::activated(Cost::loyalty(-1))
             .target(&TargetSpec::one(
                 TargetKind::GraveyardCard,
-                Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Whose(&Players::You),
-                ]),
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ))
             .effect(&return_to_hand(target())),
         Ability::activated(Cost::loyalty(-7))
